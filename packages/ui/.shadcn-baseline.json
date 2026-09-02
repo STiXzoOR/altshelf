@@ -1,0 +1,58 @@
+{
+  "project": {
+    "framework": "Manual",
+    "frameworkName": "manual",
+    "frameworkVersion": null,
+    "srcDirectory": true,
+    "rsc": false,
+    "typescript": true,
+    "tailwindVersion": "v4",
+    "tailwindConfig": null,
+    "tailwindCss": "src/styles/globals.css",
+    "importAlias": null
+  },
+  "config": {
+    "style": "base-luma",
+    "base": "base",
+    "rsc": true,
+    "typescript": true,
+    "iconLibrary": "hugeicons",
+    "rtl": true,
+    "menuColor": "default",
+    "menuAccent": "subtle",
+    "aliases": {
+      "components": "@altshelf/ui/components",
+      "utils": "@altshelf/ui/lib/utils",
+      "ui": "@altshelf/ui/components",
+      "lib": "@altshelf/ui/lib",
+      "hooks": "@altshelf/ui/hooks"
+    },
+    "registries": {
+      "@shadcn": "https://ui.shadcn.com/r/styles/{style}/{name}.json"
+    }
+  },
+  "preset": {
+    "code": "b1VlJAwK",
+    "fallbacks": ["font", "fontHeading"],
+    "values": {
+      "style": "luma",
+      "baseColor": "neutral",
+      "theme": "neutral",
+      "chartColor": "neutral",
+      "iconLibrary": "hugeicons",
+      "font": "inter",
+      "fontHeading": "inherit",
+      "radius": "default",
+      "menuAccent": "subtle",
+      "menuColor": "default"
+    }
+  },
+  "components": ["button"],
+  "links": {
+    "docs": "https://ui.shadcn.com/docs",
+    "components": "https://ui.shadcn.com/docs/components/base/[component].md",
+    "ui": "https://ui.shadcn.com/code/apps/v4/registry/bases/base/ui/[component].tsx",
+    "examples": "https://ui.shadcn.com/code/apps/v4/registry/bases/base/examples/[component]-example.tsx",
+    "schema": "https://ui.shadcn.com/schema.json"
+  }
+}
