@@ -1,0 +1,21 @@
+{
+  "name": "altshelf-monorepo",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "turbo lint",
+    "format": "turbo format",
+    "typecheck": "turbo typecheck"
+  },
+  "devDependencies": {
+    "@altshelf/typescript-config": "workspace:*",
+    "turbo": "^2.9.18",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@12.3.0",
+  "engines": {
+    "node": ">=20"
+  }
+}

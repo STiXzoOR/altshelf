@@ -1,0 +1,4 @@
+{
+  "extends": "@altshelf/typescript-config/base.json"
+}
+

@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - tooling/*
+  - sources/*
+  - lint
+
+allowBuilds:
+  esbuild: true
+  sharp: true
