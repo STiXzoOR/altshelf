@@ -1,0 +1,20 @@
+{
+  // Prettier-compatible defaults the maintainer already uses elsewhere, so editors and habits carry over.
+  "printWidth": 120,
+  "tabWidth": 2,
+  "semi": false,
+  "singleQuote": true,
+  "jsxSingleQuote": true,
+  "trailingComma": "none",
+  "bracketSpacing": true,
+  "proseWrap": "always",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "**/AGENTS.md",
+    "**/CLAUDE.md",
+    "**/.next/**",
+    "**/storybook-static/**",
+    "**/test-artifacts/**"
+  ]
+}

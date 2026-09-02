@@ -1,6 +1,7 @@
 # AltShelf
 
-Every AltStore source, on one shelf. An open-source, App Store-style hub over every public AltStore, AltStore PAL and SideStore source, with each source rendered as its own storefront.
+Every AltStore source, on one shelf. An open-source, App Store-style hub over every public AltStore, AltStore PAL and
+SideStore source, with each source rendered as its own storefront.
 
 Status: foundation. See `docs/` for the design spec and milestone plans.
 

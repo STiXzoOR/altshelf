@@ -1,0 +1,11 @@
+{
+  "plugins": [],
+  "jsPlugins": ["../../altshelf-style.mjs"],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "altshelf-style/no-index-files": "error",
+    "altshelf-style/no-lucide": "error",
+    "altshelf-style/no-radix": "error",
+    "altshelf-style/next-image-sizes": "error"
+  }
+}

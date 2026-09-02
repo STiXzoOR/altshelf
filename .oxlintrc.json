@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["import", "react", "typescript", "unicorn", "oxc", "promise", "jsx-a11y", "nextjs", "vitest"],
+  "jsPlugins": ["eslint-plugin-simple-import-sort", "eslint-plugin-turbo", "./lint/altshelf-style.mjs"],
+  "categories": { "correctness": "warn", "suspicious": "warn", "perf": "warn" },
+  "env": { "browser": true, "node": true, "es2026": true },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/dist/**",
+    "**/storybook-static/**",
+    "**/coverage/**",
+    "**/test-artifacts/**",
+    "**/test-results/**",
+    "lint/__tests__/fixtures/**",
+    "pnpm-lock.yaml"
+  ],
+  "rules": {
+    "oxc/no-barrel-file": ["error", { "threshold": 0 }],
+    "simple-import-sort/exports": "error",
+    "simple-import-sort/imports": [
+      "error",
+      {
+        "groups": [
+          [
+            "^react",
+            "^next",
+            "^(?!@\\/)@?\\w",
+            "^@altshelf(/.*|$)",
+            "^@/(.*)$",
+            "^\\.\\.(?!/?$)",
+            "^\\.\\./?$",
+            "^\\./(?=.*/)(?!/?$)",
+            "^\\.(?!/?$)",
+            "^\\./?$",
+            "^\\u0000"
+          ]
+        ]
+      }
+    ],
+    "turbo/no-undeclared-env-vars": "warn",
+    "curly": ["error", "all"],
+    "eqeqeq": ["warn", "always", { "null": "ignore" }],
+    "require-await": "warn",
+    "react/jsx-curly-brace-presence": ["error", { "props": "never", "children": "never" }],
+    "altshelf-style/no-index-files": "error",
+    "altshelf-style/no-lucide": "error",
+    "altshelf-style/no-radix": "error",
+    "altshelf-style/next-image-sizes": "error"
+  }
+}

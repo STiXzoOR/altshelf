@@ -1,6 +1,14 @@
 {
   "extends": "@altshelf/typescript-config/nextjs.json",
   "compilerOptions": { "paths": { "@/*": ["./*"] } },
-  "include": ["next-env.d.ts", "next.config.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "next.config.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
   "exclude": ["node_modules", "storybook-static", "test-artifacts"]
 }

@@ -4,5 +4,10 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "files": ["base.json", "nextjs.json", "node.json", "react-library.json"]
+  "files": [
+    "base.json",
+    "nextjs.json",
+    "node.json",
+    "react-library.json"
+  ]
 }
