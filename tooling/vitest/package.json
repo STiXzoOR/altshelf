@@ -1,0 +1,25 @@
+{
+  "name": "@altshelf/vitest-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./node": "./node.ts",
+    "./jsdom": "./jsdom.ts",
+    "./setup-jsdom": "./setup-jsdom.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --pretty --noEmit"
+  },
+  "dependencies": {
+    "@testing-library/jest-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "jsdom": "catalog:",
+    "vitest": "catalog:"
+  },
+  "devDependencies": {
+    "@altshelf/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,1 @@
+{ "extends": "@altshelf/typescript-config/node.json", "include": ["*.ts"] }
