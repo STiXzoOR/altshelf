@@ -1,24 +1,23 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "globalDependencies": ["**/.env.*local", "pnpm-lock.yaml"],
+  "globalEnv": ["CI", "NODE_ENV", "VERCEL_ENV"],
   "tasks": {
+    // Only build, typecheck and build-storybook are cached. Lint, format and test are run fresh so a green is a real green.
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "!.next/trace", "!.next/diagnostics/**"]
     },
-    "lint": {
-      "dependsOn": ["^lint"]
+    "@altshelf/web#build": {
+      "dependsOn": ["^build"],
+      "env": ["NEXT_PUBLIC_SITE_URL"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "!.next/trace", "!.next/diagnostics/**"]
     },
-    "format": {
-      "dependsOn": ["^format"]
-    },
-    "typecheck": {
-      "dependsOn": ["^typecheck"]
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    }
+    "typecheck": { "dependsOn": ["^build"] },
+    "test": { "cache": false, "outputs": [] },
+    "build-storybook": { "dependsOn": ["^build"], "outputs": ["storybook-static/**"] },
+    "dev": { "cache": false, "persistent": true }
   }
 }
