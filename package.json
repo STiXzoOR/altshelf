@@ -1,21 +1,47 @@
 {
   "name": "altshelf-monorepo",
-  "version": "0.0.1",
+  "version": "0.0.0",
   "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "packageManager": "pnpm@12.3.0+sha512.d7bd39a488131de200aeec1dbc9ca58b890437f09b1f925b1bf820fdc463df01a329e3699c3d8a7bb186d5cf3f75cb68ce820c69d6b2c983525bc0821de4c529",
   "scripts": {
-    "build": "turbo build",
-    "dev": "turbo dev",
-    "lint": "turbo lint",
-    "format": "turbo format",
-    "typecheck": "turbo typecheck"
+    "build": "turbo run build",
+    "dev": "turbo run dev --filter=@altshelf/web",
+    "web": "pnpm --filter @altshelf/web",
+    "ui": "pnpm --filter @altshelf/ui",
+    "check": "pnpm lint:check && pnpm format:check && turbo run typecheck --concurrency=50%",
+    "lint:check": "oxlint --type-aware .",
+    "lint:fix": "oxlint --type-aware --fix .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "e2e": "pnpm --filter @altshelf/web e2e",
+    "storybook": "pnpm --filter @altshelf/web storybook",
+    "ui:add": "pnpm --filter @altshelf/ui exec shadcn add",
+    "ui:diff": "pnpm --filter @altshelf/ui exec shadcn add --diff",
+    "changeset": "changeset",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
-    "turbo": "^2.9.18",
-    "typescript": "^5"
-  },
-  "packageManager": "pnpm@12.3.0",
-  "engines": {
-    "node": ">=20"
+    "@changesets/changelog-github": "catalog:",
+    "@changesets/cli": "catalog:",
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@size-limit/file": "catalog:",
+    "eslint-plugin-simple-import-sort": "catalog:",
+    "eslint-plugin-turbo": "catalog:",
+    "husky": "catalog:",
+    "knip": "catalog:",
+    "lint-staged": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "size-limit": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
   }
 }
