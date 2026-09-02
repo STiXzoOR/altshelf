@@ -1,4 +1,1 @@
-{
-  "extends": "@altshelf/typescript-config/base.json"
-}
-
+{ "extends": "@altshelf/typescript-config/node.json", "include": ["lint", "tooling"] }

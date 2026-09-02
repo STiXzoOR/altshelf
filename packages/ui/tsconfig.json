@@ -1,10 +1,5 @@
 {
   "extends": "@altshelf/typescript-config/react-library.json",
-  "compilerOptions": {
-    "paths": {
-      "@altshelf/ui/*": ["./src/*"]
-    }
-  },
-  "include": ["."],
+  "include": ["src", "stories", "scripts", "__tests__", "vitest.config.mts"],
   "exclude": ["node_modules", "dist"]
 }
