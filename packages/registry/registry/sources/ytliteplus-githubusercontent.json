@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "ytliteplus-githubusercontent",
+  "url": "https://raw.githubusercontent.com/itzthatm1nn/EeveeSpotify-AltSource/main/apps.json",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

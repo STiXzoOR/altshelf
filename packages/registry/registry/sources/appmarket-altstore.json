@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "appmarket-altstore",
+  "url": "https://appmarket.tech/altstore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

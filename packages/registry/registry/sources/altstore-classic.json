@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "altstore-classic",
+  "url": "https://f000.backblazeb2.com/file/rileytestut/sources/altstore-classic.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

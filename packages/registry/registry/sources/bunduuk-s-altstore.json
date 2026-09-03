@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "bunduuk-s-altstore",
+  "url": "https://bunduuk.github.io/altstore-source/apps.json",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

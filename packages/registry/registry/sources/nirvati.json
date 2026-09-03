@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "nirvati",
+  "url": "https://ios-cdn.nirvati.eu/manifest.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-collections", "explore-directory", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "sicilian4ever",
+  "url": "https://carmelosammarco.github.io/AltstoreSource/Sicilian4ever.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

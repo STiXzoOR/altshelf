@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "moga-pal-source",
+  "url": "https://raw.githubusercontent.com/inb4ohnoes/moga-releases/refs/heads/master/moga-pal-source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-collections", "altstore-pal-trusted", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

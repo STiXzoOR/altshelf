@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "handy-globe",
+  "url": "https://nc-research-dev.github.io/handy-globe-altstore/PALSource.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

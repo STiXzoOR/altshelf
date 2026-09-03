@@ -13,11 +13,13 @@ catalog:
   '@changesets/cli': 3.0.1
   '@commitlint/cli': 21.2.2
   '@commitlint/config-conventional': 21.2.2
+  '@electric-sql/pglite': 0.5.8
   '@google/design.md': 0.4.0
   '@hookform/resolvers': 5.9.1
   '@hugeicons/core-free-icons': 4.3.0
   '@hugeicons/react': 1.1.10
   '@lhci/cli': 0.15.1
+  '@neondatabase/serverless': 1.1.0
   '@playwright/test': 1.62.1
   '@size-limit/file': 13.0.3
   '@storybook/addon-a11y': 10.6.0
@@ -45,6 +47,8 @@ catalog:
   cn: 0.2.4
   culori: 4.0.2
   dayjs: 1.11.23
+  drizzle-kit: 0.31.10
+  drizzle-orm: 0.45.2
   eslint-plugin-simple-import-sort: 14.0.0
   eslint-plugin-turbo: 2.10.12
   fflate: 0.8.3
@@ -53,6 +57,7 @@ catalog:
   json5: 2.2.3
   knip: 6.34.0
   lefthook: 2.1.12
+  msw: 2.15.0
   next-themes: 0.4.6
   next: 16.3.4
   oxfmt: 0.66.0
@@ -113,3 +118,4 @@ allowBuilds:
   '@takumi-rs/core': true # native renderer, milestone 5
   oxlint-tsgolint: true # native tsgo binary
   lefthook: true # installs git hooks on postinstall
+  msw: false # only used through msw/node; its postinstall writes a browser service worker we never serve

@@ -11,9 +11,9 @@ visitor cannot act on. The indexer fetches; pages read what it stored.
 ### GOOD
 
 ```tsx
-export default async function SourcePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const source = await sources.bySlug(slug)
+export default async function SourcePage(props: SourcePageProps) {
+  const params = await props.params
+  const source = await sources.bySlug(db, params.slug)
   return <SourceStorefront source={source} />
 }
 ```
@@ -62,12 +62,19 @@ export async function appsForSource(sourceId: string) {
 ## Pages talk to a repository, never to Drizzle directly
 
 A page that builds its own query couples the interface to the schema, and makes the query impossible to test without a
-database. The repository is the seam: it takes domain arguments and returns the canonical shape.
+database. The repository is the seam: it takes the database handle and domain arguments, and returns the canonical
+shape. The handle is passed rather than imported, because three drivers are in play — Neon's HTTP one for a request-time
+read, its pooled one for the indexer, and PGlite in tests — and picking one by sniffing the environment is how a page
+ends up holding a connection pool open in a serverless function.
+
+Two rules live behind the seam rather than in a caller: a blocked source is invisible to every read, and a blocked
+source is never due for fetching. Every caller needs both, and the caller that forgets the first has written a
+disclosure bug rather than a slow page.
 
 ### GOOD
 
 ```ts
-const source = await sources.bySlug(slug)
+const source = await sources.bySlug(db, params.slug)
 ```
 
 ### BAD

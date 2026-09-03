@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "dan-s-workshop",
+  "url": "https://github.com/dvntm0/AltStore/raw/refs/heads/main/feather.json",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

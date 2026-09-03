@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "ttjb-ipa-repo",
+  "url": "https://ipa.thuthuatjb.com/repo",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

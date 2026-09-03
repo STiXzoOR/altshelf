@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "pospro",
+  "url": "https://pospro-atl.pospro.es/apps.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

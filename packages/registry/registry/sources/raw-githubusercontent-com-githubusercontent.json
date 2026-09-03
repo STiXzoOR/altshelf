@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "raw-githubusercontent-com-githubusercontent",
+  "url": "https://raw.githubusercontent.com/youvataque/altstore/main/privatesource/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

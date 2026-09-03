@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "raw-githubusercontent-com",
+  "url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/refs/heads/main/apps.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch", "sidestore-docs"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "quantum-source-io",
+  "url": "https://quarksources.github.io/dist/quantumsource%2B%2B.min.json",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "altsource-viewer", "luh-99"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

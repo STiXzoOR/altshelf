@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "owo-source",
+  "url": "https://repo.owo.network/",
+  "trust": "unverified",
+  "flags": ["nsfw"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

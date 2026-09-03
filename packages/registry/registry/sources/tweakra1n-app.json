@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "tweakra1n-app",
+  "url": "https://tweakra1n.app/altstore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "onejailbreak", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

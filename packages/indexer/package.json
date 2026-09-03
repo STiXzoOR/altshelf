@@ -5,7 +5,13 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./*": "./src/*.ts"
+    "./feed-check": "./src/feed-check.ts",
+    "./fetcher": "./src/fetcher.ts",
+    "./guard": "./src/guard.ts",
+    "./health": "./src/health.ts",
+    "./read-capped": "./src/read-capped.ts",
+    "./run": "./src/run.ts",
+    "./schedule": "./src/schedule.ts"
   },
   "scripts": {
     "typecheck": "tsc --pretty --noEmit",
@@ -15,7 +21,14 @@
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
+    "msw": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@altshelf/core": "workspace:*",
+    "@altshelf/db": "workspace:*",
+    "@altshelf/registry": "workspace:*",
+    "drizzle-orm": "catalog:"
   }
 }

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "realmzer-ios-repository",
+  "url": "https://web.archive.org/web/20250310010244if_/https://repo.realmzer.xyz/",
+  "trust": "unverified",
+  "flags": ["jailbreak"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

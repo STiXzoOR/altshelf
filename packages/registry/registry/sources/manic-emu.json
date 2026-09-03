@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "manic-emu",
+  "url": "https://apps.manicemu.site/altstore",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch", "sidestore-default"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

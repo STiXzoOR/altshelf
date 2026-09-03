@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "raw-githubusercontent-com-raw",
+  "url": "https://raw.githubusercontent.com/ChuteSpyro/ChutSpyroAltSources/refs/heads/main/ChutSpyroAltSource",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted", "awesome-altstore"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

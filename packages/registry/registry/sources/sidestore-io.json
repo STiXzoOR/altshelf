@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "sidestore-io",
+  "url": "https://sidestore.io/community.json",
+  "trust": "official",
+  "flags": [],
+  "origins": ["seed", "onejailbreak", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

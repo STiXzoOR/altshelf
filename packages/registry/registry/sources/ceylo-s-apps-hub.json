@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "ceylo-s-apps-hub",
+  "url": "https://get.furaffinity.app/altstore",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted", "awesome-altstore"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

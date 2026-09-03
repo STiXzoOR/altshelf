@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "thatfinns-s-corner",
+  "url": "https://altstorepal.fullcodes.thatfinn.dev/repo.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted", "awesome-altstore", "explore-directory", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

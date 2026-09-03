@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "stremio",
+  "url": "https://dl.strem.io/apple/altstore/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-collections", "altstore-pal-trusted", "altstore-io", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

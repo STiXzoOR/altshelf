@@ -4,7 +4,7 @@ Extends the root `AGENTS.md`. Rules stated there are not repeated here.
 
 ## Identity
 
-The curated list of sources: one JSON file per source, its schema, its loader and `altshelf registry lint`. This is
+The curated list of sources: one JSON file per source, its schema, its loader and `pnpm registry:lint`. This is
 the only gate on what appears on the site — a source exists because a maintainer merged a file here. It also holds
 the declined list, so the discovery crawler never re-proposes something already refused.
 

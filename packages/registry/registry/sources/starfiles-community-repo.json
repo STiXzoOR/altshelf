@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "starfiles-community-repo",
+  "url": "https://repo.starfiles.co/public?gbox",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "awesome-altstore", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

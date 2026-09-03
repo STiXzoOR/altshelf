@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "ruthvision",
+  "url": "https://ruthaccess.com/altstore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

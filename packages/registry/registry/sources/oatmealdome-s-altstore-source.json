@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "oatmealdome-s-altstore-source",
+  "url": "https://altstore.oatmealdome.me",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-classic-trusted", "awesome-altstore", "ipasearch", "sidestore-default"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "soar-gaming",
+  "url": "https://skythor.io/ios_download/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

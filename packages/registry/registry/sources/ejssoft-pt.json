@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "ejssoft-pt",
+  "url": "https://ejssoft.pt/ios/tapeloader.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

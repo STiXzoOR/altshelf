@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "utm-repository-altstore-pal",
+  "url": "https://pal.getutm.app/config.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": [
+    "seed",
+    "altstore-pal-collections",
+    "altstore-pal-trusted",
+    "altstore-io",
+    "awesome-altstore",
+    "explore-directory",
+    "ipasearch"
+  ],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

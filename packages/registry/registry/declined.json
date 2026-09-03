@@ -1,0 +1,7 @@
+[
+  {
+    "id": "blissquake.net/altstore/source",
+    "reason": "serves over plain HTTP only; the registry is HTTPS-only per spec section 5.2",
+    "at": "2026-09-02"
+  }
+]

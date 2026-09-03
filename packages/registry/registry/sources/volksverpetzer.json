@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "volksverpetzer",
+  "url": "https://vvpapps.b-cdn.net/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": [
+    "seed",
+    "altstore-pal-collections",
+    "altstore-pal-trusted",
+    "awesome-altstore",
+    "explore-directory",
+    "ipasearch"
+  ],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "git-ryujinx-app",
+  "url": "https://git.ryujinx.app/melonx/emu/-/raw/XC-ios-ht/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch", "sidestore-default"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

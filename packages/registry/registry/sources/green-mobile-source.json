@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "green-mobile-source",
+  "url": "https://raw.githubusercontent.com/mvxGREEN/VsLoader/main/VSCLoader.json?v=1",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "sideloadlabs-repo",
+  "url": "https://raw.githubusercontent.com/jaydenjcpy/Altstore-Repo/refs/heads/main/apps.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

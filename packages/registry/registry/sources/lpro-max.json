@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "lpro-max",
+  "url": "https://lpro.max/altstore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "onejailbreak", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "beta-altstore-io",
+  "url": "https://beta.altstore.io",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "onejailbreak", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

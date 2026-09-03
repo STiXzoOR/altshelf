@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "qn-s-altstore-repo",
+  "url": "https://bit.ly/40Isul6",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "awesome-altstore", "luh-99"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

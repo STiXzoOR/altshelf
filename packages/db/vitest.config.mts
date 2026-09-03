@@ -1,4 +1,4 @@
+import { databaseProject } from '@altshelf/vitest-config/node'
 import { defineConfig } from 'vitest/config'
-import { nodeProject } from '@altshelf/vitest-config/node'
 
-export default defineConfig({ test: nodeProject() })
+export default defineConfig({ test: databaseProject() })

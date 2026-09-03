@@ -1,0 +1,75 @@
+name: Registry
+on:
+  pull_request:
+    paths:
+      - 'packages/registry/registry/**'
+      - 'packages/registry/src/**'
+concurrency:
+  group: registry-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    # Only the summary comment writes.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      # Only the entries this pull request touched are fetched. Fetching all 285 on every run would spend several
+      # minutes on other people's servers to re-learn what the health issue already tracks.
+      - name: Work out which sources changed
+        id: changed
+        run: |
+          set -euo pipefail
+          slugs=$(git diff --name-only --diff-filter=d "origin/${{ github.base_ref }}...HEAD" \
+            -- packages/registry/registry/sources \
+            | xargs -r -n1 basename \
+            | sed 's/\.json$//' \
+            | paste -sd, -)
+          echo "slugs=${slugs}" >> "$GITHUB_OUTPUT"
+          echo "Changed sources: ${slugs:-none}"
+
+      - name: Lint the registry
+        id: lint
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          {
+            echo 'summary<<REGISTRY_LINT_EOF'
+            if [ -n '${{ steps.changed.outputs.slugs }}' ]; then
+              pnpm registry:lint --fetch --only '${{ steps.changed.outputs.slugs }}'
+            else
+              pnpm registry:lint
+            fi
+            echo 'REGISTRY_LINT_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Comment the summary on the pull request
+        uses: actions/github-script@v9
+        env:
+          SUMMARY: ${{ steps.lint.outputs.summary }}
+        with:
+          script: |
+            const marker = '<!-- registry-lint -->'
+            const body = `${marker}\n### Registry\n\n${process.env.SUMMARY}`
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const existing = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })
+            const mine = existing.find((c) => c.body?.startsWith(marker))
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body })
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body })
+
+      # The comment is posted either way. The job fails only on a malformed entry, never because a third party's
+      # server happened to be down — that is a warning in the comment and the health issue's problem.
+      - name: Fail when the lint found something that must be fixed
+        if: steps.lint.outcome != 'success'
+        run: exit 1

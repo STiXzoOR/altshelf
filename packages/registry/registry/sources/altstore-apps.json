@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "altstore-apps",
+  "url": "https://apps.altstore.io",
+  "trust": "official",
+  "flags": [],
+  "origins": ["seed", "altstore-classic-trusted", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

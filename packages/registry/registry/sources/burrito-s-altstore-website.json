@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "burrito-s-altstore-website",
+  "url": "https://website.burrito.software/altstore/channels/burritosource.json",
+  "trust": "unverified",
+  "flags": ["jailbreak"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "wuxu-s-library",
+  "url": "https://bit.ly/wuxuslibrary",
+  "trust": "unverified",
+  "flags": ["jailbreak"],
+  "origins": ["seed", "awesome-altstore"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

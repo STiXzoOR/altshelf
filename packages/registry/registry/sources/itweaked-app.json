@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "itweaked-app",
+  "url": "https://itweaked.app/altstore.json",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "onejailbreak", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}
