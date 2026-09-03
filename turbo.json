@@ -14,7 +14,15 @@
     "@altshelf/web#build": {
       "dependsOn": ["^build"],
       "env": ["NEXT_PUBLIC_SITE_URL"],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "!.next/trace", "!.next/diagnostics/**"]
+      // public/design.md is written by prebuild from the root DESIGN.md; it is generated, not committed.
+      "outputs": [
+        "public/design.md",
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "!.next/trace",
+        "!.next/diagnostics/**"
+      ]
     },
     // No dependsOn: every workspace exports its modules as source ("./*": "./src/*.ts"), so
     // moduleResolution: bundler type-checks a dependency's .ts files directly — a consumer

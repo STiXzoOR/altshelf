@@ -7,8 +7,9 @@
     "**/*.css"
   ],
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --pretty --noEmit",
-    "test": "vitest run"
+    "ui:baseline": "node scripts/shadcn-baseline.ts"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
