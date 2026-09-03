@@ -50,3 +50,6 @@ test-results/
 storybook-static/
 .pnpm-store/
 *.tsbuildinfo
+
+# lefthook installs here when a contributor has core.hooksPath set
+.githooks/

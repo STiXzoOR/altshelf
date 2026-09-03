@@ -25,7 +25,7 @@
     "ui:add": "pnpm --filter @altshelf/ui exec shadcn add",
     "ui:diff": "pnpm --filter @altshelf/ui exec shadcn add --diff",
     "changeset": "changeset",
-    "prepare": "husky"
+    "prepare": "lefthook install --force"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
@@ -37,9 +37,8 @@
     "@size-limit/file": "catalog:",
     "eslint-plugin-simple-import-sort": "catalog:",
     "eslint-plugin-turbo": "catalog:",
-    "husky": "catalog:",
     "knip": "catalog:",
-    "lint-staged": "catalog:",
+    "lefthook": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",

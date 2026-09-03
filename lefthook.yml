@@ -1,0 +1,22 @@
+# Staged-file hooks run oxlint (safe fixes only) then oxfmt, in order, so they never race on the same file.
+pre-commit:
+  jobs:
+    - name: lint
+      glob: '*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}'
+      run: pnpm exec oxlint --fix --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: format
+      glob: '*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,json,jsonc,md,mdx,css,yml,yaml}'
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
+
+# Unit tests stay in CI: full suites in a hook time out under local load and block unrelated commits.
+pre-push:
+  jobs:
+    - name: typecheck
+      run: pnpm turbo run typecheck --affected
