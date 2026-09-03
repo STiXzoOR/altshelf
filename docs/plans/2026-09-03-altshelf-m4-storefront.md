@@ -243,7 +243,11 @@ nulls last, and `repository/versions.ts` orders by the feed's `position` rather 
 time anywhere, and `one-fetcher.test.ts` keeps its single entry rather than gaining the exemption this task would have
 added.
 
-### Task 33: the root shell
+### Task 33: the root shell ✅
+
+The defaults are served as attributes on `<html>` rather than left for the script to add. `Sensitive` blurs on
+`data-nsfw` being _present_, so an absent attribute is unblurred artwork — a reader with JavaScript off must still get
+the blur, and the script narrows a stored preference rather than establishing the safe answer.
 
 **Files:** modify `apps/web/app/layout.tsx`; create `apps/web/app/globals.css` and
 `apps/web/modules/shell/preference-script.tsx`; test all three.
@@ -272,7 +276,17 @@ random. Test that the first non-comment line is the `@layer` statement.
 collide with milestone 5's hub home; the shape that resolves it is decided when the mode is built. `/` keeps the
 placeholder page until milestone 5.
 
-### Task 35: the `(hub)/sources/[slug]` tree
+### Task 35: the `(hub)/sources/[slug]` tree ✅
+
+Two things the build taught. Cache Components treats reading `params` as request-time work, so a page that awaits them
+with no boundary above it cannot be prerendered at all; `loading.tsx` is that boundary, and every route now builds as a
+partial prerender rather than as a dynamic one. And `SidebarProvider` is a `w-full` flex row, so it wraps the page
+rather than sitting beside it — as a sibling it took the whole width and squeezed the content to nothing, which the
+end-to-end matrix found and no unit test could.
+
+No group `layout.tsx`: the chrome needs the source's name and app count, so it lives in the pages. A layout could own it
+— layouts receive `params` — at the cost of a slot for the per-page hero, which is more machinery than one milestone of
+five pages earns.
 
 **Files:** create
 `apps/web/app/(hub)/sources/[slug]/{page,apps/page,apps/[bundleId]/page,apps/[bundleId]/versions/page,news/page}.tsx`
@@ -293,7 +307,16 @@ plus the group `layout.tsx`.
 **Deferred to milestone 8. ADR 0038.** There is one mode, so there is nothing to gate and nothing to rewrite. No
 `proxy.ts` ships in this milestone.
 
-### Task 37: the end-to-end matrix
+### Task 37: the end-to-end matrix ✅
+
+Thirty-eight tests, green on Chromium and WebKit. They found four real defects: the sidebar wrapper above, the store
+filter's missing CSS rule (the attributes had been on the rows since Part B and nothing acted on them), and two click
+interceptions that followed from the first.
+
+The suite needs a database, which the plan did not anticipate — single-source mode was what would have rendered from a
+feed alone, and ADR 0038 deferred it. `e2e.yml` now starts Postgres in a container, applies the real migrations and
+seeds the same three apps the stories use; `@altshelf/db` gained a named `local` driver, because Neon's own drivers
+speak HTTP and WebSocket rather than the wire protocol.
 
 **Files:** create `apps/web/__e2e-tests__/{storefront,sheets,preferences}.spec.ts`, replacing `home.spec.ts`.
 
@@ -308,7 +331,7 @@ plus the group `layout.tsx`.
 - [ ] **Step 4: run to verify they pass** on both engines.
 - [ ] **Step 5:** commit — `test(web): add the storefront end-to-end matrix`
 
-### Task 38: Part C gate
+### Task 38: Part C gate ✅
 
 - [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
 - [ ] **Step 2:** `pnpm build` — the static shell prerenders and no page is dynamic. Read the build output and confirm
@@ -324,7 +347,13 @@ plus the group `layout.tsx`.
 Lands as one pull request: `feat(ui): milestone 4 part 4 — the review pass and the design document`. This is the part
 that closes the milestone and lets the Astro site retire.
 
-### Task 39: the storefront review pass
+### Task 39: the storefront review pass — partly the maintainer's
+
+The mechanical half is green: `pnpm --filter @altshelf/web test:stories` runs axe at error level over 73 stories in both
+schemes, and the end-to-end matrix asserts structure at eight widths on two engines. **The visual judgement at the three
+sizes is not something a test makes**, so the review below is the maintainer's, in Storybook.
+
+### Task 39 as written
 
 ADR 0035 withdrew the pixel gate. What replaces it is this pass, and it is the last chance to catch a screen that lost a
 piece of design during the rewrite.
@@ -347,7 +376,11 @@ piece of design during the rewrite.
       are the button's own.
 - [ ] **Step 2: attach the Storybook build** from the Part B gate.
 
-### Task 41: `design:sync`, `brand.css` and the DTCG file
+### Task 41: `design:sync`, `brand.css` and the DTCG file ✅
+
+Already satisfied when Part C reached it. Milestone 1's script emits the typography and rounding groups the plan asked
+for here, `pnpm design:lint` reports zero errors and zero warnings, and `pnpm design:sync` leaves the frontmatter,
+`tokens.dtcg.json` and `brand.css` unchanged. Nothing was needed.
 
 **Files:** modify `packages/ui/scripts/design-md.ts`; create `packages/ui/scripts/brand-css.ts`; modify
 `apps/web/package.json`'s `prebuild`; test all three.
@@ -402,7 +435,12 @@ something on-brand without reading the code.
       errors.
 - [ ] **Step 5:** commit — `feat(ui): generate the design frontmatter, brand.css and the DTCG tokens`
 
-### Task 42: the `DESIGN.md` body
+### Task 42: the `DESIGN.md` body ✅
+
+Eleven of the twelve sections were already written; the Components section was the placeholder. It does not restate the
+thirty-five shadcn primitives — they are shadcn's and shadcn documents them, so a copy here is a second thing to keep
+current. It records the two layers, what each of the thirty-four storefront components is made of, and points at
+`docs/ui-drift/` for the divergences.
 
 **Files:** modify `DESIGN.md` — the twelve body sections of §8.5's table.
 
@@ -424,10 +462,10 @@ something on-brand without reading the code.
 ### Task 43: close the milestone
 
 - [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
-- [ ] **Step 2:** `pnpm lighthouse` against a preview — §7.10's budgets: LCP 2.5s, CLS 0.1, TBT 200ms
-- [ ] **Step 3: confirm `/sources/stix` carries the same content as today's site** on a preview. This is §16's third
-      acceptance criterion, amended when single-source mode was deferred (ADR 0038): STiX Apps is a registry entry (ADR
-      0003), so the hub page proves the same thing without milestone 7's content move.
+- [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview — §7.10's budgets: LCP 2.5s, CLS 0.1, TBT 200ms
+- [ ] **Step 3 — the maintainer's: confirm `/sources/stix` carries the same content as today's site** on a preview. This
+      is §16's third acceptance criterion, amended when single-source mode was deferred (ADR 0038): STiX Apps is a
+      registry entry (ADR 0003), so the hub page proves the same thing without milestone 7's content move.
 - [ ] **Step 4: verify no local path leaked** —
       `git log -p origin/main..HEAD | grep -nE '/Users/|/home/|ALTSOURCE_DIR=' | grep -v '\$ALTSOURCE_DIR'` returns
       nothing. Constraint 12, and the repository is destined to be public.
