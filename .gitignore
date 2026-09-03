@@ -66,3 +66,6 @@ apps/web/public/design.md
 
 # Lighthouse CI run artefacts
 .lighthouseci/
+
+# The scratch directory `pnpm ui:drift` normalises component copies in; removed on a clean exit.
+.ui-drift-*/

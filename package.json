@@ -25,6 +25,7 @@
     "ui:add": "pnpm --filter @altshelf/ui exec shadcn add",
     "ui:preset": "pnpm --filter @altshelf/ui exec shadcn apply b1tfN9rG6 --only theme -c ../../apps/web",
     "ui:diff": "pnpm --filter @altshelf/ui exec shadcn add --diff",
+    "ui:drift": "node packages/ui/scripts/ui-drift.ts",
     "size-limit": "size-limit",
     "changeset": "changeset",
     "prepare": "lefthook install --force",

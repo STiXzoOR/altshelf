@@ -29,6 +29,17 @@ jobs:
       - run: pnpm format:check
       - run: pnpm turbo run typecheck test build build-storybook
       - run: pnpm exec knip
+      # §8.1 requires registry drift to be reported on any pull request that touches the vendored components.
+      # Without this the ledger rots silently, because `pnpm ui:drift` otherwise only ever runs by hand.
+      - name: Report registry drift
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          if git diff --quiet "origin/${{ github.base_ref }}" -- packages/ui/src/components/; then
+            echo 'No vendored component changed on this pull request.'
+            exit 0
+          fi
+          pnpm ui:drift
       # The frontmatter is generated from globals.css, so a hand-edit or a stale commit fails here as well as in
       # the drift test. `design.md diff` then shows a reviewer exactly which tokens moved.
       - run: pnpm design:lint
