@@ -12,8 +12,8 @@ with `brand.css` — the App Store's design language, built in shadcn and Tailwi
 shadcn's names and nothing else (ADR 0036). The primitive layer is shadcn `base-luma` in `packages/ui`, which is Base UI
 underneath — it owns behaviour, focus and ARIA, and it cannot import Next. The storefront layer composes those
 primitives in `apps/web/components/storefront/` (ADR 0037), where it can use `next/image`, `next/link` and server
-rendering. The route layer depends only on `data/repository`, which has two implementations — `db` for the hub and
-`feed` for single-source mode — so a page never knows which one it is rendering under. Data flows one way: tokens →
+rendering. The route layer depends only on `data/repository`, so a page never knows what is behind it. It has one
+implementation, `db`; single-source mode's is deferred to milestone 8 (ADR 0038). Data flows one way: tokens →
 primitives → storefront → routes, and no arrow points back.
 
 **Tech Stack:** shadcn CLI 4.20 (`style: base-luma`, preset `b1tfN9rG6`), `@base-ui/react` 1.7, Tailwind CSS 4,
@@ -159,114 +159,95 @@ applies); `@coss/segmented-control` and every other third-party registry compone
 and `utils` beside Luma. `@cubby-ui` is configured for one item that survives triage, `qr-code`, and even that is a slot
 the page fills rather than something a sheet owns.
 
-# Part C — routes, single-source mode and the data seam
+# Part C — the storefront routes and the data seam
 
-Lands as one pull request: `feat(web): milestone 4 part 3 — the storefront routes and single-source mode`. Finished when
-both modes render every page and the end-to-end matrix is green on Chromium and WebKit.
+Lands as one pull request: `feat(web): milestone 4 part 3 — the storefront routes and the data seam`. Finished when
+every source page renders from the database and the end-to-end matrix is green on Chromium and WebKit.
+
+**Single-source mode is deferred to milestone 8 — ADR 0038, taken on 2026-09-03 while this part was starting.** Tasks
+32, 34 and 36 are struck out below rather than deleted, so the numbering the earlier tasks reference still means what it
+did. What remains is the seam, the database behind it, the shell, the `(hub)/sources/[slug]` tree, the matrix and the
+gate.
 
 Read `docs/patterns/data.md` before starting. The rules that bind every task here: server-first rendering, no page reads
-cookies or headers, third-party feeds are fetched only by the indexer's fetcher — with single-source mode the one
-documented exception, because it has no database to read from.
+cookies or headers, and third-party feeds are fetched only by the indexer's fetcher — with no exception now that
+single-source mode is not being built, so the one-fetcher allow-list stays at one entry.
 
-### Task 30: the repository seam
+### Task 30: the repository seam ✅
 
-The seam is what makes single-source mode possible without a second set of pages, so it comes first and nothing above it
-may import `@altshelf/db` directly.
+The seam is what stops a page coupling itself to the schema, and what a second implementation would satisfy if
+single-source mode is ever built. It comes first, and nothing above it may import `@altshelf/db` directly.
 
 **Files:**
 
-- Create: `apps/web/data/repository.ts`, `apps/web/data/types.ts`
+- Create: `apps/web/data/repository.ts`, `apps/web/data/types.ts`, `apps/web/data/database.ts`
 - Create: `apps/web/__tests__/conventions/one-repository.test.ts`
 - Test: `apps/web/__tests__/data/repository.test.ts`
 
-**Interfaces:** `CatalogRepository` and `repository()` as declared in "Interfaces between tasks". `Source`, `App`,
-`AppDetail`, `Version` and `NewsItem` are zod-inferred view types in `data/types.ts` — **not** Drizzle row types, so a
-schema change does not reach a component.
+**Interfaces:** `CatalogRepository` and `repository()`. The plan's own "Interfaces between tasks" section was removed
+with Parts A and B, and its type names were stale in any case: `@altshelf/constants/catalog` already ships `SourceView`,
+`AppView`, `Listing`, `CarrierView` and `NewsItemView`, and its doc comment names `apps/web/data/types.ts` as what maps
+a row _to_ one of those. So `data/types.ts` holds the mappers plus the composites constants has no reason to know about
+— `SourceDetail`, `AppDetail`, `VersionView`, `NewsItem` — and no view type is re-declared. They are plain interfaces
+rather than zod-inferred: a row is already typed by Drizzle, and validating our own database at read time buys nothing.
 
-- [ ] **Step 1: write the failing conventions test**
+- [x] **Step 1: write the failing conventions test.** Written as the sibling of `one-fetcher.test.ts` — one aggregate
+      assertion naming the offenders, not one `it` per file. It guards `app/`, `components/`, `data/`, `hooks/`, `lib/`
+      and `modules/`, and allows two importers: anything under `data/`, and `app/api/cron/index/route.ts`, which writes
+      rather than renders and needs the pooled driver the seam has no reason to offer.
 
-```ts
-import { readFileSync } from 'node:fs'
-import { globSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+- [x] **Step 2: run to verify it fails.** It fails on "has a data layer to know it", which is the honest red: the guard
+      itself passes trivially today, so the assertion that earns the commit is that the layer it names exists.
 
-const files = globSync('{app,modules}/**/*.{ts,tsx}', { cwd: new URL('../../', import.meta.url) })
+- [x] **Step 3: write the failing repository test** — `repository()` throws a named `ConfigurationError` when
+      `DATABASE_URL` is absent, because a storefront that renders empty reads as a source with no apps. The
+      `ALTSHELF_MODE` half of this step went with ADR 0038.
 
-describe('only the data layer knows the database', () => {
-  for (const file of files) {
-    it(`${file} does not import @altshelf/db`, () => {
-      expect(readFileSync(file, 'utf8')).not.toMatch(/from ['"]@altshelf\/db/)
-    })
-  }
-})
-```
+- [x] **Step 4: define the types and the interface**, with stubs that throw `new Error('not implemented')` so Task 31
+      has something to satisfy. The row mappers are Task 31's: knip fails an export nothing consumes, so they cannot
+      land a commit early.
 
-This is the sibling of milestone 3's `one-fetcher.test.ts`: that one keeps socket-opening in one place, this one keeps
-database access in one place. Both fail the build rather than a review.
+- [x] **Step 5: run to verify it passes**, commit — `feat(web): add the catalogue repository seam`
 
-- [ ] **Step 2: run to verify it fails** — trivially passes today because `app/` has two files; it becomes load-bearing
-      the moment Task 34 adds pages, and it must exist before them.
-
-- [ ] **Step 3: write the failing repository test** — `repository()` returns the db implementation when `ALTSHELF_MODE`
-      is unset and the feed implementation when it is `single`; it throws a named error when `ALTSHELF_MODE=single` and
-      `ALTSHELF_SOURCE_URL` is absent, because a silent empty storefront is worse than a failed boot.
-
-- [ ] **Step 4: define the types and the interface**, with a stub implementation that throws
-      `new Error('not implemented')` so Tasks 31 and 32 have something to satisfy.
-
-- [ ] **Step 5: run to verify it passes**, commit — `feat(web): add the catalogue repository seam`
-
-### Task 31: the database implementation
+### Task 31: the database implementation ✅
 
 **Files:** create `apps/web/data/db/{source,app,news}.ts`; test `apps/web/__tests__/data/db/*.test.ts`.
 
-- [ ] **Step 1: write the failing cache-tag test.** §7.2 fixes which tags each query carries, and the indexer already
+`@altshelf/db` had no seam for news or for an app's version history, and `docs/patterns/data.md` forbids the app writing
+its own Drizzle. Both were added there first, with their own PGlite tests: `repository/news.ts` orders newest first with
+nulls last, and `repository/versions.ts` orders by the feed's `position` rather than by the version string.
+
+- [x] **Step 1: write the failing cache-tag test.** §7.2 fixes which tags each query carries, and the indexer already
       calls `revalidateTag` with them — milestone 3 shipped that side. If a tag here is wrong, a source updates and the
-      page never changes, which is invisible until someone complains.
+      page never changes, which is invisible until someone complains. `sourcesOf`, tagged `catalog`, is milestone 5's
+      sources directory and is not built: knip fails an export with no consumer.
 
-```ts
-describe('cache tags', () => {
-  it('a source page is tagged source:<slug>', async () => {
-    const tags = await tagsUsedBy(() => sourceOf('stix'))
-    expect(tags).toEqual(['source:stix'])
-  })
+- [x] **Step 2: run to verify it fails.** Twenty-three tests, all on `not implemented`.
 
-  it('an app page is tagged app:<bundleId> plus a source tag per carrier', async () => {
-    const tags = await tagsUsedBy(() => appOf('stix', 'com.example.app'))
-    expect(tags).toContain('app:com.example.app')
-    expect(tags).toContain('source:stix')
-  })
+- [x] **Step 3: implement** each function as `'use cache'` with `cacheLife('hours')` and the tags above, reading through
+      `@altshelf/db`'s repository and mapping rows to the view types. Health is derived from the indexer's own
+      `failuresCovering(7)` rather than from a number written here, so what a visitor is told and what a maintainer is
+      paged about cannot drift apart.
 
-  it('the sources list is tagged catalog', async () => {
-    expect(await tagsUsedBy(sourcesOf)).toEqual(['catalog'])
-  })
-})
-```
+- [x] **Step 4: run to verify it passes.** The tests need a real Postgres, so they run in a vitest project of their own
+      on the `databaseProject` preset — one fork, shared modules, `sequence.groupOrder: 1`, which vitest requires when
+      two projects differ in worker count. The `handle` and `cacheTag` seams are replaced from one shared helper rather
+      than per file, because that project shares its module graph.
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** each function as `'use cache'` with `cacheLife('hours')` and the tags above, reading through
-      `@altshelf/db`'s repository from milestone 3 and mapping rows to the view types from Task 30. Map, do not pass
-      rows through: a Drizzle row carries columns no component should see.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): read the catalogue from the database under cache tags`
+- [x] **Step 5:** commit — `feat(db): add the news and versions repositories`, then
+      `feat(web): read the catalogue from the database under cache tags`
 
-### Task 32: the single-source implementation
+### ~~Task 32: the single-source implementation~~
 
-**Files:** create `apps/web/data/single/{feed,source,app,news}.ts`; test with MSW.
+**Deferred to milestone 8. ADR 0038.** `apps/web/data/single/*` is not built, `@altshelf/core` is not called at request
+time anywhere, and `one-fetcher.test.ts` keeps its single entry rather than gaining the exemption this task would have
+added.
 
-- [ ] **Step 1: write the failing test.** Fetches `ALTSHELF_SOURCE_URL` once and answers every method from that one
-      parse — assert with MSW that two different methods produce exactly one request. Assert it parses with
-      `@altshelf/core` and surfaces the parser's warnings without failing the page, that a feed which does not parse
-      renders an error state rather than a blank page, and that an app absent from the feed returns `null` so the route
-      can render a 404.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** under `'use cache'` with `cacheLife('hours')`. This is the one place outside the indexer
-      that fetches a third-party feed; add the exemption to `one-fetcher.test.ts`'s allow-list with the reason in a
-      comment, and assert the allow-list has exactly two entries so a third cannot be added quietly.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the single-source feed data layer`
+### Task 33: the root shell ✅
 
-### Task 33: the root shell
+The defaults are served as attributes on `<html>` rather than left for the script to add. `Sensitive` blurs on
+`data-nsfw` being _present_, so an absent attribute is unblurred artwork — a reader with JavaScript off must still get
+the blur, and the script narrows a stored preference rather than establishing the safe answer.
 
 **Files:** modify `apps/web/app/layout.tsx`; create `apps/web/app/globals.css` and
 `apps/web/modules/shell/preference-script.tsx`; test all three.
@@ -289,26 +270,23 @@ random. Test that the first non-comment line is the `@layer` statement.
 - [ ] **Step 5: run to verify it passes.**
 - [ ] **Step 6:** commit — `feat(web): add the root shell and the preference script`
 
-### Task 34: the `(single)` route group
+### ~~Task 34: the `(single)` route group~~
 
-The five pages the milestone ships.
+**Deferred to milestone 8. ADR 0038.** A route group is invisible in the URL, so `(single)/page.tsx` is `/` and would
+collide with milestone 5's hub home; the shape that resolves it is decided when the mode is built. `/` keeps the
+placeholder page until milestone 5.
 
-**Files:** create
-`apps/web/app/(single)/{page,apps/page,apps/[bundleId]/page,apps/[bundleId]/versions/page,news/page}.tsx` plus
-`layout.tsx`, `loading.tsx` and `error.tsx` for the group.
+### Task 35: the `(hub)/sources/[slug]` tree ✅
 
-- [ ] **Step 1: write the failing test per page** — five files. Each asserts the page renders from the repository stub,
-      that the shell is the `(single)` one — Home, Apps, News and Settings, no Sources and no submit, per §7.9 — and
-      that `generateMetadata` produces a title, description, canonical and Open Graph fields.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: build the five pages** by composing Part B's components. `app/` holds only pages, layouts, loading,
-      error and route handlers — feature code goes in `modules/<feature>/` per §7.1. Each page marks its large-title
-      collapse point with the nav sentinel Task 18's hook observes. The versions and add sheets are the sheets from Task
-      24, opened from these pages.
-- [ ] **Step 4: run to verify they pass.**
-- [ ] **Step 5:** commit — `feat(web): add the single-source storefront pages`
+Two things the build taught. Cache Components treats reading `params` as request-time work, so a page that awaits them
+with no boundary above it cannot be prerendered at all; `loading.tsx` is that boundary, and every route now builds as a
+partial prerender rather than as a dynamic one. And `SidebarProvider` is a `w-full` flex row, so it wraps the page
+rather than sitting beside it — as a sibling it took the whole width and squeezed the content to nothing, which the
+end-to-end matrix found and no unit test could.
 
-### Task 35: the `(hub)/sources/[slug]` tree
+No group `layout.tsx`: the chrome needs the source's name and app count, so it lives in the pages. A layout could own it
+— layouts receive `params` — at the cost of a slot for the per-page hero, which is more machinery than one milestone of
+five pages earns.
 
 **Files:** create
 `apps/web/app/(hub)/sources/[slug]/{page,apps/page,apps/[bundleId]/page,apps/[bundleId]/versions/page,news/page}.tsx`
@@ -324,24 +302,28 @@ plus the group `layout.tsx`.
 - [ ] **Step 4: run to verify they pass.**
 - [ ] **Step 5:** commit — `feat(web): add the hub source storefront pages`
 
-### Task 36: `proxy.ts`
+### ~~Task 36: `proxy.ts`~~
 
-- [ ] **Step 1: write the failing test.** In single-source mode `/`, `/apps`, `/apps/*` and `/news` rewrite to the
-      `(single)` group; in hub mode they do not rewrite at all; `/sources`, `/submit` and `/api/v1/*` are never
-      rewritten; the proxy reads only `process.env`, never a cookie or a header, so §7.2 holds.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): rewrite the single-source routes in the proxy`
+**Deferred to milestone 8. ADR 0038.** There is one mode, so there is nothing to gate and nothing to rewrite. No
+`proxy.ts` ships in this milestone.
 
-### Task 37: the end-to-end matrix
+### Task 37: the end-to-end matrix ✅
 
-**Files:** create `apps/web/__e2e-tests__/{storefront,sheets,preferences,single-mode}.spec.ts`.
+Thirty-eight tests, green on Chromium and WebKit. They found four real defects: the sidebar wrapper above, the store
+filter's missing CSS rule (the attributes had been on the rows since Part B and nothing acted on them), and two click
+interceptions that followed from the first.
+
+The suite needs a database, which the plan did not anticipate — single-source mode was what would have rendered from a
+feed alone, and ADR 0038 deferred it. `e2e.yml` now starts Postgres in a container, applies the real migrations and
+seeds the same three apps the stories use; `@altshelf/db` gained a named `local` driver, because Neon's own drivers
+speak HTTP and WebSocket rather than the wire protocol.
+
+**Files:** create `apps/web/__e2e-tests__/{storefront,sheets,preferences}.spec.ts`, replacing `home.spec.ts`.
 
 - [ ] **Step 1: write the failing specs.** Eight widths — 320, 360, 375, 430, 768, 1024, 1280, 1920 — times two schemes,
       on Chromium and WebKit. Per §15: no horizontal overflow on any page this milestone ships; sheets open and close;
-      the store switch hides and shows rows; the blur reveals; a dismissed notice stays dismissed across a reload;
-      single-source mode renders. The overflow assertion is
+      the store switch hides and shows rows; the blur reveals; a dismissed notice stays dismissed across a reload. The
+      overflow assertion is
       `expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)`, run on
       every page at every width — that one line catches most of what a port breaks.
 - [ ] **Step 2: run to verify they fail** — `pnpm e2e`.
@@ -349,14 +331,14 @@ plus the group `layout.tsx`.
 - [ ] **Step 4: run to verify they pass** on both engines.
 - [ ] **Step 5:** commit — `test(web): add the storefront end-to-end matrix`
 
-### Task 38: Part C gate
+### Task 38: Part C gate ✅
 
 - [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
 - [ ] **Step 2:** `pnpm build` — the static shell prerenders and no page is dynamic. Read the build output and confirm
       every route is marked static or PPR, not dynamic. A page that turned dynamic means something read a cookie or a
       header; find it before merging.
 - [ ] **Step 3:** `pnpm size-limit` — §7.10's client budget
-- [ ] **Step 4:** open the pull request: `feat(web): milestone 4 part 3 — the storefront routes and single-source mode`
+- [ ] **Step 4:** open the pull request: `feat(web): milestone 4 part 3 — the storefront routes and the data seam`
 
 ---
 
@@ -365,7 +347,13 @@ plus the group `layout.tsx`.
 Lands as one pull request: `feat(ui): milestone 4 part 4 — the review pass and the design document`. This is the part
 that closes the milestone and lets the Astro site retire.
 
-### Task 39: the storefront review pass
+### Task 39: the storefront review pass — partly the maintainer's
+
+The mechanical half is green: `pnpm --filter @altshelf/web test:stories` runs axe at error level over 73 stories in both
+schemes, and the end-to-end matrix asserts structure at eight widths on two engines. **The visual judgement at the three
+sizes is not something a test makes**, so the review below is the maintainer's, in Storybook.
+
+### Task 39 as written
 
 ADR 0035 withdrew the pixel gate. What replaces it is this pass, and it is the last chance to catch a screen that lost a
 piece of design during the rewrite.
@@ -388,7 +376,11 @@ piece of design during the rewrite.
       are the button's own.
 - [ ] **Step 2: attach the Storybook build** from the Part B gate.
 
-### Task 41: `design:sync`, `brand.css` and the DTCG file
+### Task 41: `design:sync`, `brand.css` and the DTCG file ✅
+
+Already satisfied when Part C reached it. Milestone 1's script emits the typography and rounding groups the plan asked
+for here, `pnpm design:lint` reports zero errors and zero warnings, and `pnpm design:sync` leaves the frontmatter,
+`tokens.dtcg.json` and `brand.css` unchanged. Nothing was needed.
 
 **Files:** modify `packages/ui/scripts/design-md.ts`; create `packages/ui/scripts/brand-css.ts`; modify
 `apps/web/package.json`'s `prebuild`; test all three.
@@ -443,7 +435,12 @@ something on-brand without reading the code.
       errors.
 - [ ] **Step 5:** commit — `feat(ui): generate the design frontmatter, brand.css and the DTCG tokens`
 
-### Task 42: the `DESIGN.md` body
+### Task 42: the `DESIGN.md` body ✅
+
+Eleven of the twelve sections were already written; the Components section was the placeholder. It does not restate the
+thirty-five shadcn primitives — they are shadcn's and shadcn documents them, so a copy here is a second thing to keep
+current. It records the two layers, what each of the thirty-four storefront components is made of, and points at
+`docs/ui-drift/` for the divergences.
 
 **Files:** modify `DESIGN.md` — the twelve body sections of §8.5's table.
 
@@ -465,11 +462,10 @@ something on-brand without reading the code.
 ### Task 43: close the milestone
 
 - [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
-- [ ] **Step 2:** `pnpm lighthouse` against a preview — §7.10's budgets: LCP 2.5s, CLS 0.1, TBT 200ms
-- [ ] **Step 3: deploy single-source mode** with `ALTSHELF_MODE=single` and
-      `ALTSHELF_SOURCE_URL=https://stixzoor.github.io/altsource/source.pal.json`, and confirm it renders identically to
-      today's site. This is §16's third acceptance criterion and the reason milestone 7's content move is not needed
-      here.
+- [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview — §7.10's budgets: LCP 2.5s, CLS 0.1, TBT 200ms
+- [ ] **Step 3 — the maintainer's: confirm `/sources/stix` carries the same content as today's site** on a preview. This
+      is §16's third acceptance criterion, amended when single-source mode was deferred (ADR 0038): STiX Apps is a
+      registry entry (ADR 0003), so the hub page proves the same thing without milestone 7's content move.
 - [ ] **Step 4: verify no local path leaked** —
       `git log -p origin/main..HEAD | grep -nE '/Users/|/home/|ALTSOURCE_DIR=' | grep -v '\$ALTSOURCE_DIR'` returns
       nothing. Constraint 12, and the repository is destined to be public.
@@ -486,7 +482,9 @@ From spec §16. All three must hold before the milestone is closed.
    every deliberate difference named in the Part D pull request, with the injected normalisation rule printed in the
    report.
 2. **The WebKit and Chromium matrix is green** — eight widths, two schemes, both engines.
-3. **A single-source deploy of STiX renders identically to today's site.**
+3. **`/sources/stix` carries the same content as today's site.** Amended from §16's "a single-source deploy of STiX"
+   when single-source mode was deferred (ADR 0038). STiX Apps is itself a registry entry (ADR 0003), so the hub page
+   proves the same thing and retires the Astro site just as well.
 
 And the milestone's own additions: every UI and storefront component has a story and no axe violations in either scheme;
 `DESIGN.md` frontmatter, `tokens.dtcg.json` and `brand.css` are generated and drift-tested; `design.md lint` passes;
@@ -496,14 +494,16 @@ And the milestone's own additions: every UI and storefront component has a story
 
 Recorded against a milestone, per constraint 13. Nothing here is silent.
 
-| Deferred                                                                                          | Against     | Why                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The `@ogimagecn` registry entry and Open Graph image generation                                   | Milestone 5 | §7.7 puts OG images with the hub pages. The URL §8.1 names 404s and needs finding; the `registries` object is created empty in Task 1 so the slot exists.                                                                                                  |
-| Hub home, `/apps` browse and search, canonical app pages, `/sources` directory, `/news`, `/about` | Milestone 5 | §16 assigns them. This milestone ships the `(single)` group and the `(hub)/sources/<slug>` tree only.                                                                                                                                                      |
-| The `[locale]` segment and `next-intl`                                                            | Milestone 5 | §18. Every component built here takes strings as props so the segment can be added without touching them.                                                                                                                                                  |
-| The submit form and the GitHub App flow                                                           | Milestone 6 | §10. `/submit` is not routed in this milestone.                                                                                                                                                                                                            |
-| The AltShelf icon, wordmark, header and Open Graph mark                                           | Milestone 7 | §14 is explicit that the identity is milestone 7's design pass, generated from a brand module. `probably.ninja/altpublisher` is recorded as a reference for it, alongside the AltStore gradient `linear-gradient(315deg, #025267, #0f7e82 50%)`.           |
-| An "AltShelf is not affiliated with AltStore" statement                                           | Milestone 5 | No disclaimer exists anywhere in the repository today, and adopting AltStore's brand teal makes one worth having. §9's `/about` page is milestone 5's, and that is where it belongs.                                                                       |
-| `manifest.ts`, `robots.ts`, `sitemap.ts`                                                          | Milestone 5 | §7.1 lists them among the routes, but the sitemap enumerates sources, canonical apps and news, and the manifest needs the AltShelf icon from milestone 7. Nothing in milestone 4 can populate either.                                                      |
-| The "Deploy your own" README button                                                               | Milestone 8 | §7.9 describes it and §16 assigns the deploy-your-own README section to milestone 8. Task 43 proves the mode works; the button that markets it comes later.                                                                                                |
-| Keeping `--label-divider` as its own token                                                        | —           | Abandoned, not deferred: reading the Astro stylesheet showed it is used only as the search field's border and the sidebar's edge, which is exactly what `--input` and `--sidebar-border` mean. It maps, and the earlier claim that it could not was wrong. |
+| Deferred                                                                                          | Against     | Why                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The `@ogimagecn` registry entry and Open Graph image generation                                   | Milestone 5 | §7.7 puts OG images with the hub pages. The URL §8.1 names 404s and needs finding; the `registries` object is created empty in Task 1 so the slot exists.                                                                                                                                                                                                                                                    |
+| Hub home, `/apps` browse and search, canonical app pages, `/sources` directory, `/news`, `/about` | Milestone 5 | §16 assigns them. This milestone ships the `(single)` group and the `(hub)/sources/<slug>` tree only.                                                                                                                                                                                                                                                                                                        |
+| The `[locale]` segment and `next-intl`                                                            | Milestone 5 | §18. Every component built here takes strings as props so the segment can be added without touching them.                                                                                                                                                                                                                                                                                                    |
+| The submit form and the GitHub App flow                                                           | Milestone 6 | §10. `/submit` is not routed in this milestone.                                                                                                                                                                                                                                                                                                                                                              |
+| The AltShelf icon, wordmark, header and Open Graph mark                                           | Milestone 7 | §14 is explicit that the identity is milestone 7's design pass, generated from a brand module. `probably.ninja/altpublisher` is recorded as a reference for it, alongside the AltStore gradient `linear-gradient(315deg, #025267, #0f7e82 50%)`.                                                                                                                                                             |
+| An "AltShelf is not affiliated with AltStore" statement                                           | Milestone 5 | No disclaimer exists anywhere in the repository today, and adopting AltStore's brand teal makes one worth having. §9's `/about` page is milestone 5's, and that is where it belongs.                                                                                                                                                                                                                         |
+| `manifest.ts`, `robots.ts`, `sitemap.ts`                                                          | Milestone 5 | §7.1 lists them among the routes, but the sitemap enumerates sources, canonical apps and news, and the manifest needs the AltShelf icon from milestone 7. Nothing in milestone 4 can populate either.                                                                                                                                                                                                        |
+| The "Deploy your own" README button                                                               | Milestone 8 | §7.9 describes it and §16 assigns the deploy-your-own README section to milestone 8. Task 43 proves the mode works; the button that markets it comes later.                                                                                                                                                                                                                                                  |
+| Single-source mode: `data/single/*`, the `(single)` route group and `proxy.ts`                    | Milestone 8 | ADR 0038. A route group is invisible in the URL, so `(single)` and `(hub)` cannot both own `/`, and the proxy had nothing to rewrite to. One repository is one build, so a standalone deployment carries the hub either way. The feature has no users yet and was forcing a milestone 5 routing decision early. The repository seam is built regardless — `docs/patterns/data.md` requires it independently. |
+| A hub home at `/`                                                                                 | Milestone 5 | Follows from the above: with no `(single)` group owning the root, `/` keeps the placeholder page this milestone rather than gaining a page that is milestone 5's to design.                                                                                                                                                                                                                                  |
+| Keeping `--label-divider` as its own token                                                        | —           | Abandoned, not deferred: reading the Astro stylesheet showed it is used only as the search field's border and the sidebar's edge, which is exactly what `--input` and `--sidebar-border` mean. It maps, and the earlier claim that it could not was wrong.                                                                                                                                                   |

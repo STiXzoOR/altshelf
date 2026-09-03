@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useCopy } from '../../src/hooks/use-copy'
+import { useCopy } from '@/hooks/use-copy'
 
 /**
  * usehooks-ts ships `useCopyToClipboard`, which returns the copied text and nothing else. What a button needs is

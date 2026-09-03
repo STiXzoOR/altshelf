@@ -166,13 +166,64 @@ meaning needs a non-animated equivalent, not just a shorter duration.
 
 ## Components
 
-**Milestone 4** owns this section. Every component in spec section 8.2 gets its anatomy, the reference it was measured
-from, and a link to its story: the pill, the get-pill, the app row, the feature card, the news card, the ribbon, the nav
-bar, the tab bar, the sidebar row, the sheet, the action sheet, the source card, the trust badge and the notice dialog.
-The frontmatter's `omitted` list records that the `components` token group is deliberately absent until then.
+Two layers, and the boundary between them is the framework. `packages/ui/src/components` is the shadcn Luma set —
+thirty-five primitives on Base UI, vendored unmodified except where `docs/ui-drift/` records a deliberate divergence,
+with the reason and the condition for reverting it. They are shadcn's, documented by shadcn, and are not restated here.
 
-What exists today is the shadcn Luma set in `packages/ui/src/components`, unmodified except where `docs/ui-drift/`
-records a deliberate divergence.
+`apps/web/components/storefront` is ours: the App Store's anatomy, composed from those primitives. They live in the
+application rather than in the package because they use the framework — `next/image` owns lazy loading, the `sizes` hint
+and the blur placeholder, and `next/link` owns prefetching — and a package that must not depend on Next cannot have
+either.
+
+Three rules run through all of them. **Strings arrive as props**, including the accessible name of a component's own
+close button, so that nothing has to be reopened to be translated. **Every part carries `data-slot`**, so a caller can
+reach a part without knowing the class. **A value comes from a shadcn scale before it is invented**; the exception is
+colour, because the brand is the one thing a framework default cannot supply.
+
+Every component below has a story with data from the shared fixture corpus, reviewed in both schemes at phone, tablet
+and desktop. The story is `Storefront/<name>`.
+
+| Component         | Anatomy                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action-sheet`    | `ResponsiveDialog` over a list of deep links, each carrying the clients it is for, plus a copy action and an aside the page fills with a QR tile from 640px               |
+| `app-icon`        | `AspectRatio` squircle over `next/image`, with a stored blur placeholder, a tinted initial tile behind it, and a view-transition name when the row is the one that morphs |
+| `app-row`         | `Item` that is itself the link: icon, name, subtitle, and a `Get` label styled as a button rather than being one, because a control inside a link is two things to press  |
+| `available-from`  | The carriers of one app as rows, the canonical one marked, each with its source's health                                                                                  |
+| `category-chip`   | A pressed-state `Button` at `sm`; the browse filters are a row of them                                                                                                    |
+| `empty-state`     | shadcn `Empty` with a title, a sentence and an optional way out — never a bare "nothing here"                                                                             |
+| `feature-card`    | `Card` with artwork, an eyebrow, a title and an action label; the card is the link, so the label is a `span`                                                              |
+| `filter-bar`      | A scrolling row of `category-chip`, generic over the value it filters on                                                                                                  |
+| `footer`          | Desktop only. The note about what the stores do, and one link                                                                                                             |
+| `health-dot`      | A coloured dot with a text label beside it, never colour alone                                                                                                            |
+| `lightbox`        | `ResponsiveDialog` holding one screenshot at full size, named by what it shows                                                                                            |
+| `nav-bar`         | Phone only. Fixed, with a material that fades in as the large title scrolls under it, a back chevron, and a title that swaps in when it does                              |
+| `news-card`       | `Card` with optional artwork, a headline, a caption and a date the page has already worded                                                                                |
+| `notice-gate`     | A dismissible banner for one label class, remembered in localStorage; it fails towards showing again rather than towards silence                                          |
+| `permissions`     | `Card` per group, each row a name and a sentence — never an entitlement key, which `@altshelf/core/permissions` translates first                                          |
+| `report-link`     | A quiet link to the issue form, with the source prefilled                                                                                                                 |
+| `ribbon`          | The horizontally scrolling fact strip: version, size, requirement, date, category, each optionally scoped to a store                                                      |
+| `screenshots`     | Tabs per device over a scrolling strip of `next/image`, each opening the lightbox                                                                                         |
+| `search-field`    | `InputGroup` with a debounce, reporting the query once the typing settles                                                                                                 |
+| `section-header`  | A heading at a chosen level with an optional "See all" link, whose accessible name names the section                                                                      |
+| `segmented`       | `ToggleGroup` that cannot empty itself, in a pill row or as full-width rows                                                                                               |
+| `sensitive`       | The blur over flagged artwork, lifted per element and per page; the blur comes from `html[data-nsfw]` in CSS rather than from JavaScript, so it is never briefly absent   |
+| `settings-sheet`  | `ResponsiveDialog` with appearance, the note, and the about links — the phone's way to the preferences the sidebar shows on desktop                                       |
+| `shelf`           | A focusable, snapping scroll strip with arrow controls out of the tab order, because the reader reaches the content with the arrow keys as the platform does              |
+| `sidebar`         | Desktop only, and never collapsible. The lockup, the sections, the store switch and the appearance control; it wraps the page rather than sitting beside it               |
+| `source-card`     | `Card` for a source: icon, name, trust, health, flags and how many apps it carries                                                                                        |
+| `source-icon`     | The round mark a source gets, where an app gets a squircle                                                                                                                |
+| `source-url-chip` | The feed address with a copy control that says so afterwards                                                                                                              |
+| `store-switch`    | `segmented` bound to the store preference; it writes `html[data-store]` so rows hide in CSS rather than by re-rendering                                                   |
+| `tab-bar`         | Phone only. Fixed, above the home indicator, hiding as the reader goes down and returning the moment they turn round — never under reduced motion                         |
+| `text`            | Publisher copy: clamped with a control to expand, linkified conservatively, carrying `lang` when the feed said what language it is                                        |
+| `theme-toggle`    | `segmented` bound to next-themes, which owns the class and the stored value                                                                                               |
+| `trust-badge`     | `Badge` naming what a reviewer decided, worded as information rather than as a verdict                                                                                    |
+| `wordmark`        | The source's name as a lockup, splitting across two elements, named explicitly because an accessible-name computation would join them without the space                   |
+
+**Deliberate non-uses**, each recorded in `docs/ui-drift/`: `carousel` and `scroll-area` for the shelf, because embla
+replaces native scrolling with transforms and the reference contains no scroll-snap at all; `avatar` for the app icon,
+because it mounts no `img` until the artwork has loaded and preloads eagerly, so `loading="lazy"` never applies; and
+every third-party registry beyond one item, because each brings its own `button` and `utils` beside Luma.
 
 ## Copy and voice
 

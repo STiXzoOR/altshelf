@@ -9,7 +9,9 @@
     "./database": "./src/database.ts",
     "./repository/apps": "./src/repository/apps.ts",
     "./repository/catalog": "./src/repository/catalog.ts",
+    "./repository/news": "./src/repository/news.ts",
     "./repository/sources": "./src/repository/sources.ts",
+    "./repository/versions": "./src/repository/versions.ts",
     "./schema/apps": "./src/schema/apps.ts",
     "./schema/catalog": "./src/schema/catalog.ts",
     "./schema/columns": "./src/schema/columns.ts",
@@ -26,6 +28,8 @@
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
+    "db:seed-e2e": "node --experimental-strip-types scripts/seed-e2e.ts",
     "test": "vitest run",
     "typecheck": "tsc --pretty --noEmit"
   },
@@ -34,6 +38,7 @@
     "@altshelf/vitest-config": "workspace:*",
     "@electric-sql/pglite": "catalog:",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
@@ -41,6 +46,7 @@
   "dependencies": {
     "@altshelf/core": "workspace:*",
     "@neondatabase/serverless": "catalog:",
-    "drizzle-orm": "catalog:"
+    "drizzle-orm": "catalog:",
+    "pg": "catalog:"
   }
 }

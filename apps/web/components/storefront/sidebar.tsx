@@ -1,5 +1,6 @@
 'use client'
 
+import type * as React from 'react'
 import Link from 'next/link'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
@@ -48,6 +49,14 @@ interface SidebarChoice<Value extends string> {
 }
 
 interface StorefrontSidebarProps {
+  /**
+   * The page beside the sidebar.
+   *
+   * `SidebarProvider` is a `w-full` flex row, so it is the layout rather than a column in one: rendering it as a
+   * sibling of the content gives it the whole width and squeezes the content to nothing. The registry expects it
+   * to wrap the page, and so does this.
+   */
+  children: React.ReactNode
   homeHref: string
   /** The source's name, set as its lockup. */
   name: string
@@ -116,6 +125,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           )}
         </SidebarFooter>
       </Sidebar>
+      {props.children}
     </SidebarProvider>
   )
 }

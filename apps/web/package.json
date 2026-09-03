@@ -9,7 +9,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --pretty --noEmit",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project data",
     "test:stories": "vitest run --project storybook",
     "e2e": "playwright test",
     "storybook": "storybook dev -p 6006 --no-open",
@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@altshelf/constants": "workspace:*",
+    "@altshelf/core": "workspace:*",
     "@altshelf/db": "workspace:*",
     "@altshelf/indexer": "workspace:*",
     "@altshelf/ui": "workspace:*",

@@ -3,10 +3,19 @@ import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { jsdomProject } from '@altshelf/vitest-config/jsdom'
+import { databaseProject } from '@altshelf/vitest-config/node'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
+
+/**
+ * The data layer's tests drive a real Postgres through `@altshelf/db/test`, so they cannot run in the jsdom
+ * project: PGlite costs about six seconds to boot and migrate, and three parallel jsdom workers would each start
+ * their own and time each other out. `databaseProject` is the preset for exactly that — one fork, shared modules,
+ * one database for the suite.
+ */
+const DATABASE_TESTS = '__tests__/data/db/**/*.test.ts'
 
 export default defineConfig({
   test: {
@@ -18,7 +27,19 @@ export default defineConfig({
         test: {
           ...jsdomProject(),
           name: 'unit',
+          exclude: [...configDefaults.exclude, DATABASE_TESTS],
           setupFiles: ['@altshelf/vitest-config/setup-jsdom', './__tests__/setup.ts']
+        }
+      },
+      {
+        extends: true,
+        resolve: { alias: { '@': root } },
+        test: {
+          ...databaseProject({ include: [DATABASE_TESTS] }),
+          name: 'data',
+          // Vitest refuses two projects with different worker counts in one group. This one runs on its own,
+          // after the jsdom project, which is what the single fork is for.
+          sequence: { groupOrder: 1 }
         }
       },
       {

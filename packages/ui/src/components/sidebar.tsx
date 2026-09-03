@@ -13,7 +13,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@altshelf/ui/components/tooltip'
 import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
-import { usePreference } from '@altshelf/ui/hooks/use-preference'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
@@ -64,19 +63,23 @@ function SidebarProvider({
 
   // The registry persists this to a `sidebar_state` cookie, and its RSC example reads that cookie in the layout.
   // §7.2 forbids a page reading cookies at all — one read makes every page dynamic and the static shell is gone —
-  // so the state goes through `use-preference` like every other preference in §7.3. ADR 0032.
-  const [stored, setStored] = usePreference<'expanded' | 'collapsed'>('sidebar', defaultOpen ? 'expanded' : 'collapsed')
-  const open = openProp ?? stored === 'expanded'
+  // so the cookie is removed and nothing replaces it here. ADR 0032.
+  //
+  // Remembering it is the caller's, through `open` and `onOpenChange`, because remembering is a product decision
+  // and this package holds no storage: the one sidebar this repository renders is `collapsible="none"` and has no
+  // state to remember at all.
+  const [uncontrolled, setUncontrolled] = React.useState(defaultOpen)
+  const open = openProp ?? uncontrolled
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === 'function' ? value(open) : value
       if (setOpenProp) {
         setOpenProp(openState)
       } else {
-        setStored(openState ? 'expanded' : 'collapsed')
+        setUncontrolled(openState)
       }
     },
-    [setOpenProp, setStored, open]
+    [setOpenProp, open]
   )
 
   // Helper to toggle the sidebar.

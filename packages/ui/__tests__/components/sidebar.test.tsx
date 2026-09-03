@@ -12,6 +12,10 @@ import { Sidebar, SidebarProvider, SidebarTrigger } from '../../src/components/s
  *
  * The cookie _write_ on its own is harmless. It is removed anyway, because a value nobody writes is a value
  * nobody is tempted to read.
+ *
+ * Nothing replaces it in this package. Remembering the state is a product decision and this package holds no
+ * storage, so it belongs to the caller through `open` and `onOpenChange` — and the one sidebar this repository
+ * renders is `collapsible="none"`, which has no state to remember at all.
  */
 
 const source = readFileSync(join(import.meta.dirname, '../../src/components/sidebar.tsx'), 'utf8')
@@ -47,8 +51,10 @@ describe('the cookie', () => {
     expect(source).not.toContain('SIDEBAR_COOKIE_MAX_AGE')
   })
 
-  it('is replaced by the preference hook every other preference uses', () => {
-    expect(source).toContain('usePreference')
+  it('is not replaced by any other storage inside the package', () => {
+    expect(source).not.toContain('localStorage')
+    expect(source).not.toContain('sessionStorage')
+    expect(source).not.toContain('usePreference')
   })
 })
 
@@ -80,10 +86,11 @@ describe('rendering', () => {
     expect(document.cookie).toBe('consent=given')
   })
 
-  it('remembers the state through localStorage', async () => {
+  it('hands the state to the caller rather than storing it anywhere', async () => {
     stubWidth(1280)
+    const onOpenChange = vi.fn()
     render(
-      <SidebarProvider>
+      <SidebarProvider open onOpenChange={onOpenChange}>
         <Sidebar />
         <SidebarTrigger />
       </SidebarProvider>
@@ -91,7 +98,8 @@ describe('rendering', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Toggle Sidebar' }))
 
-    expect(localStorage.getItem('sidebar')).toBe(JSON.stringify('collapsed'))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(localStorage.length).toBe(0)
   })
 
   it('keeps the keyboard shortcut, which costs nothing on the client', () => {

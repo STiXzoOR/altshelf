@@ -68,3 +68,9 @@ then.
 
 The drift is permanent and will show up in every `pnpm ui:diff` for this component. That is the point of the ledger: the
 diff is expected, the reason is written down, and the test fails if someone resolves it the other way.
+
+**Amended 2026-09-04.** The replacement was `usePreference`, in `packages/ui`. That hook has moved to `apps/web/hooks/`
+— remembering a preference is a product decision and the primitive package holds no storage — so the provider now keeps
+plain component state and hands the value to its caller through `open` and `onOpenChange`, which is the registry's own
+controlled shape. The decision above is unchanged: the cookie is still gone, and no page reads one. Nothing was lost in
+practice, because the only sidebar this repository renders is `collapsible="none"` and has no state to remember.

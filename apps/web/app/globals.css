@@ -1,0 +1,35 @@
+/**
+ * The app's cascade order, pinned before anything can infer it.
+ *
+ * Tailwind takes the precedence of its layers from the order it first sees them named, so a sheet that leaves it
+ * to inference gets an order that depends on import order — and a component class starts losing to a utility, or
+ * winning over one, in ways that look random from the screen rather than traceable to a file. The bare statement
+ * fixes it. CSS allows exactly one thing before `@import`, which is this, so the order of the two lines is the
+ * whole point of the file.
+ *
+ * No token is declared here. `packages/ui/src/styles/globals.css` is the only definition of one (§8.3).
+ */
+
+@layer theme, base, components, utilities;
+
+@import '@altshelf/ui/styles/globals.css';
+
+/**
+ * The store filter, applied by the document rather than by JavaScript.
+ *
+ * §7.3 puts the reader's choice on `html[data-store]` before first paint, and every row that knows which clients
+ * can install it carries `data-stores`. Hiding in CSS is what keeps the filtering off the main thread: a list of
+ * two hundred rows filtered by re-rendering stutters on a phone, and this does the same job with no work per row.
+ *
+ * `~=` rather than `*=`, because a row offering `sidestore` must not match a filter for `store`.
+ *
+ * Unlayered on purpose. A row carries `flex` from the primitive, which lives in Tailwind's utilities layer and
+ * would win against anything declared in `components` no matter how specific — layer order decides before
+ * specificity does. Unlayered rules outrank every layer, which is the honest place for a rule about the document
+ * rather than about a component.
+ */
+html[data-store='pal'] [data-stores]:not([data-stores~='pal']),
+html[data-store='classic'] [data-stores]:not([data-stores~='classic']),
+html[data-store='sidestore'] [data-stores]:not([data-stores~='sidestore']) {
+  display: none;
+}

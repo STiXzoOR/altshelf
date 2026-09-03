@@ -1,0 +1,161 @@
+import { describe, expect, it, vi } from 'vitest'
+import { appOf, listingsOf, versionsOf } from '@/data/db/app'
+import {
+  BUNDLE_ID,
+  seedApp,
+  seedSource,
+  seedVersion,
+  SLUG,
+  tagsUsedBy,
+  withCatalogDb
+} from '../../helpers/catalog-db.ts'
+
+vi.mock('next/cache', async () => {
+  const helpers = await import('../../helpers/catalog-db.ts')
+  return { cacheTag: helpers.record, cacheLife: () => {} }
+})
+
+vi.mock('@/data/database', async (importOriginal) => {
+  const helpers = await import('../../helpers/catalog-db.ts')
+  return { ...(await importOriginal<typeof import('@/data/database')>()), handle: () => helpers.currentDb() }
+})
+
+describe('listingsOf', () => {
+  it('is tagged for the source it read', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+
+      expect(await tagsUsedBy(() => listingsOf(SLUG))).toEqual([`source:${SLUG}`])
+    })
+  })
+
+  it('reads a row as a listing, keeping only the kinds a client can install', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+
+      const [listing] = await listingsOf(SLUG)
+      expect(listing?.app.name).toBe('Delta')
+      expect(listing?.app.bundleId).toBe(BUNDLE_ID)
+      // The column is `text[]`, so it can hold whatever a past schema wrote. `pal` and `ipa` are the whole set.
+      expect(listing?.kinds).toEqual(['ipa'])
+    })
+  })
+
+  it('carries no column a component has no business seeing', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+
+      const [listing] = await listingsOf(SLUG)
+      expect(Object.keys(listing?.app ?? {}).toSorted()).toEqual([
+        'bundleId',
+        'category',
+        'developer',
+        'iconBlur',
+        'iconUrl',
+        'name',
+        'screenshots',
+        'subtitle'
+      ])
+    })
+  })
+
+  it('returns nothing for a blocked source', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { blocked: true })
+      await seedApp(db)
+
+      expect(await listingsOf(SLUG)).toEqual([])
+    })
+  })
+})
+
+describe('appOf', () => {
+  it('is tagged for the app and for the source carrying it', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+
+      const tags = await tagsUsedBy(() => appOf(SLUG, BUNDLE_ID))
+      expect(tags).toContain(`app:${BUNDLE_ID}`)
+      expect(tags).toContain(`source:${SLUG}`)
+    })
+  })
+
+  it('reads the app with its latest version and its declared permissions', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedVersion(db, { version: '1.6', position: 1 })
+      await seedVersion(db, { version: '1.7', position: 0 })
+
+      const detail = await appOf(SLUG, BUNDLE_ID)
+      expect(detail?.latest?.version).toBe('1.7')
+      expect(detail?.description).toBe('An all-in-one emulator.')
+      expect(detail?.entitlements).toEqual(['com.apple.developer.jit'])
+      expect(detail?.privacy).toEqual({ NSCameraUsageDescription: 'To scan.' })
+      expect(detail?.screenshots).toHaveLength(1)
+    })
+  })
+
+  it('has no latest version when the feed listed none', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+
+      expect(await appOf(SLUG, BUNDLE_ID)).toMatchObject({ beta: false })
+      expect((await appOf(SLUG, BUNDLE_ID))?.latest).toBeUndefined()
+    })
+  })
+
+  it('returns nothing for an app this source does not carry, so the route can render a 404', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+
+      expect(await appOf(SLUG, 'com.example.absent')).toBeNull()
+    })
+  })
+})
+
+describe('versionsOf', () => {
+  it('is tagged for the app and for the source carrying it', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+
+      const tags = await tagsUsedBy(() => versionsOf(SLUG, BUNDLE_ID))
+      expect(tags).toContain(`app:${BUNDLE_ID}`)
+      expect(tags).toContain(`source:${SLUG}`)
+    })
+  })
+
+  it('returns the feed order, latest first', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedVersion(db, { version: '1.9', position: 1 })
+      await seedVersion(db, { version: '1.10', position: 0 })
+
+      expect((await versionsOf(SLUG, BUNDLE_ID)).map((entry) => entry.version)).toEqual(['1.10', '1.9'])
+    })
+  })
+
+  it('leaves an empty build off rather than passing the storage detail on', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedVersion(db, { version: '1.0', position: 0 })
+
+      // The column defaults to '' because a null cannot be part of a primary key. That is not a build number.
+      expect((await versionsOf(SLUG, BUNDLE_ID))[0]).not.toHaveProperty('build')
+    })
+  })
+
+  it('drops a kind the schema no longer recognises', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedVersion(db, { version: '1.0', position: 0, kind: 'adp' })
+
+      expect((await versionsOf(SLUG, BUNDLE_ID))[0]).not.toHaveProperty('kind')
+    })
+  })
+})
