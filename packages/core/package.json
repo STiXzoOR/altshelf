@@ -15,6 +15,7 @@
     "./dates": "./src/dates.ts",
     "./deep-links": "./src/deep-links.ts",
     "./kinds": "./src/kinds.ts",
+    "./schema": "./src/schema.ts",
     "./source-id": "./src/source-id.ts",
     "./test-support/corpus": "./src/test-support/corpus.ts"
   },
@@ -40,6 +41,10 @@
       "./kinds": {
         "types": "./dist/kinds.d.mts",
         "default": "./dist/kinds.mjs"
+      },
+      "./schema": {
+        "types": "./dist/schema.d.mts",
+        "default": "./dist/schema.mjs"
       },
       "./source-id": {
         "types": "./dist/source-id.d.mts",
@@ -69,5 +74,8 @@
     "url": "git+https://github.com/STiXzoOR/altshelf.git",
     "directory": "packages/core"
   },
-  "homepage": "https://altshelf.app"
+  "homepage": "https://altshelf.app",
+  "dependencies": {
+    "zod": "catalog:"
+  }
 }
