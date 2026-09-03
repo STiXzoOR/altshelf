@@ -24,6 +24,7 @@
     "./schema": "./src/schema.ts",
     "./source-id": "./src/source-id.ts",
     "./test-support/corpus": "./src/test-support/corpus.ts",
+    "./validate": "./src/validate.ts",
     "./warnings": "./src/warnings.ts"
   },
   "publishConfig": {
@@ -84,6 +85,10 @@
       "./test-support/corpus": {
         "types": "./dist/test-support/corpus.d.mts",
         "default": "./dist/test-support/corpus.mjs"
+      },
+      "./validate": {
+        "types": "./dist/validate.d.mts",
+        "default": "./dist/validate.mjs"
       },
       "./warnings": {
         "types": "./dist/warnings.d.mts",
