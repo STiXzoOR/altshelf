@@ -15,6 +15,7 @@ import { serve } from './commands/serve.ts'
 import { status } from './commands/status.ts'
 import { sync } from './commands/sync.ts'
 import { validate } from './commands/validate.ts'
+import { version } from './commands/version.ts'
 import type { Command } from './dispatcher.ts'
 
 export const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
@@ -28,5 +29,6 @@ export const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['serve', serve],
   ['status', status],
   ['sync', sync],
-  ['validate', validate]
+  ['validate', validate],
+  ['version', version]
 ])

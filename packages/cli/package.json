@@ -27,12 +27,16 @@
     "./commands/status": "./src/commands/status.ts",
     "./commands/sync": "./src/commands/sync.ts",
     "./commands/validate": "./src/commands/validate.ts",
+    "./commands/version": "./src/commands/version.ts",
     "./content": "./src/content.ts",
     "./dispatcher": "./src/dispatcher.ts",
     "./format": "./src/format.ts",
     "./github": "./src/github.ts",
     "./http": "./src/http.ts",
+    "./images": "./src/images.ts",
     "./io": "./src/io.ts",
+    "./ipa": "./src/ipa.ts",
+    "./plist": "./src/plist.ts",
     "./state": "./src/state.ts",
     "./test-support/fake-io": "./src/test-support/fake-io.ts",
     "./upstream": "./src/upstream.ts"
@@ -100,6 +104,10 @@
         "types": "./dist/commands/validate.d.mts",
         "default": "./dist/commands/validate.mjs"
       },
+      "./commands/version": {
+        "types": "./dist/commands/version.d.mts",
+        "default": "./dist/commands/version.mjs"
+      },
       "./content": {
         "types": "./dist/content.d.mts",
         "default": "./dist/content.mjs"
@@ -120,9 +128,21 @@
         "types": "./dist/http.d.mts",
         "default": "./dist/http.mjs"
       },
+      "./images": {
+        "types": "./dist/images.d.mts",
+        "default": "./dist/images.mjs"
+      },
       "./io": {
         "types": "./dist/io.d.mts",
         "default": "./dist/io.mjs"
+      },
+      "./ipa": {
+        "types": "./dist/ipa.d.mts",
+        "default": "./dist/ipa.mjs"
+      },
+      "./plist": {
+        "types": "./dist/plist.d.mts",
+        "default": "./dist/plist.mjs"
       },
       "./state": {
         "types": "./dist/state.d.mts",
@@ -158,6 +178,8 @@
   },
   "homepage": "https://altshelf.app",
   "dependencies": {
-    "@altshelf/core": "workspace:*"
+    "@altshelf/core": "workspace:*",
+    "bplist-parser": "catalog:",
+    "fflate": "catalog:"
   }
 }
