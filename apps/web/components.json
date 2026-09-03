@@ -1,12 +1,13 @@
 {
   "$schema": "https://ui.shadcn.com/schema.json",
   "style": "base-luma",
+  "preset": "b1tfN9rG6",
   "rsc": true,
   "tsx": true,
   "tailwind": {
     "config": "",
     "css": "../../packages/ui/src/styles/globals.css",
-    "baseColor": "neutral",
+    "baseColor": "zinc",
     "cssVariables": true
   },
   "iconLibrary": "hugeicons",
@@ -18,6 +19,7 @@
     "ui": "@altshelf/ui/components"
   },
   "rtl": true,
-  "menuColor": "default",
-  "menuAccent": "subtle"
+  "menuColor": "default-translucent",
+  "menuAccent": "subtle",
+  "registries": {}
 }
