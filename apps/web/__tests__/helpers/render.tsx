@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
 import { render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
-import { IMAGE_HOSTS } from '../../lib/image-hosts.ts'
+import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
 
 /**
  * `render`, with the providers a page would have supplied.
@@ -37,7 +37,12 @@ const IMAGE_CONFIG = {
   maximumResponseBody: 50_000_000,
   dangerouslyAllowLocalIP: false,
   customCacheHandler: false,
-  remotePatterns: IMAGE_HOSTS.map((hostname) => ({ protocol: 'https' as const, hostname, port: '', pathname: '/**' }))
+  remotePatterns: IMAGE_PATTERNS.map((hostname) => ({
+    protocol: 'https' as const,
+    hostname,
+    port: '',
+    pathname: '/**'
+  }))
 }
 
 interface ProvidersProps {
