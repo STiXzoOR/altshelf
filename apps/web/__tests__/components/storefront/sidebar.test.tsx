@@ -40,7 +40,9 @@ function renderSidebar(overrides: Record<string, unknown> = {}) {
       store={STORE}
       appearance={APPEARANCE}
       {...overrides}
-    />
+    >
+      <p>page</p>
+    </StorefrontSidebar>
   )
 }
 

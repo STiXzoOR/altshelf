@@ -74,7 +74,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
   ]
 
   return (
-    <div data-slot='storefront-chrome' className='flex min-h-svh'>
+    <div data-slot='storefront-chrome'>
       <StorefrontSidebar
         homeHref={home}
         name={props.sourceName}
@@ -82,25 +82,25 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
         items={items}
         store={{ label: STOREFRONT.storeLabel, options: STORE_OPTIONS }}
         appearance={{ label: STOREFRONT.appearanceLabel, options: APPEARANCE_OPTIONS }}
-      />
+      >
+        <div className='flex min-w-0 flex-1 flex-col'>
+          <NavBar
+            title={props.navTitle}
+            collapsed={collapse.collapsed}
+            {...(props.backHref === undefined ? {} : { backHref: props.backHref, backLabel: NAV.back })}
+          />
 
-      <div className='flex min-w-0 flex-1 flex-col'>
-        <NavBar
-          title={props.navTitle}
-          collapsed={collapse.collapsed}
-          {...(props.backHref === undefined ? {} : { backHref: props.backHref, backLabel: NAV.back })}
-        />
-
-        {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
+          {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
             `lg` where the sidebar and the footer take over. */}
-        <main id='main' className='flex-1 pt-11 pb-24 lg:pt-0 lg:pb-0'>
-          {props.hero}
-          <div ref={collapse.ref} aria-hidden='true' className='h-px' />
-          {props.children}
-        </main>
+          <main id='main' className='flex-1 pt-11 pb-24 lg:pt-0 lg:pb-0'>
+            {props.hero}
+            <div ref={collapse.ref} aria-hidden='true' className='h-px' />
+            {props.children}
+          </main>
 
-        <Footer note={STOREFRONT.footerNote} />
-      </div>
+          <Footer note={STOREFRONT.footerNote} />
+        </div>
+      </StorefrontSidebar>
 
       <TabBar
         label={NAV.primary}

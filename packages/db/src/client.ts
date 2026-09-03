@@ -11,8 +11,15 @@
 import { neon, Pool } from '@neondatabase/serverless'
 import { drizzle as drizzleHttp } from 'drizzle-orm/neon-http'
 import { drizzle as drizzlePool } from 'drizzle-orm/neon-serverless'
+import { drizzle as drizzleLocal } from 'drizzle-orm/node-postgres'
 
-export type DatabaseMode = 'request' | 'indexer'
+/**
+ * `local` is a plain Postgres over the wire protocol, which Neon's own drivers cannot speak: theirs talk to Neon's
+ * HTTP and WebSocket endpoints. It exists for the end-to-end suite, which needs the running application to read a
+ * database that a workflow can start in a container — and for anyone running the site against a local Postgres.
+ * Nothing selects it by sniffing the URL; the caller says which one it wants.
+ */
+export type DatabaseMode = 'request' | 'indexer' | 'local'
 
 export interface CreateDbOptions {
   url: string
@@ -20,11 +27,14 @@ export interface CreateDbOptions {
 }
 
 /** The read seam's database handle. `withTestDb` provides a PGlite-backed one with the same surface. */
-export type Database = ReturnType<typeof drizzleHttp> | ReturnType<typeof drizzlePool>
+export type Database = ReturnType<typeof drizzleHttp> | ReturnType<typeof drizzleLocal> | ReturnType<typeof drizzlePool>
 
 export function createDb(options: CreateDbOptions): Database {
   if (options.mode === 'request') {
     return drizzleHttp(neon(options.url))
+  }
+  if (options.mode === 'local') {
+    return drizzleLocal(options.url)
   }
   return drizzlePool(new Pool({ connectionString: options.url }))
 }

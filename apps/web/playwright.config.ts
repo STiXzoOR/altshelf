@@ -13,11 +13,15 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: '../../test-artifacts/web', open: 'never' }]],
   outputDir: '../../test-results/web',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  // The suite renders real storefronts, so the server it starts needs a database. `e2e.yml` provides one in a
+  // container and seeds it; locally, point `DATABASE_URL` at any Postgres and run `pnpm --filter @altshelf/web
+  // e2e:seed` first. The driver is named rather than guessed — Neon's drivers cannot speak the wire protocol.
   webServer: {
     command: `pnpm exec next start -p ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
-    timeout: 60_000
+    timeout: 60_000,
+    env: { ALTSHELF_DB_DRIVER: 'local', DATABASE_URL: process.env.DATABASE_URL ?? '' }
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

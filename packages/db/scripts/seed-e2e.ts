@@ -1,0 +1,121 @@
+/**
+ * The catalogue the end-to-end suite renders.
+ *
+ * Rows rather than view types, because the point is to exercise the whole path — the database, the repository, the
+ * mapping and the page. It is deliberately the same three apps the stories and the unit tests use, so a failure at
+ * one level is recognisable at the others.
+ *
+ * Idempotent: it deletes the source first, and the foreign keys cascade.
+ */
+import { eq } from 'drizzle-orm'
+import { createDb } from '../src/client.ts'
+import { appsTable } from '../src/schema/apps.ts'
+import { newsTable } from '../src/schema/news.ts'
+import { sourcesTable } from '../src/schema/sources.ts'
+import { versionsTable } from '../src/schema/versions.ts'
+
+const url = process.env['DATABASE_URL']
+if (url === undefined || url === '') {
+  throw new Error('DATABASE_URL is not set')
+}
+
+const SOURCE_ID = 'stix.example'
+const db = createDb({ url, mode: 'local' })
+
+await db.delete(sourcesTable).where(eq(sourcesTable.id, SOURCE_ID))
+
+await db.insert(sourcesTable).values({
+  id: SOURCE_ID,
+  slug: 'stix',
+  url: `https://${SOURCE_ID}/apps.json`,
+  trust: 'developer',
+  flags: [],
+  name: 'STiX Apps',
+  subtitle: 'Emulators and utilities',
+  description: 'A small source, kept current. Everything here is published by its own developer.',
+  website: 'https://example.invalid',
+  featuredApps: ['com.rileytestut.Delta'],
+  appCount: 3,
+  status: 'ok'
+})
+
+await db.insert(appsTable).values([
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'com.rileytestut.Delta',
+    name: 'Delta',
+    subtitle: 'Classic games, one app',
+    developer: 'Riley Testut',
+    description: 'An all-in-one emulator for classic consoles, with save states and controller support.',
+    category: 'games',
+    kinds: ['ipa'],
+    beta: false,
+    screenshots: [],
+    permissions: { entitlements: ['com.apple.developer.jit'], privacy: { NSCameraUsageDescription: 'To scan.' } }
+  },
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'com.rileytestut.Clip',
+    name: 'Clip',
+    subtitle: 'A clipboard that remembers',
+    developer: 'Riley Testut',
+    category: 'utilities',
+    kinds: ['pal'],
+    beta: false,
+    screenshots: []
+  },
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'org.dolphin-emu.dolphinios',
+    name: 'DolphiniOS',
+    developer: 'OatmealDome',
+    category: 'games',
+    kinds: ['pal', 'ipa'],
+    beta: false,
+    screenshots: []
+  }
+])
+
+await db.insert(versionsTable).values([
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'com.rileytestut.Delta',
+    version: '1.7.1',
+    position: 0,
+    date: new Date('2026-09-01T00:00:00.000Z'),
+    size: 41_943_040,
+    minOs: '15.0',
+    kind: 'ipa',
+    notes: 'Nintendo DS support, and a control layout you can move.'
+  },
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'com.rileytestut.Delta',
+    version: '1.7.0',
+    build: '1701',
+    position: 1,
+    date: new Date('2026-08-01T00:00:00.000Z'),
+    size: 41_000_000,
+    kind: 'ipa'
+  }
+])
+
+await db.insert(newsTable).values([
+  {
+    sourceId: SOURCE_ID,
+    identifier: 'delta-1-7',
+    title: 'Delta 1.7 brings Nintendo DS support',
+    caption: 'Two screens, one app, and a control layout you can move where you like.',
+    date: new Date('2026-09-02T00:00:00.000Z'),
+    appBundleId: 'com.rileytestut.Delta'
+  },
+  {
+    sourceId: SOURCE_ID,
+    identifier: 'pal-open',
+    title: 'AltStore PAL is open in France',
+    date: new Date('2026-08-28T00:00:00.000Z')
+  }
+])
+
+console.log('seeded')
+process.exit(0)

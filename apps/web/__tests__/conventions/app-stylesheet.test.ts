@@ -33,6 +33,13 @@ describe('the app stylesheet', () => {
     expect(layer).toBeLessThan(declarations.indexOf('@import'))
   })
 
+  it('hides a row the chosen store cannot install, in the document rather than in JavaScript', () => {
+    // §7.3's other half. The attributes have been on the rows since Part B; without this they said nothing.
+    for (const store of ['pal', 'classic', 'sidestore']) {
+      expect(declarations).toContain(`html[data-store='${store}'] [data-stores]:not([data-stores~='${store}'])`)
+    }
+  })
+
   it('defines no token of its own', () => {
     // §8.3 and constraint 10: `packages/ui/src/styles/globals.css` is the only definition of a design token.
     expect(declarations).not.toMatch(/^\s*--[a-z-]+:/m)

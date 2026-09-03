@@ -35,7 +35,8 @@ const meta: Meta<typeof StorefrontSidebar> = {
       ]
     },
     linkHref: 'https://example.invalid',
-    linkLabel: 'GitHub'
+    linkLabel: 'GitHub',
+    children: <div className='flex-1 p-6 text-sm text-muted-foreground'>The page beside it.</div>
   },
   decorators: [
     (Story) => (
