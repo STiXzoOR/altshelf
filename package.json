@@ -26,16 +26,18 @@
     "ui:diff": "pnpm --filter @altshelf/ui exec shadcn add --diff",
     "size-limit": "size-limit",
     "changeset": "changeset",
-    "prepare": "lefthook install --force"
+    "prepare": "lefthook install --force",
+    "lighthouse": "lhci autorun"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
-    "@types/node": "catalog:",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
+    "@lhci/cli": "catalog:",
     "@size-limit/file": "catalog:",
+    "@types/node": "catalog:",
     "eslint-plugin-simple-import-sort": "catalog:",
     "eslint-plugin-turbo": "catalog:",
     "knip": "catalog:",

@@ -17,13 +17,12 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: pnpm, registry-url: https://registry.npmjs.org }
       - run: pnpm install --frozen-lockfile
+      # Publishing returns in milestone 2, once tsdown builds @altshelf/core and @altshelf/cli. Until then this
+      # only opens the version pull request — a publish of a package with no dist would ship an empty tarball.
       - uses: changesets/action@v1
         with:
           version: pnpm changeset version
-          publish: pnpm changeset publish
           commit: 'chore(release): version packages'
           title: 'chore(release): version packages'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true

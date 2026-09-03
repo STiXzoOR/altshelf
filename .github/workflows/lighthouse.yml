@@ -15,7 +15,9 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      # The catalog is the single version source: @lhci/cli is a root devDependency, so the install step above
+      # already put the pinned binary on PATH. No second pin here.
       - name: Lighthouse CI against the preview
         env:
           URL: ${{ github.event.deployment_status.environment_url }}
-        run: pnpm dlx @lhci/cli@0.15.1 autorun --collect.url="$URL/"
+        run: pnpm lighthouse --collect.url="$URL/"
