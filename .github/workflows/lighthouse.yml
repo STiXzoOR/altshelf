@@ -17,7 +17,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The catalog is the single version source: @lhci/cli is a root devDependency, so the install step above
       # already put the pinned binary on PATH. No second pin here.
+      # Previews sit behind Vercel's SSO protection, so an unauthenticated fetch lands on vercel.com/login and
+      # Lighthouse would measure that page instead of ours. The automation bypass header is what gets us the real
+      # deployment while leaving protection on for everyone else.
       - name: Lighthouse CI against the preview
         env:
           URL: ${{ github.event.deployment_status.environment_url }}
-        run: pnpm lighthouse --collect.url="$URL/"
+          BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          pnpm lighthouse --collect.url="$URL/" \
+            --collect.settings.extraHeaders="{\"x-vercel-protection-bypass\":\"$BYPASS\"}"
