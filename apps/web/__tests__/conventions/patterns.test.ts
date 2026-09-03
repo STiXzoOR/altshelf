@@ -15,7 +15,7 @@ const EXPECTED = [
   'index-files.md',
   'localisation.md',
   'registry.md',
-  'storefront-parity.md',
+  'storefront-review.md',
   'testing.md'
 ]
 

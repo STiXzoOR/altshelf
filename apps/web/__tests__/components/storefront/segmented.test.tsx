@@ -1,0 +1,79 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { Segmented } from '@/components/storefront/segmented'
+import { render } from '../../helpers/render'
+
+/**
+ * The shared shell behind the store switch and the theme toggle. It is a Base UI toggle group, which is where the
+ * roving focus and the arrow keys come from — the Astro original hand-rolled `role="radiogroup"` on plain buttons
+ * and supported no keyboard navigation at all.
+ */
+
+const OPTIONS = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' }
+] as const
+
+describe('segmented', () => {
+  it('is a named group, so a reader knows what it chooses between', () => {
+    render(<Segmented label='Appearance' value='system' onValueChange={vi.fn()} options={OPTIONS} />)
+
+    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument()
+  })
+
+  it('shows exactly one option chosen at a time', () => {
+    render(<Segmented label='Appearance' value='light' onValueChange={vi.fn()} options={OPTIONS} />)
+
+    const pressed = screen.getAllByRole('button').filter((button) => button.getAttribute('aria-pressed') === 'true')
+
+    expect(pressed).toHaveLength(1)
+    expect(pressed[0]).toHaveAccessibleName('Light')
+  })
+
+  it('reports the choice a reader made', async () => {
+    const onValueChange = vi.fn()
+
+    render(<Segmented label='Appearance' value='system' onValueChange={onValueChange} options={OPTIONS} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+
+    expect(onValueChange).toHaveBeenCalledWith('dark')
+  })
+
+  it('keeps the current choice when a reader presses it again', async () => {
+    // A toggle group can empty itself. A segmented control cannot: something is always selected.
+    const onValueChange = vi.fn()
+
+    render(<Segmented label='Appearance' value='dark' onValueChange={onValueChange} options={OPTIONS} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+
+    expect(onValueChange).toHaveBeenCalledWith('dark')
+  })
+
+  it('moves between options with the arrow keys, which the original could not', async () => {
+    const onValueChange = vi.fn()
+
+    render(<Segmented label='Appearance' value='system' onValueChange={onValueChange} options={OPTIONS} />)
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowRight}')
+
+    expect(screen.getByRole('button', { name: 'Light' })).toHaveFocus()
+  })
+
+  it('renders the sidebar shape from the same component', () => {
+    const view = render(
+      <Segmented label='Store' value='system' onValueChange={vi.fn()} options={OPTIONS} variant='rows' />
+    )
+
+    expect(view.container.querySelector('[data-slot="segmented"]')).toHaveAttribute('data-variant', 'rows')
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(<Segmented label='Appearance' value='system' onValueChange={vi.fn()} options={OPTIONS} />)
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})

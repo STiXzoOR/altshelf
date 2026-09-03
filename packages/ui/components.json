@@ -6,7 +6,7 @@
   "tailwind": {
     "config": "",
     "css": "src/styles/globals.css",
-    "baseColor": "neutral",
+    "baseColor": "zinc",
     "cssVariables": true
   },
   "iconLibrary": "hugeicons",
@@ -18,6 +18,9 @@
     "ui": "@altshelf/ui/components"
   },
   "rtl": true,
-  "menuColor": "default",
-  "menuAccent": "subtle"
+  "menuColor": "default-translucent",
+  "menuAccent": "subtle",
+  "registries": {
+    "@cubby-ui": "https://www.cubby-ui.dev/r/{name}.json"
+  }
 }

@@ -1,0 +1,102 @@
+/**
+ * The shapes the storefront components read.
+ *
+ * These are view types, not database rows and not feed shapes. `packages/ui` knows nothing about Drizzle, about
+ * `@altshelf/core`'s canonical shape, or about which mode is rendering — it takes props, and this file is the
+ * contract those props satisfy. `apps/web/data/types.ts` maps a row to one of these, so a column added upstream
+ * never reaches a component.
+ *
+ * Field names follow `CONTEXT.md`: a **listing** is one app as a single source offers it, which is exactly what a
+ * row on a storefront shows. `Kind` is not restated here — it is `@altshelf/core`'s, because the parser decides
+ * what a kind is and a second definition of it would drift silently.
+ */
+import type { Kind } from '@altshelf/core/kinds'
+
+/** A client a visitor can install with. The store switch filters listings by these. */
+export type StoreId = 'pal' | 'classic' | 'sidestore'
+
+/** One piece of a publisher's artwork. `device` decides which tab of the screenshots component it appears under. */
+export interface Screenshot {
+  url: string
+  width?: number
+  height?: number
+  device?: 'iphone' | 'ipad'
+}
+
+export interface AppView {
+  /** Never rendered — it addresses the app in a URL and names its view transition. Constraint 11. */
+  bundleId: string
+  name: string
+  subtitle?: string
+  developer?: string
+  iconUrl?: string
+  /** The tiny placeholder painted under the icon while it loads, as a complete data URI. */
+  iconBlur?: string
+  /** `false` when `image_health` found the URL unreachable, so no request is made at all. §7.5. */
+  iconHealthy?: boolean
+  category?: string
+  screenshots?: readonly Screenshot[]
+}
+
+/** One app as one source offers it. */
+export interface Listing {
+  app: AppView
+  kinds: readonly Kind[]
+}
+
+/**
+ * A reviewer's judgement about who publishes a source. `CONTEXT.md` — Trust.
+ *
+ * A closed set, because it is set by a human in a pull request and nothing a feed says can raise its own.
+ */
+export type Trust = 'official' | 'developer' | 'community' | 'unverified'
+
+/** A content label a reviewer put on a source. `CONTEXT.md` — Flag. */
+export type Flag = 'nsfw' | 'tweaked' | 'jailbreak'
+
+/** Whether a source's feed was reachable and parseable at the last index. */
+export type Health = 'healthy' | 'degraded' | 'unreachable'
+
+/** One publisher, as the hub knows it. */
+export interface SourceView {
+  slug: string
+  name: string
+  iconUrl?: string
+  iconHealthy?: boolean
+  trust: Trust
+  flags: readonly Flag[]
+  health: Health
+  appCount: number
+  website?: string
+}
+
+/**
+ * One source that carries a given app, as the canonical app page lists them.
+ *
+ * `CONTEXT.md`'s canonical listing rule decides which one is canonical; this type records only the answer.
+ */
+export interface CarrierView {
+  source: SourceView
+  /** The version this source offers, already formatted. */
+  version?: string
+  canonical: boolean
+  /** Where a reader goes to install from this source. */
+  installHref: string
+}
+
+/**
+ * One entry in a source's news feed.
+ *
+ * `dateLabel` is already formatted. The component has no locale and must not guess one —
+ * `docs/patterns/localisation.md` — so the page that knows the request locale formats the date and passes words.
+ */
+export interface NewsItemView {
+  id: string
+  title: string
+  caption?: string
+  dateLabel: string
+  url?: string
+  imageUrl?: string
+  /** The app this item is about, when it is about one. */
+  bundleId?: string
+}

@@ -23,6 +23,9 @@
     "apps/web": {
       "entry": [
         "app/**/*.{ts,tsx}",
+        "components/**/*.tsx",
+        "hooks/*.ts",
+        "stories/**/*.tsx",
         ".storybook/*.{ts,tsx}",
         "__e2e-tests__/**/*.ts",
         "playwright.config.ts",
@@ -36,6 +39,9 @@
       "entry": ["src/**/*.ts", "__tests__/**/*.ts", "scripts/*.ts"]
     },
     "packages/cli": {
+      "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
+    },
+    "packages/constants": {
       "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
     },
     "packages/db": {

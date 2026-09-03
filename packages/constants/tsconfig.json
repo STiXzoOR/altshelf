@@ -1,0 +1,1 @@
+{ "extends": "@altshelf/typescript-config/node.json", "include": ["src", "__tests__", "vitest.config.mts"] }

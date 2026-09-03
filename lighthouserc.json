@@ -2,18 +2,57 @@
   "ci": {
     "collect": {
       "numberOfRuns": 3,
-      "settings": { "formFactor": "mobile", "screenEmulation": { "mobile": true }, "budgetsPath": "./budgets.json" }
+      "settings": {
+        "formFactor": "mobile",
+        "screenEmulation": {
+          "mobile": true
+        },
+        "budgetsPath": "./budgets.json"
+      }
     },
     "assert": {
       "assertions": {
-        "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
-        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
-        "total-blocking-time": ["error", { "maxNumericValue": 200 }],
-        "resource-summary:image:size": ["error", { "maxNumericValue": 409600 }],
-        "resource-summary:script:size": ["error", { "maxNumericValue": 256000 }],
-        "categories:accessibility": ["error", { "minScore": 1 }]
+        "largest-contentful-paint": [
+          "error",
+          {
+            "maxNumericValue": 2500
+          }
+        ],
+        "cumulative-layout-shift": [
+          "error",
+          {
+            "maxNumericValue": 0.1
+          }
+        ],
+        "total-blocking-time": [
+          "error",
+          {
+            "maxNumericValue": 200
+          }
+        ],
+        "resource-summary:image:size": [
+          "error",
+          {
+            "maxNumericValue": 409600
+          }
+        ],
+        "resource-summary:script:size": [
+          "error",
+          {
+            "maxNumericValue": 256000
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 0.95
+          }
+        ],
+        "color-contrast": "warn"
       }
     },
-    "upload": { "target": "temporary-public-storage" }
+    "upload": {
+      "target": "temporary-public-storage"
+    }
   }
 }

@@ -15,7 +15,11 @@ export default defineConfig({
         extends: true,
         plugins: [react()],
         resolve: { alias: { '@': root } },
-        test: { ...jsdomProject(), name: 'unit' }
+        test: {
+          ...jsdomProject(),
+          name: 'unit',
+          setupFiles: ['@altshelf/vitest-config/setup-jsdom', './__tests__/setup.ts']
+        }
       },
       {
         extends: true,

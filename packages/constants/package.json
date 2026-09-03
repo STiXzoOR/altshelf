@@ -1,0 +1,26 @@
+{
+  "name": "@altshelf/constants",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./catalog": "./src/catalog.ts",
+    "./stores": "./src/stores.ts",
+    "./test-support/catalog": "./src/test-support/catalog.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --pretty --noEmit"
+  },
+  "devDependencies": {
+    "@altshelf/typescript-config": "workspace:*",
+    "@altshelf/vitest-config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@altshelf/core": "workspace:*"
+  }
+}

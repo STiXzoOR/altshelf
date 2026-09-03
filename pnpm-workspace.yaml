@@ -44,6 +44,8 @@ catalog:
   babel-plugin-react-compiler: 1.0.0
   bplist-parser: 0.3.2
   class-variance-authority: 0.7.1
+  axe-core: 4.13.0
+  cmdk: 1.1.1
   cn: 0.2.4
   culori: 4.0.2
   dayjs: 1.11.23
@@ -70,6 +72,7 @@ catalog:
   react: 19.2.8
   shadcn: 4.20.1
   size-limit: 13.0.3
+  sonner: 2.0.8
   storybook: 10.6.0
   tailwindcss: 4.3.3
   tinyglobby: 0.2.17
@@ -79,6 +82,7 @@ catalog:
   typescript: 7.0.2
   usehooks-ts: 3.1.1
   vite: 8.2.2
+  vitest-axe: 0.1.0
   vitest: 4.1.11
   yaml: 2.9.0
   zod: 4.5.4
@@ -94,14 +98,9 @@ minimumReleaseAgeExclude:
   - oxfmt
   - oxlint-tsgolint
   - shadcn
-  # Still inside the 1-day cooldown at the time of this commit. Each entry carries the instant it matures;
-  # the release-shape conventions test fails once a date here is in the past, so they cannot be forgotten.
-  - '@storybook/addon-vitest@10.6.0' # published 2026-09-02T13:58Z; remove after 2026-09-03T14:10Z
-  - '@storybook/nextjs-vite@10.6.0' # published 2026-09-02T13:59Z; remove after 2026-09-03T14:10Z
-  - '@storybook/react-vite@10.6.0' # published 2026-09-02T13:58Z; remove after 2026-09-03T14:10Z
-  - '@storybook/react@10.6.0' # published 2026-09-02T13:59Z; remove after 2026-09-03T14:10Z
-  - storybook@10.6.0 # published 2026-09-02T14:07Z; remove after 2026-09-03T14:10Z
-  - vite-plugin-storybook-nextjs@10.6.0 # published 2026-09-02T13:58Z; remove after 2026-09-03T14:10Z
+  # The six Storybook 10.6.0 entries that lived here matured at 2026-09-03T14:10Z and are past the 1-day cooldown
+  # on their own, so they no longer need an exception. Add a new entry here only with the instant it matures; the
+  # release-shape conventions test fails once that date is in the past, which is how this list stays short.
 
 trustPolicy: no-downgrade
 # A trust downgrade on a version published more than 30 days ago is history, not a takeover signal.

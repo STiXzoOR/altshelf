@@ -1,0 +1,69 @@
+import Link from 'next/link'
+import type { CarrierView } from '@altshelf/constants/catalog'
+import { Badge } from '@altshelf/ui/components/badge'
+import { buttonVariants } from '@altshelf/ui/components/button'
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from '@altshelf/ui/components/item'
+import { cn } from '@altshelf/ui/lib/utils'
+import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
+import { SourceIcon } from '@/components/storefront/source-icon'
+
+/**
+ * Every source that carries this app, on the canonical app page.
+ *
+ * Each row has its own install destination. The same app from two sources is two different downloads — different
+ * versions, different signers — so one button for the app would have to choose, and choosing silently is how a
+ * person ends up with a build they did not pick.
+ *
+ * The row is not the link: the destination is the control at its end, because the row also carries a health dot
+ * with its own tooltip, and a link wrapping a button is invalid markup.
+ */
+interface AvailableFromProps {
+  carriers: readonly CarrierView[]
+  heading: string
+  /** The install control's words. */
+  installLabel: string
+  /** What the canonical source is called — "Recommended", in the caller's words. */
+  canonicalLabel: string
+  healthLabels: HealthLabels
+  className?: string | undefined
+}
+
+export function AvailableFrom(props: AvailableFromProps) {
+  return (
+    <section data-slot='available-from' className={props.className}>
+      <h2 className='mb-3 text-xl font-bold'>{props.heading}</h2>
+      <ItemGroup className='gap-2'>
+        {props.carriers.map((carrier) => (
+          // `ItemGroup` is `role="list"`, and a list's children must be list items — the registry sets the
+          // group's role and leaves this to the caller, so axe fails `aria-required-children` without it.
+          <Item key={carrier.source.slug} role='listitem' data-slot='available-from-row' className='bg-card'>
+            <ItemMedia variant='image' className='size-10 self-center rounded-full'>
+              <SourceIcon source={carrier.source} />
+            </ItemMedia>
+            <ItemContent className='min-w-0 gap-1'>
+              <p className='flex items-center gap-2 truncate text-sm font-semibold'>
+                {carrier.source.name}
+                {carrier.canonical ? <Badge variant='secondary'>{props.canonicalLabel}</Badge> : null}
+              </p>
+              <span className='flex items-center gap-3'>
+                {carrier.version === undefined ? null : (
+                  <span className='text-xs text-muted-foreground tabular-nums'>{carrier.version}</span>
+                )}
+                <HealthDot health={carrier.source.health} labels={props.healthLabels} />
+              </span>
+            </ItemContent>
+            <ItemActions>
+              <Link
+                href={carrier.installHref}
+                aria-label={`${props.installLabel} — ${carrier.source.name}`}
+                className={cn(buttonVariants({ size: 'sm' }), 'uppercase')}
+              >
+                {props.installLabel}
+              </Link>
+            </ItemActions>
+          </Item>
+        ))}
+      </ItemGroup>
+    </section>
+  )
+}
