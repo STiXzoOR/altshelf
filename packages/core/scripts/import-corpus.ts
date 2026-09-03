@@ -10,6 +10,7 @@
  *
  * Usage: node scripts/import-corpus.ts <capture directory>
  */
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -82,6 +83,9 @@ function main(): void {
 
   feeds.sort((a, b) => a.id.localeCompare(b.id))
   writeFileSync(join(FIXTURES, 'manifest.json'), `${JSON.stringify({ capturedAt: '2026-09-02', feeds }, null, 2)}\n`)
+  // Formatted here for the same reason ui:baseline formats its output: the manifest is committed and read in
+  // review, so the formatter and this script must not rewrite each other on every run.
+  execFileSync('pnpm', ['exec', 'oxfmt', join(FIXTURES, 'manifest.json')], { stdio: 'ignore' })
 
   console.log(`imported ${feeds.length} feeds, skipped ${skipped.length}`)
   for (const line of skipped) {

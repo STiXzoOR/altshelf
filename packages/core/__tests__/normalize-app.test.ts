@@ -309,3 +309,17 @@ describe('unusable-app', () => {
     expect(normalizeApps([base, 'junk', { name: 'no id' }], ctx)).toHaveLength(1)
   })
 })
+
+describe('an explicit empty permission set', () => {
+  // Declaring no permissions is a statement, not an absence. The validator asks maintainers to write `[]` and
+  // `{}` precisely so a reader can tell "needs nothing" from "never said".
+  it('is kept, so the validator does not report it as missing', () => {
+    const ctx = context()
+    const app = normalizeApp({ ...base, appPermissions: { entitlements: [], privacy: {} } }, ctx)
+    expect(app?.appPermissions).toEqual({ entitlements: [], privacy: {} })
+  })
+
+  it('is still absent when the app never mentioned permissions', () => {
+    expect(normalizeApp(base, context())?.appPermissions).toBeUndefined()
+  })
+})

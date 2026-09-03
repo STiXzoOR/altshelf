@@ -8,6 +8,7 @@
  *
  * Usage: node scripts/refresh-corpus-expectations.ts
  */
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -53,6 +54,9 @@ function main(): void {
   }))
 
   writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
+  // Formatted here for the same reason ui:baseline formats its output: the manifest is committed and read in
+  // review, so the formatter and this script must not rewrite each other on every run.
+  execFileSync('pnpm', ['exec', 'oxfmt', MANIFEST], { stdio: 'ignore' })
 
   const thrown = [...expectations.values()].filter((value) => value['throws'] !== undefined)
   const reasons = new Map<string, number>()

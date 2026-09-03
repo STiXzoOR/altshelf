@@ -9,21 +9,52 @@
     "dist"
   ],
   "bin": {
-    "altshelf": "./dist/bin.js"
+    "altshelf": "./dist/bin.mjs"
   },
   "exports": {
-    "./*": "./src/*.ts"
+    "./bin": "./src/bin.ts",
+    "./commands": "./src/commands.ts",
+    "./commands/validate": "./src/commands/validate.ts",
+    "./dispatcher": "./src/dispatcher.ts",
+    "./format": "./src/format.ts",
+    "./io": "./src/io.ts",
+    "./test-support/fake-io": "./src/test-support/fake-io.ts"
   },
   "publishConfig": {
     "access": "public",
     "exports": {
-      "./*": {
-        "types": "./dist/*.d.ts",
-        "default": "./dist/*.js"
+      "./bin": {
+        "types": "./dist/bin.d.mts",
+        "default": "./dist/bin.mjs"
+      },
+      "./commands": {
+        "types": "./dist/commands.d.mts",
+        "default": "./dist/commands.mjs"
+      },
+      "./commands/validate": {
+        "types": "./dist/commands/validate.d.mts",
+        "default": "./dist/commands/validate.mjs"
+      },
+      "./dispatcher": {
+        "types": "./dist/dispatcher.d.mts",
+        "default": "./dist/dispatcher.mjs"
+      },
+      "./format": {
+        "types": "./dist/format.d.mts",
+        "default": "./dist/format.mjs"
+      },
+      "./io": {
+        "types": "./dist/io.d.mts",
+        "default": "./dist/io.mjs"
+      },
+      "./test-support/fake-io": {
+        "types": "./dist/test-support/fake-io.d.mts",
+        "default": "./dist/test-support/fake-io.mjs"
       }
     }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --pretty --noEmit",
     "test": "vitest run"
   },
@@ -31,6 +62,7 @@
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
@@ -39,5 +71,8 @@
     "url": "git+https://github.com/STiXzoOR/altshelf.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://altshelf.app"
+  "homepage": "https://altshelf.app",
+  "dependencies": {
+    "@altshelf/core": "workspace:*"
+  }
 }

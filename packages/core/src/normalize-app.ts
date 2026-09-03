@@ -263,7 +263,9 @@ function normalizePermissions(raw: Raw, context: NormalizeContext, path: string)
       }
     }
 
-    return entitlements.length === 0 && Object.keys(privacy).length === 0 ? undefined : { entitlements, privacy }
+    // An explicit empty pair is meaningful: it says this app needs nothing, which is what the validator asks
+    // maintainers to declare. Dropping it would turn a deliberate statement into a missing field.
+    return { entitlements, privacy }
   }
 
   const legacy = raw['permissions']
@@ -290,7 +292,7 @@ function normalizePermissions(raw: Raw, context: NormalizeContext, path: string)
     }
   }
 
-  return entitlements.length === 0 && Object.keys(privacy).length === 0 ? undefined : { entitlements, privacy }
+  return { entitlements, privacy }
 }
 
 /** Undocumented localisation keys, inverted from `{key: {locale: text}}` into `{locale: {field: text}}`. */

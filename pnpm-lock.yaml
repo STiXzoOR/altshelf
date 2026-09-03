@@ -445,6 +445,10 @@ importers:
         version: 4.1.11(@types/node@24.13.3)(@vitest/browser-playwright@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@24.13.3)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/cli:
+    dependencies:
+      '@altshelf/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@altshelf/typescript-config':
         specifier: workspace:*
@@ -455,6 +459,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.14(oxc-resolver@11.24.2)(typescript@7.0.2)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
