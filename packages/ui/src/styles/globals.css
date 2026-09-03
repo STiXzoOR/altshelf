@@ -347,3 +347,124 @@ button:not(:disabled),
 @utility sheet-wide {
   max-width: min(var(--sheet-wide), 80vw);
 }
+
+/**
+ * The type scale. Every size is a multiple of `--u`, so raising the reader's text size scales the whole interface.
+ * `--fw-headline`, `--fw-footnote-em` and `--fw-caption-em` are properties rather than literals because the App
+ * Store scale uses different weights from the iOS one, and a literal would silently keep the phone weight.
+ */
+@utility t-large-title {
+  font-size: var(--fs-large-title);
+  line-height: var(--lh-large-title);
+}
+
+@utility t-large-title-em {
+  font-size: var(--fs-large-title);
+  line-height: var(--lh-large-title);
+  font-weight: 700;
+}
+
+@utility t-header {
+  font-size: var(--fs-header);
+  line-height: var(--lh-header);
+  font-weight: 700;
+}
+
+@utility t-title-1 {
+  font-size: var(--fs-title-1);
+  line-height: var(--lh-title-1);
+}
+
+@utility t-title-1-em {
+  font-size: var(--fs-title-1);
+  line-height: var(--lh-title-1);
+  font-weight: 700;
+}
+
+@utility t-title-2 {
+  font-size: var(--fs-title-2);
+  line-height: var(--lh-title-2);
+}
+
+@utility t-title-2-em {
+  font-size: var(--fs-title-2);
+  line-height: var(--lh-title-2);
+  font-weight: 700;
+}
+
+@utility t-title-3 {
+  font-size: var(--fs-title-3);
+  line-height: var(--lh-title-3);
+}
+
+@utility t-title-3-em {
+  font-size: var(--fs-title-3);
+  line-height: var(--lh-title-3);
+  font-weight: 600;
+}
+
+@utility t-headline {
+  font-size: var(--fs-headline);
+  line-height: var(--lh-headline);
+  font-weight: var(--fw-headline);
+}
+
+@utility t-body {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+@utility t-body-em {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 600;
+}
+
+@utility t-body-tall {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body-tall);
+}
+
+@utility t-callout {
+  font-size: var(--fs-callout);
+  line-height: var(--lh-callout);
+}
+
+@utility t-callout-em {
+  font-size: var(--fs-callout);
+  line-height: var(--lh-callout);
+  font-weight: 600;
+}
+
+@utility t-subhead {
+  font-size: var(--fs-subhead);
+  line-height: var(--lh-subhead);
+}
+
+@utility t-subhead-em {
+  font-size: var(--fs-subhead);
+  line-height: var(--lh-subhead);
+  font-weight: 600;
+}
+
+@utility t-footnote {
+  font-size: var(--fs-footnote);
+  line-height: var(--lh-footnote);
+}
+
+@utility t-footnote-em {
+  font-size: var(--fs-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-footnote-em);
+}
+
+@utility t-caption {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+
+@utility t-caption-em {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-caption-em);
+}

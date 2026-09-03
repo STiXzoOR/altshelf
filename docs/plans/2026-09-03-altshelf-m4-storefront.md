@@ -1665,12 +1665,29 @@ describe('design.md is generated, not written', () => {
 ```
 
 - [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: extend the sync script** to emit the frontmatter, `packages/ui/tokens.dtcg.json` via
-      `design.md export --format dtcg`, and `brand.css` — a standalone stylesheet of the token custom properties in both
-      schemes. Add the `brand.css` copy to `prebuild` beside the existing `DESIGN.md` copy, so `altshelf.app/design.md`
-      and `altshelf.app/brand.css` are both served. §8.5: those two URLs plus `AGENTS.md` are what an agent needs to
-      build something on-brand without reading the code.
-- [ ] **Step 4: run to verify it passes**, and run `pnpm design:lint`.
+- [ ] **Step 3: extend the sync script.**
+
+Milestone 1 already wired `design-md.ts` to emit the colour and spacing frontmatter and to write
+`apps/web/public/brand.css` and `packages/ui/tokens.dtcg.json`, so this step is smaller than it looks. What it does
+**not** yet emit is the rest of what §8.5 requires, and `pnpm design:lint` says so today:
+
+```
+warning  typography  No typography tokens defined.
+info     rounded     No 'rounded' section defined. Corner rounding will fall back to agent defaults.
+```
+
+Add both. `typography` carries both scales as `phone-*` and `desktop-*` entries for large-title, title-1, title-2,
+title-3, headline, body, callout, subhead, footnote and caption, each with family, size, weight and line height —
+generated from the `--fs-*`, `--lh-*` and `--fw-*` properties and the two `@media (min-width: 1000px)` blocks, never
+hand-written. `rounded` carries xs 5, sm 9, md 12, lg 17, xl 24 and pill 1000 px from `@theme inline`. `components`
+stays a declared omission until the storefront components exist, which is what the lint's fourth finding records.
+
+Then add the `brand.css` copy to `prebuild` beside the existing `DESIGN.md` copy, so `altshelf.app/design.md` and
+`altshelf.app/brand.css` are both served. §8.5: those two URLs plus `AGENTS.md` are what an agent needs to build
+something on-brand without reading the code.
+
+- [ ] **Step 4: run to verify it passes**, and run `pnpm design:lint` — it must report zero warnings, not just zero
+      errors.
 - [ ] **Step 5:** commit — `feat(ui): generate the design frontmatter, brand.css and the DTCG tokens`
 
 ### Task 42: the `DESIGN.md` body
