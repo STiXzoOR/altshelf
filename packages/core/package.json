@@ -1,6 +1,6 @@
 {
   "name": "@altshelf/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The AltStore source format: tolerant parser, schemas, validator, kinds and deep links.",
   "license": "MIT",
   "type": "module",
