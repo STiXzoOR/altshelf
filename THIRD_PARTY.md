@@ -7,10 +7,10 @@ travel with them in the lockfile and in `node_modules`.
 The rule: if code or data is copied into this repository from somewhere else, it gets an entry here in the same commit
 that copies it. An uncredited copy is a licence violation regardless of intent.
 
-## altsource-viewer — permission dictionaries
+## therealFoxster/altsource-viewer — permission dictionaries
 
 - **Reused in:** `packages/core/src/data/entitlements.ts`, `packages/core/src/data/privacy.ts`
-- **Upstream:** altsource-viewer
+- **Upstream:** [therealFoxster/altsource-viewer](https://github.com/therealFoxster/altsource-viewer)
 - **Licence:** MIT
 
 The mappings from iOS entitlement keys and privacy usage-description keys to human-readable descriptions. They reach

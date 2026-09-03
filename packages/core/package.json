@@ -12,12 +12,16 @@
   "exports": {
     "./categories": "./src/categories.ts",
     "./colors": "./src/colors.ts",
+    "./data/entitlements": "./src/data/entitlements.ts",
+    "./data/privacy": "./src/data/privacy.ts",
     "./dates": "./src/dates.ts",
     "./deep-links": "./src/deep-links.ts",
     "./kinds": "./src/kinds.ts",
+    "./permissions": "./src/permissions.ts",
     "./schema": "./src/schema.ts",
     "./source-id": "./src/source-id.ts",
-    "./test-support/corpus": "./src/test-support/corpus.ts"
+    "./test-support/corpus": "./src/test-support/corpus.ts",
+    "./warnings": "./src/warnings.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -29,6 +33,14 @@
       "./colors": {
         "types": "./dist/colors.d.mts",
         "default": "./dist/colors.mjs"
+      },
+      "./data/entitlements": {
+        "types": "./dist/data/entitlements.d.mts",
+        "default": "./dist/data/entitlements.mjs"
+      },
+      "./data/privacy": {
+        "types": "./dist/data/privacy.d.mts",
+        "default": "./dist/data/privacy.mjs"
       },
       "./dates": {
         "types": "./dist/dates.d.mts",
@@ -42,6 +54,10 @@
         "types": "./dist/kinds.d.mts",
         "default": "./dist/kinds.mjs"
       },
+      "./permissions": {
+        "types": "./dist/permissions.d.mts",
+        "default": "./dist/permissions.mjs"
+      },
       "./schema": {
         "types": "./dist/schema.d.mts",
         "default": "./dist/schema.mjs"
@@ -53,6 +69,10 @@
       "./test-support/corpus": {
         "types": "./dist/test-support/corpus.d.mts",
         "default": "./dist/test-support/corpus.mjs"
+      },
+      "./warnings": {
+        "types": "./dist/warnings.d.mts",
+        "default": "./dist/warnings.mjs"
       }
     }
   },
