@@ -1,0 +1,50 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { stripComments } from './helpers/css'
+
+/**
+ * The app's own stylesheet, as fixed by spec §8.3.
+ *
+ * It exists for one line. Tailwind decides layer precedence from the order it first sees the layers named, so a
+ * sheet that lets it infer them gets an order that depends on import order — and component classes start losing to
+ * utilities in ways that look random from the screen. The bare `@layer` statement pins it, and CSS only permits one
+ * before `@import`, which is why the order of the two matters as much as their presence.
+ */
+const root = join(import.meta.dirname, '../../../..')
+const css = readFileSync(join(root, 'apps/web/app/globals.css'), 'utf8')
+const declarations = stripComments(css).trim()
+
+describe('the app stylesheet', () => {
+  it('opens with the bare layer statement, before anything else', () => {
+    expect(declarations.split('\n')[0]).toBe('@layer theme, base, components, utilities;')
+  })
+
+  it('names the layers in Tailwind 4 order, so utilities still win', () => {
+    const statement = /@layer ([^;{]+);/.exec(declarations)?.[1] ?? ''
+    expect(statement.split(',').map((name) => name.trim())).toEqual(['theme', 'base', 'components', 'utilities'])
+  })
+
+  it('imports the token stylesheet after the statement and nothing before it', () => {
+    const layer = declarations.indexOf('@layer')
+    const imports = [...declarations.matchAll(/@import\s+'([^']+)';/g)].map((match) => match[1] ?? '')
+
+    expect(imports).toEqual(['@altshelf/ui/styles/globals.css'])
+    expect(layer).toBeLessThan(declarations.indexOf('@import'))
+  })
+
+  it('defines no token of its own', () => {
+    // §8.3 and constraint 10: `packages/ui/src/styles/globals.css` is the only definition of a design token.
+    expect(declarations).not.toMatch(/^\s*--[a-z-]+:/m)
+  })
+})
+
+describe('the scheme the document boots in', () => {
+  const tokens = readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8')
+
+  it('is declared for both schemes, so form controls and scrollbars match the page', () => {
+    // §7.3. Without it a dark page renders a light scrollbar and a light date picker, which no class can fix.
+    expect(tokens).toMatch(/:root\s*\{[^}]*color-scheme:\s*light/)
+    expect(tokens).toMatch(/\.dark\s*\{[^}]*color-scheme:\s*dark/)
+  })
+})
