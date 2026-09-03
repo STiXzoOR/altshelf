@@ -118,4 +118,4 @@ allowBuilds:
   '@takumi-rs/core': true # native renderer, milestone 5
   oxlint-tsgolint: true # native tsgo binary
   lefthook: true # installs git hooks on postinstall
-  msw: set this to true or false
+  msw: false # only used through msw/node; its postinstall writes a browser service worker we never serve
