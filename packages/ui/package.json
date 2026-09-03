@@ -35,7 +35,8 @@
     "shadcn": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "yaml": "catalog:"
   },
   "exports": {
     "./styles/globals.css": "./src/styles/globals.css",

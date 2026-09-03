@@ -27,7 +27,9 @@
     "size-limit": "size-limit",
     "changeset": "changeset",
     "prepare": "lefthook install --force",
-    "lighthouse": "lhci autorun"
+    "lighthouse": "lhci autorun",
+    "design:sync": "node packages/ui/scripts/design-md.ts",
+    "design:lint": "design.md lint DESIGN.md"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
@@ -35,6 +37,7 @@
     "@changesets/cli": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
+    "@google/design.md": "catalog:",
     "@lhci/cli": "catalog:",
     "@size-limit/file": "catalog:",
     "@types/node": "catalog:",

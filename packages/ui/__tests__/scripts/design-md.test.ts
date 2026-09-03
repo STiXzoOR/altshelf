@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+import { syncDesignMd } from '../../scripts/design-md'
+
+const root = join(import.meta.dirname, '../../../..')
+const paths = {
+  cssPath: join(root, 'packages/ui/src/styles/globals.css'),
+  designMdPath: join(root, 'DESIGN.md'),
+  dtcgPath: join(root, 'packages/ui/tokens.dtcg.json'),
+  brandCssPath: join(root, 'apps/web/public/brand.css')
+}
+
+const frontmatter = (body: string) => parse(body.slice(4, body.indexOf('\n---', 4)))
+
+describe('design.md sync', () => {
+  it('writes frontmatter with the name and every token group', () => {
+    const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
+    expect(meta.name).toBe('AltShelf')
+    expect(meta.description).toBeTypeOf('string')
+    for (const group of ['colors', 'typography', 'spacing', 'rounded']) {
+      expect(meta, group).toHaveProperty(group)
+    }
+  })
+
+  it('takes every colour from globals.css and never from anywhere else', () => {
+    const css = readFileSync(paths.cssPath, 'utf8')
+    const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
+    for (const [name, value] of Object.entries(meta.colors as Record<string, string>)) {
+      expect(css, name).toContain(String(value))
+    }
+  })
+
+  it('is committed exactly as the generator produces it', async () => {
+    const before = {
+      design: readFileSync(paths.designMdPath, 'utf8'),
+      dtcg: readFileSync(paths.dtcgPath, 'utf8'),
+      brand: readFileSync(paths.brandCssPath, 'utf8')
+    }
+    const { changed } = await syncDesignMd(paths)
+    expect(changed, 'run `pnpm design:sync` and commit the result').toEqual([])
+    expect(readFileSync(paths.designMdPath, 'utf8')).toBe(before.design)
+    expect(readFileSync(paths.dtcgPath, 'utf8')).toBe(before.dtcg)
+    expect(readFileSync(paths.brandCssPath, 'utf8')).toBe(before.brand)
+  })
+
+  it('keeps the hand-written body when the frontmatter is regenerated', async () => {
+    const body = readFileSync(paths.designMdPath, 'utf8')
+    for (const heading of ['## Overview', '## Colors', '## Typography', '## Layout', '## Anti-patterns']) {
+      expect(body, heading).toContain(heading)
+    }
+    await syncDesignMd(paths)
+    expect(readFileSync(paths.designMdPath, 'utf8')).toContain('## Anti-patterns')
+  })
+
+  it('emits both schemes into brand.css', () => {
+    const brand = readFileSync(paths.brandCssPath, 'utf8')
+    expect(brand).toContain(':root')
+    expect(brand).toContain('.dark')
+  })
+
+  // The dark scheme has no home in the frontmatter — the format has no theme modes — so it must reach the
+  // published stylesheet, or a maintainer deploying single-source mode gets a light-only site. Only colours are
+  // paired: --radius is scheme-independent and is deliberately declared once.
+  it('gives every light colour token a dark counterpart', () => {
+    const brand = readFileSync(paths.brandCssPath, 'utf8')
+    const colours = (declarations: string) =>
+      [...declarations.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)]
+        .filter(([, , value]) => /oklch|rgb|hsl|#/.test(value ?? ''))
+        .map(([, name]) => name)
+        .sort()
+    const [, light, dark] = brand.match(/:root \{([^}]*)\}[\s\S]*?\.dark \{([^}]*)\}/) ?? []
+    expect(light, 'brand.css must declare :root and .dark').toBeTypeOf('string')
+    expect(colours(light ?? '').length).toBeGreaterThan(20)
+    expect(colours(dark ?? '')).toEqual(colours(light ?? ''))
+  })
+})
