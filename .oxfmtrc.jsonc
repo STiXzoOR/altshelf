@@ -9,7 +9,9 @@
   "bracketSpacing": true,
   "proseWrap": "always",
   "sortPackageJson": false,
+  // docs/research holds verbatim captures of external data; reflowing them would rewrite evidence.
   "ignorePatterns": [
+    "docs/research/**",
     "pnpm-lock.yaml",
     "**/AGENTS.md",
     "**/CLAUDE.md",
