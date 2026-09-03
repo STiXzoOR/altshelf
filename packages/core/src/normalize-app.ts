@@ -7,7 +7,7 @@
 import { normalizeCategory } from './categories.ts'
 import { parseTint } from './colors.ts'
 import { parseFeedDate } from './dates.ts'
-import type { App, Version } from './schema.ts'
+import type { App, Permissions, Screenshot, Version } from './schema.ts'
 import type { WarningCollector } from './warnings.ts'
 
 export interface NormalizeContext {
@@ -183,6 +183,157 @@ function normalizeVersions(raw: Raw, context: NormalizeContext, path: string): V
   return synthesised === undefined ? [] : [synthesised]
 }
 
+/**
+ * Screenshots arrive in five observed shapes: `screenshotURLs: [string]` (931 apps), a `{iphone, ipad}` dictionary
+ * (160), an array of strings (72), an array of objects (25), and a mixed array (3). All become `Screenshot[]`.
+ */
+function normalizeScreenshots(raw: Raw, context: NormalizeContext, path: string): Screenshot[] {
+  const one = (entry: unknown, device: Screenshot['device']): Screenshot | undefined => {
+    const url =
+      typeof entry === 'string' ? entry : isObject(entry) ? asString(entry['imageURL'] ?? entry['url']) : undefined
+    if (url === undefined) {
+      return undefined
+    }
+
+    const shot: Screenshot = { device, url }
+    if (isObject(entry)) {
+      const width = entry['width']
+      const height = entry['height']
+      if (typeof width === 'number' && Number.isInteger(width) && width > 0) {
+        shot.width = width
+      }
+      if (typeof height === 'number' && Number.isInteger(height) && height > 0) {
+        shot.height = height
+      }
+    }
+    return shot
+  }
+
+  const list = (entries: unknown, device: Screenshot['device']): Screenshot[] =>
+    Array.isArray(entries)
+      ? entries.map((entry) => one(entry, device)).filter((shot): shot is Screenshot => shot !== undefined)
+      : []
+
+  const screenshots = raw['screenshots']
+
+  if (isObject(screenshots)) {
+    context.warnings.add('screenshot-shape', { path })
+    return [...list(screenshots['iphone'], 'iphone'), ...list(screenshots['ipad'], 'ipad')]
+  }
+
+  if (Array.isArray(screenshots)) {
+    if (screenshots.some((entry) => typeof entry === 'string')) {
+      context.warnings.add('screenshot-shape', { path })
+    }
+    return list(screenshots, 'iphone')
+  }
+
+  if (Array.isArray(raw['screenshotURLs'])) {
+    context.warnings.add('legacy-screenshots', { path })
+    return list(raw['screenshotURLs'], 'iphone')
+  }
+
+  return []
+}
+
+/** A privacy key is one of Apple's `NS…UsageDescription` keys; everything else in the list is an entitlement. */
+const isPrivacyKey = (key: string): boolean => key.startsWith('NS') && key.endsWith('UsageDescription')
+
+/**
+ * `appPermissions: {entitlements, privacy}` is canonical. The legacy form is a flat
+ * `permissions: [{type, usageDescription}]` array, which 48 apps still use.
+ */
+function normalizePermissions(raw: Raw, context: NormalizeContext, path: string): Permissions | undefined {
+  const canonical = raw['appPermissions']
+  if (isObject(canonical)) {
+    const entitlements = Array.isArray(canonical['entitlements'])
+      ? canonical['entitlements'].flatMap((entry) => {
+          const name = typeof entry === 'string' ? entry : isObject(entry) ? asString(entry['name']) : undefined
+          return name === undefined ? [] : [name]
+        })
+      : []
+
+    const privacy: Record<string, string> = {}
+    if (isObject(canonical['privacy'])) {
+      for (const [key, value] of Object.entries(canonical['privacy'])) {
+        const text = asString(value)
+        if (text !== undefined) {
+          privacy[key] = text
+        }
+      }
+    }
+
+    return entitlements.length === 0 && Object.keys(privacy).length === 0 ? undefined : { entitlements, privacy }
+  }
+
+  const legacy = raw['permissions']
+  if (!Array.isArray(legacy) || legacy.length === 0) {
+    return undefined
+  }
+
+  context.warnings.add('legacy-permissions', { path })
+  const entitlements: string[] = []
+  const privacy: Record<string, string> = {}
+
+  for (const entry of legacy) {
+    if (!isObject(entry)) {
+      continue
+    }
+    const type = asString(entry['type'])
+    if (type === undefined) {
+      continue
+    }
+    if (isPrivacyKey(type)) {
+      privacy[type] = asString(entry['usageDescription']) ?? ''
+    } else {
+      entitlements.push(type)
+    }
+  }
+
+  return entitlements.length === 0 && Object.keys(privacy).length === 0 ? undefined : { entitlements, privacy }
+}
+
+/** Undocumented localisation keys, inverted from `{key: {locale: text}}` into `{locale: {field: text}}`. */
+const LOCALIZED_KEYS: Record<string, string> = {
+  localizedDescriptions: 'description',
+  _localizedDescriptions: 'description',
+  localizedSubtitles: 'subtitle',
+  localizedNames: 'name',
+  localizedTitles: 'title',
+  localizedCaptions: 'caption'
+}
+
+export function normalizeLocalized(
+  raw: Raw,
+  context: NormalizeContext,
+  path: string
+): Record<string, Record<string, string>> | undefined {
+  const bag: Record<string, Record<string, string>> = {}
+  let found = false
+
+  for (const [key, field] of Object.entries(LOCALIZED_KEYS)) {
+    const value = raw[key]
+    if (!isObject(value)) {
+      continue
+    }
+    found = true
+    for (const [locale, text] of Object.entries(value)) {
+      const asText = asString(text)
+      if (asText === undefined) {
+        continue
+      }
+      bag[locale] ??= {}
+      bag[locale][field] = asText
+    }
+  }
+
+  if (!found) {
+    return undefined
+  }
+  context.warnings.add('localized-keys', { path })
+  return Object.keys(bag).length === 0 ? undefined : bag
+}
+
 const APP_KEYS = new Set([
   'bundleIdentifier',
   'bundleID',
@@ -208,7 +359,8 @@ const APP_KEYS = new Set([
   'website',
   'patreonURL',
   'minOSVersion',
-  'maxOSVersion'
+  'maxOSVersion',
+  ...Object.keys(LOCALIZED_KEYS)
 ])
 
 /**
@@ -254,8 +406,18 @@ export function normalizeApp(raw: unknown, context: NormalizeContext, path = '')
     bundleIdentifier,
     name,
     category,
-    screenshots: [],
+    screenshots: normalizeScreenshots(raw, context, path),
     versions: normalizeVersions(raw, context, path)
+  }
+
+  const permissions = normalizePermissions(raw, context, path)
+  if (permissions !== undefined) {
+    app.appPermissions = permissions
+  }
+
+  const localized = normalizeLocalized(raw, context, path)
+  if (localized !== undefined) {
+    app.localized = localized
   }
 
   const developerName = asString(raw['developerName'])
