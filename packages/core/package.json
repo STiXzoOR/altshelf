@@ -6,10 +6,12 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "test/fixtures"
   ],
   "exports": {
-    "./source-id": "./src/source-id.ts"
+    "./source-id": "./src/source-id.ts",
+    "./test-support/corpus": "./src/test-support/corpus.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -17,6 +19,10 @@
       "./source-id": {
         "types": "./dist/source-id.d.mts",
         "default": "./dist/source-id.mjs"
+      },
+      "./test-support/corpus": {
+        "types": "./dist/test-support/corpus.d.mts",
+        "default": "./dist/test-support/corpus.mjs"
       }
     }
   },
