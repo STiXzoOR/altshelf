@@ -63,3 +63,6 @@ skills-lock.json
 
 # published copy of the root design system, written by apps/web prebuild
 apps/web/public/design.md
+
+# Lighthouse CI run artefacts
+.lighthouseci/
