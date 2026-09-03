@@ -837,8 +837,13 @@ New storefront components: `source-card` (icon, name, app count, trust badge, he
 `styles/globals.css` is one file, in this order: `@import 'tailwindcss'`, `@import 'tw-animate-css'`,
 `@import 'shadcn/tailwind.css'` (load-bearing: it declares the `data-*` custom variants the Base UI components use),
 `@custom-variant dark (&:is(.dark *))`, `:root` with the tokens, `.dark` with the overrides, `@theme` with any raw
-ramps, `@theme inline` bridging `--color-background: var(--background)` and friends plus the radius scale derived by
-`calc()` from one `--radius`, `@layer base`, and `@utility` blocks for the type scale.
+ramps, `@theme inline` bridging `--color-background: var(--background)` and friends plus the radius scale,
+`@layer base`, and `@utility` blocks for the type scale.
+
+The radius scale is declared, not derived. shadcn's `@theme inline` builds its radii by `calc()` from one `--radius`,
+and the measured scale — 5, 9, 12, 17 and 24 px, plus a 1000 px pill — has gaps of 4, 3, 5 and 7, which no single
+`calc()` chain produces. Each is written out, `--radius` holds the card radius of 17 px for components that read it raw,
+and a test asserts no radius outside that scale appears in the stylesheet.
 
 Dark mode is class-based, applied by next-themes with `attribute="class"`, and tokens are written as `:root` and `.dark`
 pairs. The `light-dark()` function from M8 is not carried over, so shadcn's variables and ours are declared the same way
@@ -858,21 +863,39 @@ the tokens they already expect instead of being overridden: `--page` becomes `--
 always one base colour at different alphas: `--label-3` is `--muted-foreground/50` (0.6 × 0.5 = 0.3), `--label-4` is
 `--muted-foreground/30` (0.6 × 0.3 = 0.18), and `--fill-2` is `--secondary/80` (0.2 × 0.8 = 0.16).
 
-Five tokens are kept because no shadcn slot means what they mean. `--tint` and `--on-tint` are the per-app colour that
-arrives from a feed and is set inline per row — data, not theme. `--material` is the nav-bar and tab-bar blur material,
-which shadcn has no concept of. `--label-divider` is a second hairline on a different base colour from `--border`, so it
-is not an alpha variant of it; mapping it to `--input` was rejected because `--input` means the input border and the
-form components read it. `--footer` and `--ribbon` are ordinary surface and text colours whose measured values match no
-shadcn slot, and merging them would change pixels.
+`--label-divider` looked like an exception and is not. It appears in exactly two places — the border of the desktop
+search field and the sidebar's right edge — which is what shadcn's `--input` and `--sidebar-border` already mean, so it
+becomes both and disappears as a name. `--key` becomes `--ring` for the same reason: the focus outline was already the
+key colour.
+
+Four tokens are kept, because no shadcn slot means what they mean. `--tint` and `--on-tint` are the per-app colour that
+arrives from a feed and is set inline per row — data, not theme, and never resolvable in `:root`. `--material` is the
+nav-bar and tab-bar blur material, which shadcn has no concept of. `--footer` and `--ribbon` are an ordinary surface and
+an ordinary text colour whose measured values match no remaining slot — `--card`, `--popover`, `--muted`, `--secondary`,
+`--accent` and `--sidebar` are all spoken for — and merging them into a near neighbour would change pixels.
 
 The key colour is AltStore's teal — `#0f7e82` light, `#6fb49f` dark — not iOS system blue. ADR 0031 carries the
 provenance and the contrast measurements.
 
 The pointer rule is ported and scoped narrowly
-(`button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer }`) and pinned by a test. Token contrast is
-enforced by a test: every foreground on every ground passes AA in both schemes, and `readableTint` is tested against the
-seed's real tint colours. The app's own `styles/globals.css` opens with a bare `@layer` statement pinning the cascade
-order before any `@import`.
+(`button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer }`) and pinned by a test. `readableTint` is
+tested against the seed's real tint colours. The app's own `styles/globals.css` opens with a bare `@layer` statement
+pinning the cascade order before any `@import`.
+
+**Token contrast** is enforced by a test, and this section's first draft asked for something the rest of it makes
+impossible. "Every foreground on every ground passes AA in both schemes" cannot hold while the values stay the M8
+measurements, because three of Apple's own colours do not reach 4.5:1 — iOS `secondaryLabel` scores 3.44 on white,
+`systemRed` 3.57, and the key colour over the grouped-surface tint 4.34. Parity binds those values until the Astro site
+retires, so the real contract is:
+
+- Primary text, interactive foregrounds and every on-colour pair reach AA. Those values are ours to choose, and where
+  one failed it was changed: white on the dark key colour scored 2.41, so `--primary-foreground` inverts to black in
+  dark, at 8.71.
+- The three measured Apple values are held to a 3:1 floor, enumerated one by one in the test with the reason each is
+  there. Reaching AA on `secondaryLabel` needs alpha 0.75 against the measured 0.6, which would move every subtitle and
+  caption on every screen.
+- `prefers-contrast: more` must lift the secondary label to AA — 10.83 light, 13.08 dark — which is the accessible path
+  a reader who needs it actually gets, and is asserted so the deviation cannot quietly become permanent.
 
 ### 8.4 Storybook
 

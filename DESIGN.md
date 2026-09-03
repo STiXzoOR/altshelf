@@ -7,30 +7,24 @@ omitted:
     reason: Component anatomy and its token references land with the storefront in milestone 4.
 colors:
   background: oklch(1 0 0)
-  foreground: oklch(0.145 0 0)
-  card: oklch(1 0 0)
-  card-foreground: oklch(0.145 0 0)
+  foreground: oklch(0 0 0)
+  card: oklch(0 0 0 / 0.05)
+  card-foreground: oklch(0 0 0)
   popover: oklch(1 0 0)
-  popover-foreground: oklch(0.145 0 0)
-  primary: oklch(0.205 0 0)
-  primary-foreground: oklch(0.985 0 0)
-  secondary: oklch(0.97 0 0)
-  secondary-foreground: oklch(0.205 0 0)
-  muted: oklch(0.97 0 0)
-  muted-foreground: oklch(0.556 0 0)
-  accent: oklch(0.97 0 0)
-  accent-foreground: oklch(0.205 0 0)
-  destructive: oklch(0.577 0.245 27.325)
-  border: oklch(0.922 0 0)
-  input: oklch(0.922 0 0)
-  ring: oklch(0.708 0 0)
-typography:
-  heading:
-    fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif
-  sans:
-    fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif
-  mono:
-    fontFamily: ui-monospace, 'SF Mono', Menlo, Consolas, monospace
+  popover-foreground: oklch(0 0 0)
+  primary: oklch(0.54 0.08883 198.88)
+  primary-foreground: oklch(1 0 0)
+  secondary: oklch(0.5753 0.01214 286.01 / 0.2)
+  secondary-foreground: oklch(0 0 0)
+  muted: oklch(0.9626 0.00665 286.27)
+  muted-foreground: oklch(0.3588 0.01198 285.78 / 0.6)
+  accent: oklch(0.5753 0.01214 286.01 / 0.16)
+  accent-foreground: oklch(0 0 0)
+  destructive: oklch(0.6532 0.23282 25.74)
+  border: oklch(0.3588 0.01198 285.78 / 0.29)
+  input: oklch(0 0 0 / 0.15)
+  ring: oklch(0.54 0.08883 198.88)
+typography: {}
 spacing:
   '1': 4px
   '2': 8px
@@ -38,14 +32,7 @@ spacing:
   '4': 16px
   '6': 24px
   '8': 32px
-rounded:
-  sm: 6px
-  md: 8px
-  lg: 10px
-  xl: 14px
-  2xl: 18px
-  3xl: 22px
-  4xl: 26px
+rounded: {}
 ---
 
 # AltShelf

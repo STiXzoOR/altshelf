@@ -111,37 +111,41 @@ Task 2 implements this table. It is stated once here because every later task re
 are the sRGB colours as measured; Task 2 writes them as `oklch()` per ADR 0033, and the round-trip test holds this table
 as its expected values.
 
-| Astro token          | Becomes                 | Light value                | Dark value                                     |
-| -------------------- | ----------------------- | -------------------------- | ---------------------------------------------- |
-| `--page`             | `--background`          | `#ffffff`                  | `#000000`, `#1f1f1f` from 1000px               |
-| `--label`            | `--foreground`          | `#000000`                  | `#ffffff`                                      |
-| `--label-2`          | `--muted-foreground`    | `rgba(60, 60, 67, 0.6)`    | `rgba(235, 235, 245, 0.6)`                     |
-| `--label-3`          | `--muted-foreground/50` | derived, 0.6 × 0.5 = 0.3   | derived                                        |
-| `--label-4`          | `--muted-foreground/30` | derived, 0.6 × 0.3 = 0.18  | derived                                        |
-| `--surface`          | `--card`                | `rgba(0, 0, 0, 0.05)`      | `#1c1c1e`, `rgba(255,255,255,.05)` from 1000px |
-| `--surface-2`        | `--muted`               | `#f2f2f7`                  | `#2c2c2e`                                      |
-| `--fill`             | `--secondary`           | `rgba(120, 120, 128, 0.2)` | `rgba(120, 120, 128, 0.36)`                    |
-| `--fill-2`           | `--secondary/80`        | derived, 0.2 × 0.8 = 0.16  | derived                                        |
-| `--separator`        | `--border`              | `rgba(60, 60, 67, 0.29)`   | `rgba(84, 84, 88, 0.6)`                        |
-| `--sidebar`          | `--sidebar`             | `rgba(60, 60, 67, 0.03)`   | `rgba(235, 235, 245, 0.03)`                    |
-| `--sidebar-selected` | `--sidebar-accent`      | `rgba(31, 31, 31, 0.07)`   | `rgba(255, 255, 255, 0.08)`                    |
-| `--key`              | `--primary`             | `#0f7e82`                  | `#6fb49f`                                      |
-| `--red`              | `--destructive`         | `#ff383c`                  | `#ff4245`                                      |
-| `--footer`           | `--footer`              | `#f2f2f2`                  | `#323232`                                      |
-| `--ribbon-value`     | `--ribbon`              | `#48484a`                  | `#c7c7cc`                                      |
+| Astro token          | Becomes                       | Light value                | Dark value                                     |
+| -------------------- | ----------------------------- | -------------------------- | ---------------------------------------------- |
+| `--page`             | `--background`                | `#ffffff`                  | `#000000`, `#1f1f1f` from 1000px               |
+| `--label`            | `--foreground`                | `#000000`                  | `#ffffff`                                      |
+| `--label-2`          | `--muted-foreground`          | `rgba(60, 60, 67, 0.6)`    | `rgba(235, 235, 245, 0.6)`                     |
+| `--label-3`          | `--muted-foreground/50`       | derived, 0.6 × 0.5 = 0.3   | derived                                        |
+| `--label-4`          | `--muted-foreground/30`       | derived, 0.6 × 0.3 = 0.18  | derived                                        |
+| `--surface`          | `--card`                      | `rgba(0, 0, 0, 0.05)`      | `#1c1c1e`, `rgba(255,255,255,.05)` from 1000px |
+| `--surface-2`        | `--muted`                     | `#f2f2f7`                  | `#2c2c2e`                                      |
+| `--fill`             | `--secondary`                 | `rgba(120, 120, 128, 0.2)` | `rgba(120, 120, 128, 0.36)`                    |
+| `--fill-2`           | `--secondary/80`              | derived, 0.2 × 0.8 = 0.16  | derived                                        |
+| `--separator`        | `--border`                    | `rgba(60, 60, 67, 0.29)`   | `rgba(84, 84, 88, 0.6)`                        |
+| `--label-divider`    | `--input`, `--sidebar-border` | `rgba(0, 0, 0, 0.15)`      | `rgba(255, 255, 255, 0.1)`                     |
+| `--sidebar`          | `--sidebar`                   | `rgba(60, 60, 67, 0.03)`   | `rgba(235, 235, 245, 0.03)`                    |
+| `--sidebar-selected` | `--sidebar-accent`            | `rgba(31, 31, 31, 0.07)`   | `rgba(255, 255, 255, 0.08)`                    |
+| `--key`              | `--primary`                   | `#0f7e82`                  | `#6fb49f`                                      |
+| `--red`              | `--destructive`               | `#ff383c`                  | `#ff4245`                                      |
+| `--footer`           | `--footer`                    | `#f2f2f2`                  | `#323232`                                      |
+| `--ribbon-value`     | `--ribbon`                    | `#48484a`                  | `#c7c7cc`                                      |
 
-**The three kept exceptions**, each a concept shadcn does not model:
+Two more dissolve on inspection. `--label-divider` appears in exactly two places — the border of the desktop search
+field and the sidebar's right edge — which is what `--input` and `--sidebar-border` already mean, so it becomes both.
+`--key` becomes `--ring` as well as `--primary`, because `*:focus-visible { outline: 2px solid var(--key) }` means the
+focus ring was already the key colour.
+
+**The two kept exceptions**, each a concept shadcn does not model:
 
 - `--tint` and `--on-tint` — the per-app colour that arrives from a feed and is set inline per row. It is data, not a
-  theme token, and cannot live in `:root`.
+  theme token, and can never resolve in `:root`.
 - `--material` — the nav-bar and tab-bar blur material, `rgb(249 249 249 / 0.78)` light and `rgb(29 29 31 / 0.72)` dark,
   applied with `backdrop-filter`. shadcn has no material concept.
-- `--label-divider` — a second hairline at `rgba(0, 0, 0, 0.15)` / `rgba(255, 255, 255, 0.1)` against `--border`'s
-  `rgba(60, 60, 67, 0.29)`. A different base colour, so not an alpha variant of `--border`. Mapping it to `--input` was
-  rejected: `--input` means the input border and shadcn's form components read it.
 
-`--footer` and `--ribbon` are also additions, but they are ordinary surface and text colours whose measured values
-differ from every shadcn slot; merging them would change pixels and fail parity.
+`--footer` and `--ribbon` are additions too, but of a duller kind: an ordinary surface and an ordinary text colour whose
+measured values match no remaining slot, because `--card`, `--popover`, `--muted`, `--secondary`, `--accent` and
+`--sidebar` are all spoken for. Merging either into a near neighbour would change pixels and fail parity.
 
 **Not colours, and also kept:** the `t-*` type utilities and their `--fs-*` / `--lh-*` properties. The iOS Dynamic Type
 scale with `font: -apple-system-body` has no expression in shadcn's `text-sm` / `text-base` scale, and §8.3 mandates it.
@@ -1721,14 +1725,14 @@ And the milestone's own additions: every UI and storefront component has a story
 
 Recorded against a milestone, per constraint 13. Nothing here is silent.
 
-| Deferred                                                                                          | Against     | Why                                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The `@ogimagecn` registry entry and Open Graph image generation                                   | Milestone 5 | §7.7 puts OG images with the hub pages. The URL §8.1 names 404s and needs finding; the `registries` object is created empty in Task 1 so the slot exists.                                                                                        |
-| Hub home, `/apps` browse and search, canonical app pages, `/sources` directory, `/news`, `/about` | Milestone 5 | §16 assigns them. This milestone ships the `(single)` group and the `(hub)/sources/<slug>` tree only.                                                                                                                                            |
-| The `[locale]` segment and `next-intl`                                                            | Milestone 5 | §18. Every component built here takes strings as props so the segment can be added without touching them.                                                                                                                                        |
-| The submit form and the GitHub App flow                                                           | Milestone 6 | §10. `/submit` is not routed in this milestone.                                                                                                                                                                                                  |
-| The AltShelf icon, wordmark, header and Open Graph mark                                           | Milestone 7 | §14 is explicit that the identity is milestone 7's design pass, generated from a brand module. `probably.ninja/altpublisher` is recorded as a reference for it, alongside the AltStore gradient `linear-gradient(315deg, #025267, #0f7e82 50%)`. |
-| An "AltShelf is not affiliated with AltStore" statement                                           | Milestone 5 | No disclaimer exists anywhere in the repository today, and adopting AltStore's brand teal makes one worth having. §9's `/about` page is milestone 5's, and that is where it belongs.                                                             |
-| `manifest.ts`, `robots.ts`, `sitemap.ts`                                                          | Milestone 5 | §7.1 lists them among the routes, but the sitemap enumerates sources, canonical apps and news, and the manifest needs the AltShelf icon from milestone 7. Nothing in milestone 4 can populate either.                                            |
-| The "Deploy your own" README button                                                               | Milestone 8 | §7.9 describes it and §16 assigns the deploy-your-own README section to milestone 8. Task 43 proves the mode works; the button that markets it comes later.                                                                                      |
-| `--label-divider` folded onto `--input`                                                           | —           | Rejected, not deferred: `--input` means the input border and shadcn's form components read it. Recorded here because it was considered.                                                                                                          |
+| Deferred                                                                                          | Against     | Why                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The `@ogimagecn` registry entry and Open Graph image generation                                   | Milestone 5 | §7.7 puts OG images with the hub pages. The URL §8.1 names 404s and needs finding; the `registries` object is created empty in Task 1 so the slot exists.                                                                                                  |
+| Hub home, `/apps` browse and search, canonical app pages, `/sources` directory, `/news`, `/about` | Milestone 5 | §16 assigns them. This milestone ships the `(single)` group and the `(hub)/sources/<slug>` tree only.                                                                                                                                                      |
+| The `[locale]` segment and `next-intl`                                                            | Milestone 5 | §18. Every component built here takes strings as props so the segment can be added without touching them.                                                                                                                                                  |
+| The submit form and the GitHub App flow                                                           | Milestone 6 | §10. `/submit` is not routed in this milestone.                                                                                                                                                                                                            |
+| The AltShelf icon, wordmark, header and Open Graph mark                                           | Milestone 7 | §14 is explicit that the identity is milestone 7's design pass, generated from a brand module. `probably.ninja/altpublisher` is recorded as a reference for it, alongside the AltStore gradient `linear-gradient(315deg, #025267, #0f7e82 50%)`.           |
+| An "AltShelf is not affiliated with AltStore" statement                                           | Milestone 5 | No disclaimer exists anywhere in the repository today, and adopting AltStore's brand teal makes one worth having. §9's `/about` page is milestone 5's, and that is where it belongs.                                                                       |
+| `manifest.ts`, `robots.ts`, `sitemap.ts`                                                          | Milestone 5 | §7.1 lists them among the routes, but the sitemap enumerates sources, canonical apps and news, and the manifest needs the AltShelf icon from milestone 7. Nothing in milestone 4 can populate either.                                                      |
+| The "Deploy your own" README button                                                               | Milestone 8 | §7.9 describes it and §16 assigns the deploy-your-own README section to milestone 8. Task 43 proves the mode works; the button that markets it comes later.                                                                                                |
+| Keeping `--label-divider` as its own token                                                        | —           | Abandoned, not deferred: reading the Astro stylesheet showed it is used only as the search field's border and the sidebar's edge, which is exactly what `--input` and `--sidebar-border` mean. It maps, and the earlier claim that it could not was wrong. |
