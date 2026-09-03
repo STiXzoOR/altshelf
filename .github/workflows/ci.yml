@@ -41,7 +41,11 @@ jobs:
             echo 'DESIGN.md is unchanged on this pull request.'
             exit 0
           fi
-          git show "origin/${{ github.base_ref }}:DESIGN.md" > "$RUNNER_TEMP/design-base.md"
+          # A pull request that introduces DESIGN.md has nothing to diff against.
+          if ! git show "origin/${{ github.base_ref }}:DESIGN.md" > "$RUNNER_TEMP/design-base.md" 2>/dev/null; then
+            echo 'DESIGN.md is new on this pull request; there is no base version to diff against.'
+            exit 0
+          fi
           {
             echo 'report<<DESIGN_DIFF_EOF'
             pnpm exec design.md diff "$RUNNER_TEMP/design-base.md" DESIGN.md
