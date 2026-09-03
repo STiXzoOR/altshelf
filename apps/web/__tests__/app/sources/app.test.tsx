@@ -1,0 +1,68 @@
+import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import AppPage, { generateMetadata } from '@/app/(hub)/sources/[slug]/apps/[bundleId]/page'
+import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
+import { stubMatchMediaAtWidth } from '../../helpers/match-media'
+import { render } from '../../helpers/render'
+
+vi.mock('@/data/repository', async () => {
+  const helpers = await import('../../helpers/catalog')
+  return { repository: helpers.currentRepository }
+})
+
+const params = (slug = SLUG, bundleId = BUNDLE_ID) => ({
+  params: Promise.resolve({ slug, bundleId }),
+  searchParams: Promise.resolve({})
+})
+
+beforeEach(() => {
+  stubMatchMediaAtWidth(1280)
+})
+
+afterEach(() => {
+  resetCatalog()
+})
+
+describe('an app page', () => {
+  it('makes the app the page heading', async () => {
+    render(await AppPage(params()))
+    expect(screen.getByRole('heading', { level: 1, name: /Delta/ })).toBeInTheDocument()
+  })
+
+  it("shows the publisher's own description, marked as their words", async () => {
+    render(await AppPage(params()))
+    expect(screen.getByText(APP.description ?? '')).toBeInTheDocument()
+  })
+
+  it('shows the facts a reader checks before installing', async () => {
+    render(await AppPage(params()))
+
+    expect(screen.getByText('1.7.1')).toBeInTheDocument()
+    expect(screen.getByText('42 MB')).toBeInTheDocument()
+    expect(screen.getByText('iOS 15.0')).toBeInTheDocument()
+  })
+
+  it('explains what the app asked for rather than listing keys', async () => {
+    render(await AppPage(params()))
+    expect(screen.getByRole('heading', { name: 'Privacy and permissions' })).toBeInTheDocument()
+  })
+
+  it('links to the rest of the version history', async () => {
+    render(await AppPage(params()))
+    expect(screen.getByRole('link', { name: /Version history/ })).toHaveAttribute(
+      'href',
+      `/sources/${SLUG}/apps/${BUNDLE_ID}/versions`
+    )
+  })
+
+  it('answers 404 for an app this source does not carry', async () => {
+    stubCatalog(NOTHING)
+    await expectNotFound(() => AppPage(params(SLUG, 'com.example.absent')))
+  })
+
+  it('describes the app for a link preview', async () => {
+    const metadata = await generateMetadata(params())
+    expect(metadata.title).toBe('Delta')
+    expect(metadata.alternates?.canonical).toBe(`/sources/${SLUG}/apps/${BUNDLE_ID}`)
+  })
+})
