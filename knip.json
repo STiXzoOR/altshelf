@@ -28,6 +28,11 @@
       ]
     },
     "packages/ui": { "entry": ["src/**/*.{ts,tsx}", "stories/**/*.tsx", "vitest.config.mts"] },
+    "packages/core": { "entry": ["src/**/*.ts", "__tests__/**/*.ts"] },
+    "packages/cli": { "entry": ["src/**/*.ts", "__tests__/**/*.ts"] },
+    "packages/db": { "entry": ["src/**/*.ts", "__tests__/**/*.ts"] },
+    "packages/indexer": { "entry": ["src/**/*.ts", "__tests__/**/*.ts"] },
+    "packages/registry": { "entry": ["src/**/*.ts", "__tests__/**/*.ts"] },
     "tooling/vitest": { "entry": ["*.ts"] },
     "lint": { "entry": ["altshelf-style.mjs", "vitest.config.mts"] }
   }
