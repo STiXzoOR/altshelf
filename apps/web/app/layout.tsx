@@ -7,11 +7,11 @@ export const metadata: Metadata = {
   description: 'Every AltStore source, on one shelf.'
 }
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default function RootLayout(props: LayoutProps<'/'>) {
   return (
     <html lang='en' suppressHydrationWarning className='antialiased'>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>{props.children}</ThemeProvider>
       </body>
     </html>
   )

@@ -6,6 +6,7 @@ const root = join(import.meta.dirname, '../../../..')
 const patternsDir = join(root, 'docs/patterns')
 
 const EXPECTED = [
+  'code-style.md',
   'components.md',
   'data.md',
   'design-system.md',
@@ -19,7 +20,7 @@ const EXPECTED = [
 
 describe('docs/patterns', () => {
   it('holds exactly the files the spec names', () => {
-    expect(readdirSync(patternsDir).sort()).toEqual(EXPECTED)
+    expect(readdirSync(patternsDir).toSorted()).toEqual(EXPECTED)
   })
 
   it('states every rule as a GOOD and BAD pair', () => {

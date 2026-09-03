@@ -35,12 +35,12 @@ describe('AGENTS.md', () => {
 
   it('indexes every pattern file from the root, and nothing that does not exist', () => {
     const body = rootAgents()
-    const files = readdirSync(join(root, 'docs/patterns')).sort()
+    const files = readdirSync(join(root, 'docs/patterns')).toSorted()
     for (const file of files) {
       expect(body).toContain(`docs/patterns/${file}`)
     }
     const linked = [...body.matchAll(/docs\/patterns\/([\w-]+\.md)/g)].map((m) => m[1])
-    expect([...new Set(linked)].sort()).toEqual(files)
+    expect([...new Set(linked)].toSorted()).toEqual(files)
   })
 
   it('routes every workspace and names DESIGN.md and CONTEXT.md as required reading', () => {

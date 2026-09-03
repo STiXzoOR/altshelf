@@ -6,29 +6,122 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "test/fixtures"
   ],
   "exports": {
-    "./*": "./src/*.ts"
+    "./categories": "./src/categories.ts",
+    "./colors": "./src/colors.ts",
+    "./data/entitlements": "./src/data/entitlements.ts",
+    "./data/privacy": "./src/data/privacy.ts",
+    "./dates": "./src/dates.ts",
+    "./deep-links": "./src/deep-links.ts",
+    "./feed-error": "./src/feed-error.ts",
+    "./kinds": "./src/kinds.ts",
+    "./normalize-app": "./src/normalize-app.ts",
+    "./parse": "./src/parse.ts",
+    "./permissions": "./src/permissions.ts",
+    "./schema": "./src/schema.ts",
+    "./source-id": "./src/source-id.ts",
+    "./test-support/corpus": "./src/test-support/corpus.ts",
+    "./validate": "./src/validate.ts",
+    "./warnings": "./src/warnings.ts"
   },
   "publishConfig": {
     "access": "public",
     "exports": {
-      "./*": {
-        "types": "./dist/*.d.ts",
-        "default": "./dist/*.js"
+      "./categories": {
+        "types": "./dist/categories.d.mts",
+        "default": "./dist/categories.mjs"
+      },
+      "./colors": {
+        "types": "./dist/colors.d.mts",
+        "default": "./dist/colors.mjs"
+      },
+      "./data/entitlements": {
+        "types": "./dist/data/entitlements.d.mts",
+        "default": "./dist/data/entitlements.mjs"
+      },
+      "./data/privacy": {
+        "types": "./dist/data/privacy.d.mts",
+        "default": "./dist/data/privacy.mjs"
+      },
+      "./dates": {
+        "types": "./dist/dates.d.mts",
+        "default": "./dist/dates.mjs"
+      },
+      "./deep-links": {
+        "types": "./dist/deep-links.d.mts",
+        "default": "./dist/deep-links.mjs"
+      },
+      "./feed-error": {
+        "types": "./dist/feed-error.d.mts",
+        "default": "./dist/feed-error.mjs"
+      },
+      "./kinds": {
+        "types": "./dist/kinds.d.mts",
+        "default": "./dist/kinds.mjs"
+      },
+      "./normalize-app": {
+        "types": "./dist/normalize-app.d.mts",
+        "default": "./dist/normalize-app.mjs"
+      },
+      "./parse": {
+        "types": "./dist/parse.d.mts",
+        "default": "./dist/parse.mjs"
+      },
+      "./permissions": {
+        "types": "./dist/permissions.d.mts",
+        "default": "./dist/permissions.mjs"
+      },
+      "./schema": {
+        "types": "./dist/schema.d.mts",
+        "default": "./dist/schema.mjs"
+      },
+      "./source-id": {
+        "types": "./dist/source-id.d.mts",
+        "default": "./dist/source-id.mjs"
+      },
+      "./test-support/corpus": {
+        "types": "./dist/test-support/corpus.d.mts",
+        "default": "./dist/test-support/corpus.mjs"
+      },
+      "./validate": {
+        "types": "./dist/validate.d.mts",
+        "default": "./dist/validate.mjs"
+      },
+      "./warnings": {
+        "types": "./dist/warnings.d.mts",
+        "default": "./dist/warnings.mjs"
       }
     }
   },
   "scripts": {
-    "typecheck": "tsc --pretty --noEmit",
-    "test": "vitest run"
+    "build": "tsdown",
+    "corpus:expectations": "node scripts/refresh-corpus-expectations.ts",
+    "corpus:import": "node scripts/import-corpus.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
+    "@types/culori": "catalog:",
     "@types/node": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/STiXzoOR/altshelf.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://altshelf.app",
+  "dependencies": {
+    "culori": "catalog:",
+    "dayjs": "catalog:",
+    "json5": "catalog:",
+    "zod": "catalog:"
   }
 }

@@ -107,6 +107,7 @@ already be chosen.
 
 Imperative rules with good and bad pairs. Read the relevant one before implementing, not after review.
 
+- `docs/patterns/code-style.md` — named signature types and when destructuring is allowed. Both are lint errors.
 - `docs/patterns/index-files.md` — the barrel ban, why it exists, and how it is enforced.
 - `docs/patterns/components.md` — Base UI, shadcn, `cn`, `data-slot`, React 19, the icon and primitive bans.
 - `docs/patterns/design-system.md` — tokens, the generated design document, the shadcn drift ledger.

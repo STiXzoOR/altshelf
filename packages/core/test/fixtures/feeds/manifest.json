@@ -1,0 +1,2862 @@
+{
+  "capturedAt": "2026-09-02",
+  "feeds": [
+    {
+      "id": "adp.salupovteam.com/altrepo.json",
+      "url": "https://adp.salupovteam.com/altrepo.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 4708,
+      "file": "adp.salupovteam.com%2Faltrepo.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "alt.crystall1ne.dev",
+      "url": "https://alt.crystall1ne.dev/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 15075,
+      "file": "alt.crystall1ne.dev.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "alt.getutm.app",
+      "url": "https://alt.getutm.app/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 26953,
+      "file": "alt.getutm.app.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots"]
+      }
+    },
+    {
+      "id": "alt.hackerwebapp.com/palsource.json",
+      "url": "https://alt.hackerwebapp.com/PALSource.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 1936,
+      "file": "alt.hackerwebapp.com%2Fpalsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["category", "date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "alt.march.games",
+      "url": "https://alt.march.games/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 21352,
+      "file": "alt.march.games.json.gz",
+      "expected": {
+        "apps": 4,
+        "kind": "pal",
+        "warnings": ["date-format", "localized-keys", "unknown-key"]
+      }
+    },
+    {
+      "id": "alt.mexc.co",
+      "url": "https://alt.mexc.co/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 17574,
+      "file": "alt.mexc.co.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "alt.stux.me/repo.json",
+      "url": "https://alt.stux.me/repo.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 15099,
+      "file": "alt.stux.me%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 7,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "alt.thatstel.la",
+      "url": "https://alt.thatstel.la/",
+      "status": 200,
+      "contentType": "text/html",
+      "bytes": 6965,
+      "file": "alt.thatstel.la.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "json5", "legacy-and-versions", "legacy-screenshots"]
+      }
+    },
+    {
+      "id": "alts.lao.sb/source.json",
+      "url": "https://alts.lao.sb/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2560,
+      "file": "alts.lao.sb%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "altstore.anneferret.eu/source.json",
+      "url": "https://altstore.anneferret.eu/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 7915,
+      "file": "altstore.anneferret.eu%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "altstore.content.as207960.net/source.json",
+      "url": "https://altstore.content.as207960.net/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 7491,
+      "file": "altstore.content.as207960.net%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 4,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "altstore.framasoft.org/source.json",
+      "url": "https://altstore.framasoft.org/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 7946,
+      "file": "altstore.framasoft.org%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "altstore.getnickel.site",
+      "url": "https://altstore.getnickel.site/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 10911,
+      "file": "altstore.getnickel.site.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "altstore.ignitedemulator.com",
+      "url": "https://altstore.ignitedemulator.com/",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 10067,
+      "file": "altstore.ignitedemulator.com.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "altstore.oatmealdome.me",
+      "url": "https://altstore.oatmealdome.me/",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 6895,
+      "file": "altstore.oatmealdome.me.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "altstore.tfourj.com",
+      "url": "https://altstore.tfourj.com/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 12704,
+      "file": "altstore.tfourj.com.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "altstorepal.fullcodes.thatfinn.dev/repo.json",
+      "url": "https://altstorepal.fullcodes.thatfinn.dev/repo.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 5368,
+      "file": "altstorepal.fullcodes.thatfinn.dev%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "pal",
+        "warnings": ["date-format", "legacy-and-versions", "source-url-mismatch", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "api.radiojhero.com/ios-app/source.json",
+      "url": "https://api.radiojhero.com/ios-app/source.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 3050,
+      "file": "api.radiojhero.com%2Fios-app%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "apikusu.github.io/altstore/osu",
+      "url": "https://apikusu.github.io/altstore/osu/",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 109026,
+      "file": "apikusu.github.io%2Faltstore%2Fosu.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "app.bifab.se/altstore/source.json",
+      "url": "https://app.bifab.se/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2595,
+      "file": "app.bifab.se%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "app.bmverse.bruu.eu",
+      "url": "https://app.bmverse.bruu.eu/",
+      "status": 200,
+      "contentType": "text/html; charset=UTF-8",
+      "bytes": 7434,
+      "file": "app.bmverse.bruu.eu.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "app.scumm.it/index.json",
+      "url": "https://app.scumm.it/index.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2038,
+      "file": "app.scumm.it%2Findex.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "appdb.to/altstore.json",
+      "url": "https://appdb.to/altstore.json",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 9327,
+      "file": "appdb.to%2Faltstore.json.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "appfair.net/altstore.json",
+      "url": "https://appfair.net/altstore.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 8297,
+      "file": "appfair.net%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "application.woc.earth/public/altstore/altstore.json",
+      "url": "https://application.woc.earth/public/altstore/altstore.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 5838,
+      "file": "application.woc.earth%2Fpublic%2Faltstore%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format"]
+      }
+    },
+    {
+      "id": "appmarket.tech/altstore.json",
+      "url": "https://appmarket.tech/altstore.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 10575,
+      "file": "appmarket.tech%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 8,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "apps.jvrcruz.games",
+      "url": "https://apps.jvrcruz.games/",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 4587,
+      "file": "apps.jvrcruz.games.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "apps.manicemu.site/altstore",
+      "url": "https://apps.manicemu.site/altstore",
+      "status": 200,
+      "contentType": "application/octet-stream",
+      "bytes": 10639,
+      "file": "apps.manicemu.site%2Faltstore.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "apps.nabzclan.vip/repos/altstore.php",
+      "url": "https://apps.nabzclan.vip/repos/altstore.php",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1933824,
+      "file": "apps.nabzclan.vip%2Frepos%2Faltstore.php.json.gz",
+      "expected": {
+        "apps": 1059,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "duplicate-bundle",
+          "legacy-version",
+          "source-url-mismatch",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "apps.sidestore.io",
+      "url": "https://apps.sidestore.io/",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 26403,
+      "file": "apps.sidestore.io.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-permissions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "apps.v0.si/ios/repo.json",
+      "url": "https://apps.v0.si/ios/repo.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1822,
+      "file": "apps.v0.si%2Fios%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "json5", "unknown-key"]
+      }
+    },
+    {
+      "id": "as.nnsnodnb.moe/source.pal.json",
+      "url": "https://as.nnsnodnb.moe/source.pal.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 3627,
+      "file": "as.nnsnodnb.moe%2Fsource.pal.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "localized-keys", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "astear17.sino.tw/idevicepatcher/repo.json",
+      "url": "https://astear17.sino.tw/iDevicePatcher/repo.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 28663,
+      "file": "astear17.sino.tw%2Fidevicepatcher%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 20,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-and-versions", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "atkins.sh/altstore/apps.json",
+      "url": "https://atkins.sh/altstore/apps.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 4833,
+      "file": "atkins.sh%2Faltstore%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "unknown-key"]
+      }
+    },
+    {
+      "id": "azu0609.github.io/repo/altstore_repo.json",
+      "url": "https://azu0609.github.io/repo/altstore_repo.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 51137,
+      "file": "azu0609.github.io%2Frepo%2Faltstore_repo.json.json.gz",
+      "expected": {
+        "apps": 7,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "bevel.studio/chodlik/ios/altstore.json",
+      "url": "https://bevel.studio/Chodlik/ios/altstore.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3134,
+      "file": "bevel.studio%2Fchodlik%2Fios%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "binyaminyblatt.github.io/audiobookshelf-altstore-repo/apps.json",
+      "url": "https://binyaminyblatt.github.io/audiobookshelf-altstore-repo/apps.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 46498,
+      "file": "binyaminyblatt.github.io%2Faudiobookshelf-altstore-repo%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "buildbot.libretro.com/stable/altstore.json",
+      "url": "https://buildbot.libretro.com/stable/altstore.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2308,
+      "file": "buildbot.libretro.com%2Fstable%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "bunduuk.github.io/altstore-source/apps.json",
+      "url": "https://bunduuk.github.io/altstore-source/apps.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 25457,
+      "file": "bunduuk.github.io%2Faltstore-source%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 18,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-permissions", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "camelus.app/.well-known/sources/alt-store-source.json",
+      "url": "https://camelus.app/.well-known/sources/alt-store-source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2819,
+      "file": "camelus.app%2F.well-known%2Fsources%2Falt-store-source.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "carmelosammarco.github.io/altstoresource/sicilian4ever.json",
+      "url": "https://carmelosammarco.github.io/AltstoreSource/Sicilian4ever.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 3461,
+      "file": "carmelosammarco.github.io%2Faltstoresource%2Fsicilian4ever.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["category", "date-format", "legacy-permissions", "legacy-screenshots", "legacy-version"]
+      }
+    },
+    {
+      "id": "cdn.altstore.io/file/altstore/apps.json",
+      "url": "https://cdn.altstore.io/file/altstore/apps.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 101172,
+      "file": "cdn.altstore.io%2Ffile%2Faltstore%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 6,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "cdn.altstore.io/file/altstore/marketplace.json",
+      "url": "https://cdn.altstore.io/file/altstore/marketplace.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 176920,
+      "file": "cdn.altstore.io%2Ffile%2Faltstore%2Fmarketplace.json.json.gz",
+      "expected": {
+        "apps": 10,
+        "kind": "pal",
+        "warnings": ["date-format", "localized-keys", "screenshot-shape", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "cdn.squadblast.com/market/marketplace.json",
+      "url": "https://cdn.squadblast.com/market/marketplace.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 11397,
+      "file": "cdn.squadblast.com%2Fmarket%2Fmarketplace.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "community-apps.sidestore.io/sidecommunity.json",
+      "url": "https://community-apps.sidestore.io/sidecommunity.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 75367,
+      "file": "community-apps.sidestore.io%2Fsidecommunity.json.json.gz",
+      "expected": {
+        "apps": 23,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "legacy-and-versions",
+          "legacy-permissions",
+          "legacy-screenshots",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "connect.sidestore.io/apps.json",
+      "url": "https://connect.sidestore.io/apps.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 69210,
+      "file": "connect.sidestore.io%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 8,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "content-download-egs.distro.on.epicgames.com/ios/altstore/source.json",
+      "url": "https://content-download-egs.distro.on.epicgames.com/iOS/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 86750,
+      "file": "content-download-egs.distro.on.epicgames.com%2Fios%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "pal",
+        "warnings": ["date-format", "localized-keys"]
+      }
+    },
+    {
+      "id": "couc.hpota.to/altstore/source.json",
+      "url": "https://couc.hpota.to/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2508,
+      "file": "couc.hpota.to%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "courtpredict-ios.web.app/palsource.json",
+      "url": "https://courtpredict-ios.web.app/PALSource.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2109,
+      "file": "courtpredict-ios.web.app%2Fpalsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "cranci.me/pal.json",
+      "url": "https://www.cranci.me/PAL.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 2184,
+      "file": "cranci.me%2Fpal.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "css.eyz.ink/appstore",
+      "url": "https://css.eyz.ink/appstore",
+      "status": 200,
+      "contentType": "application/octet-stream",
+      "bytes": 15044,
+      "file": "css.eyz.ink%2Fappstore.json.gz",
+      "expected": {
+        "throws": "not-a-feed"
+      }
+    },
+    {
+      "id": "d-dandrew.github.io/osu-altsource",
+      "url": "https://d-dandrew.github.io/osu-altsource/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 935,
+      "file": "d-dandrew.github.io%2Fosu-altsource.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "d2iyzj4mbja74u.cloudfront.net/altstore/source.json",
+      "url": "https://d2iyzj4mbja74u.cloudfront.net/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2282,
+      "file": "d2iyzj4mbja74u.cloudfront.net%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "delvek.net/repo.json",
+      "url": "https://delvek.net/repo.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3149901,
+      "file": "delvek.net%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 1353,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "duplicate-bundle",
+          "json5",
+          "legacy-screenshots",
+          "legacy-version",
+          "source-url-mismatch",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "distribution.sprk.systems/source.json",
+      "url": "https://distribution.sprk.systems/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3018,
+      "file": "distribution.sprk.systems%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "dl.strem.io/apple/altstore/source.json",
+      "url": "https://dl.strem.io/apple/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 5084,
+      "file": "dl.strem.io%2Fapple%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "driftywinds.github.io/repos/esign.json",
+      "url": "https://driftywinds.github.io/repos/esign.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 4677,
+      "file": "driftywinds.github.io%2Frepos%2Fesign.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "egmsistemi.website/source.json",
+      "url": "https://www.egmsistemi.website/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1554,
+      "file": "egmsistemi.website%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "enmity-mod.github.io/repo/altstore.json",
+      "url": "https://enmity-mod.github.io/repo/altstore.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 4460,
+      "file": "enmity-mod.github.io%2Frepo%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "esign.app/altstore.json",
+      "url": "https://esign.app/altstore.json",
+      "status": 200,
+      "contentType": "text/html",
+      "bytes": 114,
+      "file": "esign.app%2Faltstore.json.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "esign.yyyue.xyz/app.json",
+      "url": "https://esign.yyyue.xyz/app.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 899,
+      "file": "esign.yyyue.xyz%2Fapp.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-version", "source-url-mismatch", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "esound.app/downloads/source.json",
+      "url": "https://esound.app/downloads/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 6190,
+      "file": "esound.app%2Fdownloads%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "f000.backblazeb2.com/file/rileytestut/sources/altstore-classic.json",
+      "url": "https://f000.backblazeb2.com/file/rileytestut/sources/altstore-classic.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3050,
+      "file": "f000.backblazeb2.com%2Ffile%2Frileytestut%2Fsources%2Faltstore-classic.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "fastsign.dev/repo.lite.altstore.json",
+      "url": "https://fastsign.dev/repo.lite.altstore.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 132407,
+      "file": "fastsign.dev%2Frepo.lite.altstore.json.json.gz",
+      "expected": {
+        "apps": 113,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "files.fedilab.app/altstore/pal.json",
+      "url": "https://files.fedilab.app/altstore/pal.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 7658,
+      "file": "files.fedilab.app%2Faltstore%2Fpal.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "flyinghead.github.io/flycast-builds/altstore.json",
+      "url": "https://flyinghead.github.io/flycast-builds/altstore.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 1075,
+      "file": "flyinghead.github.io%2Fflycast-builds%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "foxxoccino.github.io/palsource.json",
+      "url": "https://foxxoccino.github.io/PALSource.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 2589,
+      "file": "foxxoccino.github.io%2Fpalsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "gbox.run/public/source.json",
+      "url": "https://gbox.run/Public/Source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 33241,
+      "file": "gbox.run%2Fpublic%2Fsource.json.json.gz",
+      "expected": {
+        "throws": "not-a-feed"
+      }
+    },
+    {
+      "id": "get.furaffinity.app/altstore",
+      "url": "https://get.furaffinity.app/altstore/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 23744,
+      "file": "get.furaffinity.app%2Faltstore.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format"]
+      }
+    },
+    {
+      "id": "get.furaffinity.app/altstore-world",
+      "url": "https://get.furaffinity.app/altstore-world/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 27970,
+      "file": "get.furaffinity.app%2Faltstore-world.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions"]
+      }
+    },
+    {
+      "id": "getorbyt.com/altstore/source.json",
+      "url": "https://getorbyt.com/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 3298,
+      "file": "getorbyt.com%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "git.ryujinx.app/projects/melonx",
+      "url": "https://git.ryujinx.app/projects/MeloNX",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 7491,
+      "file": "git.ryujinx.app%2Fprojects%2Fmelonx.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/acquitelol/rosiecord/releases",
+      "url": "https://github.com/acquitelol/rosiecord/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 405527,
+      "file": "github.com%2Facquitelol%2Frosiecord%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/aidoku/aidoku/releases",
+      "url": "https://github.com/Aidoku/Aidoku/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 478027,
+      "file": "github.com%2Faidoku%2Faidoku%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/balackburn/cercubeplusextra/releases",
+      "url": "https://github.com/Balackburn/CercubePlusExtra/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 253568,
+      "file": "github.com%2Fbalackburn%2Fcercubeplusextra%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/bandarhl/bhtwitter/releases",
+      "url": "https://github.com/BandarHL/BHTwitter/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 424964,
+      "file": "github.com%2Fbandarhl%2Fbhtwitter%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/claration/feather/releases",
+      "url": "https://github.com/claration/Feather/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 496428,
+      "file": "github.com%2Fclaration%2Ffeather%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/cloudysn0w/btloader/releases",
+      "url": "https://github.com/CloudySn0w/BTLoader/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 366702,
+      "file": "github.com%2Fcloudysn0w%2Fbtloader%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/folium-app/folium/releases",
+      "url": "https://github.com/folium-app/Folium/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 174739,
+      "file": "github.com%2Ffolium-app%2Ffolium%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/haxi0/santanderescaped/releases",
+      "url": "https://github.com/haxi0/SantanderEscaped/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 216440,
+      "file": "github.com%2Fhaxi0%2Fsantanderescaped%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/iammanpreetsingh/whatsapp-watusi-restore/releases",
+      "url": "https://github.com/iammanpreetsingh/WhatsApp-Watusi-Restore/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 440348,
+      "file": "github.com%2Fiammanpreetsingh%2Fwhatsapp-watusi-restore%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/ichitaso/apollopatcher/releases",
+      "url": "https://github.com/ichitaso/ApolloPatcher/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 403186,
+      "file": "github.com%2Fichitaso%2Fapollopatcher%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/kodjodevf/mangayomi/releases",
+      "url": "https://github.com/kodjodevf/mangayomi/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 539523,
+      "file": "github.com%2Fkodjodevf%2Fmangayomi%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/leminlimez/cowabunga/releases",
+      "url": "https://github.com/leminlimez/Cowabunga/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 423397,
+      "file": "github.com%2Fleminlimez%2Fcowabunga%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/livecontainer/livecontainer/releases",
+      "url": "https://github.com/LiveContainer/LiveContainer/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 544342,
+      "file": "github.com%2Flivecontainer%2Flivecontainer%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/lo-cafe/winston/releases",
+      "url": "https://github.com/lo-cafe/winston/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 441498,
+      "file": "github.com%2Flo-cafe%2Fwinston%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/lukezgd/everpwnage/releases",
+      "url": "https://github.com/LukeZGD/EverPwnage/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 420615,
+      "file": "github.com%2Flukezgd%2Feverpwnage%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/manic-emu/manicemu/releases",
+      "url": "https://github.com/Manic-EMU/ManicEMU/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 445887,
+      "file": "github.com%2Fmanic-emu%2Fmanicemu%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/open-ani/animeko/releases",
+      "url": "https://github.com/open-ani/animeko/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 711801,
+      "file": "github.com%2Fopen-ani%2Fanimeko%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/paperback-ios/app/releases",
+      "url": "https://github.com/Paperback-iOS/app/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 415215,
+      "file": "github.com%2Fpaperback-ios%2Fapp%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/pojavlauncherteam/pojavlauncher_ios/releases",
+      "url": "https://github.com/PojavLauncherTeam/PojavLauncher_iOS/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 483133,
+      "file": "github.com%2Fpojavlauncherteam%2Fpojavlauncher_ios%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/purp0s3/tweaked-ios-apps/releases",
+      "url": "https://github.com/purp0s3/Tweaked-iOS-Apps/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 237197,
+      "file": "github.com%2Fpurp0s3%2Ftweaked-ios-apps%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/rileytestut/delta/releases",
+      "url": "https://github.com/rileytestut/Delta/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 425615,
+      "file": "github.com%2Frileytestut%2Fdelta%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/ryanyuuki/anymex/releases",
+      "url": "https://github.com/RyanYuuki/AnymeX/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 627836,
+      "file": "github.com%2Fryanyuuki%2Fanymex%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/sidestore/sidestore/releases",
+      "url": "https://github.com/SideStore/SideStore/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 580951,
+      "file": "github.com%2Fsidestore%2Fsidestore%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/spotcompiled/spotc-plus-plus/releases",
+      "url": "https://github.com/SpotCompiled/SpotC-Plus-Plus/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 476481,
+      "file": "github.com%2Fspotcompiled%2Fspotc-plus-plus%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/spotcompiled/spotveec/releases",
+      "url": "https://github.com/SpotCompiled/SpotveeC/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 465856,
+      "file": "github.com%2Fspotcompiled%2Fspotveec%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/streamerapp/streamer/releases",
+      "url": "https://github.com/StreamerApp/Streamer/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 493995,
+      "file": "github.com%2Fstreamerapp%2Fstreamer%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/supermarcus/nineanimator/releases",
+      "url": "https://github.com/SuperMarcus/NineAnimator/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 475822,
+      "file": "github.com%2Fsupermarcus%2Fnineanimator%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/theresonanceteam/trollapps/releases",
+      "url": "https://github.com/TheResonanceTeam/TrollApps/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 309839,
+      "file": "github.com%2Ftheresonanceteam%2Ftrollapps%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "github.com/utmapp/utm/releases",
+      "url": "https://github.com/utmapp/UTM/releases",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 667958,
+      "file": "github.com%2Futmapp%2Futm%2Freleases.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "high-society.app/source.json",
+      "url": "https://high-society.app/source.json",
+      "status": 200,
+      "contentType": "text/html",
+      "bytes": 114,
+      "file": "high-society.app%2Fsource.json.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "hottubapp.io/altstore",
+      "url": "https://hottubapp.io/altstore",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 20184,
+      "file": "hottubapp.io%2Faltstore.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "hottubapp.io/altstore/beta",
+      "url": "https://hottubapp.io/altstore/beta",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 22347,
+      "file": "hottubapp.io%2Faltstore%2Fbeta.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "hottubapp.io/altstore/pal",
+      "url": "https://hottubapp.io/altstore/pal",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 21860,
+      "file": "hottubapp.io%2Faltstore%2Fpal.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "i.cizzuk.net/altstore/source.pal.json",
+      "url": "https://i.cizzuk.net/altstore/source.pal.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 113272,
+      "file": "i.cizzuk.net%2Faltstore%2Fsource.pal.json.json.gz",
+      "expected": {
+        "apps": 5,
+        "kind": "pal",
+        "warnings": ["date-format", "localized-keys", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "ia601407.us.archive.org/11/items/ms_20220903/ms.json",
+      "url": "https://ia601407.us.archive.org/11/items/ms_20220903/MS.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 15091,
+      "file": "ia601407.us.archive.org%2F11%2Fitems%2Fms_20220903%2Fms.json.json.gz",
+      "expected": {
+        "apps": 18,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "json5",
+          "legacy-screenshots",
+          "legacy-version",
+          "source-url-mismatch",
+          "tint-no-hash"
+        ]
+      }
+    },
+    {
+      "id": "iamtrial.github.io/devilutionx-altstore-source/devilutionx.json",
+      "url": "https://iamtrial.github.io/DevilutionX-AltStore-Source/devilutionx.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 1994,
+      "file": "iamtrial.github.io%2Fdevilutionx-altstore-source%2Fdevilutionx.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format"]
+      }
+    },
+    {
+      "id": "inmystream.it/appstore/inmystream.json",
+      "url": "https://www.inmystream.it/appstore/inmystream.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2920,
+      "file": "inmystream.it%2Fappstore%2Finmystream.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["category", "date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "ios-repo.geode-sdk.org/altsource/main.json",
+      "url": "https://ios-repo.geode-sdk.org/altsource/main.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 19311,
+      "file": "ios-repo.geode-sdk.org%2Faltsource%2Fmain.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format"]
+      }
+    },
+    {
+      "id": "ios.porntotal.com/index.json",
+      "url": "https://ios.porntotal.com/index.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2410,
+      "file": "ios.porntotal.com%2Findex.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "ipa.cypwn.xyz/cypwn_ts.json",
+      "url": "https://ipa.cypwn.xyz/cypwn_ts.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 147529,
+      "file": "ipa.cypwn.xyz%2Fcypwn_ts.json.json.gz",
+      "expected": {
+        "apps": 119,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "duplicate-bundle",
+          "legacy-screenshots",
+          "legacy-version",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "ipa.cypwn.xyz/cypwn.json",
+      "url": "https://ipa.cypwn.xyz/cypwn.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 248582,
+      "file": "ipa.cypwn.xyz%2Fcypwn.json.json.gz",
+      "expected": {
+        "apps": 180,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "duplicate-bundle",
+          "legacy-screenshots",
+          "legacy-version",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "ipa.thuthuatjb.com",
+      "url": "https://ipa.thuthuatjb.com/",
+      "status": 200,
+      "contentType": "text/html; charset=UTF-8",
+      "bytes": 3611,
+      "file": "ipa.thuthuatjb.com.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "ish.app/altstore.json",
+      "url": "https://ish.app/altstore.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 943,
+      "file": "ish.app%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "ittza7aa.com/repo.json",
+      "url": "https://ittza7aa.com/repo.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1401048,
+      "file": "ittza7aa.com%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 372,
+        "kind": "classic",
+        "warnings": [
+          "bundle-id-spelling",
+          "date-format",
+          "duplicate-bundle",
+          "legacy-version",
+          "source-url-mismatch",
+          "unknown-key",
+          "unusable-app"
+        ]
+      }
+    },
+    {
+      "id": "kodono.info/altstore/palsource.json",
+      "url": "https://kodono.info/altstore/PALSource.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1906,
+      "file": "kodono.info%2Faltstore%2Fpalsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "loopsusercontent.com/apps/ios/alt/repo-source.json",
+      "url": "https://loopsusercontent.com/apps/ios/alt/repo-source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3264,
+      "file": "loopsusercontent.com%2Fapps%2Fios%2Falt%2Frepo-source.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "mascae.github.io/kodi-repo/source.json",
+      "url": "https://mascae.github.io/kodi-repo/source.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 2101,
+      "file": "mascae.github.io%2Fkodi-repo%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["category", "date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "mediasender.it/mobile/ios/xdevelsource.json",
+      "url": "https://mediasender.it/mobile/ios/xdevelsource.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 4436,
+      "file": "mediasender.it%2Fmobile%2Fios%2Fxdevelsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "mvp.trls.com.br/altstore/source.json",
+      "url": "https://mvp.trls.com.br/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3096,
+      "file": "mvp.trls.com.br%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "nc-research-dev.github.io/handy-globe-altstore/palsource.json",
+      "url": "https://nc-research-dev.github.io/handy-globe-altstore/PALSource.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 2019,
+      "file": "nc-research-dev.github.io%2Fhandy-globe-altstore%2Fpalsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "neoarz.github.io/countdown-app/countdown.json",
+      "url": "https://neoarz.github.io/Countdown-App/Countdown.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 5363,
+      "file": "neoarz.github.io%2Fcountdown-app%2Fcountdown.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "json5", "legacy-and-versions", "legacy-screenshots"]
+      }
+    },
+    {
+      "id": "pak-vin.github.io/the-resurrection-repo/source.json",
+      "url": "https://pak-vin.github.io/The-Resurrection-Repo/source.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 22615,
+      "file": "pak-vin.github.io%2Fthe-resurrection-repo%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 5,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "pal.getutm.app/config.json",
+      "url": "https://pal.getutm.app/config.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 4710,
+      "file": "pal.getutm.app%2Fconfig.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "partyknights.app/source",
+      "url": "https://partyknights.app/source",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 21111,
+      "file": "partyknights.app%2Fsource.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "pokemmo.com/altstore",
+      "url": "https://pokemmo.com/altstore/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1216,
+      "file": "pokemmo.com%2Faltstore.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "polymorph-distribution.netlify.app/source.json",
+      "url": "https://polymorph-distribution.netlify.app/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2000,
+      "file": "polymorph-distribution.netlify.app%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "pospro-atl.pospro.es/apps.json",
+      "url": "https://pospro-atl.pospro.es/apps.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2918,
+      "file": "pospro-atl.pospro.es%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "provenance-emu.com/apps.json",
+      "url": "https://provenance-emu.com/apps.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 25412,
+      "file": "provenance-emu.com%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "quarksources.github.io/altstore-complete.json",
+      "url": "https://quarksources.github.io/altstore-complete.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 97160,
+      "file": "quarksources.github.io%2Faltstore-complete.json.json.gz",
+      "expected": {
+        "apps": 8,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "quarksources.github.io/dist/quantumsource.min.json",
+      "url": "https://quarksources.github.io/dist/quantumsource.min.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 412979,
+      "file": "quarksources.github.io%2Fdist%2Fquantumsource.min.json.json.gz",
+      "expected": {
+        "apps": 38,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "quarksources.github.io/dist/quantumsource%2b%2b.min.json",
+      "url": "https://quarksources.github.io/dist/quantumsource%2B%2B.min.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 139981,
+      "file": "quarksources.github.io%2Fdist%2Fquantumsource%252b%252b.min.json.json.gz",
+      "expected": {
+        "apps": 35,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "quarksources.github.io/quantumsource.json",
+      "url": "https://quarksources.github.io/quantumsource.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 441479,
+      "file": "quarksources.github.io%2Fquantumsource.json.json.gz",
+      "expected": {
+        "apps": 38,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "quarksources.github.io/quantumsource++.json",
+      "url": "https://quarksources.github.io/quantumsource++.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 157283,
+      "file": "quarksources.github.io%2Fquantumsource%2B%2B.json.json.gz",
+      "expected": {
+        "apps": 35,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "quarksources.github.io/quarksource-cracked.json",
+      "url": "https://quarksources.github.io/quarksource-cracked.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 22084,
+      "file": "quarksources.github.io%2Fquarksource-cracked.json.json.gz",
+      "expected": {
+        "apps": 5,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-permissions", "legacy-screenshots", "legacy-version", "unknown-key"]
+      }
+    },
+    {
+      "id": "randomblock1.com/altstore/apps.json",
+      "url": "https://randomblock1.com/altstore/apps.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 12809,
+      "file": "randomblock1.com%2Faltstore%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 8,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "legacy-screenshots",
+          "legacy-version",
+          "source-url-mismatch",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "rateme.lv/altstore/source.json",
+      "url": "https://www.rateme.lv/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3321,
+      "file": "rateme.lv%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/actuallyaridan/neofreebird/refs/heads/main/altsource.json",
+      "url": "https://raw.githubusercontent.com/actuallyaridan/NeoFreeBird/refs/heads/main/AltSource.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 1254,
+      "file": "raw.githubusercontent.com%2Factuallyaridan%2Fneofreebird%2Frefs%2Fheads%2Fmain%2Faltsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/aidoku/aidoku/altstore/apps.json",
+      "url": "https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 3127,
+      "file": "raw.githubusercontent.com%2Faidoku%2Faidoku%2Faltstore%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "source-url-mismatch", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/auties00/artemis/refs/heads/main/source_pal.json",
+      "url": "https://raw.githubusercontent.com/auties00/artemis/refs/heads/main/source_pal.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 2076,
+      "file": "raw.githubusercontent.com%2Fauties00%2Fartemis%2Frefs%2Fheads%2Fmain%2Fsource_pal.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/auties00/artemis/refs/heads/main/source.json",
+      "url": "https://raw.githubusercontent.com/Auties00/Artemis/refs/heads/main/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 2979,
+      "file": "raw.githubusercontent.com%2Fauties00%2Fartemis%2Frefs%2Fheads%2Fmain%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/aviavi123/timeguru-altstore/main/source.json",
+      "url": "https://raw.githubusercontent.com/aviavi123/timeguru-altstore/main/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 2332,
+      "file": "raw.githubusercontent.com%2Faviavi123%2Ftimeguru-altstore%2Fmain%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["category", "date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/balackburn/apollo/refs/heads/main/apps.json",
+      "url": "https://raw.githubusercontent.com/Balackburn/Apollo/refs/heads/main/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 18048,
+      "file": "raw.githubusercontent.com%2Fbalackburn%2Fapollo%2Frefs%2Fheads%2Fmain%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/balackburn/ytliteplusaltstore/main/apps.json",
+      "url": "https://raw.githubusercontent.com/Balackburn/YTLitePlusAltstore/main/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 81806,
+      "file": "raw.githubusercontent.com%2Fbalackburn%2Fytliteplusaltstore%2Fmain%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/cbruegg/altstore-source/refs/heads/main/source.json",
+      "url": "https://raw.githubusercontent.com/cbruegg/altstore-source/refs/heads/main/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 1445,
+      "file": "raw.githubusercontent.com%2Fcbruegg%2Faltstore-source%2Frefs%2Fheads%2Fmain%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/chachillie/flycast-ios/refs/heads/main/flycast-ios.json",
+      "url": "https://raw.githubusercontent.com/chachillie/Flycast-iOS/refs/heads/main/flycast-ios.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 1062,
+      "file": "raw.githubusercontent.com%2Fchachillie%2Fflycast-ios%2Frefs%2Fheads%2Fmain%2Fflycast-ios.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/chutespyro/chutspyroaltsources/refs/heads/main/chutspyroaltsource",
+      "url": "https://raw.githubusercontent.com/ChuteSpyro/ChutSpyroAltSources/refs/heads/main/ChutSpyroAltSource",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 2195,
+      "file": "raw.githubusercontent.com%2Fchutespyro%2Fchutspyroaltsources%2Frefs%2Fheads%2Fmain%2Fchutspyroaltsource.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "json5", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/chutespyro/epicgamesipa/refs/heads/main/unofficialepicgamesipasource.json",
+      "url": "https://raw.githubusercontent.com/ChuteSpyro/EpicGamesIPA/refs/heads/main/UnofficialEpicGamesIPASource.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 39680,
+      "file": "raw.githubusercontent.com%2Fchutespyro%2Fepicgamesipa%2Frefs%2Fheads%2Fmain%2Funofficialepicgamesipasource.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "classic",
+        "warnings": ["date-format", "json5", "localized-keys"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/claration/feather/main/app-repo.json",
+      "url": "https://raw.githubusercontent.com/claration/Feather/main/app-repo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 2844,
+      "file": "raw.githubusercontent.com%2Fclaration%2Ffeather%2Fmain%2Fapp-repo.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/dan1eltheman1el/ios-repo/refs/heads/main/altstore-repo.json",
+      "url": "https://raw.githubusercontent.com/Dan1elTheMan1el/IOS-Repo/refs/heads/main/altstore-repo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 179640,
+      "file": "raw.githubusercontent.com%2Fdan1eltheman1el%2Fios-repo%2Frefs%2Fheads%2Fmain%2Faltstore-repo.json.json.gz",
+      "expected": {
+        "apps": 12,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/decryptu/pokerecomp/main/.github/altstore/source.json",
+      "url": "https://raw.githubusercontent.com/Decryptu/pokerecomp/main/.github/altstore/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 100688,
+      "file": "raw.githubusercontent.com%2Fdecryptu%2Fpokerecomp%2Fmain%2F.github%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/delia-cheminot/mona-hrt/refs/heads/main/ios_source.json",
+      "url": "https://raw.githubusercontent.com/delia-cheminot/mona-hrt/refs/heads/main/ios_source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 14967,
+      "file": "raw.githubusercontent.com%2Fdelia-cheminot%2Fmona-hrt%2Frefs%2Fheads%2Fmain%2Fios_source.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "source-url-mismatch"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/altstore/apps.json",
+      "url": "https://raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/AltStore/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 25165,
+      "file": "raw.githubusercontent.com%2Fdriftywinds%2Fdriftywinds.github.io%2Fmaster%2Faltstore%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 10,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "legacy-screenshots",
+          "legacy-version",
+          "source-url-mismatch",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/altstore/nyx.json",
+      "url": "https://raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/AltStore/nyx.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 5499,
+      "file": "raw.githubusercontent.com%2Fdriftywinds%2Fdriftywinds.github.io%2Fmaster%2Faltstore%2Fnyx.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "source-url-mismatch", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/altstore/theta.json",
+      "url": "https://raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/AltStore/theta.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 5484,
+      "file": "raw.githubusercontent.com%2Fdriftywinds%2Fdriftywinds.github.io%2Fmaster%2Faltstore%2Ftheta.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "source-url-mismatch", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/dvntm0/altstore/refs/heads/main/feather.json",
+      "url": "https://raw.githubusercontent.com/dvntm0/AltStore/refs/heads/main/feather.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 52111,
+      "file": "raw.githubusercontent.com%2Fdvntm0%2Faltstore%2Frefs%2Fheads%2Fmain%2Ffeather.json.json.gz",
+      "expected": {
+        "apps": 7,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/ehpanda-team/ehpanda/main/altstore.json",
+      "url": "https://raw.githubusercontent.com/EhPanda-Team/EhPanda/main/AltStore.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 3915,
+      "file": "raw.githubusercontent.com%2Fehpanda-team%2Fehpanda%2Fmain%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/gliddd4/gliddd4-repo/refs/heads/main/app.json",
+      "url": "https://raw.githubusercontent.com/Gliddd4/gliddd4-repo/refs/heads/main/app.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 143131,
+      "file": "raw.githubusercontent.com%2Fgliddd4%2Fgliddd4-repo%2Frefs%2Fheads%2Fmain%2Fapp.json.json.gz",
+      "expected": {
+        "apps": 252,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/inb4ohnoes/moga-releases/refs/heads/master/moga-pal-source.json",
+      "url": "https://raw.githubusercontent.com/inb4ohnoes/moga-releases/refs/heads/master/moga-pal-source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 7228,
+      "file": "raw.githubusercontent.com%2Finb4ohnoes%2Fmoga-releases%2Frefs%2Fheads%2Fmaster%2Fmoga-pal-source.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/itzthatm1nn/eeveespotify-altsource/main/apps.json",
+      "url": "https://raw.githubusercontent.com/itzthatm1nn/EeveeSpotify-AltSource/main/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 81806,
+      "file": "raw.githubusercontent.com%2Fitzthatm1nn%2Feeveespotify-altsource%2Fmain%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/jay-goobuh/samhub/main/apps",
+      "url": "https://raw.githubusercontent.com/jay-goobuh/samhub/main/apps",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 3960,
+      "file": "raw.githubusercontent.com%2Fjay-goobuh%2Fsamhub%2Fmain%2Fapps.json.gz",
+      "expected": {
+        "apps": 0,
+        "kind": "classic",
+        "warnings": ["source-url-mismatch", "unknown-key", "unusable-app"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/jaydenjcpy/altstore-repo/refs/heads/main/apps.json",
+      "url": "https://raw.githubusercontent.com/jaydenjcpy/Altstore-Repo/refs/heads/main/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 3767,
+      "file": "raw.githubusercontent.com%2Fjaydenjcpy%2Faltstore-repo%2Frefs%2Fheads%2Fmain%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 4,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-version", "source-url-mismatch", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/kodjodevf/mangayomi/refs/heads/main/repo/source.json",
+      "url": "https://raw.githubusercontent.com/kodjodevf/mangayomi/refs/heads/main/repo/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 60435,
+      "file": "raw.githubusercontent.com%2Fkodjodevf%2Fmangayomi%2Frefs%2Fheads%2Fmain%2Frepo%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/lo-cafe/winston-altstore/main/apps.json",
+      "url": "https://raw.githubusercontent.com/lo-cafe/winston-altstore/main/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 17137,
+      "file": "raw.githubusercontent.com%2Flo-cafe%2Fwinston-altstore%2Fmain%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/matfantinel/iphanpy/refs/heads/main/altstore/source.json",
+      "url": "https://raw.githubusercontent.com/matfantinel/iphanpy/refs/heads/main/altstore/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 5113,
+      "file": "raw.githubusercontent.com%2Fmatfantinel%2Fiphanpy%2Frefs%2Fheads%2Fmain%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/maxchang3/ani-altstore-source/main/generated/apps.json",
+      "url": "https://raw.githubusercontent.com/maxchang3/ani-altstore-source/main/generated/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 19823,
+      "file": "raw.githubusercontent.com%2Fmaxchang3%2Fani-altstore-source%2Fmain%2Fgenerated%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["screenshot-shape"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/michael-128/qbitcontrol-releases/main/source.json",
+      "url": "https://raw.githubusercontent.com/Michael-128/qBitControl-releases/main/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 8865,
+      "file": "raw.githubusercontent.com%2Fmichael-128%2Fqbitcontrol-releases%2Fmain%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/mvxgreen/vsloader/main/vscloader.json",
+      "url": "https://raw.githubusercontent.com/mvxGREEN/VsLoader/main/VSCLoader.json?v=1",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 2216,
+      "file": "raw.githubusercontent.com%2Fmvxgreen%2Fvsloader%2Fmain%2Fvscloader.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/neoncat-og/trollstore-ipas/main/apps_esign.json",
+      "url": "https://raw.githubusercontent.com/Neoncat-OG/TrollStore-IPAs/main/apps_esign.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 1485927,
+      "file": "raw.githubusercontent.com%2Fneoncat-og%2Ftrollstore-ipas%2Fmain%2Fapps_esign.json.json.gz",
+      "expected": {
+        "apps": 286,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-version", "source-url-mismatch"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/notrifty1/riftysrepo/refs/heads/main/reposource.json",
+      "url": "https://raw.githubusercontent.com/notrifty1/riftysrepo/refs/heads/main/reposource.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 28446,
+      "file": "raw.githubusercontent.com%2Fnotrifty1%2Friftysrepo%2Frefs%2Fheads%2Fmain%2Freposource.json.json.gz",
+      "expected": {
+        "apps": 37,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-version"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/nyasami/ksign/refs/heads/main/repo.json",
+      "url": "https://raw.githubusercontent.com/Nyasami/Ksign/refs/heads/main/repo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 7034,
+      "file": "raw.githubusercontent.com%2Fnyasami%2Fksign%2Frefs%2Fheads%2Fmain%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/omni-development/the-omni-repository/refs/heads/main/app-repo.json",
+      "url": "https://raw.githubusercontent.com/Omni-Development/The-Omni-Repository/refs/heads/main/app-repo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 110618,
+      "file": "raw.githubusercontent.com%2Fomni-development%2Fthe-omni-repository%2Frefs%2Fheads%2Fmain%2Fapp-repo.json.json.gz",
+      "expected": {
+        "apps": 116,
+        "kind": "classic",
+        "warnings": ["category", "date-format", "legacy-and-versions", "legacy-version", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/rajnishone/qbitconnect-releases/main/altstore-pal.json",
+      "url": "https://raw.githubusercontent.com/RajnishOne/qbitconnect-releases/main/altstore-pal.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 5549,
+      "file": "raw.githubusercontent.com%2Frajnishone%2Fqbitconnect-releases%2Fmain%2Faltstore-pal.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "source-url-mismatch"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/realblackastronaut/celestialrepo/main/celestialrepo.json",
+      "url": "https://raw.githubusercontent.com/RealBlackAstronaut/CelestialRepo/main/CelestialRepo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 7165,
+      "file": "raw.githubusercontent.com%2Frealblackastronaut%2Fcelestialrepo%2Fmain%2Fcelestialrepo.json.json.gz",
+      "expected": {
+        "apps": 6,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/ripestore/repos/refs/heads/main/ripestore.json",
+      "url": "https://raw.githubusercontent.com/RipeStore/repos/refs/heads/main/RipeStore.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 35497,
+      "file": "raw.githubusercontent.com%2Fripestore%2Frepos%2Frefs%2Fheads%2Fmain%2Fripestore.json.json.gz",
+      "expected": {
+        "apps": 11,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "source-url-mismatch"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/ryanyuuki/anymex/refs/heads/main/repo/source.json",
+      "url": "https://raw.githubusercontent.com/RyanYuuki/AnymeX/refs/heads/main/repo/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 33182,
+      "file": "raw.githubusercontent.com%2Fryanyuuki%2Fanymex%2Frefs%2Fheads%2Fmain%2Frepo%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/streamerapp/streamer/main/altstore.json",
+      "url": "https://raw.githubusercontent.com/StreamerApp/Streamer/main/altstore.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 7370,
+      "file": "raw.githubusercontent.com%2Fstreamerapp%2Fstreamer%2Fmain%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/swaggyp36000/trollstore-ipas/main/apps_esign.json",
+      "url": "https://raw.githubusercontent.com/swaggyP36000/TrollStore-IPAs/main/apps_esign.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 445832,
+      "file": "raw.githubusercontent.com%2Fswaggyp36000%2Ftrollstore-ipas%2Fmain%2Fapps_esign.json.json.gz",
+      "expected": {
+        "apps": 109,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-version", "source-url-mismatch"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/thenightmancodeth/chromium-ios/master/altstore-source.json",
+      "url": "https://raw.githubusercontent.com/TheNightmanCodeth/chromium-ios/master/altstore-source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 1360,
+      "file": "raw.githubusercontent.com%2Fthenightmancodeth%2Fchromium-ios%2Fmaster%2Faltstore-source.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/titouan336/spotify-altstorerepo-mirror/refs/heads/main/source.json",
+      "url": "https://raw.githubusercontent.com/titouan336/Spotify-AltStoreRepo-mirror/refs/heads/main/source.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 9248,
+      "file": "raw.githubusercontent.com%2Ftitouan336%2Fspotify-altstorerepo-mirror%2Frefs%2Fheads%2Fmain%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/vizunchik/altstorerus/master/apps.json",
+      "url": "https://raw.githubusercontent.com/vizunchik/AltStoreRus/master/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 40753,
+      "file": "raw.githubusercontent.com%2Fvizunchik%2Faltstorerus%2Fmaster%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 18,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "legacy-permissions",
+          "legacy-screenshots",
+          "legacy-version",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/whysoooofurious/ultimate-sideloading-guide/refs/heads/main/app-repo.json",
+      "url": "https://raw.githubusercontent.com/WhySooooFurious/Ultimate-Sideloading-Guide/refs/heads/main/app-repo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 9830,
+      "file": "raw.githubusercontent.com%2Fwhysoooofurious%2Fultimate-sideloading-guide%2Frefs%2Fheads%2Fmain%2Fapp-repo.json.json.gz",
+      "expected": {
+        "apps": 7,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/yodaluca23/spotc-altstore-repo/main/altstore%20repo.json",
+      "url": "https://raw.githubusercontent.com/yodaluca23/SpotC-AltStore-Repo/main/AltStore%20Repo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 90769,
+      "file": "raw.githubusercontent.com%2Fyodaluca23%2Fspotc-altstore-repo%2Fmain%2Faltstore%2520repo.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "legacy-and-versions",
+          "legacy-screenshots",
+          "source-url-mismatch",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/yourname028/system-apps/main/repo.json",
+      "url": "https://raw.githubusercontent.com/YourName028/System-Apps/main/repo.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 2947,
+      "file": "raw.githubusercontent.com%2Fyourname028%2Fsystem-apps%2Fmain%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-version", "unknown-key"]
+      }
+    },
+    {
+      "id": "raw.githubusercontent.com/ytliteplus/ytliteplus-altstore/main/apps.json",
+      "url": "https://raw.githubusercontent.com/YTLitePlus/YTLitePlus-Altstore/main/apps.json",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "bytes": 81806,
+      "file": "raw.githubusercontent.com%2Fytliteplus%2Fytliteplus-altstore%2Fmain%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "release-assets.githubusercontent.com/github-production-release-asset/666584530/99951da0-5d4b-49ce-8546-d6ed816cf582",
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/666584530/99951da0-5d4b-49ce-8546-d6ed816cf582?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-09-02T20%3A18%3A05Z&rscd=attachment%3B+filename%3Dapps.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-09-02T19%3A17%3A16Z&ske=2026-09-02T20%3A18%3A05Z&sks=b&skv=2018-11-09&sig=ViZ0prUBgC1HH7rZmmMTPYQKjMJBefIWUv8JEQRJoYg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc4ODM3NzM4OCwibmJmIjoxNzg4Mzc3MDg4LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.1XCoKMFptEGzSOnk0G4L_F9TZpxdDoYWY1gt2Lv6J94&response-content-disposition=attachment%3B%20filename%3Dapps.json&response-content-type=application%2Foctet-stream",
+      "status": 200,
+      "contentType": "application/octet-stream",
+      "bytes": 62684,
+      "file": "release-assets.githubusercontent.com%2Fgithub-production-release-asset%2F666584530%2F99951da0-5d4b-49ce-8546-d6ed816cf582.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-screenshots"]
+      }
+    },
+    {
+      "id": "repo.ethsign.fyi",
+      "url": "https://repo.ethsign.fyi/",
+      "status": 200,
+      "contentType": "text/html; charset=UTF-8",
+      "bytes": 1063,
+      "file": "repo.ethsign.fyi.json.gz",
+      "expected": {
+        "throws": "html"
+      }
+    },
+    {
+      "id": "repo.heyfordy.dev/apps.json",
+      "url": "https://repo.heyfordy.dev/apps.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 16898,
+      "file": "repo.heyfordy.dev%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 8,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "repo.madari.media/nightly/repo.json",
+      "url": "https://repo.madari.media/nightly/repo.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1016,
+      "file": "repo.madari.media%2Fnightly%2Frepo.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["legacy-version", "unknown-key"]
+      }
+    },
+    {
+      "id": "repo.owo.network",
+      "url": "https://repo.owo.network/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 147721,
+      "file": "repo.owo.network.json.gz",
+      "expected": {
+        "apps": 26,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-version", "unknown-key"]
+      }
+    },
+    {
+      "id": "repo.untitledcharts.com",
+      "url": "https://repo.untitledcharts.com/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3035,
+      "file": "repo.untitledcharts.com.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots"]
+      }
+    },
+    {
+      "id": "repos.gabrx.eu.org/cypwn.json",
+      "url": "https://repos.gabrx.eu.org/cypwn.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 247513,
+      "file": "repos.gabrx.eu.org%2Fcypwn.json.json.gz",
+      "expected": {
+        "apps": 180,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "duplicate-bundle",
+          "legacy-screenshots",
+          "legacy-version",
+          "source-url-mismatch",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "repository.apptesters.org",
+      "url": "https://repository.apptesters.org/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 9076595,
+      "file": "repository.apptesters.org.json.gz",
+      "expected": {
+        "apps": 783,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "legacy-version", "unknown-key", "unusable-app"]
+      }
+    },
+    {
+      "id": "rotaro.apesofthoth.com/source.json",
+      "url": "https://rotaro.apesofthoth.com/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2589,
+      "file": "rotaro.apesofthoth.com%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "ruthaccess.com/altstore.json",
+      "url": "https://ruthaccess.com/altstore.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 4457,
+      "file": "ruthaccess.com%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "sachcharak.com/esign/repo/rak.json",
+      "url": "https://www.sachcharak.com/esign/repo/RAK.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 8277,
+      "file": "sachcharak.com%2Fesign%2Frepo%2Frak.json.json.gz",
+      "expected": {
+        "apps": 11,
+        "kind": "classic",
+        "warnings": ["date-format", "duplicate-bundle", "json5", "legacy-version", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "skythor.io/ios_download/source.json",
+      "url": "https://skythor.io/ios_download/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 5101,
+      "file": "skythor.io%2Fios_download%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "spotc-repo.yodaluca.dev/altstore%20repo.json",
+      "url": "https://spotc-repo.yodaluca.dev/AltStore%20Repo.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 90769,
+      "file": "spotc-repo.yodaluca.dev%2Faltstore%2520repo.json.json.gz",
+      "expected": {
+        "apps": 3,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "legacy-and-versions",
+          "legacy-screenshots",
+          "source-url-mismatch",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "staging.hottubapp.io/altstore/pal",
+      "url": "https://staging.hottubapp.io/altstore/pal",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 21860,
+      "file": "staging.hottubapp.io%2Faltstore%2Fpal.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "static.finanze.me/store/altstore/source.json",
+      "url": "https://static.finanze.me/store/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 10070,
+      "file": "static.finanze.me%2Fstore%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "stikdebug.xyz/index.json",
+      "url": "https://stikdebug.xyz/index.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 4623,
+      "file": "stikdebug.xyz%2Findex.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "streamrai.app/pal-source.json",
+      "url": "https://streamrai.app/pal-source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3356,
+      "file": "streamrai.app%2Fpal-source.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "taurine.app/altstore/taurinestore.json",
+      "url": "https://taurine.app/altstore/taurinestore.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 1769,
+      "file": "taurine.app%2Faltstore%2Ftaurinestore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "source-url-mismatch", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "theodyssey.dev/altstore/odysseysource.json",
+      "url": "https://theodyssey.dev/altstore/odysseysource.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 2582,
+      "file": "theodyssey.dev%2Faltstore%2Fodysseysource.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "therealfoxster.github.io/altsource/apps.json",
+      "url": "https://therealfoxster.github.io/altsource/apps.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 25076,
+      "file": "therealfoxster.github.io%2Faltsource%2Fapps.json.json.gz",
+      "expected": {
+        "apps": 2,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "legacy-version", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "thmsfchtnr.github.io/newspool-support/altstore/source.json",
+      "url": "https://thmsfchtnr.github.io/newspool-support/altstore/source.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 3087,
+      "file": "thmsfchtnr.github.io%2Fnewspool-support%2Faltstore%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "topscrech.dev/alt-store/source.json",
+      "url": "https://topscrech.dev/alt-store/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2712,
+      "file": "topscrech.dev%2Falt-store%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape"]
+      }
+    },
+    {
+      "id": "vvpapps.b-cdn.net/source.json",
+      "url": "https://vvpapps.b-cdn.net/source.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 5666,
+      "file": "vvpapps.b-cdn.net%2Fsource.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+      }
+    },
+    {
+      "id": "web.archive.org/web/20210225095501if_/https:/appybois.com",
+      "url": "https://web.archive.org/web/20210225095501if_/https://appybois.com/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2053,
+      "file": "web.archive.org%2Fweb%2F20210225095501if_%2Fhttps%3A%2Fappybois.com.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-screenshots", "legacy-version"]
+      }
+    },
+    {
+      "id": "web.archive.org/web/20250310010244if_/https:/repo.realmzer.xyz",
+      "url": "https://web.archive.org/web/20250310010244if_/https://repo.realmzer.xyz/",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 517075,
+      "file": "web.archive.org%2Fweb%2F20250310010244if_%2Fhttps%3A%2Frepo.realmzer.xyz.json.gz",
+      "expected": {
+        "apps": 349,
+        "kind": "classic",
+        "warnings": ["category", "date-format", "legacy-and-versions", "legacy-version", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "website.burrito.software/altstore/channels/burritosource.json",
+      "url": "https://website.burrito.software/altstore/channels/burritosource.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 11282,
+      "file": "website.burrito.software%2Faltstore%2Fchannels%2Fburritosource.json.json.gz",
+      "expected": {
+        "apps": 7,
+        "kind": "classic",
+        "warnings": [
+          "date-format",
+          "legacy-permissions",
+          "legacy-screenshots",
+          "legacy-version",
+          "source-url-mismatch",
+          "tint-no-hash"
+        ]
+      }
+    },
+    {
+      "id": "weztling.se/altstore.json",
+      "url": "https://weztling.se/altstore.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 1536,
+      "file": "weztling.se%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "pal",
+        "warnings": ["date-format", "unknown-key"]
+      }
+    },
+    {
+      "id": "wuxu1.github.io/wuxu-complete-plus.json",
+      "url": "https://wuxu1.github.io/wuxu-complete-plus.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 87897,
+      "file": "wuxu1.github.io%2Fwuxu-complete-plus.json.json.gz",
+      "expected": {
+        "apps": 13,
+        "kind": "classic",
+        "warnings": ["category", "date-format", "legacy-and-versions", "legacy-screenshots", "tint-no-hash"]
+      }
+    },
+    {
+      "id": "wuxu1.github.io/wuxu-complete.json",
+      "url": "https://wuxu1.github.io/wuxu-complete.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 75833,
+      "file": "wuxu1.github.io%2Fwuxu-complete.json.json.gz",
+      "expected": {
+        "apps": 20,
+        "kind": "classic",
+        "warnings": [
+          "category",
+          "date-format",
+          "legacy-and-versions",
+          "legacy-screenshots",
+          "legacy-version",
+          "tint-no-hash",
+          "unknown-key"
+        ]
+      }
+    },
+    {
+      "id": "xitrix.github.io/itorrent/altstore.json",
+      "url": "https://xitrix.github.io/iTorrent/AltStore.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 25083,
+      "file": "xitrix.github.io%2Fitorrent%2Faltstore.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash", "unknown-key"]
+      }
+    },
+    {
+      "id": "xitrix.github.io/itorrent/altstoreeu.json",
+      "url": "https://xitrix.github.io/iTorrent/AltStoreEU.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 24007,
+      "file": "xitrix.github.io%2Fitorrent%2Faltstoreeu.json.json.gz",
+      "expected": {
+        "apps": 1,
+        "kind": "classic",
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash", "unknown-key"]
+      }
+    }
+  ]
+}

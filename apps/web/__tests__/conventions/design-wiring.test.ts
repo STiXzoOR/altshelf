@@ -8,6 +8,13 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8')
 /** turbo.json is JSONC — strip the line comments before parsing. */
 const readJsonc = (p: string) => JSON.parse(read(p).replaceAll(/^\s*\/\/.*$/gm, ''))
 
+/** A lefthook job: a name, the files it matches, and the command it runs. */
+interface HookJob {
+  name: string
+  glob?: string
+  run?: string
+}
+
 interface Job {
   permissions?: Record<string, string>
   steps?: { name?: string; run?: string; uses?: string }[]
@@ -16,7 +23,7 @@ interface Job {
 describe('design.md wiring', () => {
   it('lints DESIGN.md in the pre-commit hook when it is staged', () => {
     const hooks = parse(read('lefthook.yml'))
-    const job = hooks['pre-commit'].jobs.find((j: { name: string }) => j.name === 'design')
+    const job = hooks['pre-commit'].jobs.find((candidate: HookJob) => candidate.name === 'design')
     expect(job, 'a pre-commit job named design').toBeDefined()
     expect(job.glob).toBe('DESIGN.md')
     expect(job.run).toContain('design.md lint')

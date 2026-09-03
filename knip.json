@@ -33,7 +33,7 @@
       "entry": ["src/**/*.{ts,tsx}", "stories/**/*.tsx", "vitest.config.mts", "scripts/*.ts"]
     },
     "packages/core": {
-      "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
+      "entry": ["src/**/*.ts", "__tests__/**/*.ts", "scripts/*.ts"]
     },
     "packages/cli": {
       "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
