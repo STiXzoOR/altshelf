@@ -32,12 +32,16 @@ describe('design.md sync', () => {
   it('publishes the radius scale, not an empty section', () => {
     const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
 
+    // shadcn's derivation from one `--radius`, resolved to px so a reader of the published document does not have
+    // to evaluate `calc()` in their head.
     expect(Object.entries(meta.rounded as Record<string, string>)).toEqual([
-      ['xs', '5px'],
-      ['sm', '9px'],
-      ['md', '12px'],
-      ['lg', '17px'],
-      ['xl', '24px']
+      ['sm', '6px'],
+      ['md', '8px'],
+      ['lg', '10px'],
+      ['xl', '14px'],
+      ['2xl', '18px'],
+      ['3xl', '22px'],
+      ['4xl', '26px']
     ])
   })
 

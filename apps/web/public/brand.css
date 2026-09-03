@@ -35,7 +35,7 @@
   --ribbon: oklch(0.4024 0.00331 286.25);
   --material: oklch(0.9821 0 0 / 0.78);
   --tint: oklch(0.54 0.08883 198.88);
-  --radius: 17px;
+  --radius: 0.625rem;
   --sheet-wide: 691px;
   --u: calc(1rem / 16);
   --fs-large-title: calc(34 * var(--u));

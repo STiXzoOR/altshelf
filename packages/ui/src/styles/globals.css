@@ -67,9 +67,11 @@
      that is supposed to be the single source of truth. `pnpm ui:add chart` brings its own if that ever changes. */
 
   /* ---------- shape ---------- */
-  /* The measured radii are 5 / 9 / 12 / 17 / 24, whose gaps are 4, 3, 5 and 7 — no single calc() chain produces
-     them, so @theme inline declares each explicitly. --radius is the card radius, for components reading it raw. */
-  --radius: 17px;
+  /* shadcn's own radius, derived in `@theme inline` exactly as the Luma preset ships it. An earlier draft
+     declared five bespoke steps traced off the Astro reference; that made the scale a lookup table with one
+     entry per component and left `rounded-*` meaning something different here from everywhere else shadcn is
+     used. Corners now come from this one number, and where the reference disagrees the parity report says so. */
+  --radius: 0.625rem;
   --sheet-wide: 691px; /* the version-history sheet; an @utility, never an arbitrary value */
 
   /* ---------- type: iOS Dynamic Type on phones, apps.apple.com sizes from 1000px ---------- */
@@ -220,8 +222,6 @@
 
 @theme {
   /* App Store web breakpoints. All in px: Tailwind cannot order mixed rem/px breakpoints and its defaults are rem. */
-  /* The narrowest phones still in use. Parity screenshots at 320px land below it; 360px is the first above. */
-  --breakpoint-2xs: 360px;
   --breakpoint-xs: 484px;
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;
@@ -235,9 +235,6 @@
 
   --shadow-sm: 0 3px 9px rgb(0 0 0 / 0.08);
   --shadow-md: 0 3px 20px rgb(0 0 0 / 0.08);
-
-  /* The App Store sets uppercase control labels a hair apart. Nothing else on the site tracks other than normal. */
-  --tracking-pill: 0.01em;
 
   --ease-standard: cubic-bezier(0.4, 0, 0.6, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -277,12 +274,14 @@
   --color-material: var(--material);
   --color-tint: var(--tint);
 
-  /* Measured radii, declared rather than derived: their gaps are 4, 3, 5 and 7. */
-  --radius-xs: 5px;
-  --radius-sm: 9px;
-  --radius-md: 12px;
-  --radius-lg: 17px;
-  --radius-xl: 24px;
+  /* shadcn's derivation, unmodified. */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 @layer base {
@@ -346,17 +345,6 @@
 button:not(:disabled),
 [role='button']:not(:disabled) {
   cursor: pointer;
-}
-
-/**
- * The one ported treatment Tailwind cannot express.
- *
- * `backdrop-filter: saturate(180%) blur(10px)` needs a saturation step Tailwind's scale does not have (150 and 200,
- * not 180) and a 10px blur between its `sm` and `md`. Everything else measured from the Astro site is written as
- * utility classes on the component, against the tokens in `@theme` — see `docs/patterns/design-system.md`.
- */
-@utility pill-glass {
-  backdrop-filter: saturate(180%) blur(10px);
 }
 
 @utility sheet-wide {

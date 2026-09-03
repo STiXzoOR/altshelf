@@ -85,12 +85,19 @@ describe('what the stylesheet must not contain', () => {
     expect(declarations).not.toMatch(/light-dark\(/)
   })
 
-  it('has no arbitrary pixel radius outside the declared scale', () => {
-    const scale = new Set(['5px', '9px', '12px', '17px', '24px'])
-    const radii = [...declarations.matchAll(/--radius[a-z-]*:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim())
+  /**
+   * The radius scale is shadcn's, derived from one `--radius` exactly as the Luma preset ships it. An earlier
+   * draft declared five bespoke steps traced off the Astro reference, which made `rounded-*` mean something
+   * different here from everywhere else shadcn is used, and made the scale a lookup table with one entry per
+   * component. This is the guard that it stays derived.
+   */
+  it('derives every radius from --radius rather than declaring its own', () => {
+    const steps = [...declarations.matchAll(/--radius-([\w-]+):\s*([^;]+);/g)]
 
-    for (const value of radii) {
-      expect(scale.has(value), `${value} is not on the measured radius scale`).toBe(true)
+    expect(steps.length).toBeGreaterThan(0)
+
+    for (const [, name, value] of steps) {
+      expect(value, `--radius-${name} is not derived from --radius`).toMatch(/var\(--radius\)/)
     }
   })
 

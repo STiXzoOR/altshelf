@@ -37,11 +37,13 @@ spacing:
   '6': 24px
   '8': 32px
 rounded:
-  xs: 5px
-  sm: 9px
-  md: 12px
-  lg: 17px
-  xl: 24px
+  sm: 6px
+  md: 8px
+  lg: 10px
+  xl: 14px
+  2xl: 18px
+  3xl: 22px
+  4xl: 26px
 ---
 
 # AltShelf

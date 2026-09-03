@@ -741,7 +741,7 @@ rewritten to the literal system stack, because `@theme inline` cannot resolve ru
 The preset's own colour values do not survive: §8.3's measured tokens overwrite them, including its cyan `--primary`,
 which becomes the AltStore teal key colour. What the preset contributes durably is the Luma structure, the translucent
 menu treatment, and the zinc grey ramp — closer to iOS greys like `rgba(60, 60, 67, 0.6)` than pure neutral is. Its
-`radius: default` is inert, because §8.3 declares the measured radii explicitly.
+`radius: default` is live: §8.3 keeps shadcn's derivation rather than replacing it.
 
 `packages/ui/components.json`:
 
