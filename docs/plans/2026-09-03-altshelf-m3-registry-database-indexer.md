@@ -286,6 +286,12 @@ git commit -m "feat(registry): the entry schema, its four value unions and the l
 
 ### Task 3: `altshelf registry lint` and the registry workflow
 
+> **Execution order, corrected.** Task 10's fetcher is built before this task. Spec §5.2 gives the lint a `--fetch`
+> mode, and the Global Constraint above says the indexer is the only thing that opens a socket to a source. Both hold
+> only if the lint borrows the indexer's fetcher rather than growing its own, so `lintRegistry` takes it as an injected
+> seam and the CLI composes the two. `@altshelf/registry` never imports `@altshelf/indexer` — that would be a cycle,
+> since the indexer reads the registry.
+
 **Files:**
 
 - Create: `packages/registry/src/lint.ts`, `packages/cli/src/commands/registry.ts`, `.github/workflows/registry.yml`,

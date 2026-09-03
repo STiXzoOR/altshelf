@@ -57,6 +57,7 @@ catalog:
   json5: 2.2.3
   knip: 6.34.0
   lefthook: 2.1.12
+  msw: 2.15.0
   next-themes: 0.4.6
   next: 16.3.4
   oxfmt: 0.66.0
@@ -117,3 +118,4 @@ allowBuilds:
   '@takumi-rs/core': true # native renderer, milestone 5
   oxlint-tsgolint: true # native tsgo binary
   lefthook: true # installs git hooks on postinstall
+  msw: set this to true or false

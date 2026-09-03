@@ -5,7 +5,9 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./*": "./src/*.ts"
+    "./fetcher": "./src/fetcher.ts",
+    "./guard": "./src/guard.ts",
+    "./read-capped": "./src/read-capped.ts"
   },
   "scripts": {
     "typecheck": "tsc --pretty --noEmit",
@@ -15,6 +17,7 @@
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
+    "msw": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
