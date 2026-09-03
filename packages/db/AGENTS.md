@@ -1,0 +1,37 @@
+# @altshelf/db
+
+Extends the root `AGENTS.md`. Rules stated there are not repeated here.
+
+## Identity
+
+The Drizzle schema, the migrations, and the repository interface every reader goes through. Postgres on Neon holds
+sources, apps, listings, versions and news in the canonical shape, because a quarter of feeds are offline at any
+moment and pages must render anyway.
+
+This package is **not** a place for business rules or for HTTP. It stores and returns; deciding what a feed means is
+`@altshelf/core`'s job and deciding what to fetch is the indexer's.
+
+## Public surface
+
+The `exports` map: the schema, the migrations, and the repository functions. Pages and route handlers import the
+repository, never the tables — that seam is what keeps the interface testable without a database and free to change
+schema underneath.
+
+Source lands in milestone 3 (spec section 6).
+
+## When to use
+
+A schema change, a migration, a new query the application needs, or an index to make one fast.
+
+## Before building
+
+Read spec section 6 and `docs/patterns/data.md`. Tests run against PGlite, so a migration must apply cleanly from
+empty. An upsert must be idempotent and an unchanged content hash must skip the write — those are tested behaviours,
+not optimisations.
+
+## Anti-patterns
+
+- A query built in a page or a route handler instead of behind the repository.
+- A migration that cannot be applied to an empty database.
+- A write that runs even when the content hash is unchanged.
+- Storing a feed variant instead of the canonical shape.
