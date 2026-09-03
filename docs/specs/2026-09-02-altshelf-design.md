@@ -1,12 +1,14 @@
 # AltShelf — Design Spec
 
-**Date:** 2026-09-02 **Status:** approved design, awaiting spec review **Repo:** `github.com/STiXzoOR/altshelf` (public,
-MIT), under the maintainer's own account for now; the `altshelf` GitHub name stays free for an organisation later. This
-document and the milestone plans were drafted in the predecessor repository and moved here during milestone 1.
-**Domain:** `altshelf.app`, bought through Vercel on 2026-09-02 **Supersedes:** nothing.
-`2026-09-02-m8-storefront-design.md` and `2026-09-02-m9-finish-design.md` stay the authoritative source of every
-measurement, token, motion value and markup contract for the storefront; this spec references them and requires parity
-with them.
+- **Date:** 2026-09-02
+- **Status:** approved design, awaiting spec review
+- **Repo:** `github.com/STiXzoOR/altshelf` (public, MIT), under the maintainer's own account for now; the `altshelf`
+  GitHub name stays free for an organisation later. This document and the milestone plans were drafted in the
+  predecessor repository and moved here during milestone 1.
+- **Domain:** `altshelf.app`, bought through Vercel on 2026-09-02
+- **Supersedes:** nothing. `2026-09-02-m8-storefront-design.md` and `2026-09-02-m9-finish-design.md` stay the
+  authoritative source of every measurement, token, motion value and markup contract for the storefront; this spec
+  references them and requires parity with them.
 
 ## 0. Decisions made in the design conversation
 
