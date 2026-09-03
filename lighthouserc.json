@@ -1,0 +1,13 @@
+{
+  "ci": {
+    "collect": { "numberOfRuns": 3, "settings": { "preset": "mobile", "budgetsPath": "./budgets.json" } },
+    "assert": {
+      "assertions": {
+        "performance-budget": "error",
+        "timing-budget": "error",
+        "categories:accessibility": ["error", { "minScore": 1 }]
+      }
+    },
+    "upload": { "target": "temporary-public-storage" }
+  }
+}

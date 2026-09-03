@@ -1,0 +1,53 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", "schedule:weekly"],
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "groupName": "next and react",
+      "matchPackageNames": [
+        "next",
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "babel-plugin-react-compiler"
+      ]
+    },
+    {
+      "groupName": "shadcn and base ui",
+      "matchPackageNames": [
+        "shadcn",
+        "@base-ui/react",
+        "tailwindcss",
+        "@tailwindcss/postcss",
+        "tw-animate-css",
+        "@hugeicons/*"
+      ]
+    },
+    { "groupName": "drizzle and neon", "matchPackageNames": ["drizzle-*", "@neondatabase/*", "@electric-sql/pglite"] },
+    {
+      "groupName": "tooling",
+      "matchPackageNames": [
+        "oxlint",
+        "oxfmt",
+        "oxlint-tsgolint",
+        "turbo",
+        "knip",
+        "lefthook",
+        "vitest",
+        "@vitest/*",
+        "@playwright/test",
+        "storybook",
+        "@storybook/*",
+        "@commitlint/*",
+        "@changesets/*",
+        "size-limit",
+        "@size-limit/*",
+        "@lhci/cli"
+      ]
+    },
+    { "matchDepTypes": ["devDependencies"], "matchUpdateTypes": ["patch"], "automerge": true }
+  ],
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] }
+}

@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@testing-library/jest-dom": "catalog:",
-    "@vitejs/plugin-react": "catalog:",
     "jsdom": "catalog:",
     "vitest": "catalog:"
   },

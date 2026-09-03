@@ -16,13 +16,10 @@
     "@hugeicons/react": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
-    "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwind-merge": "catalog:",
-    "tw-animate-css": "catalog:",
-    "usehooks-ts": "catalog:",
-    "zod": "catalog:"
+    "tw-animate-css": "catalog:"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",

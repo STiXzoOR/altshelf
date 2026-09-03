@@ -1,0 +1,8 @@
+[
+  {
+    "name": "web: all client JavaScript, framework runtime included",
+    "path": "apps/web/.next/static/chunks/**/*.js",
+    "limit": "200 KB",
+    "gzip": true
+  }
+]
