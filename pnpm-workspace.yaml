@@ -32,8 +32,8 @@ catalog:
   '@testing-library/react': 16.3.3
   '@testing-library/user-event': 14.6.7
   '@types/node': 24.13.3
-  '@types/react': 19.2.18
   '@types/react-dom': 19.2.5
+  '@types/react': 19.2.18
   '@vitejs/plugin-react': 6.1.1
   '@vitest/browser-playwright': 4.1.11
   babel-plugin-react-compiler: 1.0.0
@@ -45,14 +45,14 @@ catalog:
   json5: 2.2.3
   knip: 6.34.0
   lefthook: 2.1.12
-  next: 16.3.4
   next-themes: 0.4.6
+  next: 16.3.4
   oxfmt: 0.66.0
-  oxlint: 1.81.0
   oxlint-tsgolint: 7.0.2001
-  react: 19.2.8
+  oxlint: 1.81.0
   react-dom: 19.2.8
   react-hook-form: 7.87.0
+  react: 19.2.8
   shadcn: 4.20.1
   size-limit: 13.0.3
   storybook: 10.6.0

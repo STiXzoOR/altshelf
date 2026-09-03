@@ -9,18 +9,19 @@
     "dist"
   ],
   "exports": {
-    "./*": "./src/*.ts"
+    "./source-id": "./src/source-id.ts"
   },
   "publishConfig": {
     "access": "public",
     "exports": {
-      "./*": {
-        "types": "./dist/*.d.ts",
-        "default": "./dist/*.js"
+      "./source-id": {
+        "types": "./dist/source-id.d.mts",
+        "default": "./dist/source-id.mjs"
       }
     }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --pretty --noEmit",
     "test": "vitest run"
   },
@@ -28,7 +29,14 @@
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/STiXzoOR/altshelf.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://altshelf.app"
 }
