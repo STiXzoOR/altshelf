@@ -92,13 +92,21 @@ function DrawerSwipeHandle({ className, ...props }: React.ComponentProps<'div'>)
   )
 }
 
-function DrawerContent({ className, children, ...props }: DrawerPrimitive.Popup.Props) {
+function DrawerContent({
+  className,
+  children,
+  overlayProps,
+  ...props
+}: DrawerPrimitive.Popup.Props & {
+  /** Passed through to the backdrop, so a nested shell can force its own. See `responsive-dialog`. */
+  overlayProps?: DrawerPrimitive.Backdrop.Props
+}) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
   const swipeAxis = swipeDirection === 'down' || swipeDirection === 'up' ? 'y' : 'x'
 
   return (
     <DrawerPortal data-slot='drawer-portal'>
-      {modal === true && <DrawerOverlay data-snap-points={hasSnapPoints ? '' : undefined} />}
+      {modal === true && <DrawerOverlay data-snap-points={hasSnapPoints ? '' : undefined} {...overlayProps} />}
       <DrawerPrimitive.Viewport
         data-slot='drawer-viewport'
         data-modal={modal}

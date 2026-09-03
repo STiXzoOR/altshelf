@@ -12,5 +12,9 @@ Only the scrim is shared. This component keeps its swipe-tracked opacity — `--
 floor and the 450 ms curve — appended after the constant, because flattening motion into the constant would trade a real
 affordance for a tidier value.
 
-**Revert when:** the registry adopts a shared backdrop of its own. Until then this is a deliberate divergence, not a
-missed upgrade.
+`DrawerContent` also accepts an `overlayProps` object and forwards it to the backdrop, for the same reason `dialog`
+does: `responsive-dialog` and `responsive-alert-dialog` force their own backdrop when nothing above them is open, so a
+swap flow does not open undimmed.
+
+**Revert when:** the registry adopts a shared backdrop of its own, or exposes the backdrop for configuration. Until then
+this is a deliberate divergence, not a missed upgrade.
