@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appKinds, sourceKind, versionKind } from '../src/kinds'
+import { appKinds, sourceKind, versionKind } from '../src/kinds.ts'
 
 const version = (over: Record<string, unknown>) => ({ version: '1.0', ...over })
 const app = (...versions: Record<string, unknown>[]) => ({ versions })

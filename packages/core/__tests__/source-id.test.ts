@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeSourceId, slugify } from '../src/source-id'
+import { normalizeSourceId, slugify } from '../src/source-id.ts'
 
 describe('normalizeSourceId', () => {
   it.each([

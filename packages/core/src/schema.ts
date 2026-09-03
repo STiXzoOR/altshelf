@@ -11,7 +11,7 @@
  * know about it.
  */
 import { z } from 'zod'
-import { CATEGORIES } from './categories'
+import { CATEGORIES } from './categories.ts'
 
 /** `#RRGGBB`, uppercase — what `parseTint` produces. */
 const tint = z.string().regex(/^#[0-9A-F]{6}$/, 'a tint must be #RRGGBB uppercase')

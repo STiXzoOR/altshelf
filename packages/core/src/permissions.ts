@@ -7,8 +7,8 @@
  *
  * The dictionaries are adapted from therealFoxster/altsource-viewer under MIT; see THIRD_PARTY.md.
  */
-import { ENTITLEMENTS } from './data/entitlements'
-import { PRIVACY } from './data/privacy'
+import { ENTITLEMENTS } from './data/entitlements.ts'
+import { PRIVACY } from './data/privacy.ts'
 
 export interface EntitlementDescription {
   key: string

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appSchema, newsSchema, screenshotSchema, sourceSchema, versionSchema } from '../src/schema'
+import { appSchema, newsSchema, screenshotSchema, sourceSchema, versionSchema } from '../src/schema.ts'
 
 const version = {
   version: '1.0',

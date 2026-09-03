@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSourceLink, CLIENTS, universalLink } from '../src/deep-links'
+import { addSourceLink, CLIENTS, universalLink } from '../src/deep-links.ts'
 
 const FEED = 'https://apps.altstore.io/feed.json'
 

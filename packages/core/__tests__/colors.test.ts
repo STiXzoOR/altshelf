@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contrast, parseTint, readableTint } from '../src/colors'
+import { contrast, parseTint, readableTint } from '../src/colors.ts'
 
 describe('parseTint', () => {
   it.each([

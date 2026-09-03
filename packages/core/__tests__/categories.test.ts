@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIES, normalizeCategory } from '../src/categories'
+import { CATEGORIES, normalizeCategory } from '../src/categories.ts'
 
 describe('normalizeCategory', () => {
   it('keeps every documented category', () => {

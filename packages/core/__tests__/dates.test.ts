@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFeedDate } from '../src/dates'
+import { parseFeedDate } from '../src/dates.ts'
 
 describe('parseFeedDate', () => {
   it.each([

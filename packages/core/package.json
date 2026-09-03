@@ -16,7 +16,10 @@
     "./data/privacy": "./src/data/privacy.ts",
     "./dates": "./src/dates.ts",
     "./deep-links": "./src/deep-links.ts",
+    "./feed-error": "./src/feed-error.ts",
     "./kinds": "./src/kinds.ts",
+    "./normalize-app": "./src/normalize-app.ts",
+    "./parse": "./src/parse.ts",
     "./permissions": "./src/permissions.ts",
     "./schema": "./src/schema.ts",
     "./source-id": "./src/source-id.ts",
@@ -50,9 +53,21 @@
         "types": "./dist/deep-links.d.mts",
         "default": "./dist/deep-links.mjs"
       },
+      "./feed-error": {
+        "types": "./dist/feed-error.d.mts",
+        "default": "./dist/feed-error.mjs"
+      },
       "./kinds": {
         "types": "./dist/kinds.d.mts",
         "default": "./dist/kinds.mjs"
+      },
+      "./normalize-app": {
+        "types": "./dist/normalize-app.d.mts",
+        "default": "./dist/normalize-app.mjs"
+      },
+      "./parse": {
+        "types": "./dist/parse.d.mts",
+        "default": "./dist/parse.mjs"
       },
       "./permissions": {
         "types": "./dist/permissions.d.mts",
@@ -96,6 +111,7 @@
   },
   "homepage": "https://altshelf.app",
   "dependencies": {
+    "json5": "catalog:",
     "zod": "catalog:"
   }
 }

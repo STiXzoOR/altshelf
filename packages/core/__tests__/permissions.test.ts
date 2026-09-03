@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ENTITLEMENTS } from '../src/data/entitlements'
-import { PRIVACY } from '../src/data/privacy'
-import { collapseEntitlements, describeEntitlement, describePrivacyKey } from '../src/permissions'
+import { ENTITLEMENTS } from '../src/data/entitlements.ts'
+import { PRIVACY } from '../src/data/privacy.ts'
+import { collapseEntitlements, describeEntitlement, describePrivacyKey } from '../src/permissions.ts'
 
 describe('describeEntitlement', () => {
   it('gives a known key a name and a sentence rather than the identifier', () => {

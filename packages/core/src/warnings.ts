@@ -51,8 +51,10 @@ export interface Warning {
   code: WarningCode
   /** What specifically - the unknown key's name, the value that could not be read. */
   detail?: string
-  /** A JSON pointer into the raw feed, so a maintainer can find it. */
+  /** A JSON pointer to the FIRST place this happened, so a maintainer has somewhere to look. */
   path?: string
+  /** How many times it happened. Always at least 1. */
+  count: number
 }
 
 export interface WarningCollector {
@@ -61,34 +63,38 @@ export interface WarningCollector {
 }
 
 /**
- * Collects warnings in the order they were raised, de-duplicated by code, detail and path together.
+ * Collects warnings in the order they were raised, one entry per distinct code and detail, counting repeats.
  *
- * De-duplication is what keeps the largest feed in the corpus, with 8857 entries, from producing 8857 identical
- * `size-string` warnings, while still reporting each distinct unknown key once.
+ * Counting rather than listing is not a nicety. Running the parser over the captured corpus produced 23,108
+ * `date-format` warnings and 18,661 `legacy-version` warnings, almost all from the single 8,857-entry feed.
+ * Carrying one entry per occurrence would put tens of thousands of near-identical rows through the indexer and
+ * into the database to say one thing: this feed uses the legacy shape. The first path is kept so a maintainer
+ * still has somewhere to look.
  */
 export function createWarnings(): WarningCollector {
-  const seen = new Set<string>()
-  const warnings: Warning[] = []
+  const byKey = new Map<string, Warning>()
 
   return {
     add(code, options = {}) {
-      const key = `${code} ${options.detail ?? ''} ${options.path ?? ''}`
-      if (seen.has(key)) {
+      const key = `${code}|${options.detail ?? ''}`
+      const existing = byKey.get(key)
+
+      if (existing !== undefined) {
+        existing.count += 1
         return
       }
-      seen.add(key)
 
-      const warning: Warning = { code }
+      const warning: Warning = { code, count: 1 }
       if (options.detail !== undefined) {
         warning.detail = options.detail
       }
       if (options.path !== undefined) {
         warning.path = options.path
       }
-      warnings.push(warning)
+      byKey.set(key, warning)
     },
     list() {
-      return [...warnings]
+      return [...byKey.values()].map((warning) => ({ ...warning }))
     }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadCorpus, readFixture } from '../../src/test-support/corpus'
+import { loadCorpus, readFixture } from '../../src/test-support/corpus.ts'
 
 describe('the captured corpus', () => {
   const corpus = loadCorpus()
