@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@altshelf/constants": "workspace:*",
+    "@altshelf/core": "workspace:*",
     "@altshelf/db": "workspace:*",
     "@altshelf/indexer": "workspace:*",
     "@altshelf/ui": "workspace:*",

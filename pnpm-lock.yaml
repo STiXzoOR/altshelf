@@ -391,6 +391,9 @@ importers:
       '@altshelf/constants':
         specifier: workspace:*
         version: link:../../packages/constants
+      '@altshelf/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@altshelf/db':
         specifier: workspace:*
         version: link:../../packages/db
