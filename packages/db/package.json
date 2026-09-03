@@ -5,17 +5,34 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./*": "./src/*.ts"
+    "./client": "./src/client.ts",
+    "./schema/apps": "./src/schema/apps.ts",
+    "./schema/catalog": "./src/schema/catalog.ts",
+    "./schema/columns": "./src/schema/columns.ts",
+    "./schema/enums": "./src/schema/enums.ts",
+    "./schema/fetch-log": "./src/schema/fetch-log.ts",
+    "./schema/image-health": "./src/schema/image-health.ts",
+    "./schema/news": "./src/schema/news.ts",
+    "./schema/sources": "./src/schema/sources.ts",
+    "./schema/versions": "./src/schema/versions.ts",
+    "./test": "./src/test.ts"
   },
   "scripts": {
-    "typecheck": "tsc --pretty --noEmit",
-    "test": "vitest run"
+    "db:generate": "drizzle-kit generate",
+    "test": "vitest run",
+    "typecheck": "tsc --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
+    "@electric-sql/pglite": "catalog:",
     "@types/node": "catalog:",
+    "drizzle-kit": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "catalog:",
+    "drizzle-orm": "catalog:"
   }
 }
