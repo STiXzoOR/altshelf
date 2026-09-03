@@ -10,21 +10,31 @@
  * accepted the raw forms would let a variant leak past the parser boundary, and then every consumer would have to
  * know about it.
  */
-import { z } from 'zod'
+import * as z from 'zod'
 import { CATEGORIES } from './categories.ts'
+import { parseTint } from './colors.ts'
 
 /**
- * `oklch(L C H)` - what `parseTint` produces. Feeds publish hex; it is canonicalised at the parser boundary, so
- * nothing past that point carries a hex colour and the shape matches the token stylesheet.
+ * What `parseTint` produces. Feeds publish hex; it is canonicalised at the parser boundary, so nothing past that
+ * point carries a hex colour and the shape matches the token stylesheet.
+ *
+ * Validated by running the canonicaliser rather than by a second regex describing its output: one definition of
+ * what a tint is, and it cannot drift from what actually produces them.
  */
-const tint = z.string().regex(/^oklch\([\d.]+ [\d.]+ [\d.]+\)$/, 'a tint must be oklch(L C H)')
-
-/** An ISO 8601 instant. Dates are strings because this shape is serialised into a database, a cache and an API. */
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/, {
-  message: 'a date must be a full ISO instant'
+const tint = z.string().refine((value) => parseTint(value) === value, {
+  error: 'a tint must be canonical oklch, as parseTint produces'
 })
 
-const url = z.string().url()
+/**
+ * An ISO 8601 instant in UTC, which is what `toIsoInstant` produces.
+ *
+ * Strings rather than `Date`, because this shape is serialised into a database, a cache and a public API, and a
+ * `Date` survives none of those round trips unchanged. zod validates the calendar as well as the shape.
+ */
+const isoDate = z.iso.datetime()
+
+/** zod 4 exposes these as top-level validators; `z.string().url()` is the deprecated spelling. */
+const url = z.url()
 
 /**
  * Undocumented localisation, kept rather than dropped: several sources carry `localizedDescriptions` and friends,
@@ -38,8 +48,8 @@ export const screenshotSchema = z
   .object({
     device: z.enum(DEVICES),
     url,
-    width: z.number().int().positive().optional(),
-    height: z.number().int().positive().optional()
+    width: z.int().positive().optional(),
+    height: z.int().positive().optional()
   })
   .strict()
 
@@ -55,7 +65,7 @@ export const versionSchema = z
     version: z.string().min(1),
     date: isoDate,
     downloadURL: url,
-    size: z.number().int().nonnegative(),
+    size: z.int().nonnegative(),
     localizedDescription: z.string().optional(),
     minOSVersion: z.string().optional(),
     maxOSVersion: z.string().optional(),

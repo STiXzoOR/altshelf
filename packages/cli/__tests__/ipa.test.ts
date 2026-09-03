@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { imageSize } from '../src/images.ts'
 import { entitlementsFromMachO, inspectIpa, versionFromIpa } from '../src/ipa.ts'
 import { parsePlist, parseXmlPlist } from '../src/plist.ts'
+import { jpegHeader, pngHeader } from '../src/test-support/fixtures.ts'
 
 const encode = (text: string) => new TextEncoder().encode(text)
 
@@ -189,30 +190,21 @@ describe('versionFromIpa', () => {
 })
 
 describe('imageSize', () => {
-  const png = (width: number, height: number) => {
-    const bytes = new Uint8Array(24)
-    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
-    const view = new DataView(bytes.buffer)
-    view.setUint32(16, width, false)
-    view.setUint32(20, height, false)
-    return bytes
-  }
-
   it('reads a PNG header', () => {
-    expect(imageSize(png(1290, 2796))).toEqual({ width: 1290, height: 2796 })
+    expect(imageSize(pngHeader(1290, 2796))).toEqual({ width: 1290, height: 2796 })
   })
 
   it('reads a JPEG start-of-frame', () => {
-    const bytes = new Uint8Array([
-      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x0a, 0xf0, 0x05, 0x0a, 0, 0, 0, 0, 0, 0, 0
-    ])
-    expect(imageSize(bytes)).toEqual({ height: 2800, width: 1290 })
+    expect(imageSize(jpegHeader(1290, 2800))).toEqual({ width: 1290, height: 2800 })
   })
 
-  it.each([new Uint8Array(), new Uint8Array([1, 2, 3]), new TextEncoder().encode('GIF89a')])(
-    'returns null for something that is not a PNG or JPEG',
-    (bytes) => {
-      expect(imageSize(bytes)).toBeNull()
-    }
-  )
+  // image-size validates the chunk structure, so a truncated file is refused rather than yielding a plausible size.
+  it.each([
+    new Uint8Array(),
+    new Uint8Array([1, 2, 3]),
+    new TextEncoder().encode('GIF89a'),
+    pngHeader(1, 1).slice(0, 12)
+  ])('returns null for something that is not a readable image', (bytes) => {
+    expect(imageSize(bytes)).toBeNull()
+  })
 })

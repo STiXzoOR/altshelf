@@ -106,6 +106,7 @@
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
+    "@types/culori": "catalog:",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
@@ -118,6 +119,8 @@
   },
   "homepage": "https://altshelf.app",
   "dependencies": {
+    "culori": "catalog:",
+    "dayjs": "catalog:",
     "json5": "catalog:",
     "zod": "catalog:"
   }

@@ -3,6 +3,7 @@
  *
  * A token is read from `Io.env`, never from `process.env`, so a test can set one without touching the process.
  */
+import picomatch from 'picomatch'
 import { fetchJson } from './http.ts'
 import type { Io } from './io.ts'
 
@@ -49,14 +50,14 @@ const normalize = (raw: RawRelease): Release => ({
   assets: (raw.assets ?? []).map((asset) => ({ name: asset.name, size: asset.size, url: asset.browser_download_url }))
 })
 
-/** A glob is the whole string, so `*.ipa` does not accidentally match `notes.ipa.txt`. */
-export function globToRegExp(glob: string): RegExp {
-  const escaped = glob
-    .split('*')
-    .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
-    .join('.*')
-  return new RegExp(`^${escaped}$`, 'i')
-}
+/**
+ * Matches a release asset name against a glob.
+ *
+ * picomatch rather than a hand-built RegExp: an asset glob is a real glob - `App-*-{arm64,universal}.ipa` turns up
+ * in the wild - and turning one into a regular expression correctly is a solved problem nobody should re-solve.
+ * Case-insensitive, because release assets are named by hand.
+ */
+export const matchesGlob = (name: string, glob: string): boolean => picomatch.isMatch(name, glob, { nocase: true })
 
 export async function fetchLatestRelease(
   io: Io,
@@ -83,8 +84,7 @@ export async function fetchLatestRelease(
 }
 
 export function matchAsset(assets: readonly ReleaseAsset[], glob = '*.ipa'): ReleaseAsset {
-  const pattern = globToRegExp(glob)
-  const found = assets.find((asset) => pattern.test(asset.name))
+  const found = assets.find((asset) => matchesGlob(asset.name, glob))
   if (found === undefined) {
     const have = assets.map((asset) => asset.name).join(', ')
     throw new Error(`no release asset matches "${glob}" (have: ${have === '' ? 'none' : have})`)

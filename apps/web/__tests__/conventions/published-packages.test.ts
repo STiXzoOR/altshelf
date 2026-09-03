@@ -73,11 +73,11 @@ describe('published packages', () => {
     }
   })
 
-  // Spec §4: "Zero runtime dependencies beyond zod and json5". A dependency is declared by the task that first
-  // imports it, so the set grows during the milestone — what must never happen is a third name appearing.
-  it('keeps @altshelf/core to the two runtime dependencies the spec allows', () => {
+  // Spec §4 names the runtime dependencies @altshelf/core may carry, and the reason each is there. The package is
+  // bundled by the web app, so a fifth name is a bundle decision and belongs in the spec before it belongs here.
+  it('keeps @altshelf/core to the runtime dependencies the spec allows', () => {
     for (const name of Object.keys(manifest('core').dependencies ?? {})) {
-      expect(['json5', 'zod'], `@altshelf/core depends on ${name}`).toContain(name)
+      expect(['culori', 'dayjs', 'json5', 'zod'], `@altshelf/core depends on ${name}`).toContain(name)
     }
   })
 

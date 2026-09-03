@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetchLatestRelease, globToRegExp, matchAsset } from '../src/github.ts'
+import { fetchLatestRelease, matchAsset, matchesGlob } from '../src/github.ts'
 import { createFakeIo } from '../src/test-support/fake-io.ts'
 
 const release = (over: Record<string, unknown> = {}) => ({
@@ -17,15 +17,17 @@ const serving =
   async () =>
     new Response(JSON.stringify(payload), { status: 200 })
 
-describe('globToRegExp', () => {
+describe('matchesGlob', () => {
   it.each([
     ['*.ipa', 'App.ipa', true],
     ['*.ipa', 'App.IPA', true],
     ['*.ipa', 'notes.ipa.txt', false],
     ['App-*.ipa', 'App-1.2.ipa', true],
-    ['App-*.ipa', 'Other.ipa', false]
+    ['App-*.ipa', 'Other.ipa', false],
+    ['App-*-{arm64,universal}.ipa', 'App-1.2-arm64.ipa', true],
+    ['App-*-{arm64,universal}.ipa', 'App-1.2-x86.ipa', false]
   ])('%s against %s is %s', (glob, name, expected) => {
-    expect(globToRegExp(glob).test(name)).toBe(expected)
+    expect(matchesGlob(name, glob)).toBe(expected)
   })
 })
 

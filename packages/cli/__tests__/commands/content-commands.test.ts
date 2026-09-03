@@ -4,6 +4,7 @@ import { build } from '../../src/commands/build.ts'
 import { news } from '../../src/commands/news.ts'
 import { EXIT, UsageError } from '../../src/io.ts'
 import { createFakeIo } from '../../src/test-support/fake-io.ts'
+import { pngHeader } from '../../src/test-support/fixtures.ts'
 
 const ipaVersion = { version: '1.0.0', date: '2026-09-02', downloadURL: 'https://e.com/a.ipa', size: 1 }
 
@@ -151,15 +152,6 @@ describe('altshelf news', () => {
 })
 
 describe('altshelf build publishes the assets too', () => {
-  const png = (width: number, height: number) => {
-    const bytes = new Uint8Array(24)
-    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
-    const view = new DataView(bytes.buffer)
-    view.setUint32(16, width, false)
-    view.setUint32(20, height, false)
-    return bytes
-  }
-
   const withAssets = (): Record<string, string | Uint8Array> => ({
     '/repo/source.meta.json': JSON.stringify({ name: 'E', baseURL: 'https://e.com/feeds/' }),
     '/repo/apps/com.example.one.json': JSON.stringify({
@@ -168,7 +160,7 @@ describe('altshelf build publishes the assets too', () => {
       screenshots: [{ imageURL: 'assets/one.png' }],
       versions: [ipaVersion]
     }),
-    '/repo/assets/one.png': png(1290, 2796),
+    '/repo/assets/one.png': pngHeader(1290, 2796),
     '/repo/public/robots.txt': 'User-agent: *'
   })
 

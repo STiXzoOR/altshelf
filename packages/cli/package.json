@@ -39,6 +39,7 @@
     "./plist": "./src/plist.ts",
     "./state": "./src/state.ts",
     "./test-support/fake-io": "./src/test-support/fake-io.ts",
+    "./test-support/fixtures": "./src/test-support/fixtures.ts",
     "./upstream": "./src/upstream.ts"
   },
   "publishConfig": {
@@ -152,6 +153,10 @@
         "types": "./dist/test-support/fake-io.d.mts",
         "default": "./dist/test-support/fake-io.mjs"
       },
+      "./test-support/fixtures": {
+        "types": "./dist/test-support/fixtures.d.mts",
+        "default": "./dist/test-support/fixtures.mjs"
+      },
       "./upstream": {
         "types": "./dist/upstream.d.mts",
         "default": "./dist/upstream.mjs"
@@ -167,6 +172,7 @@
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
+    "@types/picomatch": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
@@ -179,7 +185,9 @@
   "homepage": "https://altshelf.app",
   "dependencies": {
     "@altshelf/core": "workspace:*",
-    "bplist-parser": "catalog:",
-    "fflate": "catalog:"
+    "fflate": "catalog:",
+    "image-size": "catalog:",
+    "picomatch": "catalog:",
+    "plist": "catalog:"
   }
 }
