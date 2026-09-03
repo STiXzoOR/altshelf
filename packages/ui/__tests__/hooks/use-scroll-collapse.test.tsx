@@ -1,17 +1,19 @@
-import * as React from 'react'
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useScrollCollapse } from '../../src/hooks/use-scroll-collapse'
 
 /**
- * The M8 large title collapses into the nav bar when it leaves the viewport. An IntersectionObserver on a sentinel
- * answers that without reading layout, which a scroll handler measuring `getBoundingClientRect` would do on every
- * frame.
+ * The hook is `useIntersectionObserver` with the answer inverted and a name that says what it is for, so what is
+ * worth asserting is the contract the nav bar depends on — a ref to place, and a flag that starts uncollapsed —
+ * not that usehooks-ts observes things.
  */
 
 /** The one field of an IntersectionObserverEntry this hook reads. */
 interface Sighting {
   isIntersecting: boolean
+  /** usehooks-ts confirms the ratio against the observer's thresholds, so a stub entry has to carry one. */
+  intersectionRatio: number
+  target: Element
 }
 
 let observed: Element[] = []
@@ -35,7 +37,7 @@ beforeEach(() => {
       takeRecords = vi.fn()
       root = null
       rootMargin = ''
-      thresholds = []
+      thresholds = [0]
     }
   )
 })
@@ -44,22 +46,23 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** Renders the hook with a ref already pointing at an element, as a component would after its first paint. */
+/** Renders the hook and attaches its ref to an element, as a component does on its first paint. */
 function renderWithSentinel() {
   const element = document.createElement('div')
+  const hook = renderHook(() => useScrollCollapse())
 
-  return renderHook(() => {
-    const ref = React.useRef<HTMLDivElement | null>(element)
-    return useScrollCollapse(ref)
-  })
+  hook.result.current.ref(element)
+  hook.rerender()
+
+  return hook
 }
 
 describe('useScrollCollapse', () => {
-  it('starts uncollapsed', () => {
-    expect(renderWithSentinel().result.current).toBe(false)
+  it('starts uncollapsed, so the large title is not hidden before it has been scrolled', () => {
+    expect(renderHook(() => useScrollCollapse()).result.current.collapsed).toBe(false)
   })
 
-  it('observes the sentinel', () => {
+  it('observes the sentinel the caller placed', () => {
     renderWithSentinel()
 
     expect(observed).toHaveLength(1)
@@ -68,33 +71,26 @@ describe('useScrollCollapse', () => {
   it('collapses when the sentinel leaves the viewport', () => {
     const hook = renderWithSentinel()
 
-    fire([{ isIntersecting: false }])
+    fire([{ isIntersecting: false, intersectionRatio: 0, target: observed[0] as Element }])
     hook.rerender()
 
-    expect(hook.result.current).toBe(true)
+    expect(hook.result.current.collapsed).toBe(true)
   })
 
   it('expands again when the sentinel returns', () => {
     const hook = renderWithSentinel()
 
-    fire([{ isIntersecting: false }])
+    fire([{ isIntersecting: false, intersectionRatio: 0, target: observed[0] as Element }])
     hook.rerender()
-    fire([{ isIntersecting: true }])
+    fire([{ isIntersecting: true, intersectionRatio: 1, target: observed[0] as Element }])
     hook.rerender()
 
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current.collapsed).toBe(false)
   })
 
-  it('disconnects on unmount', () => {
-    renderWithSentinel().unmount()
+  it('observes nothing until the caller places the ref', () => {
+    renderHook(() => useScrollCollapse())
 
-    expect(disconnect).toHaveBeenCalled()
-  })
-
-  it('does nothing without a sentinel', () => {
-    const hook = renderHook(() => useScrollCollapse(React.createRef<HTMLDivElement>()))
-
-    expect(hook.result.current).toBe(false)
     expect(observed).toHaveLength(0)
   })
 })

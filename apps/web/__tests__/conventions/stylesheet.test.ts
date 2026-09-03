@@ -86,11 +86,46 @@ describe('what the stylesheet must not contain', () => {
   })
 
   it('has no arbitrary pixel radius outside the declared scale', () => {
-    const scale = new Set(['5px', '9px', '12px', '17px', '24px', '1000px'])
+    const scale = new Set(['5px', '9px', '12px', '17px', '24px'])
     const radii = [...declarations.matchAll(/--radius[a-z-]*:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim())
 
     for (const value of radii) {
       expect(scale.has(value), `${value} is not on the measured radius scale`).toBe(true)
+    }
+  })
+
+  /**
+   * The declarations above are only half of §8.3's rule. A component class that writes `border-radius: 9999px`
+   * has left the scale just as surely as a token that declares an off-scale value, and it is the harder half to
+   * notice: the token block is read in review and a rule three hundred lines down is not.
+   *
+   * The two allowed shapes are a reference to the scale and a percentage. Percentages are §8.3's "Shapes" row —
+   * the squircle icon radius and the round source icon — which are ratios of the element, not lengths, and have
+   * no expression on a pixel scale.
+   */
+  it('uses no border-radius outside the declared scale', () => {
+    // Zero is the healthy answer: every radius in the product is a `rounded-*` utility resolving to the scale.
+    const uses = [...declarations.matchAll(/(?<!-)border-radius:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim())
+
+    for (const value of uses) {
+      const onScale = value
+        .split(/\s+/)
+        .every((part) => part.startsWith('var(--radius') || part === '0' || part.endsWith('%') || part === 'inherit')
+
+      expect(onScale, `border-radius: ${value} is not on the measured radius scale`).toBe(true)
+    }
+  })
+
+  /**
+   * Shadows are a scale too, and a shorter one. The Astro sheet grew six one-off `box-shadow` values; each that
+   * survives the port is declared as a token here and referenced, so the depth of a sheet and the depth of a card
+   * are decided in one place rather than six.
+   */
+  it('uses no box-shadow that is not a declared token', () => {
+    const uses = [...declarations.matchAll(/(?<!-)box-shadow:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim())
+
+    for (const value of uses) {
+      expect(value.startsWith('var(--shadow'), `box-shadow: ${value} is not a declared shadow token`).toBe(true)
     }
   })
 })

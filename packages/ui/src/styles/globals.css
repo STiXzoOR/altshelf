@@ -220,6 +220,8 @@
 
 @theme {
   /* App Store web breakpoints. All in px: Tailwind cannot order mixed rem/px breakpoints and its defaults are rem. */
+  /* The narrowest phones still in use. Parity screenshots at 320px land below it; 360px is the first above. */
+  --breakpoint-2xs: 360px;
   --breakpoint-xs: 484px;
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;
@@ -233,6 +235,9 @@
 
   --shadow-sm: 0 3px 9px rgb(0 0 0 / 0.08);
   --shadow-md: 0 3px 20px rgb(0 0 0 / 0.08);
+
+  /* The App Store sets uppercase control labels a hair apart. Nothing else on the site tracks other than normal. */
+  --tracking-pill: 0.01em;
 
   --ease-standard: cubic-bezier(0.4, 0, 0.6, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -278,7 +283,6 @@
   --radius-md: 12px;
   --radius-lg: 17px;
   --radius-xl: 24px;
-  --radius-pill: 1000px;
 }
 
 @layer base {
@@ -342,6 +346,17 @@
 button:not(:disabled),
 [role='button']:not(:disabled) {
   cursor: pointer;
+}
+
+/**
+ * The one ported treatment Tailwind cannot express.
+ *
+ * `backdrop-filter: saturate(180%) blur(10px)` needs a saturation step Tailwind's scale does not have (150 and 200,
+ * not 180) and a 10px blur between its `sm` and `md`. Everything else measured from the Astro site is written as
+ * utility classes on the component, against the tokens in `@theme` — see `docs/patterns/design-system.md`.
+ */
+@utility pill-glass {
+  backdrop-filter: saturate(180%) blur(10px);
 }
 
 @utility sheet-wide {

@@ -44,7 +44,7 @@ describe('useCopy', () => {
     })
     expect(hook.result.current.copied).toBe(true)
 
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(2000)
     })
 

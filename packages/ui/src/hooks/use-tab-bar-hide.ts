@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useEventListener } from 'usehooks-ts'
 import { usePrefersReducedMotion } from '@altshelf/ui/hooks/use-prefers-reduced-motion'
 
 /**
@@ -11,34 +12,23 @@ import { usePrefersReducedMotion } from '@altshelf/ui/hooks/use-prefers-reduced-
  *
  * Under `prefers-reduced-motion` it never hides. A control that slides in and out is motion, and §8.2 treats the
  * preference as binding rather than as a hint about decoration.
- *
- * The listener is passive: this hook only ever reads `scrollY`, and a non-passive listener would let it block
- * scrolling on a phone.
  */
 const THRESHOLD = 80
 
 export function useTabBarHide(): boolean {
   const [hidden, setHidden] = React.useState(false)
+  const previous = React.useRef(0)
   const reducedMotion = usePrefersReducedMotion()
 
-  React.useEffect(() => {
+  useEventListener('scroll', () => {
     if (reducedMotion) {
       setHidden(false)
       return
     }
-
-    let previous = window.scrollY
-
-    const onScroll = () => {
-      const current = window.scrollY
-      setHidden(current > THRESHOLD && current > previous)
-      previous = current
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true })
-
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [reducedMotion])
+    const current = window.scrollY
+    setHidden(current > THRESHOLD && current > previous.current)
+    previous.current = current
+  })
 
   return hidden
 }

@@ -75,11 +75,12 @@ describe('useTabBarHide', () => {
     expect(hook.result.current).toBe(false)
   })
 
-  it('stops listening on unmount', () => {
-    const removeEventListener = vi.spyOn(window, 'removeEventListener')
+  it('stays hidden while the reader keeps going down', () => {
+    const hook = renderHook(() => useTabBarHide())
 
-    renderHook(() => useTabBarHide()).unmount()
+    scrollTo(200)
+    scrollTo(400)
 
-    expect(removeEventListener).toHaveBeenCalledWith('scroll', expect.any(Function))
+    expect(hook.result.current).toBe(true)
   })
 })

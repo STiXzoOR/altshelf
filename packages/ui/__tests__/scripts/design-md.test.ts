@@ -24,6 +24,31 @@ describe('design.md sync', () => {
     }
   })
 
+  /**
+   * §8.5 requires typography and radii in the published document, and both went empty when Task 2 declared the
+   * radius scale in px and moved the fonts into `@theme`. Nothing caught it — `toHaveProperty` is satisfied by an
+   * empty object — and the first sign was `design.md diff` reporting a regression in CI.
+   */
+  it('publishes the radius scale, not an empty section', () => {
+    const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
+
+    expect(Object.entries(meta.rounded as Record<string, string>)).toEqual([
+      ['xs', '5px'],
+      ['sm', '9px'],
+      ['md', '12px'],
+      ['lg', '17px'],
+      ['xl', '24px']
+    ])
+  })
+
+  it('publishes the font stacks, not an empty section', () => {
+    const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
+    const fonts = meta.typography as Record<string, { fontFamily: string }>
+
+    expect(Object.keys(fonts)).toEqual(['sans', 'wordmark'])
+    expect(fonts.sans?.fontFamily).toContain('system-ui')
+  })
+
   it('takes every colour from globals.css and never from anywhere else', () => {
     const css = readFileSync(paths.cssPath, 'utf8')
     const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))

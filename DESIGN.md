@@ -24,7 +24,11 @@ colors:
   border: oklch(0.3588 0.01198 285.78 / 0.29)
   input: oklch(0 0 0 / 0.15)
   ring: oklch(0.54 0.08883 198.88)
-typography: {}
+typography:
+  sans:
+    fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif
+  wordmark:
+    fontFamily: "'Chakra Petch', system-ui, sans-serif"
 spacing:
   '1': 4px
   '2': 8px
@@ -32,7 +36,12 @@ spacing:
   '4': 16px
   '6': 24px
   '8': 32px
-rounded: {}
+rounded:
+  xs: 5px
+  sm: 9px
+  md: 12px
+  lg: 17px
+  xl: 24px
 ---
 
 # AltShelf

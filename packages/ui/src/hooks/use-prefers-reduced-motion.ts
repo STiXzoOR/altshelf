@@ -1,27 +1,13 @@
 'use client'
 
-import * as React from 'react'
+import { useMediaQuery } from 'usehooks-ts'
 
 /**
  * Whether the reader has asked their system for less motion.
  *
- * usehooks-ts ships `useMediaQuery`, which is not used here: it reads the query during the first render, and on the
- * server there is nothing to read, so a reader who prefers reduced motion still sees the first animation before
- * hydration corrects it. The server snapshot below returns `false` and the browser answers immediately on mount,
- * which is the same shape `use-mobile` uses.
+ * `initializeWithValue: false` keeps the first client render agreeing with the server's, which has no preference
+ * to read. It costs one render and removes a hydration mismatch on every page that animates.
  */
-const QUERY = '(prefers-reduced-motion: reduce)'
-
 export function usePrefersReducedMotion(): boolean {
-  const subscribe = React.useCallback((onChange: () => void) => {
-    const list = window.matchMedia(QUERY)
-    list.addEventListener('change', onChange)
-    return () => list.removeEventListener('change', onChange)
-  }, [])
-
-  return React.useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(QUERY).matches,
-    () => false
-  )
+  return useMediaQuery('(prefers-reduced-motion: reduce)', { initializeWithValue: false })
 }

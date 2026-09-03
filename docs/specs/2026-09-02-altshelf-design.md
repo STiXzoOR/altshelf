@@ -699,6 +699,15 @@ API are not present in this mode.
 | Client JavaScript per route, gzipped, excluding the framework runtime | 60 KB (measured from milestone 5, when routes exist; Turbopack's flat content-hashed chunks cannot be separated from the runtime by a glob, so the foundation ships a 200 KB whole-bundle guard instead) |
 | Framework runtime, gzipped                                            | as shipped by Next.js; tracked, not budgeted                                                                                                                                                             |
 | Images per above-the-fold viewport                                    | 400 KB                                                                                                                                                                                                   |
+| Lighthouse accessibility category                                     | 0.95, with `color-contrast` reported as a warning                                                                                                                                                        |
+
+The accessibility floor is 0.95 rather than 1.0 for one reason, and only one. §8.3 holds three measured Apple values to
+a documented 3:1 contrast floor — `secondaryLabel` at 3.44, `systemRed` at 3.57, the key colour on the card tint at 4.34
+— because AA and Apple's own values cannot both be true, and parity was chosen. Lighthouse scores `color-contrast`
+against 4.5 with no notion of `prefers-contrast: more`, which lifts the secondary label to 10.83 light and 13.08 dark.
+Losing that one audit costs exactly 0.05, so 0.95 is the score a fully accessible AltShelf page produces and anything
+below it is a real regression. The audit stays in the report as a warning rather than being switched off, so a _new_
+contrast failure is still visible to a reviewer.
 
 Vercel Speed Insights and Analytics are installed for field data.
 
@@ -843,9 +852,10 @@ ramps, `@theme inline` bridging `--color-background: var(--background)` and frie
 `@layer base`, and `@utility` blocks for the type scale.
 
 The radius scale is declared, not derived. shadcn's `@theme inline` builds its radii by `calc()` from one `--radius`,
-and the measured scale — 5, 9, 12, 17 and 24 px, plus a 1000 px pill — has gaps of 4, 3, 5 and 7, which no single
-`calc()` chain produces. Each is written out, `--radius` holds the card radius of 17 px for components that read it raw,
-and a test asserts no radius outside that scale appears in the stylesheet.
+and the measured scale — 5, 9, 12, 17 and 24 px — has gaps of 4, 3, 5 and 7, which no single `calc()` chain produces.
+The pill is not on it: `rounded-full` already means a fully rounded end, and a `--radius-pill` token beside it would be
+a second name for the same thing. Each is written out, `--radius` holds the card radius of 17 px for components that
+read it raw, and a test asserts no radius outside that scale appears in the stylesheet.
 
 Dark mode is class-based, applied by next-themes with `attribute="class"`, and tokens are written as `:root` and `.dark`
 pairs. The `light-dark()` function from M8 is not carried over, so shadcn's variables and ours are declared the same way

@@ -85,20 +85,26 @@ function toPx(value: string): string | undefined {
   return px ? `${Number(px[1])}px` : undefined
 }
 
-/** Resolves `calc(var(--radius) * 1.4)` against the literal `--radius`, so the scale is what the CSS really means. */
+/**
+ * Resolves a radius to px.
+ *
+ * shadcn derives its scale with `calc(var(--radius) * 1.4)`, and §8.3 replaced that with five declared values —
+ * the measured gaps of 4, 3, 5 and 7 come from no `calc()` chain. Both shapes are read, because the derived form
+ * comes back the moment a component is installed from the registry with its own radius.
+ *
+ * `--radius` is a px literal here, not the rem shadcn ships. That is what silently emptied this whole section:
+ * `Number('17px')` is NaN, and every radius resolved to undefined.
+ */
 function resolveRadius(value: string, base: string | undefined): string | undefined {
-  if (base === undefined) {
-    return undefined
-  }
-  const baseRem = Number(base.replace('rem', ''))
-  if (Number.isNaN(baseRem)) {
-    return undefined
-  }
   const scaled = value.match(/calc\(var\(--radius\)\s*\*\s*([\d.]+)\)/)
   if (scaled) {
-    return `${Math.round(baseRem * Number(scaled[1]) * ROOT_FONT_PX * 100) / 100}px`
+    const basePx = base === undefined ? undefined : toPx(base)
+    if (basePx === undefined) {
+      return undefined
+    }
+    return `${Math.round(Number(basePx.replace('px', '')) * Number(scaled[1]) * 100) / 100}px`
   }
-  return value.includes('var(--radius)') ? toPx(base) : toPx(value)
+  return value.includes('var(--radius)') ? (base === undefined ? undefined : toPx(base)) : toPx(value)
 }
 
 export interface DesignTokens {
@@ -120,6 +126,7 @@ export interface SyncResult {
 export function tokensFrom(css: string): DesignTokens {
   const light = block(css, ':root {')
   const theme = block(css, '@theme inline {')
+  const themeLiteral = block(css, '@theme {')
 
   const colors: Record<string, string> = {}
   for (const token of COLOR_TOKENS) {
@@ -129,8 +136,10 @@ export function tokensFrom(css: string): DesignTokens {
     }
   }
 
+  // Fonts are declared in `@theme`, not `@theme inline`: they are literal stacks with no runtime variable to
+  // bridge. Reading only the inline block published an empty typography section for a milestone.
   const typography: Record<string, { fontFamily: string }> = {}
-  for (const [name, value] of theme) {
+  for (const [name, value] of [...themeLiteral, ...theme]) {
     const font = name.match(/^--font-([\w-]+)$/)
     if (font?.[1] !== undefined) {
       typography[font[1]] = { fontFamily: value }

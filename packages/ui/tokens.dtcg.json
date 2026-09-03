@@ -240,5 +240,52 @@
       }
     },
     "$type": "dimension"
+  },
+  "rounded": {
+    "$type": "dimension",
+    "xs": {
+      "$value": {
+        "value": 5,
+        "unit": "px"
+      }
+    },
+    "sm": {
+      "$value": {
+        "value": 9,
+        "unit": "px"
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 17,
+        "unit": "px"
+      }
+    },
+    "xl": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    }
+  },
+  "typography": {
+    "sans": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif"
+      }
+    },
+    "wordmark": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "'Chakra Petch', system-ui, sans-serif"
+      }
+    }
   }
 }

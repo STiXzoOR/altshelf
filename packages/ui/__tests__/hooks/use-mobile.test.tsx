@@ -9,6 +9,9 @@ import { useIsBelowDesktop, useIsMobile, useIsTablet } from '../../src/hooks/use
  *
  * `matchMedia` is stubbed rather than `window.innerWidth`, because the hooks must not read layout during render —
  * §7 forbids it, and a hook that measures the window is a hook that thrashes on resize.
+ *
+ * The queries are ours and the subscription is usehooks-ts', so only the queries are asserted here. A test that
+ * checked how `useMediaQuery` listens would be testing the library.
  */
 
 /** Evaluates a `(max-width: Npx)` / `(min-width: Npx)` query, joined by `and`, against a width. */
@@ -53,23 +56,5 @@ describe('the boundaries', () => {
 
     expect(renderHook(() => useIsMobile()).result.current).toBe(true)
     expect(renderHook(() => useIsTablet()).result.current).toBe(false)
-  })
-
-  it('subscribes to the query rather than to resize', () => {
-    const addEventListener = vi.fn()
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener,
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn()
-    }))
-
-    renderHook(() => useIsMobile())
-
-    expect(addEventListener).toHaveBeenCalledWith('change', expect.any(Function))
   })
 })

@@ -1,13 +1,15 @@
 'use client'
 
 import * as React from 'react'
+import { useCopyToClipboard, useTimeout } from 'usehooks-ts'
 
 /**
  * Copies text and says so for a moment.
  *
- * usehooks-ts ships `useCopyToClipboard`, which returns the text that was copied and nothing about when. A copy
- * button needs the acknowledgement — "Copied", then back to "Copy" — because the clipboard itself gives no
- * feedback at all, and without it the reader presses twice. That flag, and its expiry, is the whole difference.
+ * `useCopyToClipboard` does the writing and reports whether it worked. What it does not give a button is the
+ * acknowledgement — "Copied", then back to "Copy" — and without one the reader presses twice, because the
+ * clipboard itself offers no feedback at all. That flag is the only thing owned here; `useTimeout` clears it and
+ * handles its own teardown.
  *
  * `supported` exists because the Clipboard API is absent over plain HTTP and in some embedded browsers, and a
  * button that silently does nothing is worse than one that was never offered.
@@ -21,36 +23,20 @@ interface Copy {
 }
 
 export function useCopy(): Copy {
+  const [, copyToClipboard] = useCopyToClipboard()
   const [copied, setCopied] = React.useState(false)
-  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  React.useEffect(
-    () => () => {
-      if (timer.current !== null) {
-        clearTimeout(timer.current)
-      }
-    },
-    []
-  )
+  useTimeout(() => setCopied(false), copied ? ACKNOWLEDGEMENT_MS : null)
 
   const copy = async (text: string) => {
-    if (navigator.clipboard === undefined) {
-      return false
-    }
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      // A refusal is the browser's answer, not an error to surface: the reader denied permission or the document
-      // lost focus mid-gesture. Reporting failure by staying silent is what the button already does.
-      return false
-    }
-    setCopied(true)
-    if (timer.current !== null) {
-      clearTimeout(timer.current)
-    }
-    timer.current = setTimeout(() => setCopied(false), ACKNOWLEDGEMENT_MS)
-    return true
+    const written = await copyToClipboard(text)
+    setCopied(written)
+    return written
   }
 
-  return { copy, copied, supported: navigator.clipboard !== undefined }
+  return {
+    copy,
+    copied,
+    supported: typeof navigator !== 'undefined' && navigator.clipboard !== undefined
+  }
 }
