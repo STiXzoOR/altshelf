@@ -91,7 +91,6 @@ minimumReleaseAgeExclude:
   - shadcn
   # Still inside the 1-day cooldown at the time of this commit. Each entry carries the instant it matures;
   # the release-shape conventions test fails once a date here is in the past, so they cannot be forgotten.
-  - cn@0.2.4 # published 2026-09-02T09:26Z; remove after 2026-09-03T09:30Z
   - '@storybook/addon-vitest@10.6.0' # published 2026-09-02T13:58Z; remove after 2026-09-03T14:10Z
   - '@storybook/nextjs-vite@10.6.0' # published 2026-09-02T13:59Z; remove after 2026-09-03T14:10Z
   - '@storybook/react-vite@10.6.0' # published 2026-09-02T13:58Z; remove after 2026-09-03T14:10Z
