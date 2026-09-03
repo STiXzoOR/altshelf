@@ -1,0 +1,10 @@
+{
+  "slug": "alpha",
+  "url": "https://alpha.example",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -579,6 +579,13 @@ importers:
         version: 4.1.11(@types/node@24.13.3)(@vitest/browser-playwright@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@24.13.3)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/registry:
+    dependencies:
+      '@altshelf/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
     devDependencies:
       '@altshelf/typescript-config':
         specifier: workspace:*

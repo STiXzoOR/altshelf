@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "trust": {
+      "type": "string",
+      "enum": ["official", "developer", "community", "unverified"]
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["nsfw", "tweaked", "jailbreak"]
+      }
+    },
+    "origins": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "altstore-classic-trusted",
+          "altstore-pal-trusted",
+          "altstore-pal-collections",
+          "explore-directory",
+          "sidestore-default",
+          "awesome-altstore",
+          "github-topic",
+          "github-code-search",
+          "submission",
+          "seed",
+          "ipasearch",
+          "zeejb",
+          "luh-99",
+          "altsource-viewer",
+          "onejailbreak",
+          "altstore-io",
+          "idevicecentral",
+          "sidestore-docs"
+        ]
+      }
+    },
+    "added": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "addedBy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": "string"
+    },
+    "blocked": {
+      "type": "boolean"
+    },
+    "blockedReason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "blockedAt": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "group": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    }
+  },
+  "required": ["slug", "url", "trust", "flags", "origins", "added", "addedBy", "blocked"],
+  "additionalProperties": false,
+  "title": "AltShelf registry source"
+}

@@ -5,11 +5,15 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./*": "./src/*.ts"
+    "./declined": "./src/declined.ts",
+    "./json-schema": "./src/json-schema.ts",
+    "./load": "./src/load.ts",
+    "./schema": "./src/schema.ts"
   },
   "scripts": {
-    "typecheck": "tsc --pretty --noEmit",
-    "test": "vitest run"
+    "registry:schema": "node scripts/write-json-schema.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
@@ -17,5 +21,9 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@altshelf/core": "workspace:*",
+    "zod": "catalog:"
   }
 }

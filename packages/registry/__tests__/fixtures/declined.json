@@ -1,0 +1,4 @@
+[
+  { "id": "dead.example/repo.json", "reason": "returned HTML for a year", "at": "2026-08-01" },
+  { "id": "spam.example", "reason": "not a source", "at": "2026-08-14" }
+]
