@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useShare } from '../../src/hooks/use-share'
+import { useShare } from '@/hooks/use-share'
 
 /**
  * The Web Share API exists on phones and in Safari and not much else, so the capability check is the load-bearing

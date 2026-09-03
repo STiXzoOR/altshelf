@@ -1,6 +1,6 @@
 'use client'
 
-import { usePreference } from '@altshelf/ui/hooks/use-preference'
+import { usePreference } from '@/hooks/use-preference'
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
 
 export { STORE_FILTERS, type StoreFilter }

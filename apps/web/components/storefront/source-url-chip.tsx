@@ -3,8 +3,8 @@
 import { Copy01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
-import { useCopy } from '@altshelf/ui/hooks/use-copy'
 import { cn } from '@altshelf/ui/lib/utils'
+import { useCopy } from '@/hooks/use-copy'
 
 /**
  * A source's feed address, and the one gesture anybody wants to make with it.

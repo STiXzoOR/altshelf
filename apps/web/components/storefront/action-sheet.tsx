@@ -12,7 +12,7 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle
 } from '@altshelf/ui/components/responsive-dialog'
-import { useCopy } from '@altshelf/ui/hooks/use-copy'
+import { useCopy } from '@/hooks/use-copy'
 
 /**
  * The iOS action sheet: a grouped list of things a reader can do, and Cancel below them.

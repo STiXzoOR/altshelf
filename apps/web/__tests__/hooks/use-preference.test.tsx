@@ -1,6 +1,6 @@
 import { act, render, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { usePreference } from '../../src/hooks/use-preference'
+import { usePreference } from '@/hooks/use-preference'
 
 /**
  * `renderHook` reads `hook.result.current` after effects have flushed, so it cannot see the render that matters here.
