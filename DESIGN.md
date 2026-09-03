@@ -7,30 +7,28 @@ omitted:
     reason: Component anatomy and its token references land with the storefront in milestone 4.
 colors:
   background: oklch(1 0 0)
-  foreground: oklch(0.145 0 0)
-  card: oklch(1 0 0)
-  card-foreground: oklch(0.145 0 0)
+  foreground: oklch(0 0 0)
+  card: oklch(0 0 0 / 0.05)
+  card-foreground: oklch(0 0 0)
   popover: oklch(1 0 0)
-  popover-foreground: oklch(0.145 0 0)
-  primary: oklch(0.205 0 0)
-  primary-foreground: oklch(0.985 0 0)
-  secondary: oklch(0.97 0 0)
-  secondary-foreground: oklch(0.205 0 0)
-  muted: oklch(0.97 0 0)
-  muted-foreground: oklch(0.556 0 0)
-  accent: oklch(0.97 0 0)
-  accent-foreground: oklch(0.205 0 0)
-  destructive: oklch(0.577 0.245 27.325)
-  border: oklch(0.922 0 0)
-  input: oklch(0.922 0 0)
-  ring: oklch(0.708 0 0)
+  popover-foreground: oklch(0 0 0)
+  primary: oklch(0.54 0.08883 198.88)
+  primary-foreground: oklch(1 0 0)
+  secondary: oklch(0.5753 0.01214 286.01 / 0.2)
+  secondary-foreground: oklch(0 0 0)
+  muted: oklch(0.9626 0.00665 286.27)
+  muted-foreground: oklch(0.3588 0.01198 285.78 / 0.75)
+  accent: oklch(0.5753 0.01214 286.01 / 0.16)
+  accent-foreground: oklch(0 0 0)
+  destructive: oklch(0.6532 0.23282 25.74)
+  border: oklch(0.3588 0.01198 285.78 / 0.29)
+  input: oklch(0 0 0 / 0.15)
+  ring: oklch(0.54 0.08883 198.88)
 typography:
-  heading:
-    fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif
   sans:
     fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif
-  mono:
-    fontFamily: ui-monospace, 'SF Mono', Menlo, Consolas, monospace
+  wordmark:
+    fontFamily: "'Chakra Petch', system-ui, sans-serif"
 spacing:
   '1': 4px
   '2': 8px
@@ -115,9 +113,8 @@ Rules that hold now:
 - Every foreground and background pair must meet WCAG AA at its intended text size, in both schemes. Milestone 4 adds
   the conventions test that checks the pairs instead of trusting the eye; until then it is on the reviewer.
 
-**Milestone 4** replaces this neutral set with the iOS semantic palette from the design pass, adds AltShelf's key
-colour, and adds `readableTint` — the rule that decides when a source's own tint may be used for text and when it must
-be darkened first — along with the increased-contrast and reduced-transparency variants.
+**Milestone 4** replaces this neutral set with the measured palette from the design pass and AltShelf's key colour,
+under shadcn's own token names and no others, along with the increased-contrast and reduced-transparency variants.
 
 ## Typography
 
@@ -220,8 +217,8 @@ Check yourself against this list before opening a pull request.
 6. **A centred dialog on a phone.** Phones get sheets from the bottom edge. Centred dialogs are a desktop shape.
 7. **A sheet without the iOS curve.** The corner radius and the grabber are what make it read as a sheet rather than a
    panel that slid up.
-8. **Tinted text without `readableTint`.** A source's brand colour is chosen for a logo, not for contrast against your
-   background.
+8. **A token this repository invented.** The vocabulary is shadcn's. If a value needs a name the framework does not
+   have, that is a decision — make it in `stylesheet.test.ts`, not in a component.
 9. **An image without `sizes`.** A responsive image without `sizes` downloads the largest variant to every phone.
    Enforced by the `next-image-sizes` rule.
 10. **An identifier on screen.** See Copy and voice. If it looks like a machine wrote it, it does not go in front of a

@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { axe } from 'vitest-axe'
+import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
+import { AppIcon } from '@/components/storefront/app-icon'
+import { render } from '../../helpers/render'
+
+/**
+ * The app icon and its two fallbacks. §7.5 requires that every image declares the width it will be painted at, and
+ * that an image the health check has already failed costs no request at all — not a failed one, none.
+ */
+
+function iconIn(container: HTMLElement): HTMLElement {
+  const icon = container.querySelector('[data-slot="app-icon"]')
+  if (icon === null) {
+    throw new Error('no app icon rendered')
+  }
+  return icon as HTMLElement
+}
+
+describe('app-icon', () => {
+  it('offers the browser a set of widths for artwork it may transform', () => {
+    // Delta's host is in the registry allowlist, so the optimiser may resize it and `sizes` decides which width
+    // a phone actually downloads. §7.5 is this assertion.
+    const view = render(<AppIcon app={DELTA.app} />)
+    const image = view.container.querySelector('img')
+
+    expect(image?.getAttribute('sizes')).toBeTruthy()
+    expect(image?.getAttribute('srcset')).toContain('/_next/image')
+  })
+
+  it('passes artwork from a host the registry does not know through untouched', () => {
+    // `next/image` throws on a host it was not configured for. A source page that throws because a publisher
+    // moved their CDN is worse than one with an unoptimised icon, so the host decides and the page survives.
+    const view = render(<AppIcon app={CLIP.app} />)
+    const image = view.container.querySelector('img')
+
+    expect(image?.getAttribute('src')).toBe(CLIP.app.iconUrl)
+    expect(image?.getAttribute('srcset')).toBeNull()
+  })
+
+  it('makes no request at all for artwork the health check has already failed', () => {
+    const view = render(<AppIcon app={DOLPHIN.app} />)
+
+    expect(view.container.querySelector('img')).toBeNull()
+  })
+
+  it('shows the initial in place of artwork there is none of', () => {
+    const withoutArtwork = { ...CLIP.app }
+    delete withoutArtwork.iconUrl
+    const view = render(<AppIcon app={withoutArtwork} />)
+
+    expect(view.container.querySelector('img')).toBeNull()
+    expect(view.container.querySelector('[data-slot="app-icon-fallback"]')?.textContent).toBe('C')
+  })
+
+  it('defers the artwork until it is scrolled to, and hides the tile from a reader', () => {
+    // A source page lists every app it carries. Without this, opening one costs a request per row at mount.
+    const view = render(<AppIcon app={DELTA.app} />)
+
+    expect(view.container.querySelector('img')?.getAttribute('loading')).toBe('lazy')
+    expect(view.container.querySelector('[data-slot="app-icon-fallback"]')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('paints the stored placeholder while the artwork loads', () => {
+    // `next/image` inlines it as a blurred SVG background on the image itself, from `apps.icon_blur`.
+    const view = render(<AppIcon app={DELTA.app} />)
+
+    expect(view.container.querySelector('img')?.getAttribute('style')).toContain(DELTA.app.iconBlur)
+  })
+
+  it('names the icon for the view transition only when asked to', () => {
+    const named = render(<AppIcon app={DELTA.app} morph />)
+    const plain = render(<AppIcon app={DELTA.app} />)
+
+    expect(iconIn(named.container).style.viewTransitionName).toBeTruthy()
+    expect(iconIn(plain.container).style.viewTransitionName).toBe('')
+  })
+
+  it('never puts the bundle identifier where a reader could see it', () => {
+    // Constraint 11. The identifier names the transition, which is a style property, and nothing else.
+    const view = render(<AppIcon app={DELTA.app} morph />)
+
+    expect(view.container.textContent).not.toContain(DELTA.app.bundleId)
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(<AppIcon app={DELTA.app} />)
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})

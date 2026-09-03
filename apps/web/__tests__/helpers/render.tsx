@@ -1,0 +1,53 @@
+import * as React from 'react'
+import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
+import { render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
+import { IMAGE_HOSTS } from '../../lib/image-hosts.ts'
+
+/**
+ * `render`, with the providers a page would have supplied.
+ *
+ * `next/image` refuses a host that is not in the image config and throws rather than degrading, so a component
+ * test has to be given the same allowlist `next.config.ts` uses or every icon fails for a reason that has nothing
+ * to do with the component. The framework normally injects it as `process.env.__NEXT_IMAGE_OPTS`, which Vitest
+ * cannot reproduce — a `define` on a `process.env.*` key is set as an actual environment variable, and an object
+ * assigned there becomes the string `"[object Object]"`, which is truthy and breaks the component from the inside.
+ *
+ * The context is the seam the framework itself falls back to, so this is the honest substitute rather than a mock.
+ * Only `render` lives here; `screen` and the rest come from `@testing-library/react` as usual, because a module
+ * that re-exports a library wholesale is a barrel by another name.
+ */
+const IMAGE_CONFIG = {
+  deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+  imageSizes: [32, 48, 64, 96, 128, 256, 384],
+  path: '/_next/image',
+  loader: 'default' as const,
+  loaderFile: '',
+  domains: [],
+  disableStaticImages: false,
+  minimumCacheTTL: 14400,
+  formats: ['image/webp' as const],
+  dangerouslyAllowSVG: false,
+  contentSecurityPolicy: "script-src 'none'; frame-src 'none'; sandbox;",
+  contentDispositionType: 'attachment' as const,
+  qualities: [75],
+  unoptimized: false,
+  localPatterns: undefined,
+  maximumDiskCacheSize: 0,
+  maximumRedirects: 3,
+  maximumResponseBody: 50_000_000,
+  dangerouslyAllowLocalIP: false,
+  customCacheHandler: false,
+  remotePatterns: IMAGE_HOSTS.map((hostname) => ({ protocol: 'https' as const, hostname, port: '', pathname: '/**' }))
+}
+
+interface ProvidersProps {
+  children: React.ReactNode
+}
+
+function Providers(props: ProvidersProps) {
+  return <ImageConfigContext.Provider value={IMAGE_CONFIG}>{props.children}</ImageConfigContext.Provider>
+}
+
+export function render(ui: React.ReactNode, options?: RenderOptions): RenderResult {
+  return renderWithoutProviders(ui, { wrapper: Providers, ...options })
+}

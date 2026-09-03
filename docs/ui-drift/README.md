@@ -6,12 +6,74 @@ divergence from the upstream registry is written down.
 
 ## How drift is detected
 
-`pnpm ui:diff` compares the vendored components against the registry and prints what differs.
-`packages/ui/.shadcn-baseline.json` is the baseline it runs against; `pnpm ui:baseline` refreshes it.
+`pnpm ui:drift` is the check. It asks the registry for each component, normalises both copies through the same import
+sort and formatter this repository uses, and reports only what differs after that. CI runs it on every pull request that
+touches `packages/ui/src/components/`, and fails when a drifted component has no file here.
 
-The baseline is a generated file and must not contain absolute local paths — the refresh script strips the
-`resolvedPaths` block for exactly that reason, because this repository is destined to be public and a home directory in
-a committed file is a leak.
+The normalisation is the whole point. `pnpm ui:diff` — the raw `shadcn add --diff` — reports all thirty-three components
+on every run, because the registry ships prettier's output and we format with oxfmt and sort imports with oxlint.
+Twenty-nine of those thirty-three are pure formatting. Use `pnpm ui:diff <component>` to read an individual diff once
+`pnpm ui:drift` has told you which component to look at.
+
+`packages/ui/.shadcn-baseline.json` records the project and preset state the components were installed under;
+`pnpm ui:baseline` refreshes it. It is a generated file and must not contain absolute local paths — the refresh script
+strips the `resolvedPaths` block for exactly that reason, because this repository is destined to be public and a home
+directory in a committed file is a leak.
+
+## The ledger
+
+| Component      | Diverges in                                                      |
+| -------------- | ---------------------------------------------------------------- |
+| `alert-dialog` | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps` |
+| `dialog`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps` |
+| `drawer`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps` |
+| `sheet`        | the backdrop, shared through `OVERLAY_CLASSNAME`                 |
+| `sidebar`      | no cookie, `usePreference` instead, and a 260px width            |
+| `sonner`       | the `theme` cast, for `exactOptionalPropertyTypes`               |
+| `spinner`      | the props type, for `exactOptionalPropertyTypes` and Hugeicons   |
+
+## Four registry items deliberately not used
+
+Recorded here so no one adopts them later by reflex. Spec §8.2 carries the reasoning.
+
+- **`carousel`** for `shelf`. It is embla, which replaces native `scroll-snap` with transforms. That changes iOS
+  momentum, and the momentum _is_ the affordance a shelf provides.
+- **`scroll-area`** for `shelf` or `screenshots`, for the same reason. It is installed, for panes that want a custom
+  scrollbar.
+- **`avatar`** for `app-icon`. It mounts no `img` until the artwork has loaded and preloads eagerly, so `loading='lazy'`
+  never applies and a hundred-row source page issues a hundred requests at mount. `docs/ui-drift/avatar.md` has the
+  detail. It stays installed for round marks, where a dozen on a page is the most it will ever be.
+- **`@coss/segmented-control`**, the one third-party hit across 292 registries and 2,679 items. It is a class bundle at
+  `h-8.5 rounded-lg bg-muted` that would be overridden on every value — and overriding a class bundle is worse than
+  composing `toggle-group`, which is a primitive rather than a look.
+
+## Two things that look like drift and are not
+
+- **Icons.** The registry components import `HugeiconsIcon` from `@hugeicons/react` directly rather than going through
+  `components/icon`. That is what the registry emits for `"iconLibrary": "hugeicons"`, and it is what the `no-lucide`
+  rule asks for. `Icon` is the house wrapper for storefront components, not a rule the vendored primitives break.
+  Rewriting them would put thirteen files in permanent drift for nothing.
+- **`cmdk`.** `command` is built on it, and cmdk depends on four `@radix-ui/*` packages transitively. Nothing in this
+  repository imports Radix, which is what §3's `no-radix` rule governs, and nothing composes `command` yet, so no route
+  bundle carries it. Noted because a dependency tree that mentions Radix at all is worth explaining once.
+
+## Third-party registries, and the triage that keeps them out
+
+`https://ui.shadcn.com/r/registries.json` lists 292 registries, 224 of them healthy, and several are close to this
+product's shape — `@whiskeyjack` ships a `tab-bar`, a `segmented-control`, a `search-field` and a `notice`, and is
+verified free of Radix, Lucide and vaul.
+
+They are still not used, for one reason that applies to nearly all of them: a component from another registry brings
+that registry's own `button`, `utils` and hooks, which is a second primitive set beside Luma. `@whiskeyjack`'s
+`bottom-drawer` also hand-rolls `createPortal` and a focus trap where Base UI's dialog already owns focus, ARIA and
+scroll-lock — adopting it would be a downgrade wearing a dependency.
+
+The rest of the candidates turned out to be things the core registry already ships: `empty`, `item`, `input-group`,
+`button-group`, `card`, `aspect-ratio`, `badge`, `spinner`, `combobox`, `navigation-menu` — and `scroll-fade*`,
+`no-scrollbar` and `shimmer`, which are `@utility` rules inside `shadcn/tailwind.css` rather than components at all.
+
+One gap survives triage: **`@cubby-ui/qr-code`**, for the action sheet's install tiles. It is the only third-party
+registry `components.json` is configured for.
 
 ## When to write an entry
 

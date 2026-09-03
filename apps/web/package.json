@@ -13,16 +13,21 @@
     "test:stories": "vitest run --project storybook",
     "e2e": "playwright test",
     "storybook": "storybook dev -p 6006 --no-open",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "images:sync": "node scripts/sync-image-hosts.ts"
   },
   "dependencies": {
+    "@altshelf/constants": "workspace:*",
     "@altshelf/db": "workspace:*",
     "@altshelf/indexer": "workspace:*",
     "@altshelf/ui": "workspace:*",
+    "@hugeicons/core-free-icons": "catalog:",
+    "@hugeicons/react": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "usehooks-ts": "catalog:"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
@@ -36,18 +41,22 @@
     "@tailwindcss/postcss": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/culori": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
+    "culori": "catalog:",
     "jsdom": "catalog:",
     "storybook": "catalog:",
     "tinyglobby": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
+    "vitest-axe": "catalog:",
     "yaml": "catalog:"
   }
 }

@@ -1,0 +1,509 @@
+# AltShelf Milestone 4 — the storefront
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** deliver spec §16 milestone 4 — the storefront on Base UI and Luma, the responsive dialog family, the
+`(single)` route group and `(hub)/sources/<slug>` trees, a story per component, and a complete `DESIGN.md` published
+with `brand.css` — the App Store's design language, built in shadcn and Tailwind at phone, tablet and desktop sizes (ADR
+0035).
+
+**Architecture:** four layers, each testable without the one above it. The token layer is one stylesheet declaring
+shadcn's names and nothing else (ADR 0036). The primitive layer is shadcn `base-luma` in `packages/ui`, which is Base UI
+underneath — it owns behaviour, focus and ARIA, and it cannot import Next. The storefront layer composes those
+primitives in `apps/web/components/storefront/` (ADR 0037), where it can use `next/image`, `next/link` and server
+rendering. The route layer depends only on `data/repository`, which has two implementations — `db` for the hub and
+`feed` for single-source mode — so a page never knows which one it is rendering under. Data flows one way: tokens →
+primitives → storefront → routes, and no arrow points back.
+
+**Tech Stack:** shadcn CLI 4.20 (`style: base-luma`, preset `b1tfN9rG6`), `@base-ui/react` 1.7, Tailwind CSS 4,
+Hugeicons, next-themes, React 19 with the compiler, Next.js with `cacheComponents`, Storybook 10.6 with
+`@storybook/nextjs-vite`, vitest + Testing Library + jsdom + axe, Playwright on Chromium and WebKit.
+
+**Spec:** `docs/specs/2026-09-02-altshelf-design.md`. §8 is the UI package contract, §7 the web app, §15 the review
+gate, §18 the localisation rules milestone 5 will need. Read the section a task cites before starting it.
+
+**Reference for content, layout and behaviour:** the Astro site in the `altsource` checkout — 21 components in
+`site/src/components/*.astro` (534 lines total) over a 452-line `site/src/styles/global.css`. **Its path is
+machine-local and must never enter a commit**: every task and script reads it from `$ALTSOURCE_DIR`.
+
+**Patterns:** `docs/patterns/components.md`, `design-system.md`, `storefront-review.md`, `localisation.md`, `data.md`,
+`code-style.md`. §4 and §5 of `code-style.md` are lint errors and `lint/altshelf-style.mjs` cites them by number.
+
+---
+
+## Decisions taken before this plan
+
+All six were put to the maintainer on 2026-09-03. Tasks depend on them, so they are recorded here rather than left in a
+conversation.
+
+1. **Superseded by ADR 0035.** This once required strict pixel parity on six gated screens. It now reads: the App
+   Store's design language on every screen, built in shadcn and Tailwind. Nothing is measured from the Astro stylesheet,
+   and every screen is designed to App Store standards rather than to a baseline.
+2. **Primitives own behaviour, and the framework owns the rest.** A component is built on the primitive, never
+   transcribed from Astro markup. Base UI supplies focus management, ARIA and the shell; sizes, radii and spacing come
+   from Tailwind's own scales (ADR 0036); a bare `<button>` or a hand-rolled wrapper is a bug.
+3. **Six primitives beyond spec §8.2 are adopted:** `sidebar`, `item`, `empty`, `input-group`, `button-group` and
+   `toggle`, plus `spinner` and `direction`. Each replaces markup this milestone would otherwise hand-write. Verified
+   Radix-free and vaul-free under `base-luma`.
+4. **The key colour is AltStore's teal.** `#0f7e82` light, `#6fb49f` dark, replacing `#007aff`/`#0a84ff`. It appears on
+   every screen and is the clearest signal that AltShelf belongs to the AltStore ecosystem rather than imitating
+   Apple's.
+5. **shadcn's token names are the only vocabulary**, and since ADR 0036 there are no additions to them at all. The iOS
+   semantic set maps onto `--background`, `--foreground`, `--muted-foreground`, `--card`, `--muted`, `--secondary`,
+   `--border`, `--sidebar`, `--primary` and `--destructive`; four of the Astro tokens dissolve into Tailwind opacity
+   modifiers; the seven that were kept as "concepts shadcn does not model" were removed in turn.
+6. **Colours are stored in OKLCH.** §8.3 originally forbade the conversion out of caution about the pixel gate. That
+   caution was unfounded and checkably so: the gate compares rendered pixels, not stylesheet text, and all thirty-two
+   measured colours round-trip to their exact 8-bit sRGB values through culori, losslessly, even at three decimal
+   places. Task 2 converts them and adds the round-trip test that keeps it true. ADR 0033.
+7. **`sidebar` is adopted without its cookie.** shadcn's `SidebarProvider` persists open state to a `sidebar_state`
+   cookie, and the registry's RSC example reads it in the layout. Spec §7.2 requires that no page read cookies or
+   headers, because a cookie read makes every page dynamic and defeats the static shell. State goes through
+   `use-preference` and localStorage, as §7.3 does for every other preference.
+
+## Global Constraints
+
+Every task's requirements implicitly include this section. Values are copied verbatim from the spec, `CLAUDE.md` and the
+pattern files.
+
+1. **No `index.*` file anywhere, and no barrel.** Each package lists modules in its `exports` map and consumers
+   deep-import. `packages/ui` exports `./styles/globals.css`, `./postcss.config`, `./lib/*`, `./components/*` and
+   `./hooks/*`; there is no `./storefront/*`, because the storefront is the app's.
+2. **No `lucide-react`.** It arrives as a dependency of the `base-luma` style itself, so every component installed from
+   the registry must have its lucide imports swapped for `Icon` from `@altshelf/ui/components/icon` with a Hugeicons
+   icon. `lucide-react` never enters a manifest. The `no-lucide` lint rule fails on any import.
+3. **No Radix and no `vaul`.** Base UI only, including phone sheets. The `no-radix` rule covers re-exports and dynamic
+   imports too.
+4. **Dependency versions live in the catalog** in `pnpm-workspace.yaml` and nowhere else. A manifest says `catalog:`.
+5. **A workspace declares only what it imports.** A declared dependency with no consumer fails knip.
+6. **Tests are not colocated.** Each workspace's `__tests__/` mirrors its source tree; stories live in
+   `apps/web/stories/` and `packages/ui/stories/`; end-to-end tests in `apps/web/__e2e-tests__/`; conventions tests in
+   `apps/web/__tests__/conventions/`. Component tests render through `apps/web/__tests__/helpers/render.tsx`, which
+   supplies `next/image`'s configuration by context.
+7. **vitest only**, from the `tooling/vitest` presets. `vi.*` for mocks; HTTP is mocked with MSW, never by replacing
+   `fetch`.
+8. **Conventional Commits**, subject at most 100 characters, scope from `web`, `ui`, `core`, `db`, `indexer`,
+   `registry`, `cli`, `constants`, `stix`, `docs`, `ci`, `lint`. There is no `spec` scope — a spec edit is `docs`.
+   Beware a wrapped body line that starts `word:` — conventional-commits-parser reads it as a trailer.
+9. **No changeset is required by this milestone.** It touches neither `@altshelf/core` nor `@altshelf/cli`. Do not add
+   one; the CI gate exempts pull requests that change neither.
+10. **`packages/ui/src/styles/globals.css` is the only definition of a design token.** `DESIGN.md`'s frontmatter and
+    `packages/ui/tokens.dtcg.json` are generated from it by `pnpm design:sync` and are never hand-edited.
+11. **Nothing technical appears on screen:** no bundle identifiers, file names, JSON, hashes or build numbers.
+12. **No absolute local path, home directory or machine name ever enters a commit.** The Astro checkout is reached
+    through `$ALTSOURCE_DIR` with no default.
+13. **Nothing is deferred silently.** Anything left undone is recorded against a milestone in "Deferred out of this
+    milestone".
+14. **React 19:** `ref` is a regular prop — no `forwardRef` — and the React Compiler is on, so no hand-written `useMemo`
+    or `useCallback`.
+15. **Compose classes with `cn`, never a template literal.** Every part of every component carries `data-slot`.
+16. **No arbitrary Tailwind values.** A value needed often enough to type belongs in `globals.css` as a token.
+17. **Components arrive through the CLI**, never by hand: `pnpm ui:add <name>`. Intentional divergence from the registry
+    is recorded in `docs/ui-drift/<component>.md` and indexed in `docs/ui-drift/README.md`.
+18. **Accessibility is binding:** skip link, visible focus, ARIA tabs and dialogs, `readableTint`, reduced motion,
+    `aria-live` for filter and search counts, increased-contrast and reduced-transparency media queries. axe runs in
+    component tests and in Playwright.
+
+## What Parts A and B delivered
+
+Both are complete. Their task bodies are removed rather than left to contradict the result: three decisions taken while
+they ran changed what "done" meant, and a plan that still describes the older shape is worse than no plan.
+
+**ADR 0035 — the App Store is the target, not the Astro site.** The pixel gate is withdrawn. The Astro components are
+the reference for content, layout and behaviour; their stylesheet is not a source of values.
+
+**ADR 0036 — the token vocabulary is shadcn's and holds nothing else.** The seven tokens this plan's token-mapping table
+used to define are gone: `--footer` is `bg-muted`, `--ribbon` is `text-muted-foreground`, `--material` is
+`bg-background/80` with `backdrop-blur-xl`, `--sheet-wide` is a `max-w-*` step, `--tint` and `--on-tint` are `--card`
+and `--primary`, and the two type scales behind twenty-one `t-*` utilities are Tailwind's `text-*`. Breakpoints, shadows
+and easings are Tailwind's too, so `lg` is 1024px. `readableTint` left the UI package with the tint it served;
+`@altshelf/core/colors` still exports it for consumers of the feed format.
+
+**ADR 0037 — the UI package holds primitives, and the storefront lives in the app.** Every storefront component is in
+`apps/web/components/storefront/`, its hooks in `apps/web/hooks/`, its stories in `apps/web/stories/`. They use
+`next/image` with a registry-derived `remotePatterns` allowlist, `next/link`, and server rendering by default.
+
+### Part A — tokens and primitives
+
+`feat/m4-part-1-tokens-and-primitives`, [PR #7](https://github.com/STiXzoOR/altshelf/pull/7), all checks green.
+Thirty-five primitives through the CLI, the one scrim, six hooks on usehooks-ts, the responsive dialog family, the view
+transition wrapper, and the sidebar without its cookie (ADR 0032). `card` and `aspect-ratio` were added later, during
+Part B, when the cards that needed them were built.
+
+### Part B — the storefront components
+
+Thirty-four components, each with a story, on `feat/m4-part-2-storefront-components`. The gate passes: `pnpm check`
+10/10, `pnpm test` (ui 120, web 407), `build-storybook`, `pnpm exec knip`, and
+`pnpm --filter @altshelf/web test:stories` at 73/73 in Chromium with axe at error level.
+
+**Three components this plan named were never built**, each because the registry already had them:
+
+| Named           | Is actually                                                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pill`          | `Button`. Luma's base is `rounded-4xl` — 26px on a 32px control — so the default variant already is the Get pill. A label inside a row that is itself the link is `buttonVariants({ size: 'sm' })` on a `span`.              |
+| `sheet`         | `ResponsiveDialog*` composed directly. The wrapper was the family's own header, body and footer with a border and some padding written over them, plus a close button the dialog shell renders and a drawer should not have. |
+| `notice-dialog` | `confirm-dialog`, with its props passed straight through.                                                                                                                                                                    |
+
+**Two the plan did not name were needed:** `app-icon` and `source-icon`, because artwork has two fallbacks and a round
+mark is not a squircle; and `segmented`, which the store switch and the theme toggle share.
+
+**What the story gate caught**, once `--muted-foreground` reached AA and axe could run at full strength: text over the
+key colour at 2.9:1, the `soft` button variant at 4.25:1, a scrolling region that could not be focused, and two stories
+putting links inside a `role="list"`.
+
+**Deliberate non-uses, recorded in `docs/ui-drift/`:** `carousel` and `scroll-area` for the shelf (embla replaces native
+scrolling with transforms — the viewport is `overflow-hidden` and the source contains no `scroll-snap` at all); `avatar`
+for the app icon (it mounts no `img` until the artwork has loaded and preloads eagerly, so `loading="lazy"` never
+applies); `@coss/segmented-control` and every other third-party registry component, because each brings its own `button`
+and `utils` beside Luma. `@cubby-ui` is configured for one item that survives triage, `qr-code`, and even that is a slot
+the page fills rather than something a sheet owns.
+
+# Part C — routes, single-source mode and the data seam
+
+Lands as one pull request: `feat(web): milestone 4 part 3 — the storefront routes and single-source mode`. Finished when
+both modes render every page and the end-to-end matrix is green on Chromium and WebKit.
+
+Read `docs/patterns/data.md` before starting. The rules that bind every task here: server-first rendering, no page reads
+cookies or headers, third-party feeds are fetched only by the indexer's fetcher — with single-source mode the one
+documented exception, because it has no database to read from.
+
+### Task 30: the repository seam
+
+The seam is what makes single-source mode possible without a second set of pages, so it comes first and nothing above it
+may import `@altshelf/db` directly.
+
+**Files:**
+
+- Create: `apps/web/data/repository.ts`, `apps/web/data/types.ts`
+- Create: `apps/web/__tests__/conventions/one-repository.test.ts`
+- Test: `apps/web/__tests__/data/repository.test.ts`
+
+**Interfaces:** `CatalogRepository` and `repository()` as declared in "Interfaces between tasks". `Source`, `App`,
+`AppDetail`, `Version` and `NewsItem` are zod-inferred view types in `data/types.ts` — **not** Drizzle row types, so a
+schema change does not reach a component.
+
+- [ ] **Step 1: write the failing conventions test**
+
+```ts
+import { readFileSync } from 'node:fs'
+import { globSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const files = globSync('{app,modules}/**/*.{ts,tsx}', { cwd: new URL('../../', import.meta.url) })
+
+describe('only the data layer knows the database', () => {
+  for (const file of files) {
+    it(`${file} does not import @altshelf/db`, () => {
+      expect(readFileSync(file, 'utf8')).not.toMatch(/from ['"]@altshelf\/db/)
+    })
+  }
+})
+```
+
+This is the sibling of milestone 3's `one-fetcher.test.ts`: that one keeps socket-opening in one place, this one keeps
+database access in one place. Both fail the build rather than a review.
+
+- [ ] **Step 2: run to verify it fails** — trivially passes today because `app/` has two files; it becomes load-bearing
+      the moment Task 34 adds pages, and it must exist before them.
+
+- [ ] **Step 3: write the failing repository test** — `repository()` returns the db implementation when `ALTSHELF_MODE`
+      is unset and the feed implementation when it is `single`; it throws a named error when `ALTSHELF_MODE=single` and
+      `ALTSHELF_SOURCE_URL` is absent, because a silent empty storefront is worse than a failed boot.
+
+- [ ] **Step 4: define the types and the interface**, with a stub implementation that throws
+      `new Error('not implemented')` so Tasks 31 and 32 have something to satisfy.
+
+- [ ] **Step 5: run to verify it passes**, commit — `feat(web): add the catalogue repository seam`
+
+### Task 31: the database implementation
+
+**Files:** create `apps/web/data/db/{source,app,news}.ts`; test `apps/web/__tests__/data/db/*.test.ts`.
+
+- [ ] **Step 1: write the failing cache-tag test.** §7.2 fixes which tags each query carries, and the indexer already
+      calls `revalidateTag` with them — milestone 3 shipped that side. If a tag here is wrong, a source updates and the
+      page never changes, which is invisible until someone complains.
+
+```ts
+describe('cache tags', () => {
+  it('a source page is tagged source:<slug>', async () => {
+    const tags = await tagsUsedBy(() => sourceOf('stix'))
+    expect(tags).toEqual(['source:stix'])
+  })
+
+  it('an app page is tagged app:<bundleId> plus a source tag per carrier', async () => {
+    const tags = await tagsUsedBy(() => appOf('stix', 'com.example.app'))
+    expect(tags).toContain('app:com.example.app')
+    expect(tags).toContain('source:stix')
+  })
+
+  it('the sources list is tagged catalog', async () => {
+    expect(await tagsUsedBy(sourcesOf)).toEqual(['catalog'])
+  })
+})
+```
+
+- [ ] **Step 2: run to verify it fails.**
+- [ ] **Step 3: implement** each function as `'use cache'` with `cacheLife('hours')` and the tags above, reading through
+      `@altshelf/db`'s repository from milestone 3 and mapping rows to the view types from Task 30. Map, do not pass
+      rows through: a Drizzle row carries columns no component should see.
+- [ ] **Step 4: run to verify it passes.**
+- [ ] **Step 5:** commit — `feat(web): read the catalogue from the database under cache tags`
+
+### Task 32: the single-source implementation
+
+**Files:** create `apps/web/data/single/{feed,source,app,news}.ts`; test with MSW.
+
+- [ ] **Step 1: write the failing test.** Fetches `ALTSHELF_SOURCE_URL` once and answers every method from that one
+      parse — assert with MSW that two different methods produce exactly one request. Assert it parses with
+      `@altshelf/core` and surfaces the parser's warnings without failing the page, that a feed which does not parse
+      renders an error state rather than a blank page, and that an app absent from the feed returns `null` so the route
+      can render a 404.
+- [ ] **Step 2: run to verify it fails.**
+- [ ] **Step 3: implement** under `'use cache'` with `cacheLife('hours')`. This is the one place outside the indexer
+      that fetches a third-party feed; add the exemption to `one-fetcher.test.ts`'s allow-list with the reason in a
+      comment, and assert the allow-list has exactly two entries so a third cannot be added quietly.
+- [ ] **Step 4: run to verify it passes.**
+- [ ] **Step 5:** commit — `feat(web): add the single-source feed data layer`
+
+### Task 33: the root shell
+
+**Files:** modify `apps/web/app/layout.tsx`; create `apps/web/app/globals.css` and
+`apps/web/modules/shell/preference-script.tsx`; test all three.
+
+- [ ] **Step 1: write the failing test.** §7.3's contract. Assert: one `<script>` with an `id` in the head, at most
+      twenty lines, no dependencies; it sets `html[data-store]` and `html[data-nsfw]` from localStorage before paint;
+      next-themes runs with `attribute="class"` and `storageKey="theme"`; a malformed localStorage value falls back to
+      the default rather than throwing; the skip link is the first focusable element; `color-scheme` is set. Assert the
+      script contains no `document.write` and reads localStorage inside `try`/`catch`, because a browser with site data
+      blocked must still paint.
+- [ ] **Step 2: run to verify it fails.**
+- [ ] **Step 3: create the app's own stylesheet.**
+
+`apps/web` has none today. §8.3: it opens with a bare `@layer` statement pinning the cascade order **before** any
+`@import`, then imports `@altshelf/ui/styles/globals.css`. Get that order wrong and Tailwind decides layer precedence
+for itself, so component classes start losing to utilities unpredictably — and screens then break in ways that look
+random. Test that the first non-comment line is the `@layer` statement.
+
+- [ ] **Step 4: build the layout and the script.**
+- [ ] **Step 5: run to verify it passes.**
+- [ ] **Step 6:** commit — `feat(web): add the root shell and the preference script`
+
+### Task 34: the `(single)` route group
+
+The five pages the milestone ships.
+
+**Files:** create
+`apps/web/app/(single)/{page,apps/page,apps/[bundleId]/page,apps/[bundleId]/versions/page,news/page}.tsx` plus
+`layout.tsx`, `loading.tsx` and `error.tsx` for the group.
+
+- [ ] **Step 1: write the failing test per page** — five files. Each asserts the page renders from the repository stub,
+      that the shell is the `(single)` one — Home, Apps, News and Settings, no Sources and no submit, per §7.9 — and
+      that `generateMetadata` produces a title, description, canonical and Open Graph fields.
+- [ ] **Step 2: run to verify they fail.**
+- [ ] **Step 3: build the five pages** by composing Part B's components. `app/` holds only pages, layouts, loading,
+      error and route handlers — feature code goes in `modules/<feature>/` per §7.1. Each page marks its large-title
+      collapse point with the nav sentinel Task 18's hook observes. The versions and add sheets are the sheets from Task
+      24, opened from these pages.
+- [ ] **Step 4: run to verify they pass.**
+- [ ] **Step 5:** commit — `feat(web): add the single-source storefront pages`
+
+### Task 35: the `(hub)/sources/[slug]` tree
+
+**Files:** create
+`apps/web/app/(hub)/sources/[slug]/{page,apps/page,apps/[bundleId]/page,apps/[bundleId]/versions/page,news/page}.tsx`
+plus the group `layout.tsx`.
+
+- [ ] **Step 1: write the failing test per page** — the same five shapes against the db repository, plus: the `(hub)`
+      shell renders the sidebar and tab bar with Home, Apps, Sources, News and Settings; a slug absent from the database
+      renders `notFound()`; the source header shows the trust badge and health dot from Task 25; these pages are **not**
+      enumerated in `generateStaticParams`, per §7.2, so assert the file exports none.
+- [ ] **Step 2: run to verify they fail.**
+- [ ] **Step 3: build them.** New surface, so App Store design freedom applies — this is where the source storefront
+      gets the treatment the Astro site never had.
+- [ ] **Step 4: run to verify they pass.**
+- [ ] **Step 5:** commit — `feat(web): add the hub source storefront pages`
+
+### Task 36: `proxy.ts`
+
+- [ ] **Step 1: write the failing test.** In single-source mode `/`, `/apps`, `/apps/*` and `/news` rewrite to the
+      `(single)` group; in hub mode they do not rewrite at all; `/sources`, `/submit` and `/api/v1/*` are never
+      rewritten; the proxy reads only `process.env`, never a cookie or a header, so §7.2 holds.
+- [ ] **Step 2: run to verify it fails.**
+- [ ] **Step 3: implement.**
+- [ ] **Step 4: run to verify it passes.**
+- [ ] **Step 5:** commit — `feat(web): rewrite the single-source routes in the proxy`
+
+### Task 37: the end-to-end matrix
+
+**Files:** create `apps/web/__e2e-tests__/{storefront,sheets,preferences,single-mode}.spec.ts`.
+
+- [ ] **Step 1: write the failing specs.** Eight widths — 320, 360, 375, 430, 768, 1024, 1280, 1920 — times two schemes,
+      on Chromium and WebKit. Per §15: no horizontal overflow on any page this milestone ships; sheets open and close;
+      the store switch hides and shows rows; the blur reveals; a dismissed notice stays dismissed across a reload;
+      single-source mode renders. The overflow assertion is
+      `expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)`, run on
+      every page at every width — that one line catches most of what a port breaks.
+- [ ] **Step 2: run to verify they fail** — `pnpm e2e`.
+- [ ] **Step 3: fix what they find.** Expect real failures here; a 320px width finds the component that assumed 375.
+- [ ] **Step 4: run to verify they pass** on both engines.
+- [ ] **Step 5:** commit — `test(web): add the storefront end-to-end matrix`
+
+### Task 38: Part C gate
+
+- [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
+- [ ] **Step 2:** `pnpm build` — the static shell prerenders and no page is dynamic. Read the build output and confirm
+      every route is marked static or PPR, not dynamic. A page that turned dynamic means something read a cookie or a
+      header; find it before merging.
+- [ ] **Step 3:** `pnpm size-limit` — §7.10's client budget
+- [ ] **Step 4:** open the pull request: `feat(web): milestone 4 part 3 — the storefront routes and single-source mode`
+
+---
+
+# Part D — the review pass, DESIGN.md and the milestone gate
+
+Lands as one pull request: `feat(ui): milestone 4 part 4 — the review pass and the design document`. This is the part
+that closes the milestone and lets the Astro site retire.
+
+### Task 39: the storefront review pass
+
+ADR 0035 withdrew the pixel gate. What replaces it is this pass, and it is the last chance to catch a screen that lost a
+piece of design during the rewrite.
+
+**Files:** `apps/web/__e2e-tests__/layout.spec.ts`
+
+- [ ] **Step 1: walk every component's story** at the three sizes in `docs/patterns/storefront-review.md` and in both
+      schemes. Storybook is already built by the Part B gate; this is a human pass over it, not a script.
+- [ ] **Step 2: write the structural assertions** the matrix in §15 now asks for, at the eight widths in two schemes: no
+      horizontal overflow on any route, the sidebar present from 1024px and absent below, the tab bar present below
+      1024px and absent above, a sheet opening as a drawer under 640px and a centred dialog above.
+- [ ] **Step 3: run** `pnpm e2e` on Chromium and WebKit.
+- [ ] **Step 4: commit** — `test(web): assert the storefront's structure at every width`
+
+### Task 40: account for the design in the pull request
+
+- [ ] **Step 1: name what changed** against the Astro site, for a reviewer who knows the old one — not as defects to
+      excuse, but so nobody wonders whether a difference was deliberate. The Get pill inverts to black text in dark mode
+      (§8.3's contrast table), corners come from shadcn's scale rather than the reference's twelve, and control heights
+      are the button's own.
+- [ ] **Step 2: attach the Storybook build** from the Part B gate.
+
+### Task 41: `design:sync`, `brand.css` and the DTCG file
+
+**Files:** modify `packages/ui/scripts/design-md.ts`; create `packages/ui/scripts/brand-css.ts`; modify
+`apps/web/package.json`'s `prebuild`; test all three.
+
+- [ ] **Step 1: write the failing drift test.** §15's design-system row: the committed frontmatter and
+      `tokens.dtcg.json` must equal what `design:sync` generates from `globals.css`, so the document and the tokens
+      cannot disagree.
+
+```ts
+describe('design.md is generated, not written', () => {
+  it('the committed frontmatter equals the generated one', async () => {
+    expect(await generateFrontmatter()).toEqual(committedFrontmatter())
+  })
+
+  it('the committed DTCG file equals the generated one', async () => {
+    expect(await generateDtcg()).toEqual(JSON.parse(readFileSync(dtcgPath, 'utf8')))
+  })
+
+  it('brand.css declares every colour token in both schemes', async () => {
+    const css = await generateBrandCss()
+    for (const token of colourTokens()) {
+      expect(css).toMatch(new RegExp(`:root[^}]*${token}:`))
+      expect(css).toMatch(new RegExp(`\\.dark[^}]*${token}:`))
+    }
+  })
+})
+```
+
+- [ ] **Step 2: run to verify it fails.**
+- [ ] **Step 3: extend the sync script.**
+
+Milestone 1 already wired `design-md.ts` to emit the colour and spacing frontmatter and to write
+`apps/web/public/brand.css` and `packages/ui/tokens.dtcg.json`, so this step is smaller than it looks. What it does
+**not** yet emit is the rest of what §8.5 requires, and `pnpm design:lint` says so today:
+
+```
+warning  typography  No typography tokens defined.
+info     rounded     No 'rounded' section defined. Corner rounding will fall back to agent defaults.
+```
+
+Add both. `typography` carries both scales as `phone-*` and `desktop-*` entries for large-title, title-1, title-2,
+title-3, headline, body, callout, subhead, footnote and caption, each with family, size, weight and line height —
+generated from the `--fs-*`, `--lh-*` and `--fw-*` properties and the two `@media (min-width: 1000px)` blocks, never
+hand-written. `rounded` carries xs 5, sm 9, md 12, lg 17, xl 24 and pill 1000 px from `@theme inline`. `components`
+stays a declared omission until the storefront components exist, which is what the lint's fourth finding records.
+
+Then add the `brand.css` copy to `prebuild` beside the existing `DESIGN.md` copy, so `altshelf.app/design.md` and
+`altshelf.app/brand.css` are both served. §8.5: those two URLs plus `AGENTS.md` are what an agent needs to build
+something on-brand without reading the code.
+
+- [ ] **Step 4: run to verify it passes**, and run `pnpm design:lint` — it must report zero warnings, not just zero
+      errors.
+- [ ] **Step 5:** commit — `feat(ui): generate the design frontmatter, brand.css and the DTCG tokens`
+
+### Task 42: the `DESIGN.md` body
+
+**Files:** modify `DESIGN.md` — the twelve body sections of §8.5's table.
+
+- [ ] **Step 1: write the failing structure test.** Assert every one of the twelve headings is present — Overview,
+      Colors, Typography, Layout, Elevation & Depth, Shapes, Motion, Components, Copy and voice, Composition,
+      Anti-patterns, Do's and Don'ts — that the Components section names every component in `src/storefront/` and
+      `src/components/`, and that Anti-patterns is a numbered list, because §8.5 requires a list an agent can check
+      itself against.
+- [ ] **Step 2: run to verify it fails.**
+- [ ] **Step 3: write the body.** Dark-scheme values go in the Colors table, because the design.md spec has no theme
+      modes. The Anti-patterns list must include, numbered: cards inside cards; a second accent; arbitrary Tailwind
+      values; Lucide or Radix; gradients or glass on every surface; a centred dialog on a phone; a sheet without the iOS
+      curve; tinted text without `readableTint`; an image without `sizes`; an identifier on screen. The Components
+      section records, per component, its anatomy, the reference it was measured from, and its story.
+- [ ] **Step 4: run to verify it passes**, then `pnpm design:lint` and `pnpm design:sync` and confirm the frontmatter
+      did not change — the body is hand-written, the frontmatter is generated, and Task 41's test enforces the line.
+- [ ] **Step 5:** commit — `docs: write the DESIGN.md body`
+
+### Task 43: close the milestone
+
+- [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
+- [ ] **Step 2:** `pnpm lighthouse` against a preview — §7.10's budgets: LCP 2.5s, CLS 0.1, TBT 200ms
+- [ ] **Step 3: deploy single-source mode** with `ALTSHELF_MODE=single` and
+      `ALTSHELF_SOURCE_URL=https://stixzoor.github.io/altsource/source.pal.json`, and confirm it renders identically to
+      today's site. This is §16's third acceptance criterion and the reason milestone 7's content move is not needed
+      here.
+- [ ] **Step 4: verify no local path leaked** —
+      `git log -p origin/main..HEAD | grep -nE '/Users/|/home/|ALTSOURCE_DIR=' | grep -v '\$ALTSOURCE_DIR'` returns
+      nothing. Constraint 12, and the repository is destined to be public.
+- [ ] **Step 5: open the pull request** — `feat(ui): milestone 4 part 4 — the review pass and the design document`. Body
+      names every deliberate difference from the reference, and carries the Lighthouse numbers.
+
+---
+
+## Milestone acceptance
+
+From spec §16. All three must hold before the milestone is closed.
+
+1. **The storefront review pass is complete per §15** — every component reviewed in both schemes at all three sizes,
+   every deliberate difference named in the Part D pull request, with the injected normalisation rule printed in the
+   report.
+2. **The WebKit and Chromium matrix is green** — eight widths, two schemes, both engines.
+3. **A single-source deploy of STiX renders identically to today's site.**
+
+And the milestone's own additions: every UI and storefront component has a story and no axe violations in either scheme;
+`DESIGN.md` frontmatter, `tokens.dtcg.json` and `brand.css` are generated and drift-tested; `design.md lint` passes;
+`/design.md` and `/brand.css` are served.
+
+## Deferred out of this milestone
+
+Recorded against a milestone, per constraint 13. Nothing here is silent.
+
+| Deferred                                                                                          | Against     | Why                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The `@ogimagecn` registry entry and Open Graph image generation                                   | Milestone 5 | §7.7 puts OG images with the hub pages. The URL §8.1 names 404s and needs finding; the `registries` object is created empty in Task 1 so the slot exists.                                                                                                  |
+| Hub home, `/apps` browse and search, canonical app pages, `/sources` directory, `/news`, `/about` | Milestone 5 | §16 assigns them. This milestone ships the `(single)` group and the `(hub)/sources/<slug>` tree only.                                                                                                                                                      |
+| The `[locale]` segment and `next-intl`                                                            | Milestone 5 | §18. Every component built here takes strings as props so the segment can be added without touching them.                                                                                                                                                  |
+| The submit form and the GitHub App flow                                                           | Milestone 6 | §10. `/submit` is not routed in this milestone.                                                                                                                                                                                                            |
+| The AltShelf icon, wordmark, header and Open Graph mark                                           | Milestone 7 | §14 is explicit that the identity is milestone 7's design pass, generated from a brand module. `probably.ninja/altpublisher` is recorded as a reference for it, alongside the AltStore gradient `linear-gradient(315deg, #025267, #0f7e82 50%)`.           |
+| An "AltShelf is not affiliated with AltStore" statement                                           | Milestone 5 | No disclaimer exists anywhere in the repository today, and adopting AltStore's brand teal makes one worth having. §9's `/about` page is milestone 5's, and that is where it belongs.                                                                       |
+| `manifest.ts`, `robots.ts`, `sitemap.ts`                                                          | Milestone 5 | §7.1 lists them among the routes, but the sitemap enumerates sources, canonical apps and news, and the manifest needs the AltShelf icon from milestone 7. Nothing in milestone 4 can populate either.                                                      |
+| The "Deploy your own" README button                                                               | Milestone 8 | §7.9 describes it and §16 assigns the deploy-your-own README section to milestone 8. Task 43 proves the mode works; the button that markets it comes later.                                                                                                |
+| Keeping `--label-divider` as its own token                                                        | —           | Abandoned, not deferred: reading the Astro stylesheet showed it is used only as the search field's border and the sidebar's edge, which is exactly what `--input` and `--sidebar-border` mean. It maps, and the earlier claim that it could not was wrong. |

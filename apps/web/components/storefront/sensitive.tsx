@@ -1,0 +1,52 @@
+'use client'
+
+import * as React from 'react'
+import { useBoolean } from 'usehooks-ts'
+import { Button } from '@altshelf/ui/components/button'
+import { cn } from '@altshelf/ui/lib/utils'
+
+/**
+ * Artwork from a source a reviewer flagged, behind a blur the reader chooses to lift.
+ *
+ * The blur comes from the document, not from JavaScript: the boot script sets `html[data-nsfw]` before first
+ * paint and `in-data-[nsfw=blur]` responds to it in CSS. If the blur waited for hydration the artwork would be
+ * plainly visible for as long as that takes, which is the one moment it must not be.
+ *
+ * Revealing is per element and per page. It is not stored, because "show me this one" and "show me these always"
+ * are different requests and only the second is a preference.
+ */
+interface SensitiveProps {
+  children: React.ReactNode
+  /** What the control will reveal, in the caller's words. */
+  revealLabel: string
+  className?: string | undefined
+}
+
+export function Sensitive(props: SensitiveProps) {
+  const revealed = useBoolean(false)
+
+  return (
+    <span
+      data-slot='sensitive'
+      data-revealed={revealed.value ? 'true' : undefined}
+      className={cn('group/sensitive relative block overflow-hidden', props.className)}
+    >
+      <span
+        data-slot='sensitive-content'
+        className='block transition-[filter] duration-200 in-data-[nsfw=blur]:blur-xl group-data-[revealed]/sensitive:blur-none'
+      >
+        {props.children}
+      </span>
+      {revealed.value ? null : (
+        <Button
+          data-slot='sensitive-reveal'
+          variant='secondary'
+          onClick={revealed.setTrue}
+          className='absolute inset-0 hidden size-full in-data-[nsfw=blur]:inline-flex'
+        >
+          {props.revealLabel}
+        </Button>
+      )}
+    </span>
+  )
+}

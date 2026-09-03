@@ -4,19 +4,23 @@ Extends the root `AGENTS.md`. Rules stated there are not repeated here.
 
 ## Identity
 
-The shared component library: shadcn components on the Luma style over Base UI primitives, the storefront components
-that imitate the App Store anatomy, the icon wrapper, and `src/styles/globals.css` — the single definition of every
-design token in the project. Its stories are the component gallery and the visual-regression target.
+The primitives, and nothing else: shadcn components on the Luma style over Base UI, the icon wrapper, generic hooks,
+and `src/styles/globals.css` — the single definition of every design token in the project.
 
-This package is **not** application code. It knows nothing about routes, the database, or which source is being
-rendered; it takes props. It is also not a general-purpose design system for other projects — it exists to serve this
-storefront.
+This package is **not** application code, and since ADR 0037 that is enforced by what is missing from it. It knows
+nothing about apps, sources or listings; it cannot import Next, so it holds nothing that wants `next/image` or
+`next/link`. The storefront components that compose these primitives into the App Store's anatomy live in
+`apps/web/components/storefront/`, and the hooks that describe storefront behaviour live beside them.
+
+A hook belongs here when it describes no product — `use-mobile`, `use-preference`, `use-copy`. One that names a
+domain concept — `use-store` — belongs to the app.
 
 ## Public surface
 
 The `exports` map, per component and per module, never a barrel:
-`./components/*` for components, `./lib/*` for helpers such as `cn`, `./hooks/*` for hooks,
+`./components/*` for components, `./lib/*` for helpers such as `cn` and `cva`, `./hooks/*` for hooks,
 `./styles/globals.css` for the token stylesheet, and `./postcss.config` for consumers that need the PostCSS setup.
+There is no `./storefront/*`.
 
 ## When to use
 
@@ -36,3 +40,5 @@ adapting it is less work and fewer bugs than writing one. Every component gets a
 - A hard-coded colour, radius or spacing literal in a component.
 - `forwardRef`, or hand-written `useMemo`/`useCallback` — this is React 19 with the compiler enabled.
 - A component without a story, or a token change without `pnpm design:sync`.
+- A component that knows what an app, a source or a listing is. That is the app's, not this package's.
+- A variant expressed as a ternary over `cn`. Variants are `cva`, the way the registry writes them.

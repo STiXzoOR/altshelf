@@ -31,6 +31,20 @@ Read `docs/patterns/data.md` before fetching anything and `docs/patterns/forms.m
 Conventions tests go in `__tests__/conventions/`; they read files from the repository root and assert a rule, so
 prefer one that fails loudly over a comment nobody reads.
 
+## The storefront components
+
+`components/storefront/` holds the components that compose `@altshelf/ui`'s primitives into the App Store's
+anatomy — the app row, the shelf, the cards, the chrome. They live here rather than in the package because they
+use the framework: `next/image`, `next/link`, and server rendering by default (ADR 0037).
+
+Images go through `next/image`, and `remotePatterns` is an allowlist generated from the registry by
+`pnpm images:sync` rather than `hostname: '**'`, which would make `/_next/image` a proxy for anything. Artwork from
+a host outside the list renders unoptimised — `isOptimisableImage` decides — because a publisher moving their CDN
+should cost an optimisation, not a page.
+
+Component tests render through `__tests__/helpers/render.tsx`, which supplies `next/image`'s configuration by
+context. Vitest cannot reproduce the `process.env.__NEXT_IMAGE_OPTS` the framework injects at build.
+
 ## Anti-patterns
 
 - A component in `app/` that another page would want.

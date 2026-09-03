@@ -80,6 +80,7 @@ already be chosen.
 | `packages/db` | The Drizzle schema, migrations and the repository interface the app reads through. | `packages/db/AGENTS.md` |
 | `packages/indexer` | The fetcher and the indexing run behind the cron. | `packages/indexer/AGENTS.md` |
 | `packages/registry` | The curated source entries, their schema and their lint. | `packages/registry/AGENTS.md` |
+| `packages/constants` | The shared vocabulary: storefront view types, the store table, the fixture corpus. | `packages/constants/AGENTS.md` |
 | `tooling/typescript`, `tooling/vitest` | Shared presets. No product code. | — |
 | `lint` | The house oxlint plugin and its tests. | — |
 
@@ -95,7 +96,7 @@ already be chosen.
 7. vitest only, from the presets in `tooling/vitest`. `vi.*` for mocks; HTTP is mocked with MSW, never by replacing
    `fetch`.
 8. Conventional Commits, subject at most 100 characters, scope from the enumerated list in `commitlint.config.mjs`:
-   `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `stix`, `docs`, `ci`, `lint`. There is no `spec` scope.
+   `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `constants`, `stix`, `docs`, `ci`, `lint`. There is no `spec` scope.
 9. A pull request that changes `@altshelf/core` or `@altshelf/cli` needs a changeset. CI fails without one.
 10. `packages/ui/src/styles/globals.css` is the only definition of a design token. `DESIGN.md`'s frontmatter is
     generated from it and is never hand-edited.
@@ -118,7 +119,7 @@ Imperative rules with good and bad pairs. Read the relevant one before implement
 - `docs/patterns/testing.md` — where tests live, vitest and MSW, and why knip excludes the catalog.
 - `docs/patterns/feeds.md` — parser variants, warnings, and how to add support for a new one.
 - `docs/patterns/registry.md` — entry fields, trust, flags, and the review checklist.
-- `docs/patterns/storefront-parity.md` — how parity screenshots are taken and what counts as passing.
+- `docs/patterns/storefront-review.md` — how a storefront component is reviewed at all three sizes and in both schemes.
 
 ## Reading order
 

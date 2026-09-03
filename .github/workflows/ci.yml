@@ -29,6 +29,17 @@ jobs:
       - run: pnpm format:check
       - run: pnpm turbo run typecheck test build build-storybook
       - run: pnpm exec knip
+      # §8.1 requires registry drift to be reported on any pull request that touches the vendored components.
+      # Without this the ledger rots silently, because `pnpm ui:drift` otherwise only ever runs by hand.
+      - name: Report registry drift
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          if git diff --quiet "origin/${{ github.base_ref }}" -- packages/ui/src/components/; then
+            echo 'No vendored component changed on this pull request.'
+            exit 0
+          fi
+          pnpm ui:drift
       # The frontmatter is generated from globals.css, so a hand-edit or a stale commit fails here as well as in
       # the drift test. `design.md diff` then shows a reviewer exactly which tokens moved.
       - run: pnpm design:lint
@@ -36,7 +47,7 @@ jobs:
         id: design-diff
         if: github.event_name == 'pull_request'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           if git diff --quiet "origin/${{ github.base_ref }}" -- DESIGN.md; then
             echo 'DESIGN.md is unchanged on this pull request.'
             exit 0
@@ -46,11 +57,21 @@ jobs:
             echo 'DESIGN.md is new on this pull request; there is no base version to diff against.'
             exit 0
           fi
+          # `design.md diff` exits non-zero when the token findings regressed, which is a result and not a crash.
+          # Under `set -e` that killed the step between the heredoc's opening and closing delimiters, and the only
+          # error GitHub could report was "Matching delimiter not found" — which says nothing about the design
+          # system at all. Capture first, always close the delimiter, then decide.
+          pnpm exec design.md diff "$RUNNER_TEMP/design-base.md" DESIGN.md > "$RUNNER_TEMP/design-diff.json"
+          status=$?
           {
             echo 'report<<DESIGN_DIFF_EOF'
-            pnpm exec design.md diff "$RUNNER_TEMP/design-base.md" DESIGN.md
+            cat "$RUNNER_TEMP/design-diff.json"
             echo 'DESIGN_DIFF_EOF'
           } >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            echo '::error title=Design system regression::design.md reports more findings than the base branch. The comment on this pull request lists what moved.'
+          fi
+          exit "$status"
       - name: Comment the token changes on the pull request
         if: github.event_name == 'pull_request' && steps.design-diff.outputs.report != ''
         uses: actions/github-script@v9

@@ -1,0 +1,116 @@
+/**
+ * The fixture corpus every storefront test and story renders.
+ *
+ * One place, so a story and its test show the same app and a reviewer comparing the two is comparing the component
+ * rather than the data. The shapes are the view types, never a database row.
+ *
+ * Between them the three cover every branch a row has: a subtitle and a stored placeholder, neither, and an icon
+ * the health check has already failed. The hosts matter too — Delta's artwork is on a host the registry knows, so
+ * `next/image` may transform it, and Clip's is not, so it must pass through untouched.
+ */
+import type { CarrierView, Listing, NewsItemView, SourceView } from '@altshelf/constants/catalog'
+
+export const DELTA: Listing = {
+  app: {
+    bundleId: 'com.rileytestut.Delta',
+    name: 'Delta',
+    subtitle: 'Classic games, one app',
+    developer: 'Riley Testut',
+    iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/delta.png',
+    iconBlur: 'data:image/jpeg;base64,/9j/2wBDAP//////////////////////////////////////////2wBDAf//',
+    category: 'games',
+    screenshots: [
+      {
+        url: 'https://raw.githubusercontent.com/example/altsource/main/delta-1.png',
+        width: 1170,
+        height: 2532,
+        device: 'iphone'
+      },
+      {
+        url: 'https://raw.githubusercontent.com/example/altsource/main/delta-2.png',
+        width: 1170,
+        height: 2532,
+        device: 'iphone'
+      },
+      {
+        url: 'https://raw.githubusercontent.com/example/altsource/main/delta-ipad.png',
+        width: 2048,
+        height: 2732,
+        device: 'ipad'
+      }
+    ]
+  },
+  kinds: ['ipa']
+}
+
+export const CLIP: Listing = {
+  app: {
+    bundleId: 'com.rileytestut.Clip',
+    name: 'Clip',
+    subtitle: 'A clipboard that remembers',
+    developer: 'Riley Testut',
+    iconUrl: 'https://cdn.example.invalid/clip.png',
+    category: 'utilities'
+  },
+  kinds: ['pal']
+}
+
+/** No subtitle, no artwork that resolves, and an icon the health check has already failed. */
+export const DOLPHIN: Listing = {
+  app: {
+    bundleId: 'org.dolphin-emu.dolphinios',
+    name: 'DolphiniOS',
+    developer: 'OatmealDome',
+    iconUrl: 'https://cdn.example.invalid/dolphin.png',
+    iconHealthy: false,
+    category: 'games'
+  },
+  kinds: ['pal', 'ipa']
+}
+
+export const LISTINGS: readonly Listing[] = [DELTA, CLIP, DOLPHIN]
+
+export const NEWS: readonly NewsItemView[] = [
+  {
+    id: 'delta-1-7',
+    title: 'Delta 1.7 brings Nintendo DS support',
+    caption: 'Two screens, one app, and a control layout you can move where you like.',
+    dateLabel: '2 September 2026',
+    url: 'https://example.invalid/news/delta-1-7',
+    imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png',
+    bundleId: 'com.rileytestut.Delta'
+  },
+  {
+    id: 'pal-open',
+    title: 'AltStore PAL is open in France',
+    dateLabel: '28 August 2026'
+  }
+]
+
+export const STIX: SourceView = {
+  slug: 'stix',
+  name: 'STiX Apps',
+  iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/icon.png',
+  trust: 'developer',
+  flags: [],
+  health: 'healthy',
+  appCount: 42,
+  website: 'https://example.invalid'
+}
+
+/** Unreviewed, flagged, failing its health check, and carrying one app. Every warning at once. */
+export const FRINGE: SourceView = {
+  slug: 'fringe',
+  name: 'Fringe Repo',
+  trust: 'unverified',
+  flags: ['tweaked', 'nsfw'],
+  health: 'unreachable',
+  appCount: 1
+}
+
+export const SOURCES: readonly SourceView[] = [STIX, FRINGE]
+
+export const CARRIERS: readonly CarrierView[] = [
+  { source: STIX, version: '1.7.1', canonical: true, installHref: '/sources/stix/apps/com.rileytestut.Delta' },
+  { source: FRINGE, version: '1.6.0', canonical: false, installHref: '/sources/fringe/apps/com.rileytestut.Delta' }
+]

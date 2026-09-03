@@ -1,0 +1,88 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it } from 'vitest'
+import { axe } from 'vitest-axe'
+import { Text } from '@/components/storefront/text'
+import { render } from '../../helpers/render'
+
+/**
+ * Publisher prose: an app description, a version's notes. It is the one component that renders text we did not
+ * write, which is why the second assertion here is the important one.
+ */
+
+/**
+ * jsdom lays nothing out, so every box is zero and no prose ever overflows. The geometry is stubbed on the
+ * prototype before render, because the component measures on mount — which is the moment that decides whether a
+ * "more" control is offered at all.
+ */
+function stubOverflow(scrollHeight: number, clientHeight: number): void {
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { value: scrollHeight, configurable: true })
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { value: clientHeight, configurable: true })
+}
+
+afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
+})
+
+describe('text', () => {
+  it('renders the words it was given', () => {
+    render(<Text>Two screens, one app.</Text>)
+
+    expect(screen.getByText('Two screens, one app.')).toBeInTheDocument()
+  })
+
+  it('never renders publisher markup as markup', () => {
+    // A description is a third party's string. Rendering it as HTML would make every feed an injection vector,
+    // which is why there is no `dangerouslySetInnerHTML` anywhere in this component.
+    const view = render(<Text>{'Now with <img src=x onerror=alert(1)> support'}</Text>)
+
+    expect(view.container.querySelector('img')).toBeNull()
+    expect(view.container.textContent).toContain('<img src=x onerror=alert(1)>')
+  })
+
+  it('turns a bare URL into a link that opens safely', () => {
+    render(<Text>Read more at https://example.invalid/notes today</Text>)
+
+    const link = screen.getByRole('link', { name: 'https://example.invalid/notes' })
+
+    expect(link).toHaveAttribute('href', 'https://example.invalid/notes')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('says which language publisher prose is in, when the feed said', () => {
+    // A reader's synthesiser switches voice rather than reading German aloud in an English one.
+    const view = render(<Text lang='de'>Mit Unterstützung für zwei Bildschirme.</Text>)
+
+    expect(view.container.querySelector('[data-slot="text"]')).toHaveAttribute('lang', 'de')
+  })
+
+  it('offers no more control when the prose fits', () => {
+    render(<Text clamp={3}>Short.</Text>)
+
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('offers one when it does not, and expands on it', async () => {
+    stubOverflow(160, 100)
+
+    const view = render(
+      <Text clamp={3} moreLabel='more'>
+        A long description that runs past three lines.
+      </Text>
+    )
+
+    const more = await screen.findByRole('button', { name: 'more' })
+    await userEvent.click(more)
+
+    expect(screen.queryByRole('button', { name: 'more' })).toBeNull()
+    expect(view.container.querySelector('[data-slot="text"]')).toHaveAttribute('data-expanded', 'true')
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(<Text>Two screens, one app.</Text>)
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
