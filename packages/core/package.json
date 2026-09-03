@@ -13,6 +13,8 @@
     "./categories": "./src/categories.ts",
     "./colors": "./src/colors.ts",
     "./dates": "./src/dates.ts",
+    "./deep-links": "./src/deep-links.ts",
+    "./kinds": "./src/kinds.ts",
     "./source-id": "./src/source-id.ts",
     "./test-support/corpus": "./src/test-support/corpus.ts"
   },
@@ -30,6 +32,14 @@
       "./dates": {
         "types": "./dist/dates.d.mts",
         "default": "./dist/dates.mjs"
+      },
+      "./deep-links": {
+        "types": "./dist/deep-links.d.mts",
+        "default": "./dist/deep-links.mjs"
+      },
+      "./kinds": {
+        "types": "./dist/kinds.d.mts",
+        "default": "./dist/kinds.mjs"
       },
       "./source-id": {
         "types": "./dist/source-id.d.mts",
