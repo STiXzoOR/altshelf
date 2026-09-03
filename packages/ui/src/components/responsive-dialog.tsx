@@ -94,6 +94,12 @@ export function DialogStateProvider(props: DialogStateProviderProps) {
   )
 }
 
+/** What either shell's content accepts: its own classes, and the tree inside. Nothing about the shell. */
+export interface ResponsiveContentProps {
+  className?: string
+  children: React.ReactNode
+}
+
 interface ResponsiveDialogProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -149,7 +155,7 @@ export function ResponsiveDialogTrigger(props: React.ComponentProps<'button'>) {
  * drawer's range and therefore safe to write once. The height cap is set as `--drawer-content-max-height`, the
  * variable the drawer primitive already reads, rather than as a `max-h-*` class that would fight it.
  */
-export function ResponsiveDialogContent(props: { className?: string; children: React.ReactNode }) {
+export function ResponsiveDialogContent(props: ResponsiveContentProps) {
   const dialog = useDialogContext()
   const ancestorOpen = useAncestorOpen()
 

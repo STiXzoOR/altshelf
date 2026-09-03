@@ -23,7 +23,12 @@ import {
   DrawerTitle,
   DrawerTrigger
 } from '@altshelf/ui/components/drawer'
-import { DialogStateProvider, useAncestorOpen, useDialogContext } from '@altshelf/ui/components/responsive-dialog'
+import {
+  DialogStateProvider,
+  type ResponsiveContentProps,
+  useAncestorOpen,
+  useDialogContext
+} from '@altshelf/ui/components/responsive-dialog'
 import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
 import { cn } from '@altshelf/ui/lib/utils'
 
@@ -71,7 +76,7 @@ export function ResponsiveAlertDialogTrigger(props: React.ComponentProps<'button
   return <Trigger {...props} />
 }
 
-export function ResponsiveAlertDialogContent(props: { className?: string; children: React.ReactNode }) {
+export function ResponsiveAlertDialogContent(props: ResponsiveContentProps) {
   const dialog = useDialogContext()
   const ancestorOpen = useAncestorOpen()
 

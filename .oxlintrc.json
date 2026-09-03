@@ -190,7 +190,13 @@
       }
     },
     {
-      "files": ["packages/ui/src/components/icon.tsx"],
+      "files": [
+        "packages/ui/src/components/confirm-dialog.tsx",
+        "packages/ui/src/components/icon.tsx",
+        "packages/ui/src/components/responsive-alert-dialog.tsx",
+        "packages/ui/src/components/responsive-dialog.tsx",
+        "packages/ui/src/components/view-transition.tsx"
+      ],
       "rules": {
         "altshelf-style/no-inline-object-type": "error",
         "altshelf-style/no-object-destructuring": "error"

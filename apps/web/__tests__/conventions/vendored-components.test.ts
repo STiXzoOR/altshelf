@@ -19,7 +19,13 @@ const root = join(import.meta.dirname, '../../../..')
 const components = join(root, 'packages/ui/src/components')
 
 /** Components authored here rather than installed from the registry. Kept in sync with the override below. */
-const HAND_WRITTEN = ['icon.tsx']
+const HAND_WRITTEN = [
+  'confirm-dialog.tsx',
+  'icon.tsx',
+  'responsive-alert-dialog.tsx',
+  'responsive-dialog.tsx',
+  'view-transition.tsx'
+]
 
 const HOUSE_RULES = ['altshelf-style/no-inline-object-type', 'altshelf-style/no-object-destructuring']
 
@@ -52,5 +58,14 @@ describe('vendored components', () => {
     const present = new Set(readdirSync(components))
 
     expect(HAND_WRITTEN.filter((name) => !present.has(name))).toEqual([])
+  })
+
+  it('the drift script skips the same set', () => {
+    // `pnpm ui:drift` asks the registry about every component it does not know to be ours, and the CLI errors on a
+    // name it has never heard of. Two lists that can disagree is one list too many.
+    const script = readFileSync(join(root, 'packages/ui/scripts/ui-drift.ts'), 'utf8')
+    const declared = /const HAND_WRITTEN = new Set\(\[(.*?)]\)/s.exec(script)?.[1] ?? ''
+
+    expect([...declared.matchAll(/'([^']+)'/g)].map((match) => `${match[1]}.tsx`)).toEqual(HAND_WRITTEN)
   })
 })
