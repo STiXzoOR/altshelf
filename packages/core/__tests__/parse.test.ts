@@ -86,9 +86,9 @@ describe('the source level', () => {
     expect(codes(JSON.stringify({ name: 'X', apps: [], sourceURL: URL }))).not.toContain('source-url-mismatch')
   })
 
-  it('normalises a tint without a hash and says so', () => {
+  it('converts a hex tint into oklch and says it had no hash', () => {
     const result = parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], tintColor: '1a2b3c' })), { url: URL })
-    expect(result.source.tintColor).toBe('#1A2B3C')
+    expect(result.source.tintColor).toMatch(/^oklch\(/)
     expect(result.warnings.map((warning) => warning.code)).toContain('tint-no-hash')
   })
 

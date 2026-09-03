@@ -84,9 +84,12 @@ describe('the canonical shape', () => {
     ).toThrow()
   })
 
-  it('rejects a tint that is not #RRGGBB uppercase, because normalisation produces that form', () => {
+  // Hex never reaches the canonical shape: the parser converts it, so a hex tint here means something bypassed
+  // normalisation.
+  it('takes a tint in oklch and refuses hex', () => {
     const base = { id: 'example.com', name: 'Example' }
-    expect(sourceSchema.parse({ ...base, tintColor: '#1A2B3C' }).tintColor).toBe('#1A2B3C')
+    expect(sourceSchema.parse({ ...base, tintColor: 'oklch(0.5 0.1 200)' }).tintColor).toBe('oklch(0.5 0.1 200)')
+    expect(() => sourceSchema.parse({ ...base, tintColor: '#1A2B3C' })).toThrow()
     expect(() => sourceSchema.parse({ ...base, tintColor: '1a2b3c' })).toThrow()
   })
 })

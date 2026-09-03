@@ -1,42 +1,93 @@
 import { describe, expect, it } from 'vitest'
 import { contrast, parseTint, readableTint } from '../src/colors.ts'
 
+const OKLCH = /^oklch\([\d.]+ [\d.]+ [\d.]+\)$/
+
 describe('parseTint', () => {
-  it.each([
-    ['#1A2B3C', '#1A2B3C'],
-    ['1A2B3C', '#1A2B3C'],
-    ['#1a2b3c', '#1A2B3C'],
-    ['  #1a2b3c  ', '#1A2B3C']
-  ])('parses %s to %s', (input, expected) => {
-    expect(parseTint(input)).toBe(expected)
+  // Feeds publish hex because the AltStore format says so. Everything past this function speaks oklch.
+  it('canonicalises hex into oklch', () => {
+    expect(parseTint('#FFFFFF')).toBe('oklch(1 0 0)')
+    expect(parseTint('#000000')).toBe('oklch(0 0 0)')
   })
 
-  it.each([['#123'], ['#12345'], ['#1234567'], ['rebeccapurple'], ['rgb(1,2,3)'], [''], ['#GGHHII']])(
+  it.each(['#1A2B3C', '1A2B3C', '#1a2b3c', '  #1a2b3c  '])('accepts %s', (input) => {
+    expect(parseTint(input)).toMatch(OKLCH)
+  })
+
+  it('reads the same colour from either spelling of hex', () => {
+    expect(parseTint('1a2b3c')).toBe(parseTint('#1A2B3C'))
+  })
+
+  it('round-trips a value that is already oklch', () => {
+    const once = parseTint('#E4572E')!
+    expect(parseTint(once)).toBe(once)
+  })
+
+  it('accepts a percentage lightness', () => {
+    expect(parseTint('oklch(50% 0.1 200)')).toBe('oklch(0.5 0.1 200)')
+  })
+
+  it.each(['#123', '#12345', '#1234567', 'rebeccapurple', 'rgb(1,2,3)', '', '#GGHHII', 'oklch(bad)'])(
     'rejects %s',
     (input) => {
       expect(parseTint(input)).toBeNull()
     }
   )
+
+  it.each([[null], [undefined], [42], [{}]])('rejects the non-string %s', (input) => {
+    expect(parseTint(input)).toBeNull()
+  })
+})
+
+describe('contrast', () => {
+  it('is 21 for black on white', () => {
+    expect(contrast('oklch(0 0 0)', 'oklch(1 0 0)')).toBeCloseTo(21, 1)
+  })
+
+  it('is 1 for a colour against itself', () => {
+    expect(contrast('#1A2B3C', '#1A2B3C')).toBeCloseTo(1, 5)
+  })
+
+  it('does not care which way round the arguments go', () => {
+    expect(contrast('#FFFFFF', '#333333')).toBeCloseTo(contrast('#333333', '#FFFFFF'), 10)
+  })
 })
 
 describe('readableTint', () => {
-  // A brand colour is chosen for a logo. Using it as text on the page background is how tinted headings become
-  // unreadable, so it is darkened or lightened until it clears 4.5:1 first.
+  const WHITE = 'oklch(1 0 0)'
+  const DARK = 'oklch(0.145 0 0)'
+  const hueOf = (color: string) => Number(/oklch\([\d.]+ [\d.]+ ([\d.]+)\)/.exec(color)![1])
+  const chromaOf = (color: string) => Number(/oklch\([\d.]+ ([\d.]+) [\d.]+\)/.exec(color)![1])
+
   it('darkens a pale tint until it is readable on white', () => {
-    const adjusted = readableTint('#FFE000', 'light')
-    expect(contrast(adjusted, '#FFFFFF')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(readableTint('#FFE000', 'light'), WHITE)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('lightens a dark tint until it is readable on the dark background', () => {
-    const adjusted = readableTint('#0A0A0A', 'dark')
-    expect(contrast(adjusted, '#1C1C1E')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(readableTint('#0A0A0A', 'dark'), DARK)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('leaves a tint that already contrasts alone', () => {
-    expect(readableTint('#0000AA', 'light')).toBe('#0000AA')
+    const navy = parseTint('#0000AA')!
+    expect(readableTint('#0000AA', 'light')).toBe(navy)
   })
 
-  it('returns a tint for an unparseable value rather than throwing', () => {
-    expect(readableTint('nonsense', 'light')).toMatch(/^#[0-9A-F]{6}$/)
+  // This is the reason for working in oklch rather than mixing towards black in sRGB: only lightness moves, so a
+  // publisher's orange stays orange instead of turning into a muddy brown.
+  it('moves lightness only, keeping the hue and chroma the publisher chose', () => {
+    const original = parseTint('#FF9500')!
+    const adjusted = readableTint('#FF9500', 'light')
+    expect(adjusted).not.toBe(original)
+    expect(hueOf(adjusted)).toBeCloseTo(hueOf(original), 6)
+    expect(chromaOf(adjusted)).toBeCloseTo(chromaOf(original), 6)
+  })
+
+  it('returns a usable tint for an unparseable value rather than throwing', () => {
+    expect(readableTint('nonsense', 'light')).toMatch(OKLCH)
+  })
+
+  it('is idempotent: adjusting an already-adjusted tint changes nothing', () => {
+    const once = readableTint('#FFE000', 'light')
+    expect(readableTint(once, 'light')).toBe(once)
   })
 })

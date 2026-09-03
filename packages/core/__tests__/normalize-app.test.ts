@@ -162,15 +162,15 @@ describe('size-string', () => {
 })
 
 describe('tint-no-hash', () => {
-  it('adds the hash and uppercases', () => {
+  it('converts a hex tint without a hash into oklch', () => {
     const ctx = context()
-    expect(normalizeApp({ ...base, tintColor: '1a2b3c' }, ctx)?.tintColor).toBe('#1A2B3C')
+    expect(normalizeApp({ ...base, tintColor: '1a2b3c' }, ctx)?.tintColor).toMatch(/^oklch\(/)
     expect(codes(ctx)).toContain('tint-no-hash')
   })
 
   it('does not fire for a tint that already has one', () => {
     const ctx = context()
-    expect(normalizeApp({ ...base, tintColor: '#1A2B3C' }, ctx)?.tintColor).toBe('#1A2B3C')
+    expect(normalizeApp({ ...base, tintColor: '#1A2B3C' }, ctx)?.tintColor).toMatch(/^oklch\(/)
     expect(codes(ctx)).not.toContain('tint-no-hash')
   })
 })

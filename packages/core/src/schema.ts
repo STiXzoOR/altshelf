@@ -13,8 +13,11 @@
 import { z } from 'zod'
 import { CATEGORIES } from './categories.ts'
 
-/** `#RRGGBB`, uppercase — what `parseTint` produces. */
-const tint = z.string().regex(/^#[0-9A-F]{6}$/, 'a tint must be #RRGGBB uppercase')
+/**
+ * `oklch(L C H)` - what `parseTint` produces. Feeds publish hex; it is canonicalised at the parser boundary, so
+ * nothing past that point carries a hex colour and the shape matches the token stylesheet.
+ */
+const tint = z.string().regex(/^oklch\([\d.]+ [\d.]+ [\d.]+\)$/, 'a tint must be oklch(L C H)')
 
 /** An ISO 8601 instant. Dates are strings because this shape is serialised into a database, a cache and an API. */
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/, {
