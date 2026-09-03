@@ -66,8 +66,11 @@ jobs:
             const mine = existing.find((c) => c.body?.startsWith(marker))
             if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body })
             else await github.rest.issues.createComment({ owner, repo, issue_number, body })
+      # Every pull request needs a changeset for a published package — except the one Changesets opens itself,
+      # which exists precisely to consume them. It deletes the changeset files while bumping core and cli, so this
+      # gate sees two changed packages and no changesets and fails, and the release pull request can never merge.
       - run: pnpm changeset status --since=origin/main
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
       - run: pnpm turbo run build --filter=@altshelf/web
       - run: pnpm size-limit
       - uses: actions/upload-artifact@v6
