@@ -189,8 +189,12 @@ export function contrast(foreground: string, background: string, page = '#ffffff
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-/** A translucent ground resolved against the page, so text can be scored over what is actually painted. */
-export function flatten(colour: string, page: string): string {
+/**
+ * A translucent ground resolved against the page, so text can be scored over what is actually painted.
+ *
+ * Not exported: `contrast` is the only caller, and an exported helper with no consumer fails knip.
+ */
+function flatten(colour: string, page: string): string {
   const top = toRgb(parse(colour))
   const ground = toRgb(parse(page))
   if (top === undefined || ground === undefined) {
