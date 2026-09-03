@@ -8,10 +8,14 @@
  * registry.
  *
  * Without `--fetch` it touches no network, which is what lets the pre-commit hook run it on every registry edit.
+ *
+ * It lives in `@altshelf/indexer` rather than beside the lint it runs, because `--fetch` needs the fetcher and the
+ * indexer already reads the registry. Wiring it the other way made `@altshelf/registry` depend on the indexer that
+ * depends on it, which Turborepo rejects as a cycle in the build graph.
  */
-import { checkFeed } from '@altshelf/indexer/feed-check'
-import { lintRegistry } from '../src/lint.ts'
-import { loadRegistry } from '../src/load.ts'
+import { lintRegistry } from '@altshelf/registry/lint'
+import { loadRegistry } from '@altshelf/registry/load'
+import { checkFeed } from '../src/feed-check.ts'
 
 const argv = process.argv.slice(2)
 const has = (name: string): boolean => argv.includes(`--${name}`)

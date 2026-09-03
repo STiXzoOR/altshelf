@@ -50,3 +50,13 @@ export const sources = {
       .limit(limit)
   }
 }
+
+/**
+ * Every source a run should consider, blocked ones included.
+ *
+ * Separate from `all` because the indexer needs a different set from a page: it wants the blocked rows too, so it
+ * can see them and skip them deliberately rather than silently never knowing they exist.
+ */
+export async function forIndexing(db: Db): Promise<SourceRow[]> {
+  return db.select().from(sourcesTable).orderBy(asc(sourcesTable.slug))
+}

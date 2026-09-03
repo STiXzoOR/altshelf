@@ -76,7 +76,7 @@ already be chosen.
 | `apps/web` | The Next.js application, the Storybook host, the end-to-end tests and the repository-wide conventions tests. | `apps/web/AGENTS.md` |
 | `packages/ui` | Shared components on Base UI and shadcn Luma, the token stylesheet, the stories. | `packages/ui/AGENTS.md` |
 | `packages/core` | The feed format: parsing, schemas, kinds, deep links, permissions, validation. Published. | `packages/core/AGENTS.md` |
-| `packages/cli` | The `altshelf` command line: build, sync, lint, index, health. Published. | `packages/cli/AGENTS.md` |
+| `packages/cli` | The `altshelf` command line: build, sync, validate, release and the rest of the maintainer tooling. Published. | `packages/cli/AGENTS.md` |
 | `packages/db` | The Drizzle schema, migrations and the repository interface the app reads through. | `packages/db/AGENTS.md` |
 | `packages/indexer` | The fetcher and the indexing run behind the cron. | `packages/indexer/AGENTS.md` |
 | `packages/registry` | The curated source entries, their schema and their lint. | `packages/registry/AGENTS.md` |

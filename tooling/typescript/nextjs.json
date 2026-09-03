@@ -8,6 +8,7 @@
     "noEmit": true,
     "declaration": false,
     "declarationMap": false,
-    "allowJs": true
+    "allowJs": true,
+    "allowImportingTsExtensions": true
   }
 }

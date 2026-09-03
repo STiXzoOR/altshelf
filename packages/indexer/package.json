@@ -28,6 +28,7 @@
   "dependencies": {
     "@altshelf/core": "workspace:*",
     "@altshelf/db": "workspace:*",
+    "@altshelf/registry": "workspace:*",
     "drizzle-orm": "catalog:"
   }
 }

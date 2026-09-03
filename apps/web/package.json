@@ -16,6 +16,8 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
+    "@altshelf/db": "workspace:*",
+    "@altshelf/indexer": "workspace:*",
     "@altshelf/ui": "workspace:*",
     "next": "catalog:",
     "next-themes": "catalog:",
