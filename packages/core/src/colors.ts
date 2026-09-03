@@ -22,15 +22,17 @@ import {
   modeOklch,
   modeRgb,
   parse as parseColor,
-  useMode,
+  // Renamed: culori's `useMode` registers a colour space, it is not a React hook. Under its own name the
+  // rules-of-hooks lint reads a top-level call as a violation, which it is not.
+  useMode as registerMode,
   wcagContrast
 } from 'culori/fn'
 
 // oklch converts through oklab and linear sRGB, so all four are needed for a round trip.
-useMode(modeRgb)
-useMode(modeLrgb)
-useMode(modeOklab)
-useMode(modeOklch)
+registerMode(modeRgb)
+registerMode(modeLrgb)
+registerMode(modeOklab)
+registerMode(modeOklch)
 
 const toOklch = converter('oklch')
 

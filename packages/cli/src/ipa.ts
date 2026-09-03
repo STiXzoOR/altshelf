@@ -151,7 +151,7 @@ export function inspectIpa(bytes: Uint8Array): IpaInfo {
       (appDir.split('/')[1] ?? '').replace(/\.app\/$/, '').replace(/\.app$/, ''),
     version: text(info['CFBundleShortVersionString']) ?? '',
     privacy,
-    entitlements: [...entitlements].sort(),
+    entitlements: [...entitlements].toSorted(),
     size: bytes.byteLength,
     sha256: createHash('sha256').update(bytes).digest('hex')
   }

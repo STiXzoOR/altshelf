@@ -51,7 +51,7 @@ function main(): void {
 
   for (const name of readdirSync(capture)
     .filter((f) => f.endsWith('.body'))
-    .sort()) {
+    .toSorted()) {
     const hash = name.replace(/\.body$/, '')
     const meta = readMeta(join(capture, `${hash}.meta`))
     const body = readFileSync(join(capture, name))
@@ -81,13 +81,16 @@ function main(): void {
     feeds.push({ id, url: meta.url, status: meta.status, contentType: meta.contentType, bytes: body.byteLength, file })
   }
 
-  feeds.sort((a, b) => a.id.localeCompare(b.id))
-  writeFileSync(join(FIXTURES, 'manifest.json'), `${JSON.stringify({ capturedAt: '2026-09-02', feeds }, null, 2)}\n`)
+  const ordered = feeds.toSorted((a, b) => a.id.localeCompare(b.id))
+  writeFileSync(
+    join(FIXTURES, 'manifest.json'),
+    `${JSON.stringify({ capturedAt: '2026-09-02', feeds: ordered }, null, 2)}\n`
+  )
   // Formatted here for the same reason ui:baseline formats its output: the manifest is committed and read in
   // review, so the formatter and this script must not rewrite each other on every run.
   execFileSync('pnpm', ['exec', 'oxfmt', join(FIXTURES, 'manifest.json')], { stdio: 'ignore' })
 
-  console.log(`imported ${feeds.length} feeds, skipped ${skipped.length}`)
+  console.log(`imported ${ordered.length} feeds, skipped ${skipped.length}`)
   for (const line of skipped) {
     console.log(`  skipped ${line}`)
   }

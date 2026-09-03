@@ -21,7 +21,7 @@ const modules = (name: string): string[] => {
           ? [`./${prefix}${entry.name.replace(/\.ts$/, '')}`]
           : []
     )
-  return walk(dir, '').sort()
+  return walk(dir, '').toSorted()
 }
 
 /** A package only gets build and export assertions once it actually has modules to export. */
@@ -63,13 +63,13 @@ describe('published packages', () => {
   it('publishes exactly the subpaths the workspace exposes', () => {
     for (const name of WITH_SOURCE()) {
       const pkg = manifest(name)
-      expect(Object.keys(pkg.publishConfig.exports).sort(), name).toEqual(Object.keys(pkg.exports).sort())
+      expect(Object.keys(pkg.publishConfig.exports).toSorted(), name).toEqual(Object.keys(pkg.exports).toSorted())
     }
   })
 
   it('exposes every module under src, and nothing that is not there', () => {
     for (const name of WITH_SOURCE()) {
-      expect(Object.keys(manifest(name).exports).sort(), name).toEqual(modules(name))
+      expect(Object.keys(manifest(name).exports).toSorted(), name).toEqual(modules(name))
     }
   })
 

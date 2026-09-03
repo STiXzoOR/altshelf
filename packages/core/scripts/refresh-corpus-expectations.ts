@@ -35,7 +35,7 @@ function main(): void {
     try {
       const result = parseFeed(entry.body, { url: entry.url })
       parsed += 1
-      const warnings = [...new Set(result.warnings.map((warning) => warning.code))].sort()
+      const warnings = [...new Set(result.warnings.map((warning) => warning.code))].toSorted()
       for (const code of warnings) {
         codes.set(code, (codes.get(code) ?? 0) + 1)
       }
@@ -68,7 +68,7 @@ function main(): void {
   console.log(`parsed ${parsed} of ${expectations.size}`)
   console.log(`threw: ${[...reasons].map(([reason, count]) => `${reason} x${count}`).join(', ') || 'none'}`)
   console.log('warning codes, by how many feeds carry them:')
-  for (const [code, count] of [...codes].sort((a, b) => b[1] - a[1])) {
+  for (const [code, count] of [...codes].toSorted((a, b) => b[1] - a[1])) {
     console.log(`  ${String(count).padStart(4)}  ${code}`)
   }
 }

@@ -274,7 +274,7 @@ describe('unknown-key', () => {
     const app = normalizeApp({ ...base, requires_jailbreak: true, install_notes: 'x', tags: [] }, ctx)
     expect(app).not.toHaveProperty('requires_jailbreak')
     const unknown = ctx.warnings.list().filter((warning) => warning.code === 'unknown-key')
-    expect(unknown.map((warning) => warning.detail).sort()).toEqual(['install_notes', 'requires_jailbreak', 'tags'])
+    expect(unknown.map((warning) => warning.detail).toSorted()).toEqual(['install_notes', 'requires_jailbreak', 'tags'])
   })
 })
 

@@ -24,7 +24,7 @@ describe('architecture decision records', () => {
   it('numbers them contiguously from 0001', () => {
     const numbers = records()
       .map((f) => Number(f.slice(0, 4)))
-      .sort((a, b) => a - b)
+      .toSorted((a, b) => a - b)
     expect(numbers).toEqual(numbers.map((_, i) => i + 1))
   })
 

@@ -109,7 +109,7 @@ export function orderKeys(value: Record<string, unknown>, order: readonly string
       ordered[key] = value[key]
     }
   }
-  for (const key of Object.keys(value).sort()) {
+  for (const key of Object.keys(value).toSorted()) {
     if (!(key in ordered)) {
       ordered[key] = value[key]
     }
@@ -155,7 +155,7 @@ async function readJsonDir(io: Io, directory: string): Promise<Entry<Record<stri
   }
 
   const entries: Entry<Record<string, unknown>>[] = []
-  for (const fileName of names.filter((name) => name.endsWith('.json')).sort()) {
+  for (const fileName of names.filter((name) => name.endsWith('.json')).toSorted()) {
     const file = `${directory}/${fileName}`
     entries.push({ file, name: fileName.slice(0, -'.json'.length), data: await readJson(io, file) })
   }
@@ -324,8 +324,10 @@ export function buildOutput(tree: Tree, output: OutputName): Record<string, unkn
     apps.push(orderKeys(resolved, KEY_ORDER.app))
   }
 
-  apps.sort((a, b) => String(a['name']).localeCompare(String(b['name']), 'en', { sensitivity: 'base' }))
-  const present = new Set(apps.map((app) => String(app['bundleIdentifier'])))
+  const sorted = apps.toSorted((a, b) =>
+    String(a['name']).localeCompare(String(b['name']), 'en', { sensitivity: 'base' })
+  )
+  const present = new Set(sorted.map((app) => String(app['bundleIdentifier'])))
 
   const overrides = isObject(tree.meta['overrides']) ? tree.meta['overrides'][output] : undefined
   const meta = resolveUrls(
@@ -342,7 +344,7 @@ export function buildOutput(tree: Tree, output: OutputName): Record<string, unkn
     )
     .filter((item) => item['appID'] === undefined || present.has(String(item['appID'])))
 
-  return orderKeys({ ...meta, apps, news }, KEY_ORDER.source)
+  return orderKeys({ ...meta, apps: sorted, news }, KEY_ORDER.source)
 }
 
 /**

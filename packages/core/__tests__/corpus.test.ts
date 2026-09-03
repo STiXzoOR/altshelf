@@ -64,7 +64,7 @@ describe('the captured corpus', () => {
     const result = outcome.result!
     expect(result.apps.length, `${id} app count`).toBe(wanted.apps)
     expect(sourceKind(result.apps), `${id} kind`).toBe(wanted.kind)
-    expect([...new Set(result.warnings.map((warning) => warning.code))].sort(), `${id} warnings`).toEqual(
+    expect([...new Set(result.warnings.map((warning) => warning.code))].toSorted(), `${id} warnings`).toEqual(
       wanted.warnings
     )
   })

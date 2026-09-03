@@ -42,7 +42,7 @@ describe('the warning collector', () => {
   it('omits detail and path rather than carrying undefined', () => {
     const w = createWarnings()
     w.add('json5')
-    expect(Object.keys(w.list()[0]!).sort()).toEqual(['code', 'count'])
+    expect(Object.keys(w.list()[0]!).toSorted()).toEqual(['code', 'count'])
   })
 
   it('hands back a copy, so a caller cannot mutate the collector', () => {

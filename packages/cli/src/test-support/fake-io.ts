@@ -74,14 +74,14 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
         const slash = rest.indexOf('/')
         names.add(slash === -1 ? rest : rest.slice(0, slash))
       }
-      return [...names].sort()
+      return [...names].toSorted()
     },
     async walk(path) {
       const prefix = path.endsWith('/') ? path : `${path}/`
       return [...files.keys()]
         .filter((key) => key.startsWith(prefix))
         .map((key) => key.slice(prefix.length))
-        .sort()
+        .toSorted()
     },
     async mkdir(path) {
       directories.add(path)

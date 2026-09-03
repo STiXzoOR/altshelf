@@ -54,7 +54,7 @@ describe('appKinds', () => {
     const kinds = appKinds(
       app({ downloadURL: 'https://example.com/a.ipa' }, { assetURLs: { 'b.adp': 'https://example.com/b' } })
     )
-    expect([...kinds].sort()).toEqual(['ipa', 'pal'])
+    expect([...kinds].toSorted()).toEqual(['ipa', 'pal'])
   })
 
   it('leaves out versions whose kind cannot be told', () => {

@@ -69,7 +69,7 @@ describe('design.md sync', () => {
       [...declarations.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)]
         .filter(([, , value]) => /oklch|rgb|hsl|#/.test(value ?? ''))
         .map(([, name]) => name)
-        .sort()
+        .toSorted()
     const [, light, dark] = brand.match(/:root \{([^}]*)\}[\s\S]*?\.dark \{([^}]*)\}/) ?? []
     expect(light, 'brand.css must declare :root and .dark').toBeTypeOf('string')
     expect(colours(light ?? '').length).toBeGreaterThan(20)

@@ -92,10 +92,9 @@ describe('parsePlist', () => {
 
 describe('entitlementsFromMachO', () => {
   it('finds the keys inside an embedded blob', () => {
-    expect(entitlementsFromMachO(machOWithEntitlements(['get-task-allow', 'keychain-access-groups'])).sort()).toEqual([
-      'get-task-allow',
-      'keychain-access-groups'
-    ])
+    expect(
+      entitlementsFromMachO(machOWithEntitlements(['get-task-allow', 'keychain-access-groups'])).toSorted()
+    ).toEqual(['get-task-allow', 'keychain-access-groups'])
   })
 
   it('finds nothing in a buffer with no blob', () => {

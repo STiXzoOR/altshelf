@@ -285,7 +285,11 @@ considered decision recorded in §4.
 | Performance              | Lighthouse CI with `budgets.json`; size-limit on client bundles | CI                                                    |
 | Conventions              | tests under `apps/web/__tests__/conventions/` (§15)             | CI                                                    |
 
-**`.oxlintrc.json`** at the root, nested overrides per workspace only where needed:
+**`.oxlintrc.json`** at the root, ported from the maintainer's next-apps monorepo so one rule set governs both projects:
+seventy-odd rules, three overrides — the Next.js rules scoped to source files, and end-to-end tests and stories exempt
+from `no-empty-pattern` and `rules-of-hooks` — and the AltShelf-specific additions below. The two `vitest` rules
+`valid-expect` and `require-to-throw-message` are off: they are jest-derived and do not know that vitest's `expect`
+takes a second message argument. The abridged shape:
 
 ```jsonc
 {

@@ -96,7 +96,7 @@ describe('the source level', () => {
     const warnings = parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], crypto: 'x', fediUsername: 'y' })), {
       url: URL
     }).warnings.filter((warning) => warning.code === 'unknown-key')
-    expect(warnings.map((warning) => warning.detail).sort()).toEqual(['crypto', 'fediUsername'])
+    expect(warnings.map((warning) => warning.detail).toSorted()).toEqual(['crypto', 'fediUsername'])
   })
 
   it('reads news, dropping entries that cannot be one', () => {
