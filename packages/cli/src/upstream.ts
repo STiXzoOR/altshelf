@@ -10,12 +10,12 @@ import { fetchBytes } from './http.ts'
 import type { Io } from './io.ts'
 
 export async function fetchUpstreamApp(io: Io, sourceUrl: string, bundleIdentifier: string): Promise<App> {
-  const { bytes } = await fetchBytes(io, sourceUrl)
-  const { apps } = parseFeed(bytes, { url: sourceUrl })
+  const fetched = await fetchBytes(io, sourceUrl)
+  const parsed = parseFeed(fetched.bytes, { url: sourceUrl })
 
-  const app = apps.find((candidate) => candidate.bundleIdentifier === bundleIdentifier)
+  const app = parsed.apps.find((candidate) => candidate.bundleIdentifier === bundleIdentifier)
   if (app === undefined) {
-    const available = apps.map((candidate) => candidate.bundleIdentifier).join(', ')
+    const available = parsed.apps.map((candidate) => candidate.bundleIdentifier).join(', ')
     throw new Error(
       `${bundleIdentifier} not found in ${sourceUrl} (available: ${available === '' ? 'none' : available})`
     )

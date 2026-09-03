@@ -38,8 +38,8 @@ describe('design.md sync', () => {
       dtcg: readFileSync(paths.dtcgPath, 'utf8'),
       brand: readFileSync(paths.brandCssPath, 'utf8')
     }
-    const { changed } = await syncDesignMd(paths)
-    expect(changed, 'run `pnpm design:sync` and commit the result').toEqual([])
+    const result = await syncDesignMd(paths)
+    expect(result.changed, 'run `pnpm design:sync` and commit the result').toEqual([])
     expect(readFileSync(paths.designMdPath, 'utf8')).toBe(before.design)
     expect(readFileSync(paths.dtcgPath, 'utf8')).toBe(before.dtcg)
     expect(readFileSync(paths.brandCssPath, 'utf8')).toBe(before.brand)

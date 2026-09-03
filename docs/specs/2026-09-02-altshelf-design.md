@@ -306,6 +306,8 @@ considered decision recorded in §4.
     "require-await": "warn",
     "react/jsx-curly-brace-presence": ["error", { "props": "never", "children": "never" }],
     "altshelf-style/no-index-files": "error",
+    "altshelf-style/no-object-destructuring": "error",
+    "altshelf-style/no-inline-object-type": "error",
     "altshelf-style/no-lucide": "error",
     "altshelf-style/no-radix": "error",
     "altshelf-style/next-image-sizes": "error"
@@ -314,10 +316,21 @@ considered decision recorded in §4.
 ```
 
 `simple-import-sort` stays a JS plugin rather than oxfmt's sorter because it also sorts exports and specifiers. The
-house plugin `lint/altshelf-style.mjs` has four rules, each with a test in `lint/__tests__/`: `no-index-files`;
-`no-lucide` (any import of `lucide-react`); `no-radix` (any import of `@radix-ui/*`, `radix-ui` or `vaul`);
-`next-image-sizes` (every `next/image` with `fill` or a responsive width must declare `sizes`). Type-aware rules run
-through oxlint's tsgo integration.
+house plugin `lint/altshelf-style.mjs` has six rules, each with a test in `lint/__tests__/`:
+
+- `no-index-files` — no file named `index.*` anywhere.
+- `no-lucide` — any import of `lucide-react`, including re-exports and dynamic imports.
+- `no-radix` — any import of `@radix-ui/*`, `radix-ui` or `vaul`.
+- `next-image-sizes` — every `next/image` with `fill` or a responsive width must declare `sizes`.
+- `no-object-destructuring` — destructuring needs a real default or a `...rest` filter; otherwise read fields off the
+  object, so the path says where the value came from.
+- `no-inline-object-type` — every object type in a parameter or return position is declared and referenced by name, so a
+  caller can import and extend it instead of re-typing it.
+
+The last two are ported from the maintainer's next-apps monorepo, where they were established, and are documented in
+`docs/patterns/code-style.md`. They are errors rather than opt-in warnings because the conventions they encode predate
+them and kept losing to habit: destructuring and inline object types are the overwhelming default in public React and
+TypeScript, and a documentation line loses to that. Type-aware rules run through oxlint's tsgo integration.
 
 **`.oxfmtrc.jsonc`**, the maintainer's existing config so editors and habits carry over: `printWidth: 120`,
 `tabWidth: 2`, `semi: false`, `singleQuote: true`, `jsxSingleQuote: true`, `trailingComma: "none"`,
@@ -370,12 +383,13 @@ anti-patterns. The root file adds the command table, the per-workspace routing t
 the pattern index. Package files extend the root rules and never duplicate them.
 
 **`docs/patterns/`**, written as imperative rules with GOOD and BAD pairs cited from real files, read before
-implementing: `index-files.md` (the barrel ban and its reasons), `components.md` (Base UI and shadcn, Tailwind, `cn()`,
-`data-slot`, React 19), `design-system.md` (tokens, the M8 measurements, the drift ledger), `data.md` (server-first,
-`use cache`, tags, the repository interface), `forms.md` (react-hook-form, zod, Field), `testing.md` (vitest, MSW,
-Testing Library, where tests live), `feeds.md` (parser variants and how to add one), `registry.md` (fields, trust,
-flags, review checklist), `storefront-parity.md` (how parity screenshots are taken and compared). Also `docs/adr/` with
-a template and one ADR per decision in §0, `docs/security/pnpm-audit-notes.md`, and `docs/ui-drift/` (§8.1).
+implementing: `code-style.md` (named signature types, and when destructuring is allowed), `index-files.md` (the barrel
+ban and its reasons), `components.md` (Base UI and shadcn, Tailwind, `cn()`, `data-slot`, React 19), `design-system.md`
+(tokens, the M8 measurements, the drift ledger), `data.md` (server-first, `use cache`, tags, the repository interface),
+`forms.md` (react-hook-form, zod, Field), `testing.md` (vitest, MSW, Testing Library, where tests live), `feeds.md`
+(parser variants and how to add one), `registry.md` (fields, trust, flags, review checklist), `storefront-parity.md`
+(how parity screenshots are taken and compared). Also `docs/adr/` with a template and one ADR per decision in §0,
+`docs/security/pnpm-audit-notes.md`, and `docs/ui-drift/` (§8.1).
 
 `.github/`: `CODEOWNERS`, `PULL_REQUEST_TEMPLATE.md`, `FUNDING.yml`, `SUPPORT.md`, issue forms `bug.yml`, `feature.yml`,
 `source.yml` (the manual "add a source" path with the submit form's fields) and `report.yml` (report a source or app),

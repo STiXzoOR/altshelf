@@ -30,20 +30,25 @@ async function resolveVersion(argv: readonly string[], io: Io): Promise<Record<s
 
   const fromIpa = flag(argv, 'from-ipa')
   if (fromIpa !== undefined) {
-    const { bytes, url } = await loadBytes(io, fromIpa)
-    const downloadURL = flag(argv, 'download-url') ?? url
+    const loaded = await loadBytes(io, fromIpa)
+    const downloadURL = flag(argv, 'download-url') ?? loaded.url
     // A local file has no URL, and AltStore needs one it can fetch.
     if (downloadURL === undefined) {
       throw new UsageError('--download-url is required when --from-ipa is a local file')
     }
-    return versionFromIpa(inspectIpa(bytes), { downloadURL, date: flag(argv, 'date') ?? date(), notes })
+    return versionFromIpa(inspectIpa(loaded.bytes), { downloadURL, date: flag(argv, 'date') ?? date(), notes })
   }
 
   const fromAdp = flag(argv, 'from-adp')
   if (fromAdp !== undefined) {
-    const { manifest, manifestURL, lastModified } = await fetchManifest(io, fromAdp)
-    const when = lastModified === null ? date() : new Date(lastModified).toISOString().replace(/\.\d{3}Z$/, 'Z')
-    return versionFromManifest(manifest, { manifestURL, date: flag(argv, 'date') ?? when, notes })
+    const fetched = await fetchManifest(io, fromAdp)
+    const when =
+      fetched.lastModified === null ? date() : new Date(fetched.lastModified).toISOString().replace(/\.\d{3}Z$/, 'Z')
+    return versionFromManifest(fetched.manifest, {
+      manifestURL: fetched.manifestURL,
+      date: flag(argv, 'date') ?? when,
+      notes
+    })
   }
 
   const fromGithub = flag(argv, 'from-github')
@@ -53,8 +58,8 @@ async function resolveVersion(argv: readonly string[], io: Io): Promise<Record<s
       ...(flag(argv, 'tag') === undefined ? {} : { tag: flag(argv, 'tag')! })
     })
     const asset = matchAsset(release.assets, flag(argv, 'asset') ?? '*.ipa')
-    const { bytes } = await loadBytes(io, asset.url)
-    return versionFromIpa(inspectIpa(bytes), {
+    const downloaded = await loadBytes(io, asset.url)
+    return versionFromIpa(inspectIpa(downloaded.bytes), {
       downloadURL: asset.url,
       size: asset.size,
       date: flag(argv, 'date') ?? release.publishedAt,

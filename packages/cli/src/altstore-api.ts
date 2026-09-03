@@ -43,18 +43,28 @@ async function call<T>(io: Io, method: string, path: string, body?: unknown): Pr
   return data as T
 }
 
-/** The token goes into App Store Connect, Integrations, Marketplace. */
-export const registerDeveloper = (
-  io: Io,
-  developerID: string,
-  email: string
-): Promise<{ token: string; expiration: string }> => call(io, 'POST', '/register', { developerID, email })
+export interface DeveloperRegistration {
+  /** Paste into App Store Connect, Integrations, Marketplace. */
+  token: string
+  expiration: string
+}
 
-/** `{ status }` while processing, `{ downloadURL }` when ready. */
-export const adpStatus = (io: Io, adpID: string): Promise<{ status?: string; downloadURL?: string }> =>
+export interface AdpState {
+  /** Present while AltStore is still processing the ADP. */
+  status?: string
+  /** Present once it is ready. */
+  downloadURL?: string
+}
+
+/** The token goes into App Store Connect, Integrations, Marketplace. */
+export const registerDeveloper = (io: Io, developerID: string, email: string): Promise<DeveloperRegistration> =>
+  call(io, 'POST', '/register', { developerID, email })
+
+/** A status while processing, a download URL when ready. */
+export const adpStatus = (io: Io, adpID: string): Promise<AdpState> =>
   call(io, 'GET', `/adps/${encodeURIComponent(adpID)}`)
 
-export const processADP = (io: Io, adpID: string): Promise<{ status?: string }> => call(io, 'POST', '/adps', { adpID })
+export const processADP = (io: Io, adpID: string): Promise<AdpState> => call(io, 'POST', '/adps', { adpID })
 
 /** Lists the source on explore.alt.store. */
 export const federateSource = (io: Io, source: string): Promise<unknown> => call(io, 'POST', '/federate', { source })

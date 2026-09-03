@@ -103,12 +103,217 @@ const nextImageSizes = {
   }
 }
 
+// ── no-object-destructuring ──────────────────────────────────────────────────
+// Ported from the maintainer's next-apps house plugin, where the rule was
+// established. Object destructuring needs a reason: the two that exist are a
+// real default (`variant = 'default'`) and a `...rest` filter, the latter being
+// impossible to write without destructuring, which is what makes it a trigger.
+// Everything else reads better through the object - `manifest.variants` says
+// where the value came from, `const { variants }` does not.
+//
+// The convention predates the rule and kept losing, because destructuring is
+// the overwhelming default in public React and TypeScript. A documentation line
+// loses to that; a lint error does not.
+//
+// Array destructuring is untouched: it has no member-path alternative.
+
+// Walk out through the wrappers a component is usually built with —
+// observer(), memo(), forwardRef() — to the binding that names it.
+function boundName(node) {
+  if (node.id !== null && node.id !== undefined && node.id.type === 'Identifier') {
+    return node.id.name
+  }
+
+  let ancestor = node.parent
+
+  while (ancestor !== null && ancestor !== undefined && ancestor.type === 'CallExpression') {
+    ancestor = ancestor.parent
+  }
+
+  if (
+    ancestor !== null &&
+    ancestor !== undefined &&
+    ancestor.type === 'VariableDeclarator' &&
+    ancestor.id.type === 'Identifier'
+  ) {
+    return ancestor.id.name
+  }
+
+  return null
+}
+
+function isComponent(node) {
+  const name = boundName(node)
+
+  return name !== null && /^[A-Z]/.test(name)
+}
+
+function hasDestructuringTrigger(pattern) {
+  return pattern.properties.some((property) => {
+    if (property.type === 'RestElement') {
+      return true
+    }
+
+    return property.value !== null && property.value !== undefined && property.value.type === 'AssignmentPattern'
+  })
+}
+
+const noObjectDestructuring = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Object destructuring is allowed only for a real default or a `...rest` filter; otherwise read fields off the object so the path documents where the value came from.'
+    },
+    schema: [],
+    messages: {
+      declaration:
+        'Name this object instead of destructuring it — `const microphone = useMicrophone()`, then read `microphone.audioDevices`. Destructure only for a real default or a `...rest` filter (docs/patterns/code-style.md §5).',
+      componentParameter:
+        'Read fields off `props` instead of destructuring the parameter — `function Foo(props: FooProps)`, then `props.title`. Destructure only for a real default or a `...rest` filter (docs/patterns/code-style.md §5).'
+    }
+  },
+  create(context) {
+    return {
+      VariableDeclarator(node) {
+        if (node.id.type !== 'ObjectPattern' || hasDestructuringTrigger(node.id)) {
+          return
+        }
+
+        context.report({ node: node.id, messageId: 'declaration' })
+      },
+      'FunctionDeclaration, FunctionExpression, ArrowFunctionExpression'(node) {
+        if (!isComponent(node)) {
+          return
+        }
+
+        for (const parameter of node.params) {
+          const pattern = parameter.type === 'AssignmentPattern' ? parameter.left : parameter
+
+          if (pattern.type !== 'ObjectPattern' || hasDestructuringTrigger(pattern)) {
+            continue
+          }
+
+          context.report({ node: pattern, messageId: 'componentParameter' })
+        }
+      }
+    }
+  }
+}
+
+// ── no-inline-object-type ────────────────────────────────────────────────────
+// code-style §4: every object type in a signature is declared and referenced by
+// name. An anonymous `{ … }` in a parameter or a return type cannot be imported,
+// extended or renamed, so callers re-type it by hand and the two copies drift.
+//
+// §4's own exception is encoded below: a signature that is itself a member of an
+// already-named type — an event map, or a structural mirror of an external API
+// such as pdf.js's `getViewport(params: { scale: number })` — keeps its inline
+// members, because the surrounding type is the name.
+
+const SIGNATURE_TYPES = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+  'TSDeclareFunction',
+  'TSFunctionType',
+  'TSConstructorType',
+  'TSMethodSignature'
+])
+
+const PARAMETER_HOLDERS = new Set(['Identifier', 'ObjectPattern', 'ArrayPattern', 'RestElement'])
+
+// Walk out of a type expression to the annotation that introduced it, and say
+// whether that annotation is a parameter's or a return type's.
+function signatureRole(node) {
+  let ancestor = node.parent
+
+  while (ancestor !== null && ancestor !== undefined) {
+    if (ancestor.type === 'TSTypeAnnotation') {
+      const owner = ancestor.parent
+
+      if (owner === null || owner === undefined) {
+        return null
+      }
+
+      if (SIGNATURE_TYPES.has(owner.type) && owner.returnType === ancestor) {
+        return 'returnType'
+      }
+
+      if (PARAMETER_HOLDERS.has(owner.type)) {
+        const holder = owner.parent === null || owner.parent === undefined ? null : owner.parent
+        const carrier = holder !== null && holder.type === 'AssignmentPattern' ? holder.parent : holder
+
+        if (carrier !== null && carrier !== undefined && SIGNATURE_TYPES.has(carrier.type)) {
+          return 'parameter'
+        }
+      }
+
+      return null
+    }
+
+    ancestor = ancestor.parent
+  }
+
+  return null
+}
+
+function isMemberOfNamedType(node) {
+  let ancestor = node.parent
+
+  while (ancestor !== null && ancestor !== undefined) {
+    if (
+      ancestor.type === 'TSInterfaceDeclaration' ||
+      ancestor.type === 'TSTypeAliasDeclaration' ||
+      ancestor.type === 'TSTypeLiteral'
+    ) {
+      return true
+    }
+
+    ancestor = ancestor.parent
+  }
+
+  return false
+}
+
+const noInlineObjectType = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Object types in a parameter or return position must be declared and referenced by name, so callers can import, extend and rename them.'
+    },
+    schema: [],
+    messages: {
+      parameter:
+        "Declare this parameter's object type and reference it by name — `interface FooProps { … }`, then `props: FooProps`. An anonymous shape cannot be imported or extended (docs/patterns/code-style.md §4).",
+      returnType:
+        'Declare this return type and reference it by name — `interface FooResult { … }`, then `): FooResult`. An anonymous shape forces every caller to re-type it (docs/patterns/code-style.md §4).'
+    }
+  },
+  create(context) {
+    return {
+      TSTypeLiteral(node) {
+        const role = signatureRole(node)
+
+        if (role === null || isMemberOfNamedType(node)) {
+          return
+        }
+
+        context.report({ node, messageId: role })
+      }
+    }
+  }
+}
+
 export default {
   meta: { name: 'altshelf-style' },
   rules: {
     'no-index-files': noIndexFiles,
     'no-lucide': noLucide,
     'no-radix': noRadix,
-    'next-image-sizes': nextImageSizes
+    'next-image-sizes': nextImageSizes,
+    'no-object-destructuring': noObjectDestructuring,
+    'no-inline-object-type': noInlineObjectType
   }
 }

@@ -216,10 +216,15 @@ export const writeMeta = (io: Io, meta: Record<string, unknown>): Promise<string
  * same kind, version and build is refused unless `force` replaces it - re-adding a version by accident is how a
  * source ends up offering two different downloads under one version number.
  */
+export interface PrependVersionOptions {
+  /** Replace a matching version rather than refusing to add a second. */
+  force?: boolean
+}
+
 export function prependVersion(
   app: Record<string, unknown>,
   version: Record<string, unknown>,
-  options: { force?: boolean } = {}
+  options: PrependVersionOptions = {}
 ): Record<string, unknown> {
   const identity = (candidate: Record<string, unknown>) =>
     `${versionKind(candidate) ?? '?'}|${String(candidate['version'])}|${String(candidate['buildVersion'] ?? '')}`

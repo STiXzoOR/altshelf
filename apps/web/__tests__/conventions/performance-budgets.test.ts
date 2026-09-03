@@ -7,6 +7,16 @@ const read = (p: string) => JSON.parse(readFileSync(join(root, p), 'utf8'))
 
 const KB = 1024
 
+interface TimingBudget {
+  metric: string
+  budget: number
+}
+
+interface ResourceBudget {
+  resourceType: string
+  budget: number
+}
+
 /**
  * Lighthouse 12 removed the `performance-budget` and `timing-budget` audits, so `budgets.json` no longer enforces
  * anything on its own — the numbers have to be asserted through audits that still exist. That leaves the same
@@ -18,9 +28,9 @@ describe('performance budgets', () => {
   const assertions = () => read('lighthouserc.json').ci.assert.assertions
   const budget = () => read('budgets.json')[0]
 
-  const timing = (metric: string) => budget().timings.find((t: { metric: string }) => t.metric === metric)?.budget
+  const timing = (metric: string) => budget().timings.find((entry: TimingBudget) => entry.metric === metric)?.budget
   const resource = (type: string) =>
-    budget().resourceSizes.find((r: { resourceType: string }) => r.resourceType === type)?.budget
+    budget().resourceSizes.find((entry: ResourceBudget) => entry.resourceType === type)?.budget
 
   it('asserts the same timings lighthouse budgets declare', () => {
     for (const metric of ['largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time']) {

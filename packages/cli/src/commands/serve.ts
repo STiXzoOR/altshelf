@@ -27,7 +27,12 @@ export function serveMap(tree: Parameters<typeof buildOutput>[0]): Map<string, S
   return files
 }
 
-export function respond(files: ReadonlyMap<string, ServedFile>, path: string): { status: number; file?: ServedFile } {
+export interface ServeResponse {
+  status: number
+  file?: ServedFile
+}
+
+export function respond(files: ReadonlyMap<string, ServedFile>, path: string): ServeResponse {
   const found = files.get(path === '/' ? `/${OUTPUTS.classic.file}` : path)
   return found === undefined ? { status: 404 } : { status: 200, file: found }
 }

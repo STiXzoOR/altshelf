@@ -6,6 +6,7 @@ const root = join(import.meta.dirname, '../../../..')
 const patternsDir = join(root, 'docs/patterns')
 
 const EXPECTED = [
+  'code-style.md',
   'components.md',
   'data.md',
   'design-system.md',

@@ -43,11 +43,14 @@ class Diagnostics {
   }
 }
 
+/** The shape of a zod `safeParse` result, narrowed to what this needs. Named so the callback can be read. */
+interface ParseOutcome {
+  success: boolean
+  error?: { issues: { path: PropertyKey[]; message: string }[] }
+}
+
 function checkShape(diagnostics: Diagnostics, source: Source, apps: App[], news: News[]): void {
-  const report = (
-    result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } },
-    at: string
-  ) => {
+  const report = (result: ParseOutcome, at: string): void => {
     if (result.success) {
       return
     }

@@ -22,6 +22,18 @@ export interface FetchOptions {
   timeoutMs?: number
 }
 
+export interface FetchedBytes {
+  bytes: Uint8Array
+  /** The server's `last-modified`, when it sent one. */
+  lastModified: string | null
+}
+
+export interface LoadedBytes {
+  bytes: Uint8Array
+  /** Present only when the bytes came from a URL; a local file has none. */
+  url?: string
+}
+
 export class HttpError extends Error {
   readonly status: number
   readonly url: string
@@ -47,11 +59,7 @@ function assertAllowed(url: string, options: FetchOptions): void {
 }
 
 /** Raw bytes, with the size cap enforced while reading rather than after. */
-export async function fetchBytes(
-  io: Io,
-  url: string,
-  options: FetchOptions = {}
-): Promise<{ bytes: Uint8Array; lastModified: string | null }> {
+export async function fetchBytes(io: Io, url: string, options: FetchOptions = {}): Promise<FetchedBytes> {
   assertAllowed(url, options)
 
   const controller = new AbortController()
@@ -79,22 +87,18 @@ export async function fetchBytes(
 }
 
 export async function fetchJson<T = unknown>(io: Io, url: string, options: FetchOptions = {}): Promise<T> {
-  const { bytes } = await fetchBytes(io, url, {
+  const fetched = await fetchBytes(io, url, {
     ...options,
     headers: { accept: 'application/json', ...options.headers }
   })
-  return JSON.parse(new TextDecoder().decode(bytes)) as T
+  return JSON.parse(new TextDecoder().decode(fetched.bytes)) as T
 }
 
 /** Bytes from an https URL or from a local path, so a command takes either without caring. */
-export async function loadBytes(
-  io: Io,
-  pathOrUrl: string,
-  options: FetchOptions = {}
-): Promise<{ bytes: Uint8Array; url?: string }> {
+export async function loadBytes(io: Io, pathOrUrl: string, options: FetchOptions = {}): Promise<LoadedBytes> {
   if (/^https?:\/\//i.test(pathOrUrl)) {
-    const { bytes } = await fetchBytes(io, pathOrUrl, options)
-    return { bytes, url: pathOrUrl }
+    const fetched = await fetchBytes(io, pathOrUrl, options)
+    return { bytes: fetched.bytes, url: pathOrUrl }
   }
   return { bytes: await io.fs.read(pathOrUrl.startsWith('/') ? pathOrUrl : `${io.cwd}/${pathOrUrl}`) }
 }

@@ -18,8 +18,10 @@ export interface Dimensions {
 /** `{ width, height }` for any format `image-size` knows, `null` for anything else. Never throws. */
 export function imageSize(bytes: Uint8Array): Dimensions | null {
   try {
-    const { width, height } = read(bytes)
-    return typeof width === 'number' && typeof height === 'number' ? { width, height } : null
+    const measured = read(bytes)
+    return typeof measured.width === 'number' && typeof measured.height === 'number'
+      ? { width: measured.width, height: measured.height }
+      : null
   } catch {
     return null
   }

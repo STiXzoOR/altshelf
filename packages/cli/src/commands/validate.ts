@@ -10,7 +10,13 @@ import type { Command } from '../dispatcher.ts'
 import { formatDiagnostics } from '../format.ts'
 import { EXIT, type Io, UsageError } from '../io.ts'
 
-async function readTarget(target: string, io: Io): Promise<{ body: Uint8Array; url: string }> {
+interface FeedSource {
+  body: Uint8Array
+  /** Where the feed was read from. Identity comes from here, never from the body. */
+  url: string
+}
+
+async function readTarget(target: string, io: Io): Promise<FeedSource> {
   if (target.startsWith('https://') || target.startsWith('http://')) {
     const response = await io.fetch(target)
     if (!response.ok) {
@@ -34,16 +40,16 @@ export const validate: Command = {
     }
 
     const quiet = rest.includes('--quiet')
-    const { body, url } = await readTarget(target, io)
+    const source = await readTarget(target, io)
 
     let parsed
     try {
-      parsed = parseFeed(body, { url })
+      parsed = parseFeed(source.body, { url: source.url })
     } catch (error) {
       if (!(error instanceof FeedError)) {
         throw error
       }
-      io.stderr(`${url} is not a feed: ${error.reason}\n`)
+      io.stderr(`${source.url} is not a feed: ${error.reason}\n`)
       return EXIT.failed
     }
 

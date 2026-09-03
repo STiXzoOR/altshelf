@@ -6,7 +6,11 @@ import { parse } from 'yaml'
 const root = join(import.meta.dirname, '../../../..')
 const read = (p: string) => readFileSync(join(root, p), 'utf8')
 const form = (name: string) => parse(read(`.github/ISSUE_TEMPLATE/${name}`))
-const ids = (f: { body: { id?: string }[] }) => f.body.filter((x) => x.id).map((x) => x.id)
+interface IssueForm {
+  body: { id?: string; type?: string }[]
+}
+
+const ids = (form: IssueForm) => form.body.filter((field) => field.id).map((field) => field.id)
 
 const FORMS = ['bug.yml', 'feature.yml', 'source.yml', 'report.yml']
 

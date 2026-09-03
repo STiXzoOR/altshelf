@@ -28,7 +28,8 @@ export const adp: Command = {
       if (argument === undefined) {
         throw new UsageError(USAGE)
       }
-      const { manifest, manifestURL } = await fetchManifest(io, argument)
+      const fetched = await fetchManifest(io, argument)
+      const manifest = fetched.manifest
       io.stdout(
         formatTable([
           ['bundle', manifest.bundleIdentifier],
@@ -38,7 +39,7 @@ export const adp: Command = {
           ['size', formatBytes(manifest.size)],
           ['variants', String(manifest.variants.length)],
           ['deltas', String(manifest.deltas.length)],
-          ['manifest', manifestURL]
+          ['manifest', fetched.manifestURL]
         ])
       )
       return EXIT.ok
@@ -69,9 +70,9 @@ export const adp: Command = {
         throw new UsageError(USAGE)
       }
 
-      const { token, expiration } = await registerDeveloper(io, developer, email)
-      io.stdout(`${token}\n`)
-      io.stderr(`expires ${expiration}; paste it into App Store Connect, Integrations, Marketplace\n`)
+      const registration = await registerDeveloper(io, developer, email)
+      io.stdout(`${registration.token}\n`)
+      io.stderr(`expires ${registration.expiration}; paste it into App Store Connect, Integrations, Marketplace\n`)
       return EXIT.ok
     }
 

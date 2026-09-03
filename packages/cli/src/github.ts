@@ -59,11 +59,14 @@ const normalize = (raw: RawRelease): Release => ({
  */
 export const matchesGlob = (name: string, glob: string): boolean => picomatch.isMatch(name, glob, { nocase: true })
 
-export async function fetchLatestRelease(
-  io: Io,
-  repo: string,
-  options: { prerelease?: boolean; tag?: string } = {}
-): Promise<Release> {
+export interface ReleaseQuery {
+  /** Take a prerelease when no stable one is newer. */
+  prerelease?: boolean
+  /** Ask for one tag rather than the latest. */
+  tag?: string
+}
+
+export async function fetchLatestRelease(io: Io, repo: string, options: ReleaseQuery = {}): Promise<Release> {
   if (options.tag !== undefined) {
     const url = `https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(options.tag)}`
     return normalize(await fetchJson<RawRelease>(io, url, { headers: headers(io) }))

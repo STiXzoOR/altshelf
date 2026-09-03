@@ -57,3 +57,51 @@ describe('altshelf-style', () => {
     expect(lint('clean.tsx')).toEqual([])
   })
 })
+
+describe('no-object-destructuring', () => {
+  // Ported from the maintainer's next-apps house plugin. `manifest.variants` says where the value came from;
+  // `const { variants }` does not. The convention predates the rule and kept losing to habit, because
+  // destructuring is the overwhelming default in public React and TypeScript. A lint error does not lose.
+  it('rejects a destructuring declaration with no default and no rest', () => {
+    expect(lint('destructures-plainly.ts')).toContainEqual(expect.stringContaining('no-object-destructuring'))
+  })
+
+  // The two reasons that exist: a default has to be written somewhere, and a rest filter cannot be expressed
+  // any other way.
+  it('allows a real default and a rest filter, which cannot be written otherwise', () => {
+    expect(lint('destructures-with-trigger.ts')).not.toContainEqual(expect.stringContaining('no-object-destructuring'))
+  })
+
+  it('leaves array destructuring alone, which has no member-path alternative', () => {
+    expect(lint('destructures-an-array.ts')).not.toContainEqual(expect.stringContaining('no-object-destructuring'))
+  })
+
+  it('rejects a component parameter destructured without a trigger', () => {
+    expect(lint('component-destructures-props.tsx')).toContainEqual(expect.stringContaining('no-object-destructuring'))
+  })
+
+  // Only PascalCase names are treated as components, so a framework-shaped callback bag is untouched.
+  it('leaves a lowercase function parameter alone', () => {
+    expect(lint('callback-destructures-bag.ts')).not.toContainEqual(expect.stringContaining('no-object-destructuring'))
+  })
+})
+
+describe('no-inline-object-type', () => {
+  it('rejects an anonymous parameter type', () => {
+    expect(lint('inline-parameter-type.ts')).toContainEqual(expect.stringContaining('no-inline-object-type'))
+  })
+
+  it('rejects an anonymous return type', () => {
+    expect(lint('inline-return-type.ts')).toContainEqual(expect.stringContaining('no-inline-object-type'))
+  })
+
+  it('accepts named types in both positions', () => {
+    expect(lint('named-signature-types.ts')).not.toContainEqual(expect.stringContaining('no-inline-object-type'))
+  })
+
+  // The exception the rule encodes: a signature nested inside an already-named type keeps its inline members,
+  // because the surrounding type is the name.
+  it('allows an inline shape inside a named type', () => {
+    expect(lint('inline-inside-named-type.ts')).not.toContainEqual(expect.stringContaining('no-inline-object-type'))
+  })
+})

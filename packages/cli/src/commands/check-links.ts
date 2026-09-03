@@ -14,7 +14,13 @@ import { writeState } from '../state.ts'
 const URL_KEYS = new Set(['iconURL', 'headerURL', 'website', 'patreonURL', 'downloadURL', 'imageURL', 'url'])
 
 /** Every URL-bearing string in the document, with a JSON pointer to it. */
-export function collectUrls(node: unknown, path = ''): { url: string; path: string }[] {
+export interface FoundUrl {
+  url: string
+  /** A JSON pointer to where it was found, so a broken link can be located. */
+  path: string
+}
+
+export function collectUrls(node: unknown, path = ''): FoundUrl[] {
   if (Array.isArray(node)) {
     return node.flatMap((item, index) => collectUrls(item, `${path}/${index}`))
   }

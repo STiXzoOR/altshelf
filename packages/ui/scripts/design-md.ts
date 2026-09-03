@@ -112,6 +112,11 @@ export interface DesignTokens {
   rounded: Record<string, string>
 }
 
+export interface SyncResult {
+  /** Repository-relative paths whose content changed. Empty when everything was already in sync. */
+  changed: string[]
+}
+
 export function tokensFrom(css: string): DesignTokens {
   const light = block(css, ':root {')
   const theme = block(css, '@theme inline {')
@@ -210,7 +215,7 @@ function writeIfChanged(path: string, contents: string, changed: string[], root:
   changed.push(relative(root, path))
 }
 
-export async function syncDesignMd(paths: SyncPaths): Promise<{ changed: string[] }> {
+export async function syncDesignMd(paths: SyncPaths): Promise<SyncResult> {
   const root = paths.designMdPath.replace(/DESIGN\.md$/, '')
   const css = readFileSync(paths.cssPath, 'utf8')
   const changed: string[] = []
@@ -230,21 +235,23 @@ export async function syncDesignMd(paths: SyncPaths): Promise<{ changed: string[
   writeIfChanged(paths.brandCssPath, brandCssFrom(css), changed, root)
 
   // design.md owns the DTCG format, so the tool produces it rather than this script reimplementing the conversion.
-  const { stdout } = await run('pnpm', ['exec', 'design.md', 'export', '--format', 'dtcg', paths.designMdPath], {
+  const exported = await run('pnpm', ['exec', 'design.md', 'export', '--format', 'dtcg', paths.designMdPath], {
     cwd: root
   })
-  writeIfChanged(paths.dtcgPath, `${stdout.trim()}\n`, changed, root)
+  writeIfChanged(paths.dtcgPath, `${exported.stdout.trim()}\n`, changed, root)
 
   return { changed }
 }
 
 if (process.argv[1]?.endsWith('design-md.ts')) {
   const root = new URL('../../../', import.meta.url).pathname
-  const { changed } = await syncDesignMd({
+  const result = await syncDesignMd({
     cssPath: `${root}packages/ui/src/styles/globals.css`,
     designMdPath: `${root}DESIGN.md`,
     dtcgPath: `${root}packages/ui/tokens.dtcg.json`,
     brandCssPath: `${root}apps/web/public/brand.css`
   })
-  console.log(changed.length === 0 ? 'design system already in sync' : `regenerated: ${changed.join(', ')}`)
+  console.log(
+    result.changed.length === 0 ? 'design system already in sync' : `regenerated: ${result.changed.join(', ')}`
+  )
 }

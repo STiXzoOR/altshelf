@@ -6,6 +6,8 @@
     "altshelf-style/no-index-files": "error",
     "altshelf-style/no-lucide": "error",
     "altshelf-style/no-radix": "error",
-    "altshelf-style/next-image-sizes": "error"
+    "altshelf-style/next-image-sizes": "error",
+    "altshelf-style/no-object-destructuring": "error",
+    "altshelf-style/no-inline-object-type": "error"
   }
 }

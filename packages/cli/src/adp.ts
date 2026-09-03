@@ -120,19 +120,23 @@ export function versionFromManifest(
   return version
 }
 
-export async function fetchManifest(
-  io: Io,
-  url: string
-): Promise<{ manifest: AdpManifest; manifestURL: string; lastModified: string | null }> {
+export interface FetchedManifest {
+  manifest: AdpManifest
+  /** The URL the manifest was actually read from, which a version's downloadURL is derived from. */
+  manifestURL: string
+  lastModified: string | null
+}
+
+export async function fetchManifest(io: Io, url: string): Promise<FetchedManifest> {
   const manifestURL = url.endsWith('manifest.json') ? url : `${adpRootURL(url)}manifest.json`
-  const { bytes, lastModified } = await fetchBytes(io, manifestURL)
+  const fetched = await fetchBytes(io, manifestURL)
 
   let raw: unknown
   try {
-    raw = JSON.parse(new TextDecoder().decode(bytes))
+    raw = JSON.parse(new TextDecoder().decode(fetched.bytes))
   } catch {
     throw new Error(`${manifestURL} is not JSON`)
   }
 
-  return { manifest: parseManifest(raw), manifestURL, lastModified }
+  return { manifest: parseManifest(raw), manifestURL, lastModified: fetched.lastModified }
 }

@@ -32,8 +32,8 @@ export function stripLocalPaths<T>(value: T): T {
 }
 
 export async function refreshBaseline(baselinePath: string, cwd: string): Promise<void> {
-  const { stdout } = await run('pnpm', ['exec', 'shadcn', 'info', '--json'], { cwd, maxBuffer: 16 * 1024 * 1024 })
-  const stripped = stripLocalPaths(JSON.parse(stdout))
+  const info = await run('pnpm', ['exec', 'shadcn', 'info', '--json'], { cwd, maxBuffer: 16 * 1024 * 1024 })
+  const stripped = stripLocalPaths(JSON.parse(info.stdout))
   writeFileSync(baselinePath, `${JSON.stringify(stripped, null, 2)}\n`)
   // The baseline is committed and read in review, so it is formatted like every other JSON file here. Without this
   // the formatter and this script would rewrite each other on every run.

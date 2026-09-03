@@ -3,6 +3,12 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
+interface WorkflowStep {
+  uses?: string
+  run?: string
+  with?: Record<string, unknown>
+}
+
 const root = join(import.meta.dirname, '../../../..')
 const read = (p: string) => readFileSync(join(root, p), 'utf8')
 
@@ -14,7 +20,9 @@ describe('release shape', () => {
 
   it('opens a version pull request but publishes nothing until core and cli have a build', () => {
     const release = parse(read('.github/workflows/release.yml'))
-    const step = release.jobs.changesets.steps.find((s: { uses?: string }) => s.uses?.startsWith('changesets/action'))
+    const step = release.jobs.changesets.steps.find((candidate: WorkflowStep) =>
+      candidate.uses?.startsWith('changesets/action')
+    )
     expect(step.with.version).toBe('pnpm changeset version')
     expect(step.with).not.toHaveProperty('publish')
   })

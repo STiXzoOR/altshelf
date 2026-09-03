@@ -51,7 +51,7 @@ export const release: Command = {
       return EXIT.failed
     }
 
-    const { manifest, manifestURL, lastModified } = await fetchManifest(io, manifestUrl)
+    const fetched = await fetchManifest(io, manifestUrl)
 
     // The release must exist before anything is uploaded into it.
     try {
@@ -71,10 +71,10 @@ export const release: Command = {
       io.stdout(`created release ${tag}\n`)
     }
 
-    const date = lastModified === null ? io.now().toISOString() : new Date(lastModified).toISOString()
+    const date = fetched.lastModified === null ? io.now().toISOString() : new Date(fetched.lastModified).toISOString()
 
-    const version = versionFromManifest(manifest, {
-      manifestURL,
+    const version = versionFromManifest(fetched.manifest, {
+      manifestURL: fetched.manifestURL,
       date: date.replace(/\.\d{3}Z$/, 'Z'),
       notes: flag(argv, 'notes'),
       releaseBase: releaseBase(repo, tag)
@@ -90,7 +90,7 @@ export const release: Command = {
       return EXIT.failed
     }
 
-    io.stdout(`added ${manifest.version} to ${bundleIdentifier}\n`)
+    io.stdout(`added ${fetched.manifest.version} to ${bundleIdentifier}\n`)
     return EXIT.ok
   }
 }
