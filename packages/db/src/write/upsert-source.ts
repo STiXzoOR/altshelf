@@ -7,6 +7,11 @@
  * stopped carrying it, which is the failure nobody notices until a maintainer asks why their removed app is still
  * listed.
  *
+ * The feed is de-duplicated on the way in. Feeds are not well-formed data: milestone 2's corpus counted 545
+ * duplicate bundle ids inside a single source, and production turned up a feed carrying two news items sharing one
+ * identifier. Each collides with a composite primary key and would abort the write. First occurrence wins, which is
+ * what the clients themselves do.
+ *
  * Registry facts are written on every run regardless of the hash. A reviewer raising a source's trust should take
  * effect on the next run, not whenever the publisher happens to edit their feed.
  */
@@ -38,6 +43,20 @@ export interface SourceFacts {
 export interface UpsertResult {
   changed: boolean
   appCount: number
+}
+
+/** Keeps the first item for each key, in order. */
+function firstByKey<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
+  const seen = new Set<string>()
+  const kept: T[] = []
+  for (const item of items) {
+    const key = keyOf(item)
+    if (!seen.has(key)) {
+      seen.add(key)
+      kept.push(item)
+    }
+  }
+  return kept
 }
 
 const toDate = (value: string | undefined): Date | null => {
@@ -90,7 +109,7 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
         website: parsed.source.website ?? null,
         patreonUrl: parsed.source.patreonURL ?? null,
         featuredApps: parsed.source.featuredApps ?? [],
-        appCount: parsed.apps.length,
+        appCount: firstByKey(parsed.apps, (candidate) => candidate.bundleIdentifier).length,
         localized: parsed.source.localized ?? null,
         lastChangedAt: facts.fetchedAt
       }
@@ -111,7 +130,7 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
   await db.delete(versionsTable).where(eq(versionsTable.sourceId, facts.id))
   await db.delete(newsTable).where(eq(newsTable.sourceId, facts.id))
 
-  for (const app of parsed.apps) {
+  for (const app of firstByKey(parsed.apps, (candidate) => candidate.bundleIdentifier)) {
     const latest = app.versions[0]
     await db.insert(appsTable).values({
       sourceId: facts.id,
@@ -136,7 +155,9 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
       localized: app.localized ?? null
     })
 
-    for (const [position, version] of app.versions.entries()) {
+    const versions = firstByKey(app.versions, (version) => `${version.version}\u0000${version.buildVersion ?? ''}`)
+
+    for (const [position, version] of versions.entries()) {
       await db.insert(versionsTable).values({
         sourceId: facts.id,
         bundleId: app.bundleIdentifier,
@@ -156,7 +177,7 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
     }
   }
 
-  for (const item of parsed.news) {
+  for (const item of firstByKey(parsed.news, (candidate) => candidate.identifier)) {
     await db.insert(newsTable).values({
       sourceId: facts.id,
       identifier: item.identifier,

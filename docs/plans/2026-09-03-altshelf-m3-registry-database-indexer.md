@@ -870,6 +870,34 @@ Against a milestone, in this document's final section. Nothing is deferred silen
 
 ---
 
+## What the production run actually measured
+
+Recorded on 2026-09-03, running from a laptop against Neon in `us-east-1`. A run inside the deployment is co-located
+with the database and should be faster, so treat these as an upper bound.
+
+| Run                   | Result                                                     |
+| --------------------- | ---------------------------------------------------------- |
+| Cold, all 285         | attempted 285, ok 133, unchanged 50, failed 102, **557 s** |
+| Steady state, all 285 | attempted 285, ok 0, unchanged 190, failed 95, **74 s**    |
+
+Stored: 4,012 apps, 6,577 versions, 1,166 catalog entries, 592 news items.
+
+Fetch outcomes across both runs: 178 ok, 95 unchanged, 65 unparseable, 38 dns, 37 http-error, 7 network, 6 timeout, 3
+refused-address, 3 not-https. The last two are the §12 guard doing its job on real data — three registry URLs resolve to
+private addresses and three redirect off HTTPS.
+
+Four things the production data found that no test had:
+
+1. **A feed with two news items sharing one identifier**, which violates the composite primary key. The corpus had
+   already counted 545 duplicate bundle ids inside a single source, so the same was waiting for apps. The feed is now
+   de-duplicated on the way in, first occurrence winning, which is what the clients do.
+2. **One bad source aborted the whole run**, discarding 284 sources' work. An unexpected error is now that source's
+   failure and the run continues.
+3. **`syncRegistry` cost more than the fetching.** 285 individual upserts to another region took over a minute before a
+   single source was fetched; it is one statement per 250 rows now.
+4. **A sequential run cannot fit the cron budget.** Fetching is now bounded-concurrent, and the cron route takes only
+   the due sources, 150 at a time, rather than the whole registry.
+
 ## Milestone acceptance
 
 From spec §16, verbatim:

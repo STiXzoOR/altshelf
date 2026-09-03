@@ -9,6 +9,7 @@
  */
 import { normalizeSourceId } from '@altshelf/core/source-id'
 import { createDb } from '@altshelf/db/client'
+import { syncRegistry } from '@altshelf/db/write/sync-registry'
 import { loadRegistry } from '@altshelf/registry/load'
 import { fetchFeed } from '../src/fetcher.ts'
 import { indexAll } from '../src/run.ts'
@@ -41,8 +42,13 @@ const entries = (await loadRegistry())
     ...(entry.group === undefined ? {} : { group: entry.group })
   }))
 
+const db = createDb({ url, mode: 'indexer' })
+
+// The registry folder is present here, so this is where a merged entry becomes rows.
+await syncRegistry(db, entries)
+
 const report = await indexAll({
-  db: createDb({ url, mode: 'indexer' }),
+  db,
   entries,
   fetchFeed,
   now: () => new Date(),

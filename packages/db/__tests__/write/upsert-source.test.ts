@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import type { ParseResult } from '@altshelf/core/parse'
 import { appsTable } from '../../src/schema/apps.ts'
+import { newsTable } from '../../src/schema/news.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { versionsTable } from '../../src/schema/versions.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
@@ -122,6 +123,54 @@ describe('upsertSource', () => {
       const rows = await db.select().from(versionsTable)
       expect(rows.find((row) => row.version === '2.0')?.position).toBe(0)
       expect(rows.find((row) => row.version === '1.0')?.position).toBe(1)
+    })
+  })
+})
+
+// Feeds are not well-formed data. Milestone 2's corpus counted 545 duplicate bundle ids inside a single source,
+// and production turned up a feed carrying two news items sharing one identifier. Both collide with a composite
+// primary key, so the feed has to be de-duplicated before it reaches the database — first occurrence wins, which
+// is what the clients themselves do.
+describe('upsertSource with a feed that repeats itself', () => {
+  it('keeps the first of two apps sharing a bundle id', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      await upsertSource(db, facts, parsed([app('com.a.one', 'First'), app('com.a.one', 'Second')]))
+
+      const rows = await db.select().from(appsTable)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]?.name).toBe('First')
+    })
+  })
+
+  it('keeps the first of two versions sharing a version and build', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const repeated = {
+        ...app('com.a.one', 'One'),
+        versions: [
+          { version: '1.0', date: '2026-09-02T00:00:00Z', downloadURL: 'https://a.example/a.ipa', size: 1 },
+          { version: '1.0', date: '2026-09-01T00:00:00Z', downloadURL: 'https://a.example/b.ipa', size: 2 }
+        ]
+      } as ParseResult['apps'][number]
+
+      await upsertSource(db, facts, parsed([repeated]))
+
+      const rows = await db.select().from(versionsTable)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]?.size).toBe(1)
+    })
+  })
+
+  it('keeps the first of two news items sharing an identifier', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const news = [
+        { identifier: 'new-update', title: 'First', date: '2026-09-02T00:00:00Z' },
+        { identifier: 'new-update', title: 'Second', date: '2026-09-02T00:00:00Z' }
+      ]
+      await upsertSource(db, facts, { ...parsed([app('com.a.one', 'One')]), news })
+
+      const rows = await db.select().from(newsTable)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]?.title).toBe('First')
     })
   })
 })

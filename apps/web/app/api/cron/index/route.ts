@@ -11,7 +11,7 @@
  */
 import { revalidateTag } from 'next/cache'
 import { createDb } from '@altshelf/db/client'
-import { forIndexing } from '@altshelf/db/repository/sources'
+import { sources } from '@altshelf/db/repository/sources'
 import { fetchFeed } from '@altshelf/indexer/fetcher'
 import { indexAll } from '@altshelf/indexer/run'
 import { isAuthorised } from '@/lib/cron-auth'
@@ -23,6 +23,14 @@ import { isAuthorised } from '@/lib/cron-auth'
  * because nothing is cached unless it asks to be with `use cache`. A route handler that writes never asks.
  */
 export const maxDuration = 300
+
+/**
+ * How many sources one tick may attempt.
+ *
+ * Chosen from the measured steady-state rate rather than guessed: 285 sources took 74 seconds warm, so 150 leaves
+ * roughly triple the headroom for a tick that happens to draw an unusual number of dead hosts.
+ */
+const SOURCES_PER_TICK = 150
 
 export async function GET(request: Request): Promise<Response> {
   if (!isAuthorised(request, process.env.CRON_SECRET)) {
@@ -38,7 +46,10 @@ export async function GET(request: Request): Promise<Response> {
   // The pooled driver: one run makes hundreds of writes, and the HTTP driver would open a connection per query.
   const db = createDb({ url, mode: 'indexer' })
 
-  const entries = (await forIndexing(db)).map((row) => ({
+  // Only what is due, most overdue first, and only as many as a tick can finish. Measured against production: a
+  // cold pass over all 285 takes 557 seconds and a steady-state pass 74, so a tick that asked for everything would
+  // be killed mid-run on the first one. The backoff means whatever is left over is simply due on the next tick.
+  const entries = (await sources.due(db, new Date(), SOURCES_PER_TICK)).map((row) => ({
     id: row.id,
     slug: row.slug,
     url: row.url,

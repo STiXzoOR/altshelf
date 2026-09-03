@@ -4,6 +4,11 @@
  * Walk the registry, fetch each source under the §12 rules, parse with `@altshelf/core`, write through
  * `@altshelf/db`, invalidate the cache tags of whatever changed, and record health for whatever did not.
  *
+ * It indexes exactly the sources it is handed and does not touch the registry. That separation is not tidiness: an
+ * earlier version synced the registry from `entries` at the start of every run, so handing it a subset — the due
+ * sources for one cron tick — would have deleted every row it was not given. `pnpm registry:sync` owns the
+ * registry; this owns the fetching.
+ *
  * Every dependency is an argument. The database, the registry, the fetcher, the clock and the tag invalidator are
  * all passed in, which is what lets a test drive a whole run against an in-memory Postgres with no socket open.
  *
@@ -19,7 +24,6 @@ import { appsTable } from '@altshelf/db/schema/apps'
 import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
-import { syncRegistry } from '@altshelf/db/write/sync-registry'
 import { upsertSource } from '@altshelf/db/write/upsert-source'
 import type { FetchFeedOptions, FetchOutcome } from './fetcher.ts'
 import { nextFetchAt } from './schedule.ts'
@@ -44,8 +48,18 @@ export interface IndexDeps {
   invalidate: (tag: string) => void | Promise<void>
   /** Caps a run so it fits the cron budget. Absent means the whole registry. */
   limit?: number
+  /**
+   * How many sources to fetch at once.
+   *
+   * A run is almost entirely waiting on other people's servers, and roughly a quarter of them are offline and cost
+   * the full fifteen-second timeout, so one at a time cannot fit a five-minute cron budget. Kept modest: these are
+   * a few hundred unrelated hosts, and the point is to stop waiting serially, not to arrive at any of them hard.
+   */
+  concurrency?: number
   version?: string
 }
+
+export const DEFAULT_CONCURRENCY = 8
 
 export interface IndexReport {
   attempted: number
@@ -92,9 +106,6 @@ async function recordFailure(db: Db, entry: IndexEntry, message: string, now: Da
 export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
   const started = deps.now().getTime()
 
-  // Before anything is fetched, so a pull request merged this morning becomes rows on this run rather than the next.
-  await syncRegistry(deps.db, deps.entries)
-
   // A blocked source is not on the site, so asking its publisher for a feed every six hours would be the one thing
   // they explicitly asked us to stop doing.
   const due = deps.entries.filter((entry) => !entry.blocked).slice(0, deps.limit ?? deps.entries.length)
@@ -110,7 +121,7 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
 
   const touchedBundleIds = new Set<string>()
 
-  for (const entry of due) {
+  const indexOne = async (entry: IndexEntry): Promise<void> => {
     const now = deps.now()
     const stored = await validatorsFor(deps.db, entry.id)
 
@@ -131,7 +142,7 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
         durationMs: outcome.durationMs,
         changed: false
       })
-      continue
+      return
     }
 
     if (outcome.status === 'unchanged') {
@@ -154,7 +165,7 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
         durationMs: outcome.durationMs,
         changed: false
       })
-      continue
+      return
     }
 
     // It fetched. Whether it is a feed is a separate question, and the answer is often no: about 35 of the seeded
@@ -175,7 +186,7 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
         durationMs: outcome.durationMs,
         changed: false
       })
-      continue
+      return
     }
 
     // The bundle ids of what the source carried *before* this write, so an app it has just dropped still gets its
@@ -228,6 +239,36 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
       report.unchanged += 1
     }
   }
+
+  // A bounded pool rather than `Promise.all`: a few hundred simultaneous sockets would be both rude to the hosts
+  // and a good way to exhaust the function's file descriptors. Each worker takes the next source until there are
+  // none left, so a slow host delays only its own worker.
+  const queue = [...due]
+  const workers = Array.from({ length: Math.max(1, deps.concurrency ?? DEFAULT_CONCURRENCY) }, async () => {
+    for (;;) {
+      const entry = queue.shift()
+      if (entry === undefined) {
+        return
+      }
+
+      // A batch job over data nobody controls. An unexpected error — a feed that violates a constraint, a driver
+      // that gives up — is that source's failure, not the run's; letting it escape would throw away every other
+      // source already fetched.
+      try {
+        await indexOne(entry)
+      } catch (error) {
+        report.failed += 1
+        const message = error instanceof Error ? error.message : String(error)
+        try {
+          const stored = await validatorsFor(deps.db, entry.id)
+          await recordFailure(deps.db, entry, `unexpected: ${message}`, deps.now(), stored.consecutiveFailures + 1)
+        } catch {
+          // The database itself is unhappy. Nothing useful left to record; the run's totals still report it.
+        }
+      }
+    }
+  })
+  await Promise.all(workers)
 
   // One recompute for everything the run touched, rather than one per source: a bundle carried by six sources
   // would otherwise be recomputed six times and reach the same answer.
