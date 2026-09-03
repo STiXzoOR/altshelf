@@ -107,10 +107,12 @@ already be chosen.
 
 Imperative rules with good and bad pairs. Read the relevant one before implementing, not after review.
 
-- `docs/patterns/code-style.md` — named signature types and when destructuring is allowed. Both are lint errors.
+- `docs/patterns/code-style.md` — the numbered style contract: naming, imports, props typing, destructuring, bodies,
+  hooks, errors and the anti-pattern list. §4 and §5 are lint errors and the plugin cites them by number.
 - `docs/patterns/index-files.md` — the barrel ban, why it exists, and how it is enforced.
 - `docs/patterns/components.md` — Base UI, shadcn, `cn`, `data-slot`, React 19, the icon and primitive bans.
 - `docs/patterns/design-system.md` — tokens, the generated design document, the shadcn drift ledger.
+- `docs/patterns/localisation.md` — strings as props, explicit locales, and why publisher text is never translated.
 - `docs/patterns/data.md` — server-first rendering, `use cache` and tags, the repository seam, feed-fetching rules.
 - `docs/patterns/forms.md` — react-hook-form with zod through shadcn `Field`, and escaping visitor text.
 - `docs/patterns/testing.md` — where tests live, vitest and MSW, and why knip excludes the catalog.
