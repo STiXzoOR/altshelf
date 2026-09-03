@@ -93,8 +93,10 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc --pretty --noEmit",
-    "test": "vitest run"
+    "corpus:expectations": "node scripts/refresh-corpus-expectations.ts",
+    "corpus:import": "node scripts/import-corpus.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",

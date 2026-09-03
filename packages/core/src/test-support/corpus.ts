@@ -24,6 +24,16 @@ export interface CorpusEntry {
   body: Uint8Array
 }
 
+/** What the parser is expected to do with a fixture. Written by scripts/refresh-corpus-expectations.ts. */
+export interface Expectation {
+  /** Set when the body is not a feed; the FeedError reason it must throw. */
+  throws?: string
+  apps?: number
+  kind?: 'pal' | 'classic' | 'mixed'
+  /** Distinct warning codes, sorted. */
+  warnings?: string[]
+}
+
 interface ManifestEntry {
   id: string
   url: string
@@ -31,6 +41,7 @@ interface ManifestEntry {
   contentType: string
   bytes: number
   file: string
+  expected?: Expectation
 }
 
 interface Manifest {
@@ -72,4 +83,9 @@ export function loadCorpus(): CorpusEntry[] {
     bytes: feed.bytes,
     body: new Uint8Array(gunzipSync(readFileSync(join(FIXTURES, feed.file))))
   }))
+}
+
+/** The expected parse result for every fixture, keyed by id. */
+export function expectations(): Record<string, Expectation> {
+  return Object.fromEntries(manifest().feeds.map((feed) => [feed.id, feed.expected ?? {}]))
 }
