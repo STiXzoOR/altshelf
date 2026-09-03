@@ -4,7 +4,8 @@
   "globalDependencies": ["**/.env.*local", "pnpm-lock.yaml"],
   "globalEnv": ["CI", "NODE_ENV", "VERCEL_ENV"],
   "tasks": {
-    // Only build, typecheck and build-storybook are cached. Lint, format and test are run fresh so a green is a real green.
+    // Only build, typecheck and build-storybook are cached; test runs fresh so a green is a real green.
+    // Linting and formatting are not turbo tasks at all — the root runs oxlint and oxfmt over the whole tree once.
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],

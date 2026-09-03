@@ -23,11 +23,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:check
       - run: pnpm format:check
-      - run: pnpm turbo run typecheck test build build-storybook --affected
+      - run: pnpm turbo run typecheck test build build-storybook
       - run: pnpm exec knip
       - run: pnpm changeset status --since=origin/main
         if: github.event_name == 'pull_request'
       - run: pnpm turbo run build --filter=@altshelf/web
       - run: pnpm size-limit
       - uses: actions/upload-artifact@v6
-        with: { name: storybook, path: apps/web/storybook-static, if-no-files-found: ignore }
+        with: { name: storybook, path: apps/web/storybook-static, if-no-files-found: error }

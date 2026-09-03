@@ -19,8 +19,9 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm --filter @altshelf/web exec playwright install --with-deps chromium webkit
       - run: pnpm turbo run build --filter=@altshelf/web
+      - run: pnpm --filter @altshelf/web test:stories
       - run: pnpm e2e
       - uses: actions/upload-artifact@v6
         if: always()
