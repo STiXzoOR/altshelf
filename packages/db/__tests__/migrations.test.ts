@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
-import { withTestDb } from '../src/test.ts'
+import { withFreshDb, withTestDb } from '../src/test.ts'
 
 const names = (rows: readonly Record<string, unknown>[], column: string): string[] =>
   rows.map((row) => String(row[column])).toSorted()
@@ -10,7 +10,7 @@ describe('migrations', () => {
   // second thing to keep in step, and the one that drifts is always the one nobody runs in production.
   // Drizzle keeps its own bookkeeping table in a `drizzle` schema, so `public` holds exactly the seven of spec §6.
   it('applies to an empty database and creates every table', async () => {
-    await withTestDb(async (db) => {
+    await withFreshDb(async (db) => {
       const result = await db.execute(sql`select tablename from pg_tables where schemaname = 'public'`)
       expect(names(result.rows, 'tablename')).toEqual([
         'apps',
@@ -25,14 +25,14 @@ describe('migrations', () => {
   })
 
   it('creates the trigram extension the typo-tolerant search depends on', async () => {
-    await withTestDb(async (db) => {
+    await withFreshDb(async (db) => {
       const result = await db.execute(sql`select extname from pg_extension where extname = 'pg_trgm'`)
       expect(result.rows).toHaveLength(1)
     })
   })
 
   it('creates the GIN indexes search reads through', async () => {
-    await withTestDb(async (db) => {
+    await withFreshDb(async (db) => {
       const result = await db.execute(sql`select indexname from pg_indexes where schemaname = 'public'`)
       const indexes = names(result.rows, 'indexname')
       expect(indexes).toContain('catalog_search_idx')
@@ -55,9 +55,9 @@ describe('migrations', () => {
     })
   })
 
-  // Each call gets its own database. Sharing one and truncating between tests produces a suite where a test passes
-  // alone and fails in company, which is the worst kind to debug.
-  it('gives each call an isolated database', async () => {
+  // Isolation is a rolled-back transaction rather than a fresh database, which is the same guarantee for a fraction
+  // of the cost: no test can observe another's writes.
+  it('discards what a test wrote, so no test can observe another', async () => {
     await withTestDb(async (db) => {
       await db.execute(
         sql`insert into sources (id, slug, url, trust) values ('b.example', 'b', 'https://b.example', 'unverified')`

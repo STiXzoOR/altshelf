@@ -1,0 +1,175 @@
+/**
+ * Everything one indexed source writes, in one transaction.
+ *
+ * Two rules shape it. An unchanged content hash skips the whole body — a source that has not changed must not have
+ * its `last_changed_at` moved, because that is what the storefront shows as "updated". And the write is a replace
+ * rather than an insert-or-update: an upsert that only ever adds leaves an app on the site after the source has
+ * stopped carrying it, which is the failure nobody notices until a maintainer asks why their removed app is still
+ * listed.
+ *
+ * Registry facts are written on every run regardless of the hash. A reviewer raising a source's trust should take
+ * effect on the next run, not whenever the publisher happens to edit their feed.
+ */
+import { and, eq } from 'drizzle-orm'
+import type { ParseResult } from '@altshelf/core/parse'
+import type { Db } from '../database.ts'
+import { appsTable } from '../schema/apps.ts'
+import { newsTable } from '../schema/news.ts'
+import { sourcesTable } from '../schema/sources.ts'
+import { versionsTable } from '../schema/versions.ts'
+
+export interface SourceFacts {
+  id: string
+  slug: string
+  url: string
+  trust: 'official' | 'developer' | 'community' | 'unverified'
+  flags: ('nsfw' | 'tweaked' | 'jailbreak')[]
+  origins: string[]
+  blocked: boolean
+  group?: string
+  contentHash: string
+  etag: string | null
+  lastModified: string | null
+  bytes: number
+  durationMs: number
+  fetchedAt: Date
+}
+
+export interface UpsertResult {
+  changed: boolean
+  appCount: number
+}
+
+const toDate = (value: string | undefined): Date | null => {
+  if (value === undefined) {
+    return null
+  }
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResult): Promise<UpsertResult> {
+  const existing = await db
+    .select({ contentHash: sourcesTable.contentHash })
+    .from(sourcesTable)
+    .where(eq(sourcesTable.id, facts.id))
+    .limit(1)
+
+  const changed = existing[0]?.contentHash !== facts.contentHash
+
+  const registry = {
+    slug: facts.slug,
+    url: facts.url,
+    trust: facts.trust,
+    flags: facts.flags,
+    origins: facts.origins,
+    blocked: facts.blocked,
+    groupName: facts.group ?? null
+  }
+
+  const health = {
+    status: 'ok' as const,
+    error: null,
+    consecutiveFailures: 0,
+    lastFetchedAt: facts.fetchedAt,
+    etag: facts.etag,
+    lastModified: facts.lastModified,
+    contentHash: facts.contentHash,
+    bytes: facts.bytes,
+    durationMs: facts.durationMs
+  }
+
+  const body = changed
+    ? {
+        name: parsed.source.name,
+        subtitle: parsed.source.subtitle ?? null,
+        description: parsed.source.description ?? null,
+        iconUrl: parsed.source.iconURL ?? null,
+        headerUrl: parsed.source.headerURL ?? null,
+        tint: parsed.source.tintColor ?? null,
+        website: parsed.source.website ?? null,
+        patreonUrl: parsed.source.patreonURL ?? null,
+        featuredApps: parsed.source.featuredApps ?? [],
+        appCount: parsed.apps.length,
+        localized: parsed.source.localized ?? null,
+        lastChangedAt: facts.fetchedAt
+      }
+    : {}
+
+  await db
+    .insert(sourcesTable)
+    .values({ id: facts.id, ...registry, ...health, ...body })
+    .onConflictDoUpdate({ target: sourcesTable.id, set: { ...registry, ...health, ...body } })
+
+  if (!changed) {
+    return { changed: false, appCount: parsed.apps.length }
+  }
+
+  // Replace rather than merge. Deleting first is what removes an app the feed has dropped, and the versions and
+  // news rows go with it through the cascade on their foreign key.
+  await db.delete(appsTable).where(eq(appsTable.sourceId, facts.id))
+  await db.delete(versionsTable).where(eq(versionsTable.sourceId, facts.id))
+  await db.delete(newsTable).where(eq(newsTable.sourceId, facts.id))
+
+  for (const app of parsed.apps) {
+    const latest = app.versions[0]
+    await db.insert(appsTable).values({
+      sourceId: facts.id,
+      bundleId: app.bundleIdentifier,
+      marketplaceId: app.marketplaceID ?? null,
+      name: app.name,
+      subtitle: app.subtitle ?? null,
+      developer: app.developerName ?? null,
+      description: app.localizedDescription ?? null,
+      iconUrl: app.iconURL ?? null,
+      tint: app.tintColor ?? null,
+      category: app.category,
+      screenshots: app.screenshots,
+      permissions: app.appPermissions ?? null,
+      beta: app.beta ?? false,
+      patreon: app.patreonURL === undefined ? null : { url: app.patreonURL },
+      kinds: [...new Set(app.versions.map((version) => version.kind).filter((kind) => kind !== undefined))],
+      latestVersion: latest?.version ?? null,
+      latestDate: toDate(latest?.date),
+      minOs: latest?.minOSVersion ?? null,
+      size: latest?.size ?? null,
+      localized: app.localized ?? null
+    })
+
+    for (const [position, version] of app.versions.entries()) {
+      await db.insert(versionsTable).values({
+        sourceId: facts.id,
+        bundleId: app.bundleIdentifier,
+        version: version.version,
+        build: version.buildVersion ?? '',
+        date: toDate(version.date),
+        notes: version.localizedDescription ?? null,
+        downloadUrl: version.downloadURL,
+        assetUrls: version.assetURLs ?? null,
+        size: version.size,
+        minOs: version.minOSVersion ?? null,
+        maxOs: version.maxOSVersion ?? null,
+        sha256: version.sha256 ?? null,
+        kind: version.kind ?? null,
+        position
+      })
+    }
+  }
+
+  for (const item of parsed.news) {
+    await db.insert(newsTable).values({
+      sourceId: facts.id,
+      identifier: item.identifier,
+      date: toDate(item.date),
+      title: item.title,
+      caption: item.caption ?? null,
+      tint: item.tintColor ?? null,
+      imageUrl: item.imageURL ?? null,
+      url: item.url ?? null,
+      appBundleId: item.appID ?? null,
+      notify: item.notify ?? false
+    })
+  }
+
+  return { changed: true, appCount: parsed.apps.length }
+}

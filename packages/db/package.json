@@ -6,6 +6,10 @@
   "sideEffects": false,
   "exports": {
     "./client": "./src/client.ts",
+    "./database": "./src/database.ts",
+    "./repository/apps": "./src/repository/apps.ts",
+    "./repository/catalog": "./src/repository/catalog.ts",
+    "./repository/sources": "./src/repository/sources.ts",
     "./schema/apps": "./src/schema/apps.ts",
     "./schema/catalog": "./src/schema/catalog.ts",
     "./schema/columns": "./src/schema/columns.ts",
@@ -15,7 +19,9 @@
     "./schema/news": "./src/schema/news.ts",
     "./schema/sources": "./src/schema/sources.ts",
     "./schema/versions": "./src/schema/versions.ts",
-    "./test": "./src/test.ts"
+    "./test": "./src/test.ts",
+    "./write/recompute-catalog": "./src/write/recompute-catalog.ts",
+    "./write/upsert-source": "./src/write/upsert-source.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
@@ -32,6 +38,7 @@
     "vitest": "catalog:"
   },
   "dependencies": {
+    "@altshelf/core": "workspace:*",
     "@neondatabase/serverless": "catalog:",
     "drizzle-orm": "catalog:"
   }
