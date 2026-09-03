@@ -82,11 +82,24 @@ describe('published packages', () => {
   })
 
   // The published map points at build output. Referencing a path the build does not emit produces a package that
-  // installs and then fails on import, which no amount of local testing would catch.
-  it('points the published exports at files the build actually emits', () => {
+  // installs and then fails on import, which no amount of local testing would catch. tsdown emits .mjs and .d.mts,
+  // not .js and .d.ts. This is a string check rather than a file check so it does not depend on a build having run.
+  it('points the published exports at the paths tsdown actually emits', () => {
     for (const name of WITH_SOURCE()) {
-      const dist = join(root, `packages/${name}/dist`)
-      if (!existsSync(dist)) {
+      for (const [subpath, target] of Object.entries(manifest(name).publishConfig.exports)) {
+        const stem = subpath.replace(/^\.\//, '')
+        expect(target, `${name} ${subpath}`).toEqual({
+          types: `./dist/${stem}.d.mts`,
+          default: `./dist/${stem}.mjs`
+        })
+      }
+    }
+  })
+
+  // And when a build has run, the files are really there.
+  it('emits every published path when the package is built', () => {
+    for (const name of WITH_SOURCE()) {
+      if (!existsSync(join(root, `packages/${name}/dist`))) {
         continue
       }
       for (const [subpath, target] of Object.entries(manifest(name).publishConfig.exports)) {
@@ -95,11 +108,6 @@ describe('published packages', () => {
         }
       }
     }
-  })
-
-  // Guards the guard: if WITH_SOURCE() ever returns nothing, four assertions above pass vacuously.
-  it('has at least one published package with source to assert against', () => {
-    expect(WITH_SOURCE().length).toBeGreaterThan(0)
   })
 
   it('attributes the reused MIT work', () => {

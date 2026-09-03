@@ -10,12 +10,27 @@
     "test/fixtures"
   ],
   "exports": {
+    "./categories": "./src/categories.ts",
+    "./colors": "./src/colors.ts",
+    "./dates": "./src/dates.ts",
     "./source-id": "./src/source-id.ts",
     "./test-support/corpus": "./src/test-support/corpus.ts"
   },
   "publishConfig": {
     "access": "public",
     "exports": {
+      "./categories": {
+        "types": "./dist/categories.d.mts",
+        "default": "./dist/categories.mjs"
+      },
+      "./colors": {
+        "types": "./dist/colors.d.mts",
+        "default": "./dist/colors.mjs"
+      },
+      "./dates": {
+        "types": "./dist/dates.d.mts",
+        "default": "./dist/dates.mjs"
+      },
       "./source-id": {
         "types": "./dist/source-id.d.mts",
         "default": "./dist/source-id.mjs"
