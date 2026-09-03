@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "raw-githubusercontent-com-raw-githubusercontent-com-x",
+  "url": "https://raw.githubusercontent.com/zigwangles/zigwangles-repo/refs/heads/main/app-repo.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

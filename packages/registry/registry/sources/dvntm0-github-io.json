@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "dvntm0-github-io",
+  "url": "https://dvntm0.github.io/AltStore/raw/refs/heads/main/esign.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

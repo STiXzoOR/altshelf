@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "quantum-source-bit",
+  "url": "https://bit.ly/Quantumsource",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "awesome-altstore"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

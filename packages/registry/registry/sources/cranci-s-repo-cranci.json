@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "cranci-s-repo-cranci",
+  "url": "https://www.cranci.tech/PAL.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "awesome-altstore", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

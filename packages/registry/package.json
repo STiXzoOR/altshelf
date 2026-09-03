@@ -7,15 +7,18 @@
   "exports": {
     "./declined": "./src/declined.ts",
     "./json-schema": "./src/json-schema.ts",
+    "./lint": "./src/lint.ts",
     "./load": "./src/load.ts",
     "./schema": "./src/schema.ts"
   },
   "scripts": {
     "registry:schema": "node scripts/write-json-schema.ts",
+    "seed": "node scripts/seed-from-table.ts",
     "test": "vitest run",
     "typecheck": "tsc --pretty --noEmit"
   },
   "devDependencies": {
+    "@altshelf/indexer": "workspace:*",
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "japps-source",
+  "url": "https://apps.jvrcruz.games",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

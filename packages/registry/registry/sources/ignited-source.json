@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "ignited-source",
+  "url": "https://altstore.ignitedemulator.com/",
+  "trust": "unverified",
+  "flags": [],
+  "origins": [
+    "seed",
+    "altstore-pal-trusted",
+    "awesome-altstore",
+    "explore-directory",
+    "ipasearch",
+    "sidestore-default"
+  ],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

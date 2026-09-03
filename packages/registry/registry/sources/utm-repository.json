@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "utm-repository",
+  "url": "https://alt.getutm.app",
+  "trust": "unverified",
+  "flags": [],
+  "origins": [
+    "seed",
+    "altstore-classic-trusted",
+    "altsource-viewer",
+    "awesome-altstore",
+    "ipasearch",
+    "sidestore-default"
+  ],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

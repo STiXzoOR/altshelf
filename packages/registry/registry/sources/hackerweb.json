@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "hackerweb",
+  "url": "https://alt.hackerwebapp.com/PALSource.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "awesome-altstore", "explore-directory", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

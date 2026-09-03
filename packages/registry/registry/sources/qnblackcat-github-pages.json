@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "qnblackcat-github-pages",
+  "url": "https://qnblackcat.github.io/AltStore/apps.json",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "altsource-viewer", "awesome-altstore", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

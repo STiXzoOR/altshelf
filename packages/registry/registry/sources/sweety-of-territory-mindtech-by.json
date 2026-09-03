@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "sweety-of-territory-mindtech-by",
+  "url": "https://sweety-of-territory.mindtech.by/altstore",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-trusted"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

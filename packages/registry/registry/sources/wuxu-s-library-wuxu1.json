@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "wuxu-s-library-wuxu1",
+  "url": "https://wuxu1.github.io/wuxu-complete.json",
+  "trust": "unverified",
+  "flags": ["jailbreak"],
+  "origins": ["seed", "idevicecentral", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

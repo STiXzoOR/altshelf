@@ -29,7 +29,8 @@
     "prepare": "lefthook install --force",
     "lighthouse": "lhci autorun",
     "design:sync": "node packages/ui/scripts/design-md.ts",
-    "design:lint": "design.md lint DESIGN.md"
+    "design:lint": "design.md lint DESIGN.md",
+    "registry:lint": "node packages/registry/scripts/lint.ts"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",

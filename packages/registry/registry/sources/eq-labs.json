@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "eq-labs",
+  "url": "https://d2iyzj4mbja74u.cloudfront.net/altstore/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

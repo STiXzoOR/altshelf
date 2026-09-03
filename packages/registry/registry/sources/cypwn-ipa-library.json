@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "cypwn-ipa-library",
+  "url": "https://ipa.cypwn.xyz/cypwn.json",
+  "trust": "unverified",
+  "flags": ["nsfw", "tweaked"],
+  "origins": ["seed", "awesome-altstore", "ipasearch", "luh-99", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "app-testers-repo",
+  "url": "https://repo.apptesters.org",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "awesome-altstore", "zeejb"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

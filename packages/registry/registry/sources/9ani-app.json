@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "9ani-app",
+  "url": "https://9ani.app/api/altstore",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "luh-99"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

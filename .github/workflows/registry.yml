@@ -1,0 +1,54 @@
+name: Registry
+on:
+  pull_request:
+    paths:
+      - 'packages/registry/registry/**'
+      - 'packages/registry/src/**'
+concurrency:
+  group: registry-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    # Only the summary comment writes.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # --fetch is what makes this worth running in CI rather than only in the hook: about a quarter of feeds are
+      # offline at any moment, and 35 of the seeded URLs answer a dead host with an HTML page and a 200.
+      - name: Lint the registry
+        id: lint
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          {
+            echo 'summary<<REGISTRY_LINT_EOF'
+            pnpm registry:lint --fetch
+            echo 'REGISTRY_LINT_EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: Comment the summary on the pull request
+        uses: actions/github-script@v9
+        env:
+          SUMMARY: ${{ steps.lint.outputs.summary }}
+        with:
+          script: |
+            const marker = '<!-- registry-lint -->'
+            const body = `${marker}\n### Registry\n\n${process.env.SUMMARY}`
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const existing = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })
+            const mine = existing.find((c) => c.body?.startsWith(marker))
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body })
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body })
+      # The comment is posted either way; the job still fails so the pull request cannot merge with a broken entry.
+      - name: Fail when the lint found problems
+        if: steps.lint.outcome != 'success'
+        run: exit 1

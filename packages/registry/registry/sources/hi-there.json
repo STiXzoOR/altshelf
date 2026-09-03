@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "hi-there",
+  "url": "https://seanxu1984.github.io/hithere/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "explore-directory", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

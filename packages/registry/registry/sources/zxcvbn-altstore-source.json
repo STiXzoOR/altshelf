@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "zxcvbn-altstore-source",
+  "url": "https://aio.zxcvbn.fyi/r/repo.altstore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "awesome-altstore"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

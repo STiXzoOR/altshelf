@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "foxxoccino-hoojao-s-source",
+  "url": "https://foxxoccino.github.io/PALSource.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "awesome-altstore", "explore-directory", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

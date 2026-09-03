@@ -5,6 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./feed-check": "./src/feed-check.ts",
     "./fetcher": "./src/fetcher.ts",
     "./guard": "./src/guard.ts",
     "./read-capped": "./src/read-capped.ts"
@@ -20,5 +21,8 @@
     "msw": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@altshelf/core": "workspace:*"
   }
 }

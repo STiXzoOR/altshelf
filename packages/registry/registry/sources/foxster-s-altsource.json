@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "foxster-s-altsource",
+  "url": "https://therealfoxster.github.io/altsource/apps.json",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "altsource-viewer", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

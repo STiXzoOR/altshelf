@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "repo-ethsign-fyi",
+  "url": "https://repo.ethsign.fyi",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch", "luh-99"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

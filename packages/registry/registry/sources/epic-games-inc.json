@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "epic-games-inc",
+  "url": "https://content-download-egs.distro.on.epicgames.com/iOS/altstore/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-collections", "altstore-io", "awesome-altstore", "explore-directory", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "neoarz-github-io",
+  "url": "https://neoarz.github.io/Countdown-App/Countdown.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "ipasearch", "sidestore-default"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

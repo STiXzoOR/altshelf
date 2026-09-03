@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "wuxu-s-library-bit",
+  "url": "https://bit.ly/wuxuslibraryplus",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "awesome-altstore"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

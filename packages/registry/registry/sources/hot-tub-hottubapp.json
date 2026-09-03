@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "hot-tub-hottubapp",
+  "url": "https://hottubapp.io/altstore",
+  "trust": "unverified",
+  "flags": ["nsfw"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

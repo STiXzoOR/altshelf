@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "holos-social",
+  "url": "https://files.fedilab.app/altstore/pal.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "altstore-pal-collections", "altstore-pal-trusted", "explore-directory"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

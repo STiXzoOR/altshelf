@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "porntotal",
+  "url": "https://ios.porntotal.com/index.json",
+  "trust": "unverified",
+  "flags": ["nsfw"],
+  "origins": ["seed", "altstore-pal-trusted"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

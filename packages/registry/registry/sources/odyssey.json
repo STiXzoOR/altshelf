@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "odyssey",
+  "url": "https://theodyssey.dev/altstore/odysseysource.json",
+  "trust": "unverified",
+  "flags": ["jailbreak"],
+  "origins": ["seed", "awesome-altstore", "ipasearch", "sidestore-default"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

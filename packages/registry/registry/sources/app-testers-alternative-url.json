@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "app-testers-alternative-url",
+  "url": "https://apptesters.org/altstore/",
+  "trust": "unverified",
+  "flags": ["tweaked"],
+  "origins": ["seed", "awesome-altstore"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

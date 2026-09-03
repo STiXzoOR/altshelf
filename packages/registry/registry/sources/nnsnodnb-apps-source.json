@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "nnsnodnb-apps-source",
+  "url": "https://as.nnsnodnb.moe/source.pal.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["seed", "awesome-altstore", "explore-directory", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

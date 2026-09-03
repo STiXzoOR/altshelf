@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "pixelfed",
+  "url": "https://loopsusercontent.com/apps/ios/alt/repo-source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": [
+    "seed",
+    "altstore-pal-collections",
+    "altstore-pal-trusted",
+    "altstore-io",
+    "explore-directory",
+    "ipasearch"
+  ],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

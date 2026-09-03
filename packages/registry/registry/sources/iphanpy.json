@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "iphanpy",
+  "url": "https://raw.githubusercontent.com/matfantinel/iphanpy/refs/heads/main/altstore/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": [
+    "seed",
+    "altstore-pal-collections",
+    "altstore-pal-trusted",
+    "altstore-io",
+    "awesome-altstore",
+    "explore-directory",
+    "ipasearch"
+  ],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

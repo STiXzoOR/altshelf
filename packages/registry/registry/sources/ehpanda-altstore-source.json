@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "ehpanda-altstore-source",
+  "url": "https://raw.githubusercontent.com/EhPanda-Team/EhPanda/main/AltStore.json",
+  "trust": "unverified",
+  "flags": ["nsfw"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

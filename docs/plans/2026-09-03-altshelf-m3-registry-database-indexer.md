@@ -100,7 +100,7 @@ Every task's requirements implicitly include this section, and the Global Constr
 | `packages/indexer/src/run.ts`                     | `indexAll` — the run behind the cron.                                              |
 | `packages/indexer/src/health.ts`                  | `healthReport` — the rows §11.3's issue lists.                                     |
 | `packages/indexer/test/msw.ts`                    | Handlers serving the fixture corpus by URL, shared with other workspaces.          |
-| `packages/cli/src/commands/registry.ts`           | `altshelf registry lint`.                                                          |
+| `packages/registry/scripts/lint.ts`               | `pnpm registry:lint` — see ADR 0030.                                               |
 | `packages/cli/src/commands/index-command.ts`      | `altshelf index`.                                                                  |
 | `packages/cli/src/commands/health.ts`             | `altshelf health` — prints the rows §11.3's issue will carry.                      |
 | `apps/web/app/api/cron/index/route.ts`            | The cron entry point. Bearer secret, not linked anywhere.                          |
@@ -284,7 +284,7 @@ git commit -m "feat(registry): the entry schema, its four value unions and the l
 
 ---
 
-### Task 3: `altshelf registry lint` and the registry workflow
+### Task 3: `pnpm registry:lint` and the registry workflow
 
 > **Execution order, corrected.** Task 10's fetcher is built before this task. Spec §5.2 gives the lint a `--fetch`
 > mode, and the Global Constraint above says the indexer is the only thing that opens a socket to a source. Both hold
@@ -334,8 +334,8 @@ own sub-command from `argv[0]` and rejects anything but `lint` with a `UsageErro
 - [ ] **Step 4: write the workflow**
 
 `.github/workflows/registry.yml`, triggered on `pull_request` touching `packages/registry/registry/**`. It runs
-`altshelf registry lint --fetch` and posts `summary` as a comment, updating its own previous comment rather than adding
-a second. Give it `pull-requests: write` and nothing else.
+`pnpm registry:lint --fetch` and posts `summary` as a comment, updating its own previous comment rather than adding a
+second. Give it `pull-requests: write` and nothing else.
 
 - [ ] **Step 5: add the changeset**
 
@@ -345,7 +345,7 @@ This task changes `@altshelf/cli`, so `pnpm changeset` — a minor bump, describ
 
 ```bash
 pnpm check && pnpm turbo run test
-git commit -m "feat(registry): altshelf registry lint, and the workflow that comments its summary"
+git commit -m "feat(registry): pnpm registry:lint, and the workflow that comments its summary"
 ```
 
 ---

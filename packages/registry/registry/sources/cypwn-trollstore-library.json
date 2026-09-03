@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "cypwn-trollstore-library",
+  "url": "https://ipa.cypwn.xyz/cypwn_ts.json",
+  "trust": "unverified",
+  "flags": ["tweaked", "jailbreak"],
+  "origins": ["seed", "ipasearch"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}

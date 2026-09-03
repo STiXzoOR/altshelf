@@ -60,7 +60,7 @@ records having seen there, and propose only the difference.
 
 It makes the enum longer and it will grow again. That is the intended shape — a new directory is a new value and a
 one-line pull request, not a reason to reach for a free-text field. A free-text `origins` would be unlintable, and
-`altshelf registry lint` checking a closed set is what stops a typo becoming a permanent second spelling.
+`pnpm registry:lint` checking a closed set is what stops a typo becoming a permanent second spelling.
 
 Enforced by `registryEntrySchema` in `packages/registry/src/schema.ts`, whose `ORIGIN_VALUES` union is the single
 definition; the JSON Schema at `packages/registry/schema/source.schema.json` is generated from it, so an editor offers
