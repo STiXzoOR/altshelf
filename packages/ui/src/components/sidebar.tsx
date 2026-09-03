@@ -13,11 +13,14 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@altshelf/ui/components/tooltip'
 import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
+import { usePreference } from '@altshelf/ui/hooks/use-preference'
 import { cn } from '@altshelf/ui/lib/utils'
 
-const SIDEBAR_COOKIE_NAME = 'sidebar_state'
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = '16rem'
+/**
+ * 260px is the measured width of the Astro sidebar, and parity is measured on rendered pixels. The registry's
+ * 16rem is 256px, which is close enough to look right and wrong enough to fail §15.
+ */
+const SIDEBAR_WIDTH = '260px'
 const SIDEBAR_WIDTH_MOBILE = '18rem'
 const SIDEBAR_WIDTH_ICON = '3rem'
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
@@ -59,23 +62,21 @@ function SidebarProvider({
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
 
-  // This is the internal state of the sidebar.
-  // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen)
-  const open = openProp ?? _open
+  // The registry persists this to a `sidebar_state` cookie, and its RSC example reads that cookie in the layout.
+  // §7.2 forbids a page reading cookies at all — one read makes every page dynamic and the static shell is gone —
+  // so the state goes through `use-preference` like every other preference in §7.3. ADR 0032.
+  const [stored, setStored] = usePreference<'expanded' | 'collapsed'>('sidebar', defaultOpen ? 'expanded' : 'collapsed')
+  const open = openProp ?? stored === 'expanded'
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === 'function' ? value(open) : value
       if (setOpenProp) {
         setOpenProp(openState)
       } else {
-        _setOpen(openState)
+        setStored(openState ? 'expanded' : 'collapsed')
       }
-
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
     },
-    [setOpenProp, open]
+    [setOpenProp, setStored, open]
   )
 
   // Helper to toggle the sidebar.

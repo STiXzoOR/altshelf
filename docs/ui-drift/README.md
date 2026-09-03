@@ -22,14 +22,15 @@ directory in a committed file is a leak.
 
 ## The ledger
 
-| Component      | Diverges in                                                    |
-| -------------- | -------------------------------------------------------------- |
-| `alert-dialog` | the backdrop, shared through `OVERLAY_CLASSNAME`               |
-| `dialog`       | the backdrop, shared through `OVERLAY_CLASSNAME`               |
-| `drawer`       | the backdrop, shared through `OVERLAY_CLASSNAME`               |
-| `sheet`        | the backdrop, shared through `OVERLAY_CLASSNAME`               |
-| `sonner`       | the `theme` cast, for `exactOptionalPropertyTypes`             |
-| `spinner`      | the props type, for `exactOptionalPropertyTypes` and Hugeicons |
+| Component      | Diverges in                                                      |
+| -------------- | ---------------------------------------------------------------- |
+| `alert-dialog` | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps` |
+| `dialog`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps` |
+| `drawer`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps` |
+| `sheet`        | the backdrop, shared through `OVERLAY_CLASSNAME`                 |
+| `sidebar`      | no cookie, `usePreference` instead, and a 260px width            |
+| `sonner`       | the `theme` cast, for `exactOptionalPropertyTypes`               |
+| `spinner`      | the props type, for `exactOptionalPropertyTypes` and Hugeicons   |
 
 ## Three registry items deliberately not used
 
