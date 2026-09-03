@@ -16,13 +16,20 @@
     "./commands": "./src/commands.ts",
     "./commands/app": "./src/commands/app.ts",
     "./commands/build": "./src/commands/build.ts",
+    "./commands/check-links": "./src/commands/check-links.ts",
     "./commands/news": "./src/commands/news.ts",
+    "./commands/status": "./src/commands/status.ts",
+    "./commands/sync": "./src/commands/sync.ts",
     "./commands/validate": "./src/commands/validate.ts",
     "./content": "./src/content.ts",
     "./dispatcher": "./src/dispatcher.ts",
     "./format": "./src/format.ts",
+    "./github": "./src/github.ts",
+    "./http": "./src/http.ts",
     "./io": "./src/io.ts",
-    "./test-support/fake-io": "./src/test-support/fake-io.ts"
+    "./state": "./src/state.ts",
+    "./test-support/fake-io": "./src/test-support/fake-io.ts",
+    "./upstream": "./src/upstream.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -43,9 +50,21 @@
         "types": "./dist/commands/build.d.mts",
         "default": "./dist/commands/build.mjs"
       },
+      "./commands/check-links": {
+        "types": "./dist/commands/check-links.d.mts",
+        "default": "./dist/commands/check-links.mjs"
+      },
       "./commands/news": {
         "types": "./dist/commands/news.d.mts",
         "default": "./dist/commands/news.mjs"
+      },
+      "./commands/status": {
+        "types": "./dist/commands/status.d.mts",
+        "default": "./dist/commands/status.mjs"
+      },
+      "./commands/sync": {
+        "types": "./dist/commands/sync.d.mts",
+        "default": "./dist/commands/sync.mjs"
       },
       "./commands/validate": {
         "types": "./dist/commands/validate.d.mts",
@@ -63,13 +82,29 @@
         "types": "./dist/format.d.mts",
         "default": "./dist/format.mjs"
       },
+      "./github": {
+        "types": "./dist/github.d.mts",
+        "default": "./dist/github.mjs"
+      },
+      "./http": {
+        "types": "./dist/http.d.mts",
+        "default": "./dist/http.mjs"
+      },
       "./io": {
         "types": "./dist/io.d.mts",
         "default": "./dist/io.mjs"
       },
+      "./state": {
+        "types": "./dist/state.d.mts",
+        "default": "./dist/state.mjs"
+      },
       "./test-support/fake-io": {
         "types": "./dist/test-support/fake-io.d.mts",
         "default": "./dist/test-support/fake-io.mjs"
+      },
+      "./upstream": {
+        "types": "./dist/upstream.d.mts",
+        "default": "./dist/upstream.mjs"
       }
     }
   },
