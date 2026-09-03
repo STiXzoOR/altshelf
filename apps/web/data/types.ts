@@ -1,5 +1,5 @@
 /**
- * What a whole page reads, as opposed to what a card takes.
+ * What a whole page reads, and how a row becomes one.
  *
  * `@altshelf/constants/catalog` owns the component shapes and stays the vocabulary; these are the composites it
  * has no reason to know about, because no single component takes one. They are deliberately not Drizzle rows: a
@@ -9,8 +9,13 @@
  * Dates leave here as instants, never as words. `docs/patterns/localisation.md` puts formatting in the page that
  * knows the request locale, so `NewsItemView.dateLabel` is built there and not here.
  */
-import type { Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
+import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
+import type { AppRow } from '@altshelf/db/schema/apps'
+import type { NewsRow } from '@altshelf/db/schema/news'
+import type { SourceRow } from '@altshelf/db/schema/sources'
+import type { VersionRow } from '@altshelf/db/schema/versions'
+import { failuresCovering } from '@altshelf/indexer/health'
 
 /**
  * One source with everything its storefront header needs.
@@ -65,4 +70,141 @@ export interface NewsItem {
   url?: string
   imageUrl?: string
   bundleId?: string
+}
+
+/**
+ * How long a source has to have been failing before the storefront calls it unreachable.
+ *
+ * Derived from the indexer's own backoff rather than written as a number, so the line a visitor sees and the line
+ * a maintainer is paged about cannot drift apart. Spec §11.3 puts that line at a week.
+ */
+const GONE_FOR_A_WEEK = failuresCovering(7)
+
+/**
+ * What the last index run found.
+ *
+ * A source nobody has reached yet is `degraded` rather than `unreachable`: nothing is known to be wrong with it,
+ * and claiming it is down would be a guess about a source that may be perfectly healthy.
+ */
+function healthOf(row: Pick<SourceRow, 'consecutiveFailures' | 'status'>): Health {
+  if (row.status === 'ok') {
+    return 'healthy'
+  }
+  return row.status === 'error' && row.consecutiveFailures >= GONE_FOR_A_WEEK ? 'unreachable' : 'degraded'
+}
+
+/** `pal` and `ipa` are the whole set; anything else in the column was written by a schema that has moved on. */
+const asKinds = (values: readonly string[]): readonly Kind[] =>
+  values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
+
+const asScreenshots = (value: unknown): readonly Screenshot[] => (Array.isArray(value) ? value : [])
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The parser stores `{ entitlements, privacy }` in one column, so both readers start from the same object. */
+const asEntitlements = (permissions: unknown): readonly string[] =>
+  isRecord(permissions) && Array.isArray(permissions['entitlements'])
+    ? permissions['entitlements'].filter((entry): entry is string => typeof entry === 'string')
+    : []
+
+function asPrivacy(permissions: unknown): Readonly<Record<string, string>> {
+  const privacy = isRecord(permissions) ? permissions['privacy'] : undefined
+  if (!isRecord(privacy)) {
+    return {}
+  }
+  return Object.fromEntries(
+    Object.entries(privacy).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+  )
+}
+
+function toSourceView(row: SourceRow): SourceView {
+  return {
+    slug: row.slug,
+    // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
+    // than an empty heading offers.
+    name: row.name ?? row.slug,
+    ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
+    trust: row.trust,
+    flags: row.flags,
+    health: healthOf(row),
+    appCount: row.appCount,
+    ...(row.website === null ? {} : { website: row.website })
+  }
+}
+
+export function toSourceDetail(row: SourceRow): SourceDetail {
+  return {
+    ...toSourceView(row),
+    ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
+    ...(row.description === null ? {} : { description: row.description }),
+    ...(row.headerUrl === null ? {} : { headerUrl: row.headerUrl }),
+    ...(row.tint === null ? {} : { tint: row.tint }),
+    featuredApps: row.featuredApps,
+    feedUrl: row.url
+  }
+}
+
+function toAppView(row: AppRow): AppView {
+  return {
+    bundleId: row.bundleId,
+    name: row.name,
+    ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
+    ...(row.developer === null ? {} : { developer: row.developer }),
+    ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
+    ...(row.iconBlur === null ? {} : { iconBlur: row.iconBlur }),
+    ...(row.category === null ? {} : { category: row.category }),
+    screenshots: asScreenshots(row.screenshots)
+  }
+}
+
+export const toListing = (row: AppRow): Listing => ({ app: toAppView(row), kinds: asKinds(row.kinds) })
+
+export function toVersionView(row: VersionRow): VersionView {
+  return {
+    version: row.version,
+    // The column defaults to an empty string because a null cannot be part of a primary key. That is a storage
+    // detail, not a build number, and a page should never have to know the difference.
+    ...(row.build === '' ? {} : { build: row.build }),
+    ...(row.date === null ? {} : { date: row.date.toISOString() }),
+    ...(row.notes === null ? {} : { notes: row.notes }),
+    ...(row.size === null ? {} : { size: row.size }),
+    ...(row.minOs === null ? {} : { minOs: row.minOs }),
+    ...(row.kind === 'pal' || row.kind === 'ipa' ? { kind: row.kind } : {})
+  }
+}
+
+export function toAppDetail(app: AppRow, versions: readonly VersionRow[]): AppDetail {
+  const latest = versions[0]
+  return {
+    listing: toListing(app),
+    ...(app.description === null ? {} : { description: app.description }),
+    ...(app.tint === null ? {} : { tint: app.tint }),
+    beta: app.beta,
+    ...(latest === undefined ? {} : { latest: toVersionView(latest) }),
+    screenshots: asScreenshots(app.screenshots),
+    entitlements: asEntitlements(app.permissions),
+    privacy: asPrivacy(app.permissions)
+  }
+}
+
+/**
+ * One news item, or `null` when the row cannot be shown.
+ *
+ * The parser will not keep an item without an identifier, a title and a date, so a row missing a title was written
+ * by a schema that has moved on. A headline-shaped blank is worse than one fewer item.
+ */
+export function toNewsItem(row: NewsRow): NewsItem | null {
+  if (row.title === null) {
+    return null
+  }
+  return {
+    id: row.identifier,
+    title: row.title,
+    ...(row.caption === null ? {} : { caption: row.caption }),
+    ...(row.date === null ? {} : { date: row.date.toISOString() }),
+    ...(row.url === null ? {} : { url: row.url }),
+    ...(row.imageUrl === null ? {} : { imageUrl: row.imageUrl }),
+    ...(row.appBundleId === null ? {} : { bundleId: row.appBundleId })
+  }
 }
