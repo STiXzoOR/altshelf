@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose something AltShelf should do.
+title: 'feat: '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every planned item already belongs to a milestone in the design spec. Please check section 16 of
+        `docs/specs/2026-09-02-altshelf-design.md` first — what you want may already be scheduled.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can you not do today? Describe the situation, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried or considered instead
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part
+      options:
+        - The hub — browse, search, app pages
+        - A source storefront
+        - Submitting or reporting a source
+        - The feed parser or the CLI
+        - The public API
+        - Something else
+    validations:
+      required: true
