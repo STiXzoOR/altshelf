@@ -8,10 +8,10 @@ schema and its repository seam, and the indexer that fetches those sources on a 
 
 **Architecture:** three packages, layered so each is testable without the one above it. `@altshelf/registry` is data
 plus a schema plus a loader — no network, no database. `@altshelf/db` owns the tables, the migrations and the only
-queries in the system; everything above it reads through a repository seam rather than through Drizzle.
-`@altshelf/ indexer` is the one place in the repository that opens a socket to a stranger's URL: it walks the registry,
-fetches under the §12 rules, parses with `@altshelf/core`, writes through `@altshelf/db`, invalidates the cache tags it
-touched and records health. The data flows one way — registry → fetcher → core → db → pages — and no arrow points back.
+queries in the system; everything above it reads through a repository seam rather than through Drizzle. The indexer is
+the one place in the repository that opens a socket to a stranger's URL: it walks the registry, fetches under the §12
+rules, parses with `@altshelf/core`, writes through `@altshelf/db`, invalidates the cache tags it touched and records
+health. The data flows one way — registry → fetcher → core → db → pages — and no arrow points back.
 
 **Tech Stack:** TypeScript 7, zod, drizzle-orm, drizzle-kit, `@neondatabase/serverless`, PGlite for tests, MSW, vitest,
 pnpm catalog, Vercel cron.
@@ -177,11 +177,17 @@ drizzle-orm: 0.45.2
 Keep the catalog's existing alphabetical order. Do **not** add `minimumReleaseAgeExclude` entries: all four are months
 old and the cooldown does not apply.
 
-- [ ] **Step 5: replace the wildcard exports in all three manifests**
+- [ ] **Step 5: leave the exports maps and the dependency declarations to the tasks that earn them**
 
-Each package's `exports` becomes explicit per-module entries. Declare only what the package imports: `registry` takes
-`zod` and `@altshelf/core`; `db` takes `drizzle-orm` and `@neondatabase/serverless`, with `drizzle-kit` and
-`@electric-sql/pglite` as devDependencies; `indexer` takes `@altshelf/core`, `@altshelf/db` and `@altshelf/registry`.
+Corrected during execution. This step originally replaced all three wildcard `exports` maps here, which cannot work: an
+explicit map lists modules, `src/` is empty in all three packages, and knip fails a declared dependency with no
+consumer. `published-packages.test.ts` only forbids a `*` in an exports key for the two _published_ packages, so the
+private three keep `"./*": "./src/*.ts"` until they have something to list.
+
+Each package therefore converts its own map, and declares its own dependencies, in the task that writes its first
+module: `registry` in Task 2 (`zod`, `@altshelf/core`), `db` in Task 5 (`drizzle-orm`, `@neondatabase/serverless`, with
+`drizzle-kit` and `@electric-sql/pglite` as devDependencies), `indexer` in Task 10 (`@altshelf/core`, `@altshelf/db`,
+`@altshelf/registry`).
 
 - [ ] **Step 6: verify the gate and commit**
 
