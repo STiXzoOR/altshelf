@@ -1,1 +1,7 @@
-{ "extends": "@altshelf/typescript-config/node.json", "include": ["__tests__/**/*.ts", "vitest.config.mts"] }
+{
+  // The fixtures are deliberately invalid input for the rules under test — they import packages this
+  // repo does not install — so they are linted, never type-checked.
+  "extends": "@altshelf/typescript-config/node.json",
+  "include": ["__tests__/**/*.ts", "vitest.config.mts"],
+  "exclude": ["node_modules", "__tests__/fixtures"]
+}

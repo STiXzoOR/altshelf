@@ -36,6 +36,18 @@ describe('altshelf-style', () => {
     expect(lint('uses-vaul.tsx')).toContainEqual(expect.stringContaining('no-radix'))
   })
 
+  it('rejects a named re-export of a banned module', () => {
+    expect(lint('reexports-lucide.ts')).toContainEqual(expect.stringContaining('no-lucide'))
+  })
+
+  it('rejects a star re-export of a banned module', () => {
+    expect(lint('reexports-all-radix.ts')).toContainEqual(expect.stringContaining('no-radix'))
+  })
+
+  it('rejects a dynamic import of a banned module', () => {
+    expect(lint('dynamic-import-radix.ts')).toContainEqual(expect.stringContaining('no-radix'))
+  })
+
   it('requires sizes on a filled next/image', () => {
     expect(lint('image-without-sizes.tsx')).toContainEqual(expect.stringContaining('next-image-sizes'))
     expect(lint('image-with-sizes.tsx')).not.toContainEqual(expect.stringContaining('next-image-sizes'))
