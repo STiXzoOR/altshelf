@@ -10,7 +10,7 @@
  * Registry facts are written on every run regardless of the hash. A reviewer raising a source's trust should take
  * effect on the next run, not whenever the publisher happens to edit their feed.
  */
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import type { ParseResult } from '@altshelf/core/parse'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'

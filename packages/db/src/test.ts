@@ -17,7 +17,6 @@ import { TransactionRollbackError } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { join } from 'node:path'
-import type { Db } from './database.ts'
 
 export const MIGRATIONS_DIR = join(import.meta.dirname, '../migrations')
 

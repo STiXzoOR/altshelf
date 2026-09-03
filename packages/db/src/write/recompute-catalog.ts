@@ -66,7 +66,7 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
   }
 
   for (const [bundleId, group] of byBundle) {
-    const ordered = [...group].sort(betterCarrier)
+    const ordered = group.toSorted(betterCarrier)
     const winner = ordered[0]
     if (winner === undefined) {
       continue

@@ -596,6 +596,12 @@ importers:
       '@altshelf/core':
         specifier: workspace:*
         version: link:../core
+      '@altshelf/db':
+        specifier: workspace:*
+        version: link:../db
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@electric-sql/pglite@0.5.8)(@neondatabase/serverless@1.1.0)
     devDependencies:
       '@altshelf/typescript-config':
         specifier: workspace:*

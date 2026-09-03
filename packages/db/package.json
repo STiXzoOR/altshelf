@@ -21,6 +21,7 @@
     "./schema/versions": "./src/schema/versions.ts",
     "./test": "./src/test.ts",
     "./write/recompute-catalog": "./src/write/recompute-catalog.ts",
+    "./write/sync-registry": "./src/write/sync-registry.ts",
     "./write/upsert-source": "./src/write/upsert-source.ts"
   },
   "scripts": {
