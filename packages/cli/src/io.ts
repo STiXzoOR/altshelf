@@ -30,6 +30,11 @@ export interface Io {
   /** The clock. A command that needs today's date asks for it here so a test can fix it. */
   now(): Date
   fs: FileSystem
+  /**
+   * Runs another program. `release` shells out to `gh`, because reimplementing GitHub's release upload — including
+   * its multipart asset endpoint and its auth — to avoid a dependency the maintainer already has would be worse.
+   */
+  exec(command: string, args: readonly string[]): Promise<{ stdout: string; stderr: string }>
 }
 
 /** Exit codes. Anything non-zero stops a workflow, which is the point. */

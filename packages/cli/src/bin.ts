@@ -5,8 +5,10 @@
  * Everything below this file takes an `Io`; this is where the real filesystem, network and clock are wired in, so
  * that every command stays testable.
  */
+import { execFile } from 'node:child_process'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { promisify } from 'node:util'
 import { COMMANDS } from './commands.ts'
 import { createDispatcher } from './dispatcher.ts'
 import type { Io } from './io.ts'
@@ -20,6 +22,7 @@ const io: Io = {
   stderr: (text) => process.stderr.write(text),
   fetch: globalThis.fetch,
   now: () => new Date(),
+  exec: (command, args) => promisify(execFile)(command, [...args], { maxBuffer: 64 * 1024 * 1024 }),
   fs: {
     read: async (path) => new Uint8Array(await readFile(path)),
     readText: (path) => readFile(path, 'utf8'),

@@ -12,12 +12,18 @@
     "altshelf": "./dist/bin.mjs"
   },
   "exports": {
+    "./adp": "./src/adp.ts",
+    "./altstore-api": "./src/altstore-api.ts",
     "./bin": "./src/bin.ts",
     "./commands": "./src/commands.ts",
+    "./commands/adp": "./src/commands/adp.ts",
     "./commands/app": "./src/commands/app.ts",
     "./commands/build": "./src/commands/build.ts",
     "./commands/check-links": "./src/commands/check-links.ts",
+    "./commands/federate": "./src/commands/federate.ts",
     "./commands/news": "./src/commands/news.ts",
+    "./commands/release": "./src/commands/release.ts",
+    "./commands/serve": "./src/commands/serve.ts",
     "./commands/status": "./src/commands/status.ts",
     "./commands/sync": "./src/commands/sync.ts",
     "./commands/validate": "./src/commands/validate.ts",
@@ -34,6 +40,14 @@
   "publishConfig": {
     "access": "public",
     "exports": {
+      "./adp": {
+        "types": "./dist/adp.d.mts",
+        "default": "./dist/adp.mjs"
+      },
+      "./altstore-api": {
+        "types": "./dist/altstore-api.d.mts",
+        "default": "./dist/altstore-api.mjs"
+      },
       "./bin": {
         "types": "./dist/bin.d.mts",
         "default": "./dist/bin.mjs"
@@ -41,6 +55,10 @@
       "./commands": {
         "types": "./dist/commands.d.mts",
         "default": "./dist/commands.mjs"
+      },
+      "./commands/adp": {
+        "types": "./dist/commands/adp.d.mts",
+        "default": "./dist/commands/adp.mjs"
       },
       "./commands/app": {
         "types": "./dist/commands/app.d.mts",
@@ -54,9 +72,21 @@
         "types": "./dist/commands/check-links.d.mts",
         "default": "./dist/commands/check-links.mjs"
       },
+      "./commands/federate": {
+        "types": "./dist/commands/federate.d.mts",
+        "default": "./dist/commands/federate.mjs"
+      },
       "./commands/news": {
         "types": "./dist/commands/news.d.mts",
         "default": "./dist/commands/news.mjs"
+      },
+      "./commands/release": {
+        "types": "./dist/commands/release.d.mts",
+        "default": "./dist/commands/release.mjs"
+      },
+      "./commands/serve": {
+        "types": "./dist/commands/serve.d.mts",
+        "default": "./dist/commands/serve.mjs"
       },
       "./commands/status": {
         "types": "./dist/commands/status.d.mts",

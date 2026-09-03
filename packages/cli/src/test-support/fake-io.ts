@@ -9,6 +9,8 @@ import type { FileSystem, Io } from '../io.ts'
 const dirname = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 
 export interface FakeIo extends Io {
+  /** Every program the code under test tried to run. */
+  execs: { command: string; args: readonly string[] }[]
   /** Everything written to stdout, joined. */
   out(): string
   /** Everything written to stderr, joined. */
@@ -23,6 +25,8 @@ export interface FakeIoOptions {
   env?: Record<string, string | undefined>
   now?: Date
   fetch?: typeof globalThis.fetch
+  /** Programs the test allows, keyed by the command name. Anything else throws. */
+  exec?: (command: string, args: readonly string[]) => Promise<{ stdout: string; stderr: string }>
 }
 
 export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
@@ -82,6 +86,7 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
   }
 
   const fixed = options.now ?? new Date('2026-09-02T00:00:00.000Z')
+  const execs: { command: string; args: readonly string[] }[] = []
 
   return {
     cwd: options.cwd ?? '/repo',
@@ -92,6 +97,14 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
     now: () => new Date(fixed),
     fs,
     files,
+    execs,
+    exec: async (command, args) => {
+      execs.push({ command, args })
+      if (options.exec === undefined) {
+        throw new Error(`unexpected exec of ${command} - give createFakeIo an exec`)
+      }
+      return options.exec(command, args)
+    },
     out: () => stdout.join(''),
     err: () => stderr.join('')
   }
