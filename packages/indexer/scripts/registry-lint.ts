@@ -1,5 +1,5 @@
 /**
- * `pnpm registry:lint [--fetch] [--json] [--dir <path>]`
+ * `pnpm registry:lint [--fetch] [--only a,b,c] [--json] [--dir <path>]`
  *
  * Not an `altshelf` sub-command, though spec §5.2 first wrote it as one. `@altshelf/cli` is published to npm and
  * this package is private, so a published CLI cannot import the schema, the loader or the lint — bundling it breaks
@@ -25,7 +25,11 @@ const valueOf = (name: string): string | undefined => {
 }
 
 const entries = await loadRegistry(valueOf('dir'))
-const report = await lintRegistry(entries, has('fetch') ? { fetchFeed: (url: string) => checkFeed(url) } : {})
+const only = valueOf('only')
+const report = await lintRegistry(entries, {
+  ...(has('fetch') ? { fetchFeed: (url: string) => checkFeed(url) } : {}),
+  ...(only === undefined ? {} : { only: only.split(',').filter((slug) => slug !== '') })
+})
 
 process.stdout.write(has('json') ? `${JSON.stringify(report, null, 2)}\n` : `${report.summary}\n`)
 

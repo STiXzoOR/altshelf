@@ -5,6 +5,11 @@
  * entries claim the same slug, URL or identity, and that entries rendering as one source agree about what they are.
  * Those only exist once every file has been read together.
  *
+ * Severity is the other half. A malformed entry is a defect in the file under review and fails the pull request; a
+ * feed that did not answer is not. Spec §2 measured about a quarter of feeds offline at any moment, so failing on
+ * that would make the gate flaky by construction and would say nothing about the change being reviewed. A source
+ * that stays dead is the health issue's business (§11.3), not the lint's.
+ *
  * Fetching is injected rather than imported. Spec §5.2 gives this a `--fetch` mode, and `@altshelf/indexer` owns the
  * one fetcher in the repository; importing it here would also be a cycle, since the indexer reads the registry. The
  * command line composes the two. Without a fetcher this touches no network at all, which is what lets it run in a
@@ -15,8 +20,11 @@ import type { RegistryEntry } from './schema.ts'
 
 export type LintRule = 'duplicate-slug' | 'duplicate-url' | 'duplicate-id' | 'group-disagreement' | 'unfetchable'
 
+export type LintSeverity = 'error' | 'warning'
+
 export interface LintProblem {
   rule: LintRule
+  severity: LintSeverity
   /** The slugs involved. A duplicate concerns two entries and naming one of them is half a report. */
   slugs: string[]
   message: string
@@ -28,11 +36,14 @@ export interface FeedCheck {
 }
 
 export interface LintOptions {
-  /** Supplied by the CLI, which wires in the indexer's fetcher. Absent means no network. */
+  /** Supplied by the runner, which wires in the indexer's fetcher. Absent means no network. */
   fetchFeed?: (url: string) => Promise<FeedCheck>
+  /** Slugs to fetch. Absent fetches every entry; a pull request passes the ones it touched. */
+  only?: readonly string[]
 }
 
 export interface LintReport {
+  /** False only when something must be fixed. A warning does not block a merge. */
   ok: boolean
   checked: number
   fetched: number
@@ -58,6 +69,7 @@ function duplicates(
     .filter((pair) => pair[1].length > 1)
     .map((pair) => ({
       rule,
+      severity: 'error' as const,
       slugs: pair[1].map((entry) => entry.slug),
       message: `${label} "${pair[0]}" is claimed by ${pair[1].map((entry) => entry.slug).join(', ')}`
     }))
@@ -82,6 +94,7 @@ function groupDisagreements(entries: readonly RegistryEntry[]): LintProblem[] {
     if (trusts.size > 1 || flags.size > 1) {
       problems.push({
         rule: 'group-disagreement',
+        severity: 'error',
         slugs: pair[1].map((entry) => entry.slug),
         message: `group "${pair[0]}" renders as one source but its entries disagree about trust or flags`
       })
@@ -92,13 +105,34 @@ function groupDisagreements(entries: readonly RegistryEntry[]): LintProblem[] {
 
 function writeSummary(checked: number, problems: readonly LintProblem[]): string {
   const sources = `${checked} source${checked === 1 ? '' : 's'}`
+  const errors = problems.filter((problem) => problem.severity === 'error')
+  const warnings = problems.filter((problem) => problem.severity === 'warning')
+
   if (problems.length === 0) {
     return `Checked ${sources}: no problems.`
   }
 
-  const count = `${problems.length} problem${problems.length === 1 ? '' : 's'}`
-  const lines = problems.map((problem) => `- **${problem.rule}** — ${problem.message}`)
-  return `Checked ${sources} and found ${count}.\n\n${lines.join('\n')}`
+  const sections: string[] = []
+  if (errors.length > 0) {
+    const count = `${errors.length} problem${errors.length === 1 ? '' : 's'}`
+    sections.push(
+      `Checked ${sources} and found ${count} that must be fixed.\n\n` +
+        errors.map((problem) => `- **${problem.rule}** — ${problem.message}`).join('\n')
+    )
+  } else {
+    sections.push(`Checked ${sources}: nothing to fix.`)
+  }
+
+  if (warnings.length > 0) {
+    sections.push(
+      `${warnings.length} source${warnings.length === 1 ? '' : 's'} did not respond. This does not block the ` +
+        `merge — about a quarter of feeds are offline at any moment, and a source that stays down is tracked by ` +
+        `the health issue.\n\n` +
+        warnings.map((problem) => `- ${problem.message}`).join('\n')
+    )
+  }
+
+  return sections.join('\n\n')
 }
 
 export async function lintRegistry(entries: readonly RegistryEntry[], options: LintOptions): Promise<LintReport> {
@@ -115,7 +149,7 @@ export async function lintRegistry(entries: readonly RegistryEntry[], options: L
     for (const entry of entries) {
       // Blocked sources are not fetched. They are deliberately not on the site, and asking a source that requested
       // removal for its feed on every pull request is the wrong thing to do.
-      if (entry.blocked) {
+      if (entry.blocked || (options.only !== undefined && !options.only.includes(entry.slug))) {
         continue
       }
       fetched += 1
@@ -123,15 +157,16 @@ export async function lintRegistry(entries: readonly RegistryEntry[], options: L
       if (!check.ok) {
         problems.push({
           rule: 'unfetchable',
+          severity: 'warning',
           slugs: [entry.slug],
-          message: `${entry.slug} did not fetch and parse: ${check.message ?? 'unknown reason'}`
+          message: `${entry.slug} did not respond with a feed: ${check.message ?? 'unknown reason'}`
         })
       }
     }
   }
 
   return {
-    ok: problems.length === 0,
+    ok: problems.every((problem) => problem.severity !== 'error'),
     checked: entries.length,
     fetched,
     problems,

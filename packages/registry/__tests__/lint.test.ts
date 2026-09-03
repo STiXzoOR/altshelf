@@ -71,6 +71,35 @@ describe('lintRegistry', () => {
     expect(report.fetched).toBe(1)
   })
 
+  // Spec §2 measured about a quarter of feeds offline at any moment. Failing a pull request because a third party's
+  // server is down would make the gate flaky by construction, and it says nothing about the entry under review.
+  // Persistently dead sources are the health issue's business (§11.3).
+  it('treats an unfetchable feed as a warning, not a reason to fail the pull request', async () => {
+    const report = await lintRegistry([entry('dead', 'https://dead.example')], {
+      fetchFeed: async () => ({ ok: false, message: '404 Not Found' })
+    })
+    expect(report.ok, 'the entry itself is well formed').toBe(true)
+    expect(report.problems.find((problem) => problem.rule === 'unfetchable')?.severity).toBe('warning')
+  })
+
+  it('still fails on a malformed entry, which is a defect in the file under review', async () => {
+    const report = await lintRegistry([entry('a', 'https://example.com/'), entry('b', 'https://example.com')], {})
+    expect(report.ok).toBe(false)
+    expect(report.problems.every((problem) => problem.severity === 'error')).toBe(true)
+  })
+
+  it('fetches only the slugs it was asked about, so a pull request checks what it changed', async () => {
+    const asked: string[] = []
+    await lintRegistry([entry('a', 'https://a.example'), entry('b', 'https://b.example')], {
+      only: ['b'],
+      fetchFeed: async (url: string) => {
+        asked.push(url)
+        return { ok: true }
+      }
+    })
+    expect(asked).toEqual(['https://b.example'])
+  })
+
   it('passes a feed that fetches and parses', async () => {
     const report = await lintRegistry([entry('live', 'https://live.example')], {
       fetchFeed: async () => ({ ok: true })
@@ -82,6 +111,13 @@ describe('lintRegistry', () => {
     const report = await lintRegistry([entry('a', 'https://example.com/'), entry('b', 'https://example.com')], {})
     expect(report.summary).toContain('example.com')
     expect(report.summary).toContain('1 problem')
+  })
+
+  it('separates what must be fixed from what is merely worth knowing', async () => {
+    const report = await lintRegistry([entry('dead', 'https://dead.example')], {
+      fetchFeed: async () => ({ ok: false, message: '404 Not Found' })
+    })
+    expect(report.summary).toContain('did not respond')
   })
 
   it('says so plainly when there is nothing wrong', async () => {
