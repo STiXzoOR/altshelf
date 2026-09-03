@@ -721,11 +721,13 @@ the production app.
 
 `pnpm dlx shadcn@latest init --monorepo --template next --base base-ui --preset <code>`, where the code is generated at
 ui.shadcn.com/create with: style Luma, base library Base UI, icon library Hugeicons, base colour zinc, radius default,
-fonts system, translucent menus. The code is **`b1tfN9rG6`**, recorded in both `components.json` files and in
-`DESIGN.md`, and applied to an existing project with `pnpm dlx shadcn@latest apply b1tfN9rG6 --only theme`.
-`--only theme` is load-bearing: the preset carries `font: inter`, and applying it would replace the system stack and
-break the `--u` Dynamic Type unit that every type size in §8.3 is built from. After init, the font declarations in
-`globals.css` are rewritten to the literal system stack, because `@theme inline` cannot resolve runtime variables.
+fonts system, translucent menus. The code is **`b1tfN9rG6`**, recorded in `DESIGN.md` and re-applied with
+`pnpm ui:preset`. It is deliberately **not** written into either `components.json`: shadcn validates that file strictly,
+and a single key outside its schema invalidates the whole config, so `pnpm ui:add` and `pnpm ui:diff` fail with nothing
+but "Invalid configuration found" while `pnpm check` stays green. A conventions test pins the key set. `--only theme` is
+load-bearing: the preset carries `font: inter`, and applying it would replace the system stack and break the `--u`
+Dynamic Type unit that every type size in §8.3 is built from. After init, the font declarations in `globals.css` are
+rewritten to the literal system stack, because `@theme inline` cannot resolve runtime variables.
 
 The preset's own colour values do not survive: §8.3's measured tokens overwrite them, including its cyan `--primary`,
 which becomes the AltStore teal key colour. What the preset contributes durably is the Luma structure, the translucent
