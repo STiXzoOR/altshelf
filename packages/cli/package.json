@@ -14,7 +14,11 @@
   "exports": {
     "./bin": "./src/bin.ts",
     "./commands": "./src/commands.ts",
+    "./commands/app": "./src/commands/app.ts",
+    "./commands/build": "./src/commands/build.ts",
+    "./commands/news": "./src/commands/news.ts",
     "./commands/validate": "./src/commands/validate.ts",
+    "./content": "./src/content.ts",
     "./dispatcher": "./src/dispatcher.ts",
     "./format": "./src/format.ts",
     "./io": "./src/io.ts",
@@ -31,9 +35,25 @@
         "types": "./dist/commands.d.mts",
         "default": "./dist/commands.mjs"
       },
+      "./commands/app": {
+        "types": "./dist/commands/app.d.mts",
+        "default": "./dist/commands/app.mjs"
+      },
+      "./commands/build": {
+        "types": "./dist/commands/build.d.mts",
+        "default": "./dist/commands/build.mjs"
+      },
+      "./commands/news": {
+        "types": "./dist/commands/news.d.mts",
+        "default": "./dist/commands/news.mjs"
+      },
       "./commands/validate": {
         "types": "./dist/commands/validate.d.mts",
         "default": "./dist/commands/validate.mjs"
+      },
+      "./content": {
+        "types": "./dist/content.d.mts",
+        "default": "./dist/content.mjs"
       },
       "./dispatcher": {
         "types": "./dist/dispatcher.d.mts",

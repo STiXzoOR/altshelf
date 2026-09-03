@@ -1,0 +1,283 @@
+/**
+ * A source's content tree: `source.meta.json`, `apps/<bundleIdentifier>.json`, `news/<identifier>.json`.
+ *
+ * This is what a maintainer edits, and it is deliberately not the canonical shape. One app per file is what makes a
+ * pull request against a source readable; `build` is what merges the tree into the two feeds AltStore fetches.
+ *
+ * Everything here goes through `Io`, so a test drives it with an in-memory filesystem.
+ */
+import { versionKind, type VersionLike } from '@altshelf/core/kinds'
+import type { Io } from './io.ts'
+
+export interface Entry<T> {
+  /** Repository-relative, for diagnostics. */
+  file: string
+  /** The file's basename, which must equal the identifier inside it. */
+  name: string
+  data: T
+}
+
+export interface Tree {
+  meta: Record<string, unknown>
+  apps: Entry<Record<string, unknown>>[]
+  news: Entry<Record<string, unknown>>[]
+}
+
+export class ContentError extends Error {
+  readonly file: string
+
+  constructor(message: string, file: string) {
+    super(message)
+    this.name = 'ContentError'
+    this.file = file
+  }
+}
+
+/**
+ * Known keys first in this order, the rest alphabetically.
+ *
+ * The point is a deterministic file: two maintainers adding the same app get the same bytes, so a diff shows the
+ * change and nothing else. Taken from the predecessor unchanged, because existing content files are in this order
+ * and reordering them would produce a diff touching every line of every file.
+ */
+export const KEY_ORDER = {
+  source: [
+    'name',
+    'identifier',
+    'subtitle',
+    'description',
+    'iconURL',
+    'headerURL',
+    'website',
+    'fediUsername',
+    'patreonURL',
+    'tintColor',
+    'nsfw',
+    'featuredApps',
+    'localizedSubtitles',
+    'localizedDescriptions',
+    'apps',
+    'news'
+  ],
+  app: [
+    'name',
+    'bundleIdentifier',
+    'marketplaceID',
+    'developerName',
+    'subtitle',
+    'localizedDescription',
+    'iconURL',
+    'tintColor',
+    'category',
+    'screenshots',
+    'versions',
+    'appPermissions',
+    'patreon',
+    'localizedSubtitles',
+    'localizedDescriptions'
+  ],
+  version: [
+    'version',
+    'buildVersion',
+    'marketingVersion',
+    'date',
+    'localizedDescription',
+    'downloadURL',
+    'size',
+    'sha256',
+    'assetURLs',
+    'minOSVersion',
+    'maxOSVersion',
+    'localizedDescriptions'
+  ],
+  news: ['title', 'identifier', 'caption', 'date', 'tintColor', 'imageURL', 'notify', 'url', 'appID']
+} as const
+
+/** Keys that exist only for authoring and never reach a published feed. */
+const STRIP = {
+  meta: ['$schema', 'baseURL', 'overrides'],
+  app: ['$schema', 'upstream'],
+  version: ['kind'],
+  news: ['$schema']
+} as const
+
+export function orderKeys(value: Record<string, unknown>, order: readonly string[]): Record<string, unknown> {
+  const ordered: Record<string, unknown> = {}
+  for (const key of order) {
+    if (key in value) {
+      ordered[key] = value[key]
+    }
+  }
+  for (const key of Object.keys(value).sort()) {
+    if (!(key in ordered)) {
+      ordered[key] = value[key]
+    }
+  }
+  return ordered
+}
+
+const omit = (value: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> => {
+  const rest = { ...value }
+  for (const key of keys) {
+    delete rest[key]
+  }
+  return rest
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+async function readJson(io: Io, relative: string): Promise<Record<string, unknown>> {
+  let text: string
+  try {
+    text = await io.fs.readText(`${io.cwd}/${relative}`)
+  } catch (error) {
+    throw new ContentError(`cannot read ${relative}: ${error instanceof Error ? error.message : error}`, relative)
+  }
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (!isObject(parsed)) {
+      throw new Error('not an object')
+    }
+    return parsed
+  } catch (error) {
+    throw new ContentError(`invalid JSON in ${relative}: ${error instanceof Error ? error.message : error}`, relative)
+  }
+}
+
+async function readJsonDir(io: Io, directory: string): Promise<Entry<Record<string, unknown>>[]> {
+  let names: string[]
+  try {
+    names = await io.fs.list(`${io.cwd}/${directory}`)
+  } catch {
+    return []
+  }
+
+  const entries: Entry<Record<string, unknown>>[] = []
+  for (const fileName of names.filter((name) => name.endsWith('.json')).sort()) {
+    const file = `${directory}/${fileName}`
+    entries.push({ file, name: fileName.slice(0, -'.json'.length), data: await readJson(io, file) })
+  }
+  return entries
+}
+
+export async function loadTree(io: Io): Promise<Tree> {
+  return {
+    meta: await readJson(io, 'source.meta.json'),
+    apps: await readJsonDir(io, 'apps'),
+    news: await readJsonDir(io, 'news')
+  }
+}
+
+async function writeJson(io: Io, relative: string, data: Record<string, unknown>): Promise<string> {
+  const path = `${io.cwd}/${relative}`
+  await io.fs.mkdir(path.slice(0, path.lastIndexOf('/')))
+  await io.fs.write(path, `${JSON.stringify(data, null, 2)}\n`)
+  return relative
+}
+
+export function normalizeAppFile(app: Record<string, unknown>): Record<string, unknown> {
+  const ordered = orderKeys({ $schema: '../schema/app.schema.json', ...app }, ['$schema', ...KEY_ORDER.app, 'upstream'])
+  if (Array.isArray(ordered['versions'])) {
+    ordered['versions'] = ordered['versions'].map((version) =>
+      isObject(version) ? orderKeys(version, ['kind', ...KEY_ORDER.version]) : version
+    )
+  }
+  return ordered
+}
+
+export const writeApp = (io: Io, app: Record<string, unknown>): Promise<string> =>
+  writeJson(io, `apps/${String(app['bundleIdentifier'])}.json`, normalizeAppFile(app))
+
+export const writeNews = (io: Io, item: Record<string, unknown>): Promise<string> =>
+  writeJson(
+    io,
+    `news/${String(item['identifier'])}.json`,
+    orderKeys({ $schema: '../schema/news.schema.json', ...item }, ['$schema', ...KEY_ORDER.news])
+  )
+
+export const writeMeta = (io: Io, meta: Record<string, unknown>): Promise<string> =>
+  writeJson(
+    io,
+    'source.meta.json',
+    orderKeys(meta, [
+      '$schema',
+      'baseURL',
+      ...KEY_ORDER.source.filter((key) => key !== 'apps' && key !== 'news'),
+      'overrides'
+    ])
+  )
+
+/**
+ * Puts a version at the front of an app's list.
+ *
+ * Index 0 is what AltStore treats as the latest release, so order is meaning, not presentation. A duplicate of the
+ * same kind, version and build is refused unless `force` replaces it - re-adding a version by accident is how a
+ * source ends up offering two different downloads under one version number.
+ */
+export function prependVersion(
+  app: Record<string, unknown>,
+  version: Record<string, unknown>,
+  options: { force?: boolean } = {}
+): Record<string, unknown> {
+  const identity = (candidate: Record<string, unknown>) =>
+    `${versionKind(candidate) ?? '?'}|${String(candidate['version'])}|${String(candidate['buildVersion'] ?? '')}`
+
+  const versions = (Array.isArray(app['versions']) ? app['versions'] : []).filter(isObject)
+  const duplicate = versions.findIndex((candidate) => identity(candidate) === identity(version))
+
+  if (duplicate !== -1 && options.force !== true) {
+    throw new ContentError(
+      `version ${String(version['version'])} (${String(version['buildVersion'] ?? 'no build')}) already exists at index ${duplicate}; use --force to replace it`,
+      `apps/${String(app['bundleIdentifier'])}.json`
+    )
+  }
+
+  return { ...app, versions: [version, ...versions.filter((_, index) => index !== duplicate)] }
+}
+
+export const OUTPUTS = {
+  pal: { kind: 'pal', file: 'source.pal.json' },
+  classic: { kind: 'ipa', file: 'source.json' }
+} as const
+
+export type OutputName = keyof typeof OUTPUTS
+
+/**
+ * The AltStore source object for one output.
+ *
+ * The two feeds are not the same content filtered differently for tidiness: a Classic client cannot install an ADP
+ * and a PAL client cannot install an IPA, so an app with no version of the right kind must not appear at all.
+ * `featuredApps` and news `appID` are then filtered to what actually survived, or the client shows a dead reference.
+ */
+export function buildOutput(tree: Tree, output: OutputName): Record<string, unknown> {
+  const wanted = OUTPUTS[output].kind
+
+  const apps: Record<string, unknown>[] = []
+  for (const entry of tree.apps) {
+    const versions = (Array.isArray(entry.data['versions']) ? entry.data['versions'] : [])
+      .filter(isObject)
+      .filter((version) => versionKind(version as VersionLike) === wanted)
+      .map((version) => orderKeys(omit(version, STRIP.version), KEY_ORDER.version))
+
+    if (versions.length === 0) {
+      continue
+    }
+    apps.push(orderKeys({ ...omit(entry.data, STRIP.app), versions }, KEY_ORDER.app))
+  }
+
+  apps.sort((a, b) => String(a['name']).localeCompare(String(b['name']), 'en', { sensitivity: 'base' }))
+  const present = new Set(apps.map((app) => String(app['bundleIdentifier'])))
+
+  const overrides = isObject(tree.meta['overrides']) ? tree.meta['overrides'][output] : undefined
+  const meta = { ...omit(tree.meta, STRIP.meta), ...(isObject(overrides) ? overrides : {}) }
+  if (Array.isArray(meta['featuredApps'])) {
+    meta['featuredApps'] = meta['featuredApps'].filter((id) => present.has(String(id)))
+  }
+
+  const news = tree.news
+    .map((entry) => orderKeys(omit(entry.data, STRIP.news), KEY_ORDER.news))
+    .filter((item) => item['appID'] === undefined || present.has(String(item['appID'])))
+
+  return orderKeys({ ...meta, apps, news }, KEY_ORDER.source)
+}
