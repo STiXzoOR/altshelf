@@ -236,6 +236,56 @@ export function prependVersion(
   return { ...app, versions: [version, ...versions.filter((_, index) => index !== duplicate)] }
 }
 
+/** Keys whose string value is a URL. Taken from the predecessor, where the list was established against real feeds. */
+const URL_KEYS = new Set(['iconURL', 'headerURL', 'website', 'patreonURL', 'downloadURL', 'imageURL', 'url'])
+
+const isAbsolute = (value: string): boolean => {
+  try {
+    return new URL(value).protocol !== ''
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Rewrites every relative URL against the tree's `baseURL`.
+ *
+ * A content tree is written with relative paths - `assets/icon.png` - because that is what a maintainer can move
+ * around and what a pull request can review. A published feed cannot contain them: AltStore resolves nothing, so a
+ * relative URL reaches a device as a broken link. This is the step that turns one into the other, and a feed built
+ * without it looks right in a diff and fails on a phone.
+ */
+export function resolveUrls(node: unknown, baseURL: string | undefined): unknown {
+  if (baseURL === undefined) {
+    return node
+  }
+  if (Array.isArray(node)) {
+    return node.map((item) => resolveUrls(item, baseURL))
+  }
+  if (!isObject(node)) {
+    return node
+  }
+
+  const resolved: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(node)) {
+    if (URL_KEYS.has(key) && typeof value === 'string' && !isAbsolute(value)) {
+      resolved[key] = new URL(value.replace(/^\.\//, ''), baseURL).href
+    } else if (key === 'assetURLs' && isObject(value)) {
+      resolved[key] = Object.fromEntries(
+        Object.entries(value).map(([name, url]) => [
+          name,
+          typeof url === 'string' && !isAbsolute(url) ? new URL(url.replace(/^\.\//, ''), baseURL).href : url
+        ])
+      )
+    } else if (key === 'screenshots') {
+      resolved[key] = resolveUrls(value, baseURL)
+    } else {
+      resolved[key] = resolveUrls(value, baseURL)
+    }
+  }
+  return resolved
+}
+
 export const OUTPUTS = {
   pal: { kind: 'pal', file: 'source.pal.json' },
   classic: { kind: 'ipa', file: 'source.json' }
@@ -252,6 +302,7 @@ export type OutputName = keyof typeof OUTPUTS
  */
 export function buildOutput(tree: Tree, output: OutputName): Record<string, unknown> {
   const wanted = OUTPUTS[output].kind
+  const baseURL = typeof tree.meta['baseURL'] === 'string' ? tree.meta['baseURL'] : undefined
 
   const apps: Record<string, unknown>[] = []
   for (const entry of tree.apps) {
@@ -263,20 +314,26 @@ export function buildOutput(tree: Tree, output: OutputName): Record<string, unkn
     if (versions.length === 0) {
       continue
     }
-    apps.push(orderKeys({ ...omit(entry.data, STRIP.app), versions }, KEY_ORDER.app))
+    const resolved = resolveUrls({ ...omit(entry.data, STRIP.app), versions }, baseURL) as Record<string, unknown>
+    apps.push(orderKeys(resolved, KEY_ORDER.app))
   }
 
   apps.sort((a, b) => String(a['name']).localeCompare(String(b['name']), 'en', { sensitivity: 'base' }))
   const present = new Set(apps.map((app) => String(app['bundleIdentifier'])))
 
   const overrides = isObject(tree.meta['overrides']) ? tree.meta['overrides'][output] : undefined
-  const meta = { ...omit(tree.meta, STRIP.meta), ...(isObject(overrides) ? overrides : {}) }
+  const meta = resolveUrls(
+    { ...omit(tree.meta, STRIP.meta), ...(isObject(overrides) ? overrides : {}) },
+    baseURL
+  ) as Record<string, unknown>
   if (Array.isArray(meta['featuredApps'])) {
     meta['featuredApps'] = meta['featuredApps'].filter((id) => present.has(String(id)))
   }
 
   const news = tree.news
-    .map((entry) => orderKeys(omit(entry.data, STRIP.news), KEY_ORDER.news))
+    .map((entry) =>
+      orderKeys(resolveUrls(omit(entry.data, STRIP.news), baseURL) as Record<string, unknown>, KEY_ORDER.news)
+    )
     .filter((item) => item['appID'] === undefined || present.has(String(item['appID'])))
 
   return orderKeys({ ...meta, apps, news }, KEY_ORDER.source)

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buildOutput, ContentError, loadTree, orderKeys, prependVersion, type Tree } from '../src/content.ts'
+import {
+  buildOutput,
+  ContentError,
+  loadTree,
+  orderKeys,
+  prependVersion,
+  resolveUrls,
+  type Tree
+} from '../src/content.ts'
 import { createFakeIo } from '../src/test-support/fake-io.ts'
 
 const ipa = { version: '1.0.0', date: '2026-09-02', downloadURL: 'https://e.com/a.ipa', size: 1 }
@@ -153,5 +161,62 @@ describe('prependVersion', () => {
       { ...ipa, buildVersion: '2' }
     )
     expect(app['versions']).toHaveLength(2)
+  })
+})
+
+describe('resolveUrls', () => {
+  const base = 'https://demo.example/feeds/'
+
+  // A relative URL in a published feed reaches a device as a broken link: AltStore resolves nothing.
+  it('makes a relative URL absolute against baseURL', () => {
+    expect(resolveUrls({ iconURL: 'assets/icon.png' }, base)).toEqual({
+      iconURL: 'https://demo.example/feeds/assets/icon.png'
+    })
+  })
+
+  it('strips a leading ./', () => {
+    expect(resolveUrls({ iconURL: './assets/icon.png' }, base)).toEqual({
+      iconURL: 'https://demo.example/feeds/assets/icon.png'
+    })
+  })
+
+  it('leaves an absolute URL alone', () => {
+    expect(resolveUrls({ iconURL: 'https://cdn.example/i.png' }, base)).toEqual({
+      iconURL: 'https://cdn.example/i.png'
+    })
+  })
+
+  it('does not touch a string that is not under a URL key', () => {
+    expect(resolveUrls({ name: 'assets/not-a-url' }, base)).toEqual({ name: 'assets/not-a-url' })
+  })
+
+  it('descends into arrays and nested objects', () => {
+    expect(resolveUrls({ apps: [{ versions: [{ downloadURL: 'a.ipa' }] }] }, base)).toEqual({
+      apps: [{ versions: [{ downloadURL: 'https://demo.example/feeds/a.ipa' }] }]
+    })
+  })
+
+  it('resolves the values of assetURLs, which is a map rather than a key', () => {
+    expect(resolveUrls({ assetURLs: { manifest: 'app/manifest.json' } }, base)).toEqual({
+      assetURLs: { manifest: 'https://demo.example/feeds/app/manifest.json' }
+    })
+  })
+
+  it('changes nothing when the tree has no baseURL', () => {
+    expect(resolveUrls({ iconURL: 'assets/icon.png' }, undefined)).toEqual({ iconURL: 'assets/icon.png' })
+  })
+})
+
+describe('buildOutput resolves as it builds', () => {
+  it('publishes absolute URLs even though the tree holds relative ones', () => {
+    const built = buildOutput(
+      tree({
+        meta: { name: 'E', baseURL: 'https://demo.example/feeds/', iconURL: 'assets/source.png' },
+        apps: [appEntry('a', { bundleIdentifier: 'a', name: 'A', iconURL: 'assets/a.png', versions: [ipa] })]
+      }),
+      'classic'
+    )
+    expect(built['iconURL']).toBe('https://demo.example/feeds/assets/source.png')
+    expect((built['apps'] as Record<string, unknown>[])[0]?.['iconURL']).toBe('https://demo.example/feeds/assets/a.png')
   })
 })
