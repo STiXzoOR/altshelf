@@ -15,13 +15,15 @@ export interface FakeIo extends Io {
   out(): string
   /** Everything written to stderr, joined. */
   err(): string
-  /** The in-memory filesystem, so a test can seed or inspect it directly. */
-  files: Map<string, string>
+  /** One file as text, whichever way it was stored. */
+  text(path: string): string
+  /** The in-memory filesystem, so a test can seed or inspect it directly. Text unless it is really binary. */
+  files: Map<string, string | Uint8Array>
 }
 
 export interface FakeIoOptions {
   cwd?: string
-  files?: Record<string, string>
+  files?: Record<string, string | Uint8Array>
   env?: Record<string, string | undefined>
   now?: Date
   fetch?: typeof globalThis.fetch
@@ -30,7 +32,7 @@ export interface FakeIoOptions {
 }
 
 export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
-  const files = new Map(Object.entries(options.files ?? {}))
+  const files = new Map<string, string | Uint8Array>(Object.entries(options.files ?? {}))
   const directories = new Set<string>()
   const stdout: string[] = []
   const stderr: string[] = []
@@ -38,22 +40,24 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
   const encoder = new TextEncoder()
 
   const fs: FileSystem = {
+    // Binary is stored as bytes rather than encoded into a string. Round-tripping a PNG header through any text
+    // encoding loses it: Node's TextDecoder('latin1') is really windows-1252, so 0x89 comes back as U+2030.
     async read(path) {
       const contents = files.get(path)
       if (contents === undefined) {
         throw new Error(`ENOENT: ${path}`)
       }
-      return encoder.encode(contents)
+      return typeof contents === 'string' ? encoder.encode(contents) : contents
     },
     async readText(path) {
       const contents = files.get(path)
       if (contents === undefined) {
         throw new Error(`ENOENT: ${path}`)
       }
-      return contents
+      return typeof contents === 'string' ? contents : decoder.decode(contents)
     },
     async write(path, contents) {
-      files.set(path, typeof contents === 'string' ? contents : decoder.decode(contents))
+      files.set(path, contents)
       directories.add(dirname(path))
     },
     async exists(path) {
@@ -71,6 +75,13 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
         names.add(slash === -1 ? rest : rest.slice(0, slash))
       }
       return [...names].sort()
+    },
+    async walk(path) {
+      const prefix = path.endsWith('/') ? path : `${path}/`
+      return [...files.keys()]
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => key.slice(prefix.length))
+        .sort()
     },
     async mkdir(path) {
       directories.add(path)
@@ -106,6 +117,13 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
       return options.exec(command, args)
     },
     out: () => stdout.join(''),
-    err: () => stderr.join('')
+    err: () => stderr.join(''),
+    text: (path) => {
+      const contents = files.get(path)
+      if (contents === undefined) {
+        throw new Error(`ENOENT: ${path}`)
+      }
+      return typeof contents === 'string' ? contents : decoder.decode(contents)
+    }
   }
 }

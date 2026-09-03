@@ -30,7 +30,7 @@ describe('altshelf build', () => {
   it('writes JSON a person can read and a diff can show', async () => {
     const io = createFakeIo({ files: files() })
     await build.run([], io)
-    const written = io.files.get('/repo/dist/source.json')!
+    const written = io.text('/repo/dist/source.json')
     expect(written.endsWith('\n')).toBe(true)
     expect(written).toContain('\n  "apps": [')
   })
@@ -87,7 +87,7 @@ describe('altshelf app', () => {
       })
     })
     await app.run(['remove', 'com.example.one'], io)
-    expect(JSON.parse(io.files.get('/repo/source.meta.json')!).featuredApps).toEqual(['com.other'])
+    expect(JSON.parse(io.text('/repo/source.meta.json')).featuredApps).toEqual(['com.other'])
     expect(io.out()).toContain('unfeatured')
   })
 
@@ -116,7 +116,7 @@ describe('altshelf news', () => {
   it('adds an item, dating it from the injected clock', async () => {
     const io = createFakeIo({ files: files(), now: new Date('2026-09-02T12:00:00.000Z') })
     expect(await news.run(['add', '--title', 'A New Thing'], io)).toBe(EXIT.ok)
-    const written = JSON.parse(io.files.get('/repo/news/2026-09-02-a-new-thing.json')!)
+    const written = JSON.parse(io.text('/repo/news/2026-09-02-a-new-thing.json'))
     expect(written).toMatchObject({ identifier: '2026-09-02-a-new-thing', title: 'A New Thing' })
     expect(written.date).toBe('2026-09-02T12:00:00Z')
   })
@@ -143,9 +143,77 @@ describe('altshelf news', () => {
   it('carries the optional fields through', async () => {
     const io = createFakeIo({ files: files(), now: new Date('2026-09-02T00:00:00.000Z') })
     await news.run(['add', '--title', 'Hi', '--caption', 'A caption', '--app', 'com.example.one'], io)
-    expect(JSON.parse(io.files.get('/repo/news/2026-09-02-hi.json')!)).toMatchObject({
+    expect(JSON.parse(io.text('/repo/news/2026-09-02-hi.json'))).toMatchObject({
       caption: 'A caption',
       appID: 'com.example.one'
     })
+  })
+})
+
+describe('altshelf build publishes the assets too', () => {
+  const png = (width: number, height: number) => {
+    const bytes = new Uint8Array(24)
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+    const view = new DataView(bytes.buffer)
+    view.setUint32(16, width, false)
+    view.setUint32(20, height, false)
+    return bytes
+  }
+
+  const withAssets = (): Record<string, string | Uint8Array> => ({
+    '/repo/source.meta.json': JSON.stringify({ name: 'E', baseURL: 'https://e.com/feeds/' }),
+    '/repo/apps/com.example.one.json': JSON.stringify({
+      bundleIdentifier: 'com.example.one',
+      name: 'One',
+      screenshots: [{ imageURL: 'assets/one.png' }],
+      versions: [ipaVersion]
+    }),
+    '/repo/assets/one.png': png(1290, 2796),
+    '/repo/public/robots.txt': 'User-agent: *'
+  })
+
+  // A feed whose URLs resolve against baseURL is only correct if the files are published there too.
+  it('copies assets and public into dist', async () => {
+    const io = createFakeIo({ files: withAssets() })
+    await build.run([], io)
+    expect(io.files.has('/repo/dist/assets/one.png')).toBe(true)
+    expect(io.files.has('/repo/dist/public/robots.txt')).toBe(true)
+    expect(io.out()).toContain('2 assets')
+  })
+
+  // The validator requires width and height on iPad screenshots, and a measured PNG beats a typed one.
+  it('fills a screenshot size from the local file', async () => {
+    const io = createFakeIo({ files: withAssets() })
+    await build.run([], io)
+    const built = JSON.parse(io.text('/repo/dist/source.json'))
+    expect(built.apps[0].screenshots[0]).toMatchObject({ width: 1290, height: 2796 })
+  })
+
+  it('leaves a screenshot that already declares its size alone', async () => {
+    const files = withAssets()
+    files['/repo/apps/com.example.one.json'] = JSON.stringify({
+      bundleIdentifier: 'com.example.one',
+      name: 'One',
+      screenshots: [{ imageURL: 'assets/one.png', width: 1, height: 2 }],
+      versions: [ipaVersion]
+    })
+    const io = createFakeIo({ files })
+    await build.run([], io)
+    const built = JSON.parse(io.text('/repo/dist/source.json'))
+    expect(built.apps[0].screenshots[0]).toMatchObject({ width: 1, height: 2 })
+  })
+
+  it('does not try to measure somebody else server', async () => {
+    const files = withAssets()
+    files['/repo/apps/com.example.one.json'] = JSON.stringify({
+      bundleIdentifier: 'com.example.one',
+      name: 'One',
+      screenshots: [{ imageURL: 'https://cdn.example/elsewhere.png' }],
+      versions: [ipaVersion]
+    })
+    const io = createFakeIo({ files })
+    await build.run([], io)
+    const built = JSON.parse(io.text('/repo/dist/source.json'))
+    expect(built.apps[0].screenshots[0]).not.toHaveProperty('width')
   })
 })

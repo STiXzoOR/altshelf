@@ -7,6 +7,7 @@
  * Everything here goes through `Io`, so a test drives it with an in-memory filesystem.
  */
 import { versionKind, type VersionLike } from '@altshelf/core/kinds'
+import { imageSize } from './images.ts'
 import type { Io } from './io.ts'
 
 export interface Entry<T> {
@@ -337,4 +338,64 @@ export function buildOutput(tree: Tree, output: OutputName): Record<string, unkn
     .filter((item) => item['appID'] === undefined || present.has(String(item['appID'])))
 
   return orderKeys({ ...meta, apps, news }, KEY_ORDER.source)
+}
+
+/**
+ * Fills a screenshot's width and height from the local file it came from.
+ *
+ * The validator requires both on iPad screenshots, and asking a maintainer to measure a PNG by hand is how they
+ * end up wrong. Only the header is read, so a 4 MB screenshot costs a few dozen bytes rather than a decode. A
+ * screenshot that already declares its size, or that points at somebody else's server, is left alone.
+ */
+export async function fillScreenshotDimensions(
+  io: Io,
+  feed: Record<string, unknown>,
+  baseURL: string | undefined
+): Promise<Record<string, unknown>> {
+  const apps = Array.isArray(feed['apps']) ? feed['apps'] : []
+
+  for (const app of apps) {
+    if (!isObject(app) || !Array.isArray(app['screenshots'])) {
+      continue
+    }
+
+    for (const shot of app['screenshots']) {
+      if (!isObject(shot)) {
+        continue
+      }
+      if (typeof shot['width'] === 'number' && typeof shot['height'] === 'number') {
+        continue
+      }
+
+      const url = shot['imageURL'] ?? shot['url']
+      if (typeof url !== 'string') {
+        continue
+      }
+
+      // Only a file this source publishes can be measured; anything else lives on somebody else's server.
+      const relative = localAssetPath(url, baseURL)
+      if (relative === null) {
+        continue
+      }
+
+      try {
+        const size = imageSize(await io.fs.read(`${io.cwd}/${relative}`))
+        if (size !== null) {
+          shot['width'] = size.width
+          shot['height'] = size.height
+        }
+      } catch {
+        // Not readable here; the validator will say so if it matters.
+      }
+    }
+  }
+
+  return feed
+}
+
+/** The repository-relative path a URL points at, when it points at this source's own assets. */
+export function localAssetPath(url: string, baseURL: string | undefined): string | null {
+  const relative =
+    baseURL !== undefined && url.startsWith(baseURL) ? url.slice(baseURL.length) : url.replace(/^\.\//, '')
+  return /^(assets|public)\//.test(relative) ? relative : null
 }

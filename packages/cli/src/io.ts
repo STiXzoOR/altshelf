@@ -16,6 +16,8 @@ export interface FileSystem {
   exists(path: string): Promise<boolean>
   /** Names only, not paths, and not recursive. */
   list(path: string): Promise<string[]>
+  /** Every file beneath `path`, as paths relative to it. Empty when the directory does not exist. */
+  walk(path: string): Promise<string[]>
   mkdir(path: string): Promise<void>
   remove(path: string): Promise<void>
 }

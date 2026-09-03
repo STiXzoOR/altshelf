@@ -116,7 +116,7 @@ describe('altshelf sync', () => {
   it('adds a newer upstream version to the front of the list', async () => {
     const io = createFakeIo({ files: files({ upstream: { github: 'o/r' } }), fetch: serving(release('v2.0.0')) })
     expect(await sync.run([], io)).toBe(EXIT.ok)
-    const written = JSON.parse(io.files.get('/repo/apps/com.example.one.json')!)
+    const written = JSON.parse(io.text('/repo/apps/com.example.one.json'))
     expect(written.versions[0]).toMatchObject({ version: '2.0.0', downloadURL: 'https://e.com/App.ipa', size: 42 })
     expect(written.versions).toHaveLength(2)
   })
@@ -141,7 +141,7 @@ describe('altshelf sync', () => {
   it('keeps a record of what it added', async () => {
     const io = createFakeIo({ files: files({ upstream: { github: 'o/r' } }), fetch: serving(release('v2.0.0')) })
     await sync.run([], io)
-    expect(JSON.parse(io.files.get('/repo/state/sync.json')!)[0].added).toHaveLength(1)
+    expect(JSON.parse(io.text('/repo/state/sync.json'))[0].added).toHaveLength(1)
   })
 
   it('reports a failing upstream and exits 1, without stopping the run', async () => {

@@ -22,16 +22,10 @@ const files = () => ({
     name: 'One',
     versions: [{ version: '1.0.0', date: '2026-09-01T00:00:00Z', downloadURL: 'https://e.com/a.ipa', size: 1 }]
   }),
-  '/repo/build/One.ipa': new TextDecoder('latin1').decode(ipaBytes)
+  '/repo/build/One.ipa': ipaBytes
 })
 
-const withIpa = (over: Parameters<typeof createFakeIo>[0] = {}) => {
-  const io = createFakeIo({ files: files(), ...over })
-  // The fake filesystem stores text; put the real bytes back so the zip reader sees them.
-  const originalRead = io.fs.read.bind(io.fs)
-  io.fs.read = async (path) => (path.endsWith('One.ipa') ? ipaBytes : originalRead(path))
-  return io
-}
+const withIpa = (over: Parameters<typeof createFakeIo>[0] = {}) => createFakeIo({ files: files(), ...over })
 
 describe('altshelf version add', () => {
   it('needs the add subcommand', async () => {
@@ -58,7 +52,7 @@ describe('altshelf version add', () => {
     )
     expect(code).toBe(EXIT.ok)
 
-    const written = JSON.parse(io.files.get('/repo/apps/com.demo.one.json')!)
+    const written = JSON.parse(io.text('/repo/apps/com.demo.one.json'))
     expect(written.versions[0]).toMatchObject({
       version: '3.0.0',
       buildVersion: '7',
@@ -91,7 +85,6 @@ describe('altshelf version add', () => {
       'https://e.com/One.ipa'
     ]
     await version.run(args, io)
-    io.fs.read = async () => ipaBytes
     expect(await version.run(args, io)).toBe(EXIT.failed)
     expect(io.err()).toContain('already exists')
   })

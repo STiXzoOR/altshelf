@@ -38,6 +38,19 @@ const io: Io = {
       }
     },
     list: (path) => readdir(path),
+    walk: async (path) => {
+      try {
+        const entries = await readdir(path, { recursive: true, withFileTypes: true })
+        return entries
+          .filter((entry) => entry.isFile())
+          .map(
+            (entry) =>
+              `${entry.parentPath.slice(path.length).replace(/^\//, '')}${entry.parentPath.length > path.length ? '/' : ''}${entry.name}`
+          )
+      } catch {
+        return []
+      }
+    },
     mkdir: async (path) => {
       await mkdir(path, { recursive: true })
     },

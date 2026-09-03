@@ -120,7 +120,7 @@ describe('altshelf release', () => {
   it('adds the version and points its assets at the release', async () => {
     const io = createFakeIo({ files, fetch: serving(manifest), exec: async () => ({ stdout: '', stderr: '' }) })
     expect(await release.run(args, io)).toBe(EXIT.ok)
-    const written = JSON.parse(io.files.get('/repo/apps/com.example.one.json')!)
+    const written = JSON.parse(io.text('/repo/apps/com.example.one.json'))
     expect(written.versions[0]).toMatchObject({ version: '2.0.0', buildVersion: '9' })
     expect(written.versions[0].assetURLs.manifest).toBe(`${releaseBase('o/r', 'v2')}/manifest.json`)
   })
