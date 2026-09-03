@@ -177,8 +177,9 @@ Pinned at the time of writing (2026-09-02):
 
 **Root `package.json`.** `private`, `engines`, the pinned `packageManager`, and thin scripts: `build`, `dev`
 (`turbo run dev --filter=@altshelf/web`), `web` (`pnpm --filter @altshelf/web`, so `pnpm web add x` works), `check`
-(`turbo lint:check typecheck format:check --concurrency=50%`, the documented "before you claim done" gate), `test`,
-`e2e`, `storybook`, `ui:add`, `ui:diff`, `registry:lint`, `index`, `discover`.
+(oxlint, then oxfmt in check mode, then `turbo run typecheck --concurrency=50%`, the documented "before you claim done"
+gate; linting and formatting run once at the root rather than as turbo tasks, because both tools already walk the whole
+tree in one pass), `test`, `e2e`, `storybook`, `ui:add`, `ui:diff`, `registry:lint`, `index`, `discover`.
 
 **`pnpm-workspace.yaml`** carries every pnpm setting; `.npmrc` stays empty:
 
@@ -228,8 +229,10 @@ declared there so `turbo/no-undeclared-env-vars` is precise), `@altshelf/stix#bu
    `transpilePackages` in `next.config.ts` lists them. Published packages (`core`, `cli`) build with tsdown to ESM plus
    declarations at release time only.
 5. **`"type": "module"`, `"version": "0.0.0"`** for private packages; ESM only.
-6. **The same script block in every package**, verbatim: `lint`, `lint:check`, `lint:fix`, `typecheck`
-   (`tsc --pretty --noEmit`; in `web`, `next typegen && tsc --pretty --noEmit`), `format:write`, `format:check`, `test`.
+6. **The same script block in every package**, verbatim: `typecheck` (`tsc --pretty --noEmit`; in `web`,
+   `next typegen && tsc --pretty --noEmit`) and `test`. Linting and formatting are root-level only: oxlint and oxfmt
+   each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the root
+   config is the only config.
 7. **Naming and imports.** Files kebab-case; hooks `use-<thing>.ts`; components one per file named after the export.
    Import order externals → workspace packages → `@/` → relative, enforced by `simple-import-sort`. Inside `apps/web`
    use `@/` for app-local imports, never relative ladders. Inside a package import other packages by their published
@@ -254,17 +257,17 @@ declared there so `turbo/no-undeclared-env-vars` is precise), `@altshelf/stix#bu
 
 ### 3.3 Quality gates
 
-| Gate                     | Tool                                                            | Runs                           |
-| ------------------------ | --------------------------------------------------------------- | ------------------------------ |
-| Lint                     | oxlint, the only linter                                         | pre-commit on staged files, CI |
-| Format                   | oxfmt, the only formatter                                       | pre-commit, CI `--check`       |
-| Types                    | `tsc --noEmit` per workspace via `turbo typecheck`              | pre-push, CI                   |
-| Dead code and deps       | knip                                                            | CI                             |
-| Unit and component tests | vitest 4 per workspace, shared preset from `tooling/vitest`     | CI                             |
-| Stories as tests         | Storybook addon-vitest, addon-a11y                              | CI                             |
-| End to end and visual    | Playwright, Chromium and WebKit                                 | CI                             |
-| Performance              | Lighthouse CI with `budgets.json`; size-limit on client bundles | CI                             |
-| Conventions              | tests under `apps/web/__tests__/conventions/` (§15)             | CI                             |
+| Gate                     | Tool                                                            | Runs                                                  |
+| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------- |
+| Lint                     | oxlint, the only linter                                         | pre-commit on staged files, CI                        |
+| Format                   | oxfmt, the only formatter                                       | pre-commit, CI `--check`                              |
+| Types                    | `tsc --noEmit` per workspace via `turbo typecheck`              | pre-push, CI                                          |
+| Dead code and deps       | knip                                                            | CI                                                    |
+| Unit and component tests | vitest 4 per workspace, shared preset from `tooling/vitest`     | CI                                                    |
+| Stories as tests         | Storybook addon-vitest, addon-a11y                              | the end-to-end workflow, where a browser is installed |
+| End to end and visual    | Playwright, Chromium and WebKit                                 | CI                                                    |
+| Performance              | Lighthouse CI with `budgets.json`; size-limit on client bundles | CI                                                    |
+| Conventions              | tests under `apps/web/__tests__/conventions/` (§15)             | CI                                                    |
 
 **`.oxlintrc.json`** at the root, nested overrides per workspace only where needed:
 
