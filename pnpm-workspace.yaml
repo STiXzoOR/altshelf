@@ -44,6 +44,7 @@ catalog:
   babel-plugin-react-compiler: 1.0.0
   bplist-parser: 0.3.2
   class-variance-authority: 0.7.1
+  cmdk: 1.1.1
   cn: 0.2.4
   culori: 4.0.2
   dayjs: 1.11.23
@@ -70,6 +71,7 @@ catalog:
   react: 19.2.8
   shadcn: 4.20.1
   size-limit: 13.0.3
+  sonner: 2.0.8
   storybook: 10.6.0
   tailwindcss: 4.3.3
   tinyglobby: 0.2.17

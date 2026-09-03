@@ -181,6 +181,20 @@
         "no-empty-pattern": "off",
         "react/rules-of-hooks": "off"
       }
+    },
+    {
+      "files": ["packages/ui/src/components/*.tsx"],
+      "rules": {
+        "altshelf-style/no-inline-object-type": "off",
+        "altshelf-style/no-object-destructuring": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/components/icon.tsx"],
+      "rules": {
+        "altshelf-style/no-inline-object-type": "error",
+        "altshelf-style/no-object-destructuring": "error"
+      }
     }
   ],
   "ignorePatterns": [

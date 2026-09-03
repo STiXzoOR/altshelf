@@ -91,7 +91,7 @@ describe.each(['light', 'dark'] as const)('%s tokens paint the colour they were 
   const declared = tokensOf(css, scheme)
 
   for (const [token, measured] of Object.entries(MEASURED[scheme])) {
-    it(`${token}`, () => {
+    it(token, () => {
       const value = tokenOf(declared, token)
       expect(srgb(value)).toEqual(srgb(measured))
       expect(alphaOf(value)).toBeCloseTo(alphaOf(measured), 4)
