@@ -1,0 +1,51 @@
+name: Add a source
+description: Propose a source for the AltShelf registry.
+title: 'source: '
+labels: [source, unverified]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The submit form on the site opens a pull request for you and is usually faster. Use this form if you would
+        rather not do that.
+
+        A maintainer reviews every entry against the checklist in `docs/patterns/registry.md`. Every proposal starts
+        as `unverified` trust regardless of what the feed says about itself.
+  - type: input
+    id: url
+    attributes:
+      label: Feed URL
+      description: The HTTPS address of the source's feed.
+      placeholder: https://example.com/source.json
+    validations:
+      required: true
+  - type: input
+    id: handle
+    attributes:
+      label: Your GitHub username
+      description: Optional. So you can be credited or asked a question.
+      placeholder: octocat
+  - type: dropdown
+    id: relationship
+    attributes:
+      label: Your relationship to this source
+      options:
+        - I am the developer of the apps in it
+        - I maintain it as a community source
+        - I found it and am passing it on
+    validations:
+      required: true
+  - type: checkboxes
+    id: contents
+    attributes:
+      label: What does this source contain
+      description: Be honest. Under-labelling is the one thing that will get a source removed rather than flagged.
+      options:
+        - label: Modified, tweaked or cracked applications
+        - label: Jailbreak tools
+        - label: Adult or otherwise sensitive content
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Up to 500 characters.

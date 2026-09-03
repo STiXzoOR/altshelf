@@ -11,6 +11,10 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # Only the design-diff comment writes; everything else reads.
+    permissions:
+      contents: read
+      pull-requests: write
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -25,6 +29,43 @@ jobs:
       - run: pnpm format:check
       - run: pnpm turbo run typecheck test build build-storybook
       - run: pnpm exec knip
+      # The frontmatter is generated from globals.css, so a hand-edit or a stale commit fails here as well as in
+      # the drift test. `design.md diff` then shows a reviewer exactly which tokens moved.
+      - run: pnpm design:lint
+      - name: Diff the design system against the base branch
+        id: design-diff
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          if git diff --quiet "origin/${{ github.base_ref }}" -- DESIGN.md; then
+            echo 'DESIGN.md is unchanged on this pull request.'
+            exit 0
+          fi
+          # A pull request that introduces DESIGN.md has nothing to diff against.
+          if ! git show "origin/${{ github.base_ref }}:DESIGN.md" > "$RUNNER_TEMP/design-base.md" 2>/dev/null; then
+            echo 'DESIGN.md is new on this pull request; there is no base version to diff against.'
+            exit 0
+          fi
+          {
+            echo 'report<<DESIGN_DIFF_EOF'
+            pnpm exec design.md diff "$RUNNER_TEMP/design-base.md" DESIGN.md
+            echo 'DESIGN_DIFF_EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: Comment the token changes on the pull request
+        if: github.event_name == 'pull_request' && steps.design-diff.outputs.report != ''
+        uses: actions/github-script@v9
+        env:
+          REPORT: ${{ steps.design-diff.outputs.report }}
+        with:
+          script: |
+            const marker = '<!-- design-md-diff -->'
+            const body = `${marker}\n### Design system changes\n\n\`\`\`json\n${process.env.REPORT}\n\`\`\``
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const existing = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })
+            const mine = existing.find((c) => c.body?.startsWith(marker))
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body })
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body })
       - run: pnpm changeset status --since=origin/main
         if: github.event_name == 'pull_request'
       - run: pnpm turbo run build --filter=@altshelf/web

@@ -1,0 +1,78 @@
+# Registry
+
+Read this before adding, editing or reviewing a source entry. The contract is spec section 5.
+
+## One file per source, named by its slug
+
+The slug is the public path segment of the source's page, so it is a URL and is permanent. It is lowercase, digits and
+hyphens only.
+
+### GOOD
+
+```json
+{
+  "slug": "utm",
+  "url": "https://alt.getutm.app",
+  "trust": "developer",
+  "flags": [],
+  "origins": ["altstore-classic-trusted"],
+  "added": "2026-09-02",
+  "addedBy": "seed",
+  "blocked": false
+}
+```
+
+### BAD
+
+```json
+{ "slug": "UTM_Official", "url": "http://alt.getutm.app", "trust": "trusted" }
+```
+
+Three faults: the slug is not `[a-z0-9-]`, the URL is not HTTPS, and `trusted` is not one of the four trust values.
+
+## Trust is assigned by a reviewer, never by the feed
+
+A feed describing itself as official is a claim, not evidence. Submissions and crawler proposals arrive as `unverified`
+and stay there until a human decides otherwise. The same goes for a feed's own `nsfw` field: it is recorded in the pull
+request as a hint and never becomes the flag.
+
+### GOOD
+
+```json
+{ "trust": "unverified", "origins": ["submission"] }
+```
+
+### BAD
+
+```json
+{ "trust": "official", "origins": ["submission"] }
+```
+
+## Review checklist
+
+Before merging a source entry:
+
+1. The feed fetches over HTTPS and parses — run the lint with fetching enabled.
+2. The normalised id, the slug and the URL are each unique across the folder.
+3. `trust` reflects who actually publishes it, not who the feed says publishes it.
+4. `flags` cover what the feed contains: `nsfw`, `tweaked` for modified or cracked apps, `jailbreak` for jailbreak
+   tools. Under-flagging is the failure that matters — the notice dialog is what a visitor gets instead of a surprise.
+5. `origins` records how it was found, which is provenance and not endorsement.
+6. If it is being refused, add it to the declined list with a reason so the crawler stops proposing it.
+
+## Removing a source is a flag, not a deletion
+
+`blocked: true` with a reason and a date removes it from the site on the next deploy while keeping the record of why.
+Deleting the file loses the reasoning and lets the crawler re-propose the source next week.
+
+### GOOD
+
+```json
+{ "blocked": true, "blockedReason": "upstream requested removal", "blockedAt": "2026-09-02" }
+```
+
+### BAD
+
+```text
+git rm packages/registry/registry/sources/example.json
+```

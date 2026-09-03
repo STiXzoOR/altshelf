@@ -9,6 +9,10 @@ pre-commit:
       glob: '*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,json,jsonc,md,mdx,css,yml,yaml}'
       run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+    # The frontmatter is generated; the linter is what catches a hand-edit or a malformed body before it lands.
+    - name: design
+      glob: 'DESIGN.md'
+      run: pnpm exec design.md lint {staged_files}
 
 commit-msg:
   jobs:

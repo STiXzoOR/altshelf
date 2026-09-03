@@ -1,0 +1,66 @@
+name: Bug report
+description: Something on AltShelf is broken or behaves incorrectly.
+title: 'bug: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a security problem, stop and read SECURITY.md instead — email, not a public issue.
+        For an app that is broken, the app's developer or the source's maintainer is who can fix it.
+  - type: input
+    id: url
+    attributes:
+      label: Where
+      description: The AltShelf URL where this happens.
+      placeholder: https://altshelf.app/sources/example
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected to happen
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Include the exact text of any error. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where were you
+      options:
+        - iPhone or iPad
+        - Android
+        - Desktop
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Safari 26.1
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you file
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This is about AltShelf itself, not about an app or a source it lists.
+          required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security issue or takedown request
+    url: https://github.com/STiXzoOR/altshelf/blob/main/SECURITY.md
+    about: Do not open a public issue. Email security@altshelf.app.
+  - name: Questions and discussion
+    url: https://github.com/STiXzoOR/altshelf/discussions
+    about: Ask a question or propose an idea before it becomes an issue.
+  - name: Help with sideloading
+    url: https://github.com/STiXzoOR/altshelf/blob/main/.github/SUPPORT.md
+    about: AltShelf is a directory, not a sideloading client. We cannot help with installing or signing apps.
