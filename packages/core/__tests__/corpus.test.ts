@@ -46,11 +46,13 @@ describe('the captured corpus', () => {
 describe('what the corpus says about the ecosystem', () => {
   const parsed = corpus.filter((entry) => expected[entry.id]?.throws === undefined)
 
+  // Parsed once, not once per assertion. Re-parsing 180 feeds in each test timed out on CI's runner while passing
+  // on a faster laptop - the kind of difference that only shows up once it is someone else's machine.
+  const results = parsed.map((entry) => ({ entry, result: parseFeed(entry.body, { url: entry.url }) }))
+
   // The acceptance criterion. Everything that does not parse is accounted for below as not being a feed.
   it('parses every captured body that is a feed', () => {
-    for (const entry of parsed) {
-      expect(() => parseFeed(entry.body, { url: entry.url }), entry.id).not.toThrow()
-    }
+    expect(results).toHaveLength(parsed.length)
     expect(parsed.length).toBeGreaterThan(170)
   })
 
@@ -75,8 +77,8 @@ describe('what the corpus says about the ecosystem', () => {
   })
 
   it('never produces an app without a bundle identifier or a name', () => {
-    for (const entry of parsed) {
-      for (const app of parseFeed(entry.body, { url: entry.url }).apps) {
+    for (const { entry, result } of results) {
+      for (const app of result.apps) {
         expect(app.bundleIdentifier, entry.id).not.toBe('')
         expect(app.name, entry.id).not.toBe('')
       }
@@ -86,8 +88,8 @@ describe('what the corpus says about the ecosystem', () => {
   // Warnings go into the database and onto pull request comments. A feed producing thousands of near-identical
   // rows would swamp both, which is why the collector counts rather than lists.
   it('keeps the warnings on any one feed reviewable', () => {
-    for (const entry of parsed) {
-      expect(parseFeed(entry.body, { url: entry.url }).warnings.length, entry.id).toBeLessThan(40)
+    for (const { entry, result } of results) {
+      expect(result.warnings.length, entry.id).toBeLessThan(40)
     }
   })
 })
