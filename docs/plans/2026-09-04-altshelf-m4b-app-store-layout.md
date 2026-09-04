@@ -483,12 +483,12 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Create: `apps/web/components/storefront/info-grid.tsx`, its story
 - Test: `info-grid.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** A `dl` of the given entries; below `lg` an inset grouped list on `bg-card`
+- [x] **Step 1: write the failing tests.** A `dl` of the given entries; below `lg` an inset grouped list on `bg-card`
       with hairlines between rows; from `lg` a two-column grid, three at `xl`; a value with `href` is a link; a value
       marked `numeric` is `tabular-nums`; no axe violations (`definition-list` in particular).
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): add the Information grid`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): add the Information grid`
 
 ### Task 21: `whats-new`
 
