@@ -612,15 +612,15 @@ schemes), then the page, then the loading state that holds the layout, then the 
   listings as props), `apps/web/modules/storefront/version-list.tsx`, the catalogues
 - Test: `apps/web/__tests__/app/apps/canonical.test.tsx`, `versions.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** §19.7's order by heading: the hero with the name as `h1`, the meta line "Free
+- [x] **Step 1: write the failing tests.** §19.7's order by heading: the hero with the name as `h1`, the meta line "Free
       · _clients_ · _n_ sources" and a Beta badge for a beta, Get opening the recommended carrier's install sheet,
       Share; the ribbon; screenshots; the description with `lang`; What's New with the version history link; Available
       from; privacy; Information with developer, size, category, compatibility, version and date, available on,
       recommended source; More from _source_ with six rows excluding the app itself; the report link. The version
       history page: the title, the app's row as lede, grouped rows with the footnote line. No axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): the app page is the product page`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): the app page is the product page`
 
 ### Task 29: the sources directory
 

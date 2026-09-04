@@ -1,14 +1,21 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { DELTA, DELTA_BETA } from '@altshelf/constants/test-support/catalog'
 import AppPage from '@/app/[locale]/(hub)/apps/[bundleId]/page'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
-import { render } from '../../helpers/render'
+import { render, renderPage } from '../../helpers/render'
 
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../../helpers/hub.ts')
   return { hub: helpers.currentHub }
+})
+
+// The page reads the recommended source's other apps through the storefront seam, for More from the source.
+vi.mock('@/data/repository', async () => {
+  const helpers = await import('../../helpers/catalog')
+  return { repository: helpers.currentRepository }
 })
 
 const BUNDLE_ID = 'com.rileytestut.Delta'
@@ -88,6 +95,110 @@ describe('the canonical app page', () => {
 
   it('has no axe violations', async () => {
     const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+/** Milestone 4b (§19.7): the product page, in the App Store's order. */
+describe('the canonical app page as the product page', () => {
+  it('opens with the hero: the name, the subtitle, the meta line, Get and Share', async () => {
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]')
+
+    expect(hero?.querySelector('h1')).toHaveTextContent('Delta')
+    expect(hero).toHaveTextContent('Classic games, one app')
+    expect(hero?.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('Free')
+    expect(hero?.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('Carried by 1 source')
+    expect(within(hero as HTMLElement).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(hero as HTMLElement).getByRole('button', { name: 'Share' })).toBeInTheDocument()
+  })
+
+  it('paints the publisher’s colour on the hero and says Beta for a pre-release build', async () => {
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, listing: DELTA_BETA }) })
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+
+    expect(hero.style.getPropertyValue('--tint')).not.toBe('')
+    expect(within(hero).getByText('Beta')).toBeInTheDocument()
+  })
+
+  it('carries the sections in §19.7’s order', async () => {
+    stubHub({
+      canonicalApp: async () => ({
+        ...CANONICAL,
+        screenshots: DELTA.app.screenshots ?? [],
+        latest: { ...CANONICAL.latest, version: '1.7.1', notes: 'Nintendo DS support.' }
+      })
+    })
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    await screen.findByRole('heading', { name: 'More from STiX Apps' })
+
+    const slots = ['hero', 'ribbon', 'screenshots', 'text', 'whats-new', 'available-from', 'info-grid', 'more-from']
+    const order = slots.map((slot) => {
+      const node = view.container.querySelector(`[data-slot="${slot}"]`)
+      expect(node, slot).not.toBeNull()
+      return node as Element
+    })
+    for (let index = 1; index < order.length; index += 1) {
+      expect(
+        order[index - 1]!.compareDocumentPosition(order[index]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        slots[index]
+      ).toBeGreaterThan(0)
+    }
+  })
+
+  it('says what is new, with the version, the date and the history link', async () => {
+    stubHub({
+      canonicalApp: async () => ({
+        ...CANONICAL,
+        latest: { ...CANONICAL.latest, version: '1.7.1', notes: 'Nintendo DS support.' }
+      })
+    })
+    await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+
+    expect(screen.getByRole('heading', { name: 'What’s New' })).toBeInTheDocument()
+    expect(screen.getByText('Nintendo DS support.')).toBeInTheDocument()
+    expect(screen.getByText('Version 1.7.1')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Version history What’s New' })).toHaveAttribute(
+      'href',
+      `/apps/${BUNDLE_ID}/versions`
+    )
+  })
+
+  it('lists the information, with the recommended source as a link', async () => {
+    await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    const information = screen.getByRole('region', { name: 'Information' })
+
+    expect(within(information).getByText('Developer')).toBeInTheDocument()
+    expect(within(information).getByText('Riley Testut')).toBeInTheDocument()
+    expect(within(information).getByText('Compatibility')).toBeInTheDocument()
+    expect(within(information).getByText('Requires iOS 15.0 or later.')).toBeInTheDocument()
+    expect(within(information).getByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', '/sources/stix')
+  })
+
+  it('offers more from the recommended source, without the app itself', async () => {
+    await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    const more = await screen.findByRole('region', { name: 'More from STiX Apps' })
+
+    expect(within(more).getByRole('link', { name: /Clip/ })).toHaveAttribute('href', '/apps/com.rileytestut.Clip')
+    expect(within(more).queryByRole('link', { name: /^Delta/ })).toBeNull()
+  })
+
+  it('ends with the report link', async () => {
+    await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+
+    expect(screen.getByRole('link', { name: 'Report this app' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('issues')
+    )
+  })
+
+  it('has no axe violations as the product page', async () => {
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, screenshots: DELTA.app.screenshots ?? [] }) })
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    await screen.findByRole('region', { name: 'More from STiX Apps' })
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])

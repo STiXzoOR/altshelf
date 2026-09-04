@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AppPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page'
 import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
@@ -37,11 +37,14 @@ describe('an app page', () => {
   })
 
   it('shows the facts a reader checks before installing', async () => {
+    // The facts ride twice, as on apps.apple.com: in the ribbon under the hero and again under Information.
     render(await AppPage(params()))
+    const information = within(screen.getByRole('region', { name: 'Information' }))
 
     expect(screen.getByText('1.7.1')).toBeInTheDocument()
-    expect(screen.getByText('42 MB')).toBeInTheDocument()
+    expect(information.getByText('42 MB')).toBeInTheDocument()
     expect(screen.getByText('iOS 15.0')).toBeInTheDocument()
+    expect(information.getByText('Requires iOS 15.0 or later.')).toBeInTheDocument()
   })
 
   it('names the developer, which is who a reader is actually trusting', async () => {
@@ -49,14 +52,14 @@ describe('an app page', () => {
     // under the title and again in the strip, and `ribbon.tsx`'s own doc comment lists it among the strip's terms,
     // but no page ever passed it. A row falls back to it only when an app has no subtitle, and these all do.
     render(await AppPage(params()))
-    expect(screen.getByText('Riley Testut')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Information' })).getByText('Riley Testut')).toBeInTheDocument()
   })
 
   it('words the category rather than showing its identifier', async () => {
     // `normalizeCategory` returns the documented slug, and `photo-video` on screen is a slug rather than the App
     // Store's words. Constraint 11 and DESIGN.md's copy rules: nothing technical appears on screen.
     render(await AppPage(params()))
-    expect(screen.getByText('Games')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Information' })).getByText('Games')).toBeInTheDocument()
     expect(screen.queryByText('games')).toBeNull()
   })
 

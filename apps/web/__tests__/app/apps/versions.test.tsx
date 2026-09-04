@@ -60,3 +60,18 @@ describe('the canonical version history', () => {
     await expect(VersionsPage(paramsFor('com.example.nothing'))).rejects.toThrow()
   })
 })
+
+describe('the version history under the App Store layout', () => {
+  it('shows the app as a lockup under the title, linking back to its page', async () => {
+    render(await VersionsPage(paramsFor(BUNDLE_ID)))
+
+    const row = screen.getByRole('link', { name: /Delta/ })
+    expect(row).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+  })
+
+  it('words a build number as a footnote to the version, never as the version', async () => {
+    render(await VersionsPage(paramsFor(BUNDLE_ID)))
+
+    expect(screen.queryByRole('heading', { level: 2, name: /42/ })).not.toBeInTheDocument()
+  })
+})

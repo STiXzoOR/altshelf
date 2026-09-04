@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { SectionHeader } from '@/components/storefront/section-header'
+import { AppRow } from '@/components/storefront/app-row'
+import { PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -30,6 +31,7 @@ export async function generateMetadata(
   })
 }
 
+/** Every version one source has offered for one app, under the title and the lockup that leads back (§19.7). */
 export default async function VersionsPage(props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]/versions'>) {
   const params = await props.params
   // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
@@ -45,6 +47,9 @@ export default async function VersionsPage(props: PageProps<'/[locale]/sources/[
 
   const versions = await catalog.versions(source.slug, bundleId)
   const t = await getTranslations('source')
+  const words = await getTranslations('app')
+  const notices = await getTranslations('notices')
+  const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
   return (
     <StorefrontChrome
@@ -53,15 +58,22 @@ export default async function VersionsPage(props: PageProps<'/[locale]/sources/[
       appCount={source.appCount}
       section='apps'
       navTitle={t('versionHistory')}
-      backHref={`/sources/${source.slug}/apps/${params.bundleId}`}
+      backHref={href}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-4 lg:px-10 lg:pt-10'>
-          <SectionHeader title={t('versionHistory')} level={1} />
-          <p className='text-muted-foreground'>{detail.listing.app.name}</p>
+        <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+          <PageTitle title={t('versionHistory')} />
+          <AppRow
+            listing={detail.listing}
+            label={t('get')}
+            betaLabel={words('beta')}
+            href={href}
+            revealLabel={notices('reveal')}
+            className='lg:max-w-md'
+          />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-4 pb-12 lg:px-10'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
         <VersionList versions={versions} />
       </div>
     </StorefrontChrome>
