@@ -5,6 +5,9 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./discover/candidate": "./src/discover/candidate.ts",
+    "./discover/inputs": "./src/discover/inputs.ts",
+    "./discover/run": "./src/discover/run.ts",
     "./feed-check": "./src/feed-check.ts",
     "./feed-url": "./src/feed-url.ts",
     "./fetcher": "./src/fetcher.ts",
@@ -14,7 +17,8 @@
     "./pull-request-body": "./src/pull-request-body.ts",
     "./read-capped": "./src/read-capped.ts",
     "./run": "./src/run.ts",
-    "./schedule": "./src/schedule.ts"
+    "./schedule": "./src/schedule.ts",
+    "./slug": "./src/slug.ts"
   },
   "scripts": {
     "typecheck": "tsc --pretty --noEmit",

@@ -11,6 +11,7 @@
  */
 import { parseFeed } from '@altshelf/core/parse'
 import type { Origin } from '@altshelf/registry/schema'
+import { normaliseFeedUrl } from '../feed-url.ts'
 import type { FetchOutcome } from '../fetcher.ts'
 import { type Candidate, normaliseCandidate } from './candidate.ts'
 
@@ -328,6 +329,31 @@ const githubCodeSearch: Input = {
     }
     return found
   }
+}
+
+/** The three lists §11.2 names, in the order they are read. */
+const LISTS_WITH_BLOCKS = [`${CDN}/sources.json`, `${CDN}/marketplace-sources.json`, SIDESTORE] as const
+
+/**
+ * Every URL the AltStore and SideStore lists say is blocked (spec §11.2).
+ *
+ * None of the three carries a `blocked` array today; this reads one when it appears, in the shape the trusted
+ * arrays already use — `sourceURL`, or a host identifier — and yields nothing otherwise.
+ */
+export async function blockedUpstream(deps: InputDeps): Promise<string[]> {
+  const found: string[] = []
+  for (const url of LISTS_WITH_BLOCKS) {
+    const json = await readJson(deps, url)
+    for (const entry of isRecord(json) ? asArray(json.blocked) : []) {
+      const raw = isRecord(entry) ? (asString(entry.sourceURL) ?? asString(entry.identifier)) : undefined
+      const spelled = raw === undefined ? null : raw.includes('://') ? raw : `https://${raw}`
+      const normalised = spelled === null ? null : normaliseFeedUrl(spelled)
+      if (normalised !== null) {
+        found.push(normalised)
+      }
+    }
+  }
+  return found
 }
 
 export const INPUTS: readonly Input[] = [

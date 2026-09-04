@@ -13,11 +13,12 @@
  */
 import { sourceKind } from '@altshelf/core/kinds'
 import { parseFeed } from '@altshelf/core/parse'
-import { normalizeSourceId, slugify } from '@altshelf/core/source-id'
+import { normalizeSourceId } from '@altshelf/core/source-id'
 import { normaliseFeedUrl } from '@altshelf/indexer/feed-url'
 import type { FetchOutcome } from '@altshelf/indexer/fetcher'
 import { type AppClient, GitHubError } from '@altshelf/indexer/github-app'
 import { idsFromBody, submissionBody } from '@altshelf/indexer/pull-request-body'
+import { freeSlug } from '@altshelf/indexer/slug'
 import type { Declined } from '@altshelf/registry/declined'
 import { entryJson } from '@altshelf/registry/entry-json'
 import { type RegistryEntry, registryEntrySchema } from '@altshelf/registry/schema'
@@ -44,23 +45,6 @@ const SOURCES_PATH = 'packages/registry/registry/sources'
 
 /** The label the open-pull-request check reads. Spec §10 step 2. */
 const SOURCE_LABEL = 'source'
-
-/**
- * A slug nobody holds yet: the feed's name, or the host when the name has nothing sluggable, with a numeric suffix
- * on collision. `-2` rather than `-1`, because the second Delta is the second one.
- */
-function freeSlug(name: string, url: string, taken: ReadonlySet<string>): string {
-  const base = slugify(name) || slugify(new URL(url).hostname)
-  if (!taken.has(base)) {
-    return base
-  }
-  for (let suffix = 2; ; suffix += 1) {
-    const candidate = `${base}-${suffix}`
-    if (!taken.has(candidate)) {
-      return candidate
-    }
-  }
-}
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
 

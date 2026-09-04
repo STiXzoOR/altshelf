@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { Origin } from '@altshelf/registry/schema'
 import type { InputDeps } from '../../src/discover/inputs.ts'
-import { INPUTS } from '../../src/discover/inputs.ts'
+import { blockedUpstream, INPUTS } from '../../src/discover/inputs.ts'
 import { fetchFeed } from '../../src/fetcher.ts'
 
 const server = setupServer()
@@ -162,6 +162,30 @@ describe('the GitHub inputs', () => {
     const input = INPUTS.find((candidate) => candidate.origin === 'github-code-search')
     const candidates = await input!.collect(deps())
     expect(candidates.map((candidate) => candidate.url)).toEqual(EXPECTED['github-code-search'])
+  })
+})
+
+describe('blockedUpstream', () => {
+  it('reads the blocked arrays of the AltStore and SideStore lists when they carry one', async () => {
+    // §11.2. None of the three lists carries a `blocked` array today, so this is the shape the sync waits for.
+    serve({
+      [`${CDN}/sources.json`]: '{"blocked":[{"sourceURL":"https://bad.example/source.json"}]}',
+      [`${CDN}/marketplace-sources.json`]: '{"blocked":[{"identifier":"worse.example/apps.json"}]}',
+      'https://sidestore.io/default-sources/': '{"default":[]}'
+    })
+    expect(await blockedUpstream(deps())).toEqual([
+      'https://bad.example/source.json',
+      'https://worse.example/apps.json'
+    ])
+  })
+
+  it('yields nothing from lists without one, or from a list that is down', async () => {
+    serve({
+      [`${CDN}/sources.json`]: MALFORMED,
+      [`${CDN}/marketplace-sources.json`]: '',
+      'https://sidestore.io/default-sources/': '{"default":[]}'
+    })
+    expect(await blockedUpstream(deps())).toEqual([])
   })
 })
 
