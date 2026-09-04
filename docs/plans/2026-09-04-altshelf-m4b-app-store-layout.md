@@ -421,14 +421,14 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Modify: `apps/web/components/storefront/feature-card.tsx`, its story
 - Test: `feature-card.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The eyebrow renders as a tab in the top-left corner; the art is the first
+- [x] **Step 1: write the failing tests.** The eyebrow renders as a tab in the top-left corner; the art is the first
       screenshot with `sizes`; without a screenshot the card's ground is the tint pair from the listing's `tint` and the
       icon sits centred at `hero` size; the bottom lockup is `bg-black/15 backdrop-blur-xl` with the icon at `tile` size
       and a View pill in `glass`; the card is `aspect-3/4 rounded-3xl`; sensitive art is inside `Sensitive`; no axe
       violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement**, with `Listing` gaining nothing: the tint arrives as a prop from the page, which read it.
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): the feature card becomes the Today card`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement**, with `Listing` gaining nothing: the tint arrives as a prop from the page, which read it.
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): the feature card becomes the Today card`
 
 ### Task 17: `news-card` reworked
 
