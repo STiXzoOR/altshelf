@@ -274,11 +274,11 @@ describe('tintPair', () => {
 - Modify: `packages/db/src/repository/catalog.ts` (`stats(db)`), `packages/db/src/repository/sources.ts`
 - Test: `packages/db/__tests__/repository/catalog.test.ts`
 
-- [ ] **Step 1: write the failing test.** `stats(db)` answers `{ sources, apps, lastIndexedAt }`: unblocked sources,
+- [x] **Step 1: write the failing test.** `stats(db)` answers `{ sources, apps, lastIndexedAt }`: unblocked sources,
       catalogue rows, and the latest `lastFetchedAt` among `status = 'ok'` sources or `null`.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** as three counts in one round trip where Drizzle allows, else three awaited selects.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(db): count the catalogue`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement** as three counts in one round trip where Drizzle allows, else three awaited selects.
+- [x] **Step 4: run to verify it passes**, commit — `feat(db): count the catalogue`
 
 ### Task 9: the hub seam
 

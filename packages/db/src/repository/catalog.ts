@@ -14,6 +14,14 @@ import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { sources } from './sources.ts'
+
+/** The numbers strip: listed sources, catalogue rows, and when a run last read any feed (`null` before the first). */
+export interface Stats {
+  sources: number
+  apps: number
+  lastIndexedAt: Date | null
+}
 
 /** Which shelf the home page is asking for: the two §7.1 names, or one category of §19.7's category shelves. */
 export type ShelfKind = 'recent' | 'popular' | { category: string }
@@ -207,6 +215,26 @@ export const catalog = {
       .limit(limit)
 
     return rows.map((entry) => entry.row)
+  },
+
+  /**
+   * How much the catalogue holds and how fresh it is: the home page's numbers strip (§19.7).
+   *
+   * Sources are the listed ones — a blocked source is invisible to every read — and apps are catalogue rows, so an
+   * app counts once however many sources carry it. The date is `sources.lastIndexedAt`'s answer, read here so the
+   * three numbers a page shows together come from one place.
+   */
+  async stats(db: Db): Promise<Stats> {
+    const [sourceRows, appRows, lastIndexedAt] = await Promise.all([
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(sourcesTable)
+        .where(eq(sourcesTable.blocked, false)),
+      db.select({ count: sql<number>`count(*)::int` }).from(catalogTable),
+      sources.lastIndexedAt(db)
+    ])
+
+    return { sources: sourceRows[0]?.count ?? 0, apps: appRows[0]?.count ?? 0, lastIndexedAt }
   },
 
   /**

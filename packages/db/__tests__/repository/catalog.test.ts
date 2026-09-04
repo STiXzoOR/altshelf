@@ -525,3 +525,40 @@ describe('catalog.searchPage with an empty query', () => {
     })
   })
 })
+
+describe('catalog.stats', () => {
+  // The home page's numbers strip (§19.7): how much the catalogue holds and how fresh it is. A blocked source is
+  // not listed and does not count; an app counts once however many sources carry it.
+  it('counts the sources listed, the apps the catalogue holds, and when a run last read a feed', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example', 'developer')
+      await givenSource(db, 'b.example', 'community')
+      await givenSource(db, 'blocked.example')
+      await db.update(sourcesTable).set({ blocked: true }).where(eq(sourcesTable.id, 'blocked.example'))
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-04T10:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'a.example'))
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-04T12:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'b.example'))
+      await givenApp(db, 'a.example', 'com.one', 'One')
+      await givenApp(db, 'b.example', 'com.one', 'One')
+      await givenApp(db, 'b.example', 'com.two', 'Two')
+      await recomputeCatalog(db, ['com.one', 'com.two'])
+
+      expect(await catalog.stats(db)).toEqual({
+        sources: 2,
+        apps: 2,
+        lastIndexedAt: new Date('2026-09-04T12:00:00.000Z')
+      })
+    })
+  })
+
+  it('answers null for the date on a deployment nothing has indexed', async () => {
+    await withTestDb(async (db) => {
+      expect(await catalog.stats(db)).toEqual({ sources: 0, apps: 0, lastIndexedAt: null })
+    })
+  })
+})
