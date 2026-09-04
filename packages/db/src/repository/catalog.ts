@@ -190,23 +190,21 @@ export const catalog = {
   /**
    * The featured shelf: the catalogue's own choice, never a source's (CONTEXT.md — Featured).
    *
-   * An app whose canonical listing carries at least one screenshot, most trusted first and then newest. The join to
-   * the canonical listing is what reads the screenshots — the catalogue row does not carry them — and the join to
-   * its source is what keeps a blocked source's app off the front page, which is the rule every read holds.
+   * An app whose canonical listing carries at least one screenshot, most trusted first and then newest. The
+   * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
+   * source is what keeps a blocked source's app off the front page, which is the rule every read holds.
    */
   async featured(db: Db, limit: number): Promise<CatalogRow[]> {
     const rows = await db
       .select({ row: catalogTable })
       .from(catalogTable)
       .innerJoin(
-        appsTable,
-        and(eq(appsTable.sourceId, catalogTable.canonicalSourceId), eq(appsTable.bundleId, catalogTable.bundleId))
-      )
-      .innerJoin(
         sourcesTable,
         and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
       )
-      .where(sql`jsonb_typeof(${appsTable.screenshots}) = 'array' and jsonb_array_length(${appsTable.screenshots}) > 0`)
+      .where(
+        sql`jsonb_typeof(${catalogTable.screenshots}) = 'array' and jsonb_array_length(${catalogTable.screenshots}) > 0`
+      )
       .orderBy(
         sql`${catalogTable.minTrustRank} asc`,
         sql`${catalogTable.latestDate} desc nulls last`,

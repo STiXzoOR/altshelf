@@ -6,7 +6,7 @@
  * listing (spec §6) decides whose text and artwork are shown.
  */
 import { sql } from 'drizzle-orm'
-import { index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { index, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { tsvector } from './columns.ts'
 import { flagEnum } from './enums.ts'
 
@@ -19,6 +19,11 @@ export const catalogTable = pgTable(
     sourceIds: text('source_ids').array().notNull().default([]),
     sourceCount: integer('source_count').notNull().default(0),
     name: text('name').notNull(),
+    // The canonical listing's line under the name, who made it, and its artwork: a lockup is a name and a line
+    // (§19.6) and a Today card is a screenshot, and the hub reads them without a join.
+    subtitle: text('subtitle'),
+    developer: text('developer'),
+    screenshots: jsonb('screenshots'),
     iconUrl: text('icon_url'),
     tint: text('tint'),
     category: text('category'),
@@ -31,7 +36,8 @@ export const catalogTable = pgTable(
 
     search: tsvector('search')
       .generatedAlwaysAs(
-        (): ReturnType<typeof sql> => sql`to_tsvector('simple', coalesce(name, '') || ' ' || bundle_id)`
+        (): ReturnType<typeof sql> =>
+          sql`to_tsvector('simple', coalesce(name, '') || ' ' || coalesce(subtitle, '') || ' ' || coalesce(developer, '') || ' ' || bundle_id)`
       )
       .notNull()
   },

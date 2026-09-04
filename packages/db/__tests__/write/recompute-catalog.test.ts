@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
@@ -157,6 +158,59 @@ describe('recomputeCatalog', () => {
       await recomputeCatalog(db, ['com.x'])
 
       expect(await db.select().from(catalogTable)).toHaveLength(0)
+    })
+  })
+})
+
+describe('recomputeCatalog and the canonical listing’s words and artwork', () => {
+  it('copies the subtitle, the developer and the screenshots from the canonical listing', async () => {
+    // Review pass, 2026-09-04: the hub's lockups had no second line and its Featured cards no artwork, because
+    // the catalogue carried only the name. A lockup is a name and a line under it (§19.6).
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example', trust: 'official' })
+      await db.insert(appsTable).values({
+        sourceId: 'a.example',
+        bundleId: 'com.words',
+        name: 'Words',
+        subtitle: 'A line under the name',
+        developer: 'Someone',
+        screenshots: [{ url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+      })
+
+      await recomputeCatalog(db, ['com.words'])
+      const found = await row(db, 'com.words')
+
+      expect(found?.subtitle).toBe('A line under the name')
+      expect(found?.developer).toBe('Someone')
+      expect(found?.screenshots).toEqual([
+        { url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }
+      ])
+    })
+  })
+
+  it('finds an app by its subtitle or its developer, as a source’s own listing does', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example', trust: 'official' })
+      await db.insert(appsTable).values({
+        sourceId: 'a.example',
+        bundleId: 'com.words',
+        name: 'Words',
+        subtitle: 'Emulator',
+        developer: 'Riley'
+      })
+      await recomputeCatalog(db, ['com.words'])
+
+      const bySubtitle = await db
+        .select({ bundleId: catalogTable.bundleId })
+        .from(catalogTable)
+        .where(sql`${catalogTable.search} @@ plainto_tsquery('simple', 'emulator')`)
+      const byDeveloper = await db
+        .select({ bundleId: catalogTable.bundleId })
+        .from(catalogTable)
+        .where(sql`${catalogTable.search} @@ plainto_tsquery('simple', 'riley')`)
+
+      expect(bySubtitle.map((entry) => entry.bundleId)).toEqual(['com.words'])
+      expect(byDeveloper.map((entry) => entry.bundleId)).toEqual(['com.words'])
     })
   })
 })
