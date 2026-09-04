@@ -35,7 +35,9 @@ catalog:
   # 1.2.3 rather than the current 1.2.5: `trustPolicy: no-downgrade` refuses both later releases as a possible
   # takeover, and `trustPolicyIgnoreAfter` only forgives a downgrade once the version is thirty days old. 1.2.4
   # matures on 2026-09-06 and 1.2.5 on 2026-09-10; bump then, once the policy has stopped objecting.
+  '@vercel/analytics': 2.0.1
   '@vercel/firewall': 1.2.3
+  '@vercel/speed-insights': 2.0.0
   '@testing-library/dom': 10.4.1
   '@testing-library/jest-dom': 7.0.1
   '@testing-library/react': 16.3.3

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
@@ -79,6 +81,10 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
               <ThemeProvider>{props.children}</ThemeProvider>
             </QueryProvider>
           </NuqsAdapter>
+          {/* §16's second acceptance is a p95 measured on production, and §7.10's budgets are measured on real
+              visits rather than on a laboratory run. Neither number exists without these two. */}
+          <Analytics />
+          <SpeedInsights />
         </NextIntlClientProvider>
       </body>
     </html>

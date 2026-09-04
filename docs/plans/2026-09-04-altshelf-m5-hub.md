@@ -1463,9 +1463,9 @@ describe('robots', () => {
 
 - Modify: `apps/web/app/[locale]/layout.tsx`, `apps/web/package.json`
 
-- [ ] **Step 1: install and catalogue** `@vercel/analytics` and `@vercel/speed-insights`.
-- [ ] **Step 2: mount both in the root layout**, and confirm with `pnpm size-limit` that the client budget still holds.
-- [ ] **Step 3:** commit — `feat(web): install Speed Insights and Analytics`
+- [x] **Step 1: install and catalogue** `@vercel/analytics` and `@vercel/speed-insights`.
+- [x] **Step 2: mount both in the root layout**, and confirm with `pnpm size-limit` that the client budget still holds.
+- [x] **Step 3:** commit — `feat(web): install Speed Insights and Analytics`
 
 ### Task 34: the locale end-to-end proof
 
