@@ -10,6 +10,7 @@ import { hub } from '@/data/hub'
 import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
+import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { InstallActions } from '@/modules/storefront/install-actions'
@@ -91,7 +92,7 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
     <HubChrome
       section='apps'
       title={app.listing.app.name}
-      tint={app.listing.app.tint}
+      tintStyle={tintStyle(app.listing.app.tint)}
       hero={
         <>
           {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is

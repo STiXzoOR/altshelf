@@ -6,6 +6,7 @@ import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
+import { tintStyle } from '@/lib/tint'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { InstallActions } from '@/modules/storefront/install-actions'
@@ -74,7 +75,7 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
       section='apps'
       navTitle={detail.listing.app.name}
       backHref={`/sources/${source.slug}/apps`}
-      tint={detail.listing.app.tint}
+      tintStyle={tintStyle(detail.listing.app.tint)}
       hero={
         <AppHero
           listing={detail.listing}

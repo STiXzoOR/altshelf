@@ -11,7 +11,6 @@ import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
 import { localePath } from '@/i18n/paths'
-import { tintStyle } from '@/lib/tint'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 
 /**
@@ -37,8 +36,12 @@ interface HubChromeProps {
   title?: string
   /** The large title block, above the fold and above the sentinel. */
   hero?: React.ReactNode
-  /** The publisher's colour when the hero carries one, so the nav bar is tinted with it (§19.6). */
-  tint?: string | undefined
+  /**
+   * The publisher's colour as the `--tint` pair, when the hero carries one, so the nav bar is tinted with it
+   * (§19.6). Built on the server by `tintStyle` and handed in as a style: the pair needs the colour library, and
+   * a client component that imported it would ship it to every reader.
+   */
+  tintStyle?: React.CSSProperties | undefined
   children: React.ReactNode
 }
 
@@ -81,7 +84,7 @@ export function HubChrome(props: HubChromeProps) {
   ]
 
   return (
-    <div data-slot='hub-chrome' style={tintStyle(props.tint)}>
+    <div data-slot='hub-chrome' style={props.tintStyle}>
       <StorefrontSidebar
         homeHref='/'
         name='AltShelf'
@@ -98,7 +101,7 @@ export function HubChrome(props: HubChromeProps) {
       >
         <div className='flex min-w-0 flex-1 flex-col'>
           {props.title === undefined ? null : (
-            <NavBar title={props.title} collapsed={collapse.collapsed} tinted={props.tint !== undefined} />
+            <NavBar title={props.title} collapsed={collapse.collapsed} tinted={props.tintStyle !== undefined} />
           )}
 
           {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
