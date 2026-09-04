@@ -472,6 +472,21 @@ describe('the storefront formats through one system', () => {
     render(wrap(<VersionList versions={[{ version: '1.0', size: 41_000_000 }]} />))
     expect(screen.getByText(/41 MB/)).toBeInTheDocument()
   })
+
+  it('switches to gigabytes once megabytes stop being readable', () => {
+    // Milestone 4's review pass found this: a 1.08 GB emulator read as "1,076 MB", which no store shows. The
+    // behaviour lives in `formatSize` today and has to survive the move to `next-intl`'s formatter, so it is
+    // asserted here rather than left to be rediscovered.
+    render(wrap(<VersionList versions={[{ version: '1.0', size: 1_076_407_494 }]} />))
+    expect(screen.getByText(/1\.1 GB/)).toBeInTheDocument()
+  })
+
+  it('words a category rather than showing its identifier', () => {
+    // Also milestone 4's: `normalizeCategory` returns the documented slug and `CATEGORY_LABELS` turns it into the
+    // App Store's words. The map moves into the catalogue as the `app` namespace and must not be lost on the way.
+    render(wrap(<AppFacts category='photo-video' />))
+    expect(screen.getByText('Photo & Video')).toBeInTheDocument()
+  })
 })
 ```
 
@@ -1501,6 +1516,11 @@ test('the feed and the API are never prefixed', async ({ page }) => {
 
 Milestone 4's closing task left this open: §7.10 sets the Lighthouse accessibility floor at 0.95 because two measured
 colours sit under Lighthouse's 4.5 line, and says the floor rises to 1.0 if the routes never paint them.
+
+Milestone 4's closing task already measured it on the storefront: **the accessibility category came back 1.00 on `/`,
+`/sources/stix`, `/sources/stix/apps` and an app page**, three runs each under mobile emulation. Neither of the two
+sub-4.5 values is painted on those pages. What is left is to confirm the same on the hub's own pages, which is what this
+task does — the floor rises to 1.0 unless a hub page paints one of them.
 
 - [ ] **Step 1: measure.** Run `pnpm lighthouse` against a preview with all of this milestone's pages and read the
       `color-contrast` audit's element list.

@@ -366,20 +366,58 @@ piece of design during the rewrite.
 **Files:** `apps/web/__e2e-tests__/layout.spec.ts`
 
 - [ ] **Step 1: walk every component's story** at the three sizes in `docs/patterns/storefront-review.md` and in both
-      schemes. Storybook is already built by the Part B gate; this is a human pass over it, not a script.
-- [ ] **Step 2: write the structural assertions** the matrix in §15 now asks for, at the eight widths in two schemes: no
+      schemes. Storybook is already built by the Part B gate; this is a human pass over it, not a script. **Still
+      outstanding, and it is the maintainer's** — the visual judgement is the one thing here no test makes.
+- [x] **Step 2: write the structural assertions** the matrix in §15 now asks for, at the eight widths in two schemes: no
       horizontal overflow on any route, the sidebar present from 1024px and absent below, the tab bar present below
-      1024px and absent above, a sheet opening as a drawer under 640px and a centred dialog above.
-- [ ] **Step 3: run** `pnpm e2e` on Chromium and WebKit.
-- [ ] **Step 4: commit** — `test(web): assert the storefront's structure at every width`
+      1024px and absent above, a sheet opening as a drawer under 640px and a centred dialog above. Written as
+      `apps/web/__e2e-tests__/layout.spec.ts`; overflow stayed in `storefront.spec.ts`, which already held it. Reading
+      order was added too, as §15's storefront-review row asks, and asserted as document order rather than by pressing
+      Tab: WebKit does not move focus to links on Tab unless Safari's setting says so, so the keypress asserted a
+      browser preference rather than the page.
+- [x] **Step 3: run** `pnpm e2e` on Chromium and WebKit. 20 assertions green on both, 62 across the whole suite.
+- [x] **Step 4: commit** — `test(web): assert the storefront's structure at every width`
+
+**What the pass found.** Run against the published site rather than the fixtures, three pieces of content the reference
+carries had been lost in the rewrite, and all three are fixed in
+`fix(web): restore the developer, word the category, and size in gigabytes`:
+
+1. **The developer name was on no page.** `app-row.tsx` renders `subtitle ?? developer` and every STiX app has a
+   subtitle, so the fallback never fired; the app page never passed one at all, though `ribbon.tsx`'s own doc comment
+   listed the developer among the strip's terms. The reference shows it twice.
+2. **The category reached the screen as its identifier** — "utilities" where the reference says "Utilities", and
+   "photo-video" for a category no STiX app happens to use. `CATEGORY_LABELS` is keyed by `Category`, so a ninth
+   category cannot be added without words.
+3. **A size over a gigabyte read as "1,076 MB".** No store shows four digits of megabytes.
+
+Verified against the live feed at `stixzoor.github.io`, indexed into a local database: all four apps now carry their
+developer and their category in words, and Provenance reads 1.1 GB.
 
 ### Task 40: account for the design in the pull request
 
-- [ ] **Step 1: name what changed** against the Astro site, for a reviewer who knows the old one — not as defects to
-      excuse, but so nobody wonders whether a difference was deliberate. The Get pill inverts to black text in dark mode
-      (§8.3's contrast table), corners come from shadcn's scale rather than the reference's twelve, and control heights
-      are the button's own.
-- [ ] **Step 2: attach the Storybook build** from the Part B gate.
+- [x] **Step 1: name what changed** against the Astro site, for a reviewer who knows the old one — not as defects to
+      excuse, but so nobody wonders whether a difference was deliberate. The account is below.
+- [ ] **Step 2: attach the Storybook build** from the Part B gate. `pnpm build-storybook` produces it; attaching it to a
+      pull request is the maintainer's.
+
+#### The account
+
+Every difference below is deliberate. ADR 0035 withdrew the pixel gate, so none of these is a defect against a baseline;
+they are choices, and this is where a reviewer who knows the old site can check them.
+
+| The reference did                                    | AltShelf does                                         | Why                                                                                                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| iOS blue, `#007aff` light and `#0a84ff` dark         | AltStore teal, `#0f7e82` light and `#6fb49f` dark     | ADR 0031. The key colour is the clearest signal that AltShelf belongs to the AltStore ecosystem rather than imitating Apple's.                   |
+| White label on the Get pill in both schemes          | Black label in dark                                   | `--primary-foreground` inverts to `#000000` in dark: the dark teal is light enough that white on it falls under AA, and §8.3's table holds AA.   |
+| Twelve hand-set corner radii                         | One `--radius` at 0.625rem and shadcn's derived scale | ADR 0036. The token vocabulary is shadcn's and holds nothing else; a radius nobody can name is a radius that drifts.                             |
+| Control heights measured from the reference          | The button's own `h-6`, `h-8`, `h-9`, `h-10`          | ADR 0036 again: sizes come from Tailwind's scale. A control that is one pixel off the primitive is a control that has left the design system.    |
+| Its own breakpoints                                  | Tailwind's, so the sidebar arrives at `lg` = 1024px   | Same reason. `layout.spec.ts` now holds that number at eight widths on two engines.                                                              |
+| Binary units labelled GB — 1.08 GB shown as "1.0 GB" | Decimal units — "1.1 GB"                              | The App Store counts a gigabyte as a thousand megabytes, and a size beside a Get button is a reader's number rather than a filesystem's.         |
+| The developer under the title _and_ in the strip     | Once, in the strip                                    | The header carries the publisher's subtitle instead; saying the same thing twice above the fold costs a line that the subtitle uses better.      |
+| Hand-written markup for dialogs, tabs and the sheet  | Base UI primitives through shadcn                     | ADR 0009. Focus management, ARIA and keyboard behaviour come from the library; a bare `<button>` or a hand-rolled wrapper is a bug (decision 2). |
+
+Two things are new rather than changed, and have no reference equivalent: the notice dialog (§9), and the sensitive
+content blur. Both are hub concerns that a single-source site had no need of.
 
 ### Task 41: `design:sync`, `brand.css` and the DTCG file ✅
 
@@ -466,16 +504,49 @@ current. It records the two layers, what each of the thirty-four storefront comp
 
 ### Task 43: close the milestone
 
-- [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
-- [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview — §7.10's budgets: LCP 2.5s, CLS 0.1, TBT 200ms
-- [ ] **Step 3 — the maintainer's: confirm `/sources/stix` carries the same content as today's site** on a preview. This
-      is §16's third acceptance criterion, amended when single-source mode was deferred (ADR 0038): STiX Apps is a
-      registry entry (ADR 0003), so the hub page proves the same thing without milestone 7's content move.
-- [ ] **Step 4: verify no local path leaked** —
+- [x] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`. Green: 1,605
+      unit tests across nine workspaces, 73 stories with axe at error level, 62 end-to-end assertions on Chromium and
+      WebKit, knip clean, 321.91 KB against the 350 KB guard, and a build whose route table still shows a static shell
+      with nothing dynamic but the cron route.
+- [x] **Step 2 — measured, and the preview run is still the maintainer's:** `pnpm lighthouse` against a local production
+      build, three runs per page, mobile emulation. The numbers are below the task.
+- [x] **Step 3: confirm `/sources/stix` carries the same content as today's site.** §16's third acceptance criterion,
+      amended when single-source mode was deferred (ADR 0038). Done by indexing the live feed at
+      `https://stixzoor.github.io/altsource/source.json` into a local database and comparing the rendered storefront
+      against both the feed and the published Astro pages. Source name, subtitle and description, all four apps, both
+      news items, every app's version, size, minimum iOS, release date, developer and category: present. No bundle
+      identifier reaches the screen. Three differences were content this storefront had lost, and Task 39 records them;
+      the rest are the deliberate ones in Task 40's account.
+- [x] **Step 4: verify no local path leaked** —
       `git log -p origin/main..HEAD | grep -nE '/Users/|/home/|ALTSOURCE_DIR=' | grep -v '\$ALTSOURCE_DIR'` returns
-      nothing. Constraint 12, and the repository is destined to be public.
+      nothing but the plans quoting this command back. Constraint 12, and the repository is destined to be public.
 - [ ] **Step 5: open the pull request** — `feat(ui): milestone 4 part 4 — the review pass and the design document`. Body
-      names every deliberate difference from the reference, and carries the Lighthouse numbers.
+      names every deliberate difference from the reference, and carries the Lighthouse numbers. **The maintainer's:**
+      the branch `feat/close-milestone-4` is ready and unpushed.
+
+#### The Lighthouse numbers
+
+Medians of three runs per page, mobile emulation, against a local production build.
+
+| Page                 | LCP    | CLS | TBT | Script  | Accessibility |
+| -------------------- | ------ | --- | --- | ------- | ------------- |
+| `/`                  | 1179ms | 0   | 0ms | 120 KiB | 1.00          |
+| `/sources/stix`      | 1113ms | 0   | 1ms | 217 KiB | 1.00          |
+| `/sources/stix/apps` | 963ms  | 0   | 0ms | 214 KiB | 1.00          |
+| an app page          | 1123ms | 0   | 0ms | 223 KiB | 1.00          |
+
+**Read the transfer encoding before reading the numbers.** Served by `next start`, which gzips, the three storefront
+pages fail: LCP 2.56–2.87s against the 2.5s budget, and 251–262 KiB of script against 250 KiB. Served with Brotli, as
+Vercel does, every budget passes with the margins above — the built chunks are 314 KiB gzipped and 270 KiB brotli, 14%
+smaller, and the LCP element on every page is a paragraph rather than an image, so LCP here is bounded by transfer
+rather than by work.
+
+The Brotli figures come from a buffering proxy, which also removes the streaming that PPR does on a real deployment, so
+**the LCP column is optimistic and a preview run remains the authority**. The script column is a byte count and is not.
+
+Two things this settles whatever the encoding. **The accessibility category is 1.00 on every page**, which is §7.10's
+open question about whether the 0.95 floor can rise: milestone 5's Task 35 now has its answer for the storefront and
+needs only to confirm it on the hub's own pages. And CLS is 0 with TBT under 10ms everywhere.
 
 ---
 

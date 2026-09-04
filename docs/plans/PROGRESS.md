@@ -59,9 +59,9 @@ Every task not yet settled, in the order it is meant to be done.
 
 | Milestone | Phase | Task | Steps ticked |
 | --- | --- | --- | --- |
-| 4 | D | 39. the storefront review pass — partly the maintainer's | 0/4 |
-| 4 | D | 40. account for the design in the pull request | 0/2 |
-| 4 | D | 43. close the milestone | 0/5 |
+| 4 | D | 39. the storefront review pass — partly the maintainer's | 3/4 |
+| 4 | D | 40. account for the design in the pull request | 1/2 |
+| 4 | D | 43. close the milestone | 4/5 |
 | 5 | A | 1. the routing definition and the request config | 0/6 |
 | 5 | A | 2. the proxy | 0/5 |
 | 5 | A | 3. move the tree under `[locale]` | 0/7 |
