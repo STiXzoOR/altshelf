@@ -30,8 +30,12 @@ export const submitSchema = z.strictObject({
     error: 'must be an HTTPS address, like https://example.com/source.json'
   }),
   handle: optionalText(z.string().regex(GITHUB_HANDLE, 'must be a GitHub username on its own, without @ or a link')),
-  relationship: z.enum(RELATIONSHIPS),
+  relationship: z.enum(RELATIONSHIPS, { error: 'choose one' }),
   notes: optionalText(z.string().max(500, 'must be five hundred characters or fewer'))
 })
 
-export type SubmitInput = z.infer<typeof submitSchema>
+/** What the action receives: the parsed shape, optional fields absent rather than empty. */
+export type SubmitInput = z.output<typeof submitSchema>
+
+/** What the form holds: the same fields before parsing, where an untouched control is the empty string. */
+export type SubmitFormValues = z.input<typeof submitSchema>
