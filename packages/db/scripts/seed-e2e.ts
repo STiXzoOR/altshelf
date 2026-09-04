@@ -20,7 +20,10 @@ if (url === undefined || url === '') {
   throw new Error('DATABASE_URL is not set')
 }
 
-const SOURCE_ID = 'stix.example'
+/** The host, and the id the registry would derive from the feed's URL — the two must agree or the submit flow's
+ * duplicate check, which matches on the normalised id, misses this source. */
+const HOST = 'stix.example'
+const SOURCE_ID = `${HOST}/apps.json`
 const db = createDb({ url, mode: 'local' })
 
 await db.delete(sourcesTable).where(eq(sourcesTable.id, SOURCE_ID))
@@ -28,7 +31,7 @@ await db.delete(sourcesTable).where(eq(sourcesTable.id, SOURCE_ID))
 await db.insert(sourcesTable).values({
   id: SOURCE_ID,
   slug: 'stix',
-  url: `https://${SOURCE_ID}/apps.json`,
+  url: `https://${HOST}/apps.json`,
   trust: 'developer',
   flags: [],
   name: 'STiX Apps',

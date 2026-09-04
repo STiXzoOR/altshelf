@@ -21,6 +21,7 @@
  * request this module makes goes to GitHub.
  */
 import { createAppAuth } from '@octokit/auth-app'
+import Bottleneck from 'bottleneck'
 import { Octokit, RequestError } from 'octokit'
 
 /** The one repository the App is installed on (spec §12). */
@@ -37,6 +38,16 @@ const PAGE_SIZE = 100
  * here so that a GitHub which keeps answering with a full page cannot spin a scheduled run forever.
  */
 const MAX_PAGES = 10
+
+/**
+ * How far apart this client spaces its own write requests.
+ *
+ * Octokit's throttling plugin paces writes a second apart through one queue shared by every client in the process,
+ * which is a full second per blob, tree, commit, ref, pull request and label — six seconds a submission, and every
+ * concurrent submission waiting behind the last. A quarter of a second per instance stays well inside GitHub's
+ * secondary limits for a handful of writes, and a limit, if one is ever hit, is retried once.
+ */
+const WRITE_SPACING_MS = 250
 
 /** A non-executable file. The registry holds JSON and Markdown and nothing else. */
 const FILE_MODE = '100644'
@@ -182,7 +193,13 @@ export function appClient(credentials: AppCredentials, options: AppClientOptions
       installationId: credentials.installationId
     },
     baseUrl: options.baseUrl ?? GITHUB_API,
-    request: { fetch: options.fetch ?? globalThis.fetch }
+    request: { fetch: options.fetch ?? globalThis.fetch },
+    throttle: {
+      write: new Bottleneck.Group({ maxConcurrent: 1, minTime: WRITE_SPACING_MS }),
+      onRateLimit: (_retryAfter: number, _request: object, _client: unknown, retryCount: number) => retryCount < 1,
+      onSecondaryRateLimit: (_retryAfter: number, _request: object, _client: unknown, retryCount: number) =>
+        retryCount < 1
+    }
   })
 
   // The one seam. Registered last, so it wraps the retry plugin and the auth hook and sees whatever they give up on.

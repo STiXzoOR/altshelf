@@ -34,6 +34,9 @@ export default defineConfig({
     command: `node --import ./__e2e-tests__/support/msw-preload.ts node_modules/next/dist/bin/next start -p ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
+    // The server's own output, so a failing action can be read in the run rather than guessed at.
+    stdout: 'pipe',
+    stderr: 'pipe',
     timeout: 60_000,
     // The build validates secrets a deployment has; CI has none of the GitHub App's and must not carry a dummy
     // private key.
@@ -41,6 +44,9 @@ export default defineConfig({
       ALTSHELF_DB_DRIVER: 'local',
       DATABASE_URL: process.env.DATABASE_URL ?? '',
       SKIP_ENV_VALIDATION: '1',
+      // Not Vercel: BotID's client would otherwise hold every submission for a challenge script that is a 404 here.
+      // The build that produced `.next` must have run without `VERCEL` too — it is what renders the shell.
+      VERCEL: '',
       CRON_SECRET: 'e2e-cron-secret-that-is-long-enough-000',
       GITHUB_APP_ID: '1',
       GITHUB_APP_INSTALLATION_ID: '1',

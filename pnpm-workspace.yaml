@@ -54,6 +54,7 @@ catalog:
   '@vitest/browser-playwright': 4.1.11
   babel-plugin-react-compiler: 1.0.0
   botid: 1.5.11
+  bottleneck: 2.19.5
   bplist-parser: 0.3.2
   class-variance-authority: 0.7.1
   axe-core: 4.13.0

@@ -233,6 +233,9 @@ catalogs:
     botid:
       specifier: 1.5.11
       version: 1.5.11
+    bottleneck:
+      specifier: 2.19.5
+      version: 2.19.5
     class-variance-authority:
       specifier: 0.7.1
       version: 0.7.1
@@ -774,6 +777,9 @@ importers:
       '@octokit/auth-app':
         specifier: 'catalog:'
         version: 8.3.1
+      bottleneck:
+        specifier: 'catalog:'
+        version: 2.19.5
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.2(@electric-sql/pglite@0.5.8)(@neondatabase/serverless@1.1.0)(@types/pg@8.23.1)(pg@8.23.0)

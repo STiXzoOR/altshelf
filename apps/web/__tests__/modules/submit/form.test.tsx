@@ -42,6 +42,11 @@ describe('the submit form', () => {
     expect(screen.getByLabelText('Source URL')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('marks itself hydrated once the client owns it, which is what the end-to-end suite waits for', () => {
+    const view = render(<SubmitForm action={actionSpy} />)
+    expect(view.container.querySelector('form')).toHaveAttribute('data-hydrated')
+  })
+
   it('validates in the browser with the same schema the action uses', async () => {
     render(<SubmitForm action={actionSpy} />)
     await user.click(screen.getByRole('button', { name: 'Submit' }))
@@ -99,6 +104,14 @@ describe('the submit form', () => {
       expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument()
     }
   )
+
+  it('shows the failed state when the action itself rejects, rather than leaving the visitor waiting', async () => {
+    actionSpy.mockRejectedValue(new Error('the server threw'))
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+    expect(screen.getByRole('alert')).toHaveTextContent(/went wrong/i)
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument()
+  })
 
   it('puts the action’s field errors on the fields, since the server is the last word', async () => {
     givenAction({ ok: false, reason: 'invalid', errors: { url: ['must be an HTTPS address'] } })

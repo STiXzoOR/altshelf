@@ -38,6 +38,7 @@
     "@altshelf/db": "workspace:*",
     "@altshelf/registry": "workspace:*",
     "@octokit/auth-app": "catalog:",
+    "bottleneck": "catalog:",
     "drizzle-orm": "catalog:",
     "octokit": "catalog:"
   }

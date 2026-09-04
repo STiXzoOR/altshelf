@@ -43,6 +43,10 @@ Almost nothing needs the GitHub App. A checkout that has no App puts `SKIP_ENV_V
 everything except the submit form works. That escape is for a checkout and for CI, never for a deployment: the whole
 point of the check is that a deploy missing a secret fails on the deploy.
 
+The end-to-end suite builds and starts the site as if it were not on Vercel: `vercel env pull` writes `VERCEL="1"` into
+`.env.local`, and with it the shell mounts BotID's client, whose challenge script only Vercel serves. Build for the
+suite with `VERCEL='' pnpm turbo run build --filter=@altshelf/web`; the Playwright server already unsets it.
+
 **If the git hooks do not run**, you almost certainly have a global `core.hooksPath`. lefthook installs into whatever
 path git is configured to use, so set the repository-local one once:
 

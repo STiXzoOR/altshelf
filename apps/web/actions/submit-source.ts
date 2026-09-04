@@ -27,14 +27,31 @@ import { runSubmission } from '@/modules/submit/run'
 /** The Firewall rule id spec §10 names. */
 const RATE_LIMIT_ID = 'submit'
 
+/**
+ * Whether Vercel's runtime is underneath us.
+ *
+ * Both platform checks need it. BotID reads the request through this context and throws without it; the
+ * Firewall's rate limit asks the request's own host over TLS and, off Vercel, never hears back. So off Vercel — the
+ * end-to-end suite, a checkout, someone else's host — neither is asked: the rate limit answers "not limited" and the
+ * bot check is bypassed as human, there and only there. On Vercel a failure stays a failure, because fail-open
+ * protection is no protection.
+ */
+const VERCEL_REQUEST_CONTEXT = Symbol.for('@vercel/request-context')
+const onVercel = (): boolean => VERCEL_REQUEST_CONTEXT in globalThis
+
 export async function submitSource(input: unknown): Promise<SubmitResult> {
   return runSubmission(input, {
     rateLimit: async () => {
+      if (!onVercel()) {
+        return false
+      }
       const verdict = await checkRateLimit(RATE_LIMIT_ID, { headers: await headers() })
       return verdict.rateLimited
     },
     botCheck: async () => {
-      const verdict = await checkBotId()
+      const verdict = await checkBotId(
+        onVercel() ? {} : { developmentOptions: { isDevelopment: true, bypass: 'HUMAN' } }
+      )
       return verdict.isBot
     },
     registry: registryIndexOf,

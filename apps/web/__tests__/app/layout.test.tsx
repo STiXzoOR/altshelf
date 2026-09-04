@@ -28,6 +28,13 @@ describe('the root shell', () => {
 
   // React 19 merges `html`, `head` and `body` into the real document rather than nesting them in the container,
   // which is also where a browser ends up, so these two read the document itself.
+  it('mounts the bot-protection client only where its challenge script exists, which is Vercel', () => {
+    // Off Vercel the client holds every protected request for a script that is a 404, and a submission never
+    // leaves the page. The guard is a build-time switch, so the file is the honest place to assert it.
+    const source = readFileSync(join(import.meta.dirname, '../../app/[locale]/layout.tsx'), 'utf8')
+    expect(source).toMatch(/process\.env\.VERCEL === '1' \? \(\s*<BotIdClient/)
+  })
+
   it('carries the preference script in the head', async () => {
     await shell()
     expect(document.head.querySelector(`script#${PREFERENCE_SCRIPT_ID}`)).not.toBeNull()

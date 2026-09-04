@@ -26,6 +26,9 @@ for (const size of WIDTHS) {
         await page.setViewportSize({ width: size.width, height: size.height })
         await page.emulateMedia({ colorScheme: scheme })
         await page.goto('/submit')
+        // Typing into a field before React has taken it over is typing into a field react-hook-form is about to
+        // reset; the form marks itself once it is the client's, and WebKit gets there later than Chromium.
+        await page.locator('form[data-slot="submit-form"][data-hydrated]').waitFor()
       })
 
       test('an invalid URL gets a field error, and focus moves to the field', async ({ page }) => {
@@ -41,9 +44,9 @@ for (const size of WIDTHS) {
 
       test('a source the catalogue already carries is answered with its page, not an error', async ({ page }) => {
         const response = await page.request.get('/api/v1/sources/stix')
-        const source = (await response.json()) as { feedUrl: string }
+        const body = (await response.json()) as { source: { feedUrl: string } }
 
-        await page.getByLabel('Source URL').fill(source.feedUrl)
+        await page.getByLabel('Source URL').fill(body.source.feedUrl)
         await page.getByRole('radio', { name: 'I found it' }).click()
         await page.getByRole('button', { name: 'Submit' }).click()
 
@@ -59,8 +62,10 @@ for (const size of WIDTHS) {
         await page.getByLabel('Notes').fill('An end-to-end submission.')
         await page.getByRole('button', { name: 'Submit' }).click()
 
+        // A real fetch of the feed through the DNS guard plus the App's round trips to GitHub is slower than a click;
+        // on this machine the resolver alone can take five seconds. Fifteen is the flow's budget, not its habit.
         const link = page.getByRole('link', { name: /follow the review/i })
-        await expect(link).toBeVisible()
+        await expect(link).toBeVisible({ timeout: 15_000 })
         await expect(link).toHaveAttribute('href', /\/pull\/\d+$/)
         await expect(page.getByRole('button', { name: 'Submit' })).toHaveCount(0)
       })

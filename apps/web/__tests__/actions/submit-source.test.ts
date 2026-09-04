@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface RateLimitVerdict {
   rateLimited: boolean
@@ -19,13 +19,28 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded
 
 const action = await import('@/actions/submit-source')
 
+/** The runtime marker BotID and the Firewall both read; present on Vercel, absent everywhere else. */
+const VERCEL_REQUEST_CONTEXT = Symbol.for('@vercel/request-context')
+const onVercel = (present: boolean) => {
+  if (present) {
+    Object.defineProperty(globalThis, VERCEL_REQUEST_CONTEXT, { value: { get: () => ({}) }, configurable: true })
+  } else {
+    delete (globalThis as Record<symbol, unknown>)[VERCEL_REQUEST_CONTEXT]
+  }
+}
+
 const valid = { url: 'https://feed.example/source.json', relationship: 'found' }
 
 beforeEach(() => {
+  onVercel(true)
   rateLimit.mockReset()
   botCheck.mockReset()
   rateLimit.mockResolvedValue({ rateLimited: false })
   botCheck.mockResolvedValue({ isBot: false })
+})
+
+afterEach(() => {
+  onVercel(false)
 })
 
 /**
@@ -45,6 +60,17 @@ describe('submitSource', () => {
     expect(await action.submitSource(valid)).toEqual({ ok: false, reason: 'rate-limited' })
     expect(rateLimit).toHaveBeenCalledWith('submit', expect.objectContaining({ headers: expect.any(Headers) }))
     expect(botCheck).not.toHaveBeenCalled()
+  })
+
+  it('asks neither platform check to reach out when Vercel is not underneath, and bypasses as human', async () => {
+    // Off Vercel the Firewall never answers and BotID throws; a self-hosted deployment and the end-to-end suite
+    // still have to submit. The bypass is BotID's own development option, never a fake verdict of ours.
+    onVercel(false)
+    botCheck.mockResolvedValue({ isBot: true })
+
+    await action.submitSource({ nonsense: true })
+    expect(rateLimit).not.toHaveBeenCalled()
+    expect(botCheck).toHaveBeenCalledWith({ developmentOptions: { isDevelopment: true, bypass: 'HUMAN' } })
   })
 
   it('refuses what BotID says is a bot, before validating anything', async () => {

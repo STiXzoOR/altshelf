@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, useSyncExternalStore } from 'react'
 import { Controller, type FieldError as FormFieldError, useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -69,6 +69,21 @@ type FieldName = (typeof FIELD_ORDER)[number]
 
 const isFieldName = (name: string): name is FieldName => (FIELD_ORDER as readonly string[]).includes(name)
 
+/**
+ * `false` during server rendering and hydration, `true` once the client owns the form.
+ *
+ * react-hook-form resets every registered control to its default value when it takes the field over, so anything
+ * typed before hydration is lost. The form says when it is ready as `data-hydrated`, and the end-to-end suite
+ * waits for it rather than racing the hydration of a slower engine.
+ */
+const subscribeToNothing = () => () => {}
+const useHydrated = (): boolean =>
+  useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  )
+
 /** `aria-describedby` for a control: its description always, its error only while it has one. */
 const describedBy = (descriptionId: string, errorId: string, error: FormFieldError | undefined): string =>
   error === undefined ? descriptionId : `${descriptionId} ${errorId}`
@@ -76,6 +91,7 @@ const describedBy = (descriptionId: string, errorId: string, error: FormFieldErr
 export function SubmitForm(props: SubmitFormProps) {
   const t = useTranslations('submit')
   const id = useId()
+  const hydrated = useHydrated()
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'form' })
 
   const form = useForm<SubmitFormValues, unknown, SubmitInput>({
@@ -85,7 +101,15 @@ export function SubmitForm(props: SubmitFormProps) {
   const errors = form.formState.errors
 
   const submit = form.handleSubmit(async (values) => {
-    const result = await props.action(values)
+    let result: SubmitResult
+    try {
+      result = await props.action(values)
+    } catch {
+      // The action itself failed — the server threw, or the network dropped. There is nothing more specific to
+      // say than that, and the form stays so the visitor can try again.
+      setOutcome({ kind: 'form', refusal: 'failed' })
+      return
+    }
 
     if (result.ok) {
       setOutcome({ kind: 'success', url: result.url })
@@ -143,7 +167,13 @@ export function SubmitForm(props: SubmitFormProps) {
   const notesId = `${id}-notes`
 
   return (
-    <form data-slot='submit-form' onSubmit={submit} noValidate className='flex flex-col gap-6'>
+    <form
+      data-slot='submit-form'
+      data-hydrated={hydrated ? '' : undefined}
+      onSubmit={submit}
+      noValidate
+      className='flex flex-col gap-6'
+    >
       {outcome.refusal === undefined ? null : (
         <p role='alert' className='rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive'>
           {t(REFUSAL_KEYS[outcome.refusal])}
