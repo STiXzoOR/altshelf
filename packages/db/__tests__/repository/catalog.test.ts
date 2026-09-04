@@ -465,3 +465,63 @@ describe('catalog.shelf for a category', () => {
     })
   })
 })
+
+describe('catalog.searchPage with an empty query', () => {
+  // §19.7: the Apps tab is never empty. An empty query is the whole catalogue, newest first, under the same filters
+  // a search takes, through the same handler — a second endpoint would be a second schema for one list.
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'a.example')
+    await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.old', name: 'Old', category: 'games' })
+    await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.new', name: 'New', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'a.example', bundleId: 'com.tool', name: 'Tool', category: 'utilities' })
+    await recomputeCatalog(db, ['com.old', 'com.new', 'com.tool'])
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-01-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.old'))
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.new'))
+  }
+
+  it('answers every row, newest first, with the total', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await catalog.searchPage(db, '', { sort: 'recent' })
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.new', 'com.old', 'com.tool'])
+      expect(page.total).toBe(3)
+    })
+  })
+
+  it('defaults to newest first when no sort is asked for, because relevance means nothing without words', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await catalog.searchPage(db, '   ', {})).rows[0]?.bundleId).toBe('com.new')
+    })
+  })
+
+  it('still honours the filters', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await catalog.searchPage(db, '', { category: 'utilities' })
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.tool'])
+      expect(page.total).toBe(1)
+    })
+  })
+
+  it('sorts by name when asked', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await catalog.searchPage(db, '', { sort: 'name' })).rows.map((row) => row.name)).toEqual([
+        'New',
+        'Old',
+        'Tool'
+      ])
+    })
+  })
+})

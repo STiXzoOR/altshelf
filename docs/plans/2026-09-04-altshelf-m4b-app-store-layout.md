@@ -257,15 +257,15 @@ describe('tintPair', () => {
 - Test: `packages/db/__tests__/repository/catalog.test.ts`, `apps/web/__tests__/app/api/search.test.ts`,
   `apps/web/__tests__/app/api/v1.test.ts`
 
-- [ ] **Step 1: write the failing tests.** `searchPage(db, '', { sort: 'recent' })` answers every row newest first with
+- [x] **Step 1: write the failing tests.** `searchPage(db, '', { sort: 'recent' })` answers every row newest first with
       the right total and honours `category`, `kinds` and `flags`; `searchPage(db, '', {})` defaults to `recent`; the
       route answers 200 with the catalogue for `/api/v1/search` and `/api/v1/search?q=`, keeps `s-maxage=60`, and still
       answers 400 for a malformed `limit`.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** An empty trimmed query sets `match: 'all'`, which contributes no text condition; the order
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** An empty trimmed query sets `match: 'all'`, which contributes no text condition; the order
       for `'all'` is `sort` with `recent` as the default and `name` as the tie-break. The trigram fallback never runs
       for an empty query.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(db): answer the whole catalogue for an empty search`
+- [x] **Step 4: run to verify they pass**, commit — `feat(db): answer the whole catalogue for an empty search`
 
 ### Task 8: `stats`
 

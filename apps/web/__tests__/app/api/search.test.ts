@@ -49,8 +49,24 @@ describe('GET /api/v1/search', () => {
     expect(response.status).toBe(400)
   })
 
-  it('refuses a search with no query', async () => {
-    expect((await route.GET(request('/api/v1/search'))).status).toBe(400)
+  it('answers the catalogue for no query, so the Apps tab is never empty', async () => {
+    // §19.7 and decision 5 of the milestone 4b plan: an absent or empty `q` is the whole catalogue under `sort`,
+    // through this same handler, rather than a refusal or a second endpoint.
+    const searched: string[] = []
+    stubHub({
+      search: (query) => {
+        searched.push(query.q)
+        return Promise.resolve({ listings: [], total: 0, nextOffset: null })
+      }
+    })
+
+    expect((await route.GET(request('/api/v1/search'))).status).toBe(200)
+    expect((await route.GET(request('/api/v1/search?q='))).status).toBe(200)
+    expect(searched).toEqual(['', ''])
+  })
+
+  it('still refuses a malformed limit, so an empty query is not a licence to skip validation', async () => {
+    expect((await route.GET(request('/api/v1/search?limit=lots'))).status).toBe(400)
   })
 
   it('caches at the edge for a minute and serves stale for five', async () => {
