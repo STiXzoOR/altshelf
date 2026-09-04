@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { SectionHeader } from '@/components/storefront/section-header'
 
 /**
- * A large title on a phone and a smaller shelf title from `lg`, which is the App Store's own reversal: the phone
- * screen leads with the section name, the desktop one leads with the content.
+ * iOS's section title with See all at the right on a phone; `apps.apple.com`'s title-as-link with a chevron from
+ * `lg`. One link either way — switch the viewport to see it change shape.
  */
 const meta: Meta<typeof SectionHeader> = {
   title: 'Storefront/Section header',
@@ -19,4 +19,7 @@ export const Default: Story = {}
 
 export const WithASeeAllLink: Story = { args: { href: '/apps', linkLabel: 'See all' } }
 
-export const AsAPageTitle: Story = { args: { level: 1, title: 'Apps' } }
+/** The App Store's front puts a sentence under some titles: "What to stream, play, and enjoy". */
+export const WithALede: Story = {
+  args: { title: 'Top sources', lede: 'The publishers carrying the most.', href: '/sources', linkLabel: 'See all' }
+}

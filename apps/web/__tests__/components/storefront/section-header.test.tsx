@@ -51,4 +51,34 @@ describe('section-header', () => {
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
+
+  /** Milestone 4b (§19.6): iOS's title with See all on a phone, `apps.apple.com`'s title-with-chevron from `lg`. */
+  describe('with the chevron', () => {
+    it('is one link at every width, with the title inside it', () => {
+      const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
+      const links = screen.getAllByRole('link')
+
+      expect(links).toHaveLength(1)
+      expect(links[0]).toContainElement(screen.getByRole('heading', { level: 2 }))
+      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).toHaveClass('hidden', 'lg:inline')
+      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('lg:hidden')
+    })
+
+    it('sets the title at the section role', () => {
+      render(<SectionHeader title='New and updated' />)
+
+      expect(screen.getByRole('heading', { level: 2 })).toHaveClass(
+        'text-2xl',
+        'font-bold',
+        'lg:text-lg',
+        'lg:leading-6'
+      )
+    })
+
+    it('renders a lede under the title when there is one', () => {
+      render(<SectionHeader title='Top sources' lede='The publishers carrying the most.' />)
+
+      expect(screen.getByText('The publishers carrying the most.')).toBeInTheDocument()
+    })
+  })
 })

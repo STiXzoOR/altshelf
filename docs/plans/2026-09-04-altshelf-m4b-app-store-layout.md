@@ -451,14 +451,14 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Modify: `apps/web/components/storefront/section-header.tsx`, its story
 - Test: `section-header.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** Below `lg` the title is static and the link says the caller's words on the
+- [x] **Step 1: write the failing tests.** Below `lg` the title is static and the link says the caller's words on the
       right; from `lg` the title itself is the link and a chevron follows it, and there is no second link; the
       accessible name of the link names the section either way; an optional lede renders under the title; heading level
       is the caller's.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement** as two renderings switched by `hidden lg:inline-flex` and `lg:hidden`, so no JavaScript
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement** as two renderings switched by `hidden lg:inline-flex` and `lg:hidden`, so no JavaScript
       decides and the server output is right at every width.
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): the section title takes the chevron`
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): the section title takes the chevron`
 
 ### Task 19: `ribbon` and `screenshots` reworked
 
