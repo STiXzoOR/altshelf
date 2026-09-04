@@ -25,7 +25,9 @@ jobs:
       - name: Sync the health issue
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          GITHUB_APP_ID: ${{ secrets.GITHUB_APP_ID }}
-          GITHUB_APP_PRIVATE_KEY: ${{ secrets.GITHUB_APP_PRIVATE_KEY }}
-          GITHUB_APP_INSTALLATION_ID: ${{ secrets.GITHUB_APP_INSTALLATION_ID }}
+          # GitHub refuses secret names that start with GITHUB_, so the secrets carry an ALTSHELF_ prefix and are
+          # handed to the script under the names the environment module validates.
+          GITHUB_APP_ID: ${{ secrets.ALTSHELF_APP_ID }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.ALTSHELF_APP_PRIVATE_KEY }}
+          GITHUB_APP_INSTALLATION_ID: ${{ secrets.ALTSHELF_APP_INSTALLATION_ID }}
         run: pnpm indexer:health --issue

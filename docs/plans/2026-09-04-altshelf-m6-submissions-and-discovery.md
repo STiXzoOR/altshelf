@@ -885,9 +885,10 @@ Both of these open something in the repository, and neither can be proven by a t
       confirm the issue appears and then closes on recovery.
 - [ ] **Step 4: record the run URLs** in the Phase D pull request body.
 
-> **The maintainer's, all four.** They need `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` and `GITHUB_APP_INSTALLATION_ID`
-> as repository secrets, plus `DATABASE_URL` for `health.yml`, none of which exist yet. Both workflows are tested for
-> shape and permissions, and the crawler's run is tested end to end against a fake App.
+> **The maintainer's, all four.** They need `ALTSHELF_APP_ID`, `ALTSHELF_APP_PRIVATE_KEY` and
+> `ALTSHELF_APP_INSTALLATION_ID` as repository secrets (GitHub refuses names that start with `GITHUB_`), plus
+> `DATABASE_URL` for `health.yml`, none of which exist yet. Both workflows are tested for shape and permissions, and the
+> crawler's run is tested end to end against a fake App.
 
 ### Task 17: close the milestone
 
