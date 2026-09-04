@@ -15,6 +15,27 @@
 @import '@altshelf/ui/styles/globals.css';
 
 /**
+ * Where Tailwind looks for classes.
+ *
+ * Tailwind 4 detects content by walking out from the stylesheet and skips anything under `node_modules` — which is
+ * how this app reaches `@altshelf/ui`, because a workspace dependency is a symlink into it. Without the last line
+ * every class that appears only in a primitive is absent from the build: the button loses `bg-clip-padding`,
+ * `select-none`, its press transform and its focus border, and paints as a coloured rectangle with a border that
+ * falls back to `currentColor`.
+ *
+ * It fails silently, and only here. Storybook's build is rooted inside the package, so the gallery was correct
+ * while the site was not. `app-stylesheet.test.ts` pins these lines for that reason.
+ */
+@source './**/*.{ts,tsx}';
+@source '../app/**/*.{ts,tsx}';
+@source '../components/**/*.{ts,tsx}';
+@source '../hooks/**/*.{ts,tsx}';
+@source '../lib/**/*.{ts,tsx}';
+@source '../modules/**/*.{ts,tsx}';
+@source '../.storybook/**/*.{ts,tsx}';
+@source '../../../packages/ui/src/components/**/*.{ts,tsx}';
+
+/**
  * The store filter, applied by the document rather than by JavaScript.
  *
  * §7.3 puts the reader's choice on `html[data-store]` before first paint, and every row that knows which clients
