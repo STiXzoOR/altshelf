@@ -543,19 +543,19 @@ describe('submitSource', () => {
 
 §15's app row: "submit succeeds against a mocked GitHub".
 
-- [ ] **Step 1: write the failing spec** — fill the form, submit, land on the success state with a link; then submit a
+- [x] **Step 1: write the failing spec** — fill the form, submit, land on the success state with a link; then submit a
       URL already in the registry and get the duplicate state; then submit an invalid URL and get a field error with
       focus moved to the field. Run at the eight widths in two schemes on Chromium and WebKit.
-- [ ] **Step 2: run to verify it fails**, implement what it needs, run to verify it passes.
-- [ ] **Step 3:** commit — `test(web): add the submit end-to-end spec`
+- [x] **Step 2: run to verify it fails**, implement what it needs, run to verify it passes.
+- [x] **Step 3:** commit — `test(web): add the submit end-to-end spec`
 
 ### Task 9: Phase B gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
-- [ ] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 3: security review the action** against §12: no secret in a client component, the private key read only
+- [x] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
+- [x] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 3: security review the action** against §12: no secret in a client component, the private key read only
       through `env`, visitor text escaped and quoted, no unbounded fetch.
-- [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
 - [ ] **Step 5: open the pull request** — `feat(web): milestone 6 phase B — submissions`
 
 ---
@@ -761,8 +761,12 @@ describe('runDiscovery', () => {
 
 - [x] **Step 1:** `pnpm check` && `pnpm test`
 - [x] **Step 2:** `pnpm exec knip`
-- [ ] **Step 3: run it for real, against nothing** — `pnpm discover --dry-run` prints the report and opens no pull
-      request. A crawler that cannot be run without writing is a crawler nobody runs.
+- [x] **Step 3: run it for real, against nothing** — `pnpm discover --dry-run` prints the report and opens no pull
+      request. A crawler that cannot be run without writing is a crawler nobody runs. **What ran on 2026-09-04:** the
+      six public directories were read live through the real fetcher — AltStore Classic 5 candidates, PAL 54, PAL
+      collections 40, explore.alt.store 67, SideStore 19, awesome-altstore 79 — and no list carried a `blocked` array.
+      The two GitHub inputs and the dry run itself need the App's installation token, which this checkout does not hold;
+      `pnpm discover --dry-run` with the App's secrets is the maintainer's.
 - [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
 - [ ] **Step 5: open the pull request** — `feat(indexer): milestone 6 phase C — the discovery crawler`.
 
@@ -786,7 +790,7 @@ The script already prints the rows and its own header says the issue is mileston
 
 - Produces: `healthIssueBody(rows, now)` and `syncHealthIssue(client, rows, now)`.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the health issue', () => {
@@ -823,8 +827,8 @@ describe('the health issue', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails**, implement, run to verify it passes.
-- [ ] **Step 3:** commit — `feat(indexer): open and update the source health issue`
+- [x] **Step 2: run to verify it fails**, implement, run to verify it passes.
+- [x] **Step 3:** commit — `feat(indexer): open and update the source health issue`
 
 ### Task 15: the three workflows
 
@@ -836,7 +840,7 @@ describe('the health issue', () => {
 
 §3.6's table: `discover.yml` weekly and manual; `health.yml` daily.
 
-- [ ] **Step 1: write the failing conventions test.** The repository already tests its own shape in
+- [x] **Step 1: write the failing conventions test.** The repository already tests its own shape in
       `__tests__/conventions/`; workflows are part of that shape and a broken cron expression is invisible until the day
       it does not run.
 
@@ -864,11 +868,11 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: write the two workflows.** Both authenticate as the App from repository secrets, never as
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: write the two workflows.** Both authenticate as the App from repository secrets, never as
       `GITHUB_TOKEN`, so the pull requests and issues they open trigger the deploys and checks a bot token would not.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `ci: add the discovery and health workflows`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `ci: add the discovery and health workflows`
 
 ### Task 16: prove them on a real run
 
@@ -881,16 +885,22 @@ Both of these open something in the repository, and neither can be proven by a t
       confirm the issue appears and then closes on recovery.
 - [ ] **Step 4: record the run URLs** in the Phase D pull request body.
 
+> **The maintainer's, all four.** They need `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` and `GITHUB_APP_INSTALLATION_ID`
+> as repository secrets, plus `DATABASE_URL` for `health.yml`, none of which exist yet. Both workflows are tested for
+> shape and permissions, and the crawler's run is tested end to end against a fake App.
+
 ### Task 17: close the milestone
 
-- [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
+- [x] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
 - [ ] **Step 2 — the maintainer's: submit a source from a preview deployment.** §16's first acceptance criterion: it
       must open a correctly formed pull request. Use a feed that is real and not yet in the registry.
-- [ ] **Step 3: verify no secret leaked** —
-      `git log -p origin/main..HEAD | grep -nE 'BEGIN .*PRIVATE KEY|ghp_|github_pat_'` returns nothing.
-- [ ] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
+- [x] **Step 3: verify no secret leaked** —
+      `git log -p origin/main..HEAD | grep -nE 'BEGIN .*PRIVATE KEY|ghp_|github_pat_'` returns nothing. Run on
+      2026-09-04: the only matches are the environment test's fake key, the unit setup's fake key and the validator's
+      own regex.
+- [x] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
       nothing.
-- [ ] **Step 5:** `pnpm plan:status` and commit the tracker.
+- [x] **Step 5:** `pnpm plan:status` and commit the tracker.
 - [ ] **Step 6: open the pull request** — `ci: milestone 6 phase D — the discovery and health workflows`, carrying the
       run URLs and the submitted pull request.
 
@@ -911,9 +921,12 @@ deploy; the health issue opens, updates in place and closes on recovery; no work
 
 ## Deferred out of this milestone
 
-| Deferred                                      | Against     | Why                                                                                                                                                                               |
-| --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A submissions queue or a status page          | —           | Abandoned, not deferred. ADR 0001: the only gate is a merged pull request, and the pull request is the status page. A second surface tracking the same thing would drift from it. |
-| Automatic trust promotion from an origin      | —           | Abandoned. ADR 0029 is explicit that an origin is provenance and never endorsement; a source appearing in a directory earns no trust level.                                       |
-| The crawler proposing flags from feed content | Milestone 8 | §11 does not ask for it and the false-positive cost lands on a publisher. If review load makes it worth having, it is a launch-week decision with real numbers behind it.         |
-| Rate limiting the public API by API key       | —           | Abandoned. §7.8 rate limits per IP and has no write endpoints; keys would mean accounts, and AltShelf has none.                                                                   |
+| Deferred                                                            | Against                       | Why                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A submissions queue or a status page                                | —                             | Abandoned, not deferred. ADR 0001: the only gate is a merged pull request, and the pull request is the status page. A second surface tracking the same thing would drift from it.                                                               |
+| Automatic trust promotion from an origin                            | —                             | Abandoned. ADR 0029 is explicit that an origin is provenance and never endorsement; a source appearing in a directory earns no trust level.                                                                                                     |
+| The crawler proposing flags from feed content                       | Milestone 8                   | §11 does not ask for it and the false-positive cost lands on a publisher. If review load makes it worth having, it is a launch-week decision with real numbers behind it.                                                                       |
+| Rate limiting the public API by API key                             | —                             | Abandoned. §7.8 rate limits per IP and has no write endpoints; keys would mean accounts, and AltShelf has none.                                                                                                                                 |
+| Localised validation messages                                       | Milestone 8                   | The submit schema's messages are English strings in code, since one catalogue exists today; when a second locale lands they move behind `next-intl` with the rest of the form's words.                                                          |
+| Transactional email (Resend, react-email)                           | Milestone 8                   | Asked on 2026-09-04. The form collects no address on purpose and GitHub already notifies the maintainer; a receipt or a review outcome to the submitter is a spec change with a retention decision behind it, and belongs in the launch plan.   |
+| A submission from a preview, and the two workflows' first real runs | Milestone 6, the maintainer's | The three GitHub App variables are in neither Vercel nor Actions yet, so Task 16 and Task 17 step 2 wait on them. Everything either would exercise is tested against a fake App and, for the six public directories, against the live internet. |
