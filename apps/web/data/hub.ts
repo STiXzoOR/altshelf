@@ -1,0 +1,45 @@
+/**
+ * The seam the hub's own pages read the catalogue through.
+ *
+ * Beside `data/repository.ts` rather than inside it. That one answers questions about one source and is
+ * implementable without a database at all (ADR 0038); these have no answer in a single-source deployment — what is
+ * on the home shelves, which sources carry this bundle id, what matched this search — so keeping them apart is what
+ * stops the interface single-source mode has to satisfy growing by seven methods it cannot implement.
+ *
+ * `one-repository.test.ts` guards the whole `data/` tree, so this is covered by it already.
+ */
+import {
+  bundleIdsOf,
+  canonicalAppOf,
+  categoriesOf,
+  directoryOf,
+  lastIndexedAtOf,
+  newsOf,
+  searchOf,
+  shelvesOf,
+  versionsOf
+} from './db/hub.ts'
+import { databaseUrl } from './database.ts'
+import type { HubRepository } from './hub-types.ts'
+
+/**
+ * The catalogue this deployment reads across every source.
+ *
+ * @throws {ConfigurationError} when the deployment has no database. Checked here rather than at the first query so
+ * a misconfigured deploy fails on its first page rather than on its first cache miss.
+ */
+export function hub(): HubRepository {
+  databaseUrl()
+
+  return {
+    shelves: shelvesOf,
+    categories: categoriesOf,
+    directory: directoryOf,
+    canonicalApp: canonicalAppOf,
+    versions: versionsOf,
+    news: newsOf,
+    search: searchOf,
+    lastIndexedAt: lastIndexedAtOf,
+    bundleIds: bundleIdsOf
+  }
+}

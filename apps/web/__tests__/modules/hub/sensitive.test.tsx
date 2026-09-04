@@ -1,0 +1,74 @@
+import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
+import AppPage from '@/app/[locale]/(hub)/apps/[bundleId]/page'
+import { AppRow } from '@/components/storefront/app-row'
+import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
+import { stubMatchMediaAtWidth } from '../../helpers/match-media'
+import { render } from '../../helpers/render'
+
+vi.mock('@/data/hub', async () => {
+  const helpers = await import('../../helpers/hub.ts')
+  return { hub: helpers.currentHub }
+})
+
+const FLAGGED = { ...DELTA, app: { ...DELTA.app, sensitive: true } }
+
+beforeEach(() => {
+  stubMatchMediaAtWidth(1280)
+  document.documentElement.dataset['nsfw'] = 'blur'
+})
+
+afterEach(() => {
+  resetHub()
+  delete document.documentElement.dataset['nsfw']
+})
+
+describe('flagged artwork across the hub', () => {
+  it('blurs artwork from a flagged source wherever a row appears', () => {
+    // §9 binds the hub as well as a source page: a shelf and a search result show the same artwork the source
+    // page does, and blurring only one of them is the same as blurring none.
+    // The artwork carries an empty `alt` — it is decoration beside the name, not a second copy of it — so it is
+    // found by its slot rather than by a role.
+    const view = render(<AppRow listing={FLAGGED} label='Get' href='/apps/x' />)
+
+    expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).not.toBeNull()
+  })
+
+  it('leaves unflagged artwork alone', () => {
+    const view = render(<AppRow listing={DELTA} label='Get' href='/apps/x' />)
+
+    expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).toBeNull()
+  })
+
+  it('offers a control to reveal one image without storing a preference', () => {
+    render(<AppRow listing={FLAGGED} label='Get' href='/apps/x' revealLabel='Show this artwork' />)
+
+    expect(screen.getByRole('button', { name: 'Show this artwork' })).toBeInTheDocument()
+  })
+})
+
+describe('the hub notice gate', () => {
+  it('opens a notice for every flag the carriers between them carry', async () => {
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked'] }) })
+    render(
+      await AppPage({
+        params: Promise.resolve({ locale: 'en-GB', bundleId: 'com.rileytestut.Delta' }),
+        searchParams: Promise.resolve({})
+      })
+    )
+
+    expect(await screen.findByText(/labelled Tweaked/)).toBeInTheDocument()
+  })
+
+  it('opens no notice for an app nobody flagged', async () => {
+    render(
+      await AppPage({
+        params: Promise.resolve({ locale: 'en-GB', bundleId: 'com.rileytestut.Delta' }),
+        searchParams: Promise.resolve({})
+      })
+    )
+
+    expect(screen.queryByText(/labelled/)).toBeNull()
+  })
+})

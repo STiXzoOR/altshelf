@@ -1,7 +1,8 @@
-import Link from 'next/link'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Key01Icon, UserLock01Icon } from '@hugeicons/core-free-icons'
+import type { StoreId } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
-import { normalizeCategory } from '@altshelf/core/categories'
+import { type Category, normalizeCategory } from '@altshelf/core/categories'
 import { collapseEntitlements, describePrivacyKey } from '@altshelf/core/permissions'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { AppRow } from '@/components/storefront/app-row'
@@ -11,8 +12,8 @@ import { Screenshots } from '@/components/storefront/screenshots'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Text } from '@/components/storefront/text'
 import type { AppDetail, SourceDetail } from '@/data/types'
-import { formatDate, formatSize } from '@/modules/shell/locale'
-import { CATEGORY_LABELS, FACTS, SCREENSHOT_LABELS, STORE_LABELS, STOREFRONT } from '@/modules/storefront/copy'
+import { Link } from '@/i18n/navigation'
+import { formatSize } from '@/i18n/size'
 import { InstallActions } from '@/modules/storefront/install-actions'
 
 /**
@@ -29,17 +30,51 @@ interface AppDetailViewProps {
   versionsHref: string
 }
 
-function permissionCards(detail: AppDetailViewProps['detail']): PermissionCard[] {
-  const cards: PermissionCard[] = []
+/**
+ * The eight categories in the App Store's words, keyed by the slug `normalizeCategory` returns.
+ *
+ * The slug is the right thing to store and the wrong thing to show: `photo-video` on screen is an identifier, and
+ * constraint 11 keeps identifiers off the screen. Keyed by `Category` so a ninth category added to
+ * `@altshelf/core/categories` fails to type-check until it has a key in the catalogue.
+ */
+const CATEGORY_KEYS: Record<Category, string> = {
+  developer: 'categoryDeveloper',
+  entertainment: 'categoryEntertainment',
+  games: 'categoryGames',
+  lifestyle: 'categoryLifestyle',
+  other: 'categoryOther',
+  'photo-video': 'categoryPhotoVideo',
+  social: 'categorySocial',
+  utilities: 'categoryUtilities'
+}
 
+/** The three clients, in the `settings` namespace's words, so the ribbon and the settings sheet say the same. */
+const STORE_KEYS: Record<StoreId, string> = {
+  pal: 'storePal',
+  classic: 'storeClassic',
+  sidestore: 'storeSidestore'
+}
+
+export function AppDetailView(props: AppDetailViewProps) {
+  const t = useTranslations('app')
+  const storefront = useTranslations('source')
+  const notices = useTranslations('notices')
+  const preferences = useTranslations('settings')
+  const format = useFormatter()
+
+  const detail = props.detail
+  const latest = detail.latest
+  const app = detail.listing.app
+
+  const cards: PermissionCard[] = []
   const privacy = Object.entries(detail.privacy)
   if (privacy.length > 0) {
     cards.push({
       icon: UserLock01Icon,
-      title: 'Privacy',
-      text: `${detail.listing.app.name} may ask to use the following.`,
-      items: privacy.map(([key, usage]) => {
-        const described = describePrivacyKey(key, usage)
+      title: notices('privacyCard'),
+      text: notices('privacyCardText', { name: app.name }),
+      items: privacy.map((entry) => {
+        const described = describePrivacyKey(entry[0], entry[1])
         return { name: described.name, description: described.description }
       })
     })
@@ -49,92 +84,87 @@ function permissionCards(detail: AppDetailViewProps['detail']): PermissionCard[]
   if (entitlements.length > 0) {
     cards.push({
       icon: Key01Icon,
-      title: 'Entitlements',
-      text: 'Extra permissions that grant access to system services, some of them sensitive.',
+      title: notices('entitlements'),
+      text: notices('entitlementsText'),
       items: entitlements.map((entry) => ({ name: entry.name, description: entry.description }))
     })
   }
 
-  return cards
-}
-
-function facts(detail: AppDetailViewProps['detail']): RibbonItem[] {
-  const items: RibbonItem[] = []
-  const latest = detail.latest
-
+  const facts: RibbonItem[] = []
   if (latest?.version !== undefined) {
-    items.push({ label: FACTS.version, value: latest.version })
+    facts.push({ label: t('version'), value: latest.version })
   }
   if (latest?.size !== undefined) {
-    items.push({ label: FACTS.size, value: formatSize(latest.size) })
+    facts.push({ label: t('size'), value: formatSize(format, latest.size) })
   }
   if (latest?.minOs !== undefined) {
-    items.push({ label: FACTS.requires, value: `iOS ${latest.minOs}` })
+    facts.push({ label: t('requires'), value: t('requiresOs', { version: latest.minOs }) })
   }
   if (latest?.date !== undefined) {
-    items.push({ label: FACTS.updated, value: formatDate(latest.date) })
+    facts.push({ label: t('updated'), value: format.dateTime(new Date(latest.date), 'short') })
   }
   for (const store of storesFor(detail.listing.kinds)) {
-    items.push({ label: FACTS.installs, value: STORE_LABELS[store], stores: [store] })
+    facts.push({ label: t('installs'), value: preferences(STORE_KEYS[store]), stores: [store] })
   }
   // Named before the category, as the reference does and as apps.apple.com does: who published an app is what a
   // reader is deciding to trust, and a row only ever falls back to it when an app has no subtitle.
-  if (detail.listing.app.developer !== undefined) {
-    items.push({ label: FACTS.developer, value: detail.listing.app.developer })
+  if (app.developer !== undefined) {
+    facts.push({ label: t('developer'), value: app.developer })
   }
-  if (detail.listing.app.category !== undefined) {
-    items.push({ label: FACTS.category, value: CATEGORY_LABELS[normalizeCategory(detail.listing.app.category)] })
+  if (app.category !== undefined) {
+    facts.push({ label: t('category'), value: t(CATEGORY_KEYS[normalizeCategory(app.category)]) })
   }
-
-  return items
-}
-
-export function AppDetailView(props: AppDetailViewProps) {
-  const cards = permissionCards(props.detail)
 
   return (
     <div data-slot='app-detail' className='mx-auto flex max-w-7xl flex-col gap-8 px-4 pb-12 lg:px-10'>
       <div className='flex flex-wrap items-center justify-between gap-4'>
-        <AppRow listing={props.detail.listing} label={STOREFRONT.get} heading morph className='min-w-64 flex-1' />
+        <AppRow
+          listing={detail.listing}
+          label={storefront('get')}
+          heading
+          morph
+          revealLabel={notices('reveal')}
+          className='min-w-64 flex-1'
+        />
         <InstallActions
           feedUrl={props.source.feedUrl}
-          label={STOREFRONT.install}
-          title={`${STOREFRONT.install} ${props.detail.listing.app.name}`}
+          label={storefront('install')}
+          title={storefront('installApp', { name: app.name })}
         />
       </div>
 
-      <Ribbon items={facts(props.detail)} />
+      <Ribbon items={facts} />
 
-      {props.detail.screenshots.length === 0 ? null : (
+      {detail.screenshots.length === 0 ? null : (
         <Screenshots
-          screenshots={props.detail.screenshots}
-          appName={props.detail.listing.app.name}
-          label={STOREFRONT.screenshots}
-          deviceLabels={SCREENSHOT_LABELS}
-          closeLabel={STOREFRONT.close}
+          screenshots={detail.screenshots}
+          appName={app.name}
+          label={storefront('screenshots')}
+          deviceLabels={{ iphone: t('screenshotIphone'), ipad: t('screenshotIpad') }}
+          closeLabel={storefront('close')}
         />
       )}
 
-      {props.detail.description === undefined ? null : (
+      {detail.description === undefined ? null : (
         <section>
           {/* The publisher's own words, clamped rather than truncated: a description is often the only thing that
               says what the app is, and cutting it at three lines with no way back is worse than a control. */}
-          <Text clamp={5} moreLabel='More'>
-            {props.detail.description}
+          <Text clamp={5} moreLabel={storefront('more')}>
+            {detail.description}
           </Text>
         </section>
       )}
 
       {cards.length === 0 ? null : (
         <section>
-          <SectionHeader title={STOREFRONT.privacy} level={2} />
-          <Permissions cards={cards} okLabel={STOREFRONT.privacyOk} />
+          <SectionHeader title={notices('privacy')} level={2} />
+          <Permissions cards={cards} okLabel={notices('privacyOk')} />
         </section>
       )}
 
       <div>
         <Link href={props.versionsHref} className={buttonVariants({ variant: 'outline' })}>
-          {STOREFRONT.versionHistory}
+          {storefront('versionHistory')}
         </Link>
       </div>
     </div>

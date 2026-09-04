@@ -25,5 +25,17 @@ jobs:
           URL: ${{ github.event.deployment_status.environment_url }}
           BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
+          # The four pages §16 names, not just the front page. `/` was the only URL until milestone 5, and it is
+          # the one page with nothing on it — the storefront pages were never measured on a real deployment at
+          # all. The source and app slugs come from the catalogue at run time rather than being hard-coded, so a
+          # later pull request removing an entry does not break the run.
+          SLUG=$(curl -fsS "$URL/api/v1/sources" -H "x-vercel-protection-bypass: $BYPASS" \
+            | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).sources[0]?.slug??''))")
+          BUNDLE=$(curl -fsS "$URL/api/v1/sources/$SLUG" -H "x-vercel-protection-bypass: $BYPASS" \
+            | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).source.apps[0]?.bundleId??''))")
+
           pnpm lighthouse --collect.url="$URL/" \
+            --collect.url="$URL/apps" \
+            --collect.url="$URL/sources/$SLUG" \
+            --collect.url="$URL/apps/$BUNDLE" \
             --collect.settings.extraHeaders="{\"x-vercel-protection-bypass\":\"$BYPASS\"}"

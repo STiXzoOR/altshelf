@@ -1,0 +1,60 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { SectionHeader } from '@/components/storefront/section-header'
+import { repository } from '@/data/repository'
+import { StorefrontChrome } from '@/modules/storefront/chrome'
+import { pageMetadata } from '@/modules/storefront/metadata'
+import { NewsList } from '@/modules/storefront/news-list'
+
+export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug]/news'>): Promise<Metadata> {
+  const params = await props.params
+  const source = await repository().source(params.slug)
+  if (source === null) {
+    return {}
+  }
+  const nav = await getTranslations('hub')
+  const t = await getTranslations('source')
+
+  return pageMetadata({
+    title: nav('news'),
+    description: t('metaNews', { name: source.name }),
+    canonical: `/sources/${source.slug}/news`
+  })
+}
+
+export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug]/news'>) {
+  const params = await props.params
+  // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
+  // what makes tens of thousands of catalogue pages affordable. A layout's call does not cover a page: Next
+  // renders the two in parallel.
+  setRequestLocale(params.locale)
+  const catalog = repository()
+  const source = await catalog.source(params.slug)
+  if (source === null) {
+    notFound()
+  }
+
+  const items = await catalog.news(source.slug)
+  const nav = await getTranslations('hub')
+
+  return (
+    <StorefrontChrome
+      slug={source.slug}
+      sourceName={source.name}
+      appCount={source.appCount}
+      section='news'
+      navTitle={nav('news')}
+      backHref={`/sources/${source.slug}`}
+      hero={
+        <div className='mx-auto max-w-7xl px-4 pt-4 lg:px-10 lg:pt-10'>
+          <SectionHeader title={nav('news')} level={1} />
+        </div>
+      }
+    >
+      <div className='mx-auto max-w-7xl px-4 pb-12 lg:px-10'>
+        <NewsList items={items} />
+      </div>
+    </StorefrontChrome>
+  )
+}

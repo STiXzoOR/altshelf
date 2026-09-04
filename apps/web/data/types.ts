@@ -48,6 +48,15 @@ export interface VersionView {
   kind?: Kind
 }
 
+/**
+ * The publisher's own words, by locale.
+ *
+ * The parser inverts the feed's undocumented `localized*` keys from `{key: {locale: text}}` into
+ * `{locale: {field: text}}` and stores the whole bag, because which entry to show depends on the request locale
+ * and a cached read does not know it. `i18n/publisher-text.ts` picks one per request.
+ */
+export type LocalizedBag = Readonly<Record<string, Readonly<Record<string, string>>>>
+
 /** What an app's own page shows, beyond the row at the top of it. */
 export interface AppDetail {
   listing: Listing
@@ -59,6 +68,7 @@ export interface AppDetail {
   /** The keys the feed declared. `@altshelf/core/permissions` turns them into sentences. */
   entitlements: readonly string[]
   privacy: Readonly<Record<string, string>>
+  localized: LocalizedBag
 }
 
 /** One news item as stored. `date` is an instant; the page turns it into `NewsItemView.dateLabel`. */
@@ -99,6 +109,28 @@ const asKinds = (values: readonly string[]): readonly Kind[] =>
 
 const asScreenshots = (value: unknown): readonly Screenshot[] => (Array.isArray(value) ? value : [])
 
+/**
+ * The `localized` column, narrowed.
+ *
+ * A jsonb column is whatever was written into it, and this one was written by a parser reading a stranger's feed.
+ * Anything that is not `{locale: {field: string}}` is dropped rather than trusted into a `lang` attribute.
+ */
+function toLocalizedBag(value: unknown): LocalizedBag {
+  if (!isRecord(value)) {
+    return {}
+  }
+
+  return Object.fromEntries(
+    Object.entries(value).flatMap((entry) => {
+      if (!isRecord(entry[1])) {
+        return []
+      }
+      const fields = Object.entries(entry[1]).filter((field): field is [string, string] => typeof field[1] === 'string')
+      return fields.length === 0 ? [] : [[entry[0], Object.fromEntries(fields)]]
+    })
+  )
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -118,7 +150,7 @@ function asPrivacy(permissions: unknown): Readonly<Record<string, string>> {
   )
 }
 
-function toSourceView(row: SourceRow): SourceView {
+export function toSourceView(row: SourceRow): SourceView {
   return {
     slug: row.slug,
     // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
@@ -184,7 +216,8 @@ export function toAppDetail(app: AppRow, versions: readonly VersionRow[]): AppDe
     ...(latest === undefined ? {} : { latest: toVersionView(latest) }),
     screenshots: asScreenshots(app.screenshots),
     entitlements: asEntitlements(app.permissions),
-    privacy: asPrivacy(app.permissions)
+    privacy: asPrivacy(app.permissions),
+    localized: toLocalizedBag(app.localized)
   }
 }
 

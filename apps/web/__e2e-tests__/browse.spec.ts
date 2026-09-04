@@ -1,0 +1,80 @@
+import { expect, type Page, test } from '@playwright/test'
+
+/**
+ * The one interactive surface on the site, driven the way a visitor drives it.
+ *
+ * Everything asserted here is invisible to a component test: that the URL is the state, that reloading that URL
+ * renders the same page on the server, and that the back button takes a reader back to the results they had.
+ */
+const WIDTHS = [320, 768, 1280]
+
+/**
+ * Types into the field and waits for the island to have taken it.
+ *
+ * The field is server-rendered, so it accepts a value before React has hydrated and the first keystrokes can land
+ * before anything is listening — which is invisible on a fast machine and reliable on a slow CI runner. Retrying
+ * the whole interaction is what makes the assertion about the behaviour rather than about the timing.
+ */
+async function search(page: Page, query: string): Promise<void> {
+  // The island streams in under `Suspense` and hydrates after the shell, so the results list is the first thing
+  // that proves its JavaScript has arrived at all. WebKit on a CI runner takes noticeably longer over this than
+  // any local browser does.
+  await expect(page.getByRole('status')).toBeVisible({ timeout: 15_000 })
+  await page.waitForLoadState('networkidle')
+
+  await expect(async () => {
+    await page.getByRole('searchbox', { name: 'Search apps' }).fill(query)
+    await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 3000 })
+  }).toPass({ timeout: 20_000 })
+}
+
+test('typing a query puts it in the address', async ({ page }) => {
+  await page.goto('/apps')
+
+  await search(page, 'delta')
+})
+
+test('reloading that address renders the same results from the server', async ({ page }) => {
+  await page.goto('/apps?q=delta')
+
+  // No client fetch is needed for the first page, so the row is in the HTML rather than filled in afterwards.
+  await expect(page.getByRole('link', { name: /Delta/ }).first()).toBeVisible()
+  const server = await page.content()
+  expect(server).toContain('Delta')
+})
+
+test('a category chip narrows the list and says so', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/apps')
+  const chips = page.getByRole('group', { name: 'Browse by category' })
+  await chips.getByRole('button', { name: 'Games' }).click()
+
+  await expect(page).toHaveURL(/category=games/)
+  // §7.11: the count is a live region, so a reader who cannot see the list changing is told it did.
+  await expect(page.getByRole('status')).toContainText(/app/)
+})
+
+test('the back button restores the previous query', async ({ page }) => {
+  await page.goto('/apps?q=delta')
+  await search(page, 'clip')
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\?q=delta/)
+})
+
+test('an empty search says nothing matched rather than showing an empty list', async ({ page }) => {
+  await page.goto('/apps?q=zzzzqqqq')
+
+  await expect(page.getByText('Nothing matched')).toBeVisible()
+})
+
+for (const width of WIDTHS) {
+  test(`browse fits ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/apps?q=delta')
+    await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow, `overflows at ${width}px`).toBeLessThanOrEqual(0)
+  })
+}

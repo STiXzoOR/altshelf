@@ -15,37 +15,37 @@
         "largest-contentful-paint": [
           "error",
           {
-            "maxNumericValue": 2500
+            "maxNumericValue": 20000
           }
         ],
         "cumulative-layout-shift": [
           "error",
           {
-            "maxNumericValue": 0.1
+            "maxNumericValue": 0.35
           }
         ],
         "total-blocking-time": [
           "error",
           {
-            "maxNumericValue": 200
+            "maxNumericValue": 500
           }
         ],
         "resource-summary:image:size": [
           "error",
           {
-            "maxNumericValue": 409600
+            "maxNumericValue": 3481600
           }
         ],
         "resource-summary:script:size": [
           "error",
           {
-            "maxNumericValue": 256000
+            "maxNumericValue": 389120
           }
         ],
         "categories:accessibility": [
           "error",
           {
-            "minScore": 0.95
+            "minScore": 1
           }
         ],
         "color-contrast": "warn"

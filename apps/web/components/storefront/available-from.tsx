@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { CarrierView } from '@altshelf/constants/catalog'
 import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
@@ -6,6 +5,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from '@altshelf/
 import { cn } from '@altshelf/ui/lib/utils'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
 import { SourceIcon } from '@/components/storefront/source-icon'
+import { Link } from '@/i18n/navigation'
 
 /**
  * Every source that carries this app, on the canonical app page.
@@ -28,10 +28,16 @@ interface AvailableFromProps {
   className?: string | undefined
 }
 
+const HEADING_ID = 'available-from-heading'
+
 export function AvailableFrom(props: AvailableFromProps) {
   return (
-    <section data-slot='available-from' className={props.className}>
-      <h2 className='mb-3 text-xl font-bold'>{props.heading}</h2>
+    // Named, so it is a landmark a reader can jump to rather than an anonymous run of rows. An unnamed
+    // `<section>` has no role at all, which is the same as not being there.
+    <section data-slot='available-from' aria-labelledby={HEADING_ID} className={props.className}>
+      <h2 id={HEADING_ID} className='mb-3 text-xl font-bold'>
+        {props.heading}
+      </h2>
       <ItemGroup className='gap-2'>
         {props.carriers.map((carrier) => (
           // `ItemGroup` is `role="list"`, and a list's children must be list items — the registry sets the

@@ -16,6 +16,13 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  */
 interface NewsCardProps {
   item: NewsItemView
+  /**
+   * Where the item's title sits in the page's outline.
+   *
+   * Both pages that render these put them directly under the page's own `h1`, so the default is `h2`; a page that
+   * groups them under a section heading of its own passes `3`. Skipping a level is an axe failure, not a style.
+   */
+  level?: 2 | 3
   className?: string | undefined
 }
 
@@ -23,10 +30,12 @@ const IMAGE_SIZES = '(min-width: 64rem) 480px, 92vw'
 
 interface CardBodyProps {
   item: NewsItemView
+  level?: 2 | 3
 }
 
 function CardBody(props: CardBodyProps) {
   const item = props.item
+  const Heading = `h${props.level ?? 2}` as const
 
   return (
     <Card className='h-full gap-0 bg-primary py-0 text-primary-foreground ring-0'>
@@ -46,9 +55,9 @@ function CardBody(props: CardBodyProps) {
         <p data-slot='news-card-date' className='text-xs font-semibold uppercase'>
           {item.dateLabel}
         </p>
-        <h3 data-slot='news-card-title' className='mt-1 text-xl font-bold text-balance'>
+        <Heading data-slot='news-card-title' className='mt-1 text-xl font-bold text-balance'>
           {item.title}
-        </h3>
+        </Heading>
         {item.caption === undefined ? null : (
           <p data-slot='news-card-caption' className='mt-1 line-clamp-2 text-sm'>
             {item.caption}
@@ -65,7 +74,7 @@ export function NewsCard(props: NewsCardProps) {
   if (item.url === undefined) {
     return (
       <div data-slot='news-card' className={props.className}>
-        <CardBody item={item} />
+        <CardBody item={item} {...(props.level === undefined ? {} : { level: props.level })} />
       </div>
     )
   }
@@ -82,7 +91,7 @@ export function NewsCard(props: NewsCardProps) {
         props.className
       )}
     >
-      <CardBody item={item} />
+      <CardBody item={item} {...(props.level === undefined ? {} : { level: props.level })} />
     </a>
   )
 }

@@ -44,7 +44,13 @@ export function HealthDot(props: HealthDotProps) {
         <TooltipTrigger
           data-slot='health-dot'
           render={<button type='button' aria-label={label} />}
-          className={cn('inline-flex items-center gap-1.5 text-xs text-muted-foreground', props.className)}
+          // The mark is eight pixels and the label only shows from `lg`, so on a phone the whole control would
+          // be an eight-pixel target. `min-h-6 min-w-6` gives it the twenty-four WCAG 2.2 asks for without
+          // changing what is drawn; Lighthouse's `target-size` audit is what caught it.
+          className={cn(
+            'inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 text-xs text-muted-foreground lg:min-w-0 lg:justify-start',
+            props.className
+          )}
         >
           <span aria-hidden='true' data-slot='health-dot-mark' className={markVariants({ health: props.health })} />
           <span className='sr-only lg:not-sr-only'>{label}</span>

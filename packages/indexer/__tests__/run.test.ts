@@ -110,7 +110,9 @@ describe('indexAll', () => {
     await withTestDb(async (db) => {
       const first = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])
       await indexAll(first.deps)
-      expect(first.invalidated).toEqual(['source:alpha.example'])
+      // The slug, not the id. Every page tags itself `source:<slug>`; invalidating `source:<id>` matches
+      // nothing, so the source updates, the page keeps serving what it had, and nothing fails.
+      expect(first.invalidated).toEqual(['source:alpha'])
 
       const second = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']), 'hash-one')])
       await indexAll(second.deps)

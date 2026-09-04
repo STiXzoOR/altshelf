@@ -1,0 +1,65 @@
+/**
+ * What the public API answers with, as schemas rather than as prose.
+ *
+ * Every handler validates its own payload against one of these before serialising, so a field that stopped being
+ * returned fails in CI rather than in somebody's client. `/about#api` is generated from the same schemas, which is
+ * what stops the documentation describing a field the API does not return.
+ */
+import { z } from 'zod'
+
+/** One app, as every endpoint lists it. Deliberately the catalogue's own view: one row per bundle id. */
+export const listingSchema = z.object({
+  bundleId: z.string(),
+  name: z.string(),
+  iconUrl: z.string().optional(),
+  category: z.string().optional(),
+  /** Whether a source carrying it is flagged `nsfw`, so a client can blur its artwork as the site does. */
+  sensitive: z.boolean().optional(),
+  /** What a client can install: `pal` for an ADP directory, `ipa` for a signed archive. */
+  kinds: z.array(z.enum(['pal', 'ipa']))
+})
+
+/** One publisher, as `/api/v1/sources` lists them. */
+export const sourceSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  iconUrl: z.string().optional(),
+  website: z.string().optional(),
+  /** What a reviewer decided about who publishes it. `CONTEXT.md` — Trust. */
+  trust: z.enum(['official', 'developer', 'community', 'unverified']),
+  flags: z.array(z.enum(['nsfw', 'tweaked', 'jailbreak'])),
+  /** What the last index run found. */
+  health: z.enum(['healthy', 'degraded', 'unreachable']),
+  appCount: z.number().int().min(0)
+})
+
+/** One publisher and everything a client needs to add it, which the list deliberately leaves out. */
+export const sourceDetailSchema = sourceSchema.extend({
+  subtitle: z.string().optional(),
+  description: z.string().optional(),
+  /** Where the feed is. Every download AltShelf points at comes from here rather than from us. */
+  feedUrl: z.string(),
+  apps: z.array(listingSchema)
+})
+
+/** One source that carries an app, as the app endpoint names them. */
+const carrierSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  version: z.string().optional(),
+  /** Whether this is the listing whose words and artwork the site shows. */
+  canonical: z.boolean()
+})
+
+/** One app as the catalogue knows it: one entry per bundle id, whoever carries it. */
+export const appSchema = listingSchema.extend({
+  description: z.string().optional(),
+  carriers: z.array(carrierSchema)
+})
+
+/** Every error the API returns, in one shape, so a client can read a failure without guessing. */
+export const errorSchema = z.object({
+  error: z.string(),
+  /** What was wrong with the request, when the request was the problem. */
+  detail: z.string().optional()
+})

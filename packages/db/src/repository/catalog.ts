@@ -9,15 +9,60 @@
  * `simple` rather than `english`: the catalogue is written in many languages and an English stemmer mangles most
  * of them.
  */
-import { and, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
+import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
+import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+
+/** Which shelf the home page is asking for. §7.1 names two. */
+export type ShelfKind = 'recent' | 'popular'
+
+/** One page of search results, and how many matched in total. */
+export interface SearchPage {
+  rows: CatalogRow[]
+  total: number
+}
+
+/** One category and how many apps are in it, for the chips the home page offers. */
+export interface CategoryCount {
+  category: string
+  count: number
+}
+
+/** A source that carries an app, and what it offers of it. */
+export interface Carrier {
+  source: SourceRow
+  version: string | null
+  /** Whether this is the listing whose words and artwork the canonical page shows (spec §6). */
+  canonical: boolean
+}
+
+/** How a page of results is ordered. Relevance is the default, and the only one that reads the query. */
+export type SearchSort = 'relevance' | 'recent' | 'name'
+
+/**
+ * Which half of spec §6's search to run.
+ *
+ * `text` is the indexed tsquery match. `fuzzy` is the trigram fallback, which cannot use an index — written as a
+ * function call rather than as `<%`, because that operator's threshold is a session setting and the HTTP driver
+ * has no session — so it reads the whole table. `both` is the union, and is what a direct caller gets.
+ */
+export type SearchMatch = 'text' | 'fuzzy' | 'both'
 
 export interface SearchFilters {
+  match?: SearchMatch
   category?: string
   /** Lower is better; 1 means developer or official only. */
   maxTrustRank?: number
+  /** The kinds one client can install, so a filter by store is a filter by what it can actually offer. */
+  kinds?: readonly string[]
+  /** The source id, resolved from a slug by the caller: the catalogue row carries ids and not slugs. */
+  sourceId?: string
+  flags?: readonly string[]
+  sort?: SearchSort
   limit?: number
+  offset?: number
 }
 
 /**
@@ -29,10 +74,153 @@ export interface SearchFilters {
  */
 const SIMILARITY_FLOOR = 0.3
 
+/**
+ * A Postgres array literal with one bound parameter per element.
+ *
+ * Drizzle's template spreads a JavaScript array into separate parameters rather than sending one array, so
+ * `${values}::text[]` binds the first element and Postgres rejects it. Building `array[$1, $2]` keeps every value
+ * parameterised, which is the part that matters.
+ */
+const arrayOf = (values: readonly string[]) =>
+  sql`array[${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `
+  )}]`
+
+function searchConditions(query: string, filters: SearchFilters) {
+  const text = sql`${catalogTable.search} @@ websearch_to_tsquery('simple', ${query})`
+  const fuzzy = sql`word_similarity(${query}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}`
+  const match = filters.match ?? 'both'
+
+  const conditions = [match === 'text' ? text : match === 'fuzzy' ? fuzzy : sql`(${text} or ${fuzzy})`]
+  if (filters.category !== undefined) {
+    conditions.push(eq(catalogTable.category, filters.category))
+  }
+  if (filters.maxTrustRank !== undefined) {
+    conditions.push(sql`${catalogTable.minTrustRank} <= ${filters.maxTrustRank}`)
+  }
+  if (filters.kinds !== undefined && filters.kinds.length > 0) {
+    // Overlap rather than containment: an app offering an `.ipa` and a PAL directory matches a reader filtered to
+    // either client, because either one can install it.
+    conditions.push(sql`${catalogTable.kinds} && ${arrayOf(filters.kinds)}::text[]`)
+  }
+  if (filters.sourceId !== undefined) {
+    conditions.push(sql`${filters.sourceId} = any(${catalogTable.sourceIds})`)
+  }
+  if (filters.flags !== undefined && filters.flags.length > 0) {
+    conditions.push(sql`${catalogTable.flags} && ${arrayOf(filters.flags)}::flag[]`)
+  }
+
+  return conditions
+}
+
+/**
+ * Text relevance first, then the trust boost, then how close the name is.
+ *
+ * A community source's exact match should still beat an official source's near miss, which is why rank leads.
+ * `recent` and `name` are what a reader asks for when relevance is not what they are choosing on, and both fall
+ * back to relevance so two apps released the same day come back in a stable order.
+ */
+function searchOrder(query: string, sort: SearchSort) {
+  const relevance = [
+    sql`ts_rank_cd(${catalogTable.search}, websearch_to_tsquery('simple', ${query})) desc`,
+    sql`${catalogTable.minTrustRank} asc`,
+    sql`word_similarity(${query}, ${catalogTable.name}) desc`
+  ]
+
+  if (sort === 'recent') {
+    return [sql`${catalogTable.latestDate} desc nulls last`, ...relevance]
+  }
+  if (sort === 'name') {
+    return [sql`${catalogTable.name} asc`, ...relevance]
+  }
+  return relevance
+}
+
 export const catalog = {
   async byBundleId(db: Db, bundleId: string): Promise<CatalogRow | undefined> {
     const rows = await db.select().from(catalogTable).where(eq(catalogTable.bundleId, bundleId)).limit(1)
     return rows[0]
+  },
+
+  /**
+   * A home shelf.
+   *
+   * `recent` is what has been released, so an app the feed never dated sorts last rather than first — Postgres
+   * puts nulls first in a descending order, which would fill the shelf with apps nobody has dated. `popular` has
+   * no download figures to read, because no feed publishes any: how many sources carry an app is the only signal
+   * the catalogue actually holds, and trust breaks the tie.
+   */
+  async shelf(db: Db, kind: ShelfKind, limit: number): Promise<CatalogRow[]> {
+    const order =
+      kind === 'recent'
+        ? [sql`${catalogTable.latestDate} desc nulls last`]
+        : [
+            desc(catalogTable.sourceCount),
+            sql`${catalogTable.minTrustRank} asc`,
+            sql`${catalogTable.latestDate} desc nulls last`
+          ]
+
+    return db
+      .select()
+      .from(catalogTable)
+      .orderBy(...order)
+      .limit(limit)
+  },
+
+  /**
+   * Every bundle id in the catalogue, for the sitemap.
+   *
+   * One indexed column and a cap, because a sitemap is the one place that is *meant* to enumerate the catalogue —
+   * §7.2's ban on enumerating is about the build, and this runs on a request that is cached for an hour.
+   */
+  async bundleIds(db: Db, limit: number): Promise<string[]> {
+    const rows = await db
+      .select({ bundleId: catalogTable.bundleId })
+      .from(catalogTable)
+      .orderBy(sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId)
+      .limit(limit)
+
+    return rows.map((row) => row.bundleId)
+  },
+
+  /** Every category with something in it, largest first. A category with no apps is not a chip worth offering. */
+  async categories(db: Db): Promise<CategoryCount[]> {
+    const rows = await db
+      .select({ category: catalogTable.category, count: sql<number>`count(*)::int` })
+      .from(catalogTable)
+      .where(sql`${catalogTable.category} is not null`)
+      .groupBy(catalogTable.category)
+      .orderBy(sql`count(*) desc`, catalogTable.category)
+
+    return rows.map((row) => ({ category: row.category ?? '', count: row.count }))
+  },
+
+  /**
+   * Every source carrying a bundle id, the canonical one first.
+   *
+   * The join to `sources` filters `blocked`, which is why this is a repository function rather than a page query:
+   * a caller reading `catalog.sourceIds` directly would list a source that asked to be removed.
+   */
+  async carriers(db: Db, bundleId: string): Promise<Carrier[]> {
+    const entry = await this.byBundleId(db, bundleId)
+    if (entry === undefined) {
+      return []
+    }
+
+    const rows = await db
+      .select({ source: sourcesTable, version: appsTable.latestVersion })
+      .from(sourcesTable)
+      .innerJoin(appsTable, and(eq(appsTable.sourceId, sourcesTable.id), eq(appsTable.bundleId, bundleId)))
+      .where(and(inArray(sourcesTable.id, entry.sourceIds), eq(sourcesTable.blocked, false)))
+
+    return rows
+      .map((row) => ({
+        source: row.source,
+        version: row.version,
+        canonical: row.source.id === entry.canonicalSourceId
+      }))
+      .sort((left, right) => Number(right.canonical) - Number(left.canonical))
   },
 
   async search(db: Db, query: string, filters: SearchFilters): Promise<CatalogRow[]> {
@@ -41,32 +229,50 @@ export const catalog = {
       return []
     }
 
-    const matches = sql`(
-      ${catalogTable.search} @@ websearch_to_tsquery('simple', ${trimmed})
-      or word_similarity(${trimmed}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}
-    )`
+    return db
+      .select()
+      .from(catalogTable)
+      .where(and(...searchConditions(trimmed, filters)))
+      .orderBy(...searchOrder(trimmed, filters.sort ?? 'relevance'))
+      .limit(filters.limit ?? 50)
+      .offset(filters.offset ?? 0)
+  },
 
-    const conditions = [matches]
-    if (filters.category !== undefined) {
-      conditions.push(eq(catalogTable.category, filters.category))
-    }
-    if (filters.maxTrustRank !== undefined) {
-      conditions.push(sql`${catalogTable.minTrustRank} <= ${filters.maxTrustRank}`)
+  /**
+   * One page of results and how many there are, with the trigram fallback paid for only when it is needed.
+   *
+   * The two halves of spec §6's search cost wildly different amounts: the tsquery match is an index lookup and
+   * counting it over two hundred thousand rows takes three milliseconds, where the trigram half has no index it
+   * can use and takes four hundred. Running them as one `or` makes every search pay for the typo case.
+   *
+   * So the text match decides. If it found anything at all, that is the answer; only a query that matched no text
+   * at all — which is what a typo looks like — falls through to the fallback, and pays for it.
+   */
+  async searchPage(db: Db, query: string, filters: SearchFilters): Promise<SearchPage> {
+    const textTotal = await this.searchTotal(db, query, { ...filters, match: 'text' })
+    const match: SearchMatch = textTotal > 0 ? 'text' : 'fuzzy'
+    const total = textTotal > 0 ? textTotal : await this.searchTotal(db, query, { ...filters, match })
+
+    return { rows: total === 0 ? [] : await this.search(db, query, { ...filters, match }), total }
+  },
+
+  /**
+   * How many rows the same search matched, ignoring the page.
+   *
+   * The page says "42 apps" and shows ten of them, and the infinite list needs to know when to stop asking. A
+   * count is a different query from a page of rows; it is here so the two cannot disagree about what matched.
+   */
+  async searchTotal(db: Db, query: string, filters: SearchFilters): Promise<number> {
+    const trimmed = query.trim()
+    if (trimmed === '') {
+      return 0
     }
 
-    return (
-      db
-        .select()
-        .from(catalogTable)
-        .where(and(...conditions))
-        // Text relevance first, then the trust boost, then how close the name is. A community source's exact match
-        // should still beat an official source's near miss, which is why rank leads.
-        .orderBy(
-          sql`ts_rank_cd(${catalogTable.search}, websearch_to_tsquery('simple', ${trimmed})) desc`,
-          sql`${catalogTable.minTrustRank} asc`,
-          sql`word_similarity(${trimmed}, ${catalogTable.name}) desc`
-        )
-        .limit(filters.limit ?? 50)
-    )
+    const rows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(catalogTable)
+      .where(and(...searchConditions(trimmed, filters)))
+
+    return rows[0]?.count ?? 0
   }
 }

@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn, cva } from '@altshelf/ui/lib/utils'
+import { Link } from '@/i18n/navigation'
 
 /**
  * The phone nav bar, which is transparent over a page's large title and takes that title's place once it has

@@ -43,6 +43,7 @@ const VERSIONS: readonly VersionView[] = [
 ]
 
 export const APP: AppDetail = {
+  localized: {},
   listing: DELTA,
   description: 'An all-in-one emulator for classic consoles, with save states and controller support.',
   tint: 'oklch(0.6 0.2 20)',

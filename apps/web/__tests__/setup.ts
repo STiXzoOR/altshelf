@@ -1,3 +1,16 @@
+import { vi } from 'vitest'
+import { serverIntl } from './helpers/intl.ts'
+
+/**
+ * `next-intl/server`, which only exists under the `react-server` condition.
+ *
+ * Vitest resolves the package's default entry, which is a stub that throws "not supported in Client Components"
+ * the moment a page calls `setRequestLocale` or `getTranslations`. The substitute is built from the real
+ * catalogue and the real formats — see `__tests__/helpers/intl.ts` — so it is the request scope that is faked and
+ * not the translation.
+ */
+vi.mock('next-intl/server', () => serverIntl())
+
 /**
  * What jsdom does not implement and a component legitimately depends on.
  *

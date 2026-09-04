@@ -1,6 +1,7 @@
 'use client'
 
 import type * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
 import { Footer } from '@/components/storefront/footer'
@@ -9,8 +10,6 @@ import { SettingsSheet } from '@/components/storefront/settings-sheet'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
-import { formatAppCount } from '@/modules/shell/locale'
-import { APPEARANCE_LABELS, NAV, STORE_LABELS, STOREFRONT } from '@/modules/storefront/copy'
 
 /**
  * The chrome around every page of one source's storefront.
@@ -40,37 +39,40 @@ interface StorefrontChromeProps {
   children: React.ReactNode
 }
 
-const STORE_OPTIONS = [
-  { value: 'all', label: STORE_LABELS.all },
-  { value: 'pal', label: STORE_LABELS.pal },
-  { value: 'classic', label: STORE_LABELS.classic },
-  { value: 'sidestore', label: STORE_LABELS.sidestore }
-] as const
-
-const APPEARANCE_OPTIONS = [
-  { value: 'system', label: APPEARANCE_LABELS.system },
-  { value: 'light', label: APPEARANCE_LABELS.light },
-  { value: 'dark', label: APPEARANCE_LABELS.dark }
-] as const
-
 export function StorefrontChrome(props: StorefrontChromeProps) {
   const settings = useBoolean(false)
   const collapse = useScrollCollapse()
+  const nav = useTranslations('hub')
+  const preferences = useTranslations('settings')
+  const t = useTranslations('source')
+
+  const storeOptions = [
+    { value: 'all', label: preferences('storeAll') },
+    { value: 'pal', label: preferences('storePal') },
+    { value: 'classic', label: preferences('storeClassic') },
+    { value: 'sidestore', label: preferences('storeSidestore') }
+  ] as const
+
+  const appearanceOptions = [
+    { value: 'system', label: preferences('appearanceSystem') },
+    { value: 'light', label: preferences('appearanceLight') },
+    { value: 'dark', label: preferences('appearanceDark') }
+  ] as const
 
   const home = `/sources/${props.slug}`
   const items = [
-    { href: home, label: NAV.home, icon: Home01Icon, current: props.section === 'home' },
+    { href: home, label: nav('home'), icon: Home01Icon, current: props.section === 'home' },
     {
       href: `${home}/apps`,
-      label: NAV.apps,
+      label: nav('apps'),
       icon: Search01Icon,
       current: props.section === 'apps',
-      badge: formatAppCount(props.appCount)
+      badge: t('appCount', { count: props.appCount })
     },
     // The directory itself is milestone 5's page. The tab belongs to the hub shell (§7.9) and is listed here so
     // the shell is complete rather than grown a section at a time.
-    { href: '/sources', label: NAV.sources, icon: LibraryIcon },
-    { href: `${home}/news`, label: NAV.news, icon: News01Icon, current: props.section === 'news' }
+    { href: '/sources', label: nav('sources'), icon: LibraryIcon },
+    { href: `${home}/news`, label: nav('news'), icon: News01Icon, current: props.section === 'news' }
   ]
 
   return (
@@ -78,16 +80,16 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
       <StorefrontSidebar
         homeHref={home}
         name={props.sourceName}
-        navLabel={NAV.sections}
+        navLabel={nav('sections')}
         items={items}
-        store={{ label: STOREFRONT.storeLabel, options: STORE_OPTIONS }}
-        appearance={{ label: STOREFRONT.appearanceLabel, options: APPEARANCE_OPTIONS }}
+        store={{ label: preferences('storeLabel'), options: storeOptions }}
+        appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
       >
         <div className='flex min-w-0 flex-1 flex-col'>
           <NavBar
             title={props.navTitle}
             collapsed={collapse.collapsed}
-            {...(props.backHref === undefined ? {} : { backHref: props.backHref, backLabel: NAV.back })}
+            {...(props.backHref === undefined ? {} : { backHref: props.backHref, backLabel: nav('back') })}
           />
 
           {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
@@ -98,22 +100,22 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
             {props.children}
           </main>
 
-          <Footer note={STOREFRONT.footerNote} />
+          <Footer note={t('footerNote')} />
         </div>
       </StorefrontSidebar>
 
       <TabBar
-        label={NAV.primary}
+        label={nav('primary')}
         items={items}
-        settings={{ label: NAV.settings, icon: Settings01Icon, onOpen: settings.setTrue }}
+        settings={{ label: nav('settings'), icon: Settings01Icon, onOpen: settings.setTrue }}
       />
 
       <SettingsSheet
         open={settings.value}
         onOpenChange={settings.setValue}
-        title={NAV.settings}
-        appearance={{ label: STOREFRONT.appearanceLabel, options: APPEARANCE_OPTIONS }}
-        note={STOREFRONT.footerNote}
+        title={nav('settings')}
+        appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
+        note={t('footerNote')}
       />
     </div>
   )

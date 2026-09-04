@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
@@ -98,6 +99,102 @@ describe('sources.due', () => {
         await seed(db, { id: `s${index}.example`, slug: `s${index}`, nextFetchAt: at('2026-09-01T00:00:00Z') })
       }
       expect(await sources.due(db, at('2026-09-03T00:00:00Z'), 2)).toHaveLength(2)
+    })
+  })
+})
+
+describe('sources.directory', () => {
+  const given = async (db: TestDatabase) => {
+    await seed(db, { id: 'c.example', slug: 'charlie', trust: 'community' })
+    await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
+    await seed(db, { id: 'd.example', slug: 'delta', trust: 'unverified' })
+    await seed(db, { id: 'b.example', slug: 'bravo', trust: 'developer' })
+    await seed(db, { id: 'x.example', slug: 'blocked', trust: 'official', blocked: true })
+  }
+
+  it('orders by trust and then by slug, so the reviewed sources lead', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await sources.directory(db, { limit: 10, offset: 0 })).map((row) => row.slug)).toEqual([
+        'alpha',
+        'bravo',
+        'charlie',
+        'delta'
+      ])
+    })
+  })
+
+  it('never lists a blocked source', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const slugs = (await sources.directory(db, { limit: 10, offset: 0 })).map((row) => row.slug)
+
+      expect(slugs).not.toContain('blocked')
+    })
+  })
+
+  it('filters to one trust level', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(
+        (await sources.directory(db, { trust: 'community', limit: 10, offset: 0 })).map((row) => row.slug)
+      ).toEqual(['charlie'])
+    })
+  })
+
+  it('pages', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await sources.directory(db, { limit: 2, offset: 2 })).map((row) => row.slug)).toEqual([
+        'charlie',
+        'delta'
+      ])
+    })
+  })
+})
+
+describe('sources.directoryTotal', () => {
+  // The page needs to know how many pages there are, and a count is a different query from a page of rows. It
+  // lives beside `directory` so the two cannot disagree about what "visible" means.
+  it('counts what the directory would list, and nothing blocked', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
+      await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
+      await seed(db, { id: 'x.example', slug: 'blocked', blocked: true })
+
+      expect(await sources.directoryTotal(db, {})).toBe(2)
+      expect(await sources.directoryTotal(db, { trust: 'official' })).toBe(1)
+    })
+  })
+})
+
+describe('sources.lastIndexedAt', () => {
+  it('reports when a run last read a feed successfully', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await seed(db, { id: 'b.example', slug: 'bravo' })
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-01T00:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'a.example'))
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-03T00:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'b.example'))
+
+      expect((await sources.lastIndexedAt(db))?.toISOString()).toBe('2026-09-03T00:00:00.000Z')
+    })
+  })
+
+  it('reports nothing on a deployment no run has reached, rather than a date', async () => {
+    // A fresh database is not a broken one, and the health route says which it is.
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+
+      expect(await sources.lastIndexedAt(db)).toBeNull()
     })
   })
 })

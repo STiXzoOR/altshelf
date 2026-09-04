@@ -1,0 +1,15 @@
+import { createNavigation } from 'next-intl/navigation'
+import { routing } from './routing.ts'
+
+/**
+ * Locale-aware navigation. Every `href` in the app goes through this, never through `next/link`: with a hidden
+ * default prefix a bare `<Link href='/apps'>` is right in `en-GB` and wrong in every other locale, which is the
+ * kind of bug that only appears once a translation lands.
+ *
+ * `createNavigation` also returns `redirect`, `usePathname`, `useRouter` and `getPathname`. They are exported by
+ * the task that first reads one — an export nothing imports fails knip, which is the rule that keeps this file
+ * honest. Named rather than destructured, per `docs/patterns/code-style.md` §5.
+ */
+const navigation = createNavigation(routing)
+
+export const Link = navigation.Link

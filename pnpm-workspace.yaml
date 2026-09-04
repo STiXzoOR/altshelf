@@ -29,7 +29,15 @@ catalog:
   '@storybook/nextjs-vite': 10.6.0
   '@storybook/react': 10.6.0
   '@tailwindcss/postcss': 4.3.3
+  '@takumi-rs/core': 2.13.5
+  '@takumi-rs/helpers': 2.13.5
   '@tanstack/react-query': 5.102.8
+  # 1.2.3 rather than the current 1.2.5: `trustPolicy: no-downgrade` refuses both later releases as a possible
+  # takeover, and `trustPolicyIgnoreAfter` only forgives a downgrade once the version is thirty days old. 1.2.4
+  # matures on 2026-09-06 and 1.2.5 on 2026-09-10; bump then, once the policy has stopped objecting.
+  '@vercel/analytics': 2.0.1
+  '@vercel/firewall': 1.2.3
+  '@vercel/speed-insights': 2.0.0
   '@testing-library/dom': 10.4.1
   '@testing-library/jest-dom': 7.0.1
   '@testing-library/react': 16.3.3
@@ -61,6 +69,8 @@ catalog:
   knip: 6.34.0
   lefthook: 2.1.12
   msw: 2.15.0
+  next-intl: 4.14.2
+  nuqs: 2.10.1
   next-themes: 0.4.6
   next: 16.3.4
   oxfmt: 0.66.0
@@ -120,3 +130,4 @@ allowBuilds:
   oxlint-tsgolint: true # native tsgo binary
   lefthook: true # installs git hooks on postinstall
   msw: false # only used through msw/node; its postinstall writes a browser service worker we never serve
+  '@swc/core': false # next-intl's plugin pulls it in; the native binding ships as a platform package, not from this script

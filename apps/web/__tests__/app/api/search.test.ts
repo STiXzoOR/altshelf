@@ -1,0 +1,99 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+import { searchQueryFrom, searchResponseSchema } from '@/lib/api/search-schema'
+import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
+
+vi.mock('@/data/hub', async () => {
+  const helpers = await import('../../helpers/hub.ts')
+  return { hub: helpers.currentHub }
+})
+
+const route = await import('@/app/api/v1/search/route')
+
+const request = (path: string): Request => new Request(`https://altshelf.app${path}`)
+
+const json = async (response: Response): Promise<unknown> => response.json()
+
+afterEach(() => {
+  resetHub()
+})
+
+describe('GET /api/v1/search', () => {
+  it('reads every filter §7.4 names from the query string', () => {
+    const url = '/api/v1/search?q=delta&store=pal&category=games&source=stix&flags=tweaked&trust=community&sort=recent'
+    const parsed = searchQueryFrom(new URL(`https://altshelf.app${url}`).searchParams)
+
+    expect(parsed.success && parsed.data).toEqual({
+      q: 'delta',
+      store: 'pal',
+      category: 'games',
+      source: 'stix',
+      flags: ['tweaked'],
+      trust: 'community',
+      sort: 'recent'
+    })
+  })
+
+  it('reads repeated and comma-separated flags the same way', () => {
+    const repeated = searchQueryFrom(new URLSearchParams('q=x&flags=nsfw&flags=tweaked'))
+    const listed = searchQueryFrom(new URLSearchParams('q=x&flags=nsfw,tweaked'))
+
+    expect(repeated.success && repeated.data.flags).toEqual(['nsfw', 'tweaked'])
+    expect(listed.success && listed.data.flags).toEqual(['nsfw', 'tweaked'])
+  })
+
+  it('refuses a filter value outside the closed set rather than ignoring it', async () => {
+    // Ignoring it would answer a different question from the one the URL asks, and the caller would never know.
+    const response = await route.GET(request('/api/v1/search?q=x&trust=vibes'))
+
+    expect(response.status).toBe(400)
+  })
+
+  it('refuses a search with no query', async () => {
+    expect((await route.GET(request('/api/v1/search'))).status).toBe(400)
+  })
+
+  it('caches at the edge for a minute and serves stale for five', async () => {
+    // §7.2: the one uncached read on the site. A query string is not a tag, so the header is the cache.
+    const response = await route.GET(request('/api/v1/search?q=delta'))
+
+    expect(response.headers.get('cache-control')).toBe('public, s-maxage=60, stale-while-revalidate=300')
+  })
+
+  it('allows any origin, because the API is public', async () => {
+    const response = await route.GET(request('/api/v1/search?q=delta'))
+
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  it('answers the shape it publishes', async () => {
+    const body = await json(await route.GET(request('/api/v1/search?q=delta')))
+
+    expect(() => searchResponseSchema.parse(body)).not.toThrow()
+    expect(z.object({ total: z.number() }).parse(body).total).toBe(1)
+  })
+
+  it('returns an offset that pages, and null at the end', async () => {
+    stubHub({
+      search: async (query) => ({
+        listings: [],
+        total: 100,
+        nextOffset: (query.offset ?? 0) + (query.limit ?? 50) < 100 ? (query.offset ?? 0) + (query.limit ?? 50) : null
+      })
+    })
+
+    const first = await json(await route.GET(request('/api/v1/search?q=a&limit=2')))
+    const last = await json(await route.GET(request('/api/v1/search?q=a&limit=2&offset=98')))
+
+    expect(searchResponseSchema.parse(first).nextOffset).toBe(2)
+    expect(searchResponseSchema.parse(last).nextOffset).toBeNull()
+  })
+
+  it('answers an empty catalogue with an empty page rather than an error', async () => {
+    stubHub(EMPTY)
+    const response = await route.GET(request('/api/v1/search?q=delta'))
+
+    expect(response.status).toBe(200)
+    expect(searchResponseSchema.parse(await json(response)).results).toEqual([])
+  })
+})

@@ -1,7 +1,9 @@
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { apps } from '../../src/repository/apps.ts'
 import { catalog } from '../../src/repository/catalog.ts'
 import { appsTable } from '../../src/schema/apps.ts'
+import { catalogTable } from '../../src/schema/catalog.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
 import { recomputeCatalog } from '../../src/write/recompute-catalog.ts'
@@ -97,6 +99,288 @@ describe('catalog.search', () => {
     await withTestDb(async (db) => {
       await given(db)
       expect((await catalog.search(db, 'a', { limit: 1 })).length).toBeLessThanOrEqual(1)
+    })
+  })
+})
+
+describe('catalog.shelf', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await givenSource(db, 'community.example', 'community')
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.old', name: 'Old', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.new', name: 'New', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'community.example', bundleId: 'com.new', name: 'New', category: 'games' })
+    await recomputeCatalog(db, ['com.old', 'com.new'])
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-01-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.old'))
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.new'))
+  }
+
+  it('orders "recent" by the latest release date, newest first', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await catalog.shelf(db, 'recent', 10)).map((row) => row.bundleId)).toEqual(['com.new', 'com.old'])
+    })
+  })
+
+  it('orders "popular" by how many sources carry the app, then by trust', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await catalog.shelf(db, 'popular', 10)
+
+      expect(rows[0]?.bundleId).toBe('com.new')
+      expect(rows[0]?.sourceCount).toBeGreaterThanOrEqual(rows[1]?.sourceCount ?? 0)
+    })
+  })
+
+  it('shows nothing an undated app, rather than putting it at the top of "recent"', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.update(catalogTable).set({ latestDate: null }).where(eq(catalogTable.bundleId, 'com.new'))
+
+      expect((await catalog.shelf(db, 'recent', 10)).map((row) => row.bundleId)).toEqual(['com.old', 'com.new'])
+    })
+  })
+})
+
+describe('catalog.categories', () => {
+  it('counts the apps in each category, most first', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.g1', name: 'G1', category: 'games' })
+      await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.g2', name: 'G2', category: 'games' })
+      await db
+        .insert(appsTable)
+        .values({ sourceId: 'a.example', bundleId: 'com.u1', name: 'U1', category: 'utilities' })
+      await recomputeCatalog(db, ['com.g1', 'com.g2', 'com.u1'])
+
+      expect(await catalog.categories(db)).toEqual([
+        { category: 'games', count: 2 },
+        { category: 'utilities', count: 1 }
+      ])
+    })
+  })
+})
+
+describe('catalog.carriers', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await givenSource(db, 'community.example', 'community')
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.delta', name: 'Delta', latestVersion: '1.7' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'community.example', bundleId: 'com.delta', name: 'Delta', latestVersion: '1.6' })
+    await recomputeCatalog(db, ['com.delta'])
+  }
+
+  it('returns every source carrying a bundle id, canonical first', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await catalog.carriers(db, 'com.delta')
+
+      expect(rows.map((row) => row.source.slug)).toEqual(['official-example', 'community-example'])
+      expect(rows[0]?.canonical).toBe(true)
+      expect(rows[0]?.version).toBe('1.7')
+    })
+  })
+
+  it('excludes a blocked source, because a blocked source is invisible to every read', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.update(sourcesTable).set({ blocked: true }).where(eq(sourcesTable.id, 'community.example'))
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.slug)).toEqual(['official-example'])
+    })
+  })
+
+  it('returns nothing for a bundle nobody carries', async () => {
+    await withTestDb(async (db) => {
+      expect(await catalog.carriers(db, 'com.nothing')).toEqual([])
+    })
+  })
+})
+
+describe('catalog.search filters and ordering', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'dev.example', 'developer')
+    await givenSource(db, 'com.example', 'community')
+    await db.insert(appsTable).values({
+      sourceId: 'dev.example',
+      bundleId: 'com.delta.pal',
+      name: 'Delta PAL',
+      category: 'games',
+      kinds: ['pal']
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'com.example',
+      bundleId: 'com.delta.ipa',
+      name: 'Delta Classic',
+      category: 'games',
+      kinds: ['ipa']
+    })
+    await recomputeCatalog(db, ['com.delta.pal', 'com.delta.ipa'])
+  }
+
+  it('filters to the kinds one client can install', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'delta', { kinds: ['pal'] })).map((row) => row.bundleId)).toEqual([
+        'com.delta.pal'
+      ])
+    })
+  })
+
+  it('filters to one source', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'delta', { sourceId: 'com.example' })).map((row) => row.bundleId)).toEqual([
+        'com.delta.ipa'
+      ])
+    })
+  })
+
+  it('filters to a trust level and everything above it', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      // `developer` means developer or official, not developer alone: a reader narrowing by trust is asking for a
+      // floor rather than for one band.
+      expect((await catalog.search(db, 'delta', { maxTrustRank: 1 })).map((row) => row.bundleId)).toEqual([
+        'com.delta.pal'
+      ])
+    })
+  })
+
+  it('sorts by name when asked', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'delta', { sort: 'name' })).map((row) => row.name)).toEqual([
+        'Delta Classic',
+        'Delta PAL'
+      ])
+    })
+  })
+
+  it('pages with an offset', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const all = await catalog.search(db, 'delta', { sort: 'name' })
+
+      expect((await catalog.search(db, 'delta', { sort: 'name', offset: 1 })).map((row) => row.bundleId)).toEqual([
+        all[1]?.bundleId
+      ])
+    })
+  })
+
+  it('filters to a flag', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db
+        .update(catalogTable)
+        .set({ flags: ['tweaked'] })
+        .where(eq(catalogTable.bundleId, 'com.delta.ipa'))
+
+      expect((await catalog.search(db, 'delta', { flags: ['tweaked'] })).map((row) => row.bundleId)).toEqual([
+        'com.delta.ipa'
+      ])
+    })
+  })
+})
+
+describe('catalog.searchTotal', () => {
+  // The page says "42 apps" and shows ten of them. The count is a different query from the page of rows, and it
+  // lives beside the search so the two cannot disagree about what matched.
+  it('counts every match, not the page', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta.one', 'Delta One')
+      await givenApp(db, 'a.example', 'com.delta.two', 'Delta Two')
+      await recomputeCatalog(db, ['com.delta.one', 'com.delta.two'])
+
+      expect(await catalog.searchTotal(db, 'delta', { limit: 1 })).toBe(2)
+    })
+  })
+})
+
+describe('catalog.searchPage', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'a.example')
+    await givenApp(db, 'a.example', 'com.delta.emulator', 'Delta Emulator')
+    await givenApp(db, 'a.example', 'com.notes.app', 'Notes')
+    await recomputeCatalog(db, ['com.delta.emulator', 'com.notes.app'])
+  }
+
+  it('answers a text match without falling through to the fallback', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await catalog.searchPage(db, 'delta', {})
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.delta.emulator'])
+      expect(page.total).toBe(1)
+    })
+  })
+
+  it('still finds an app when the query is misspelled', async () => {
+    await withTestDb(async (db) => {
+      // The whole reason the fallback exists: a visitor who types one wrong letter otherwise gets an empty page,
+      // which reads as "this app is not here" rather than "try again".
+      await given(db)
+      const page = await catalog.searchPage(db, 'delda', {})
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.delta.emulator'])
+      expect(page.total).toBe(1)
+    })
+  })
+
+  it('answers nothing for a query neither half matches', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await catalog.searchPage(db, 'zzzzqqqq', {})).toEqual({ rows: [], total: 0 })
+    })
+  })
+})
+
+describe('catalog.bundleIds', () => {
+  it('enumerates the catalogue for the sitemap, newest first', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.old', 'Old')
+      await givenApp(db, 'a.example', 'com.new', 'New')
+      await recomputeCatalog(db, ['com.old', 'com.new'])
+      await db
+        .update(catalogTable)
+        .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+        .where(eq(catalogTable.bundleId, 'com.new'))
+
+      expect(await catalog.bundleIds(db, 10)).toEqual(['com.new', 'com.old'])
+    })
+  })
+
+  it('honours the cap, because a sitemap has a size a crawler will read', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.one', 'One')
+      await givenApp(db, 'a.example', 'com.two', 'Two')
+      await recomputeCatalog(db, ['com.one', 'com.two'])
+
+      expect(await catalog.bundleIds(db, 1)).toHaveLength(1)
     })
   })
 })

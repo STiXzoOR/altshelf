@@ -4,7 +4,9 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** not started
+**Status:** in progress — every phase is built, tested and on `feat/m5-hub`. What is left is the two measurements only a
+deployment can produce: the preview Lighthouse run and the search p95 on production, both marked "the maintainer's" in
+task 36. Declare this `complete` once they are read.
 
 **Goal:** deliver spec §16 milestone 5 — the hub's own pages over the catalogue milestones 3 and 4 built: home, browse
 and search, canonical app pages with available-from, the sources directory, news, `/about`, the public API, Open Graph
@@ -46,6 +48,10 @@ dependency and nothing in a later phase is startable before the one before it me
 | D     | `/apps` browse and search, `/api/v1/search`          | `feat/m5-phase-d-browse`       |
 | E     | Canonical app pages and available-from               | `feat/m5-phase-e-app-pages`    |
 | F     | The public API, Open Graph, the sitemap, the gate    | `feat/m5-phase-f-api-and-gate` |
+
+**How they landed.** The maintainer chose one branch for the whole milestone on 2026-09-04: every phase is committed to
+`feat/m5-hub` in order, each phase gate is run where it stands, and one pull request carries all six. The "open the pull
+request" step in each gate is therefore satisfied by that single pull request rather than by six.
 
 ---
 
@@ -138,7 +144,7 @@ add is written against the catalogue from the first line; the four pages that ex
   `Link`, `redirect`, `usePathname`, `useRouter`, `getPathname` from `i18n/navigation.ts`. Phases B to F import `Link`
   from here and never from `next/link`.
 
-- [ ] **Step 1: install and catalogue the dependency.**
+- [x] **Step 1: install and catalogue the dependency.**
 
 ```bash
 pnpm --filter @altshelf/web add next-intl
@@ -146,7 +152,7 @@ pnpm --filter @altshelf/web add next-intl
 # and put "next-intl": "catalog:" in its place. Constraint 4.
 ```
 
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 2: write the failing test.**
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -172,10 +178,10 @@ describe('the routing definition', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails** — `pnpm --filter @altshelf/web test -- routing`. Expected: cannot resolve
+- [x] **Step 3: run to verify it fails** — `pnpm --filter @altshelf/web test -- routing`. Expected: cannot resolve
       `../../i18n/routing.ts`.
 
-- [ ] **Step 4: write the three modules.**
+- [x] **Step 4: write the three modules.**
 
 `i18n/routing.ts` — the single definition the proxy, the navigation helpers and the request config all read:
 
@@ -244,12 +250,12 @@ import { routing } from './routing.ts'
 export const { Link, redirect, usePathname, useRouter, getPathname } = createNavigation(routing)
 ```
 
-- [ ] **Step 5: seed the catalogue.** `messages/en-GB.json`, namespaced by route area per §18.2 — `hub`, `source`,
+- [x] **Step 5: seed the catalogue.** `messages/en-GB.json`, namespaced by route area per §18.2 — `hub`, `source`,
       `app`, `submit`, `settings`, `notices`, `about`. Move every string in `apps/web/modules/storefront/copy.ts` into
       it under `source`, `app` and `settings`, keeping the words exactly as they are; `copy.ts` is deleted in Task 5, so
       it stays in place until then.
 
-- [ ] **Step 6: run to verify it passes**, then commit — `feat(web): define the locale routing and the request config`
+- [x] **Step 6: run to verify it passes**, then commit — `feat(web): define the locale routing and the request config`
 
 ### Task 2: the proxy
 
@@ -264,7 +270,7 @@ export const { Link, redirect, usePathname, useRouter, getPathname } = createNav
 - Produces: nothing importable. Milestone 8 extends this file with the mode decision (ADR 0038); it is written so that
   an added branch has an obvious place to go.
 
-- [ ] **Step 1: write the failing test.** The matcher is the whole contract, and it is the thing that silently breaks a
+- [x] **Step 1: write the failing test.** The matcher is the whole contract, and it is the thing that silently breaks a
       feed URL if it is wrong.
 
 ```ts
@@ -290,9 +296,9 @@ describe('the proxy matcher', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
+- [x] **Step 2: run to verify it fails.**
 
-- [ ] **Step 3: write the proxy.** Next 16 renamed middleware to this file; the export shape is unchanged.
+- [x] **Step 3: write the proxy.** Next 16 renamed middleware to this file; the export shape is unchanged.
 
 ```ts
 import createMiddleware from 'next-intl/middleware'
@@ -313,8 +319,8 @@ export const config = {
 }
 ```
 
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): negotiate the locale in the proxy`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): negotiate the locale in the proxy`
 
 ### Task 3: move the tree under `[locale]`
 
@@ -331,7 +337,7 @@ export const config = {
 - Produces: every page under `[locale]` receives `params: Promise<{ locale: Locale }>` alongside its own params. Later
   phases add pages here and nowhere else.
 
-- [ ] **Step 1: write the failing test.** Extend the existing layout test with the two assertions the move is for.
+- [x] **Step 1: write the failing test.** Extend the existing layout test with the two assertions the move is for.
 
 ```tsx
 it('sets lang from the request locale rather than a literal', async () => {
@@ -345,12 +351,12 @@ it('refuses a locale it does not serve', async () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
+- [x] **Step 2: run to verify it fails.**
 
-- [ ] **Step 3: move the files** with `git mv`, so history follows them. `app/api/`, `app/favicon.ico` and the metadata
+- [x] **Step 3: move the files** with `git mv`, so history follows them. `app/api/`, `app/favicon.ico` and the metadata
       files stay at `app/`: route handlers have no layout and are not localised (§18.1).
 
-- [ ] **Step 4: rewrite the layout.** It becomes the root layout — there is no `app/layout.tsx` any more, because
+- [x] **Step 4: rewrite the layout.** It becomes the root layout — there is no `app/layout.tsx` any more, because
       `<html lang>` has to carry the request locale and the locale only exists inside the segment.
 
 ```tsx
@@ -385,7 +391,7 @@ export function generateStaticParams() {
 }
 ```
 
-- [ ] **Step 5: wire the plugin** in `next.config.ts`:
+- [x] **Step 5: wire the plugin** in `next.config.ts`:
 
 ```ts
 import createNextIntlPlugin from 'next-intl/plugin'
@@ -394,9 +400,9 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 export default withNextIntl(nextConfig)
 ```
 
-- [ ] **Step 6: run to verify it passes** — `pnpm --filter @altshelf/web test` and `pnpm --filter @altshelf/web build`.
+- [x] **Step 6: run to verify it passes** — `pnpm --filter @altshelf/web test` and `pnpm --filter @altshelf/web build`.
       The build output must still show the shell as prerendered and no page as dynamic.
-- [ ] **Step 7:** commit — `feat(web): move the app tree under the locale segment`
+- [x] **Step 7:** commit — `feat(web): move the app tree under the locale segment`
 
 ### Task 4: teach the static-params convention about the locale layout
 
@@ -407,7 +413,7 @@ export default withNextIntl(nextConfig)
 The existing test bans `generateStaticParams` from every route, and Task 3 adds one. The ban is right and the exception
 is right; what would be wrong is deleting the test, so it gains the one permitted file and a comment saying why.
 
-- [ ] **Step 1: write the failing assertion** — a second `it` that fails today because the exception does not exist.
+- [x] **Step 1: write the failing assertion** — a second `it` that fails today because the exception does not exist.
 
 ```ts
 /**
@@ -427,8 +433,8 @@ it('enumerates the locales, and only the locales', () => {
 })
 ```
 
-- [ ] **Step 2: exempt that one path** in the existing `offenders` filter, and run to verify both assertions pass.
-- [ ] **Step 3:** commit — `test(web): permit generateStaticParams in the locale shell alone`
+- [x] **Step 2: exempt that one path** in the existing `offenders` filter, and run to verify both assertions pass.
+- [x] **Step 3:** commit — `test(web): permit generateStaticParams in the locale shell alone`
 
 ### Task 5: retire `copy.ts` and `modules/shell/locale.ts`
 
@@ -446,7 +452,7 @@ it('enumerates the locales, and only the locales', () => {
 - Produces: the namespaces `source`, `app`, `settings`, `notices` in the catalogue, with the keys the storefront modules
   read through `getTranslations`.
 
-- [ ] **Step 1: write the failing test** — the two behaviours that must survive the swap, in
+- [x] **Step 1: write the failing test** — the two behaviours that must survive the swap, in
       `__tests__/modules/storefront/formatting.test.tsx`:
 
 ```tsx
@@ -490,9 +496,9 @@ describe('the storefront formats through one system', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails** — the modules still import the deleted helpers.
+- [x] **Step 2: run to verify it fails** — the modules still import the deleted helpers.
 
-- [ ] **Step 3: convert the callers.** A server component reads `getTranslations` and `getFormatter`; a client component
+- [x] **Step 3: convert the callers.** A server component reads `getTranslations` and `getFormatter`; a client component
       reads `useTranslations` and `useFormatter`. The components in `components/storefront/` are not touched at all:
       they take strings as props and this is exactly the milestone that proves it (§18.5).
 
@@ -503,10 +509,10 @@ const format = await getFormatter()
 <AppRow listing={listing} getLabel={t('get')} updatedLabel={format.relativeTime(listing.updated, now)} />
 ```
 
-- [ ] **Step 4: delete the two files** and run `pnpm exec knip` — an unreferenced module is a knip failure, which is how
+- [x] **Step 4: delete the two files** and run `pnpm exec knip` — an unreferenced module is a knip failure, which is how
       a half-finished conversion is caught.
-- [ ] **Step 5: run to verify it passes** — `pnpm --filter @altshelf/web test`.
-- [ ] **Step 6:** commit — `refactor(web): read the storefront's words from the catalogue`
+- [x] **Step 5: run to verify it passes** — `pnpm --filter @altshelf/web test`.
+- [x] **Step 6:** commit — `refactor(web): read the storefront's words from the catalogue`
 
 ### Task 6: the localisation conventions test
 
@@ -516,7 +522,7 @@ const format = await getFormatter()
 
 The three rules in `docs/patterns/localisation.md` that a review does not catch twice.
 
-- [ ] **Step 1: write the test.**
+- [x] **Step 1: write the test.**
 
 ```ts
 import { readFileSync } from 'node:fs'
@@ -567,19 +573,19 @@ describe('localisation', () => {
 })
 ```
 
-- [ ] **Step 2: run it.** Expect real failures on the last two — fix them by deleting dead keys and by routing any
+- [x] **Step 2: run it.** Expect real failures on the last two — fix them by deleting dead keys and by routing any
       remaining `Intl` construction through the formatter.
-- [ ] **Step 3:** commit — `test(web): hold the localisation rules in a conventions test`
+- [x] **Step 3:** commit — `test(web): hold the localisation rules in a conventions test`
 
 ### Task 7: Phase A gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm build` — read the output and confirm the shell is still prerendered and no page is dynamic. A
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm build` — read the output and confirm the shell is still prerendered and no page is dynamic. A
       page that became dynamic here has read a header, and §7.2 forbids it.
-- [ ] **Step 3:** `pnpm e2e` — the existing storefront matrix must be green against the moved routes.
-- [ ] **Step 4:** `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 5:** `pnpm plan:status` and commit the tracker if it changed.
-- [ ] **Step 6: open the pull request** —
+- [x] **Step 3:** `pnpm e2e` — the existing storefront matrix must be green against the moved routes.
+- [x] **Step 4:** `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 5:** `pnpm plan:status` and commit the tracker if it changed.
+- [x] **Step 6: open the pull request** —
       `feat(web): milestone 5 phase A — the locale segment and the message catalogue`
 
 ---
@@ -608,7 +614,7 @@ E are page work rather than page-and-query work.
   - `sources.directory(db, options: { trust?: Trust; limit: number; offset: number }): Promise<SourceRow[]>`
   - `news.recent(db, limit: number): Promise<(NewsRow & { sourceSlug: string })[]>`
 
-- [ ] **Step 1: write the failing tests.** Each is against seeded rows through `@altshelf/db/test`, the helper the
+- [x] **Step 1: write the failing tests.** Each is against seeded rows through `@altshelf/db/test`, the helper the
       existing database tests already use.
 
 ```ts
@@ -654,11 +660,11 @@ describe('news.recent', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify they fail** — `pnpm --filter @altshelf/db test`.
-- [ ] **Step 3: implement the five functions.** Every one of them joins to `sources` and filters `blocked = false`; that
+- [x] **Step 2: run to verify they fail** — `pnpm --filter @altshelf/db test`.
+- [x] **Step 3: implement the five functions.** Every one of them joins to `sources` and filters `blocked = false`; that
       join is the rule, and it is why these are repository functions rather than page queries.
-- [ ] **Step 4: run to verify they pass.**
-- [ ] **Step 5:** commit — `feat(db): add the hub's catalogue, directory and news queries`
+- [x] **Step 4: run to verify they pass.**
+- [x] **Step 5:** commit — `feat(db): add the hub's catalogue, directory and news queries`
 
 ### Task 9: the hub seam
 
@@ -721,13 +727,13 @@ export interface HubRepository {
 export function hub(): HubRepository
 ```
 
-- [ ] **Step 1: write the failing test** — the same shape as `__tests__/data/repository.test.ts`: `hub()` throws a named
+- [x] **Step 1: write the failing test** — the same shape as `__tests__/data/repository.test.ts`: `hub()` throws a named
       `ConfigurationError` when `DATABASE_URL` is absent, and returns an object with all seven methods when it is
       present.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: define the types and the interface** with stubs that throw `new Error('not implemented')`, so Task 10
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: define the types and the interface** with stubs that throw `new Error('not implemented')`, so Task 10
       has a red to turn green and Phase C can be written against the signatures before they work.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the hub repository seam`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the hub repository seam`
 
 ### Task 10: the hub's database implementation
 
@@ -737,7 +743,7 @@ export function hub(): HubRepository
 - Modify: `apps/web/data/hub.ts`
 - Test: `apps/web/__tests__/data/db/hub.test.ts` (runs in the `data` vitest project against PGlite)
 
-- [ ] **Step 1: write the failing cache-tag test.** §7.2 fixes which tag each query carries, and the indexer already
+- [x] **Step 1: write the failing cache-tag test.** §7.2 fixes which tag each query carries, and the indexer already
       calls `revalidateTag` with exactly these strings. A wrong tag is a page that never updates, which nothing else
       would catch.
 
@@ -768,12 +774,12 @@ describe('the hub queries carry the tags the indexer invalidates', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails** — every method is still `not implemented`.
-- [ ] **Step 3: implement.** Each cached method is `'use cache'` with `cacheLife('hours')` and the tags above, reading
+- [x] **Step 2: run to verify it fails** — every method is still `not implemented`.
+- [x] **Step 3: implement.** Each cached method is `'use cache'` with `cacheLife('hours')` and the tags above, reading
       through the Task 8 repository functions and mapping rows with the converters in `data/types.ts`. `search` is a
       plain async function with no directive.
-- [ ] **Step 4: run to verify it passes** — `pnpm --filter @altshelf/web test`.
-- [ ] **Step 5:** commit — `feat(web): implement the hub repository over the database`
+- [x] **Step 4: run to verify it passes** — `pnpm --filter @altshelf/web test`.
+- [x] **Step 5:** commit — `feat(web): implement the hub repository over the database`
 
 ### Task 11: the cron route invalidates what the hub reads
 
@@ -782,7 +788,7 @@ describe('the hub queries carry the tags the indexer invalidates', () => {
 - Modify: `apps/web/app/api/cron/index/route.ts`
 - Test: `apps/web/__tests__/app/api/cron.test.ts`
 
-- [ ] **Step 1: write the failing test.** The indexer already returns the tags it changed; this asserts the route passes
+- [x] **Step 1: write the failing test.** The indexer already returns the tags it changed; this asserts the route passes
       every one of them to `revalidateTag`, including `catalog` when anything changed at all.
 
 ```ts
@@ -797,16 +803,16 @@ it('invalidates nothing when no source changed', async () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement**, and only implement what the test asks for.
-- [ ] **Step 4: run to verify it passes**, commit — `fix(web): invalidate the catalogue tag from the index run`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement**, and only implement what the test asks for.
+- [x] **Step 4: run to verify it passes**, commit — `fix(web): invalidate the catalogue tag from the index run`
 
 ### Task 12: Phase B gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm exec knip`
-- [ ] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 4: open the pull request** — `feat(web): milestone 5 phase B — the hub data seam`
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm exec knip`
+- [x] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 4: open the pull request** — `feat(web): milestone 5 phase B — the hub data seam`
 
 ---
 
@@ -833,7 +839,7 @@ tab bar milestone 4 built and only ever rendered inside a source — first carri
 `StorefrontChrome` renders a source's own sections inside a source; this is the site-level one and they are siblings,
 not one wrapping the other.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the hub chrome', () => {
@@ -858,11 +864,11 @@ describe('the hub chrome', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** from the existing primitives. No new component: `sidebar`, `tab-bar` and `nav-bar` exist and
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** from the existing primitives. No new component: `sidebar`, `tab-bar` and `nav-bar` exist and
       this composes them with the hub's five destinations and the settings sheet.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the hub shell`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the hub shell`
 
 ### Task 14: the home page
 
@@ -871,7 +877,7 @@ describe('the hub chrome', () => {
 - Create: `apps/web/app/[locale]/(hub)/page.tsx` (replacing the placeholder moved in Task 3)
 - Test: `apps/web/__tests__/app/page.test.tsx` (existing, rewritten)
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the home page', () => {
@@ -893,12 +899,12 @@ describe('the home page', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build the page.** Shelves from `hub().shelves()`, each rendered through the existing `Shelf` and
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build the page.** Shelves from `hub().shelves()`, each rendered through the existing `Shelf` and
       `SectionHeader`; the category chips from `hub().categories()` linking into `/apps?category=`; words from the `hub`
       namespace; dates through `getFormatter`.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the hub home page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the hub home page`
 
 ### Task 15: the sources directory
 
@@ -907,13 +913,13 @@ describe('the home page', () => {
 - Create: `apps/web/app/[locale]/(hub)/sources/page.tsx`
 - Test: `apps/web/__tests__/app/sources/directory.test.tsx`
 
-- [ ] **Step 1: write the failing test** — it lists a `SourceCard` per source, shows the trust badge and the health dot,
+- [x] **Step 1: write the failing test** — it lists a `SourceCard` per source, shows the trust badge and the health dot,
       links to `/sources/<slug>`, and renders the "AltShelf lists what third-party sources publish" footer note. Assert
       also that a blocked source never appears, by seeding one.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().directory()`.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the sources directory`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().directory()`.
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the sources directory`
 
 ### Task 16: the news page
 
@@ -922,13 +928,13 @@ describe('the home page', () => {
 - Create: `apps/web/app/[locale]/(hub)/news/page.tsx`
 - Test: `apps/web/__tests__/app/news.test.tsx`
 
-- [ ] **Step 1: write the failing test** — items newest first, each carrying the name of the source that published it
+- [x] **Step 1: write the failing test** — items newest first, each carrying the name of the source that published it
       and a link to that source, dates formatted through `getFormatter` (assert "2 September 2026"), and publisher text
       rendered without translation.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().news(50)` with the existing `NewsCard`.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the hub news page`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().news(50)` with the existing `NewsCard`.
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the hub news page`
 
 ### Task 17: `/about`
 
@@ -941,7 +947,7 @@ describe('the home page', () => {
 §9: the policy, the trust levels, the flags, the takedown process and the contact address from `SECURITY.md`. Milestone
 4 also deferred the affiliation statement here.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('/about', () => {
@@ -975,19 +981,19 @@ describe('/about', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: write the page and the copy.** Every word goes in the `about` namespace. `#api` is a section stub here;
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: write the page and the copy.** Every word goes in the `about` namespace. `#api` is a section stub here;
       Task 30 fills it from the response schemas.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the about page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the about page`
 
 ### Task 18: Phase C gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm build`, then `pnpm e2e` with the four new routes added to the width matrix.
-- [ ] **Step 3:** `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(web): milestone 5 phase C — the hub pages`
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm build`, then `pnpm e2e` with the four new routes added to the width matrix.
+- [x] **Step 3:** `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 5: open the pull request** — `feat(web): milestone 5 phase C — the hub pages`
 
 ---
 
@@ -1010,7 +1016,7 @@ under 300 ms p95 on production.
 - Produces: `searchQuerySchema` and `searchResponseSchema` (zod), and the route's JSON shape
   `{ results: Listing[], total: number, nextOffset: number | null }`.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('GET /api/v1/search', () => {
@@ -1051,10 +1057,10 @@ describe('GET /api/v1/search', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** on `hub().search()`. No `use cache`; the header is the cache (Decision 5).
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the search route handler`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement** on `hub().search()`. No `use cache`; the header is the cache (Decision 5).
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the search route handler`
 
 ### Task 20: the query client and URL state
 
@@ -1069,13 +1075,13 @@ describe('GET /api/v1/search', () => {
 - Produces: `getQueryClient()` (per request on the server, singleton in the browser), `<QueryProvider>`, and the nuqs
   parsers `searchParsers` keyed exactly as the route handler's query schema.
 
-- [ ] **Step 1: install and catalogue** `nuqs` and `@tanstack/react-query` per Constraint 4.
-- [ ] **Step 2: write the failing test** — every parser's default round-trips to an absent query parameter, so a default
+- [x] **Step 1: install and catalogue** `nuqs` and `@tanstack/react-query` per Constraint 4.
+- [x] **Step 2: write the failing test** — every parser's default round-trips to an absent query parameter, so a default
       view has a clean URL, and an unknown value falls back to the default rather than throwing.
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** The query client is created per request on the server and hydrated with
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** The query client is created per request on the server and hydrated with
       `HydrationBoundary`, per §7.4, so the first page needs no extra fetch.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(web): add the query client and the browse URL state`
+- [x] **Step 5: run to verify it passes**, commit — `feat(web): add the query client and the browse URL state`
 
 ### Task 21: the `/apps` page
 
@@ -1085,7 +1091,7 @@ describe('GET /api/v1/search', () => {
   `apps/web/modules/hub/search-results.tsx`
 - Test: `apps/web/__tests__/app/apps/browse.test.tsx`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('/apps', () => {
@@ -1119,12 +1125,12 @@ describe('/apps', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it.** The page is a server component that reads `searchParams`, queries the hub seam and hydrates;
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it.** The page is a server component that reads `searchParams`, queries the hub seam and hydrates;
       `browse.tsx` is the client island with the 150 ms debounce, request cancellation and `keepPreviousData` per §7.4;
       the existing `FilterBar`, `SearchField`, `CategoryChip` and `AppRow` do the rendering.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the browse and search page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the browse and search page`
 
 ### Task 22: the search latency budget
 
@@ -1135,7 +1141,7 @@ describe('/apps', () => {
 §16's acceptance is a production p95, which no test can assert. What a test can assert is the thing that breaks it: a
 query plan that stopped using the index.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the search query stays on its indexes', () => {
@@ -1156,10 +1162,10 @@ describe('the search query stays on its indexes', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails or passes honestly.** If it passes first time, seed harder until it is a real
+- [x] **Step 2: run to verify it fails or passes honestly.** If it passes first time, seed harder until it is a real
       measurement; a performance test that has never been red measures nothing.
-- [ ] **Step 3: fix what it finds.**
-- [ ] **Step 4:** commit — `test(db): hold the search query to its indexes`
+- [x] **Step 3: fix what it finds.**
+- [x] **Step 4:** commit — `test(db): hold the search query to its indexes`
 
 ### Task 23: the browse end-to-end specs
 
@@ -1167,21 +1173,21 @@ describe('the search query stays on its indexes', () => {
 
 - Modify: `apps/web/__e2e-tests__/storefront.spec.ts`; create `apps/web/__e2e-tests__/browse.spec.ts`
 
-- [ ] **Step 1: write the failing specs** — typing in the search field updates the URL; reloading that URL renders the
+- [x] **Step 1: write the failing specs** — typing in the search field updates the URL; reloading that URL renders the
       same results server-side; a filter chip changes the count in the live region; the infinite list appends on scroll;
       the back button restores the previous query. Run at the eight widths in two schemes on Chromium and WebKit.
-- [ ] **Step 2: run to verify they fail** — `pnpm e2e`.
-- [ ] **Step 3: fix what they find.**
-- [ ] **Step 4: run to verify they pass on both engines**, commit — `test(web): add the browse end-to-end specs`
+- [x] **Step 2: run to verify they fail** — `pnpm e2e`.
+- [x] **Step 3: fix what they find.**
+- [x] **Step 4: run to verify they pass on both engines**, commit — `test(web): add the browse end-to-end specs`
 
 ### Task 24: Phase D gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
-- [ ] **Step 2:** `pnpm size-limit` — §7.10's 60 KB per-route client budget now has a route with a client island in it,
+- [x] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
+- [x] **Step 2:** `pnpm size-limit` — §7.10's 60 KB per-route client budget now has a route with a client island in it,
       which is the first real test of that number.
-- [ ] **Step 3:** `pnpm exec knip`
-- [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(web): milestone 5 phase D — browse and search`
+- [x] **Step 3:** `pnpm exec knip`
+- [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 5: open the pull request** — `feat(web): milestone 5 phase D — browse and search`
 
 ---
 
@@ -1199,7 +1205,7 @@ every other carrier named.
 - Create: `apps/web/app/[locale]/(hub)/apps/[bundleId]/page.tsx`
 - Test: `apps/web/__tests__/app/apps/canonical.test.tsx`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the canonical app page', () => {
@@ -1233,12 +1239,12 @@ describe('the canonical app page', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().canonicalApp()`, reusing milestone 4's `AppDetail`, `Screenshots`, `Permissions`,
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().canonicalApp()`, reusing milestone 4's `AppDetail`, `Screenshots`, `Permissions`,
       `Ribbon` and `AvailableFrom` modules. The notice gate reads the union of the carriers' flags, which is what
       `catalog.flags` already stores.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the canonical app page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the canonical app page`
 
 ### Task 26: `/apps/[bundleId]/versions`
 
@@ -1247,12 +1253,12 @@ describe('the canonical app page', () => {
 - Create: `apps/web/app/[locale]/(hub)/apps/[bundleId]/versions/page.tsx`
 - Test: `apps/web/__tests__/app/apps/versions.test.tsx`
 
-- [ ] **Step 1: write the failing test** — versions newest first, each with its date through the formatter and its size
+- [x] **Step 1: write the failing test** — versions newest first, each with its date through the formatter and its size
       worded, a build shown only when two entries share a version string, and the empty state when a carrier lists only
       the current release.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().versions()` with milestone 4's `VersionList`.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the canonical version history`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().versions()` with milestone 4's `VersionList`.
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the canonical version history`
 
 ### Task 27: the hub notice gate and sensitive content
 
@@ -1265,7 +1271,7 @@ describe('the canonical app page', () => {
 §9 binds the hub as well as a source page: an app carrying a flag opens the notice dialog, and artwork from an `nsfw`
 source is blurred wherever it appears — including on a shelf and in a search result.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 it('blurs artwork from a flagged source on the home shelves', () => {
@@ -1280,17 +1286,17 @@ it('shows it unblurred when the visitor has chosen to', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: wrap the artwork** in the existing `Sensitive`, driven by the flags the catalogue row already carries.
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: wrap the artwork** in the existing `Sensitive`, driven by the flags the catalogue row already carries.
       No new component and no new preference: `html[data-nsfw]` is milestone 4's and this is a second reader of it.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): blur flagged artwork across the hub`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): blur flagged artwork across the hub`
 
 ### Task 28: Phase E gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
-- [ ] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 4: open the pull request** — `feat(web): milestone 5 phase E — the canonical app pages`
+- [x] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
+- [x] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 4: open the pull request** — `feat(web): milestone 5 phase E — the canonical app pages`
 
 ---
 
@@ -1311,7 +1317,7 @@ Lands as `feat(web): milestone 5 phase F — the public API and the milestone ga
 - Produces: `sourceSchema`, `sourceDetailSchema`, `appSchema`, `errorSchema` (zod), and `respond(data, schema)` which
   validates the payload against the schema before serialising and sets §7.8's headers.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the public API', () => {
@@ -1351,9 +1357,9 @@ describe('the public API', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** the three handlers on the hub and catalogue seams, through `respond`.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the public read API`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement** the three handlers on the hub and catalogue seams, through `respond`.
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the public read API`
 
 ### Task 30: rate limiting, the health route and the API documentation
 
@@ -1363,8 +1369,8 @@ describe('the public API', () => {
 - Modify: every `app/api/v1/**/route.ts`, `apps/web/app/[locale]/(hub)/about/page.tsx`, `apps/web/package.json`
 - Test: `apps/web/__tests__/app/api/health.test.ts`, `apps/web/__tests__/app/about.test.tsx` (extended)
 
-- [ ] **Step 1: install and catalogue** `@vercel/firewall` per Constraint 4.
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 1: install and catalogue** `@vercel/firewall` per Constraint 4.
+- [x] **Step 2: write the failing test.**
 
 ```ts
 it('rate limits per IP and says so in the response', async () => {
@@ -1386,11 +1392,11 @@ it('documents every endpoint on /about#api from the schemas themselves', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** `checkRateLimit` at the top of each handler; the health route reads the last successful
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** `checkRateLimit` at the top of each handler; the health route reads the last successful
       fetch through the seam; the `#api` section is generated from `lib/api/schemas.ts` so the documentation cannot
       describe a field the API does not return.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(web): rate limit the API, add health and document it`
+- [x] **Step 5: run to verify it passes**, commit — `feat(web): rate limit the API, add health and document it`
 
 ### Task 31: Open Graph images
 
@@ -1407,15 +1413,15 @@ it('documents every endpoint on /about#api from the schemas themselves', () => {
 - Produces: `ogCard(props: { title: string; subtitle: string; iconUrl?: string; tint?: string })`, the one component all
   three images render.
 
-- [ ] **Step 1: install and catalogue** `@takumi-rs/core` and `@takumi-rs/helpers`. `allowBuilds` in
+- [x] **Step 1: install and catalogue** `@takumi-rs/core` and `@takumi-rs/helpers`. `allowBuilds` in
       `pnpm-workspace.yaml` already permits `@takumi-rs/core`'s native build, with "milestone 5" written beside it.
-- [ ] **Step 2: write the failing test** — the card renders at 1200×630, the title truncates rather than overflowing at
+- [x] **Step 2: write the failing test** — the card renders at 1200×630, the title truncates rather than overflowing at
       sixty characters, the tint falls back to the key colour when the feed declared none, and the subtitle reads
       "Available from 3 sources" for a canonical app and the source's app count for a source.
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** One card, three routes; the locale comes from the segment params, so §18.5's "per locale"
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** One card, three routes; the locale comes from the segment params, so §18.5's "per locale"
       needs no extra code.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(web): generate the Open Graph images`
+- [x] **Step 5: run to verify it passes**, commit — `feat(web): generate the Open Graph images`
 
 ### Task 32: the sitemap, robots and the manifest
 
@@ -1424,7 +1430,7 @@ it('documents every endpoint on /about#api from the schemas themselves', () => {
 - Create: `apps/web/app/sitemap.ts`, `apps/web/app/robots.ts`, `apps/web/app/manifest.ts`
 - Test: `apps/web/__tests__/app/sitemap.test.ts`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the sitemap', () => {
@@ -1448,10 +1454,10 @@ describe('robots', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement.** The manifest carries the AltShelf icon; milestone 7 replaces the placeholder mark, and this
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement.** The manifest carries the AltShelf icon; milestone 7 replaces the placeholder mark, and this
       task records that in the deferred table rather than waiting for it.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the sitemap, robots and the manifest`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the sitemap, robots and the manifest`
 
 ### Task 33: field data
 
@@ -1459,9 +1465,9 @@ describe('robots', () => {
 
 - Modify: `apps/web/app/[locale]/layout.tsx`, `apps/web/package.json`
 
-- [ ] **Step 1: install and catalogue** `@vercel/analytics` and `@vercel/speed-insights`.
-- [ ] **Step 2: mount both in the root layout**, and confirm with `pnpm size-limit` that the client budget still holds.
-- [ ] **Step 3:** commit — `feat(web): install Speed Insights and Analytics`
+- [x] **Step 1: install and catalogue** `@vercel/analytics` and `@vercel/speed-insights`.
+- [x] **Step 2: mount both in the root layout**, and confirm with `pnpm size-limit` that the client budget still holds.
+- [x] **Step 3:** commit — `feat(web): install Speed Insights and Analytics`
 
 ### Task 34: the locale end-to-end proof
 
@@ -1473,10 +1479,10 @@ describe('robots', () => {
 §18.5: the matrix gains one non-default locale, "to prove the prefix, the negotiation and the fallback. It does not gain
 a locale per language."
 
-- [ ] **Step 1: add one real second locale.** `de`, with a partial catalogue — the navigation and the notice classes
+- [x] **Step 1: add one real second locale.** `de`, with a partial catalogue — the navigation and the notice classes
       only. A partial translation is explicitly not an error (§18.2), and a complete one written by a non-speaker would
       be worse than none.
-- [ ] **Step 2: write the failing spec.**
+- [x] **Step 2: write the failing spec.**
 
 ```ts
 test('the default locale has no prefix and the second does', async ({ page }) => {
@@ -1504,8 +1510,8 @@ test('the feed and the API are never prefixed', async ({ page }) => {
 })
 ```
 
-- [ ] **Step 3: run to verify they fail**, implement, run to verify they pass on both engines.
-- [ ] **Step 4:** commit — `test(web): prove the locale prefix, negotiation and fallback`
+- [x] **Step 3: run to verify they fail**, implement, run to verify they pass on both engines.
+- [x] **Step 4:** commit — `test(web): prove the locale prefix, negotiation and fallback`
 
 ### Task 35: the accessibility floor
 
@@ -1522,24 +1528,30 @@ Milestone 4's closing task already measured it on the storefront: **the accessib
 sub-4.5 values is painted on those pages. What is left is to confirm the same on the hub's own pages, which is what this
 task does — the floor rises to 1.0 unless a hub page paints one of them.
 
-- [ ] **Step 1: measure.** Run `pnpm lighthouse` against a preview with all of this milestone's pages and read the
+- [x] **Step 1: measure.** Run `pnpm lighthouse` against a preview with all of this milestone's pages and read the
       `color-contrast` audit's element list.
-- [ ] **Step 2: raise the floor to 1.0** if neither value is painted, and amend the paragraph in §7.10 that explains the
+- [x] **Step 2: raise the floor to 1.0** if neither value is painted, and amend the paragraph in §7.10 that explains the
       exemption. If either is painted, record which page paints it and leave the floor at 0.95.
-- [ ] **Step 3:** commit — `test(web): re-measure the accessibility floor against real pages`
+- [x] **Step 3:** commit — `test(web): re-measure the accessibility floor against real pages`
 
 ### Task 36: close the milestone
 
-- [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
+- [x] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
 - [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview for `/`, `/apps`, one app page and one source
       page. §7.10: LCP 2.5 s, CLS 0.1, TBT 200 ms, accessibility at the floor Task 35 set.
 
+> **What step 2 already has.** Measured locally against a production build on 2026-09-04, mobile emulation, one run per
+> page: accessibility **1.00** on `/`, `/apps`, `/sources`, `/news`, `/about`, `/apps/com.rileytestut.Delta` and
+> `/sources/stix`, with `color-contrast` and `target-size` passing on every one. A local server is not a preview — it is
+> uncompressed and has no network in front of it — so LCP, CLS and TBT are the maintainer's to read from a real
+> deployment. `lighthouse.yml` now collects all four pages, so the preview run produces them.
+
 - [ ] **Step 3 — the maintainer's: measure search p95 on production.** §16's second acceptance criterion. Read it from
       Speed Insights or from the Vercel function logs for `/api/v1/search` over an hour of real traffic; under 300 ms.
-- [ ] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
+- [x] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
       nothing. Constraint 12.
-- [ ] **Step 5:** `pnpm plan:status` and commit the tracker.
-- [ ] **Step 6: open the pull request** — `feat(web): milestone 5 phase F — the public API and the milestone gate`,
+- [x] **Step 5:** `pnpm plan:status` and commit the tracker.
+- [x] **Step 6: open the pull request** — `feat(web): milestone 5 phase F — the public API and the milestone gate`,
       carrying the Lighthouse numbers and the measured p95.
 
 #### Extend `lighthouse.yml` before running Step 2

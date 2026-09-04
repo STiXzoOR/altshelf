@@ -18,6 +18,15 @@ const web = join(import.meta.dirname, '../../')
 
 const routes = globSync(['app/**/page.tsx', 'app/**/route.ts', 'app/**/layout.tsx'], { cwd: web })
 
+/**
+ * The one route that may enumerate its parameters.
+ *
+ * The rule below exists because the catalogue is tens of thousands of pages behind a database the build would
+ * have to reach. `routing.locales` is a short array of string literals in the repository, so prerendering the
+ * shell per locale costs a build nothing and saves every visitor the negotiation.
+ */
+const THE_LOCALE_SHELL = 'app/[locale]/layout.tsx'
+
 describe('parameters are not enumerated at build', () => {
   it('finds the routes it guards', () => {
     expect(routes.length).toBeGreaterThan(0)
@@ -26,8 +35,18 @@ describe('parameters are not enumerated at build', () => {
   it('has no route exporting generateStaticParams', () => {
     // An export rather than the word: a page explaining in a comment why it has none would otherwise fail this.
     const exported = /export\s+(?:async\s+)?(?:function|const)\s+generateStaticParams/
-    const offenders = routes.filter((route) => exported.test(readFileSync(join(web, route), 'utf8')))
+    const offenders = routes
+      .filter((route) => route !== THE_LOCALE_SHELL)
+      .filter((route) => exported.test(readFileSync(join(web, route), 'utf8')))
 
     expect(offenders).toEqual([])
+  })
+
+  it('enumerates the locales, and only the locales', () => {
+    const source = readFileSync(join(web, THE_LOCALE_SHELL), 'utf8')
+
+    expect(source).toMatch(/generateStaticParams/)
+    // Whatever it maps over, it is the routing definition and not a query.
+    expect(source).toMatch(/routing\.locales\.map/)
   })
 })

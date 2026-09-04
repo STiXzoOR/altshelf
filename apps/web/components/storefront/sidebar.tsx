@@ -1,7 +1,6 @@
 'use client'
 
 import type * as React from 'react'
-import Link from 'next/link'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
 import {
@@ -22,6 +21,7 @@ import { StoreSwitch } from '@/components/storefront/store-switch'
 import { ThemeToggle } from '@/components/storefront/theme-toggle'
 import { Wordmark } from '@/components/storefront/wordmark'
 import type { StoreFilter } from '@/hooks/use-store'
+import { Link } from '@/i18n/navigation'
 
 /**
  * The desktop lockup, from `lg`. Below it the tab bar does this job.

@@ -1,0 +1,101 @@
+/**
+ * A catalogue-wide answer for the hub's page tests, and the seam that puts it in front of a page.
+ *
+ * The sibling of `catalog.ts`: that one stands in for `repository()` and answers about one source, this one for
+ * `hub()` and answers across all of them. The rows come from `@altshelf/constants/test-support/catalog` so a page
+ * test and a component story show the same apps.
+ */
+import { CLIP, DELTA, DOLPHIN, STIX } from '@altshelf/constants/test-support/catalog'
+import type {
+  CanonicalApp,
+  CategoryCount,
+  DirectoryPage,
+  HubNewsItem,
+  HubRepository,
+  SearchResult,
+  Shelf
+} from '@/data/hub-types'
+import type { VersionView } from '@/data/types'
+
+const SHELVES: readonly Shelf[] = [
+  { id: 'recent', listings: [DELTA, CLIP] },
+  { id: 'popular', listings: [DOLPHIN] }
+]
+
+const CATEGORIES: readonly CategoryCount[] = [
+  { id: 'games', count: 2 },
+  { id: 'utilities', count: 1 }
+]
+
+const DIRECTORY: DirectoryPage = { sources: [STIX], total: 1 }
+
+export const CANONICAL: CanonicalApp = {
+  listing: DELTA,
+  description: 'An all-in-one emulator for classic consoles, with save states and controller support.',
+  tint: 'oklch(0.6 0.2 20)',
+  latest: { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, minOs: '15.0' },
+  localized: {},
+  screenshots: [],
+  flags: [],
+  carriers: [
+    { source: STIX, version: '1.7.1', canonical: true, installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}` }
+  ]
+}
+
+const VERSIONS: readonly VersionView[] = [
+  { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040 },
+  { version: '1.7.0', date: '2026-08-01T00:00:00.000Z', size: 41_000_000 }
+]
+
+export const NEWS: readonly HubNewsItem[] = [
+  {
+    id: 'delta-1-7',
+    title: 'Delta 1.7 adds Nintendo DS',
+    caption: 'Two screens, one app.',
+    date: '2026-09-02T00:00:00.000Z',
+    sourceSlug: STIX.slug,
+    sourceName: STIX.name
+  }
+]
+
+const RESULTS: SearchResult = { listings: [DELTA], total: 1, nextOffset: null }
+
+/** What a page reads when the test has not said otherwise. */
+const FULL: HubRepository = {
+  shelves: () => Promise.resolve(SHELVES),
+  categories: () => Promise.resolve(CATEGORIES),
+  directory: () => Promise.resolve(DIRECTORY),
+  canonicalApp: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? CANONICAL : null),
+  versions: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? VERSIONS : []),
+  news: () => Promise.resolve(NEWS),
+  search: () => Promise.resolve(RESULTS),
+  lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
+  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId])
+}
+
+let current: HubRepository = FULL
+
+/** Stands in for `hub()`. A test file's `vi.mock` factory hands this over. */
+export const currentHub = (): HubRepository => current
+
+/** Narrows what the catalogue answers for one test. Reset by `resetHub`. */
+export function stubHub(overrides: Partial<HubRepository>): void {
+  current = { ...FULL, ...overrides }
+}
+
+export function resetHub(): void {
+  current = FULL
+}
+
+/** An empty catalogue: nothing is indexed, which is what a fresh deployment looks like. */
+export const EMPTY: Partial<HubRepository> = {
+  shelves: () => Promise.resolve([]),
+  categories: () => Promise.resolve([]),
+  directory: () => Promise.resolve({ sources: [], total: 0 }),
+  canonicalApp: () => Promise.resolve(null),
+  versions: () => Promise.resolve([]),
+  news: () => Promise.resolve([]),
+  search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null }),
+  lastIndexedAt: () => Promise.resolve(null),
+  bundleIds: () => Promise.resolve([])
+}

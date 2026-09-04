@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { IconSvgElement } from '@hugeicons/react'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import {
@@ -11,6 +10,7 @@ import {
 } from '@altshelf/ui/components/empty'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
+import { Link } from '@/i18n/navigation'
 
 /**
  * What a list says when it has nothing in it.

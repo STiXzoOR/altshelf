@@ -1,10 +1,10 @@
-import Link from 'next/link'
 import type { Listing } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemActions, ItemContent } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
+import { Link } from '@/i18n/navigation'
 
 /**
  * One app, as one source offers it.
@@ -31,6 +31,8 @@ interface AppRowProps {
   heading?: boolean
   /** Name the icon for the cross-page view transition. One row per page may. */
   morph?: boolean
+  /** What lifts the blur on artwork from a flagged source. An English default lives beside `AppIcon`. */
+  revealLabel?: string
   className?: string | undefined
 }
 
@@ -48,7 +50,11 @@ export function AppRow(props: AppRowProps) {
       className={cn('bg-card lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0', props.className)}
       render={props.href === undefined ? undefined : <Link href={props.href} />}
     >
-      <AppIcon app={app} morph={props.morph === true} />
+      <AppIcon
+        app={app}
+        morph={props.morph === true}
+        {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
+      />
       <ItemContent className='min-w-0'>
         <NameTag data-slot='app-row-name' className='truncate text-base font-bold lg:text-lg'>
           {app.name}

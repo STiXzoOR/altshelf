@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
+import { Link } from '@/i18n/navigation'
 
 /**
  * A shelf's title row, and the link that opens the whole list.

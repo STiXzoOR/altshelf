@@ -1,0 +1,92 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { hasLocale, NextIntlClientProvider } from 'next-intl'
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
+import { NuqsAdapter } from 'nuqs/adapters/next/app'
+import { buttonVariants } from '@altshelf/ui/components/button'
+import { cn } from '@altshelf/ui/lib/utils'
+import { ThemeProvider } from '@/components/theme-provider'
+import { routing } from '@/i18n/routing'
+import { QueryProvider } from '@/modules/hub/query-provider'
+import { PreferenceScript } from '@/modules/shell/preference-script'
+import { SENSITIVE_MODES, STORE_FILTERS } from '@/modules/shell/preferences'
+import '../../styles/globals.css'
+
+export const metadata: Metadata = {
+  title: { default: 'AltShelf', template: '%s · AltShelf' },
+  description: 'Every AltStore source, on one shelf.'
+}
+
+/**
+ * The locales, and only the locales.
+ *
+ * §7.2 forbids enumerating catalogue entities at build; this enumerates the one or two strings in
+ * `routing.locales`, which is what makes the shell prerender per locale and costs a build nothing.
+ */
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }))
+}
+
+export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
+  const params = await props.params
+  if (!hasLocale(routing.locales, params.locale)) {
+    notFound()
+  }
+  // Without this the first `useTranslations` opts the page out of static rendering, and every catalogue page
+  // becomes dynamic. §18.1.
+  setRequestLocale(params.locale)
+
+  // Handed to the provider rather than inherited: the inheritance only works under the `react-server` condition,
+  // and the catalogue is small enough that shipping it whole costs less than a second boundary would.
+  const messages = await getMessages()
+  const nav = await getTranslations('hub')
+
+  return (
+    // The defaults are served rather than left for the script to add. `Sensitive` blurs on `data-nsfw=blur` being
+    // present, so an absent attribute is unblurred artwork — which is what a reader with JavaScript off would get
+    // if this waited. The script narrows a stored preference from here; it never has to establish the safe answer.
+    //
+    // `suppressHydrationWarning` because that script and next-themes both write to this element before React sees
+    // it. It covers this element's own attributes and nothing below it.
+    <html
+      lang={params.locale}
+      suppressHydrationWarning
+      className='antialiased'
+      data-store={STORE_FILTERS[0]}
+      data-nsfw={SENSITIVE_MODES[0]}
+    >
+      <head>
+        <PreferenceScript />
+      </head>
+      <body>
+        <NextIntlClientProvider locale={params.locale} messages={messages}>
+          {/* First in the document, so a keyboard reader reaches it before the navigation rather than through it. */}
+          <a
+            data-slot='skip-link'
+            href='#main'
+            className={cn(
+              buttonVariants({ size: 'sm' }),
+              'sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-50'
+            )}
+          >
+            {nav('skip')}
+          </a>
+          {/* The browse page is the only interactive surface on the site, and both of these are its state: the
+              URL through nuqs, and the results through TanStack Query. They sit here rather than around that page
+              alone so that a link into it from anywhere hydrates without remounting a provider. */}
+          <NuqsAdapter>
+            <QueryProvider>
+              <ThemeProvider>{props.children}</ThemeProvider>
+            </QueryProvider>
+          </NuqsAdapter>
+          {/* §16's second acceptance is a p95 measured on production, and §7.10's budgets are measured on real
+              visits rather than on a laboratory run. Neither number exists without these two. */}
+          <Analytics />
+          <SpeedInsights />
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  )
+}

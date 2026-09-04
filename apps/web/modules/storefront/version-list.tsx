@@ -1,8 +1,8 @@
+import { useFormatter, useTranslations } from 'next-intl'
 import { Item, ItemContent, ItemDescription, ItemGroup } from '@altshelf/ui/components/item'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { VersionView } from '@/data/types'
-import { formatDate, formatSize } from '@/modules/shell/locale'
-import { EMPTY } from '@/modules/storefront/copy'
+import { formatSize } from '@/i18n/size'
 
 /**
  * Everything a source has offered for one app, newest first.
@@ -16,8 +16,11 @@ interface VersionListProps {
 }
 
 export function VersionList(props: VersionListProps) {
+  const t = useTranslations('source')
+  const format = useFormatter()
+
   if (props.versions.length === 0) {
-    return <EmptyState title={EMPTY.versionsTitle} body={EMPTY.versionsBody} />
+    return <EmptyState title={t('versionsEmptyTitle')} body={t('versionsEmptyBody')} />
   }
 
   return (
@@ -29,12 +32,12 @@ export function VersionList(props: VersionListProps) {
               <div className='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
                 <h2 className='text-base font-semibold'>{version.version}</h2>
                 {version.date === undefined ? null : (
-                  <p className='text-sm text-muted-foreground'>{formatDate(version.date)}</p>
+                  <p className='text-sm text-muted-foreground'>{format.dateTime(new Date(version.date), 'short')}</p>
                 )}
               </div>
               {version.notes === undefined ? null : <ItemDescription>{version.notes}</ItemDescription>}
               {version.size === undefined ? null : (
-                <p className='text-sm text-muted-foreground'>{formatSize(version.size)}</p>
+                <p className='text-sm text-muted-foreground'>{formatSize(format, version.size)}</p>
               )}
             </ItemContent>
           </Item>

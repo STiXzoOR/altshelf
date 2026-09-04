@@ -2,11 +2,12 @@ import { render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import RootLayout, { metadata } from '@/app/layout'
+import RootLayout, { metadata } from '@/app/[locale]/layout'
 import { PREFERENCE_SCRIPT_ID } from '@/modules/shell/preference-script'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 
-const shell = () => render(RootLayout({ children: <main id='main'>content</main>, params: Promise.resolve({}) }))
+const shell = async () =>
+  render(await RootLayout({ children: <main id='main'>content</main>, params: Promise.resolve({ locale: 'en-GB' }) }))
 
 beforeEach(() => {
   // next-themes reads `(prefers-color-scheme: dark)` on mount and jsdom ships no `matchMedia` at all.
@@ -14,26 +15,26 @@ beforeEach(() => {
 })
 
 describe('the root shell', () => {
-  it('puts the skip link first, so a keyboard reader never tabs the whole navigation', () => {
-    const focusable = shell().container.querySelectorAll('a[href], button, input, [tabindex]')
+  it('puts the skip link first, so a keyboard reader never tabs the whole navigation', async () => {
+    const focusable = (await shell()).container.querySelectorAll('a[href], button, input, [tabindex]')
 
     expect(focusable[0]).toHaveAttribute('href', '#main')
   })
 
-  it('names the skip link for what it skips to', () => {
-    shell()
+  it('names the skip link for what it skips to', async () => {
+    await shell()
     expect(screen.getByRole('link', { name: 'Skip to content' })).toBeInTheDocument()
   })
 
   // React 19 merges `html`, `head` and `body` into the real document rather than nesting them in the container,
   // which is also where a browser ends up, so these two read the document itself.
-  it('carries the preference script in the head', () => {
-    shell()
+  it('carries the preference script in the head', async () => {
+    await shell()
     expect(document.head.querySelector(`script#${PREFERENCE_SCRIPT_ID}`)).not.toBeNull()
   })
 
-  it('serves the safe defaults rather than waiting for the script to add them', () => {
-    shell()
+  it('serves the safe defaults rather than waiting for the script to add them', async () => {
+    await shell()
 
     // `Sensitive` blurs on the attribute being present, so an absent one is unblurred artwork. A reader with
     // JavaScript off must still get the blur; the script narrows a stored preference, it does not establish this.
@@ -41,9 +42,14 @@ describe('the root shell', () => {
     expect(document.documentElement).toHaveAttribute('data-store', 'all')
   })
 
-  it('declares the document language', () => {
-    shell()
-    expect(document.documentElement).toHaveAttribute('lang', 'en')
+  it('sets lang from the request locale rather than a literal', async () => {
+    await shell()
+    expect(document.documentElement).toHaveAttribute('lang', 'en-GB')
+  })
+
+  it('refuses a locale it does not serve', async () => {
+    // `notFound()` throws, which is how a bad prefix becomes a 404 rather than an English page under /xx/.
+    await expect(RootLayout({ children: null, params: Promise.resolve({ locale: 'xx' }) })).rejects.toThrow()
   })
 
   it('titles the shelf and says what it is', () => {

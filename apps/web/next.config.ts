@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import createNextIntlPlugin from 'next-intl/plugin'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 
 /**
@@ -12,6 +13,14 @@ import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
  */
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  /**
+   * The Open Graph renderer is a native binary, and a bundler has nothing to do with one.
+   *
+   * Turbopack refuses it outright — "non-ecmascript placeable asset" — rather than shipping a broken route, so it
+   * is required at runtime instead. §7.7's images are generated per request, which is exactly where a native
+   * module belongs.
+   */
+  serverExternalPackages: ['@takumi-rs/core'],
   reactCompiler: true,
   transpilePackages: ['@altshelf/ui', '@altshelf/constants'],
   images: {
@@ -25,4 +34,6 @@ const nextConfig: NextConfig = {
   }
 }
 
-export default nextConfig
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
+
+export default withNextIntl(nextConfig)

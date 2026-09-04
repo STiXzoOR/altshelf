@@ -1,12 +1,14 @@
 'use client'
 
 import * as React from 'react'
+import Image from 'next/image'
 import type { Screenshot } from '@altshelf/constants/catalog'
 import { Button } from '@altshelf/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@altshelf/ui/components/tabs'
 import { cva } from '@altshelf/ui/lib/utils'
 import { Lightbox } from '@/components/storefront/lightbox'
 import { Shelf } from '@/components/storefront/shelf'
+import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**
  * A publisher's screenshots, one strip per device family.
@@ -17,8 +19,62 @@ import { Shelf } from '@/components/storefront/shelf'
  *
  * With one device family there is no tablist at all. A tablist with a single tab is a control that chooses
  * between one thing.
+ *
+ * The shots go through `next/image` for the same reason the artwork does: a publisher's screenshot is a
+ * full-resolution phone capture, and a page with eight of them served untouched is several megabytes for a strip
+ * a reader scrolls past. Measured on a preview before this changed: 3.4 MB of images and a twenty-second largest
+ * contentful paint on one app page. A host the registry does not know still renders, `unoptimized`, because a
+ * publisher may serve artwork from a CDN their feed never names.
  */
 type Device = 'iphone' | 'ipad'
+
+interface ScreenshotImageProps {
+  shot: Screenshot
+  alt: string
+  sizes: string
+}
+
+const SHOT_CLASS = 'w-full rounded-xl bg-muted object-cover ring-1 ring-border/50'
+
+/**
+ * One shot, resized where the feed said how big it is.
+ *
+ * `next/image` needs both dimensions to reserve the space, and a feed that gave neither leaves it nothing to
+ * reserve — so that case stays a plain element rather than guessing at an aspect ratio and shifting the page when
+ * the real one arrives.
+ */
+function ScreenshotImage(props: ScreenshotImageProps) {
+  const shot = props.shot
+
+  if (shot.width === undefined || shot.height === undefined) {
+    // eslint-disable-next-line @next/next/no-img-element -- no dimensions to give `next/image`; see above.
+    return (
+      <img
+        data-slot='screenshot-image'
+        src={shot.url}
+        alt={props.alt}
+        loading='lazy'
+        decoding='async'
+        className={SHOT_CLASS}
+      />
+    )
+  }
+
+  return (
+    <Image
+      data-slot='screenshot-image'
+      src={shot.url}
+      width={shot.width}
+      height={shot.height}
+      sizes={props.sizes}
+      alt={props.alt}
+      loading='lazy'
+      decoding='async'
+      unoptimized={!isOptimisableImage(shot.url)}
+      className={SHOT_CLASS}
+    />
+  )
+}
 
 export interface ScreenshotDeviceLabels {
   iphone: string
@@ -86,16 +142,7 @@ export function Screenshots(props: ScreenshotsProps) {
               }}
               className={shotVariants({ device: group.device })}
             >
-              <img
-                src={shot.url}
-                width={shot.width}
-                height={shot.height}
-                sizes={SIZES[group.device]}
-                alt={alt}
-                loading='lazy'
-                decoding='async'
-                className='w-full rounded-xl bg-muted object-cover ring-1 ring-border/50'
-              />
+              <ScreenshotImage shot={shot} alt={alt} sizes={SIZES[group.device]} />
             </Button>
           )
         })}

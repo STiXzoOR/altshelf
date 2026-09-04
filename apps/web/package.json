@@ -25,11 +25,20 @@
     "@altshelf/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
+    "@takumi-rs/core": "catalog:",
+    "@takumi-rs/helpers": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@vercel/analytics": "catalog:",
+    "@vercel/firewall": "catalog:",
+    "@vercel/speed-insights": "catalog:",
     "next": "catalog:",
+    "next-intl": "catalog:",
     "next-themes": "catalog:",
+    "nuqs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "usehooks-ts": "catalog:"
+    "usehooks-ts": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",

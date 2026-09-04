@@ -1,9 +1,8 @@
-import { HealthDot } from '@/components/storefront/health-dot'
+import { useTranslations } from 'next-intl'
+import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
 import { SourceIcon } from '@/components/storefront/source-icon'
-import { TrustBadge } from '@/components/storefront/trust-badge'
+import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 import type { SourceDetail } from '@/data/types'
-import { formatAppCount } from '@/modules/shell/locale'
-import { HEALTH_LABELS, TRUST_LABELS } from '@/modules/storefront/copy'
 
 /**
  * The large title of a source's storefront.
@@ -18,6 +17,21 @@ interface SourceHeaderProps {
 }
 
 export function SourceHeader(props: SourceHeaderProps) {
+  const t = useTranslations('source')
+
+  // Keyed by the values `CONTEXT.md` fixes, so a fifth trust level fails to type-check until it has words.
+  const trustLabels: TrustLabels = {
+    official: t('trustOfficial'),
+    developer: t('trustDeveloper'),
+    community: t('trustCommunity'),
+    unverified: t('trustUnverified')
+  }
+  const healthLabels: HealthLabels = {
+    healthy: t('healthHealthy'),
+    degraded: t('healthDegraded'),
+    unreachable: t('healthUnreachable')
+  }
+
   return (
     <header data-slot='source-header' className='px-4 pt-4 pb-2 lg:px-10 lg:pt-10'>
       <div className='mx-auto flex max-w-7xl items-start gap-4'>
@@ -28,9 +42,9 @@ export function SourceHeader(props: SourceHeaderProps) {
             <p className='mt-1 truncate text-muted-foreground'>{props.source.subtitle}</p>
           )}
           <div className='mt-3 flex flex-wrap items-center gap-x-3 gap-y-2'>
-            <TrustBadge trust={props.source.trust} labels={TRUST_LABELS} />
-            <HealthDot health={props.source.health} labels={HEALTH_LABELS} />
-            <span className='text-sm text-muted-foreground'>{formatAppCount(props.source.appCount)}</span>
+            <TrustBadge trust={props.source.trust} labels={trustLabels} />
+            <HealthDot health={props.source.health} labels={healthLabels} />
+            <span className='text-sm text-muted-foreground'>{t('appCount', { count: props.source.appCount })}</span>
           </div>
         </div>
       </div>
