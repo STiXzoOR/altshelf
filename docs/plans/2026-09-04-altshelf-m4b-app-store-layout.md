@@ -223,14 +223,14 @@ describe('tintPair', () => {
 - Modify: `packages/db/src/repository/catalog.ts`
 - Test: `packages/db/__tests__/repository/catalog.test.ts`
 
-- [ ] **Step 1: write the failing tests.** `featured(db, 12)` returns only bundle ids whose canonical listing has at
+- [x] **Step 1: write the failing tests.** `featured(db, 12)` returns only bundle ids whose canonical listing has at
       least one screenshot, ordered by `minTrustRank` then `latestDate desc nulls last`, never a blocked source's;
       `shelf(db, { category: 'games' }, 15)` returns that category's rows newest first.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** `featured` joins `catalogTable` to `appsTable` on the canonical source id and bundle id and
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** `featured` joins `catalogTable` to `appsTable` on the canonical source id and bundle id and
       to `sourcesTable` for `blocked = false`, with `jsonb_array_length(screenshots) > 0`. `ShelfKind` becomes
       `'recent' | 'popular' | { category: string }`.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(db): read the featured shelf and a category shelf`
+- [x] **Step 4: run to verify they pass**, commit — `feat(db): read the featured shelf and a category shelf`
 
 ### Task 6: `sources.top` and the directory's order
 
@@ -239,13 +239,13 @@ describe('tintPair', () => {
 - Modify: `packages/db/src/repository/sources.ts`
 - Test: `packages/db/__tests__/repository/sources.test.ts`
 
-- [ ] **Step 1: write the failing tests.** `top(db, 12)` answers unblocked sources with `appCount > 0`, `status = 'ok'`
+- [x] **Step 1: write the failing tests.** `top(db, 12)` answers unblocked sources with `appCount > 0`, `status = 'ok'`
       first, ordered by `appCount desc`, trust rank, name. `directory` orders healthy sources with apps first, then by
       `appCount desc`, then name, so an offline source with nothing in it is last rather than alphabetical among the
       rest.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The health ordering is a `case` on `status`, written once and shared by both.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(db): rank the directory and read the top sources`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The health ordering is a `case` on `status`, written once and shared by both.
+- [x] **Step 4: run to verify they pass**, commit — `feat(db): rank the directory and read the top sources`
 
 ### Task 7: search with an empty query
 
