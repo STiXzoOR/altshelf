@@ -264,7 +264,7 @@ export const { Link, redirect, usePathname, useRouter, getPathname } = createNav
 - Produces: nothing importable. Milestone 8 extends this file with the mode decision (ADR 0038); it is written so that
   an added branch has an obvious place to go.
 
-- [ ] **Step 1: write the failing test.** The matcher is the whole contract, and it is the thing that silently breaks a
+- [x] **Step 1: write the failing test.** The matcher is the whole contract, and it is the thing that silently breaks a
       feed URL if it is wrong.
 
 ```ts
@@ -290,9 +290,9 @@ describe('the proxy matcher', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
+- [x] **Step 2: run to verify it fails.**
 
-- [ ] **Step 3: write the proxy.** Next 16 renamed middleware to this file; the export shape is unchanged.
+- [x] **Step 3: write the proxy.** Next 16 renamed middleware to this file; the export shape is unchanged.
 
 ```ts
 import createMiddleware from 'next-intl/middleware'
@@ -313,8 +313,8 @@ export const config = {
 }
 ```
 
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): negotiate the locale in the proxy`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): negotiate the locale in the proxy`
 
 ### Task 3: move the tree under `[locale]`
 

@@ -28,7 +28,11 @@ export default defineConfig({
           ...jsdomProject(),
           name: 'unit',
           exclude: [...configDefaults.exclude, DATABASE_TESTS],
-          setupFiles: ['@altshelf/vitest-config/setup-jsdom', './__tests__/setup.ts']
+          setupFiles: ['@altshelf/vitest-config/setup-jsdom', './__tests__/setup.ts'],
+          // `next-intl`'s server entries import `next/server`, which Node cannot resolve as an external from
+          // inside another package's ESM. Vite resolves it correctly once the package is transformed rather than
+          // externalised, which is also how Next itself loads it.
+          server: { deps: { inline: ['next-intl'] } }
         }
       },
       {
