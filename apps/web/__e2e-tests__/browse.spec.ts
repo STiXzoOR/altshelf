@@ -19,13 +19,13 @@ async function search(page: Page, query: string): Promise<void> {
   // The island streams in under `Suspense` and hydrates after the shell, so the results list is the first thing
   // that proves its JavaScript has arrived at all. WebKit on a CI runner takes noticeably longer over this than
   // any local browser does.
-  await expect(page.getByRole('status')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('status')).toBeVisible({ timeout: 15_000 })
   await page.waitForLoadState('networkidle')
 
   await expect(async () => {
     await page.getByRole('searchbox', { name: 'Search apps' }).fill(query)
     await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 3000 })
-  }).toPass({ timeout: 60_000 })
+  }).toPass({ timeout: 20_000 })
 }
 
 test('typing a query puts it in the address', async ({ page }) => {

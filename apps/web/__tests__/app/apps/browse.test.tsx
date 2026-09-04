@@ -135,3 +135,14 @@ describe('the results list', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('an empty query', () => {
+  it('asks the API for nothing at all', async () => {
+    // `/api/v1/search` requires a query and answers 400 without one, so fetching here would be three retries and
+    // a rejected promise every time a reader lands on `/apps` or clears the box.
+    render(await results(), { searchParams: '' })
+    await screen.findByRole('status')
+
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})

@@ -52,7 +52,13 @@ export function Browse(props: BrowseProps) {
     sort: state.sort
   }
 
+  // An empty field is not a search. `/api/v1/search` requires a query and answers 400 without one, so fetching
+  // here would be three retries and a rejected promise every time a reader lands on `/apps` or clears the box —
+  // and the server answers an empty page for an empty query, so there is nothing to go and get.
+  const hasQuery = state.q.trim() !== ''
+
   const results = useQuery({
+    enabled: hasQuery,
     queryKey: searchKey(query),
     queryFn: async () => {
       const response = await fetch(searchPath(query))
