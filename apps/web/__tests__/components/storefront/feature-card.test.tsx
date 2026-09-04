@@ -88,6 +88,14 @@ describe('feature-card', () => {
       expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveAttribute('data-size', 'hero')
     })
 
+    it('keeps the publisher’s colour under a screenshot, so the ground never falls back to the key colour', () => {
+      // Review pass, 2026-09-04: a source’s Featured card showed teal under a screenshot that had not loaded.
+      const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
+      const ground = view.container.querySelector('[data-slot="feature-card-ground"]') as HTMLElement
+
+      expect(ground.style.getPropertyValue('--tint')).not.toBe('')
+    })
+
     it('sets no colour when the publisher gave none, so the key colour is the ground', () => {
       const view = render(<FeatureCard listing={CLIP} eyebrow='Utilities' actionLabel='View' href='/apps/clip' />)
       const ground = view.container.querySelector('[data-slot="feature-card-ground"]') as HTMLElement

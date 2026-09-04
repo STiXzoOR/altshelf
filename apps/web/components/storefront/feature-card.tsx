@@ -69,7 +69,9 @@ export function FeatureCard(props: FeatureCardProps) {
     >
       <div
         data-slot='feature-card-ground'
-        style={art === undefined ? tintStyle(app.tint) : undefined}
+        // The colour is set whether or not there is a screenshot: it is what shows while the artwork loads, and
+        // what stays if it never does, so the card is never on the key colour by accident.
+        style={tintStyle(app.tint)}
         className='relative isolate aspect-3/4 overflow-hidden rounded-3xl bg-tint text-white shadow-sm transition-shadow duration-200 ease-out group-hover/feature:shadow-md motion-reduce:transition-none dark:shadow-none'
       >
         {artwork === null ? (
