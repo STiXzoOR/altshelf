@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AppPage, { generateMetadata } from '@/app/(hub)/sources/[slug]/apps/[bundleId]/page'
+import AppPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page'
 import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -10,8 +10,10 @@ vi.mock('@/data/repository', async () => {
   return { repository: helpers.currentRepository }
 })
 
+const LOCALE = 'en-GB'
+
 const params = (slug = SLUG, bundleId = BUNDLE_ID) => ({
-  params: Promise.resolve({ slug, bundleId }),
+  params: Promise.resolve({ locale: LOCALE, slug, bundleId }),
   searchParams: Promise.resolve({})
 })
 

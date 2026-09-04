@@ -8,7 +8,9 @@ import { pageMetadata } from '@/modules/storefront/metadata'
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
 
-export async function generateMetadata(props: PageProps<'/sources/[slug]/apps/[bundleId]'>): Promise<Metadata> {
+export async function generateMetadata(
+  props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]'>
+): Promise<Metadata> {
   const params = await props.params
   const catalog = repository()
   const [source, detail] = await Promise.all([
@@ -27,7 +29,7 @@ export async function generateMetadata(props: PageProps<'/sources/[slug]/apps/[b
   })
 }
 
-export default async function AppPage(props: PageProps<'/sources/[slug]/apps/[bundleId]'>) {
+export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]'>) {
   const params = await props.params
   const catalog = repository()
   const bundleId = idOf(params.bundleId)

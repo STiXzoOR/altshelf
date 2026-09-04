@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import createNextIntlPlugin from 'next-intl/plugin'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 
 /**
@@ -25,4 +26,6 @@ const nextConfig: NextConfig = {
   }
 }
 
-export default nextConfig
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
+
+export default withNextIntl(nextConfig)

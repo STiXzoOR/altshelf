@@ -1,0 +1,22 @@
+import type { Formats } from 'next-intl'
+
+/**
+ * The formats, declared once, so 'short' means one thing on every page rather than being re-specified at each
+ * call site. §18.3.
+ *
+ * Their own module rather than a literal inside `getRequestConfig` because the tests build a translator over the
+ * same formats: a test that formatted a date through different options would prove nothing about the page.
+ */
+export const FORMATS = {
+  dateTime: {
+    short: { day: 'numeric', month: 'long', year: 'numeric' }
+  },
+  number: {
+    // A download size beside a Get button, not a figure anyone checks. `size` is what `formatSize` reaches for
+    // below a gigabyte and `sizeLarge` above it; the choice between them is in `i18n/size.ts`, because it is a
+    // judgement about readability rather than a format.
+    size: { style: 'unit', unit: 'megabyte', unitDisplay: 'short', maximumFractionDigits: 0 },
+    sizeLarge: { style: 'unit', unit: 'gigabyte', unitDisplay: 'short', maximumFractionDigits: 1 },
+    compact: { notation: 'compact' }
+  }
+} satisfies Formats

@@ -10,7 +10,7 @@ import { VersionList } from '@/modules/storefront/version-list'
 const idOf = (raw: string): string => decodeURIComponent(raw)
 
 export async function generateMetadata(
-  props: PageProps<'/sources/[slug]/apps/[bundleId]/versions'>
+  props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]/versions'>
 ): Promise<Metadata> {
   const params = await props.params
   const catalog = repository()
@@ -29,7 +29,7 @@ export async function generateMetadata(
   })
 }
 
-export default async function VersionsPage(props: PageProps<'/sources/[slug]/apps/[bundleId]/versions'>) {
+export default async function VersionsPage(props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]/versions'>) {
   const params = await props.params
   const catalog = repository()
   const bundleId = idOf(params.bundleId)

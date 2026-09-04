@@ -7,7 +7,7 @@ import { NAV } from '@/modules/storefront/copy'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { NewsList } from '@/modules/storefront/news-list'
 
-export async function generateMetadata(props: PageProps<'/sources/[slug]/news'>): Promise<Metadata> {
+export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug]/news'>): Promise<Metadata> {
   const params = await props.params
   const source = await repository().source(params.slug)
   if (source === null) {
@@ -21,7 +21,7 @@ export async function generateMetadata(props: PageProps<'/sources/[slug]/news'>)
   })
 }
 
-export default async function NewsPage(props: PageProps<'/sources/[slug]/news'>) {
+export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug]/news'>) {
   const params = await props.params
   const catalog = repository()
   const source = await catalog.source(params.slug)

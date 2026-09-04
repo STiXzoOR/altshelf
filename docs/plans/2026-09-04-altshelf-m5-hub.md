@@ -331,7 +331,7 @@ export const config = {
 - Produces: every page under `[locale]` receives `params: Promise<{ locale: Locale }>` alongside its own params. Later
   phases add pages here and nowhere else.
 
-- [ ] **Step 1: write the failing test.** Extend the existing layout test with the two assertions the move is for.
+- [x] **Step 1: write the failing test.** Extend the existing layout test with the two assertions the move is for.
 
 ```tsx
 it('sets lang from the request locale rather than a literal', async () => {
@@ -345,12 +345,12 @@ it('refuses a locale it does not serve', async () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
+- [x] **Step 2: run to verify it fails.**
 
-- [ ] **Step 3: move the files** with `git mv`, so history follows them. `app/api/`, `app/favicon.ico` and the metadata
+- [x] **Step 3: move the files** with `git mv`, so history follows them. `app/api/`, `app/favicon.ico` and the metadata
       files stay at `app/`: route handlers have no layout and are not localised (§18.1).
 
-- [ ] **Step 4: rewrite the layout.** It becomes the root layout — there is no `app/layout.tsx` any more, because
+- [x] **Step 4: rewrite the layout.** It becomes the root layout — there is no `app/layout.tsx` any more, because
       `<html lang>` has to carry the request locale and the locale only exists inside the segment.
 
 ```tsx
@@ -385,7 +385,7 @@ export function generateStaticParams() {
 }
 ```
 
-- [ ] **Step 5: wire the plugin** in `next.config.ts`:
+- [x] **Step 5: wire the plugin** in `next.config.ts`:
 
 ```ts
 import createNextIntlPlugin from 'next-intl/plugin'
@@ -394,9 +394,9 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 export default withNextIntl(nextConfig)
 ```
 
-- [ ] **Step 6: run to verify it passes** — `pnpm --filter @altshelf/web test` and `pnpm --filter @altshelf/web build`.
+- [x] **Step 6: run to verify it passes** — `pnpm --filter @altshelf/web test` and `pnpm --filter @altshelf/web build`.
       The build output must still show the shell as prerendered and no page as dynamic.
-- [ ] **Step 7:** commit — `feat(web): move the app tree under the locale segment`
+- [x] **Step 7:** commit — `feat(web): move the app tree under the locale segment`
 
 ### Task 4: teach the static-params convention about the locale layout
 

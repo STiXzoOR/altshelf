@@ -21,7 +21,7 @@ import { SourceHeader } from '@/modules/storefront/source-header'
  * and enumerating them would make every deploy reach the database before anything could serve. The page renders on
  * first request and is cached under `source:<slug>`.
  */
-export async function generateMetadata(props: PageProps<'/sources/[slug]'>): Promise<Metadata> {
+export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug]'>): Promise<Metadata> {
   const params = await props.params
   const source = await repository().source(params.slug)
   if (source === null) {
@@ -35,7 +35,7 @@ export async function generateMetadata(props: PageProps<'/sources/[slug]'>): Pro
   })
 }
 
-export default async function SourcePage(props: PageProps<'/sources/[slug]'>) {
+export default async function SourcePage(props: PageProps<'/[locale]/sources/[slug]'>) {
   const params = await props.params
   const catalog = repository()
   const source = await catalog.source(params.slug)

@@ -7,7 +7,7 @@ import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { NAV } from '@/modules/storefront/copy'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
-export async function generateMetadata(props: PageProps<'/sources/[slug]/apps'>): Promise<Metadata> {
+export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug]/apps'>): Promise<Metadata> {
   const params = await props.params
   const source = await repository().source(params.slug)
   if (source === null) {
@@ -21,7 +21,7 @@ export async function generateMetadata(props: PageProps<'/sources/[slug]/apps'>)
   })
 }
 
-export default async function AppsPage(props: PageProps<'/sources/[slug]/apps'>) {
+export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug]/apps'>) {
   const params = await props.params
   const catalog = repository()
   const source = await catalog.source(params.slug)
