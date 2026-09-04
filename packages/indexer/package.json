@@ -14,6 +14,7 @@
     "./github-app": "./src/github-app.ts",
     "./guard": "./src/guard.ts",
     "./health": "./src/health.ts",
+    "./health-issue": "./src/health-issue.ts",
     "./pull-request-body": "./src/pull-request-body.ts",
     "./read-capped": "./src/read-capped.ts",
     "./run": "./src/run.ts",
