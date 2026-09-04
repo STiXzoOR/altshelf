@@ -18,7 +18,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 2 | Core and CLI | [2026-09-03-altshelf-m2-core-and-cli.md](2026-09-03-altshelf-m2-core-and-cli.md) | 1 | 13 | 13 | ✅ complete |
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 11 | 🔨 in progress |
-| 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 14 | 🔨 in progress |
+| 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 15 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 0 | ⬜ not started |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
 | 8 | Launch | [2026-09-04-altshelf-m8-launch.md](2026-09-04-altshelf-m8-launch.md) | 4 | 18 | 0 | ⬜ not started |
@@ -36,7 +36,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4 | D — the review pass, DESIGN.md and the milestone gate | 5 | 2 | 🔨 |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
-| 5 | C — home, the sources directory, news and about | 6 | 2 | 🔨 |
+| 5 | C — home, the sources directory, news and about | 6 | 3 | 🔨 |
 | 5 | D — browse and search | 6 | 0 | ⬜ |
 | 5 | E — canonical app pages | 4 | 0 | ⬜ |
 | 5 | F — the public API, Open Graph, the sitemap and the gate | 8 | 0 | ⬜ |
@@ -62,7 +62,6 @@ Every task not yet settled, in the order it is meant to be done.
 | 4 | D | 39. the storefront review pass — partly the maintainer's | 3/4 |
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
-| 5 | C | 15. the sources directory | 0/5 |
 | 5 | C | 16. the news page | 0/5 |
 | 5 | C | 17. `/about` | 0/5 |
 | 5 | C | 18. Phase C gate | 0/5 |
@@ -139,4 +138,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**81 of 160 tasks settled** across 9 plan documents.
+**82 of 160 tasks settled** across 9 plan documents.

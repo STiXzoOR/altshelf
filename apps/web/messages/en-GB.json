@@ -15,7 +15,11 @@
     "browseCategories": "Browse by category",
     "seeAll": "See all",
     "emptyTitle": "Nothing here yet",
-    "emptyBody": "No source has published anything the last index run could read."
+    "emptyBody": "No source has published anything the last index run could read.",
+    "sourcesTitle": "Sources",
+    "sourcesLede": "Every source AltShelf indexes, and what a reviewer decided about who publishes it.",
+    "sourcesEmptyTitle": "No sources yet",
+    "sourcesEmptyBody": "Nothing has been indexed on this deployment."
   },
   "source": {
     "get": "Get",

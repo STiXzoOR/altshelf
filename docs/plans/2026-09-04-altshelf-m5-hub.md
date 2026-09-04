@@ -911,13 +911,13 @@ describe('the home page', () => {
 - Create: `apps/web/app/[locale]/(hub)/sources/page.tsx`
 - Test: `apps/web/__tests__/app/sources/directory.test.tsx`
 
-- [ ] **Step 1: write the failing test** — it lists a `SourceCard` per source, shows the trust badge and the health dot,
+- [x] **Step 1: write the failing test** — it lists a `SourceCard` per source, shows the trust badge and the health dot,
       links to `/sources/<slug>`, and renders the "AltShelf lists what third-party sources publish" footer note. Assert
       also that a blocked source never appears, by seeding one.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().directory()`.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the sources directory`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().directory()`.
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the sources directory`
 
 ### Task 16: the news page
 
