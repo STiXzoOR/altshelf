@@ -407,7 +407,7 @@ export default withNextIntl(nextConfig)
 The existing test bans `generateStaticParams` from every route, and Task 3 adds one. The ban is right and the exception
 is right; what would be wrong is deleting the test, so it gains the one permitted file and a comment saying why.
 
-- [ ] **Step 1: write the failing assertion** — a second `it` that fails today because the exception does not exist.
+- [x] **Step 1: write the failing assertion** — a second `it` that fails today because the exception does not exist.
 
 ```ts
 /**
@@ -427,8 +427,8 @@ it('enumerates the locales, and only the locales', () => {
 })
 ```
 
-- [ ] **Step 2: exempt that one path** in the existing `offenders` filter, and run to verify both assertions pass.
-- [ ] **Step 3:** commit — `test(web): permit generateStaticParams in the locale shell alone`
+- [x] **Step 2: exempt that one path** in the existing `offenders` filter, and run to verify both assertions pass.
+- [x] **Step 3:** commit — `test(web): permit generateStaticParams in the locale shell alone`
 
 ### Task 5: retire `copy.ts` and `modules/shell/locale.ts`
 
