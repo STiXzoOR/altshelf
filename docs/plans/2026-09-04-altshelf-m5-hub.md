@@ -945,7 +945,7 @@ describe('the home page', () => {
 §9: the policy, the trust levels, the flags, the takedown process and the contact address from `SECURITY.md`. Milestone
 4 also deferred the affiliation statement here.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('/about', () => {
@@ -979,11 +979,11 @@ describe('/about', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: write the page and the copy.** Every word goes in the `about` namespace. `#api` is a section stub here;
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: write the page and the copy.** Every word goes in the `about` namespace. `#api` is a section stub here;
       Task 30 fills it from the response schemas.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the about page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the about page`
 
 ### Task 18: Phase C gate
 

@@ -1,0 +1,80 @@
+import { screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { axe } from 'vitest-axe'
+import About from '@/app/[locale]/(hub)/about/page'
+import { stubMatchMediaAtWidth } from '../helpers/match-media'
+import { render } from '../helpers/render'
+
+const params = { params: Promise.resolve({ locale: 'en-GB' }) }
+
+/**
+ * The address `SECURITY.md` names, read from the file rather than repeated here.
+ *
+ * §9 says `/about` carries the contact address from `SECURITY.md`. Two copies of an address is one that goes stale
+ * the day the other changes, and the stale one is always the one nobody reads.
+ */
+function contactFromSecurityMd(): string {
+  const security = readFileSync(join(import.meta.dirname, '../../../../SECURITY.md'), 'utf8')
+  const found = /\*\*([\w.-]+@[\w.-]+)\*\*/.exec(security)
+  if (found?.[1] === undefined) {
+    throw new Error('SECURITY.md names no contact address')
+  }
+  return found[1]
+}
+
+beforeEach(() => {
+  stubMatchMediaAtWidth(1280)
+})
+
+describe('/about', () => {
+  it('explains all four trust levels and all three flags', async () => {
+    render(await About(params))
+
+    for (const term of ['Official', 'Developer', 'Community', 'Unverified', 'Sensitive', 'Tweaked', 'Jailbreak']) {
+      expect(screen.getByRole('heading', { name: term })).toBeInTheDocument()
+    }
+  })
+
+  it('states that AltShelf hosts nothing', async () => {
+    render(await About(params))
+
+    expect(screen.getByText(/does not host/i)).toBeInTheDocument()
+  })
+
+  it('states that AltShelf is not affiliated with AltStore', async () => {
+    // Deferred here by milestone 4 when the key colour became AltStore's teal.
+    render(await About(params))
+
+    expect(screen.getByText(/not affiliated/i)).toBeInTheDocument()
+  })
+
+  it('explains how a takedown works', async () => {
+    render(await About(params))
+
+    expect(screen.getByRole('heading', { name: 'Removing a source' })).toBeInTheDocument()
+  })
+
+  it('names the contact address SECURITY.md names', async () => {
+    render(await About(params))
+
+    expect(screen.getByRole('link', { name: contactFromSecurityMd() })).toHaveAttribute(
+      'href',
+      `mailto:${contactFromSecurityMd()}`
+    )
+  })
+
+  it('has an anchor the API documentation links to', async () => {
+    render(await About(params))
+
+    expect(document.getElementById('api')).not.toBeNull()
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(await About(params))
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
