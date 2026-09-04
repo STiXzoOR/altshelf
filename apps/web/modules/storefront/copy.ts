@@ -6,6 +6,7 @@
  * catalogues (§18) there is one caller and one language, and this is it — an object rather than literals scattered
  * through five pages, so the catalogue that replaces it has one file to replace.
  */
+import type { Category } from '@altshelf/core/categories'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 
@@ -105,7 +106,26 @@ export const FACTS = {
   requires: 'Requires',
   updated: 'Updated',
   installs: 'Installs with',
+  developer: 'Developer',
   category: 'Category'
 } as const
+
+/**
+ * The eight categories in the App Store's words.
+ *
+ * `normalizeCategory` returns the documented slug, which is the right thing to store and the wrong thing to show:
+ * `photo-video` on screen is an identifier, and constraint 11 keeps identifiers off the screen. Keyed by `Category`
+ * so a ninth category added to `@altshelf/core/categories` fails to type-check until it has words.
+ */
+export const CATEGORY_LABELS: Record<Category, string> = {
+  developer: 'Developer Tools',
+  entertainment: 'Entertainment',
+  games: 'Games',
+  lifestyle: 'Lifestyle',
+  other: 'Other',
+  'photo-video': 'Photo & Video',
+  social: 'Social',
+  utilities: 'Utilities'
+}
 
 export const SCREENSHOT_LABELS = { iphone: 'iPhone', ipad: 'iPad' } as const

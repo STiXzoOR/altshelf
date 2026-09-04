@@ -42,6 +42,22 @@ describe('an app page', () => {
     expect(screen.getByText('iOS 15.0')).toBeInTheDocument()
   })
 
+  it('names the developer, which is who a reader is actually trusting', async () => {
+    // The storefront review against the published STiX site found this missing: the reference names the developer
+    // under the title and again in the strip, and `ribbon.tsx`'s own doc comment lists it among the strip's terms,
+    // but no page ever passed it. A row falls back to it only when an app has no subtitle, and these all do.
+    render(await AppPage(params()))
+    expect(screen.getByText('Riley Testut')).toBeInTheDocument()
+  })
+
+  it('words the category rather than showing its identifier', async () => {
+    // `normalizeCategory` returns the documented slug, and `photo-video` on screen is a slug rather than the App
+    // Store's words. Constraint 11 and DESIGN.md's copy rules: nothing technical appears on screen.
+    render(await AppPage(params()))
+    expect(screen.getByText('Games')).toBeInTheDocument()
+    expect(screen.queryByText('games')).toBeNull()
+  })
+
   it('explains what the app asked for rather than listing keys', async () => {
     render(await AppPage(params()))
     expect(screen.getByRole('heading', { name: 'Privacy and permissions' })).toBeInTheDocument()
