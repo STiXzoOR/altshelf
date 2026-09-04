@@ -18,7 +18,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 2 | Core and CLI | [2026-09-03-altshelf-m2-core-and-cli.md](2026-09-03-altshelf-m2-core-and-cli.md) | 1 | 13 | 13 | ✅ complete |
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
-| 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 39 | 38 | 🔨 in progress |
+| 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 39 | 39 | ✅ complete |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -37,7 +37,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4 | D — the review pass, DESIGN.md and the milestone gate | 5 | 3 | 🔨 |
 | 4b | A — the record, the tokens, the types | 4 | 4 | ✅ |
 | 4b | B — the reads | 5 | 5 | ✅ |
-| 4b | C — the components | 16 | 15 | 🔨 |
+| 4b | C — the components | 16 | 16 | ✅ |
 | 4b | D — the pages | 11 | 11 | ✅ |
 | 4b | E — the review and the gate | 3 | 3 | ✅ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
@@ -67,7 +67,6 @@ Every task not yet settled, in the order it is meant to be done.
 | --- | --- | --- | --- |
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
-| 4b | C | 15. `chart-card`, and `source-card` reworked | 0/4 |
 | 5 | F | 36. close the milestone | 4/6 |
 | 6 | A | 4. Phase A gate | 3/4 |
 | 6 | B | 9. Phase B gate | 4/5 |
@@ -112,4 +111,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**153 of 199 tasks settled** across 10 plan documents.
+**154 of 199 tasks settled** across 10 plan documents.

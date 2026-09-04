@@ -4,7 +4,7 @@
 > directly in the session (the maintainer's preference since milestone 6). Steps use checkbox (`- [ ]`) syntax for
 > tracking. `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** in progress
+**Status:** complete — pull request #14
 
 **Goal:** deliver spec §19 — the hub and every storefront page rebuilt to the App Store's own anatomy at phone, tablet
 and desktop, measured from `apps.apple.com` on 2026-09-04, on the shadcn Luma primitives and Tailwind's steps, with
@@ -404,14 +404,14 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Modify: `apps/web/components/storefront/source-card.tsx`, its story
 - Test: `chart-card.test.tsx`, `source-card.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** `chart-card` is a `Card` that is a link, with an optional rank in the corner,
+- [x] **Step 1: write the failing tests.** `chart-card` is a `Card` that is a link, with an optional rank in the corner,
       a centred icon slot, a name line clamped to two lines, a second line, and a View pill that is a `span`;
       `source-card` renders as a `chart-card` with the round icon, the name, the app count, the trust badge and the
       health dot, keeps `data-trust` and `data-health`, and its flags as badges; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The card is `p-4 gap-3 items-center text-center rounded-3xl shadow-sm dark:shadow-none`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The card is `p-4 gap-3 items-center text-center rounded-3xl shadow-sm dark:shadow-none`
       with `hover:shadow-md`.
-- [ ] **Step 4: run to verify they pass**, stories (a grid of five with ranks, sources with every trust level), commit —
+- [x] **Step 4: run to verify they pass**, stories (a grid of five with ranks, sources with every trust level), commit —
       `feat(web): add the chart card and make the source card one`
 
 ### Task 16: `feature-card` reworked
