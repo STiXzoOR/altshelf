@@ -7,6 +7,7 @@
   "exports": {
     "./feed-check": "./src/feed-check.ts",
     "./fetcher": "./src/fetcher.ts",
+    "./github-app": "./src/github-app.ts",
     "./guard": "./src/guard.ts",
     "./health": "./src/health.ts",
     "./read-capped": "./src/read-capped.ts",
@@ -29,6 +30,8 @@
     "@altshelf/core": "workspace:*",
     "@altshelf/db": "workspace:*",
     "@altshelf/registry": "workspace:*",
-    "drizzle-orm": "catalog:"
+    "@octokit/auth-app": "catalog:",
+    "drizzle-orm": "catalog:",
+    "octokit": "catalog:"
   }
 }
