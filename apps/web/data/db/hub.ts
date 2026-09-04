@@ -6,7 +6,7 @@
  * goes stale for one visitor and never for anyone else.
  */
 import { cacheLife, cacheTag } from 'next/cache'
-import type { CarrierView, Flag, Listing, SourceView } from '@altshelf/constants/catalog'
+import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'

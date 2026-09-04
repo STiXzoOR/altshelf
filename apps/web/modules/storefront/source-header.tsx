@@ -1,23 +1,38 @@
-import { useTranslations } from 'next-intl'
+import type * as React from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
+import type { Listing } from '@altshelf/constants/catalog'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
+import { Hero } from '@/components/storefront/hero'
+import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 import type { SourceDetail } from '@/data/types'
 
 /**
- * The large title of a source's storefront.
+ * The source's hero (§19.6, §19.7): the header image or the icon blurred over the publisher's colour, the round
+ * icon tile, the name, the subtitle, trust and health as the meta line, the page's actions, and the ribbon.
  *
- * Trust and health lead because they are the two things a visitor cannot learn from the feed itself: the feed says
- * what the publisher wants it to say, and these say what a reviewer decided and what the last index run found.
+ * Trust and health lead the meta because they are the two things a visitor cannot learn from the feed itself: the
+ * feed says what the publisher wants it to say, and these say what a reviewer decided and what the last index run
+ * found.
+ *
+ * The ribbon counts what the source carries — apps, PAL, sideload, news, updated — and leaves out anything at
+ * zero, because "0 news" is a fact about the page rather than about the source.
  *
  * It is the chrome's `hero`, so the nav bar takes the name over as this scrolls away.
  */
 interface SourceHeaderProps {
   source: SourceDetail
+  listings: readonly Listing[]
+  newsCount: number
+  /** Add to AltStore and Share, built by the page that owns the install sheet. */
+  actions: React.ReactNode
 }
 
 export function SourceHeader(props: SourceHeaderProps) {
   const t = useTranslations('source')
+  const format = useFormatter()
+  const source = props.source
 
   // Keyed by the values `CONTEXT.md` fixes, so a fifth trust level fails to type-check until it has words.
   const trustLabels: TrustLabels = {
@@ -32,22 +47,42 @@ export function SourceHeader(props: SourceHeaderProps) {
     unreachable: t('healthUnreachable')
   }
 
+  const pal = props.listings.filter((listing) => listing.kinds.includes('pal')).length
+  const sideload = props.listings.filter((listing) => listing.kinds.includes('ipa')).length
+
+  const facts: RibbonItem[] = []
+  if (source.appCount > 0) {
+    facts.push({ label: t('ribbonApps'), value: format.number(source.appCount) })
+  }
+  if (pal > 0) {
+    facts.push({ label: t('ribbonPal'), value: format.number(pal), stores: ['pal'] })
+  }
+  if (sideload > 0) {
+    facts.push({ label: t('ribbonSideload'), value: format.number(sideload), stores: ['classic', 'sidestore'] })
+  }
+  if (props.newsCount > 0) {
+    facts.push({ label: t('ribbonNews'), value: format.number(props.newsCount) })
+  }
+  if (source.lastIndexedAt !== undefined) {
+    facts.push({ label: t('ribbonUpdated'), value: format.dateTime(new Date(source.lastIndexedAt), 'short') })
+  }
+
   return (
-    <header data-slot='source-header' className='px-4 pt-4 pb-2 lg:px-10 lg:pt-10'>
-      <div className='mx-auto flex max-w-7xl items-start gap-4'>
-        <SourceIcon source={props.source} className='size-16 shrink-0 lg:size-20' />
-        <div className='min-w-0 flex-1'>
-          <h1 className='truncate text-3xl font-bold tracking-tight lg:text-4xl'>{props.source.name}</h1>
-          {props.source.subtitle === undefined ? null : (
-            <p className='mt-1 truncate text-muted-foreground'>{props.source.subtitle}</p>
-          )}
-          <div className='mt-3 flex flex-wrap items-center gap-x-3 gap-y-2'>
-            <TrustBadge trust={props.source.trust} labels={trustLabels} />
-            <HealthDot health={props.source.health} labels={healthLabels} />
-            <span className='text-sm text-muted-foreground'>{t('appCount', { count: props.source.appCount })}</span>
-          </div>
-        </div>
-      </div>
-    </header>
+    <Hero
+      variant='source'
+      title={source.name}
+      subtitle={source.subtitle}
+      tint={source.tint}
+      art={source.headerUrl ?? source.iconUrl}
+      icon={<SourceIcon source={source} className='size-full' />}
+      meta={
+        <>
+          <TrustBadge trust={source.trust} labels={trustLabels} />
+          <HealthDot health={source.health} labels={healthLabels} className='text-tint-foreground' />
+        </>
+      }
+      actions={props.actions}
+      ribbon={facts.length === 0 ? undefined : <Ribbon items={facts} onTint />}
+    />
   )
 }

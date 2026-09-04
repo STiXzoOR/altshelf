@@ -32,6 +32,8 @@ export interface SourceDetail extends SourceView {
   featuredApps: readonly string[]
   /** Where the feed is. The add-to-client deep links are built from it. */
   feedUrl: string
+  /** When the indexer last read the feed, as an ISO instant. Absent for a source no run has reached. */
+  lastIndexedAt?: string
 }
 
 /** One entry in an app's version history. */
@@ -175,7 +177,8 @@ export function toSourceDetail(row: SourceRow): SourceDetail {
     ...(row.headerUrl === null ? {} : { headerUrl: row.headerUrl }),
     ...(row.tint === null ? {} : { tint: row.tint }),
     featuredApps: row.featuredApps,
-    feedUrl: row.url
+    feedUrl: row.url,
+    ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() })
   }
 }
 

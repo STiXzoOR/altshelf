@@ -22,7 +22,8 @@ export const SOURCE: SourceDetail = {
   description: 'A small source of emulators and utilities, kept current.',
   tint: 'oklch(0.7 0.1 200)',
   featuredApps: [BUNDLE_ID],
-  feedUrl: 'https://stix.example/apps.json'
+  feedUrl: 'https://stix.example/apps.json',
+  lastIndexedAt: '2026-09-03T00:00:00.000Z'
 }
 
 const LISTINGS: readonly Listing[] = [DELTA, CLIP, DOLPHIN]

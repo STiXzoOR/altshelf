@@ -647,15 +647,15 @@ schemes), then the page, then the loading state that holds the layout, then the 
   (becomes the source hero: builds the ribbon's five facts and the tint), `.../loading.tsx`, the catalogues
 - Test: `apps/web/__tests__/app/sources/source.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The hero with the header image or icon, the name as `h1`, the trust badge and
+- [x] **Step 1: write the failing tests.** The hero with the header image or icon, the name as `h1`, the trust badge and
       health dot in the meta, Add to AltStore, Share, the ribbon of apps, PAL, sideload, news and updated with
       zero-valued facts omitted; the store switch under the hero below `lg` only; the feed chip; notices; Featured in
       the publisher's order, else the first six with screenshots, omitted when none; News when the source has any; Apps
       as a lockup grid of twelve with See all; About in a two-column grid when there is a description or a website; the
       report link; an empty source shows the hero and "No apps yet"; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): the source page is a storefront front`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): the source page is a storefront front`
 
 ### Task 31: the source's apps
 

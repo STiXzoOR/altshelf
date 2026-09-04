@@ -1,3 +1,4 @@
+import type * as React from 'react'
 import type { IconSvgElement } from '@hugeicons/react'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import {
@@ -26,6 +27,8 @@ interface EmptyStateProps {
   /** Where a reader can go instead. Omit when there is nowhere useful. */
   actionHref?: string
   actionLabel?: string
+  /** A control that is not a link — an install sheet's trigger. Rendered where the link would be. */
+  action?: React.ReactNode
   className?: string | undefined
 }
 
@@ -48,6 +51,7 @@ export function EmptyState(props: EmptyStateProps) {
           </Link>
         </EmptyContent>
       )}
+      {props.action === undefined ? null : <EmptyContent>{props.action}</EmptyContent>}
     </Empty>
   )
 }
