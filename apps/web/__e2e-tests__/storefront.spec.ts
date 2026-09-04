@@ -19,6 +19,13 @@ const PAGES = [
   { path: '/sources', name: 'the sources directory', heading: 'Sources' },
   { path: '/news', name: 'the hub news page', heading: 'News' },
   { path: '/about', name: 'the about page', heading: 'About AltShelf' },
+  { path: '/apps', name: 'the browse page', heading: 'Apps' },
+  { path: '/apps/com.rileytestut.Delta', name: 'the canonical app page', heading: 'Delta' },
+  {
+    path: '/apps/com.rileytestut.Delta/versions',
+    name: 'the canonical version history',
+    heading: 'Version history'
+  },
   { path: '/sources/stix', name: 'the source storefront', heading: 'STiX Apps' },
   { path: '/sources/stix/apps', name: 'the apps list', heading: 'Apps' },
   { path: '/sources/stix/apps/com.rileytestut.Delta', name: 'an app page', heading: 'Delta' },

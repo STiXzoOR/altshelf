@@ -1291,10 +1291,10 @@ it('shows it unblurred when the visitor has chosen to', () => {
 
 ### Task 28: Phase E gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
-- [ ] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 4: open the pull request** — `feat(web): milestone 5 phase E — the canonical app pages`
+- [x] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
+- [x] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 4: open the pull request** — `feat(web): milestone 5 phase E — the canonical app pages`
 
 ---
 
