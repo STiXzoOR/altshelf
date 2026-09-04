@@ -91,11 +91,13 @@ interface SeedAppOptions {
   bundleId?: string
   name?: string
   kinds?: string[]
+  /** Which source lists it. The hub's reads need the same app carried by two sources. */
+  sourceId?: string
 }
 
 export async function seedApp(db: TestDatabase, options: SeedAppOptions = {}): Promise<void> {
   await db.insert(appsTable).values({
-    sourceId: SOURCE_ID,
+    sourceId: options.sourceId ?? SOURCE_ID,
     bundleId: options.bundleId ?? BUNDLE_ID,
     name: options.name ?? 'Delta',
     subtitle: 'Classic games, one app',

@@ -56,6 +56,7 @@ describe('news.recent', () => {
 
       expect(rows.map((row) => row.identifier)).toEqual(['newest', 'older'])
       expect(rows[0]?.sourceSlug).toBe('bravo')
+      expect(rows[0]?.sourceName).toBeNull()
       expect(rows[1]?.sourceSlug).toBe('alpha')
     })
   })

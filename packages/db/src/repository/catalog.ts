@@ -32,11 +32,21 @@ export interface Carrier {
   canonical: boolean
 }
 
+/** How a page of results is ordered. Relevance is the default, and the only one that reads the query. */
+export type SearchSort = 'relevance' | 'recent' | 'name'
+
 export interface SearchFilters {
   category?: string
   /** Lower is better; 1 means developer or official only. */
   maxTrustRank?: number
+  /** The kinds one client can install, so a filter by store is a filter by what it can actually offer. */
+  kinds?: readonly string[]
+  /** The source id, resolved from a slug by the caller: the catalogue row carries ids and not slugs. */
+  sourceId?: string
+  flags?: readonly string[]
+  sort?: SearchSort
   limit?: number
+  offset?: number
 }
 
 /**
@@ -47,6 +57,70 @@ export interface SearchFilters {
  * `word_similarity` scores the best-matching run of words, which is what a visitor mistyping one word means.
  */
 const SIMILARITY_FLOOR = 0.3
+
+/**
+ * A Postgres array literal with one bound parameter per element.
+ *
+ * Drizzle's template spreads a JavaScript array into separate parameters rather than sending one array, so
+ * `${values}::text[]` binds the first element and Postgres rejects it. Building `array[$1, $2]` keeps every value
+ * parameterised, which is the part that matters.
+ */
+const arrayOf = (values: readonly string[]) =>
+  sql`array[${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `
+  )}]`
+
+function searchConditions(query: string, filters: SearchFilters) {
+  const matches = sql`(
+    ${catalogTable.search} @@ websearch_to_tsquery('simple', ${query})
+    or word_similarity(${query}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}
+  )`
+
+  const conditions = [matches]
+  if (filters.category !== undefined) {
+    conditions.push(eq(catalogTable.category, filters.category))
+  }
+  if (filters.maxTrustRank !== undefined) {
+    conditions.push(sql`${catalogTable.minTrustRank} <= ${filters.maxTrustRank}`)
+  }
+  if (filters.kinds !== undefined && filters.kinds.length > 0) {
+    // Overlap rather than containment: an app offering an `.ipa` and a PAL directory matches a reader filtered to
+    // either client, because either one can install it.
+    conditions.push(sql`${catalogTable.kinds} && ${arrayOf(filters.kinds)}::text[]`)
+  }
+  if (filters.sourceId !== undefined) {
+    conditions.push(sql`${filters.sourceId} = any(${catalogTable.sourceIds})`)
+  }
+  if (filters.flags !== undefined && filters.flags.length > 0) {
+    conditions.push(sql`${catalogTable.flags} && ${arrayOf(filters.flags)}::flag[]`)
+  }
+
+  return conditions
+}
+
+/**
+ * Text relevance first, then the trust boost, then how close the name is.
+ *
+ * A community source's exact match should still beat an official source's near miss, which is why rank leads.
+ * `recent` and `name` are what a reader asks for when relevance is not what they are choosing on, and both fall
+ * back to relevance so two apps released the same day come back in a stable order.
+ */
+function searchOrder(query: string, sort: SearchSort) {
+  const relevance = [
+    sql`ts_rank_cd(${catalogTable.search}, websearch_to_tsquery('simple', ${query})) desc`,
+    sql`${catalogTable.minTrustRank} asc`,
+    sql`word_similarity(${query}, ${catalogTable.name}) desc`
+  ]
+
+  if (sort === 'recent') {
+    return [sql`${catalogTable.latestDate} desc nulls last`, ...relevance]
+  }
+  if (sort === 'name') {
+    return [sql`${catalogTable.name} asc`, ...relevance]
+  }
+  return relevance
+}
 
 export const catalog = {
   async byBundleId(db: Db, bundleId: string): Promise<CatalogRow | undefined> {
@@ -124,32 +198,32 @@ export const catalog = {
       return []
     }
 
-    const matches = sql`(
-      ${catalogTable.search} @@ websearch_to_tsquery('simple', ${trimmed})
-      or word_similarity(${trimmed}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}
-    )`
+    return db
+      .select()
+      .from(catalogTable)
+      .where(and(...searchConditions(trimmed, filters)))
+      .orderBy(...searchOrder(trimmed, filters.sort ?? 'relevance'))
+      .limit(filters.limit ?? 50)
+      .offset(filters.offset ?? 0)
+  },
 
-    const conditions = [matches]
-    if (filters.category !== undefined) {
-      conditions.push(eq(catalogTable.category, filters.category))
-    }
-    if (filters.maxTrustRank !== undefined) {
-      conditions.push(sql`${catalogTable.minTrustRank} <= ${filters.maxTrustRank}`)
+  /**
+   * How many rows the same search matched, ignoring the page.
+   *
+   * The page says "42 apps" and shows ten of them, and the infinite list needs to know when to stop asking. A
+   * count is a different query from a page of rows; it is here so the two cannot disagree about what matched.
+   */
+  async searchTotal(db: Db, query: string, filters: SearchFilters): Promise<number> {
+    const trimmed = query.trim()
+    if (trimmed === '') {
+      return 0
     }
 
-    return (
-      db
-        .select()
-        .from(catalogTable)
-        .where(and(...conditions))
-        // Text relevance first, then the trust boost, then how close the name is. A community source's exact match
-        // should still beat an official source's near miss, which is why rank leads.
-        .orderBy(
-          sql`ts_rank_cd(${catalogTable.search}, websearch_to_tsquery('simple', ${trimmed})) desc`,
-          sql`${catalogTable.minTrustRank} asc`,
-          sql`word_similarity(${trimmed}, ${catalogTable.name}) desc`
-        )
-        .limit(filters.limit ?? 50)
-    )
+    const rows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(catalogTable)
+      .where(and(...searchConditions(trimmed, filters)))
+
+    return rows[0]?.count ?? 0
   }
 }

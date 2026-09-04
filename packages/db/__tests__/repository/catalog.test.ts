@@ -212,3 +212,108 @@ describe('catalog.carriers', () => {
     })
   })
 })
+
+describe('catalog.search filters and ordering', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'dev.example', 'developer')
+    await givenSource(db, 'com.example', 'community')
+    await db.insert(appsTable).values({
+      sourceId: 'dev.example',
+      bundleId: 'com.delta.pal',
+      name: 'Delta PAL',
+      category: 'games',
+      kinds: ['pal']
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'com.example',
+      bundleId: 'com.delta.ipa',
+      name: 'Delta Classic',
+      category: 'games',
+      kinds: ['ipa']
+    })
+    await recomputeCatalog(db, ['com.delta.pal', 'com.delta.ipa'])
+  }
+
+  it('filters to the kinds one client can install', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'delta', { kinds: ['pal'] })).map((row) => row.bundleId)).toEqual([
+        'com.delta.pal'
+      ])
+    })
+  })
+
+  it('filters to one source', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'delta', { sourceId: 'com.example' })).map((row) => row.bundleId)).toEqual([
+        'com.delta.ipa'
+      ])
+    })
+  })
+
+  it('filters to a trust level and everything above it', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      // `developer` means developer or official, not developer alone: a reader narrowing by trust is asking for a
+      // floor rather than for one band.
+      expect((await catalog.search(db, 'delta', { maxTrustRank: 1 })).map((row) => row.bundleId)).toEqual([
+        'com.delta.pal'
+      ])
+    })
+  })
+
+  it('sorts by name when asked', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'delta', { sort: 'name' })).map((row) => row.name)).toEqual([
+        'Delta Classic',
+        'Delta PAL'
+      ])
+    })
+  })
+
+  it('pages with an offset', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const all = await catalog.search(db, 'delta', { sort: 'name' })
+
+      expect((await catalog.search(db, 'delta', { sort: 'name', offset: 1 })).map((row) => row.bundleId)).toEqual([
+        all[1]?.bundleId
+      ])
+    })
+  })
+
+  it('filters to a flag', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db
+        .update(catalogTable)
+        .set({ flags: ['tweaked'] })
+        .where(eq(catalogTable.bundleId, 'com.delta.ipa'))
+
+      expect((await catalog.search(db, 'delta', { flags: ['tweaked'] })).map((row) => row.bundleId)).toEqual([
+        'com.delta.ipa'
+      ])
+    })
+  })
+})
+
+describe('catalog.searchTotal', () => {
+  // The page says "42 apps" and shows ten of them. The count is a different query from the page of rows, and it
+  // lives beside the search so the two cannot disagree about what matched.
+  it('counts every match, not the page', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta.one', 'Delta One')
+      await givenApp(db, 'a.example', 'com.delta.two', 'Delta Two')
+      await recomputeCatalog(db, ['com.delta.one', 'com.delta.two'])
+
+      expect(await catalog.searchTotal(db, 'delta', { limit: 1 })).toBe(2)
+    })
+  })
+})

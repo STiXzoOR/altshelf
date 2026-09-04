@@ -1,13 +1,21 @@
 /**
  * The hub's reads, under their cache tags.
  *
- * Every one of these is `catalog`-tagged except a canonical app, which carries its own tag and one per carrying
+ * Every one of these is tagged `catalog` except a canonical app, which carries its own tag and one per carrying
  * source, and search, which is not cached at all — §7.2's table. A query string is not a tag, and a cached search
  * goes stale for one visitor and never for anyone else.
- *
- * Task 10 implements them. They throw until then, so the pages Phase C writes can be written against the
- * signatures before the queries exist.
  */
+import { cacheLife, cacheTag } from 'next/cache'
+import type { CarrierView, Flag, Listing } from '@altshelf/constants/catalog'
+import type { Kind } from '@altshelf/core/kinds'
+import { apps } from '@altshelf/db/repository/apps'
+import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
+import { news } from '@altshelf/db/repository/news'
+import { sources } from '@altshelf/db/repository/sources'
+import { versions } from '@altshelf/db/repository/versions'
+import type { CatalogRow } from '@altshelf/db/schema/catalog'
+import { TRUST_RANK } from '@altshelf/db/schema/enums'
+import { handle } from '../database.ts'
 import type {
   CanonicalApp,
   CategoryCount,
@@ -18,36 +26,210 @@ import type {
   SearchResult,
   Shelf
 } from '../hub-types.ts'
-import type { VersionView } from '../types.ts'
+import { toAppDetail, toNewsItem, toSourceView, toVersionView, type VersionView } from '../types.ts'
 
-const notImplemented = (): never => {
-  throw new Error('not implemented')
-}
+/** How many apps a home shelf holds. Two rows on a desktop, and enough to scroll on a phone. */
+const SHELF_SIZE = 12
+
+/** How many sources one page of the directory lists. */
+const DIRECTORY_PAGE_SIZE = 24
+
+/** How many results one page of a search returns when the caller does not say. */
+const SEARCH_PAGE_SIZE = 50
+
+/** `pal` and `ipa` are the whole set; anything else in the column was written by a schema that has moved on. */
+const asKinds = (values: readonly string[]): readonly Kind[] =>
+  values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
+
+/**
+ * A catalogue row as a row on a shelf.
+ *
+ * Deliberately thinner than a source's listing: the catalogue keeps one row per bundle id and holds no subtitle,
+ * developer or screenshots, because those belong to whichever source's listing is canonical. A shelf shows an
+ * icon and a name, so this is everything a shelf needs and nothing it does not.
+ */
+const toCatalogListing = (row: CatalogRow): Listing => ({
+  app: {
+    bundleId: row.bundleId,
+    name: row.name,
+    ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
+    ...(row.category === null ? {} : { category: row.category }),
+    screenshots: []
+  },
+  kinds: asKinds(row.kinds)
+})
 
 export async function shelvesOf(): Promise<readonly Shelf[]> {
-  return notImplemented()
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  const db = handle()
+  const [recent, popular] = await Promise.all([
+    catalog.shelf(db, 'recent', SHELF_SIZE),
+    catalog.shelf(db, 'popular', SHELF_SIZE)
+  ])
+
+  return [
+    { id: 'recent', listings: recent.map(toCatalogListing) },
+    { id: 'popular', listings: popular.map(toCatalogListing) }
+  ]
 }
 
 export async function categoriesOf(): Promise<readonly CategoryCount[]> {
-  return notImplemented()
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  return (await catalog.categories(handle())).map((row) => ({ id: row.category, count: row.count }))
 }
 
-export async function directoryOf(_query: DirectoryQuery): Promise<DirectoryPage> {
-  return notImplemented()
+export async function directoryOf(query: DirectoryQuery): Promise<DirectoryPage> {
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  const db = handle()
+  const filter = query.trust === undefined ? {} : { trust: query.trust }
+  const [rows, total] = await Promise.all([
+    sources.directory(db, {
+      ...filter,
+      limit: DIRECTORY_PAGE_SIZE,
+      offset: Math.max(0, query.page - 1) * DIRECTORY_PAGE_SIZE
+    }),
+    sources.directoryTotal(db, filter)
+  ])
+
+  return { sources: rows.map(toSourceView), total }
 }
 
-export async function canonicalAppOf(_bundleId: string): Promise<CanonicalApp | null> {
-  return notImplemented()
+export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | null> {
+  'use cache'
+  cacheTag(`app:${bundleId}`)
+  cacheLife('hours')
+
+  const db = handle()
+  const entry = await catalog.byBundleId(db, bundleId)
+  if (entry === undefined) {
+    return null
+  }
+
+  const carriers = await catalog.carriers(db, bundleId)
+  // One tag per carrying source, so a feed that replaced everything rebuilds this page too. Declared after the
+  // read because the carriers are what say which sources they are.
+  for (const carrier of carriers) {
+    cacheTag(`source:${carrier.source.slug}`)
+  }
+
+  const canonical = carriers.find((carrier) => carrier.canonical) ?? carriers[0]
+  if (canonical === undefined) {
+    // Every source carrying it is blocked, which makes the app invisible rather than partly visible.
+    return null
+  }
+
+  const row = await apps.byBundleId(db, canonical.source.id, bundleId)
+  const detail = row === undefined ? undefined : toAppDetail(row, [])
+
+  return {
+    listing: detail?.listing ?? toCatalogListing(entry),
+    ...(detail?.description === undefined ? {} : { description: detail.description }),
+    ...(detail?.tint === undefined ? {} : { tint: detail.tint }),
+    screenshots: detail?.screenshots ?? [],
+    flags: entry.flags,
+    carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
+  }
 }
 
-export async function versionsOf(_bundleId: string): Promise<readonly VersionView[]> {
-  return notImplemented()
+/**
+ * One carrier, as the available-from list shows it.
+ *
+ * `installHref` goes to that source's own page for the app rather than to a download: AltShelf hosts nothing, and
+ * the install itself is the publisher's page and the reader's client.
+ */
+const toCarrierView = (
+  carrier: Awaited<ReturnType<typeof catalog.carriers>>[number],
+  bundleId: string
+): CarrierView => ({
+  source: toSourceView(carrier.source),
+  ...(carrier.version === null ? {} : { version: carrier.version }),
+  canonical: carrier.canonical,
+  installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`
+})
+
+export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {
+  'use cache'
+  cacheTag(`app:${bundleId}`)
+  cacheLife('hours')
+
+  const db = handle()
+  const entry = await catalog.byBundleId(db, bundleId)
+  if (entry === undefined) {
+    return []
+  }
+
+  const source = await sources.byId(db, entry.canonicalSourceId)
+  if (source === undefined) {
+    return []
+  }
+  cacheTag(`source:${source.slug}`)
+
+  return (await versions.forApp(db, source.id, bundleId)).map(toVersionView)
 }
 
-export async function newsOf(_limit: number): Promise<readonly HubNewsItem[]> {
-  return notImplemented()
+export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  const rows = await news.recent(handle(), limit)
+
+  return rows.flatMap((row) => {
+    const item = toNewsItem(row)
+    // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
+    // than a blank byline offers.
+    return item === null ? [] : [{ ...item, sourceSlug: row.sourceSlug, sourceName: row.sourceName ?? row.sourceSlug }]
+  })
 }
 
-export async function searchOf(_query: SearchQuery): Promise<SearchResult> {
-  return notImplemented()
+/** Which kinds a store can install, so a filter by client is a filter by what it can actually offer. */
+const KINDS_PER_STORE: Record<string, readonly Kind[]> = { pal: ['pal'], classic: ['ipa'], sidestore: ['ipa'] }
+
+/**
+ * A search, uncached.
+ *
+ * No `use cache` and no tag: §7.2's table makes this the one uncached read on the site, because a query string is
+ * not a tag. The route handler in front of it sets the edge cache header instead.
+ */
+export async function searchOf(query: SearchQuery): Promise<SearchResult> {
+  const db = handle()
+  const limit = query.limit ?? SEARCH_PAGE_SIZE
+  const offset = query.offset ?? 0
+
+  const source = query.source === undefined ? undefined : await sources.bySlug(db, query.source)
+  if (query.source !== undefined && source === undefined) {
+    // A slug nobody publishes under matches nothing, which is honest; falling through would ignore the filter.
+    return { listings: [], total: 0, nextOffset: null }
+  }
+
+  const filters: SearchFilters = {
+    ...(query.category === undefined ? {} : { category: query.category }),
+    ...(query.trust === undefined ? {} : { maxTrustRank: TRUST_RANK[query.trust] ?? 3 }),
+    ...(query.store === undefined ? {} : { kinds: KINDS_PER_STORE[query.store] ?? [] }),
+    ...(source === undefined ? {} : { sourceId: source.id }),
+    ...(query.flags === undefined || query.flags.length === 0 ? {} : { flags: query.flags }),
+    ...(query.sort === undefined ? {} : { sort: query.sort }),
+    limit,
+    offset
+  }
+
+  const [rows, total] = await Promise.all([
+    catalog.search(db, query.q, filters),
+    catalog.searchTotal(db, query.q, filters)
+  ])
+
+  return {
+    listings: rows.map(toCatalogListing),
+    total,
+    nextOffset: offset + rows.length < total ? offset + rows.length : null
+  }
 }

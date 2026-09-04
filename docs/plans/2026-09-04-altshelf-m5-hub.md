@@ -741,7 +741,7 @@ export function hub(): HubRepository
 - Modify: `apps/web/data/hub.ts`
 - Test: `apps/web/__tests__/data/db/hub.test.ts` (runs in the `data` vitest project against PGlite)
 
-- [ ] **Step 1: write the failing cache-tag test.** §7.2 fixes which tag each query carries, and the indexer already
+- [x] **Step 1: write the failing cache-tag test.** §7.2 fixes which tag each query carries, and the indexer already
       calls `revalidateTag` with exactly these strings. A wrong tag is a page that never updates, which nothing else
       would catch.
 
@@ -772,12 +772,12 @@ describe('the hub queries carry the tags the indexer invalidates', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails** — every method is still `not implemented`.
-- [ ] **Step 3: implement.** Each cached method is `'use cache'` with `cacheLife('hours')` and the tags above, reading
+- [x] **Step 2: run to verify it fails** — every method is still `not implemented`.
+- [x] **Step 3: implement.** Each cached method is `'use cache'` with `cacheLife('hours')` and the tags above, reading
       through the Task 8 repository functions and mapping rows with the converters in `data/types.ts`. `search` is a
       plain async function with no directive.
-- [ ] **Step 4: run to verify it passes** — `pnpm --filter @altshelf/web test`.
-- [ ] **Step 5:** commit — `feat(web): implement the hub repository over the database`
+- [x] **Step 4: run to verify it passes** — `pnpm --filter @altshelf/web test`.
+- [x] **Step 5:** commit — `feat(web): implement the hub repository over the database`
 
 ### Task 11: the cron route invalidates what the hub reads
 

@@ -5,7 +5,11 @@ import { type NewsRow, newsTable } from '../schema/news.ts'
 import { sourcesTable } from '../schema/sources.ts'
 
 /** A news item and the source that published it, which is what the hub's `/news` shows beside every card. */
-export type NewsWithSource = NewsRow & { sourceSlug: string }
+export interface NewsWithSource extends NewsRow {
+  sourceSlug: string
+  /** Null until a run has read the feed; the page falls back to the slug, which is permanent and readable. */
+  sourceName: string | null
+}
 
 export const news = {
   /**
@@ -30,12 +34,12 @@ export const news = {
    */
   async recent(db: Db, limit: number): Promise<NewsWithSource[]> {
     const rows = await db
-      .select({ item: newsTable, sourceSlug: sourcesTable.slug })
+      .select({ item: newsTable, sourceSlug: sourcesTable.slug, sourceName: sourcesTable.name })
       .from(newsTable)
       .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
       .orderBy(sql`${newsTable.date} desc nulls last`)
       .limit(limit)
 
-    return rows.map((row) => ({ ...row.item, sourceSlug: row.sourceSlug }))
+    return rows.map((row) => ({ ...row.item, sourceSlug: row.sourceSlug, sourceName: row.sourceName }))
   }
 }

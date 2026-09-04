@@ -118,7 +118,7 @@ function asPrivacy(permissions: unknown): Readonly<Record<string, string>> {
   )
 }
 
-function toSourceView(row: SourceRow): SourceView {
+export function toSourceView(row: SourceRow): SourceView {
   return {
     slug: row.slug,
     // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
