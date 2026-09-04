@@ -34,7 +34,10 @@ const DEBOUNCE_MS = 150
 const ALL = 'all'
 
 export function Browse(props: BrowseProps) {
-  const [state, setState] = useQueryStates(searchParsers)
+  // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
+  // replaced entry leaves it going back to whatever page the reader arrived from. The field is debounced, so a
+  // word typed at speed costs one or two entries rather than one per keystroke.
+  const [state, setState] = useQueryStates(searchParsers, { history: 'push' })
   const t = useTranslations('hub')
   const words = useTranslations('app')
 

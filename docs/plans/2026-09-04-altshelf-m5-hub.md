@@ -1171,12 +1171,12 @@ describe('the search query stays on its indexes', () => {
 
 - Modify: `apps/web/__e2e-tests__/storefront.spec.ts`; create `apps/web/__e2e-tests__/browse.spec.ts`
 
-- [ ] **Step 1: write the failing specs** — typing in the search field updates the URL; reloading that URL renders the
+- [x] **Step 1: write the failing specs** — typing in the search field updates the URL; reloading that URL renders the
       same results server-side; a filter chip changes the count in the live region; the infinite list appends on scroll;
       the back button restores the previous query. Run at the eight widths in two schemes on Chromium and WebKit.
-- [ ] **Step 2: run to verify they fail** — `pnpm e2e`.
-- [ ] **Step 3: fix what they find.**
-- [ ] **Step 4: run to verify they pass on both engines**, commit — `test(web): add the browse end-to-end specs`
+- [x] **Step 2: run to verify they fail** — `pnpm e2e`.
+- [x] **Step 3: fix what they find.**
+- [x] **Step 4: run to verify they pass on both engines**, commit — `test(web): add the browse end-to-end specs`
 
 ### Task 24: Phase D gate
 

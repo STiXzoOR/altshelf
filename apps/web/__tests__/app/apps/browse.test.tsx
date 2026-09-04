@@ -37,7 +37,9 @@ describe('/apps', () => {
   it('server-renders the first page from the URL, with no client fetch', async () => {
     render(await BrowsePage(page({ q: 'delta' })), { searchParams: 'q=delta' })
 
-    expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+    // The results stream in under `Suspense`: reading the query string above it would stop the whole route
+    // prerendering, so the shell arrives first and this waits for the part that depends on the URL.
+    expect(await screen.findByRole('link', { name: /Delta/ })).toBeInTheDocument()
     // The server already put this page in the query cache. A fetch here is the first view paying for what it
     // was handed.
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -54,6 +56,7 @@ describe('/apps', () => {
     render(await BrowsePage(page({ q: 'x', category: 'games', sort: 'recent' })), {
       searchParams: 'q=x&category=games&sort=recent'
     })
+    await screen.findByRole('status')
 
     expect(asked).toBe('games/recent')
   })
@@ -62,7 +65,7 @@ describe('/apps', () => {
     render(await BrowsePage(page()))
     // Scoped to the chips: the sidebar's store switch also offers "All", and an unscoped query would pass for
     // the wrong control.
-    const chips = within(screen.getByRole('group', { name: 'Browse by category' }))
+    const chips = within(await screen.findByRole('group', { name: 'Browse by category' }))
 
     expect(chips.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
     expect(chips.getByRole('button', { name: 'Games' })).toBeInTheDocument()
@@ -72,7 +75,7 @@ describe('/apps', () => {
     stubHub(EMPTY)
     render(await BrowsePage(page({ q: 'zzz' })), { searchParams: 'q=zzz' })
 
-    expect(screen.getByText('Nothing matched')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing matched')).toBeInTheDocument()
   })
 })
 

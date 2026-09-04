@@ -13,6 +13,7 @@ import { appsTable } from '../src/schema/apps.ts'
 import { newsTable } from '../src/schema/news.ts'
 import { sourcesTable } from '../src/schema/sources.ts'
 import { versionsTable } from '../src/schema/versions.ts'
+import { recomputeCatalog } from '../src/write/recompute-catalog.ts'
 
 const url = process.env['DATABASE_URL']
 if (url === undefined || url === '') {
@@ -116,6 +117,10 @@ await db.insert(newsTable).values([
     date: new Date('2026-08-28T00:00:00.000Z')
   }
 ])
+
+// The hub reads `catalog`, not `apps`: one row per bundle id across every source. An index run recomputes it,
+// and this fixture stands in for one, so the home shelves and the browse page have something to render.
+await recomputeCatalog(db, ['com.rileytestut.Delta', 'com.rileytestut.Clip', 'org.dolphin-emu.dolphinios'])
 
 console.log('seeded')
 process.exit(0)
