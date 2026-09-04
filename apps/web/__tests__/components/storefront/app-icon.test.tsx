@@ -34,7 +34,9 @@ describe('app-icon', () => {
     const view = render(<AppIcon app={CLIP.app} />)
     const image = view.container.querySelector('img')
 
-    expect(image?.getAttribute('src')).toBe(CLIP.app.iconUrl)
+    // Untouched, and deferred: the address is carried as written, with no srcset the optimiser would have made,
+    // and set as the source only once the tile is near the viewport.
+    expect(image?.getAttribute('data-src')).toBe(CLIP.app.iconUrl)
     expect(image?.getAttribute('srcset')).toBeNull()
   })
 
