@@ -131,11 +131,11 @@ Rules that hold:
   and are enumerated there with their reasons; `prefers-contrast: more` lifts the secondary label further.
 - **A publisher's colour flows through `--tint` and `--tint-foreground` and nothing else.** The parser stores a feed's
   `tintColor` as canonical oklch; a page calls `tintPair` from `apps/web/lib/tint.ts`, which answers the ground and a
-  foreground that reaches AA on it — white where white reads, black where black does, otherwise the tint darkened along
-  L alone until white reads — and sets both as an inline `style` on the one element that paints them. That element is a
-  hero, a feature card without artwork, or a news card. Rows, chips, links and text stay on the theme; the Get pill is
-  the key colour on every page, whatever the publisher chose. The published defaults above are the key colour pair,
-  which is what a page with no publisher colour shows.
+  foreground that reaches AA on it — white, over the tint darkened along L alone until white reads on it — and sets both
+  as an inline `style` on the one element that paints them. That element is a hero, a feature card without artwork, or a
+  news card. Rows, chips, links and text stay on the theme; the Get pill is the key colour on every page, whatever the
+  publisher chose. The published defaults above are the key colour pair, which is what a page with no publisher colour
+  shows.
 - Over artwork whose colour nobody can predict — a screenshot, a header image — the words are white on a shade to black,
   and the pill is glass: `text-white`, `to-black/60`, `bg-white/25`. Those are Tailwind's own palette and the one place
   a fixed colour is right, because the ground under them is not ours.

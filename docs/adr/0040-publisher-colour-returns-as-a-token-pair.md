@@ -38,9 +38,10 @@ for third party so we have consistency."
   `--primary` and `--primary-foreground` in that scheme, and maps them in `@theme inline` as `--color-tint` and
   `--color-tint-foreground`. `bg-tint` and `text-tint-foreground` are ordinary utilities.
 - `apps/web/lib/tint.ts` exports `tintPair(tint)`: given the canonical oklch string the parser stored, it returns the
-  ground and a foreground — white when white reaches 4.5:1 on it, black when black does, otherwise the tint moved along
-  L alone towards black until white reaches 4.5:1. It uses `parseTint`, `contrast` and `toOklchParts` from
-  `@altshelf/core/colors`; the published package is unchanged.
+  ground and white as the foreground, with the tint moved along L alone towards black until white reaches 4.5:1 on it.
+  Either white or black reaches AA on any colour, so a rule that tried black second would never darken anything, and a
+  pale tint would get a dark-text hero, which the App Store never shows. It uses `parseTint`, `contrast` and
+  `toOklchParts` from `@altshelf/core/colors`; the published package is unchanged.
 - A page sets the pair as an inline `style` on the element that paints it. The element is one of three: the hero of a
   source or an app, a feature card whose app has no screenshot, a news card. Rows, chips, pills, links and text stay on
   the theme; the Get pill is the key colour everywhere.

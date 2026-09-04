@@ -153,7 +153,7 @@ Every task's requirements implicitly include this section.
 - Create: `apps/web/lib/tint.ts`
 - Test: `apps/web/__tests__/lib/tint.test.ts`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('tintPair', () => {
@@ -185,11 +185,11 @@ describe('tintPair', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** on `parseTint`, `contrast` and `toOklchParts` from `@altshelf/core/colors`; the walk is one
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement** on `parseTint`, `contrast` and `toOklchParts` from `@altshelf/core/colors`; the walk is one
       hundred steps of L towards 0 as `readableTint` does. `tintStyle` returns the `React.CSSProperties` object, typed
       through a `Record<'--tint' | '--tint-foreground', string>` cast in one place.
-- [ ] **Step 4: run to verify it passes**, commit —
+- [x] **Step 4: run to verify it passes**, commit —
       `feat(web): add tintPair, the one way publisher colour reaches a page`
 
 ### Task 4: the view types and the fixtures

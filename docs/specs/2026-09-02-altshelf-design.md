@@ -1371,10 +1371,11 @@ storefront that is every publisher's colour on the hero and one product everywhe
 colour pair, mapped in `@theme inline` as `--color-tint` and `--color-tint-foreground` so `bg-tint` and
 `text-tint-foreground` are ordinary utilities. A page that knows a publisher's colour sets both on the element that
 paints it, as an inline `style`, from `apps/web/lib/tint.ts`: `tintPair(tint)` takes the canonical oklch string the
-parser stored and returns the ground and a foreground that reaches AA on it — white if white does, black if black does,
-and otherwise the tint moved along L only, towards black, until white reaches 4.5:1. Hue and chroma are the publisher's.
-The helper uses `@altshelf/core/colors`'s `parseTint`, `contrast` and `toOklchParts` and nothing new, so
-`@altshelf/core` is unchanged and needs no changeset.
+parser stored and returns the ground and a foreground that reaches AA on it. The foreground is white, as the App Store's
+hero text is; where white does not reach 4.5:1 the tint is moved along L only, towards black, until it does. Hue and
+chroma are the publisher's. Either white or black reaches AA on any colour, so a rule that tried black second would
+never darken anything and a pale tint would get a dark-text hero. The helper uses `@altshelf/core/colors`'s `parseTint`,
+`contrast` and `toOklchParts` and nothing new, so `@altshelf/core` is unchanged and needs no changeset.
 
 **Where it paints.** The hero ground of a source page and of an app page; the ground of a feature card whose app has no
 screenshot; the ground of a news card, from the item's own tint. Nowhere else: rows, chips, pills and text stay on the
