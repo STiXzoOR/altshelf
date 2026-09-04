@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import BrowsePage from '@/app/[locale]/(hub)/apps/page'
+import { BrowseResults } from '@/modules/hub/browse-results'
 import { SearchResults } from '@/modules/hub/search-results'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
@@ -19,6 +20,15 @@ const page = (search: Record<string, string> = {}) => ({
   searchParams: Promise.resolve(search)
 })
 
+/**
+ * The results, rendered directly.
+ *
+ * The page puts them inside `<Suspense>` so the route can be a static shell, and jsdom has no server renderer —
+ * an async component there is an async *client* component, which React refuses. Awaiting the component and
+ * rendering what it returns is the same tree without the boundary.
+ */
+const results = async (search: Record<string, string> = {}) => BrowseResults({ searchParams: Promise.resolve(search) })
+
 const TWO = [
   { app: { bundleId: 'com.a', name: 'Alpha', screenshots: [] }, kinds: ['ipa'] as const },
   { app: { bundleId: 'com.b', name: 'Bravo', screenshots: [] }, kinds: ['pal'] as const }
@@ -35,10 +45,8 @@ afterEach(() => {
 
 describe('/apps', () => {
   it('server-renders the first page from the URL, with no client fetch', async () => {
-    render(await BrowsePage(page({ q: 'delta' })), { searchParams: 'q=delta' })
+    render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
 
-    // The results stream in under `Suspense`: reading the query string above it would stop the whole route
-    // prerendering, so the shell arrives first and this waits for the part that depends on the URL.
     expect(await screen.findByRole('link', { name: /Delta/ })).toBeInTheDocument()
     // The server already put this page in the query cache. A fetch here is the first view paying for what it
     // was handed.
@@ -53,7 +61,7 @@ describe('/apps', () => {
         return { listings: [], total: 0, nextOffset: null }
       }
     })
-    render(await BrowsePage(page({ q: 'x', category: 'games', sort: 'recent' })), {
+    render(await results({ q: 'x', category: 'games', sort: 'recent' }), {
       searchParams: 'q=x&category=games&sort=recent'
     })
     await screen.findByRole('status')
@@ -62,7 +70,7 @@ describe('/apps', () => {
   })
 
   it('offers a chip per category, with an "All" position', async () => {
-    render(await BrowsePage(page()))
+    render(await results())
     // Scoped to the chips: the sidebar's store switch also offers "All", and an unscoped query would pass for
     // the wrong control.
     const chips = within(await screen.findByRole('group', { name: 'Browse by category' }))
@@ -73,9 +81,18 @@ describe('/apps', () => {
 
   it('shows the empty state when nothing matched', async () => {
     stubHub(EMPTY)
-    render(await BrowsePage(page({ q: 'zzz' })), { searchParams: 'q=zzz' })
+    render(await results({ q: 'zzz' }), { searchParams: 'q=zzz' })
 
     expect(await screen.findByText('Nothing matched')).toBeInTheDocument()
+  })
+})
+
+describe('the browse page shell', () => {
+  it('prerenders its heading without reading the query string', async () => {
+    // The shell is what §7.2 makes static: it must render with no catalogue behind it at all.
+    render(await BrowsePage(page()))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
   })
 })
 
