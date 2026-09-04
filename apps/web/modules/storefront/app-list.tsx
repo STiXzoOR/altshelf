@@ -47,9 +47,9 @@ export function AppList(props: AppListProps) {
   return (
     <div data-slot='app-list-search' data-query={needle} className='flex flex-col gap-4'>
       {/* Announced rather than shown loudly: a reader who cannot see the rows change hears the count. */}
-      <p role='status' className='text-sm text-muted-foreground tabular-nums'>
+      <output className='text-sm text-muted-foreground tabular-nums'>
         {hub('resultCount', { count: matched.length })}
-      </p>
+      </output>
 
       {matched.length === 0 ? (
         <EmptyState title={hub('searchEmptyTitle')} body={hub('searchEmptyBody')} />

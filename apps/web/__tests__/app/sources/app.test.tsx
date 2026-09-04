@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
 import AppPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page'
 import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
@@ -85,5 +86,63 @@ describe('an app page', () => {
     const metadata = await generateMetadata(params())
     expect(metadata.title).toBe('Delta')
     expect(metadata.alternates?.canonical).toBe(`/sources/${SLUG}/apps/${BUNDLE_ID}`)
+  })
+})
+
+/** Milestone 4b (§19.7): the source's app page is the canonical product page, with Get from this source. */
+describe("the source's app page as the product page", () => {
+  it('opens with the hero as the chrome’s large title, with Get from this source and Share, and no carriers', async () => {
+    const view = render(await AppPage(params()))
+    const hero = view.container.querySelector<HTMLElement>('[data-slot="hero"]')
+    const body = view.container.querySelector<HTMLElement>('[data-slot="app-detail"]')
+
+    expect(hero).not.toBeNull()
+    expect(within(hero as HTMLElement).getByRole('heading', { level: 1, name: 'Delta' })).toBeInTheDocument()
+    expect(within(hero as HTMLElement).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(hero as HTMLElement).getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    // The hero is the chrome's large title, so the sentinel under it decides when the nav bar takes the name over.
+    expect(
+      (hero as HTMLElement).compareDocumentPosition(body as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Available from' })).not.toBeInTheDocument()
+  })
+
+  it('tints the nav bar with the app’s colour and leads back to the source’s apps', async () => {
+    const view = render(await AppPage(params()))
+    const bar = view.container.querySelector<HTMLElement>('[data-slot="nav-bar"]')
+
+    expect(bar).toHaveAttribute('data-tinted', 'true')
+    expect(within(bar as HTMLElement).getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      `/sources/${SLUG}/apps`
+    )
+    expect(within(bar as HTMLElement).getByRole('navigation', { name: 'Delta' })).toBeInTheDocument()
+  })
+
+  it('offers more from this source, without the app itself', async () => {
+    render(await AppPage(params()))
+    const more = within(screen.getByRole('region', { name: 'More from STiX Apps' }))
+
+    expect(more.getByRole('link', { name: /Clip/ })).toHaveAttribute(
+      'href',
+      `/sources/${SLUG}/apps/${encodeURIComponent('com.rileytestut.Clip')}`
+    )
+    expect(more.queryByRole('link', { name: /Delta/ })).not.toBeInTheDocument()
+  })
+
+  it('ends with the report link', async () => {
+    render(await AppPage(params()))
+
+    expect(screen.getByRole('link', { name: 'Report this app' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('issues')
+    )
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(await AppPage(params()))
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })

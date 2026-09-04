@@ -11,7 +11,7 @@ import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { HubChrome } from '@/modules/hub/chrome'
-import { AppDetailView } from '@/modules/storefront/app-detail'
+import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { InstallActions } from '@/modules/storefront/install-actions'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
@@ -85,46 +85,53 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   ].join(' · ')
 
   const href = `/apps/${params.bundleId}`
+  const installTitle = words('installApp', { name: app.listing.app.name })
 
   return (
-    <HubChrome section='apps'>
-      {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
-          what the catalogue row already stores: an app is as flagged as the most flagged source offering it. */}
-      {app.flags.length === 0 ? null : (
-        <div className='mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-4 sm:px-6 lg:px-10'>
-          {app.flags.map((flag) => (
-            <NoticeGate key={flag} notice={flag}>
-              <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
-            </NoticeGate>
-          ))}
-        </div>
-      )}
-
+    <HubChrome
+      section='apps'
+      title={app.listing.app.name}
+      tint={app.listing.app.tint}
+      hero={
+        <>
+          {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
+              what the catalogue row already stores: an app is as flagged as the most flagged source offering it. */}
+          {app.flags.length === 0 ? null : (
+            <div className='mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-4 sm:px-6 lg:px-10'>
+              {app.flags.map((flag) => (
+                <NoticeGate key={flag} notice={flag}>
+                  <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
+                </NoticeGate>
+              ))}
+            </div>
+          )}
+          <AppHero
+            listing={app.listing}
+            screenshots={app.screenshots}
+            meta={meta}
+            actions={
+              <>
+                {recommended === undefined ? null : (
+                  <InstallActions feedUrl={recommended.feedUrl} label={words('get')} title={installTitle} tone='tint' />
+                )}
+                <ShareButton
+                  tone='tint'
+                  url={siteUrl(href)}
+                  title={app.listing.app.name}
+                  label={t('share')}
+                  copiedLabel={t('copiedLink')}
+                />
+              </>
+            }
+          />
+        </>
+      }
+    >
       <AppDetailView
         listing={app.listing}
         description={described === undefined ? undefined : { text: described.text, locale: described.locale }}
         latest={app.latest}
         screenshots={app.screenshots}
-        meta={meta}
-        actions={
-          <>
-            {recommended === undefined ? null : (
-              <InstallActions
-                feedUrl={recommended.feedUrl}
-                label={words('get')}
-                title={words('installApp', { name: app.listing.app.name })}
-                tone='tint'
-              />
-            )}
-            <ShareButton
-              tone='tint'
-              url={siteUrl(href)}
-              title={app.listing.app.name}
-              label={t('share')}
-              copiedLabel={t('copiedLink')}
-            />
-          </>
-        }
         versionsHref={`${href}/versions`}
         information={
           recommended === undefined
@@ -145,12 +152,7 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
             canonicalLabel={t('recommended')}
             healthLabels={healthLabels}
             installFor={(carrier) => (
-              <InstallActions
-                feedUrl={carrier.feedUrl}
-                label={words('get')}
-                title={words('installApp', { name: app.listing.app.name })}
-                size='sm'
-              />
+              <InstallActions feedUrl={carrier.feedUrl} label={words('get')} title={installTitle} size='sm' />
             )}
           />
         }

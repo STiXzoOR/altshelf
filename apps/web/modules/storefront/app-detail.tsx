@@ -20,8 +20,10 @@ import { formatSize } from '@/i18n/size'
 import { categoryKey } from '@/modules/hub/categories'
 
 /**
- * The product page (§19.7), from the hero down: the ribbon, the screenshots, the description, What's New, the
- * carriers a hub page hands in, privacy and permissions, Information, more from the source, the report link.
+ * The product page (§19.7), in two halves: the hero, which is the chrome's large title so the nav bar takes the
+ * name over when it scrolls away, and the body under it — the ribbon, the screenshots, the description, What's
+ * New, the carriers a hub page hands in, privacy and permissions, Information, more from the source, the report
+ * link.
  *
  * Shared by the canonical app page and a source's page for the same app, which differ only in what the page
  * hands in: the hero's actions (which source Get installs from), the meta line, the carriers, and where "more
@@ -40,6 +42,16 @@ interface MoreFrom {
   hrefFor: (bundleId: string) => string
 }
 
+interface AppHeroProps {
+  listing: Listing
+  /** The first screenshot is the artwork behind the hero; without one, the icon is. */
+  screenshots: readonly Screenshot[]
+  /** The line under the subtitle: "Free · AltStore PAL · SideStore · Carried by 3 sources". */
+  meta: string
+  /** Get and Share, built by the page that knows which source Get installs from. */
+  actions: React.ReactNode
+}
+
 interface AppDetailViewProps {
   listing: Listing
   description?: Description | undefined
@@ -47,10 +59,6 @@ interface AppDetailViewProps {
   screenshots: readonly Screenshot[]
   entitlements?: readonly string[] | undefined
   privacy?: Readonly<Record<string, string>> | undefined
-  /** The line under the subtitle: "Free · AltStore PAL · SideStore · Carried by 3 sources". */
-  meta: string
-  /** Get and Share, built by the page that knows which source Get installs from. */
-  actions: React.ReactNode
   versionsHref: string
   /** Entries after the standard ones in Information — the recommended source, on the hub. */
   information?: readonly InfoEntry[] | undefined
@@ -70,6 +78,28 @@ const CLIENT_KEYS: Record<StoreId, string> = {
 
 /** How many rows "more from" offers. Two rows of three lockups on a desktop. */
 const MORE_FROM = 6
+
+export function AppHero(props: AppHeroProps) {
+  const t = useTranslations('app')
+  const notices = useTranslations('notices')
+  const app = props.listing.app
+
+  return (
+    <Hero
+      variant='app'
+      title={app.name}
+      subtitle={app.subtitle}
+      meta={props.meta}
+      badge={app.beta === true ? t('beta') : undefined}
+      tint={app.tint}
+      art={props.screenshots[0]?.url ?? app.iconUrl}
+      sensitive={app.sensitive}
+      revealLabel={notices('reveal')}
+      icon={<AppIcon app={app} size='hero' morph revealLabel={notices('reveal')} />}
+      actions={props.actions}
+    />
+  )
+}
 
 export function AppDetailView(props: AppDetailViewProps) {
   const t = useTranslations('app')
@@ -166,7 +196,6 @@ export function AppDetailView(props: AppDetailViewProps) {
     ...(props.information ?? [])
   ]
 
-  const art = props.screenshots[0]?.url ?? app.iconUrl
   // The app itself is never among "more from": the source it came from lists it too.
   const moreFrom =
     props.moreFrom === undefined
@@ -177,101 +206,85 @@ export function AppDetailView(props: AppDetailViewProps) {
         }
 
   return (
-    <>
-      <Hero
-        variant='app'
-        title={app.name}
-        subtitle={app.subtitle}
-        meta={props.meta}
-        badge={app.beta === true ? t('beta') : undefined}
-        tint={app.tint}
-        art={art}
-        sensitive={app.sensitive}
-        revealLabel={notices('reveal')}
-        icon={<AppIcon app={app} size='hero' morph revealLabel={notices('reveal')} />}
-        actions={props.actions}
-      />
+    <div
+      data-slot='app-detail'
+      className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'
+    >
+      {facts.length === 0 ? null : <Ribbon items={facts} className='border-b border-border/60 pb-6' />}
 
-      <div
-        data-slot='app-detail'
-        className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'
-      >
-        {facts.length === 0 ? null : <Ribbon items={facts} className='border-b border-border/60 pb-6' />}
+      {props.screenshots.length === 0 ? null : (
+        <Screenshots
+          screenshots={props.screenshots}
+          appName={app.name}
+          label={storefront('screenshots')}
+          deviceLabels={{ iphone: t('screenshotIphone'), ipad: t('screenshotIpad') }}
+          closeLabel={storefront('close')}
+        />
+      )}
 
-        {props.screenshots.length === 0 ? null : (
-          <Screenshots
-            screenshots={props.screenshots}
-            appName={app.name}
-            label={storefront('screenshots')}
-            deviceLabels={{ iphone: t('screenshotIphone'), ipad: t('screenshotIpad') }}
-            closeLabel={storefront('close')}
-          />
-        )}
-
-        {props.description === undefined ? null : (
-          <section className='lg:max-w-4xl'>
-            {/* The publisher's own words, clamped rather than truncated: a description is often the only thing
-                that says what the app is, and cutting it at five lines with no way back is worse than a control. */}
-            <Text
-              clamp={5}
-              moreLabel={storefront('more')}
-              {...(props.description.locale === undefined ? {} : { lang: props.description.locale })}
-              className='text-base lg:text-sm lg:leading-relaxed'
-            >
-              {props.description.text}
-            </Text>
-          </section>
-        )}
-
-        {latest === undefined ? null : (
-          <WhatsNew
-            title={t('whatsNew')}
-            notes={latest.notes}
-            versionLabel={t('versionLabel', { version: latest.version })}
-            dateLabel={latest.date === undefined ? undefined : format.dateTime(new Date(latest.date), 'short')}
+      {props.description === undefined ? null : (
+        <section className='lg:max-w-4xl'>
+          {/* The publisher's own words, clamped rather than truncated: a description is often the only thing
+              that says what the app is, and cutting it at five lines with no way back is worse than a control. */}
+          <Text
+            clamp={5}
             moreLabel={storefront('more')}
-            historyHref={props.versionsHref}
-            historyLabel={storefront('versionHistory')}
-            emptyLabel={t('whatsNewEmpty')}
-          />
-        )}
+            {...(props.description.locale === undefined ? {} : { lang: props.description.locale })}
+            className='text-base lg:text-sm lg:leading-relaxed'
+          >
+            {props.description.text}
+          </Text>
+        </section>
+      )}
 
-        {props.carriers}
+      {latest === undefined ? null : (
+        <WhatsNew
+          title={t('whatsNew')}
+          notes={latest.notes}
+          versionLabel={t('versionLabel', { version: latest.version })}
+          dateLabel={latest.date === undefined ? undefined : format.dateTime(new Date(latest.date), 'short')}
+          moreLabel={storefront('more')}
+          historyHref={props.versionsHref}
+          historyLabel={storefront('versionHistory')}
+          emptyLabel={t('whatsNewEmpty')}
+        />
+      )}
 
-        {cards.length === 0 ? null : (
-          <section aria-label={notices('privacy')}>
-            <SectionHeader title={notices('privacy')} level={2} />
-            <Permissions cards={cards} okLabel={notices('privacyOk')} />
-          </section>
-        )}
+      {props.carriers}
 
-        {information.length === 0 ? null : (
-          <section aria-label={t('information')}>
-            <SectionHeader title={t('information')} level={2} />
-            <InfoGrid entries={information} />
-          </section>
-        )}
+      {cards.length === 0 ? null : (
+        <section aria-label={notices('privacy')}>
+          <SectionHeader title={notices('privacy')} level={2} />
+          <Permissions cards={cards} okLabel={notices('privacyOk')} />
+        </section>
+      )}
 
-        {moreFrom === undefined || moreFrom.listings.length === 0 ? null : (
-          <section data-slot='more-from' aria-label={moreFrom.title}>
-            <SectionHeader title={moreFrom.title} level={2} />
-            <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'>
-              {moreFrom.listings.map((entry) => (
-                <AppRow
-                  key={entry.app.bundleId}
-                  listing={entry}
-                  label={storefront('get')}
-                  betaLabel={t('beta')}
-                  href={moreFrom.hrefFor(entry.app.bundleId)}
-                  revealLabel={notices('reveal')}
-                />
-              ))}
-            </div>
-          </section>
-        )}
+      {information.length === 0 ? null : (
+        <section aria-label={t('information')}>
+          <SectionHeader title={t('information')} level={2} />
+          <InfoGrid entries={information} />
+        </section>
+      )}
 
-        <ReportLink href={props.reportHref} label={props.reportLabel} />
-      </div>
-    </>
+      {moreFrom === undefined || moreFrom.listings.length === 0 ? null : (
+        <section data-slot='more-from' aria-label={moreFrom.title}>
+          <SectionHeader title={moreFrom.title} level={2} />
+          <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'>
+            {moreFrom.listings.map((entry) => (
+              <AppRow
+                key={entry.app.bundleId}
+                listing={entry}
+                label={storefront('get')}
+                betaLabel={t('beta')}
+                href={moreFrom.hrefFor(entry.app.bundleId)}
+                revealLabel={notices('reveal')}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <ReportLink href={props.reportHref} label={props.reportLabel} />
+    </div>
   )
 }

@@ -6,7 +6,7 @@ import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
-import { AppDetailView } from '@/modules/storefront/app-detail'
+import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { InstallActions } from '@/modules/storefront/install-actions'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -40,8 +40,8 @@ export async function generateMetadata(
 }
 
 /**
- * One app as one source offers it: the product page (§19.7), with Get installing from this source and more from
- * this source's other listings.
+ * One app as one source offers it: the product page (§19.7), with Get installing from this source, the nav bar
+ * tinted with the app's colour and leading back to the source's apps, and more from this source's other listings.
  */
 export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]'>) {
   const params = await props.params
@@ -74,7 +74,31 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
       section='apps'
       navTitle={detail.listing.app.name}
       backHref={`/sources/${source.slug}/apps`}
-      hero={<div />}
+      tint={detail.listing.app.tint}
+      hero={
+        <AppHero
+          listing={detail.listing}
+          screenshots={detail.screenshots}
+          meta={meta}
+          actions={
+            <>
+              <InstallActions
+                feedUrl={source.feedUrl}
+                label={words('get')}
+                title={words('installApp', { name: detail.listing.app.name })}
+                tone='tint'
+              />
+              <ShareButton
+                tone='tint'
+                url={siteUrl(href)}
+                title={detail.listing.app.name}
+                label={t('share')}
+                copiedLabel={t('copiedLink')}
+              />
+            </>
+          }
+        />
+      }
     >
       <AppDetailView
         listing={detail.listing}
@@ -83,24 +107,6 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
         screenshots={detail.screenshots}
         entitlements={detail.entitlements}
         privacy={detail.privacy}
-        meta={meta}
-        actions={
-          <>
-            <InstallActions
-              feedUrl={source.feedUrl}
-              label={words('get')}
-              title={words('installApp', { name: detail.listing.app.name })}
-              tone='tint'
-            />
-            <ShareButton
-              tone='tint'
-              url={siteUrl(href)}
-              title={detail.listing.app.name}
-              label={t('share')}
-              copiedLabel={t('copiedLink')}
-            />
-          </>
-        }
         versionsHref={`${href}/versions`}
         moreFrom={{
           title: t('moreFrom', { name: source.name }),

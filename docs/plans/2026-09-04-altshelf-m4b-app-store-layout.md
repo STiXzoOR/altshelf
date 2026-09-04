@@ -681,11 +681,11 @@ schemes), then the page, then the loading state that holds the layout, then the 
   `apps/web/modules/storefront/app-detail.tsx`, the catalogues
 - Test: `apps/web/__tests__/app/sources/app.test.tsx`, `versions.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** As Task 28 with Get installing from this source, no Available from, More from
+- [x] **Step 1: write the failing tests.** As Task 28 with Get installing from this source, no Available from, More from
       this source from its other listings, and the nav bar tinted with a back link to the source's apps.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement** through the shared `AppDetailView`.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): the source's app page matches the canonical one`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement** through the shared `AppDetailView`.
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): the source's app page matches the canonical one`
 
 ### Task 33: the news pages
 

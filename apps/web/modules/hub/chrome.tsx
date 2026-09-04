@@ -11,6 +11,7 @@ import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
 import { localePath } from '@/i18n/paths'
+import { tintStyle } from '@/lib/tint'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 
 /**
@@ -36,6 +37,8 @@ interface HubChromeProps {
   title?: string
   /** The large title block, above the fold and above the sentinel. */
   hero?: React.ReactNode
+  /** The publisher's colour when the hero carries one, so the nav bar is tinted with it (§19.6). */
+  tint?: string | undefined
   children: React.ReactNode
 }
 
@@ -78,7 +81,7 @@ export function HubChrome(props: HubChromeProps) {
   ]
 
   return (
-    <div data-slot='hub-chrome'>
+    <div data-slot='hub-chrome' style={tintStyle(props.tint)}>
       <StorefrontSidebar
         homeHref='/'
         name='AltShelf'
@@ -94,7 +97,9 @@ export function HubChrome(props: HubChromeProps) {
         categories={categories}
       >
         <div className='flex min-w-0 flex-1 flex-col'>
-          {props.title === undefined ? null : <NavBar title={props.title} collapsed={collapse.collapsed} />}
+          {props.title === undefined ? null : (
+            <NavBar title={props.title} collapsed={collapse.collapsed} tinted={props.tint !== undefined} />
+          )}
 
           {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
             `lg` where the sidebar and the footer take over. */}

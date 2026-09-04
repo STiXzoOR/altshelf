@@ -11,6 +11,7 @@ import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
 import { localePath } from '@/i18n/paths'
+import { tintStyle } from '@/lib/tint'
 
 /**
  * The chrome around every page of one source's storefront.
@@ -37,6 +38,8 @@ interface StorefrontChromeProps {
   backHref?: string
   /** The large title block, above the fold and above the sentinel. */
   hero: React.ReactNode
+  /** The publisher's colour when the hero carries one, so the nav bar is tinted with it (§19.6). */
+  tint?: string | undefined
   children: React.ReactNode
 }
 
@@ -78,7 +81,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
   ]
 
   return (
-    <div data-slot='storefront-chrome'>
+    <div data-slot='storefront-chrome' style={tintStyle(props.tint)}>
       <StorefrontSidebar
         homeHref={home}
         name={props.sourceName}
@@ -96,6 +99,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
           <NavBar
             title={props.navTitle}
             collapsed={collapse.collapsed}
+            tinted={props.tint !== undefined}
             {...(props.backHref === undefined ? {} : { backHref: props.backHref, backLabel: nav('back') })}
           />
 
