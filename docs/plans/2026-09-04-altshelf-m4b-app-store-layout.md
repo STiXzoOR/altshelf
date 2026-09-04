@@ -358,12 +358,12 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Create: `apps/web/components/storefront/share-button.tsx`, `apps/web/stories/storefront/share-button.stories.tsx`
 - Test: `apps/web/__tests__/components/storefront/share-button.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** Calls `navigator.share` with the title and URL where it exists; falls back to
+- [x] **Step 1: write the failing tests.** Calls `navigator.share` with the title and URL where it exists; falls back to
       the clipboard through `useShare` from `hooks/use-share.ts` and announces the copied label in a live region; the
       label is visually hidden below `lg` and the button keeps its accessible name; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement** on `Button` `variant='glass'` inside a hero and `outline` elsewhere (a `tone` prop).
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): add the share button`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement** on `Button` `variant='glass'` inside a hero and `outline` elsewhere (a `tone` prop).
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): add the share button`
 
 ### Task 13: `app-row` and `app-icon` reworked
 
