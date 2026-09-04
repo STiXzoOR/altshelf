@@ -1,0 +1,31 @@
+name: Health
+# Spec §3.6 and §11.3: opens or updates the "Sources failing for 7 days" issue, daily. It reads the production
+# database the indexer writes and authenticates as the App from repository secrets, never as the job's own token.
+on:
+  schedule:
+    # Daily at 07:23 UTC, after the 06:00 index tick has had time to finish.
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+concurrency:
+  group: health
+  cancel-in-progress: false
+# The App opens and closes the issue; the job's own token needs only to read the checkout.
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Sync the health issue
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GITHUB_APP_ID: ${{ secrets.GITHUB_APP_ID }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.GITHUB_APP_PRIVATE_KEY }}
+          GITHUB_APP_INSTALLATION_ID: ${{ secrets.GITHUB_APP_INSTALLATION_ID }}
+        run: pnpm indexer:health --issue

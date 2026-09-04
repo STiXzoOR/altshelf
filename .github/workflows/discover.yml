@@ -1,0 +1,41 @@
+name: Discover
+# Spec §3.6 and §11: the discovery crawler, weekly and on demand. It authenticates as the App from repository
+# secrets, never as the job's own token, so the pull request it opens triggers the checks a bot token's would not.
+on:
+  schedule:
+    # Mondays at 06:17 UTC. An odd minute, because on-the-hour is when everyone else's cron runs.
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would be proposed and open nothing
+        type: boolean
+        default: false
+concurrency:
+  group: discover
+  cancel-in-progress: false
+# The App holds contents:write and pull_requests:write on this repository (§12); the job's own token needs only
+# to read the checkout.
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Run the crawler
+        env:
+          GITHUB_APP_ID: ${{ secrets.GITHUB_APP_ID }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.GITHUB_APP_PRIVATE_KEY }}
+          GITHUB_APP_INSTALLATION_ID: ${{ secrets.GITHUB_APP_INSTALLATION_ID }}
+        run: |
+          if [ '${{ inputs.dry_run }}' = 'true' ]; then
+            pnpm discover --dry-run
+          else
+            pnpm discover
+          fi
