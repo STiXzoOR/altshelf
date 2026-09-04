@@ -138,7 +138,7 @@ add is written against the catalogue from the first line; the four pages that ex
   `Link`, `redirect`, `usePathname`, `useRouter`, `getPathname` from `i18n/navigation.ts`. Phases B to F import `Link`
   from here and never from `next/link`.
 
-- [ ] **Step 1: install and catalogue the dependency.**
+- [x] **Step 1: install and catalogue the dependency.**
 
 ```bash
 pnpm --filter @altshelf/web add next-intl
@@ -146,7 +146,7 @@ pnpm --filter @altshelf/web add next-intl
 # and put "next-intl": "catalog:" in its place. Constraint 4.
 ```
 
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 2: write the failing test.**
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -172,10 +172,10 @@ describe('the routing definition', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails** — `pnpm --filter @altshelf/web test -- routing`. Expected: cannot resolve
+- [x] **Step 3: run to verify it fails** — `pnpm --filter @altshelf/web test -- routing`. Expected: cannot resolve
       `../../i18n/routing.ts`.
 
-- [ ] **Step 4: write the three modules.**
+- [x] **Step 4: write the three modules.**
 
 `i18n/routing.ts` — the single definition the proxy, the navigation helpers and the request config all read:
 
@@ -244,12 +244,12 @@ import { routing } from './routing.ts'
 export const { Link, redirect, usePathname, useRouter, getPathname } = createNavigation(routing)
 ```
 
-- [ ] **Step 5: seed the catalogue.** `messages/en-GB.json`, namespaced by route area per §18.2 — `hub`, `source`,
+- [x] **Step 5: seed the catalogue.** `messages/en-GB.json`, namespaced by route area per §18.2 — `hub`, `source`,
       `app`, `submit`, `settings`, `notices`, `about`. Move every string in `apps/web/modules/storefront/copy.ts` into
       it under `source`, `app` and `settings`, keeping the words exactly as they are; `copy.ts` is deleted in Task 5, so
       it stays in place until then.
 
-- [ ] **Step 6: run to verify it passes**, then commit — `feat(web): define the locale routing and the request config`
+- [x] **Step 6: run to verify it passes**, then commit — `feat(web): define the locale routing and the request config`
 
 ### Task 2: the proxy
 
