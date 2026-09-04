@@ -807,10 +807,10 @@ it('invalidates nothing when no source changed', async () => {
 
 ### Task 12: Phase B gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm exec knip`
-- [ ] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 4: open the pull request** — `feat(web): milestone 5 phase B — the hub data seam`
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm exec knip`
+- [x] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 4: open the pull request** — `feat(web): milestone 5 phase B — the hub data seam`
 
 ---
 
