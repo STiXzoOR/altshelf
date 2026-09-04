@@ -25,19 +25,19 @@ interface HeroProps {
   variant: 'app' | 'source'
   /** The name. It is the page's `h1`. */
   title: string
-  subtitle?: string
+  subtitle?: string | undefined
   /** One line under the subtitle: "Free · AltStore PAL · 3 sources", or a source's trust and health. */
   meta?: React.ReactNode
   /** A word beside the name — `Beta` — in the caller's words. */
-  badge?: string
+  badge?: string | undefined
   /** The publisher's colour, as canonical oklch. Without it the key colour is the hero, which is AltShelf's own. */
-  tint?: string
+  tint?: string | undefined
   /** The artwork behind everything: a source's header image, an app's first screenshot, else its icon. */
-  art?: string
+  art?: string | undefined
   /** The artwork is from a flagged source, and stays blurred until the reader lifts it. */
-  sensitive?: boolean
+  sensitive?: boolean | undefined
   /** What the control that lifts the blur is called. Required with `sensitive` — §18. */
-  revealLabel?: string
+  revealLabel?: string | undefined
   /** The icon tile: an `app-icon` at `hero` size or a `source-icon`. */
   icon: React.ReactNode
   /** The Get or Add control, Share, and whatever else belongs on the hero. */
