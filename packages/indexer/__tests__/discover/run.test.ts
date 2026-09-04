@@ -104,7 +104,7 @@ const depsWithCandidates = (urls: readonly string[], over: Partial<DiscoveryDeps
   registry,
   declined: [{ id: 'declined.example/source.json', reason: 'plain HTTP', at: '2026-09-02' }],
   github,
-  fetchFeed: (url, headers) => fetchFeed(url, { lookup: publicLookup, headers }),
+  fetchFeed: (url, headers) => fetchFeed(url, { lookup: publicLookup, ...(headers === undefined ? {} : { headers }) }),
   blockedUpstream: async () => upstreamBlocked,
   now: () => new Date('2026-09-04T09:00:00Z'),
   ...over

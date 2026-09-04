@@ -13,7 +13,8 @@
     "GITHUB_APP_ID",
     "GITHUB_APP_PRIVATE_KEY",
     "GITHUB_APP_INSTALLATION_ID",
-    "SKIP_ENV_VALIDATION"
+    "SKIP_ENV_VALIDATION",
+    "VERCEL"
   ],
   "tasks": {
     // Only build, typecheck and build-storybook are cached; test runs fresh so a green is a real green.

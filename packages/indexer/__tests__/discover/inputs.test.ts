@@ -112,7 +112,7 @@ function serve(responses: Record<string, string>): void {
 }
 
 const deps = (): InputDeps => ({
-  fetch: (url, headers) => fetchFeed(url, { lookup: publicLookup, headers }),
+  fetchFeed: (url, headers) => fetchFeed(url, { lookup: publicLookup, ...(headers === undefined ? {} : { headers }) }),
   githubToken: 'ghs_test'
 })
 

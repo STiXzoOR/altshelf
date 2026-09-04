@@ -64,7 +64,7 @@ async function collectAll(deps: DiscoveryDeps): Promise<readonly Candidate[]> {
   for (const input of deps.inputs) {
     try {
       const candidates = await input.collect({
-        fetch: deps.fetchFeed,
+        fetchFeed: deps.fetchFeed,
         githubToken: await deps.github.installationToken()
       })
       deps.log?.(`${input.label}: ${candidates.length} candidate${candidates.length === 1 ? '' : 's'}`)
@@ -129,6 +129,7 @@ async function fetchCandidate(
 }
 
 const isFetched = (result: Fetched | Unreachable): result is Fetched => 'proposal' in result
+const isUnreachable = (result: Fetched | Unreachable): result is Unreachable => !('proposal' in result)
 
 export async function runDiscovery(deps: DiscoveryDeps): Promise<DiscoveryReport> {
   const today = isoDate(deps.now())
@@ -172,7 +173,7 @@ export async function runDiscovery(deps: DiscoveryDeps): Promise<DiscoveryReport
     results.push(await fetchCandidate(deps, item.candidate, item.id, taken))
   }
   const proposed = results.filter(isFetched).map((result) => result.proposal)
-  const unreachable = results.filter((result) => !isFetched(result))
+  const unreachable = results.filter(isUnreachable)
 
   for (const proposal of proposed) {
     const entry: RegistryEntry = registryEntrySchema.parse({

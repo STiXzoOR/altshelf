@@ -41,7 +41,7 @@ const report = await runDiscovery({
   github,
   fetchFeed: fetchWithHeaders,
   blockedUpstream: async () =>
-    blockedUpstream({ fetch: fetchWithHeaders, githubToken: await github.installationToken() }),
+    blockedUpstream({ fetchFeed: fetchWithHeaders, githubToken: await github.installationToken() }),
   now: () => new Date(),
   dryRun,
   log: (line) => process.stderr.write(`${line}\n`)

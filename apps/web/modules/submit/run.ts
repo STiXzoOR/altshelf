@@ -11,6 +11,7 @@
  * MSW-served feed. The exported server action takes one argument for the same reason — a second parameter on a
  * server action is client-controlled, and these must never be.
  */
+import * as z from 'zod'
 import { sourceKind } from '@altshelf/core/kinds'
 import { parseFeed } from '@altshelf/core/parse'
 import { normalizeSourceId } from '@altshelf/core/source-id'
@@ -58,7 +59,7 @@ export async function runSubmission(input: unknown, deps: SubmissionDeps): Promi
 
   const parsed = submitSchema.safeParse(input)
   if (!parsed.success) {
-    const flat = parsed.error.flatten().fieldErrors
+    const flat = z.flattenError(parsed.error).fieldErrors
     const errors = Object.fromEntries(Object.entries(flat).map(([field, messages]) => [field, messages ?? []]))
     return { ok: false, reason: 'invalid', errors }
   }

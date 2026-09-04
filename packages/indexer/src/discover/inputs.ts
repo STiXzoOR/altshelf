@@ -17,7 +17,7 @@ import { type Candidate, normaliseCandidate } from './candidate.ts'
 
 export interface InputDeps {
   /** The indexer's fetcher, or a test's stand-in for it. Headers are for GitHub's API. */
-  fetch(url: string, headers?: Record<string, string>): Promise<FetchOutcome>
+  fetchFeed(url: string, headers?: Record<string, string>): Promise<FetchOutcome>
   /** The App's installation token. Code search refuses anonymous callers, and the rest are rate-limited without it. */
   githubToken: string
 }
@@ -59,7 +59,7 @@ const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 
 async function readText(deps: InputDeps, url: string, headers?: Record<string, string>): Promise<string | null> {
-  const outcome = await deps.fetch(url, headers)
+  const outcome = await deps.fetchFeed(url, headers)
   return outcome.status === 'ok' ? new TextDecoder().decode(outcome.bytes) : null
 }
 
