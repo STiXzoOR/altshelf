@@ -818,11 +818,14 @@ The scale doing its job:
 
 ### Task 39: close the milestone
 
-- [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
-- [ ] **Step 2:** `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns nothing.
-- [ ] **Step 3:** `pnpm plan:status` and commit the tracker.
-- [ ] **Step 4: open the pull request** — `feat(web): milestone 4b — the App Store layout`, carrying the capture
-      findings from Task 37 and the budget numbers from Task 38. Squash-merge when CI is truly green.
+- [x] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
+- [x] **Step 2:** `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns nothing.
+- [x] **Step 3:** `pnpm plan:status` and commit the tracker.
+- [x] **Step 4: open the pull request** — `feat(web): milestone 4b — the App Store layout`, carrying the capture
+      findings from Task 37 and the budget numbers from Task 38. Squash-merge when CI is truly green. Pull request #14,
+      opened 2026-09-04. Its preview run found eight more things the seed could not, each fixed as its own commit and
+      listed in the pull request; the last two were the front’s blocking time (hydration: a tooltip island per health
+      dot and the always-mounted settings sheet) and a WebKit runner typing before the search field had hydrated.
 
 ---
 
