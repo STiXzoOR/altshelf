@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
-import { getMessages, setRequestLocale } from 'next-intl/server'
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { ThemeProvider } from '@/components/theme-provider'
@@ -37,6 +37,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
   // Handed to the provider rather than inherited: the inheritance only works under the `react-server` condition,
   // and the catalogue is small enough that shipping it whole costs less than a second boundary would.
   const messages = await getMessages()
+  const nav = await getTranslations('hub')
 
   return (
     // The defaults are served rather than left for the script to add. `Sensitive` blurs on `data-nsfw=blur` being
@@ -66,7 +67,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
               'sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-50'
             )}
           >
-            Skip to content
+            {nav('skip')}
           </a>
           <ThemeProvider>{props.children}</ThemeProvider>
         </NextIntlClientProvider>

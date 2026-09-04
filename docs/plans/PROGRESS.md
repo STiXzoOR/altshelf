@@ -18,7 +18,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 2 | Core and CLI | [2026-09-03-altshelf-m2-core-and-cli.md](2026-09-03-altshelf-m2-core-and-cli.md) | 1 | 13 | 13 | ✅ complete |
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 11 | 🔨 in progress |
-| 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 5 | 🔨 not started |
+| 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 6 | 🔨 not started |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 0 | ⬜ not started |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
 | 8 | Launch | [2026-09-04-altshelf-m8-launch.md](2026-09-04-altshelf-m8-launch.md) | 4 | 18 | 0 | ⬜ not started |
@@ -34,7 +34,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 3 | Before the phases were named | 14 | 14 | ✅ |
 | 4 | C — the storefront routes and the data seam | 9 | 9 | ✅ |
 | 4 | D — the review pass, DESIGN.md and the milestone gate | 5 | 2 | 🔨 |
-| 5 | A — the locale segment, the catalogue and the formatter | 7 | 5 | 🔨 |
+| 5 | A — the locale segment, the catalogue and the formatter | 7 | 6 | 🔨 |
 | 5 | B — the hub data seam | 5 | 0 | ⬜ |
 | 5 | C — home, the sources directory, news and about | 6 | 0 | ⬜ |
 | 5 | D — browse and search | 6 | 0 | ⬜ |
@@ -62,7 +62,6 @@ Every task not yet settled, in the order it is meant to be done.
 | 4 | D | 39. the storefront review pass — partly the maintainer's | 3/4 |
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
-| 5 | A | 6. the localisation conventions test | 0/3 |
 | 5 | A | 7. Phase A gate | 0/6 |
 | 5 | B | 8. the catalogue queries | 0/5 |
 | 5 | B | 9. the hub seam | 0/4 |
@@ -148,4 +147,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**72 of 160 tasks settled** across 9 plan documents.
+**73 of 160 tasks settled** across 9 plan documents.

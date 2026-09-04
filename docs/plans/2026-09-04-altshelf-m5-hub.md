@@ -516,7 +516,7 @@ const format = await getFormatter()
 
 The three rules in `docs/patterns/localisation.md` that a review does not catch twice.
 
-- [ ] **Step 1: write the test.**
+- [x] **Step 1: write the test.**
 
 ```ts
 import { readFileSync } from 'node:fs'
@@ -567,9 +567,9 @@ describe('localisation', () => {
 })
 ```
 
-- [ ] **Step 2: run it.** Expect real failures on the last two — fix them by deleting dead keys and by routing any
+- [x] **Step 2: run it.** Expect real failures on the last two — fix them by deleting dead keys and by routing any
       remaining `Intl` construction through the formatter.
-- [ ] **Step 3:** commit — `test(web): hold the localisation rules in a conventions test`
+- [x] **Step 3:** commit — `test(web): hold the localisation rules in a conventions test`
 
 ### Task 7: Phase A gate
 
