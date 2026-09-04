@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { news } from '../../src/repository/news.ts'
 import { newsTable } from '../../src/schema/news.ts'
@@ -32,6 +33,46 @@ describe('news.forSource', () => {
       await seed(db, 'dated', new Date('2026-01-01T00:00:00.000Z'))
 
       expect((await news.forSource(db, SOURCE)).map((row) => row.identifier)).toEqual(['dated', 'undated'])
+    })
+  })
+})
+
+describe('news.recent', () => {
+  const OTHER = 'b.example'
+
+  const given = async (db: TestDatabase) => {
+    await seedSource(db)
+    await db.insert(sourcesTable).values({ id: OTHER, slug: 'bravo', url: `https://${OTHER}`, trust: 'official' })
+    await seed(db, 'older', new Date('2026-01-01T00:00:00.000Z'))
+    await db
+      .insert(newsTable)
+      .values({ sourceId: OTHER, identifier: 'newest', title: 'newest', date: new Date('2026-09-01T00:00:00.000Z') })
+  }
+
+  it('returns items across sources, newest first, with the slug that carries each', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await news.recent(db, 20)
+
+      expect(rows.map((row) => row.identifier)).toEqual(['newest', 'older'])
+      expect(rows[0]?.sourceSlug).toBe('bravo')
+      expect(rows[1]?.sourceSlug).toBe('alpha')
+    })
+  })
+
+  it('drops an item whose source is blocked', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.update(sourcesTable).set({ blocked: true }).where(eq(sourcesTable.id, OTHER))
+
+      expect((await news.recent(db, 20)).some((row) => row.sourceSlug === 'bravo')).toBe(false)
+    })
+  })
+
+  it('honours the limit, because the page shows a page', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect(await news.recent(db, 1)).toHaveLength(1)
     })
   })
 })

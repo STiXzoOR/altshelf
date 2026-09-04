@@ -612,7 +612,7 @@ E are page work rather than page-and-query work.
   - `sources.directory(db, options: { trust?: Trust; limit: number; offset: number }): Promise<SourceRow[]>`
   - `news.recent(db, limit: number): Promise<(NewsRow & { sourceSlug: string })[]>`
 
-- [ ] **Step 1: write the failing tests.** Each is against seeded rows through `@altshelf/db/test`, the helper the
+- [x] **Step 1: write the failing tests.** Each is against seeded rows through `@altshelf/db/test`, the helper the
       existing database tests already use.
 
 ```ts
@@ -658,11 +658,11 @@ describe('news.recent', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify they fail** — `pnpm --filter @altshelf/db test`.
-- [ ] **Step 3: implement the five functions.** Every one of them joins to `sources` and filters `blocked = false`; that
+- [x] **Step 2: run to verify they fail** — `pnpm --filter @altshelf/db test`.
+- [x] **Step 3: implement the five functions.** Every one of them joins to `sources` and filters `blocked = false`; that
       join is the rule, and it is why these are repository functions rather than page queries.
-- [ ] **Step 4: run to verify they pass.**
-- [ ] **Step 5:** commit — `feat(db): add the hub's catalogue, directory and news queries`
+- [x] **Step 4: run to verify they pass.**
+- [x] **Step 5:** commit — `feat(db): add the hub's catalogue, directory and news queries`
 
 ### Task 9: the hub seam
 

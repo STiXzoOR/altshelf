@@ -1,7 +1,11 @@
 /** The seam a source's news is read through. */
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
+import { sourcesTable } from '../schema/sources.ts'
+
+/** A news item and the source that published it, which is what the hub's `/news` shows beside every card. */
+export type NewsWithSource = NewsRow & { sourceSlug: string }
 
 export const news = {
   /**
@@ -16,5 +20,22 @@ export const news = {
       .from(newsTable)
       .where(eq(newsTable.sourceId, sourceId))
       .orderBy(sql`${newsTable.date} desc nulls last`)
+  },
+
+  /**
+   * The catalogue's news, newest first, across every source.
+   *
+   * The join to `sources` is the rule rather than a convenience: it carries the slug the card links to, and it
+   * filters `blocked`, so a source that asked to be removed cannot keep publishing onto the hub's front page.
+   */
+  async recent(db: Db, limit: number): Promise<NewsWithSource[]> {
+    const rows = await db
+      .select({ item: newsTable, sourceSlug: sourcesTable.slug })
+      .from(newsTable)
+      .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .orderBy(sql`${newsTable.date} desc nulls last`)
+      .limit(limit)
+
+    return rows.map((row) => ({ ...row.item, sourceSlug: row.sourceSlug }))
   }
 }

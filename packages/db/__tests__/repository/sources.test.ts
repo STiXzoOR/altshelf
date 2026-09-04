@@ -101,3 +101,71 @@ describe('sources.due', () => {
     })
   })
 })
+
+describe('sources.directory', () => {
+  const given = async (db: TestDatabase) => {
+    await seed(db, { id: 'c.example', slug: 'charlie', trust: 'community' })
+    await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
+    await seed(db, { id: 'd.example', slug: 'delta', trust: 'unverified' })
+    await seed(db, { id: 'b.example', slug: 'bravo', trust: 'developer' })
+    await seed(db, { id: 'x.example', slug: 'blocked', trust: 'official', blocked: true })
+  }
+
+  it('orders by trust and then by slug, so the reviewed sources lead', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await sources.directory(db, { limit: 10, offset: 0 })).map((row) => row.slug)).toEqual([
+        'alpha',
+        'bravo',
+        'charlie',
+        'delta'
+      ])
+    })
+  })
+
+  it('never lists a blocked source', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const slugs = (await sources.directory(db, { limit: 10, offset: 0 })).map((row) => row.slug)
+
+      expect(slugs).not.toContain('blocked')
+    })
+  })
+
+  it('filters to one trust level', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(
+        (await sources.directory(db, { trust: 'community', limit: 10, offset: 0 })).map((row) => row.slug)
+      ).toEqual(['charlie'])
+    })
+  })
+
+  it('pages', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await sources.directory(db, { limit: 2, offset: 2 })).map((row) => row.slug)).toEqual([
+        'charlie',
+        'delta'
+      ])
+    })
+  })
+})
+
+describe('sources.directoryTotal', () => {
+  // The page needs to know how many pages there are, and a count is a different query from a page of rows. It
+  // lives beside `directory` so the two cannot disagree about what "visible" means.
+  it('counts what the directory would list, and nothing blocked', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
+      await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
+      await seed(db, { id: 'x.example', slug: 'blocked', blocked: true })
+
+      expect(await sources.directoryTotal(db, {})).toBe(2)
+      expect(await sources.directoryTotal(db, { trust: 'official' })).toBe(1)
+    })
+  })
+})

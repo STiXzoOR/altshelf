@@ -9,9 +9,28 @@
  * `simple` rather than `english`: the catalogue is written in many languages and an English stemmer mangles most
  * of them.
  */
-import { and, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
+import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
+import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+
+/** Which shelf the home page is asking for. §7.1 names two. */
+export type ShelfKind = 'recent' | 'popular'
+
+/** One category and how many apps are in it, for the chips the home page offers. */
+export interface CategoryCount {
+  category: string
+  count: number
+}
+
+/** A source that carries an app, and what it offers of it. */
+export interface Carrier {
+  source: SourceRow
+  version: string | null
+  /** Whether this is the listing whose words and artwork the canonical page shows (spec §6). */
+  canonical: boolean
+}
 
 export interface SearchFilters {
   category?: string
@@ -33,6 +52,70 @@ export const catalog = {
   async byBundleId(db: Db, bundleId: string): Promise<CatalogRow | undefined> {
     const rows = await db.select().from(catalogTable).where(eq(catalogTable.bundleId, bundleId)).limit(1)
     return rows[0]
+  },
+
+  /**
+   * A home shelf.
+   *
+   * `recent` is what has been released, so an app the feed never dated sorts last rather than first — Postgres
+   * puts nulls first in a descending order, which would fill the shelf with apps nobody has dated. `popular` has
+   * no download figures to read, because no feed publishes any: how many sources carry an app is the only signal
+   * the catalogue actually holds, and trust breaks the tie.
+   */
+  async shelf(db: Db, kind: ShelfKind, limit: number): Promise<CatalogRow[]> {
+    const order =
+      kind === 'recent'
+        ? [sql`${catalogTable.latestDate} desc nulls last`]
+        : [
+            desc(catalogTable.sourceCount),
+            sql`${catalogTable.minTrustRank} asc`,
+            sql`${catalogTable.latestDate} desc nulls last`
+          ]
+
+    return db
+      .select()
+      .from(catalogTable)
+      .orderBy(...order)
+      .limit(limit)
+  },
+
+  /** Every category with something in it, largest first. A category with no apps is not a chip worth offering. */
+  async categories(db: Db): Promise<CategoryCount[]> {
+    const rows = await db
+      .select({ category: catalogTable.category, count: sql<number>`count(*)::int` })
+      .from(catalogTable)
+      .where(sql`${catalogTable.category} is not null`)
+      .groupBy(catalogTable.category)
+      .orderBy(sql`count(*) desc`, catalogTable.category)
+
+    return rows.map((row) => ({ category: row.category ?? '', count: row.count }))
+  },
+
+  /**
+   * Every source carrying a bundle id, the canonical one first.
+   *
+   * The join to `sources` filters `blocked`, which is why this is a repository function rather than a page query:
+   * a caller reading `catalog.sourceIds` directly would list a source that asked to be removed.
+   */
+  async carriers(db: Db, bundleId: string): Promise<Carrier[]> {
+    const entry = await this.byBundleId(db, bundleId)
+    if (entry === undefined) {
+      return []
+    }
+
+    const rows = await db
+      .select({ source: sourcesTable, version: appsTable.latestVersion })
+      .from(sourcesTable)
+      .innerJoin(appsTable, and(eq(appsTable.sourceId, sourcesTable.id), eq(appsTable.bundleId, bundleId)))
+      .where(and(inArray(sourcesTable.id, entry.sourceIds), eq(sourcesTable.blocked, false)))
+
+    return rows
+      .map((row) => ({
+        source: row.source,
+        version: row.version,
+        canonical: row.source.id === entry.canonicalSourceId
+      }))
+      .sort((left, right) => Number(right.canonical) - Number(left.canonical))
   },
 
   async search(db: Db, query: string, filters: SearchFilters): Promise<CatalogRow[]> {
