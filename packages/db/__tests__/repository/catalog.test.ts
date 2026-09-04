@@ -384,3 +384,84 @@ describe('catalog.bundleIds', () => {
     })
   })
 })
+
+describe('catalog.featured', () => {
+  const SHOT = [{ url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await givenSource(db, 'community.example', 'community')
+    await givenSource(db, 'blocked.example', 'developer')
+    await db.update(sourcesTable).set({ blocked: true }).where(eq(sourcesTable.id, 'blocked.example'))
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.shot', name: 'Shot', screenshots: SHOT })
+    await db.insert(appsTable).values({ sourceId: 'official.example', bundleId: 'com.bare', name: 'Bare' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'community.example', bundleId: 'com.community', name: 'Community', screenshots: SHOT })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'blocked.example', bundleId: 'com.hidden', name: 'Hidden', screenshots: SHOT })
+    await recomputeCatalog(db, ['com.shot', 'com.bare', 'com.community', 'com.hidden'])
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.community'))
+  }
+
+  it('answers only apps whose canonical listing has a screenshot', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await catalog.featured(db, 10)
+
+      expect(rows.map((row) => row.bundleId)).not.toContain('com.bare')
+      expect(rows.map((row) => row.bundleId)).toContain('com.shot')
+    })
+  })
+
+  it('puts the most trusted first, then the newest', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      // The community app is newer, but the official one is more trusted, and trust leads.
+      expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).toEqual(['com.shot', 'com.community'])
+    })
+  })
+
+  it('never features an app only a blocked source carries', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).not.toContain('com.hidden')
+    })
+  })
+
+  it('honours the limit', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect(await catalog.featured(db, 1)).toHaveLength(1)
+    })
+  })
+})
+
+describe('catalog.shelf for a category', () => {
+  it('answers that category alone, newest first', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example', 'developer')
+      await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.g1', name: 'G1', category: 'games' })
+      await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.g2', name: 'G2', category: 'games' })
+      await db
+        .insert(appsTable)
+        .values({ sourceId: 'a.example', bundleId: 'com.u1', name: 'U1', category: 'utilities' })
+      await recomputeCatalog(db, ['com.g1', 'com.g2', 'com.u1'])
+      await db
+        .update(catalogTable)
+        .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+        .where(eq(catalogTable.bundleId, 'com.g2'))
+
+      expect((await catalog.shelf(db, { category: 'games' }, 10)).map((row) => row.bundleId)).toEqual([
+        'com.g2',
+        'com.g1'
+      ])
+    })
+  })
+})
