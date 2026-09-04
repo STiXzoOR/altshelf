@@ -77,6 +77,10 @@ export function Browse(props: BrowseProps) {
     app: {
       bundleId: result.bundleId,
       name: result.name,
+      ...(result.subtitle === undefined ? {} : { subtitle: result.subtitle }),
+      ...(result.developer === undefined ? {} : { developer: result.developer }),
+      ...(result.beta === undefined ? {} : { beta: result.beta }),
+      ...(result.tint === undefined ? {} : { tint: result.tint }),
       ...(result.iconUrl === undefined ? {} : { iconUrl: result.iconUrl }),
       ...(result.category === undefined ? {} : { category: result.category }),
       ...(result.sensitive === true ? { sensitive: true } : {}),

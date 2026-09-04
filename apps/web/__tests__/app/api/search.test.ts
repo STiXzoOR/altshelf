@@ -113,3 +113,16 @@ describe('GET /api/v1/search', () => {
     expect(searchResponseSchema.parse(await json(response)).results).toEqual([])
   })
 })
+
+describe('the line under the name', () => {
+  it('publishes the subtitle, the developer, the beta flag and the colour, so a row is a lockup', async () => {
+    // Review pass, 2026-09-04: browse rows had no second line because the endpoint published only the name.
+    const body = await json(await route.GET(request('/api/v1/search?q=delta')))
+    const first = z.object({ results: z.array(z.record(z.string(), z.unknown())) }).parse(body).results[0]
+
+    expect(first?.['subtitle']).toBe('Classic games, one app')
+    expect(first?.['developer']).toBe('Riley Testut')
+    expect(first?.['beta']).toBe(false)
+    expect(typeof first?.['tint']).toBe('string')
+  })
+})

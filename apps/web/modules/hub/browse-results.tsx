@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { createSearchParamsCache } from 'nuqs/server'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
+import { toApiListing } from '@/lib/api/views'
 import { Browse } from '@/modules/hub/browse'
 import { getQueryClient } from '@/modules/hub/query-client'
 import { searchKey } from '@/modules/hub/search-key'
@@ -38,13 +39,9 @@ export async function BrowseResults(props: BrowseResultsProps) {
 
   const queryClient = getQueryClient()
   queryClient.setQueryData(searchKey(query), {
-    results: result.listings.map((listing) => ({
-      bundleId: listing.app.bundleId,
-      name: listing.app.name,
-      ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
-      ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
-      kinds: [...listing.kinds]
-    })),
+    // The same mapper the endpoint publishes through, so the first page in the cache and the pages the island
+    // fetches are one shape — including the line under the name and the sensitive flag.
+    results: result.listings.map(toApiListing),
     total: result.total,
     nextOffset: result.nextOffset
   })

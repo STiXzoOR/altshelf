@@ -11,6 +11,13 @@ import { z } from 'zod'
 export const listingSchema = z.object({
   bundleId: z.string(),
   name: z.string(),
+  /** The line under the name: a lockup is a name and a line (§19.6), and a client drawing one needs both. */
+  subtitle: z.string().optional(),
+  developer: z.string().optional(),
+  /** A pre-release build, which a row marks with a badge. */
+  beta: z.boolean().optional(),
+  /** The publisher's colour as canonical oklch, for a card on the app's own ground. */
+  tint: z.string().optional(),
   iconUrl: z.string().optional(),
   category: z.string().optional(),
   /** Whether a source carrying it is flagged `nsfw`, so a client can blur its artwork as the site does. */

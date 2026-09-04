@@ -180,3 +180,11 @@ describe('the App Store anatomy', () => {
     expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveTextContent('Get')
   })
 })
+
+describe('the rows as lockups', () => {
+  it('carries the line under the name, as every lockup does', async () => {
+    render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+
+    expect(screen.getByText('Classic games, one app')).toBeInTheDocument()
+  })
+})
