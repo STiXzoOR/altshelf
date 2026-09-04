@@ -19,18 +19,15 @@ import {
   shelvesOf,
   versionsOf
 } from './db/hub.ts'
-import { databaseUrl } from './database.ts'
 import type { HubRepository } from './hub-types.ts'
 
 /**
  * The catalogue this deployment reads across every source.
  *
- * @throws {ConfigurationError} when the deployment has no database. Checked here rather than at the first query so
- * a misconfigured deploy fails on its first page rather than on its first cache miss.
+ * A missing database is not a case it has to answer. `env.ts` refuses to let the process start without one,
+ * which is earlier than the first page and earlier than the first cache miss.
  */
 export function hub(): HubRepository {
-  databaseUrl()
-
   return {
     shelves: shelvesOf,
     categories: categoriesOf,

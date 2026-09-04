@@ -1,19 +1,26 @@
 /**
- * `pnpm indexer:health [--json]`
+ * `pnpm indexer:health [--json] [--issue]`
  *
- * Prints the rows spec §11.3's daily issue will carry. Opening and updating the issue itself is milestone 6, with
- * the rest of the GitHub App work; this is the half that can exist without it.
+ * Prints the rows spec §11.3's daily issue carries, and with `--issue` opens, updates or closes that issue as the
+ * App — which is what `health.yml` runs. Without the flag it only reads, so a maintainer can look before anything
+ * is written.
  */
 import { createDb } from '@altshelf/db/client'
+import { appClient } from '../src/github-app.ts'
 import { healthReport } from '../src/health.ts'
+import { syncHealthIssue } from '../src/health-issue.ts'
 
-const url = process.env['DATABASE_URL']
-if (url === undefined || url === '') {
-  process.stderr.write('DATABASE_URL is not set\n')
-  process.exit(1)
+function required(name: string): string {
+  const value = process.env[name]
+  if (value === undefined || value === '') {
+    process.stderr.write(`${name} is not set\n`)
+    process.exit(1)
+  }
+  return value
 }
 
-const rows = await healthReport(createDb({ url, mode: 'indexer' }), new Date())
+const now = new Date()
+const rows = await healthReport(createDb({ url: required('DATABASE_URL'), mode: 'indexer' }), now)
 
 if (process.argv.includes('--json')) {
   process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`)
@@ -24,4 +31,14 @@ if (process.argv.includes('--json')) {
   for (const row of rows) {
     process.stdout.write(`  ${row.slug} — ${row.error ?? 'unknown error'} (suggested: ${row.action})\n`)
   }
+}
+
+if (process.argv.includes('--issue')) {
+  const client = appClient({
+    appId: required('GITHUB_APP_ID'),
+    privateKey: required('GITHUB_APP_PRIVATE_KEY'),
+    installationId: required('GITHUB_APP_INSTALLATION_ID')
+  })
+  await syncHealthIssue(client, rows, now)
+  process.stdout.write(rows.length === 0 ? 'Health issue closed if it was open.\n' : 'Health issue updated.\n')
 }

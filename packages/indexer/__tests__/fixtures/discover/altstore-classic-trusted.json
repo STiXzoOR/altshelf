@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "trusted": [
+    {
+      "identifier": "io.altstore.example"
+    },
+    {
+      "identifier": "altstore.oatmealdome.me",
+      "sourceURL": "https://altstore.oatmealdome.me"
+    },
+    {
+      "identifier": "alt.getutm.app",
+      "sourceURL": "https://alt.getutm.app"
+    }
+  ]
+}

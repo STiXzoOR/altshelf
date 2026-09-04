@@ -5,13 +5,21 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./discover/candidate": "./src/discover/candidate.ts",
+    "./discover/inputs": "./src/discover/inputs.ts",
+    "./discover/run": "./src/discover/run.ts",
     "./feed-check": "./src/feed-check.ts",
+    "./feed-url": "./src/feed-url.ts",
     "./fetcher": "./src/fetcher.ts",
+    "./github-app": "./src/github-app.ts",
     "./guard": "./src/guard.ts",
     "./health": "./src/health.ts",
+    "./health-issue": "./src/health-issue.ts",
+    "./pull-request-body": "./src/pull-request-body.ts",
     "./read-capped": "./src/read-capped.ts",
     "./run": "./src/run.ts",
-    "./schedule": "./src/schedule.ts"
+    "./schedule": "./src/schedule.ts",
+    "./slug": "./src/slug.ts"
   },
   "scripts": {
     "typecheck": "tsc --pretty --noEmit",
@@ -29,6 +37,9 @@
     "@altshelf/core": "workspace:*",
     "@altshelf/db": "workspace:*",
     "@altshelf/registry": "workspace:*",
-    "drizzle-orm": "catalog:"
+    "@octokit/auth-app": "catalog:",
+    "bottleneck": "catalog:",
+    "drizzle-orm": "catalog:",
+    "octokit": "catalog:"
   }
 }

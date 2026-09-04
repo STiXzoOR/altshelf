@@ -1,0 +1,32 @@
+[
+  {
+    "id": "117197350957486643",
+    "username": "decrypt",
+    "display_name": "pokerecomp",
+    "fields": [
+      {
+        "name": "Website",
+        "value": "<a href=\"https://github.com/Decryptu/pokerecomp\" target=\"_blank\" rel=\"nofollow noopener me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">github.com/Decryptu/pokerecomp</span><span class=\"invisible\"></span></a>"
+      },
+      {
+        "name": "Source URL",
+        "value": "<a href=\"https://raw.githubusercontent.com/Decryptu/pokerecomp/main/.github/altstore/source.json\" target=\"_blank\" rel=\"nofollow noopener me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"ellipsis\">raw.githubusercontent.com/Decr</span><span class=\"invisible\">yptu/pokerecomp/main/.github/altstore/source.json</span></a>"
+      }
+    ]
+  },
+  {
+    "id": "115792488118842396",
+    "username": "partyknights",
+    "display_name": "Party Knights - Drinking Game",
+    "fields": [
+      {
+        "name": "Source URL",
+        "value": "<a href=\"https://partyknights.app/source\" target=\"_blank\" rel=\"nofollow noopener me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">partyknights.app/source</span><span class=\"invisible\"></span></a>"
+      },
+      {
+        "name": "Website",
+        "value": "<a href=\"https://partyknights.app\" target=\"_blank\" rel=\"nofollow noopener me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">partyknights.app</span><span class=\"invisible\"></span></a>"
+      }
+    ]
+  }
+]

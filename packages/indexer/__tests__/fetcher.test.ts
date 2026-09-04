@@ -44,6 +44,26 @@ describe('fetchFeed', () => {
     expect(first.status === 'ok' && second.status === 'ok' && first.contentHash === second.contentHash).toBe(true)
   })
 
+  it('sends the headers a caller adds, and never lets one replace the User-Agent', async () => {
+    // The crawler reads GitHub's API through this fetcher with an installation token; the identity stays ours.
+    const seen: { headers: Headers | null } = { headers: null }
+    server.use(
+      http.get('https://api.example/feed', ({ request }) => {
+        seen.headers = request.headers
+        return HttpResponse.text('{}')
+      })
+    )
+
+    await fetchFeed('https://api.example/feed', {
+      lookup: publicLookup,
+      version: '1.2.3',
+      headers: { authorization: 'Bearer token', 'user-agent': 'impostor/1' }
+    })
+
+    expect(seen.headers?.get('authorization')).toBe('Bearer token')
+    expect(seen.headers?.get('user-agent')).toBe('AltShelf/1.2.3 (+https://altshelf.app)')
+  })
+
   it('sends the fixed User-Agent of spec section 12', async () => {
     let seen: string | null = null
     server.use(

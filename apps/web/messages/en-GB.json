@@ -32,7 +32,8 @@
     "resultCount": "{count, plural, =0 {No apps} one {# app} other {# apps}}",
     "searchEmptyTitle": "Nothing matched",
     "searchEmptyBody": "Try fewer words, or a different filter.",
-    "ogSubtitle": "Every AltStore source, on one shelf."
+    "ogSubtitle": "Every AltStore source, on one shelf.",
+    "submitLink": "Submit a source"
   },
   "source": {
     "get": "Get",
@@ -159,6 +160,38 @@
     "apiApp": "One app, and every source that carries it.",
     "apiSearch": "Search the catalogue. Takes q, store, category, source, flags, trust, sort, offset and limit.",
     "apiFields": "Answers with",
-    "apiNoKey": "No key, no sign-up, and no write endpoint. Be reasonable with the request rate."
+    "apiNoKey": "No key, no sign-up, and no write endpoint. Be reasonable with the request rate.",
+    "submitHeading": "Adding a source",
+    "submitBody": "Anyone can propose a source. A submission opens a pull request that a maintainer reviews; nothing is listed until it is merged.",
+    "submitLink": "Submit a source"
+  },
+  "submit": {
+    "title": "Submit a source",
+    "lede": "Know a source AltShelf does not list? Send its feed address and a maintainer reviews it.",
+    "urlLabel": "Source URL",
+    "urlDescription": "The HTTPS address of the feed, the one you would add to AltStore.",
+    "handleLabel": "GitHub username",
+    "handleDescription": "Optional. Recorded as who added the source, without the @.",
+    "relationshipLabel": "Your relationship to it",
+    "relationshipDeveloper": "I publish it",
+    "relationshipCommunity": "I know the publisher",
+    "relationshipFound": "I found it",
+    "notesLabel": "Notes",
+    "notesDescription": "Optional. Anything a reviewer should know, in up to five hundred characters.",
+    "submit": "Submit",
+    "submitting": "Submitting…",
+    "reviewNote": "A maintainer reviews every submission before it appears. Nothing is listed automatically.",
+    "successTitle": "Thanks. A maintainer will review it.",
+    "successBody": "Your submission opened a pull request. The source appears on AltShelf once a maintainer merges it.",
+    "successLink": "Follow the review",
+    "duplicateTitle": "No need — it is here already.",
+    "duplicateLink": "This source is already on AltShelf",
+    "declined": "This source was reviewed before and declined. If something has changed, write to us.",
+    "pending": "This source is already waiting for review.",
+    "unreachable": "That address could not be fetched. Check that it is public and served over HTTPS.",
+    "unparseable": "That address answered, but not with a source feed.",
+    "rateLimited": "Too many submissions from your connection. Try again in an hour.",
+    "bot": "The submission was refused as automated. If you are a person, try again from a normal browser.",
+    "failed": "Something went wrong on our side and the submission was not recorded. Try again later."
   }
 }

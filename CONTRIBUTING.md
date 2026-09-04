@@ -24,6 +24,29 @@ pnpm storybook   # the component gallery, at http://localhost:6006
 pnpm check       # the gate: lint, format and typecheck across every workspace
 ```
 
+## Environment
+
+The site checks five variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
+breaking the one page that needed it. They go in `apps/web/.env.local`, which is never committed.
+
+- `DATABASE_URL` — the catalogue. `vercel env pull apps/web/.env.local` writes it if you have access to the project.
+  Otherwise point it at any Postgres and add `ALTSHELF_DB_DRIVER=local`, which is the driver for a database that speaks
+  the wire protocol.
+- `CRON_SECRET` — the bearer token the indexing route demands. Thirty-two characters or more: `openssl rand -hex 32`.
+- `GITHUB_APP_ID` — the submit form opens its pull request as a GitHub App. The App's settings page gives the id.
+- `GITHUB_APP_INSTALLATION_ID` — from that App's installation on the repository, the last part of the installation's
+  settings address.
+- `GITHUB_APP_PRIVATE_KEY` — generated on the App's settings page and downloaded as a PEM file. Paste all of it, the
+  `BEGIN` and `END` lines included.
+
+Almost nothing needs the GitHub App. A checkout that has no App puts `SKIP_ENV_VALIDATION=1` in the same file, and
+everything except the submit form works. That escape is for a checkout and for CI, never for a deployment: the whole
+point of the check is that a deploy missing a secret fails on the deploy.
+
+The end-to-end suite builds and starts the site as if it were not on Vercel: `vercel env pull` writes `VERCEL="1"` into
+`.env.local`, and with it the shell mounts BotID's client, whose challenge script only Vercel serves. Build for the
+suite with `VERCEL='' pnpm turbo run build --filter=@altshelf/web`; the Playwright server already unsets it.
+
 **If the git hooks do not run**, you almost certainly have a global `core.hooksPath`. lefthook installs into whatever
 path git is configured to use, so set the repository-local one once:
 

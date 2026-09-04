@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import { BotIdClient } from 'botid/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
@@ -59,6 +60,20 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
     >
       <head>
         <PreferenceScript />
+        {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.
+            Both spellings of the route, because the default locale hides its prefix and every other one shows it.
+            Only on Vercel: the client holds every protected request until its challenge script has loaded, and
+            that script is served by Vercel's edge — anywhere else it is a 404 and a submission that never leaves
+            the page. The server half bypasses itself off Vercel for the same reason (`actions/submit-source.ts`).
+            `VERCEL` is a switch, not a secret, and it is set at build, which is when this shell is rendered. */}
+        {process.env.VERCEL === '1' ? (
+          <BotIdClient
+            protect={[
+              { path: '/submit', method: 'POST' },
+              { path: '/*/submit', method: 'POST' }
+            ]}
+          />
+        ) : null}
       </head>
       <body>
         <NextIntlClientProvider locale={params.locale} messages={messages}>

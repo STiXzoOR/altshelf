@@ -62,6 +62,11 @@ export interface FetchFeedOptions {
   timeoutMs?: number
   /** Goes into the User-Agent. The caller knows the release; this module does not. */
   version?: string
+  /**
+   * Extra request headers — an `authorization` for GitHub's API, an `accept` for a directory. The User-Agent is
+   * not one of them: the identity every request carries is this module's to set, never a caller's to replace.
+   */
+  headers?: Record<string, string>
   now?: () => number
 }
 
@@ -102,6 +107,9 @@ export async function fetchFeed(url: string, options: FetchFeedOptions = {}): Pr
   const headers: Record<string, string> = {
     accept: 'application/json, text/json, text/plain, */*',
     'accept-encoding': 'gzip, deflate, br',
+    ...Object.fromEntries(
+      Object.entries(options.headers ?? {}).filter(([name]) => name.toLowerCase() !== 'user-agent')
+    ),
     'user-agent': `AltShelf/${options.version ?? '0.0.0'} (+https://altshelf.app)`
   }
   if (options.etag != null) {

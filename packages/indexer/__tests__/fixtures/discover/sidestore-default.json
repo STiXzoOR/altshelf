@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "default": [
+    {
+      "identifier": "io.sidestore.example"
+    },
+    {
+      "identifier": "com.sidestoreapps.community",
+      "sourceURL": "https://community-apps.sidestore.io/sidecommunity.json"
+    },
+    {
+      "identifier": "com.stik.stikdebug",
+      "sourceURL": "https://stikdebug.xyz/index.json"
+    }
+  ],
+  "sources": []
+}

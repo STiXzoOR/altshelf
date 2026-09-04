@@ -12,7 +12,6 @@ import type { Listing } from '@altshelf/constants/catalog'
 import { appOf, listingsOf, versionsOf } from './db/app.ts'
 import { newsOf } from './db/news.ts'
 import { sourceOf } from './db/source.ts'
-import { databaseUrl } from './database.ts'
 import type { AppDetail, NewsItem, SourceDetail, VersionView } from './types.ts'
 
 /**
@@ -33,10 +32,9 @@ export interface CatalogRepository {
 /**
  * The catalogue this deployment reads.
  *
- * @throws {ConfigurationError} when the deployment has no database. Checked here rather than at the first query so
- * a misconfigured deploy fails on its first page rather than on its first cache miss.
+ * A missing database is not a case it has to answer. `env.ts` refuses to let the process start without one,
+ * which is earlier than the first page and earlier than the first cache miss.
  */
 export function repository(): CatalogRepository {
-  databaseUrl()
   return { source: sourceOf, listings: listingsOf, app: appOf, versions: versionsOf, news: newsOf }
 }

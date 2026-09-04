@@ -1,0 +1,135 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { SubmitForm } from '@/modules/submit/form'
+import type { SubmitResult } from '@/modules/submit/result'
+import type { SubmitInput } from '@/modules/submit/schema'
+import { stubMatchMediaAtWidth } from '../../helpers/match-media'
+import { render } from '../../helpers/render'
+
+const actionSpy = vi.fn<(input: SubmitInput) => Promise<SubmitResult>>()
+
+const givenAction = (result: SubmitResult) => {
+  actionSpy.mockResolvedValue(result)
+}
+
+const user = userEvent.setup()
+
+async function submitValid() {
+  await user.type(screen.getByLabelText('Source URL'), 'https://example.com/source.json')
+  await user.click(screen.getByRole('radio', { name: /I publish it/i }))
+  await user.click(screen.getByRole('button', { name: 'Submit' }))
+}
+
+beforeEach(() => {
+  stubMatchMediaAtWidth(1280)
+  actionSpy.mockReset()
+  givenAction({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' })
+})
+
+afterEach(() => {
+  document.documentElement.classList.remove('dark')
+})
+
+describe('the submit form', () => {
+  it('associates every label, description and error with its control', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveAccessibleDescription(/HTTPS address/)
+    await user.type(screen.getByLabelText('Source URL'), 'not a url')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(screen.getByLabelText('Source URL')).toHaveAccessibleDescription(/must be an HTTPS address/)
+    expect(screen.getByLabelText('Source URL')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('marks itself hydrated once the client owns it, which is what the end-to-end suite waits for', () => {
+    const view = render(<SubmitForm action={actionSpy} />)
+    expect(view.container.querySelector('form')).toHaveAttribute('data-hydrated')
+  })
+
+  it('validates in the browser with the same schema the action uses', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(actionSpy).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0)
+  })
+
+  it('moves focus to the first invalid field, so a keyboard user lands on what to fix', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(screen.getByLabelText('Source URL')).toHaveFocus()
+  })
+
+  it('sends the action what the schema parsed — an untouched optional field arrives absent', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+    expect(actionSpy).toHaveBeenCalledWith({
+      url: 'https://example.com/source.json',
+      relationship: 'developer',
+      handle: undefined,
+      notes: undefined
+    })
+  })
+
+  it('shows the pull request as a link when the action succeeds', async () => {
+    givenAction({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/99' })
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+    expect(screen.getByRole('link', { name: /review/i })).toHaveAttribute('href', expect.stringContaining('/pull/99'))
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
+  })
+
+  it('says what to do when the source is already here, rather than showing an error', async () => {
+    givenAction({ ok: false, reason: 'duplicate', slug: 'stix' })
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+    expect(screen.getByRole('link', { name: /already on AltShelf/i })).toHaveAttribute('href', '/sources/stix')
+  })
+
+  it.each([
+    ['declined', /declined/i],
+    ['pending', /waiting for review/i],
+    ['unreachable', /could not be fetched/i],
+    ['unparseable', /not .*a source feed/i],
+    ['rate-limited', /try again/i],
+    ['bot', /refused/i],
+    ['failed', /went wrong/i]
+  ] as const)(
+    'explains a %s refusal in words and keeps the form so the visitor can try again',
+    async (reason, words) => {
+      givenAction({ ok: false, reason })
+      render(<SubmitForm action={actionSpy} />)
+      await submitValid()
+      expect(screen.getByRole('alert')).toHaveTextContent(words)
+      expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument()
+    }
+  )
+
+  it('shows the failed state when the action itself rejects, rather than leaving the visitor waiting', async () => {
+    actionSpy.mockRejectedValue(new Error('the server threw'))
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+    expect(screen.getByRole('alert')).toHaveTextContent(/went wrong/i)
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument()
+  })
+
+  it('puts the action’s field errors on the fields, since the server is the last word', async () => {
+    givenAction({ ok: false, reason: 'invalid', errors: { url: ['must be an HTTPS address'] } })
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+    expect(screen.getByLabelText('Source URL')).toHaveAccessibleDescription(/must be an HTTPS address/)
+  })
+
+  it('has no axe violations in either scheme', async () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      document.documentElement.classList.toggle('dark', scheme === 'dark')
+      const view = render(<SubmitForm action={actionSpy} />)
+      const results = await axe(view.container)
+      expect(
+        results.violations.map((violation) => violation.id),
+        scheme
+      ).toEqual([])
+      view.unmount()
+    }
+  })
+})

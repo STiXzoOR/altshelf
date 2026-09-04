@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const revalidated: string[] = []
 const changed: string[] = []
@@ -7,6 +7,12 @@ vi.mock('next/cache', () => ({
   revalidateTag: (tag: string) => {
     revalidated.push(tag)
   }
+}))
+
+// The route reads its secrets from `env`, which validates at import. Handing it the two values it uses is the
+// whole substitution; stubbing `process.env` would no longer reach it.
+vi.mock('@/env', () => ({
+  env: { CRON_SECRET: 'secret', DATABASE_URL: 'postgres://reader:secret@db.example.invalid/altshelf' }
 }))
 
 vi.mock('@altshelf/db/client', () => ({ createDb: () => ({}) }))
@@ -37,15 +43,6 @@ const runCron = async (tags: readonly string[]): Promise<string[]> => {
   await route.GET(new Request('https://altshelf.app/api/cron/index', { headers: { authorization: 'Bearer secret' } }))
   return [...revalidated]
 }
-
-beforeEach(() => {
-  vi.stubEnv('CRON_SECRET', 'secret')
-  vi.stubEnv('DATABASE_URL', 'postgres://reader:secret@db.example.invalid/altshelf')
-})
-
-afterEach(() => {
-  vi.unstubAllEnvs()
-})
 
 describe('the index run invalidates what the pages read', () => {
   it('invalidates the catalogue tag once when any source changed', async () => {

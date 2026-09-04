@@ -4,7 +4,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** not started
+**Status:** in progress
 
 **Goal:** deliver spec §16 milestone 6 — the two ways a source enters the registry without a maintainer typing a file. A
 stranger submits one at `/submit` and a pull request opens; a weekly crawler reads eight public directories and opens
@@ -38,15 +38,21 @@ crawler; `feeds.md` binds anything that parses. `code-style.md` as always.
 | C     | `altshelf discover`: the eight inputs and the run              | `feat/m6-phase-c-crawler`    |
 | D     | Blocked lists, the health issue, the three workflows, the gate | `feat/m6-phase-d-workflows`  |
 
+**How they landed.** As milestone 5 did: one branch, `feat/m6-submissions-and-discovery`, every phase committed in
+order, each gate run where it stands, and one pull request carrying all four. The "open the pull request" step in each
+gate is satisfied by that single pull request.
+
 ---
 
 ## Decisions this plan takes
 
-1. **The App client lives in `packages/cli`, not in `apps/web`.** Both callers need it and only one of them is Next.js.
-   `packages/cli/src/github.ts` already authenticates for the STiX release pipeline; this extends that module rather
-   than writing a second one, and `apps/web` imports it as a workspace dependency. That makes the CLI a dependency of
-   the web app, which it is not today — Task 2 records why that is acceptable: it is a Node library that happens to also
-   ship a binary, and the submit action runs on the Node runtime.
+1. **The App client and the crawler live in `packages/indexer`, not in `packages/cli`** — amended on 2026-09-04,
+   ADR 0039. As first written this decision put the client beside the CLI's release helper and the crawler in the
+   dispatcher. Neither can be built that way: the crawler needs the fetcher, the registry folder and the entry schema,
+   all private, and `@altshelf/cli` is published. ADR 0030 already ruled that the next repository-only command becomes a
+   workspace script, and spec §3.1 names `discover` among the root scripts. So `pnpm discover` runs
+   `packages/indexer/scripts/discover.ts`, the client is `packages/indexer/src/github-app.ts`, and `apps/web` reaches
+   both through the indexer it already depends on. The CLI is untouched.
 2. **The crawler proposes, it never blocks.** §11.2 says a source appearing on an upstream blocked list "gets a pull
    request setting `blocked: true`". It does not set it. A registry write with no human in it would be the second gate
    ADR 0001 says does not exist.
@@ -55,8 +61,8 @@ crawler; `feeds.md` binds anything that parses. `code-style.md` as always.
    requests a year.
 4. **The submit action refuses before it fetches.** The duplicate check (registry, `declined.json`, open pull requests)
    runs before the network call, so a resubmission of something already declined costs a stranger's server nothing.
-5. **A changeset is required by this milestone.** It changes `@altshelf/cli`. Unlike milestones 4 and 5, CI will fail
-   without one — Constraint 9 below.
+5. **No changeset after all.** Decision 1 as amended leaves `@altshelf/cli` and `@altshelf/core` untouched, so the
+   changeset gate has nothing to ask for. Constraint 9 below is struck for the same reason.
 
 ## Global Constraints
 
@@ -75,10 +81,9 @@ Every task's requirements implicitly include this section.
    app.
 7. **vitest only. HTTP is mocked with MSW, never by replacing `fetch`.** This milestone talks to GitHub and to eight
    third-party directories; every one of those is an MSW handler and none of them is reached in a test.
-8. **Conventional Commits**, scope from the enumerated list. Crawler work is `cli`; submit work is `web`; workflow work
-   is `ci`.
-9. **A changeset is required.** `@altshelf/cli` gains a command, which is a minor. `pnpm changeset` before the Phase C
-   pull request or CI fails.
+8. **Conventional Commits**, scope from the enumerated list. Crawler, client and health work is `indexer`; submit work
+   is `web`; workflow work is `ci`.
+9. ~~**A changeset is required.**~~ Struck with Decision 1 as amended: no published package changes.
 10. **Nothing technical appears on screen.** The submit form's success state shows a link to a pull request, which is a
     URL and not an identifier; it shows no id, no hash and no JSON.
 11. **No absolute local path, home directory or machine name ever enters a commit.**
@@ -111,8 +116,8 @@ Lands as `feat(web): milestone 6 phase A — the environment and the GitHub App 
 - Produces: `env`, a frozen object with `DATABASE_URL`, `CRON_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`,
   `GITHUB_APP_INSTALLATION_ID`. Every later task reads secrets from here and never from `process.env`.
 
-- [ ] **Step 1: install and catalogue** `@t3-oss/env-nextjs`.
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 1: install and catalogue** `@t3-oss/env-nextjs`.
+- [x] **Step 2: write the failing test.**
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -147,20 +152,20 @@ describe('the environment', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: write `env.ts`.** `parseEnv` is exported for the test; the module's default work is calling it once on
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: write `env.ts`.** `parseEnv` is exported for the test; the module's default work is calling it once on
       `process.env`. Client variables: none — nothing here is public, and the `client` block stays empty rather than
       absent, so the next person adding one has a place to put it.
-- [ ] **Step 5: move the two existing readers onto it** — `data/database.ts`'s `databaseUrl()` and `lib/cron-auth.ts`.
-- [ ] **Step 6: run to verify it passes**, commit — `feat(web): validate the environment at boot`
+- [x] **Step 5: move the two existing readers onto it** — `data/database.ts`'s `databaseUrl()` and `lib/cron-auth.ts`.
+- [x] **Step 6: run to verify it passes**, commit — `feat(web): validate the environment at boot`
 
 ### Task 2: the App client
 
 **Files:**
 
-- Modify: `packages/cli/src/github.ts`, `packages/cli/package.json`, `apps/web/package.json`
-- Create: `packages/cli/src/github-app.ts`
-- Test: `packages/cli/__tests__/github-app.test.ts`
+- Modify: `packages/indexer/package.json` (the dependencies and the export)
+- Create: `packages/indexer/src/github-app.ts`
+- Test: `packages/indexer/__tests__/github-app.test.ts`
 
 **Interfaces:**
 
@@ -199,8 +204,8 @@ export interface AppClient {
 }
 ```
 
-- [ ] **Step 1: install and catalogue** `octokit` and `@octokit/auth-app` in `packages/cli`.
-- [ ] **Step 2: write the failing test**, with every GitHub call an MSW handler.
+- [x] **Step 1: install and catalogue** `octokit` and `@octokit/auth-app` in `packages/indexer`.
+- [x] **Step 2: write the failing test**, with every GitHub call an MSW handler.
 
 ```ts
 describe('the App client', () => {
@@ -244,18 +249,18 @@ describe('the App client', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** One installation token per client instance, reused across calls in a run.
-- [ ] **Step 5: declare the dependency** — add `@altshelf/cli` to `apps/web`'s dependencies (Decision 1) and confirm
-      `pnpm exec knip` is happy.
-- [ ] **Step 6: run to verify it passes**, commit — `feat(cli): add the GitHub App client`
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** One installation token per client instance, reused across calls in a run.
+- [x] **Step 5: declare the dependency** — `apps/web` already depends on `@altshelf/indexer` (Decision 1 as amended);
+      confirm `pnpm exec knip` is happy.
+- [x] **Step 6: run to verify it passes**, commit — `feat(indexer): add the GitHub App client`
 
 ### Task 3: the pull-request body template
 
 **Files:**
 
-- Create: `packages/cli/src/pull-request-body.ts`
-- Test: `packages/cli/__tests__/pull-request-body.test.ts`
+- Create: `packages/indexer/src/pull-request-body.ts`
+- Test: `packages/indexer/__tests__/pull-request-body.test.ts`
 
 **Interfaces:**
 
@@ -264,7 +269,7 @@ describe('the App client', () => {
 §10 point 6 fixes what a submission body contains: name, URL, id, kind, app count, the first ten apps as a table, parser
 warnings, the feed's own `nsfw` value as a hint, the submitter's relationship and notes, and a reviewer checklist.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the submission body', () => {
@@ -306,16 +311,16 @@ describe('the submission body', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement.** `escapeMarkdown` escapes the CommonMark punctuation set; `quote` prefixes every line with
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement.** `escapeMarkdown` escapes the CommonMark punctuation set; `quote` prefixes every line with
       `> ` including blank ones, so a blank line cannot end the quote block.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(cli): add the pull request body templates`
+- [x] **Step 4: run to verify it passes**, commit — `feat(indexer): add the pull request body templates`
 
 ### Task 4: Phase A gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm exec knip`
-- [ ] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm exec knip`
+- [x] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
 - [ ] **Step 4: open the pull request** — `feat(web): milestone 6 phase A — the environment and the GitHub App client`
 
 ---
@@ -337,7 +342,7 @@ Lands as `feat(web): milestone 6 phase B — submissions`.
   the action — `docs/patterns/forms.md`, and the reason is that two schemas drift and the one that drifts is the
   server's.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the submission schema', () => {
@@ -368,8 +373,8 @@ describe('the submission schema', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement**, then commit — `feat(web): add the submission schema`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement**, then commit — `feat(web): add the submission schema`
 
 ### Task 6: the `/submit` page
 
@@ -380,7 +385,7 @@ describe('the submission schema', () => {
   link milestone 5 deferred)
 - Test: `apps/web/__tests__/modules/submit/form.test.tsx`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the submit form', () => {
@@ -421,10 +426,10 @@ describe('the submit form', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** with `react-hook-form`, `@hookform/resolvers/zod` and shadcn `Field`, `FieldLabel`,
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** with `react-hook-form`, `@hookform/resolvers/zod` and shadcn `Field`, `FieldLabel`,
       `FieldDescription`, `FieldControl`, `FieldError` — never hand-wired labels (`docs/patterns/forms.md`).
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the submit form`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the submit form`
 
 ### Task 7: the `submitSource` action
 
@@ -449,8 +454,8 @@ export async function submitSource(input: unknown): Promise<SubmitResult>
 
 §10's seven steps, in order, and the test asserts the order because the order is the security property (Decision 4).
 
-- [ ] **Step 1: install and catalogue** `botid`.
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 1: install and catalogue** `botid`.
+- [x] **Step 2: write the failing test.**
 
 ```ts
 describe('submitSource', () => {
@@ -524,11 +529,11 @@ describe('submitSource', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement §10's seven steps in §10's order**, fetching through `fetchFeed` from
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement §10's seven steps in §10's order**, fetching through `fetchFeed` from
       `@altshelf/indexer/fetcher` (Constraint 13) and parsing through `@altshelf/core/parse`.
-- [ ] **Step 5: run to verify it passes.**
-- [ ] **Step 6:** commit — `feat(web): add the submit action`
+- [x] **Step 5: run to verify it passes.**
+- [x] **Step 6:** commit — `feat(web): add the submit action`
 
 ### Task 8: the submit end-to-end spec
 
@@ -538,33 +543,33 @@ describe('submitSource', () => {
 
 §15's app row: "submit succeeds against a mocked GitHub".
 
-- [ ] **Step 1: write the failing spec** — fill the form, submit, land on the success state with a link; then submit a
+- [x] **Step 1: write the failing spec** — fill the form, submit, land on the success state with a link; then submit a
       URL already in the registry and get the duplicate state; then submit an invalid URL and get a field error with
       focus moved to the field. Run at the eight widths in two schemes on Chromium and WebKit.
-- [ ] **Step 2: run to verify it fails**, implement what it needs, run to verify it passes.
-- [ ] **Step 3:** commit — `test(web): add the submit end-to-end spec`
+- [x] **Step 2: run to verify it fails**, implement what it needs, run to verify it passes.
+- [x] **Step 3:** commit — `test(web): add the submit end-to-end spec`
 
 ### Task 9: Phase B gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
-- [ ] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 3: security review the action** against §12: no secret in a client component, the private key read only
+- [x] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
+- [x] **Step 2:** `pnpm build` && `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 3: security review the action** against §12: no secret in a client component, the private key read only
       through `env`, visitor text escaped and quoted, no unbounded fetch.
-- [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
 - [ ] **Step 5: open the pull request** — `feat(web): milestone 6 phase B — submissions`
 
 ---
 
 # Phase C — the discovery crawler
 
-Lands as `feat(cli): milestone 6 phase C — the discovery crawler`. **Needs a changeset** (Constraint 9).
+Lands as `feat(indexer): milestone 6 phase C — the discovery crawler`. No changeset: Decision 1 as amended.
 
 ### Task 10: the candidate model and the normaliser
 
 **Files:**
 
-- Create: `packages/cli/src/discover/candidate.ts`
-- Test: `packages/cli/__tests__/discover/candidate.test.ts`
+- Create: `packages/indexer/src/discover/candidate.ts`
+- Test: `packages/indexer/__tests__/discover/candidate.test.ts`
 
 **Interfaces:**
 
@@ -583,7 +588,7 @@ export function normaliseCandidate(url: string, origin: Origin): Candidate | nul
 export function mergeCandidates(candidates: readonly Candidate[]): readonly Candidate[]
 ```
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('normaliseCandidate', () => {
@@ -617,25 +622,25 @@ describe('mergeCandidates', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails**, implement, run to verify it passes.
-- [ ] **Step 3:** commit — `feat(cli): add the discovery candidate model`
+- [x] **Step 2: run to verify it fails**, implement, run to verify it passes.
+- [x] **Step 3:** commit — `feat(indexer): add the discovery candidate model`
 
 ### Task 11: the eight inputs
 
 **Files:**
 
-- Create: `packages/cli/src/discover/inputs.ts`
-- Test: `packages/cli/__tests__/discover/inputs.test.ts`, with an MSW handler and a recorded fixture per input
+- Create: `packages/indexer/src/discover/inputs.ts`
+- Test: `packages/indexer/__tests__/discover/inputs.test.ts`, with an MSW handler and a recorded fixture per input
 
 **Interfaces:**
 
 - Produces: `INPUTS`, a readonly array of `{ origin: Origin; label: string; collect(deps): Promise<Candidate[]> }`, one
   per row of §11.1's table.
 
-- [ ] **Step 1: record a fixture per input.** One real response body each, saved under
-      `packages/cli/__tests__/fixtures/discover/`, trimmed to a few entries. They are third-party data, so record them
-      once rather than fetching in a test.
-- [ ] **Step 2: write the failing test** — one `describe` per input, each asserting that the fixture yields the URLs it
+- [x] **Step 1: record a fixture per input.** One real response body each, saved under
+      `packages/indexer/__tests__/fixtures/discover/`, trimmed to a few entries. They are third-party data, so record
+      them once rather than fetching in a test.
+- [x] **Step 2: write the failing test** — one `describe` per input, each asserting that the fixture yields the URLs it
       obviously contains, that a malformed entry is skipped rather than throwing, and that an empty response yields an
       empty array.
 
@@ -671,27 +676,26 @@ it('covers every input §11.1 names', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement all eight**, each reading through the injected fetcher so the crawler has no `fetch` of its
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement all eight**, each reading through the injected fetcher so the crawler has no `fetch` of its
       own. GitHub code search keeps a file only when it parses as a feed with at least one app and is not inside a fork
       (§11.1's last row); that filter lives here, not in the run.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(cli): add the eight discovery inputs`
+- [x] **Step 5: run to verify it passes**, commit — `feat(indexer): add the eight discovery inputs`
 
 ### Task 12: the `discover` command
 
 **Files:**
 
-- Create: `packages/cli/src/commands/discover.ts`, `packages/cli/src/discover/run.ts`
-- Modify: `packages/cli/src/commands.ts`
-- Test: `packages/cli/__tests__/discover/run.test.ts`, `packages/cli/__tests__/commands/discover.test.ts`
+- Create: `packages/indexer/scripts/discover.ts`, `packages/indexer/src/discover/run.ts`
+- Modify: the root `package.json` (the `discover` script spec §3.1 names)
+- Test: `packages/indexer/__tests__/discover/run.test.ts`
 
 **Interfaces:**
 
-- Produces: `discover: Command` (registered in `COMMANDS` as `discover`), and
-  `runDiscovery(deps): Promise<DiscoveryReport>` with
+- Produces: `pnpm discover [--dry-run]`, and `runDiscovery(deps): Promise<DiscoveryReport>` with
   `DiscoveryReport = { proposed: Candidate[]; unreachable: { url: string; reason: string }[]; originUpdates: { slug: string; origins: Origin[] }[]; blocked: { slug: string; reason: string }[] }`.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('runDiscovery', () => {
@@ -747,20 +751,24 @@ describe('runDiscovery', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement**, then register the command in `COMMANDS` and give it a `summary` the usage text prints.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5: add the changeset** — `pnpm changeset`, minor on `@altshelf/cli`, describing the new command.
-- [ ] **Step 6:** commit — `feat(cli): add the discovery crawler`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement**, then write the script and the root `discover` script that runs it.
+- [x] **Step 4: run to verify it passes.**
+- [x] ~~**Step 5: add the changeset**~~ — struck: no published package changes (Decision 1 as amended).
+- [x] **Step 6:** commit — `feat(indexer): add the discovery crawler`
 
 ### Task 13: Phase C gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm exec knip`
-- [ ] **Step 3: run it for real, against nothing** — `altshelf discover --dry-run` prints the report and opens no pull
-      request. A crawler that cannot be run without writing is a crawler nobody runs.
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm exec knip`
+- [x] **Step 3: run it for real, against nothing** — `pnpm discover --dry-run` prints the report and opens no pull
+      request. A crawler that cannot be run without writing is a crawler nobody runs. **What ran on 2026-09-04:** the
+      six public directories were read live through the real fetcher — AltStore Classic 5 candidates, PAL 54, PAL
+      collections 40, explore.alt.store 67, SideStore 19, awesome-altstore 79 — and no list carried a `blocked` array.
+      The two GitHub inputs and the dry run itself need the App's installation token, which this checkout does not hold;
+      `pnpm discover --dry-run` with the App's secrets is the maintainer's.
 - [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(cli): milestone 6 phase C — the discovery crawler`, with the changeset.
+- [ ] **Step 5: open the pull request** — `feat(indexer): milestone 6 phase C — the discovery crawler`.
 
 ---
 
@@ -782,7 +790,7 @@ The script already prints the rows and its own header says the issue is mileston
 
 - Produces: `healthIssueBody(rows, now)` and `syncHealthIssue(client, rows, now)`.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the health issue', () => {
@@ -819,8 +827,8 @@ describe('the health issue', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails**, implement, run to verify it passes.
-- [ ] **Step 3:** commit — `feat(indexer): open and update the source health issue`
+- [x] **Step 2: run to verify it fails**, implement, run to verify it passes.
+- [x] **Step 3:** commit — `feat(indexer): open and update the source health issue`
 
 ### Task 15: the three workflows
 
@@ -832,7 +840,7 @@ describe('the health issue', () => {
 
 §3.6's table: `discover.yml` weekly and manual; `health.yml` daily.
 
-- [ ] **Step 1: write the failing conventions test.** The repository already tests its own shape in
+- [x] **Step 1: write the failing conventions test.** The repository already tests its own shape in
       `__tests__/conventions/`; workflows are part of that shape and a broken cron expression is invisible until the day
       it does not run.
 
@@ -860,11 +868,11 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: write the two workflows.** Both authenticate as the App from repository secrets, never as
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: write the two workflows.** Both authenticate as the App from repository secrets, never as
       `GITHUB_TOKEN`, so the pull requests and issues they open trigger the deploys and checks a bot token would not.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `ci: add the discovery and health workflows`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `ci: add the discovery and health workflows`
 
 ### Task 16: prove them on a real run
 
@@ -877,16 +885,23 @@ Both of these open something in the repository, and neither can be proven by a t
       confirm the issue appears and then closes on recovery.
 - [ ] **Step 4: record the run URLs** in the Phase D pull request body.
 
+> **The maintainer's, all four.** They need `ALTSHELF_APP_ID`, `ALTSHELF_APP_PRIVATE_KEY` and
+> `ALTSHELF_APP_INSTALLATION_ID` as repository secrets (GitHub refuses names that start with `GITHUB_`), plus
+> `DATABASE_URL` for `health.yml`, none of which exist yet. Both workflows are tested for shape and permissions, and the
+> crawler's run is tested end to end against a fake App.
+
 ### Task 17: close the milestone
 
-- [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
+- [x] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
 - [ ] **Step 2 — the maintainer's: submit a source from a preview deployment.** §16's first acceptance criterion: it
       must open a correctly formed pull request. Use a feed that is real and not yet in the registry.
-- [ ] **Step 3: verify no secret leaked** —
-      `git log -p origin/main..HEAD | grep -nE 'BEGIN .*PRIVATE KEY|ghp_|github_pat_'` returns nothing.
-- [ ] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
+- [x] **Step 3: verify no secret leaked** —
+      `git log -p origin/main..HEAD | grep -nE 'BEGIN .*PRIVATE KEY|ghp_|github_pat_'` returns nothing. Run on
+      2026-09-04: the only matches are the environment test's fake key, the unit setup's fake key and the validator's
+      own regex.
+- [x] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
       nothing.
-- [ ] **Step 5:** `pnpm plan:status` and commit the tracker.
+- [x] **Step 5:** `pnpm plan:status` and commit the tracker.
 - [ ] **Step 6: open the pull request** — `ci: milestone 6 phase D — the discovery and health workflows`, carrying the
       run URLs and the submitted pull request.
 
@@ -907,9 +922,12 @@ deploy; the health issue opens, updates in place and closes on recovery; no work
 
 ## Deferred out of this milestone
 
-| Deferred                                      | Against     | Why                                                                                                                                                                               |
-| --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A submissions queue or a status page          | —           | Abandoned, not deferred. ADR 0001: the only gate is a merged pull request, and the pull request is the status page. A second surface tracking the same thing would drift from it. |
-| Automatic trust promotion from an origin      | —           | Abandoned. ADR 0029 is explicit that an origin is provenance and never endorsement; a source appearing in a directory earns no trust level.                                       |
-| The crawler proposing flags from feed content | Milestone 8 | §11 does not ask for it and the false-positive cost lands on a publisher. If review load makes it worth having, it is a launch-week decision with real numbers behind it.         |
-| Rate limiting the public API by API key       | —           | Abandoned. §7.8 rate limits per IP and has no write endpoints; keys would mean accounts, and AltShelf has none.                                                                   |
+| Deferred                                                            | Against                       | Why                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A submissions queue or a status page                                | —                             | Abandoned, not deferred. ADR 0001: the only gate is a merged pull request, and the pull request is the status page. A second surface tracking the same thing would drift from it.                                                               |
+| Automatic trust promotion from an origin                            | —                             | Abandoned. ADR 0029 is explicit that an origin is provenance and never endorsement; a source appearing in a directory earns no trust level.                                                                                                     |
+| The crawler proposing flags from feed content                       | Milestone 8                   | §11 does not ask for it and the false-positive cost lands on a publisher. If review load makes it worth having, it is a launch-week decision with real numbers behind it.                                                                       |
+| Rate limiting the public API by API key                             | —                             | Abandoned. §7.8 rate limits per IP and has no write endpoints; keys would mean accounts, and AltShelf has none.                                                                                                                                 |
+| Localised validation messages                                       | Milestone 8                   | The submit schema's messages are English strings in code, since one catalogue exists today; when a second locale lands they move behind `next-intl` with the rest of the form's words.                                                          |
+| Transactional email (Resend, react-email)                           | Milestone 8                   | Asked on 2026-09-04. The form collects no address on purpose and GitHub already notifies the maintainer; a receipt or a review outcome to the submitter is a spec change with a retention decision behind it, and belongs in the launch plan.   |
+| A submission from a preview, and the two workflows' first real runs | Milestone 6, the maintainer's | The three GitHub App variables are in neither Vercel nor Actions yet, so Task 16 and Task 17 step 2 wait on them. Everything either would exercise is tested against a fake App and, for the six public directories, against the live internet. |
