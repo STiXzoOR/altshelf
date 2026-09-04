@@ -49,7 +49,10 @@
     "pages": "Pages",
     "pageOf": "Page {page} of {total}",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "errorTitle": "This page is not available",
+    "errorBody": "Something went wrong on our side. Try again.",
+    "retry": "Try again"
   },
   "source": {
     "get": "Get",
@@ -95,6 +98,7 @@
     "newsEmptyTitle": "No news yet",
     "newsEmptyBody": "This source has not posted an announcement.",
     "newsLede": "What {name} has announced, newest first.",
+    "errorTitle": "This storefront is not available",
     "versionsEmptyTitle": "No version history",
     "versionsEmptyBody": "This source lists only the current release.",
     "metaSource": "Apps published by {name}.",

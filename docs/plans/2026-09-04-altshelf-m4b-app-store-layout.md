@@ -714,10 +714,10 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - Test: `apps/web/__tests__/app/about.test.tsx`, `apps/web/__tests__/app/loading.test.tsx` (every loading file renders
   without a provider and holds a hero-shaped or grid-shaped skeleton by `data-slot`)
 
-- [ ] **Step 1: write the failing tests.**
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): every page holds its layout while it loads`
+- [x] **Step 1: write the failing tests.**
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): every page holds its layout while it loads`
 
 ### Task 35: the catalogues
 
