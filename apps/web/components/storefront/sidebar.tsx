@@ -1,13 +1,17 @@
 'use client'
 
 import type * as React from 'react'
+import { Search01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@altshelf/ui/components/input-group'
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
@@ -33,6 +37,10 @@ import { Link } from '@/i18n/navigation'
  *
  * ADR 0032: the registry's `sidebar_state` cookie is gone. A cookie read makes every page dynamic and defeats
  * §7.2's static shell.
+ *
+ * Milestone 4b added what `apps.apple.com`'s sidebar has under its lockup (§19.6): a search form, and a Categories
+ * group of links. The form is a plain GET to the caller's destination — a search from the sidebar works before
+ * hydration and without JavaScript, and the query lands in the URL where §7.4 keeps every filter.
  */
 export interface SidebarNavItem {
   href: string
@@ -46,6 +54,19 @@ export interface SidebarNavItem {
 interface SidebarChoice<Value extends string> {
   label: string
   options: readonly SegmentedOption<Value>[]
+}
+
+interface SidebarSearch {
+  /** What the field searches, for a reader. A label, not a placeholder. */
+  label: string
+  placeholder: string
+  /** Where the form submits `q`, with the locale's prefix already on it. */
+  action: string
+}
+
+interface SidebarCategories {
+  label: string
+  items: readonly SidebarNavItem[]
 }
 
 interface StorefrontSidebarProps {
@@ -64,6 +85,10 @@ interface StorefrontSidebarProps {
   items: readonly SidebarNavItem[]
   store: SidebarChoice<StoreFilter>
   appearance: SidebarChoice<'system' | 'light' | 'dark'>
+  /** The search form under the lockup. */
+  search?: SidebarSearch | undefined
+  /** The Categories group under the sections. */
+  categories?: SidebarCategories | undefined
   linkHref?: string
   linkLabel?: string
   className?: string
@@ -88,6 +113,31 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           </Link>
         </SidebarHeader>
 
+        {props.search === undefined ? null : (
+          <form
+            role='search'
+            aria-label={props.search.label}
+            action={props.search.action}
+            method='get'
+            data-slot='sidebar-search'
+            className='px-6 pb-2'
+          >
+            <InputGroup className='h-8'>
+              <InputGroupAddon>
+                <Icon icon={Search01Icon} size={14} strokeWidth={2} />
+              </InputGroupAddon>
+              <InputGroupInput
+                type='search'
+                name='q'
+                aria-label={props.search.label}
+                placeholder={props.search.placeholder}
+                autoComplete='off'
+                className='text-sm'
+              />
+            </InputGroup>
+          </form>
+        )}
+
         <SidebarContent className='px-6'>
           <nav aria-label={props.navLabel}>
             <SidebarMenu>
@@ -105,6 +155,29 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
               ))}
             </SidebarMenu>
           </nav>
+
+          {props.categories === undefined ? null : (
+            <SidebarGroup data-slot='sidebar-categories' className='px-0 pt-2'>
+              <SidebarGroupLabel>{props.categories.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <nav aria-label={props.categories.label}>
+                  <SidebarMenu>
+                    {props.categories.items.map((item) => (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                          render={<Link href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
+                          isActive={item.current === true}
+                        >
+                          <Icon icon={item.icon} size={18} strokeWidth={1.75} className='text-primary' />
+                          <span>{item.label}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </nav>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
 
           <SidebarGroup className='px-0 pt-4'>
             <StoreSwitch label={props.store.label} options={props.store.options} variant='rows' />

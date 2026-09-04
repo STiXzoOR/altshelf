@@ -54,6 +54,27 @@ describe('the hub chrome', () => {
   })
 })
 
+/** Milestone 4b (§19.6): the sidebar's search form and the Categories group, on the hub. */
+describe('the hub chrome’s sidebar', () => {
+  it('searches the whole catalogue from the sidebar', () => {
+    render(<HubChrome section='home'>x</HubChrome>)
+
+    expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
+  })
+
+  it('lists the eight categories as links into browse, in the reader’s words', () => {
+    render(<HubChrome section='home'>x</HubChrome>)
+    const sidebar = screen.getByRole('navigation', { name: 'Categories' })
+
+    expect(within(sidebar).getAllByRole('link')).toHaveLength(8)
+    expect(within(sidebar).getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+    expect(within(sidebar).getByRole('link', { name: 'Photo & Video' })).toHaveAttribute(
+      'href',
+      '/apps?category=photo-video'
+    )
+  })
+})
+
 /**
  * The phone's nav bar, on the hub as well as on a storefront (§19.6): the page hands its large title in as `hero`,
  * the chrome puts the sentinel under it, and the bar takes the title over once it has scrolled away — one

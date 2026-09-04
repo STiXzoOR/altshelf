@@ -527,14 +527,14 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
   Hugeicons)
 - Test: `sidebar.test.tsx`, `modules/hub/chrome.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** A search form under the lockup with the caller's label and placeholder,
+- [x] **Step 1: write the failing tests.** A search form under the lockup with the caller's label and placeholder,
       submitting to `searchHref` with `q`; an optional Categories group renders one link per entry with its icon and
       `aria-current` when current; the hub chrome passes the eight categories into `/apps?category=`; the storefront
       chrome passes the search to `/sources/<slug>/apps`; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The form is a client island of a dozen lines using `useRouter` from `@/i18n/navigation`, so
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The form is a client island of a dozen lines using `useRouter` from `@/i18n/navigation`, so
       the locale prefix is right; `InputGroup` with the search icon.
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): the sidebar gains search and categories`
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): the sidebar gains search and categories`
 
 ### Task 24: `available-from` reworked
 

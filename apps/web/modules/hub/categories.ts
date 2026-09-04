@@ -1,4 +1,15 @@
-import type { Category } from '@altshelf/core/categories'
+import {
+  Camera01Icon,
+  ClapperboardIcon,
+  GameController01Icon,
+  GridIcon,
+  Leaf01Icon,
+  SourceCodeIcon,
+  UserGroupIcon,
+  Wrench01Icon
+} from '@hugeicons/core-free-icons'
+import type { IconSvgElement } from '@hugeicons/react'
+import { CATEGORIES, type Category } from '@altshelf/core/categories'
 
 /**
  * The eight categories, as catalogue keys.
@@ -26,3 +37,21 @@ const KEYS: Record<Category, string> = {
  * identifier off the screen even when the data is surprising.
  */
 export const categoryKey = (category: string): string => KEYS[category as Category] ?? KEYS.other
+
+/** The glyph beside each category in the sidebar's Categories group (§19.6), one per documented category. */
+const ICONS: Record<Category, IconSvgElement> = {
+  developer: SourceCodeIcon,
+  entertainment: ClapperboardIcon,
+  games: GameController01Icon,
+  lifestyle: Leaf01Icon,
+  other: GridIcon,
+  'photo-video': Camera01Icon,
+  social: UserGroupIcon,
+  utilities: Wrench01Icon
+}
+
+/** Every documented category with its glyph, in the order the sidebar lists them: the big ones first, Other last. */
+export const CATEGORY_ITEMS: readonly { id: Category; icon: IconSvgElement }[] = [
+  ...CATEGORIES.filter((category) => category !== 'other'),
+  'other' as const
+].map((id) => ({ id, icon: ICONS[id] }))

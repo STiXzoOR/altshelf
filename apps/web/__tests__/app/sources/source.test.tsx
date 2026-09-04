@@ -77,3 +77,12 @@ describe('the source storefront', () => {
     expect(metadata.title).toBeUndefined()
   })
 })
+
+/** Milestone 4b (§19.6): the storefront's sidebar searches that source's apps. */
+describe('the source page’s sidebar', () => {
+  it('searches this source’s apps from the sidebar', async () => {
+    render(await SourcePage(params()))
+
+    expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', `/sources/${SLUG}/apps`)
+  })
+})

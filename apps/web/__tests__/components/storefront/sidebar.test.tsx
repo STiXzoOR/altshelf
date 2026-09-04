@@ -96,4 +96,50 @@ describe('storefront sidebar', () => {
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
+
+  /** Milestone 4b (§19.6): the search form under the lockup and the Categories group, as `apps.apple.com` has. */
+  describe('with search and categories', () => {
+    const SEARCH = { label: 'Search apps', placeholder: 'Search', action: '/apps' }
+    const CATEGORIES = {
+      label: 'Categories',
+      items: [
+        { href: '/apps?category=games', label: 'Games', icon: Search01Icon, current: true },
+        { href: '/apps?category=utilities', label: 'Utilities', icon: Search01Icon }
+      ]
+    }
+
+    it('offers a search form that submits the query to the caller’s destination, JavaScript or not', () => {
+      renderSidebar({ search: SEARCH })
+      const form = screen.getByRole('search', { name: 'Search apps' })
+
+      expect(form).toHaveAttribute('action', '/apps')
+      expect(form).toHaveAttribute('method', 'get')
+      const input = screen.getByRole('searchbox', { name: 'Search apps' })
+      expect(input).toHaveAttribute('name', 'q')
+      expect(input).toHaveAttribute('placeholder', 'Search')
+    })
+
+    it('lists the categories as links into browse, marking the current one', () => {
+      renderSidebar({ categories: CATEGORIES })
+
+      expect(screen.getByText('Categories')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+      expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('link', { name: 'Utilities' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('renders neither when the caller gives neither', () => {
+      renderSidebar()
+
+      expect(screen.queryByRole('search')).toBeNull()
+      expect(screen.queryByText('Categories')).toBeNull()
+    })
+
+    it('has no axe violations with both', async () => {
+      const view = renderSidebar({ search: SEARCH, categories: CATEGORIES })
+      const results = await axe(view.container)
+
+      expect(results.violations.map((violation) => violation.id)).toEqual([])
+    })
+  })
 })

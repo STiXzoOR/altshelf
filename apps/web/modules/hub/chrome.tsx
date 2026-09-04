@@ -1,7 +1,7 @@
 'use client'
 
 import type * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
 import { Footer } from '@/components/storefront/footer'
@@ -10,6 +10,8 @@ import { SettingsSheet } from '@/components/storefront/settings-sheet'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
+import { localePath } from '@/i18n/paths'
+import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 
 /**
  * The chrome around every page of the hub itself.
@@ -43,6 +45,17 @@ export function HubChrome(props: HubChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const t = useTranslations('source')
+  const words = useTranslations('app')
+  const locale = useLocale()
+
+  const categories = {
+    label: nav('categories'),
+    items: CATEGORY_ITEMS.map((category) => ({
+      href: `/apps?category=${category.id}`,
+      label: words(categoryKey(category.id)),
+      icon: category.icon
+    }))
+  }
 
   const storeOptions = [
     { value: 'all', label: preferences('storeAll') },
@@ -73,6 +86,12 @@ export function HubChrome(props: HubChromeProps) {
         items={items}
         store={{ label: preferences('storeLabel'), options: storeOptions }}
         appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
+        search={{
+          label: nav('searchLabel'),
+          placeholder: nav('searchPlaceholder'),
+          action: localePath(locale, '/apps')
+        }}
+        categories={categories}
       >
         <div className='flex min-w-0 flex-1 flex-col'>
           {props.title === undefined ? null : <NavBar title={props.title} collapsed={collapse.collapsed} />}

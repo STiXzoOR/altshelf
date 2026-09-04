@@ -1,7 +1,7 @@
 'use client'
 
 import type * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
 import { Footer } from '@/components/storefront/footer'
@@ -10,6 +10,7 @@ import { SettingsSheet } from '@/components/storefront/settings-sheet'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
+import { localePath } from '@/i18n/paths'
 
 /**
  * The chrome around every page of one source's storefront.
@@ -45,6 +46,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const t = useTranslations('source')
+  const locale = useLocale()
 
   const storeOptions = [
     { value: 'all', label: preferences('storeAll') },
@@ -84,6 +86,11 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
         items={items}
         store={{ label: preferences('storeLabel'), options: storeOptions }}
         appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
+        search={{
+          label: nav('searchLabel'),
+          placeholder: nav('searchPlaceholder'),
+          action: localePath(locale, `${home}/apps`)
+        }}
       >
         <div className='flex min-w-0 flex-1 flex-col'>
           <NavBar
