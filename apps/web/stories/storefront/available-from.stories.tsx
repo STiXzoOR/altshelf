@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { CARRIERS } from '@altshelf/constants/test-support/catalog'
+import { Button } from '@altshelf/ui/components/button'
 import { AvailableFrom } from '@/components/storefront/available-from'
 
 /**
@@ -34,3 +35,14 @@ export const Default: Story = {}
 
 /** One source carries it, which is the ordinary case. */
 export const OneSource: Story = { args: { carriers: CARRIERS.slice(0, 1) } }
+
+/** On the page, Get is that carrier's own install sheet, which the page builds; here a stand-in control. */
+export const WithAnInstallSheet: Story = {
+  args: {
+    installFor: (carrier) => (
+      <Button variant='pill' size='sm' aria-label={`Get from ${carrier.source.name}`}>
+        Get
+      </Button>
+    )
+  }
+}

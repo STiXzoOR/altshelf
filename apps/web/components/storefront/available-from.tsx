@@ -1,3 +1,4 @@
+import type * as React from 'react'
 import type { CarrierView } from '@altshelf/constants/catalog'
 import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
@@ -14,8 +15,11 @@ import { Link } from '@/i18n/navigation'
  * versions, different signers — so one button for the app would have to choose, and choosing silently is how a
  * person ends up with a build they did not pick.
  *
- * The row is not the link: the destination is the control at its end, because the row also carries a health dot
- * with its own tooltip, and a link wrapping a button is invalid markup.
+ * The row is not the link: the name goes to that carrier's page for the app, and the control at the end is that
+ * carrier's own install sheet — the page builds it through `installFor`, because a component cannot render the
+ * feature module that owns the deep links (ADR 0037). Without `installFor` the control is a link to the same page,
+ * which is what a story shows. The row also carries a health dot with its own tooltip, and a link wrapping a
+ * button is invalid markup, which is the other reason the row itself is not a link.
  */
 interface AvailableFromProps {
   carriers: readonly CarrierView[]
@@ -25,6 +29,8 @@ interface AvailableFromProps {
   /** What the canonical source is called — "Recommended", in the caller's words. */
   canonicalLabel: string
   healthLabels: HealthLabels
+  /** The install control for one carrier — the page's install sheet, given that carrier's feed. */
+  installFor?: ((carrier: CarrierView) => React.ReactNode) | undefined
   className?: string | undefined
 }
 
@@ -47,8 +53,10 @@ export function AvailableFrom(props: AvailableFromProps) {
               <SourceIcon source={carrier.source} />
             </ItemMedia>
             <ItemContent className='min-w-0 gap-1'>
-              <p className='flex items-center gap-2 truncate text-sm font-semibold'>
-                {carrier.source.name}
+              <p className='flex items-center gap-2 truncate text-base font-semibold'>
+                <Link href={carrier.installHref} data-slot='available-from-name' className='truncate'>
+                  {carrier.source.name}
+                </Link>
                 {carrier.canonical ? <Badge variant='secondary'>{props.canonicalLabel}</Badge> : null}
               </p>
               <span className='flex items-center gap-3'>
@@ -59,13 +67,17 @@ export function AvailableFrom(props: AvailableFromProps) {
               </span>
             </ItemContent>
             <ItemActions>
-              <Link
-                href={carrier.installHref}
-                aria-label={`${props.installLabel} — ${carrier.source.name}`}
-                className={cn(buttonVariants({ size: 'sm' }), 'uppercase')}
-              >
-                {props.installLabel}
-              </Link>
+              {props.installFor === undefined ? (
+                <Link
+                  href={carrier.installHref}
+                  aria-label={`${props.installLabel} — ${carrier.source.name}`}
+                  className={cn(buttonVariants({ variant: 'pill', size: 'sm' }))}
+                >
+                  {props.installLabel}
+                </Link>
+              ) : (
+                props.installFor(carrier)
+              )}
             </ItemActions>
           </Item>
         ))}

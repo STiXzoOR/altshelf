@@ -53,7 +53,12 @@ describe('the canonical app page', () => {
     render(await AppPage(paramsFor(BUNDLE_ID)))
     const region = screen.getByRole('region', { name: 'Also available from' })
 
-    expect(within(region).getAllByRole('link')).toHaveLength(2)
+    // One row per carrier. Each row carries the source's name as a link and its own Get, so links are not rows.
+    expect(region.querySelectorAll('[data-slot="available-from-row"]')).toHaveLength(2)
+    expect(within(region).getByRole('link', { name: 'Other Apps' })).toHaveAttribute(
+      'href',
+      `/sources/other/apps/${BUNDLE_ID}`
+    )
   })
 
   it('renders publisher text with its own lang when the feed declared one', async () => {

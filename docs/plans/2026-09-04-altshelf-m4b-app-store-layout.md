@@ -543,13 +543,13 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Modify: `apps/web/components/storefront/available-from.tsx`, its story
 - Test: `available-from.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** Each carrier row shows the source's icon at `size-10`, the name, the
+- [x] **Step 1: write the failing tests.** Each carrier row shows the source's icon at `size-10`, the name, the
       recommended badge on the canonical one, the version and the health dot, and a Get pill that opens the install
       sheet for that carrier's `feedUrl` (through `InstallActions` given the carrier); the row's name is a link to the
       carrier's app page; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): available-from installs from each carrier`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): available-from installs from each carrier`
 
 ### Task 25: the components sweep
 

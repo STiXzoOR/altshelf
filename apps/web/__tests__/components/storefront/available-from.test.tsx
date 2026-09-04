@@ -61,4 +61,39 @@ describe('available-from', () => {
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
+
+  /** Milestone 4b (§19.6): the carrier's name goes to its page, and Get is that carrier's own install sheet. */
+  describe('with an install sheet per carrier', () => {
+    it('links the source’s name to that carrier’s page for the app', () => {
+      renderList()
+
+      expect(screen.getByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', CARRIERS[0]?.installHref)
+    })
+
+    it('renders the install control the page builds for each carrier, in place of the link', () => {
+      render(
+        <AvailableFrom
+          carriers={CARRIERS}
+          heading='Available from'
+          installLabel='Get'
+          canonicalLabel='Recommended'
+          healthLabels={LABELS}
+          installFor={(carrier) => <button type='button'>{`Get from ${carrier.source.name}`}</button>}
+        />
+      )
+
+      expect(screen.getByRole('button', { name: 'Get from STiX Apps' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Get from Fringe Repo' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /^Get/ })).toBeNull()
+    })
+
+    it('shows the round mark at the row’s size, the version and the health', () => {
+      const view = renderList()
+      const row = view.container.querySelector('[data-slot="available-from-row"]')
+
+      expect(row?.querySelector('[data-slot="item-media"]')).toHaveClass('size-10')
+      expect(row).toHaveTextContent('1.7.1')
+      expect(row?.querySelector('[data-slot="health-dot"]')).not.toBeNull()
+    })
+  })
 })
