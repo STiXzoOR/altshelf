@@ -4,7 +4,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** not started
+**Status:** in progress — phases A and B are merged into `feat/m5-hub`.
 
 **Goal:** deliver spec §16 milestone 5 — the hub's own pages over the catalogue milestones 3 and 4 built: home, browse
 and search, canonical app pages with available-from, the sources directory, news, `/about`, the public API, Open Graph
@@ -837,7 +837,7 @@ tab bar milestone 4 built and only ever rendered inside a source — first carri
 `StorefrontChrome` renders a source's own sections inside a source; this is the site-level one and they are siblings,
 not one wrapping the other.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the hub chrome', () => {
@@ -862,11 +862,11 @@ describe('the hub chrome', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** from the existing primitives. No new component: `sidebar`, `tab-bar` and `nav-bar` exist and
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** from the existing primitives. No new component: `sidebar`, `tab-bar` and `nav-bar` exist and
       this composes them with the hub's five destinations and the settings sheet.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the hub shell`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the hub shell`
 
 ### Task 14: the home page
 
