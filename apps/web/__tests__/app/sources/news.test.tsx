@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
 import NewsPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/news/page'
 import { expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
@@ -57,5 +58,40 @@ describe("a source's news", () => {
   it('describes itself for a link preview', async () => {
     const metadata = await generateMetadata(params())
     expect(metadata.alternates?.canonical).toBe(`/sources/${SLUG}/news`)
+  })
+})
+
+/** Milestone 4b (§19.7): the source's news, as cards on the publisher's colour with the app beneath. */
+describe("a source's news under the App Store layout", () => {
+  it('opens with the title and the lede', async () => {
+    render(await NewsPage(params()))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'News' })).toBeInTheDocument()
+    expect(screen.getByText(/STiX Apps has announced/)).toBeInTheDocument()
+  })
+
+  it('paints each card with the item’s own colour', async () => {
+    const view = render(await NewsPage(params()))
+    const body = view.container.querySelector<HTMLElement>('[data-slot="news-card-body"]')
+
+    expect(body?.style.getPropertyValue('--tint')).toMatch(/^oklch\([\d.]+ 0\.15 250\)$/)
+  })
+
+  it('puts the app’s lockup beneath an item that names one, and nothing beneath one that does not', async () => {
+    const view = render(await NewsPage(params()))
+    const beneath = view.container.querySelectorAll<HTMLElement>('[data-slot="news-card-app"]')
+
+    expect(beneath).toHaveLength(1)
+    expect(within(beneath[0] as HTMLElement).getByRole('link', { name: /Delta/ })).toHaveAttribute(
+      'href',
+      `/sources/${SLUG}/apps/${encodeURIComponent('com.rileytestut.Delta')}`
+    )
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(await NewsPage(params()))
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })

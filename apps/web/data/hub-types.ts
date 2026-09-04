@@ -63,6 +63,8 @@ export interface CanonicalApp {
 export interface HubNewsItem extends NewsItem {
   sourceSlug: string
   sourceName: string
+  /** The app the item names, as its source lists it — the lockup under the card (§19.7). */
+  listing?: Listing
 }
 
 /** A page of search results, and where the next one starts. */

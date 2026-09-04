@@ -344,3 +344,26 @@ describe('the hub reads the catalogue', () => {
     })
   })
 })
+
+describe('the news and the apps they name', () => {
+  it('resolves the app a news item names into the listing beneath the card', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedNews(db, { identifier: 'one' })
+
+      const items = await newsOf(10)
+
+      expect(items[0]?.listing?.app.bundleId).toBe(BUNDLE_ID)
+    })
+  })
+
+  it('leaves the listing off an item whose app the source does not carry', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await newsOf(10))[0]?.listing).toBeUndefined()
+    })
+  })
+})

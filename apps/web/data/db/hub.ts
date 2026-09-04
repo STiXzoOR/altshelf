@@ -28,7 +28,7 @@ import {
   type Shelf,
   type Stats
 } from '../hub-types.ts'
-import { toAppDetail, toNewsItem, toSourceView, toVersionView, type VersionView } from '../types.ts'
+import { toAppDetail, toListing, toNewsItem, toSourceView, toVersionView, type VersionView } from '../types.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
 const SHELF_SIZE = 15
@@ -251,7 +251,16 @@ export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
     const item = toNewsItem(row)
     // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
     // than a blank byline offers.
-    return item === null ? [] : [{ ...item, sourceSlug: row.sourceSlug, sourceName: row.sourceName ?? row.sourceSlug }]
+    return item === null
+      ? []
+      : [
+          {
+            ...item,
+            sourceSlug: row.sourceSlug,
+            sourceName: row.sourceName ?? row.sourceSlug,
+            ...(row.app === null ? {} : { listing: toListing(row.app) })
+          }
+        ]
   })
 }
 

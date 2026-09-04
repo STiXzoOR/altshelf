@@ -1,10 +1,10 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import News from '@/app/[locale]/(hub)/news/page'
 import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
-import { render } from '../helpers/render'
+import { render, renderPage } from '../helpers/render'
 
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../helpers/hub.ts')
@@ -73,5 +73,40 @@ describe('the hub news page', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+/** Milestone 4b (§19.7): news cards on the publisher's colour, with the app beneath and the source as a byline. */
+describe('the hub news page under the App Store layout', () => {
+  it('opens with the title and the lede', async () => {
+    await renderPage(await News(params))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'News' })).toBeInTheDocument()
+    expect(screen.getByText(/have announced, newest first/)).toBeInTheDocument()
+  })
+
+  it('paints each card with the item’s own colour', async () => {
+    const view = await renderPage(await News(params))
+    const body = view.container.querySelector<HTMLElement>('[data-slot="news-card-body"]')
+
+    expect(body?.style.getPropertyValue('--tint')).toMatch(/^oklch\([\d.]+ 0\.15 250\)$/)
+  })
+
+  it('puts the app’s lockup beneath an item that names one, leading to the app', async () => {
+    const view = await renderPage(await News(params))
+    const beneath = view.container.querySelector<HTMLElement>('[data-slot="news-card-app"]')
+
+    expect(within(beneath as HTMLElement).getByRole('link', { name: /Delta/ })).toHaveAttribute(
+      'href',
+      '/apps/com.rileytestut.Delta'
+    )
+  })
+
+  it('puts nothing beneath an item that names no app', async () => {
+    const { bundleId: _bundleId, listing: _listing, ...general } = NEWS[0]!
+    stubHub({ news: () => Promise.resolve([general]) })
+    const view = await renderPage(await News(params))
+
+    expect(view.container.querySelector('[data-slot="news-card-app"]')).toBeNull()
   })
 })

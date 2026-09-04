@@ -696,13 +696,13 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - Create: `apps/web/app/[locale]/(hub)/news/loading.tsx`
 - Test: `apps/web/__tests__/app/news.test.tsx`, `sources/news.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The title with the lede; a grid of news cards with the item's tint; the app's
+- [x] **Step 1: write the failing tests.** The title with the lede; a grid of news cards with the item's tint; the app's
       row beneath an item that names one the page can resolve; the source byline on the hub; the empty states; no axe
       violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The hub resolves the item's app through the shelves it already read rather than a per-item
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The hub resolves the item's app through the shelves it already read rather than a per-item
       read; the source page resolves it from its listings.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): news cards carry the publisher's colour and the app`
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): news cards carry the publisher's colour and the app`
 
 ### Task 34: about, submit, and every loading and error state
 

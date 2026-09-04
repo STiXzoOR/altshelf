@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { SectionHeader } from '@/components/storefront/section-header'
+import { PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -23,6 +23,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug
   })
 }
 
+/** One source's announcements (§19.7): the title with the lede, then the cards with the apps they name beneath. */
 export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug]/news'>) {
   const params = await props.params
   // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
@@ -35,8 +36,9 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
     notFound()
   }
 
-  const items = await catalog.news(source.slug)
+  const [items, listings] = await Promise.all([catalog.news(source.slug), catalog.listings(source.slug)])
   const nav = await getTranslations('hub')
+  const t = await getTranslations('source')
 
   return (
     <StorefrontChrome
@@ -47,13 +49,13 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
       navTitle={nav('news')}
       backHref={`/sources/${source.slug}`}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-4 lg:px-10 lg:pt-10'>
-          <SectionHeader title={nav('news')} level={1} />
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+          <PageTitle title={nav('news')} lede={t('newsLede', { name: source.name })} />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-4 pb-12 lg:px-10'>
-        <NewsList items={items} />
+      <div className='mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+        <NewsList items={items} listings={listings} hrefBase={`/sources/${source.slug}/apps`} />
       </div>
     </StorefrontChrome>
   )

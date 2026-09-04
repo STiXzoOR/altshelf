@@ -62,6 +62,9 @@ export const NEWS: readonly HubNewsItem[] = [
     title: 'Delta 1.7 adds Nintendo DS',
     caption: 'Two screens, one app.',
     date: '2026-09-02T00:00:00.000Z',
+    bundleId: DELTA.app.bundleId,
+    tint: 'oklch(0.5 0.15 250)',
+    listing: DELTA,
     sourceSlug: STIX.slug,
     sourceName: STIX.name
   }

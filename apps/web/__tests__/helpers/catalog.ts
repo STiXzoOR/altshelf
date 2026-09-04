@@ -63,7 +63,8 @@ const NEWS_ITEMS: readonly NewsItem[] = [
     date: '2026-09-02T00:00:00.000Z',
     url: 'https://example.invalid/news/delta-1-7',
     imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png',
-    bundleId: BUNDLE_ID
+    bundleId: BUNDLE_ID,
+    tint: 'oklch(0.5 0.15 250)'
   },
   { id: 'pal-open', title: 'AltStore PAL is open in France', date: '2026-08-28T00:00:00.000Z' }
 ]

@@ -94,6 +94,7 @@
     "appsEmptyBody": "This source has published nothing the last index run could read.",
     "newsEmptyTitle": "No news yet",
     "newsEmptyBody": "This source has not posted an announcement.",
+    "newsLede": "What {name} has announced, newest first.",
     "versionsEmptyTitle": "No version history",
     "versionsEmptyBody": "This source lists only the current release.",
     "metaSource": "Apps published by {name}.",

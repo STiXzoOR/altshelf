@@ -1,6 +1,7 @@
 /** The seam a source's news is read through. */
 import { and, eq, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
+import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { sourcesTable } from '../schema/sources.ts'
 
@@ -9,6 +10,8 @@ export interface NewsWithSource extends NewsRow {
   sourceSlug: string
   /** Null until a run has read the feed; the page falls back to the slug, which is permanent and readable. */
   sourceName: string | null
+  /** The app the item names, as the same source lists it; null when it names none or one the source lacks. */
+  app: AppRow | null
 }
 
 export const news = {
@@ -31,15 +34,21 @@ export const news = {
    *
    * The join to `sources` is the rule rather than a convenience: it carries the slug the card links to, and it
    * filters `blocked`, so a source that asked to be removed cannot keep publishing onto the hub's front page.
+   * The join to `apps` is the lockup under the card (§19.7): the item names a bundle id, and only the same
+   * source's listing of it is the app the item is about.
    */
   async recent(db: Db, limit: number): Promise<NewsWithSource[]> {
     const rows = await db
-      .select({ item: newsTable, sourceSlug: sourcesTable.slug, sourceName: sourcesTable.name })
+      .select({ item: newsTable, sourceSlug: sourcesTable.slug, sourceName: sourcesTable.name, app: appsTable })
       .from(newsTable)
       .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .leftJoin(
+        appsTable,
+        and(eq(appsTable.sourceId, newsTable.sourceId), eq(appsTable.bundleId, newsTable.appBundleId))
+      )
       .orderBy(sql`${newsTable.date} desc nulls last`)
       .limit(limit)
 
-    return rows.map((row) => ({ ...row.item, sourceSlug: row.sourceSlug, sourceName: row.sourceName }))
+    return rows.map((row) => ({ ...row.item, sourceSlug: row.sourceSlug, sourceName: row.sourceName, app: row.app }))
   }
 }
