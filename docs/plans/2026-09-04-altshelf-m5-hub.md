@@ -1014,7 +1014,7 @@ under 300 ms p95 on production.
 - Produces: `searchQuerySchema` and `searchResponseSchema` (zod), and the route's JSON shape
   `{ results: Listing[], total: number, nextOffset: number | null }`.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('GET /api/v1/search', () => {
@@ -1055,10 +1055,10 @@ describe('GET /api/v1/search', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** on `hub().search()`. No `use cache`; the header is the cache (Decision 5).
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the search route handler`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement** on `hub().search()`. No `use cache`; the header is the cache (Decision 5).
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the search route handler`
 
 ### Task 20: the query client and URL state
 

@@ -436,6 +436,9 @@ importers:
       usehooks-ts:
         specifier: 'catalog:'
         version: 3.1.1(react@19.2.8)
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
     devDependencies:
       '@altshelf/typescript-config':
         specifier: workspace:*

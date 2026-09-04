@@ -30,7 +30,8 @@
     "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "usehooks-ts": "catalog:"
+    "usehooks-ts": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
