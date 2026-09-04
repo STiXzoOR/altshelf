@@ -3,6 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** complete — merged in [#1](https://github.com/STiXzoOR/altshelf/pull/1) with milestone 1b. Its steps were
+followed rather than ticked; the milestone acceptance section is the record.
+
 **Goal:** A public `altshelf` monorepo on pnpm 12 and Turborepo, with Next.js 16.3 and a shadcn Luma UI package on Base
 UI and Hugeicons, oxlint and oxfmt as the only linter and formatter, a tested house lint plugin that bans index files,
 Lucide and Radix, vitest, Storybook, Playwright, lefthook, commitlint, changesets, knip, size-limit and Lighthouse CI

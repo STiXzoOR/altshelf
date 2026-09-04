@@ -3,6 +3,11 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** in progress — parts 1 to 4 are merged ([#8](https://github.com/STiXzoOR/altshelf/pull/8),
+[#9](https://github.com/STiXzoOR/altshelf/pull/9), [#10](https://github.com/STiXzoOR/altshelf/pull/10)), and the plan
+still shows tasks 39, 40 and 43 unticked — the review pass, the design account and the closing gate. Tick them, or
+change this line to `complete`, once the maintainer has confirmed them.
+
 **Goal:** deliver spec §16 milestone 4 — the storefront on Base UI and Luma, the responsive dialog family, the
 `(single)` route group and `(hub)/sources/<slug>` trees, a story per component, and a complete `DESIGN.md` published
 with `brand.css` — the App Store's design language, built in shadcn and Tailwind at phone, tablet and desktop sizes (ADR

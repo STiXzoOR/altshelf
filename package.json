@@ -35,7 +35,8 @@
     "registry:lint": "node packages/indexer/scripts/registry-lint.ts",
     "indexer:run": "node packages/indexer/scripts/run.ts",
     "indexer:health": "node packages/indexer/scripts/health.ts",
-    "registry:sync": "node packages/indexer/scripts/sync-registry.ts"
+    "registry:sync": "node packages/indexer/scripts/sync-registry.ts",
+    "plan:status": "pnpm --filter @altshelf/web plan:status"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",

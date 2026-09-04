@@ -14,7 +14,8 @@
     "e2e": "playwright test",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
-    "images:sync": "node scripts/sync-image-hosts.ts"
+    "images:sync": "node scripts/sync-image-hosts.ts",
+    "plan:status": "node scripts/plan-status.ts"
   },
   "dependencies": {
     "@altshelf/constants": "workspace:*",

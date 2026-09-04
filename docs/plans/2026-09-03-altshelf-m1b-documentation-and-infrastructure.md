@@ -3,6 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** complete — merged as `feat: milestone 1b — documentation, design system and infrastructure`
+([#1](https://github.com/STiXzoOR/altshelf/pull/1)).
+
 **Goal:** finish spec §16 milestone 1 (Foundation) by delivering everything M1a did not: the repository on GitHub, the
 Vercel project with previews and `altshelf.app`, Neon, and the whole documentation layer — `AGENTS.md`, `CONTEXT.md`,
 `docs/patterns`, `docs/adr`, the community health files, the `.github` issue forms, and a `DESIGN.md` skeleton with its
