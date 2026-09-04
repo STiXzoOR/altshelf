@@ -665,13 +665,13 @@ schemes), then the page, then the loading state that holds the layout, then the 
   (becomes the filtered grid with a client search field bound to `?q=`), the catalogues
 - Test: `apps/web/__tests__/app/sources/apps.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The title with the search field as its trailing control; every listing in a
+- [x] **Step 1: write the failing tests.** The title with the search field as its trailing control; every listing in a
       lockup grid; typing narrows by name, subtitle and developer without a request and the count announces; a query
       matching nothing shows "Nothing matched"; the store switch still hides rows; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The filter is `data-name` matching in a client island over server-rendered rows, so the
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The filter is `data-name` matching in a client island over server-rendered rows, so the
       list is in the HTML and works without JavaScript.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): the source's apps list searches in place`
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): the source's apps list searches in place`
 
 ### Task 32: the source's app page and its version history
 

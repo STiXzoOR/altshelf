@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { SectionHeader } from '@/components/storefront/section-header'
+import { PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
 import { AppList } from '@/modules/storefront/app-list'
+import { AppsSearch } from '@/modules/storefront/apps-search'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -23,6 +24,10 @@ export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug
   })
 }
 
+/**
+ * Every app one source carries (§19.7): the title with the search field, then the lockup grid, narrowed in place
+ * by `?q=` with no request. The rows are in the HTML; the field only decides which of them a reader sees.
+ */
 export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug]/apps'>) {
   const params = await props.params
   // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
@@ -47,17 +52,13 @@ export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug
       navTitle={nav('apps')}
       backHref={`/sources/${source.slug}`}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-4 lg:px-10 lg:pt-10'>
-          <SectionHeader title={nav('apps')} level={1} />
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+          <PageTitle title={nav('apps')} trailing={<AppsSearch />} />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-4 pb-12 lg:px-10'>
-        <AppList
-          label={nav('apps')}
-          listings={listings}
-          hrefFor={(bundleId) => `/sources/${source.slug}/apps/${encodeURIComponent(bundleId)}`}
-        />
+      <div className='mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+        <AppList label={nav('apps')} listings={listings} hrefBase={`/sources/${source.slug}/apps`} />
       </div>
     </StorefrontChrome>
   )

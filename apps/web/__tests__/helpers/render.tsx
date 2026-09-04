@@ -69,7 +69,9 @@ function Providers(props: ProvidersProps) {
   return (
     <ImageConfigContext.Provider value={IMAGE_CONFIG}>
       <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
-        <NuqsTestingAdapter searchParams={searchParams}>
+        {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
+            same key agree after one of them writes it. Without it the adapter forgets the write on the next sync. */}
+        <NuqsTestingAdapter searchParams={searchParams} hasMemory>
           <QueryProvider>{props.children}</QueryProvider>
         </NuqsTestingAdapter>
       </NextIntlClientProvider>

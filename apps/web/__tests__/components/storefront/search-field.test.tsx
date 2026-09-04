@@ -39,3 +39,11 @@ describe('search-field', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('a search field with a starting value', () => {
+  it('starts with the value the address carried', () => {
+    render(<SearchField label='Search apps' defaultValue='clip' onSearch={vi.fn<(query: string) => void>()} />)
+
+    expect(screen.getByRole('searchbox')).toHaveValue('clip')
+  })
+})

@@ -25,6 +25,8 @@ interface SearchFieldProps {
   onSearch: (query: string) => void
   /** How long to wait. The default is the shortest pause that reads as deliberate. */
   delayMs?: number
+  /** What the field starts with — the query the address carried, so a copied link and the field agree. */
+  defaultValue?: string | undefined
   className?: string | undefined
 }
 
@@ -42,6 +44,7 @@ export function SearchField(props: SearchFieldProps) {
         type='search'
         aria-label={props.label}
         placeholder={props.placeholder}
+        defaultValue={props.defaultValue}
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => search(event.target.value)}
       />
     </InputGroup>
