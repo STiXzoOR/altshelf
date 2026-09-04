@@ -1,3 +1,5 @@
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
+import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
 import { Link } from '@/i18n/navigation'
 
@@ -51,8 +53,16 @@ export function InfoGrid(props: InfoGridProps) {
             {entry.href === undefined ? (
               entry.value
             ) : (
-              <Link href={entry.href} className='text-primary'>
+              // The foreground with a chevron rather than the key colour: on the inset list's ground the key
+              // colour measures 4.33:1, and a chevron says "this leads somewhere" on any ground.
+              <Link
+                href={entry.href}
+                className='inline-flex items-center gap-1 text-foreground underline-offset-2 hover:underline'
+              >
                 {entry.value}
+                <span data-slot='info-grid-chevron' aria-hidden='true' className='text-muted-foreground'>
+                  <Icon icon={ArrowRight01Icon} size={14} strokeWidth={2.5} />
+                </span>
               </Link>
             )}
           </dd>

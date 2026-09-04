@@ -68,3 +68,14 @@ describe('info-grid', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('a link in the grid', () => {
+  it('reads on the card ground, in the foreground colour with a chevron rather than the key colour', () => {
+    // Review against the preview, 2026-09-04: the key colour on the inset list’s ground measured 4.33:1.
+    render(<InfoGrid entries={[{ term: 'Category', value: 'Games', href: '/apps?category=games' }]} />)
+    const link = screen.getByRole('link', { name: 'Games' })
+
+    expect(link.className).not.toMatch(/text-primary/)
+    expect(link.querySelector('[data-slot="info-grid-chevron"]')).not.toBeNull()
+  })
+})
