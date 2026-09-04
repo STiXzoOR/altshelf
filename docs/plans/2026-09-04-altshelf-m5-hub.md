@@ -1533,6 +1533,14 @@ task does — the floor rises to 1.0 unless a hub page paints one of them.
 - [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
 - [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview for `/`, `/apps`, one app page and one source
       page. §7.10: LCP 2.5 s, CLS 0.1, TBT 200 ms, accessibility at the floor Task 35 set.
+
+      **`lighthouse.yml` measures only `/` today, and `/` is the one page with nothing on it.** Milestone 4 closed
+              with its storefront pages never measured on a real deployment: they pass every budget locally under Brotli and
+              miss LCP under gzip, and the workflow that would have settled which one a preview resembles never loaded them.
+              Extend the workflow's `--collect.url` list here, to the four pages this criterion names. The slug for the source
+              page and the app page has to exist in the production catalogue, so take it from the registry at run time rather
+              than hard-coding one that a later pull request might remove.
+
 - [ ] **Step 3 — the maintainer's: measure search p95 on production.** §16's second acceptance criterion. Read it from
       Speed Insights or from the Vercel function logs for `/api/v1/search` over an hour of real traffic; under 300 ms.
 - [ ] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
