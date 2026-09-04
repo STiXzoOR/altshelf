@@ -8,6 +8,7 @@ import { BotIdClient } from 'botid/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
+import { DeferredImages } from '@/components/storefront/deferred-images'
 import { ThemeProvider } from '@/components/theme-provider'
 import { routing } from '@/i18n/routing'
 import { QueryProvider } from '@/modules/hub/query-provider'
@@ -93,7 +94,10 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
               alone so that a link into it from anywhere hydrates without remounting a provider. */}
           <NuqsAdapter>
             <QueryProvider>
-              <ThemeProvider>{props.children}</ThemeProvider>
+              <ThemeProvider>
+                {props.children}
+                <DeferredImages />
+              </ThemeProvider>
             </QueryProvider>
           </NuqsAdapter>
           {/* §16's second acceptance is a p95 measured on production, and §7.10's budgets are measured on real
