@@ -47,6 +47,10 @@ dependency and nothing in a later phase is startable before the one before it me
 | E     | Canonical app pages and available-from               | `feat/m5-phase-e-app-pages`    |
 | F     | The public API, Open Graph, the sitemap, the gate    | `feat/m5-phase-f-api-and-gate` |
 
+**How they landed.** The maintainer chose one branch for the whole milestone on 2026-09-04: every phase is committed to
+`feat/m5-hub` in order, each phase gate is run where it stands, and one pull request carries all six. The "open the pull
+request" step in each gate is therefore satisfied by that single pull request rather than by six.
+
 ---
 
 ## Decisions this plan takes
