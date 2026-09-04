@@ -1540,11 +1540,11 @@ task does — the floor rises to 1.0 unless a hub page paints one of them.
 - [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview for `/`, `/apps`, one app page and one source
       page. §7.10: LCP 2.5 s, CLS 0.1, TBT 200 ms, accessibility at the floor Task 35 set.
 
-      Measured locally against a production build on 2026-09-04, mobile emulation, one run per page: accessibility
-          **1.00** on `/`, `/apps`, `/sources`, `/news`, `/about`, `/apps/com.rileytestut.Delta` and `/sources/stix`,
-          with `color-contrast` and `target-size` passing on every one. A local server is not a preview — it is
-          uncompressed and has no network in front of it — so LCP, CLS and TBT are the maintainer's to read from a
-          real deployment. `lighthouse.yml` now collects all four pages, so the preview run produces them.
+> **What step 2 already has.** Measured locally against a production build on 2026-09-04, mobile emulation, one run per
+> page: accessibility **1.00** on `/`, `/apps`, `/sources`, `/news`, `/about`, `/apps/com.rileytestut.Delta` and
+> `/sources/stix`, with `color-contrast` and `target-size` passing on every one. A local server is not a preview — it is
+> uncompressed and has no network in front of it — so LCP, CLS and TBT are the maintainer's to read from a real
+> deployment. `lighthouse.yml` now collects all four pages, so the preview run produces them.
 
 - [ ] **Step 3 — the maintainer's: measure search p95 on production.** §16's second acceptance criterion. Read it from
       Speed Insights or from the Vercel function logs for `/api/v1/search` over an hour of real traffic; under 300 ms.
