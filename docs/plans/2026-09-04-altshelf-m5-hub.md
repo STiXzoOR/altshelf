@@ -725,13 +725,13 @@ export interface HubRepository {
 export function hub(): HubRepository
 ```
 
-- [ ] **Step 1: write the failing test** — the same shape as `__tests__/data/repository.test.ts`: `hub()` throws a named
+- [x] **Step 1: write the failing test** — the same shape as `__tests__/data/repository.test.ts`: `hub()` throws a named
       `ConfigurationError` when `DATABASE_URL` is absent, and returns an object with all seven methods when it is
       present.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: define the types and the interface** with stubs that throw `new Error('not implemented')`, so Task 10
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: define the types and the interface** with stubs that throw `new Error('not implemented')`, so Task 10
       has a red to turn green and Phase C can be written against the signatures before they work.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the hub repository seam`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the hub repository seam`
 
 ### Task 10: the hub's database implementation
 

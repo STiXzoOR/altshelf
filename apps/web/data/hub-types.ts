@@ -1,0 +1,95 @@
+/**
+ * What the hub's own pages read, as opposed to one source's storefront.
+ *
+ * `data/types.ts` holds the composites a storefront needs; these are the ones that only exist across sources —
+ * a shelf, a directory page, an app as the catalogue knows it rather than as one publisher lists it. They live
+ * apart for the same reason the two seams do: single-source mode has to satisfy the storefront's interface and
+ * has no answer to any of these (ADR 0038).
+ */
+import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type { NewsItem, VersionView } from './types.ts'
+
+/** One row of the home page. §7.1 names two: what is new, and what the most sources carry. */
+export interface Shelf {
+  id: 'recent' | 'popular'
+  listings: readonly Listing[]
+}
+
+/** One category and how many apps are in it, for the chips the home page offers. */
+export interface CategoryCount {
+  id: string
+  count: number
+}
+
+/** One page of the sources directory, and how many there are in total. */
+export interface DirectoryPage {
+  sources: readonly SourceView[]
+  total: number
+}
+
+/**
+ * One app as the catalogue knows it: the canonical listing's words and artwork, and everyone who carries it.
+ *
+ * Deliberately not `AppDetail`. That one is a source's listing of an app and belongs to a storefront; this is the
+ * app itself, and its `carriers` are the thing a hub page exists to show.
+ */
+export interface CanonicalApp {
+  listing: Listing
+  description?: string
+  tint?: string
+  screenshots: readonly Screenshot[]
+  /** The union of the carrying sources' flags: an app is as flagged as the most flagged source offering it. */
+  flags: readonly Flag[]
+  carriers: readonly CarrierView[]
+}
+
+/** One news item, and the source that published it. */
+export interface HubNewsItem extends NewsItem {
+  sourceSlug: string
+  sourceName: string
+}
+
+/** A page of search results, and where the next one starts. */
+export interface SearchResult {
+  listings: readonly Listing[]
+  total: number
+  /** `null` at the end, which is how the infinite list knows to stop asking. */
+  nextOffset: number | null
+}
+
+/** Everything §7.4 lets a visitor narrow a search by. */
+export interface SearchQuery {
+  q: string
+  store?: StoreId
+  category?: string
+  source?: string
+  flags?: readonly Flag[]
+  trust?: Trust
+  sort?: 'relevance' | 'recent' | 'name'
+  offset?: number
+  limit?: number
+}
+
+/** What the directory page is asked for. */
+export interface DirectoryQuery {
+  trust?: Trust
+  /** One-based, because it comes from a URL a visitor can read. */
+  page: number
+}
+
+/**
+ * Everything the hub asks about the catalogue as a whole.
+ *
+ * Every question here is one a single-source deployment has no answer to, which is why it is a second interface
+ * beside `CatalogRepository` rather than five more methods on it.
+ */
+export interface HubRepository {
+  shelves(): Promise<readonly Shelf[]>
+  categories(): Promise<readonly CategoryCount[]>
+  directory(query: DirectoryQuery): Promise<DirectoryPage>
+  /** `null` when no source visible to this deployment carries the bundle id. */
+  canonicalApp(bundleId: string): Promise<CanonicalApp | null>
+  versions(bundleId: string): Promise<readonly VersionView[]>
+  news(limit: number): Promise<readonly HubNewsItem[]>
+  search(query: SearchQuery): Promise<SearchResult>
+}
