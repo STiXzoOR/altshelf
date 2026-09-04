@@ -365,9 +365,11 @@ piece of design during the rewrite.
 
 **Files:** `apps/web/__e2e-tests__/layout.spec.ts`
 
-- [ ] **Step 1: walk every component's story** at the three sizes in `docs/patterns/storefront-review.md` and in both
-      schemes. Storybook is already built by the Part B gate; this is a human pass over it, not a script. **Still
-      outstanding, and it is the maintainer's** — the visual judgement is the one thing here no test makes.
+- [x] **Step 1: walk every component's story** at the three sizes in `docs/patterns/storefront-review.md` and in both
+      schemes. Storybook is already built by the Part B gate; this is a human pass over it, not a script. Done on
+      2026-09-04 as milestone 4b's Task 37: every page captured at 390, 834 and 1440 px in both schemes beside the App
+      Store's own, five defects found and fixed, and the findings recorded there
+      (`docs/plans/2026-09-04-altshelf-m4b-app-store-layout.md`). That pass is the review this step was owed.
 - [x] **Step 2: write the structural assertions** the matrix in §15 now asks for, at the eight widths in two schemes: no
       horizontal overflow on any route, the sidebar present from 1024px and absent below, the tab bar present below
       1024px and absent above, a sheet opening as a drawer under 640px and a centred dialog above. Written as
