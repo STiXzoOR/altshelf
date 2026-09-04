@@ -15,6 +15,8 @@
  * `wcagContrast` computes it.
  */
 import {
+  clampChroma,
+  clampRgb,
   converter,
   formatCss,
   modeLrgb,
@@ -93,9 +95,24 @@ export function parseTint(value: unknown): string | null {
   return oklch === null ? null : format(oklch)
 }
 
-/** The WCAG contrast ratio between two colours, from 1 to 21. */
+/**
+ * The WCAG contrast ratio between two colours as a screen shows them, from 1 to 21.
+ *
+ * An oklch colour can sit outside sRGB, and a browser maps it in before painting: Chrome clips each channel,
+ * Safari reduces chroma. Measured on the unmapped colour, a saturated red reads 4.50 while the pixels on screen
+ * read 4.29, and white on it fails the check the tint pair was built to pass. So both mappings are measured and
+ * the lower ratio is the answer, which holds on either browser.
+ */
 export function contrast(a: string, b: string): number {
-  return wcagContrast(parseTint(a) ?? a, parseTint(b) ?? b)
+  const left = parseColor(parseTint(a) ?? a)
+  const right = parseColor(parseTint(b) ?? b)
+  if (left === undefined || right === undefined) {
+    return wcagContrast(parseTint(a) ?? a, parseTint(b) ?? b)
+  }
+  return Math.min(
+    wcagContrast(clampRgb(left), clampRgb(right)),
+    wcagContrast(clampChroma(left, 'oklch'), clampChroma(right, 'oklch'))
+  )
 }
 
 /**

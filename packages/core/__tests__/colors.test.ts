@@ -91,3 +91,24 @@ describe('readableTint', () => {
     expect(readableTint(once, 'light')).toBe(once)
   })
 })
+
+describe('contrast on a screen', () => {
+  it('measures the colour a screen shows, not the one outside its gamut', () => {
+    // Review against the preview, 2026-09-04: a red just outside sRGB read 4.50 unmapped and 4.29 once the browser
+    // clipped it, so white on it failed the check the pair was built to pass. Chrome clips to sRGB; Safari reduces
+    // chroma; the ratio is the lower of the two, so it holds on both.
+    expect(contrast('oklch(0.6 0.26 29)', 'oklch(1 0 0)')).toBeLessThan(4.35)
+    expect(contrast('oklch(0.6 0.26 29)', 'oklch(1 0 0)')).toBeGreaterThan(4.2)
+  })
+
+  it('changes nothing for a colour already inside sRGB', () => {
+    expect(contrast('oklch(0.55 0.15 250)', 'oklch(1 0 0)')).toBeCloseTo(4.855, 2)
+  })
+})
+
+describe('readableTint on a screen', () => {
+  it('darkens a red outside sRGB until white reads on what a screen shows', () => {
+    const tint = readableTint('oklch(0.6 0.26 29)', 'light')
+    expect(contrast(tint, 'oklch(1 0 0)')).toBeGreaterThanOrEqual(4.5)
+  })
+})

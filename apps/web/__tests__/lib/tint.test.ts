@@ -63,3 +63,14 @@ describe('tintStyle', () => {
     expect(tintStyle(undefined)).toBeUndefined()
   })
 })
+
+describe('the pair on a screen', () => {
+  it('darkens a red outside sRGB until white reads on the clipped colour a browser shows', () => {
+    // Review against the preview, 2026-09-04: a news card on a feed's red measured 4.43 in axe.
+    const pair = tintPair('oklch(0.6 0.26 29)')
+
+    expect(pair).toBeDefined()
+    expect(contrast(pair?.tint ?? '', 'oklch(1 0 0)')).toBeGreaterThanOrEqual(4.5)
+    expect(Number(/oklch\(([\d.]+)/.exec(pair?.tint ?? '')?.[1])).toBeLessThan(0.6)
+  })
+})
