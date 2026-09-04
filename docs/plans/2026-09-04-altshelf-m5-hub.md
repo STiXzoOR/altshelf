@@ -573,13 +573,13 @@ describe('localisation', () => {
 
 ### Task 7: Phase A gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm build` — read the output and confirm the shell is still prerendered and no page is dynamic. A
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm build` — read the output and confirm the shell is still prerendered and no page is dynamic. A
       page that became dynamic here has read a header, and §7.2 forbids it.
-- [ ] **Step 3:** `pnpm e2e` — the existing storefront matrix must be green against the moved routes.
-- [ ] **Step 4:** `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 5:** `pnpm plan:status` and commit the tracker if it changed.
-- [ ] **Step 6: open the pull request** —
+- [x] **Step 3:** `pnpm e2e` — the existing storefront matrix must be green against the moved routes.
+- [x] **Step 4:** `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 5:** `pnpm plan:status` and commit the tracker if it changed.
+- [x] **Step 6: open the pull request** —
       `feat(web): milestone 5 phase A — the locale segment and the message catalogue`
 
 ---

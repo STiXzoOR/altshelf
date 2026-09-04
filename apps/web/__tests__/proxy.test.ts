@@ -17,11 +17,25 @@ describe('the proxy matcher', () => {
     expect(matches('/sources/stix')).toBe(true)
   })
 
-  it.each(['/api/v1/search', '/feeds/stix/source.json', '/design.md', '/brand.css', '/_next/static/chunk.js'])(
-    'never runs on %s',
-    (pathname) => {
-      // Feeds and the public API are data (§18.1). A feed that changed shape by locale would be a different feed.
-      expect(matches(pathname)).toBe(false)
-    }
-  )
+  it('runs on a page whose last segment is a bundle id', () => {
+    // A bundle id is reverse-DNS and full of dots, and a matcher that excludes "anything with a dot" — which is
+    // the one every next-intl example ships — skips the locale rewrite on it. The page then never matches
+    // `/[locale]/sources/[slug]/apps/[bundleId]` and every app page in the catalogue is a 404.
+    expect(matches('/sources/stix/apps/com.rileytestut.Delta')).toBe(true)
+    expect(matches('/sources/stix/apps/com.rileytestut.Delta/versions')).toBe(true)
+    expect(matches('/apps/org.dolphin-emu.dolphinios')).toBe(true)
+  })
+
+  it.each([
+    '/api/v1/search',
+    '/feeds/stix/source.json',
+    '/design.md',
+    '/brand.css',
+    '/favicon.ico',
+    '/opengraph-image.png',
+    '/_next/static/chunk.js'
+  ])('never runs on %s', (pathname) => {
+    // Feeds and the public API are data (§18.1). A feed that changed shape by locale would be a different feed.
+    expect(matches(pathname)).toBe(false)
+  })
 })
