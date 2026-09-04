@@ -18,8 +18,8 @@ import type {
 import type { VersionView } from '@/data/types'
 
 const SHELVES: readonly Shelf[] = [
-  { id: 'recent', listings: [DELTA, CLIP] },
-  { id: 'popular', listings: [DOLPHIN] }
+  { kind: 'recent', listings: [DELTA, CLIP] },
+  { kind: 'popular', listings: [DOLPHIN] }
 ]
 
 const CATEGORIES: readonly CategoryCount[] = [
@@ -38,7 +38,13 @@ export const CANONICAL: CanonicalApp = {
   screenshots: [],
   flags: [],
   carriers: [
-    { source: STIX, version: '1.7.1', canonical: true, installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}` }
+    {
+      source: STIX,
+      version: '1.7.1',
+      canonical: true,
+      installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}`,
+      feedUrl: 'https://stix.example/apps.json'
+    }
   ]
 }
 

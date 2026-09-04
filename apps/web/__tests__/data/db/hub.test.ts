@@ -100,7 +100,7 @@ describe('the hub reads the catalogue', () => {
 
       const shelves = await shelvesOf()
 
-      expect(shelves.map((shelf) => shelf.id)).toEqual(['recent', 'popular'])
+      expect(shelves.map((shelf) => shelf.kind)).toEqual(['recent', 'popular'])
       expect(shelves[0]?.listings[0]?.app.name).toBe('Delta')
       expect(shelves[0]?.listings[0]?.kinds).toEqual(['ipa'])
     })

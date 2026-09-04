@@ -54,6 +54,7 @@ const toCatalogListing = (row: CatalogRow): Listing => ({
     name: row.name,
     ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
     ...(row.category === null ? {} : { category: row.category }),
+    ...(row.tint === null ? {} : { tint: row.tint }),
     // The union of the carrying sources' flags is already on the row, so a shelf and a search result blur the
     // same artwork a source page does without either of them asking a second question. §9.
     ...(row.flags.includes('nsfw') ? { sensitive: true } : {}),
@@ -74,8 +75,8 @@ export async function shelvesOf(): Promise<readonly Shelf[]> {
   ])
 
   return [
-    { id: 'recent', listings: recent.map(toCatalogListing) },
-    { id: 'popular', listings: popular.map(toCatalogListing) }
+    { kind: 'recent', listings: recent.map(toCatalogListing) },
+    { kind: 'popular', listings: popular.map(toCatalogListing) }
   ]
 }
 
@@ -171,7 +172,8 @@ const toCarrierView = (
   source: toSourceView(carrier.source),
   ...(carrier.version === null ? {} : { version: carrier.version }),
   canonical: carrier.canonical,
-  installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`
+  installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
+  feedUrl: carrier.source.url
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {

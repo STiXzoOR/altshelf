@@ -80,6 +80,8 @@ export interface NewsItem {
   url?: string
   imageUrl?: string
   bundleId?: string
+  /** Canonical oklch, as the parser produced it. */
+  tint?: string
 }
 
 /**
@@ -186,6 +188,8 @@ function toAppView(row: AppRow): AppView {
     ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
     ...(row.iconBlur === null ? {} : { iconBlur: row.iconBlur }),
     ...(row.category === null ? {} : { category: row.category }),
+    ...(row.tint === null ? {} : { tint: row.tint }),
+    beta: row.beta,
     screenshots: asScreenshots(row.screenshots)
   }
 }
@@ -238,6 +242,7 @@ export function toNewsItem(row: NewsRow): NewsItem | null {
     ...(row.date === null ? {} : { date: row.date.toISOString() }),
     ...(row.url === null ? {} : { url: row.url }),
     ...(row.imageUrl === null ? {} : { imageUrl: row.imageUrl }),
-    ...(row.appBundleId === null ? {} : { bundleId: row.appBundleId })
+    ...(row.appBundleId === null ? {} : { bundleId: row.appBundleId }),
+    ...(row.tint === null ? {} : { tint: row.tint })
   }
 }

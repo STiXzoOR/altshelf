@@ -19,6 +19,7 @@ export const DELTA: Listing = {
     iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/delta.png',
     iconBlur: 'data:image/jpeg;base64,/9j/2wBDAP//////////////////////////////////////////2wBDAf//',
     category: 'games',
+    tint: 'oklch(0.5 0.2 300)',
     screenshots: [
       {
         url: 'https://raw.githubusercontent.com/example/altsource/main/delta-1.png',
@@ -68,7 +69,45 @@ export const DOLPHIN: Listing = {
   kinds: ['pal', 'ipa']
 }
 
+/** The same app as a pre-release build: the same name, a different bundle id, and the flag that tells them apart. */
+export const DELTA_BETA: Listing = {
+  app: {
+    ...DELTA.app,
+    bundleId: 'com.rileytestut.Delta.Beta',
+    beta: true,
+    screenshots: []
+  },
+  kinds: ['ipa']
+}
+
+/** A subtitle and a tint, but no screenshot at all: the feature card has nothing to show but the icon on the colour. */
+export const PROVENANCE: Listing = {
+  app: {
+    bundleId: 'org.provenance-emu.provenance',
+    name: 'Provenance',
+    subtitle: 'Multi-system emulator',
+    developer: 'Provenance EMU',
+    iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/provenance.png',
+    category: 'games',
+    tint: 'oklch(0.85 0.17 95)',
+    screenshots: []
+  },
+  kinds: ['pal', 'ipa']
+}
+
 export const LISTINGS: readonly Listing[] = [DELTA, CLIP, DOLPHIN]
+
+/** Fifteen rows for a shelf of columns: the five above, three times each, so a story shows a full shelf. */
+export const MANY: readonly Listing[] = [DELTA, CLIP, DOLPHIN, DELTA_BETA, PROVENANCE].flatMap((listing, index) =>
+  [0, 1, 2].map((copy) => ({
+    ...listing,
+    app: {
+      ...listing.app,
+      bundleId: `${listing.app.bundleId}.${index}${copy}`,
+      name: `${listing.app.name} ${copy + 1}`
+    }
+  }))
+)
 
 export const NEWS: readonly NewsItemView[] = [
   {
@@ -78,7 +117,8 @@ export const NEWS: readonly NewsItemView[] = [
     dateLabel: '2 September 2026',
     url: 'https://example.invalid/news/delta-1-7',
     imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png',
-    bundleId: 'com.rileytestut.Delta'
+    bundleId: 'com.rileytestut.Delta',
+    tint: 'oklch(0.55 0.18 290)'
   },
   {
     id: 'pal-open',
@@ -111,6 +151,18 @@ export const FRINGE: SourceView = {
 export const SOURCES: readonly SourceView[] = [STIX, FRINGE]
 
 export const CARRIERS: readonly CarrierView[] = [
-  { source: STIX, version: '1.7.1', canonical: true, installHref: '/sources/stix/apps/com.rileytestut.Delta' },
-  { source: FRINGE, version: '1.6.0', canonical: false, installHref: '/sources/fringe/apps/com.rileytestut.Delta' }
+  {
+    source: STIX,
+    version: '1.7.1',
+    canonical: true,
+    installHref: '/sources/stix/apps/com.rileytestut.Delta',
+    feedUrl: 'https://stix.example/apps.json'
+  },
+  {
+    source: FRINGE,
+    version: '1.6.0',
+    canonical: false,
+    installHref: '/sources/fringe/apps/com.rileytestut.Delta',
+    feedUrl: 'https://fringe.example/apps.json'
+  }
 ]

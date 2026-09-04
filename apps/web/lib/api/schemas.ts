@@ -48,7 +48,9 @@ const carrierSchema = z.object({
   name: z.string(),
   version: z.string().optional(),
   /** Whether this is the listing whose words and artwork the site shows. */
-  canonical: z.boolean()
+  canonical: z.boolean(),
+  /** The carrier's feed address, so a client can install from that source. */
+  feedUrl: z.string()
 })
 
 /** One app as the catalogue knows it: one entry per bundle id, whoever carries it. */

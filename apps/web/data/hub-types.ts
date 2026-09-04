@@ -9,10 +9,22 @@
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
-/** One row of the home page. §7.1 names two: what is new, and what the most sources carry. */
-export interface Shelf {
-  id: 'recent' | 'popular'
-  listings: readonly Listing[]
+/**
+ * One row of the home page (§19.7).
+ *
+ * A discriminated union rather than a string id a page has to parse: the three fixed shelves — featured, what is
+ * new, what the most sources carry — and one per category among the largest, which needs to say which category.
+ */
+export type Shelf =
+  | { kind: 'featured' | 'recent' | 'popular'; listings: readonly Listing[] }
+  | { kind: 'category'; category: string; listings: readonly Listing[] }
+
+/** The numbers strip on the home page: how much the catalogue holds, and how fresh it is. */
+export interface Stats {
+  sources: number
+  apps: number
+  /** When a run last read any feed successfully, as an ISO instant; `null` before the first run. */
+  lastIndexedAt: string | null
 }
 
 /** One category and how many apps are in it, for the chips the home page offers. */

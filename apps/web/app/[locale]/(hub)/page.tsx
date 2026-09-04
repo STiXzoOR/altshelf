@@ -29,17 +29,23 @@ async function Shelves() {
   const notices = await getTranslations('notices')
 
   const filled = shelves.filter((shelf) => shelf.listings.length > 0)
-  const titles = { recent: t('shelfRecent'), popular: t('shelfPopular') } as const
+  const titles = { featured: t('shelfFeatured'), recent: t('shelfRecent'), popular: t('shelfPopular') } as const
+  /** What a shelf is called, and what it is keyed by: a category shelf is named in the category's words. */
+  const named = filled.map((shelf) =>
+    shelf.kind === 'category'
+      ? { key: `category-${shelf.category}`, title: words(categoryKey(shelf.category)), listings: shelf.listings }
+      : { key: shelf.kind, title: titles[shelf.kind], listings: shelf.listings }
+  )
 
   return (
     <>
-      {filled.length === 0 ? (
+      {named.length === 0 ? (
         <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
       ) : (
-        filled.map((shelf) => (
-          <section key={shelf.id}>
-            <SectionHeader title={titles[shelf.id]} href='/apps' linkLabel={t('seeAll')} level={2} />
-            <Shelf label={titles[shelf.id]}>
+        named.map((shelf) => (
+          <section key={shelf.key}>
+            <SectionHeader title={shelf.title} href='/apps' linkLabel={t('seeAll')} level={2} />
+            <Shelf label={shelf.title}>
               {shelf.listings.map((listing) => (
                 <div key={listing.app.bundleId} className='w-44 shrink-0 lg:w-72'>
                   <AppRow

@@ -205,11 +205,11 @@ describe('tintPair', () => {
 - Test: `apps/web/__tests__/data/types.test.ts` (new), `apps/web/__tests__/app/api/v1.test.ts` (carriers carry
   `feedUrl`)
 
-- [ ] **Step 1: write the failing tests.** `toAppView` carries `beta`; `toNewsItem` carries `tint` when the row has one
+- [x] **Step 1: write the failing tests.** `toAppView` carries `beta`; `toNewsItem` carries `tint` when the row has one
       and omits it when it does not; the v1 app response's carriers carry `feedUrl`.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** Every `Shelf` consumer (the home page, `helpers/hub.ts`) moves to the union.
-- [ ] **Step 4: run the whole web suite** to verify nothing else read the old shape, commit —
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** Every `Shelf` consumer (the home page, `helpers/hub.ts`) moves to the union.
+- [x] **Step 4: run the whole web suite** to verify nothing else read the old shape, commit —
       `feat(constants): carry     beta, tint and the carrier's feed on the view types`
 
 ---
