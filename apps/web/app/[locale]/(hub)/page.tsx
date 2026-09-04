@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/storefront/empty-state'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { hub } from '@/data/hub'
-import { CATEGORY_KEYS } from '@/modules/hub/categories'
+import { categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 
 /**
@@ -63,7 +63,7 @@ export default async function Home(props: PageProps<'/[locale]'>) {
               {categories.map((category) => (
                 <CategoryChip
                   key={category.id}
-                  label={words(CATEGORY_KEYS[category.id] ?? 'categoryOther')}
+                  label={words(categoryKey(category.id))}
                   href={`/apps?category=${category.id}`}
                 />
               ))}

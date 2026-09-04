@@ -11,7 +11,7 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
-const params = { params: Promise.resolve({ locale: 'en-GB' }) }
+const params = { params: Promise.resolve({ locale: 'en-GB' }), searchParams: Promise.resolve({}) }
 
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)

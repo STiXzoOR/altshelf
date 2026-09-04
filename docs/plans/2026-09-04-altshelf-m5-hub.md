@@ -987,11 +987,11 @@ describe('/about', () => {
 
 ### Task 18: Phase C gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm build`, then `pnpm e2e` with the four new routes added to the width matrix.
-- [ ] **Step 3:** `pnpm exec knip` && `pnpm size-limit`
-- [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(web): milestone 5 phase C — the hub pages`
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm build`, then `pnpm e2e` with the four new routes added to the width matrix.
+- [x] **Step 3:** `pnpm exec knip` && `pnpm size-limit`
+- [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 5: open the pull request** — `feat(web): milestone 5 phase C — the hub pages`
 
 ---
 

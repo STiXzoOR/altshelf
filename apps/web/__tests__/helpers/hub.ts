@@ -17,19 +17,19 @@ import type {
 } from '@/data/hub-types'
 import type { VersionView } from '@/data/types'
 
-export const SHELVES: readonly Shelf[] = [
+const SHELVES: readonly Shelf[] = [
   { id: 'recent', listings: [DELTA, CLIP] },
   { id: 'popular', listings: [DOLPHIN] }
 ]
 
-export const CATEGORIES: readonly CategoryCount[] = [
+const CATEGORIES: readonly CategoryCount[] = [
   { id: 'games', count: 2 },
   { id: 'utilities', count: 1 }
 ]
 
-export const DIRECTORY: DirectoryPage = { sources: [STIX], total: 1 }
+const DIRECTORY: DirectoryPage = { sources: [STIX], total: 1 }
 
-export const CANONICAL: CanonicalApp = {
+const CANONICAL: CanonicalApp = {
   listing: DELTA,
   description: 'An all-in-one emulator for classic consoles, with save states and controller support.',
   tint: 'oklch(0.6 0.2 20)',
@@ -40,7 +40,7 @@ export const CANONICAL: CanonicalApp = {
   ]
 }
 
-export const VERSIONS: readonly VersionView[] = [
+const VERSIONS: readonly VersionView[] = [
   { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040 },
   { version: '1.7.0', date: '2026-08-01T00:00:00.000Z', size: 41_000_000 }
 ]

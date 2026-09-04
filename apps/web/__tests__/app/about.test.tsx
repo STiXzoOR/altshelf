@@ -7,7 +7,7 @@ import About from '@/app/[locale]/(hub)/about/page'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { render } from '../helpers/render'
 
-const params = { params: Promise.resolve({ locale: 'en-GB' }) }
+const params = { params: Promise.resolve({ locale: 'en-GB' }), searchParams: Promise.resolve({}) }
 
 /**
  * The address `SECURITY.md` names, read from the file rather than repeated here.
