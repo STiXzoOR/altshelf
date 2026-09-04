@@ -25,6 +25,8 @@
     "@altshelf/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
+    "@takumi-rs/core": "catalog:",
+    "@takumi-rs/helpers": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@vercel/firewall": "catalog:",
     "next": "catalog:",

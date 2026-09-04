@@ -29,6 +29,8 @@ catalog:
   '@storybook/nextjs-vite': 10.6.0
   '@storybook/react': 10.6.0
   '@tailwindcss/postcss': 4.3.3
+  '@takumi-rs/core': 2.13.5
+  '@takumi-rs/helpers': 2.13.5
   '@tanstack/react-query': 5.102.8
   # 1.2.3 rather than the current 1.2.5: `trustPolicy: no-downgrade` refuses both later releases as a possible
   # takeover, and `trustPolicyIgnoreAfter` only forgives a downgrade once the version is thirty days old. 1.2.4

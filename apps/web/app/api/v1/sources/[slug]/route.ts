@@ -9,8 +9,8 @@ interface Context {
   params: Promise<{ slug: string }>
 }
 
-export async function GET(_request: Request, context: Context): Promise<Response> {
-  const limit = await checkRateLimit(RATE_LIMIT_ID)
+export async function GET(request: Request, context: Context): Promise<Response> {
+  const limit = await checkRateLimit(RATE_LIMIT_ID, { request })
   if (limit.rateLimited) {
     return apiRateLimited()
   }

@@ -31,7 +31,8 @@
     "allCategories": "All",
     "resultCount": "{count, plural, =0 {No apps} one {# app} other {# apps}}",
     "searchEmptyTitle": "Nothing matched",
-    "searchEmptyBody": "Try fewer words, or a different filter."
+    "searchEmptyBody": "Try fewer words, or a different filter.",
+    "ogSubtitle": "Every AltStore source, on one shelf."
   },
   "source": {
     "get": "Get",
@@ -95,7 +96,8 @@
     "availableFrom": "Also available from",
     "recommended": "Recommended",
     "view": "View",
-    "carriedBy": "{count, plural, one {Carried by # source} other {Carried by # sources}}"
+    "carriedBy": "{count, plural, one {Carried by # source} other {Carried by # sources}}",
+    "ogCarriers": "{count, plural, one {Available from # source} other {Available from # sources}}"
   },
   "settings": {
     "storeLabel": "Store",

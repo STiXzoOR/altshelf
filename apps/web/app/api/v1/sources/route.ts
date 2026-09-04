@@ -10,8 +10,8 @@ import { apiJson, apiRateLimited, PUBLIC_CACHE, RATE_LIMIT_ID } from '@/lib/api/
 import { sourceSchema } from '@/lib/api/schemas'
 import { toApiSource } from '@/lib/api/views'
 
-export async function GET(): Promise<Response> {
-  const limit = await checkRateLimit(RATE_LIMIT_ID)
+export async function GET(request: Request): Promise<Response> {
+  const limit = await checkRateLimit(RATE_LIMIT_ID, { request })
   if (limit.rateLimited) {
     return apiRateLimited()
   }

@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe('the public API', () => {
   it.each([
-    ['/api/v1/sources', async () => sources.GET()],
+    ['/api/v1/sources', async () => sources.GET(request('/api/v1/sources'))],
     [
       '/api/v1/sources/stix',
       async () => source.GET(request('/api/v1/sources/stix'), { params: Promise.resolve({ slug: 'stix' }) })
@@ -52,7 +52,7 @@ describe('the public API', () => {
   })
 
   it('validates its own response against the published schema', async () => {
-    const body = await json(await sources.GET())
+    const body = await json(await sources.GET(request('/api/v1/sources')))
 
     expect(() => z.array(sourceSchema).parse(body['sources'])).not.toThrow()
   })
@@ -86,7 +86,7 @@ describe('the public API', () => {
     // The seam filters them, so the API cannot list one by forgetting to. An empty catalogue is what a
     // deployment where every source is blocked looks like.
     stubHub(EMPTY)
-    const body = await json(await sources.GET())
+    const body = await json(await sources.GET(request('/api/v1/sources')))
 
     expect(body['sources']).toEqual([])
   })

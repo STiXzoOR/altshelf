@@ -1411,15 +1411,15 @@ it('documents every endpoint on /about#api from the schemas themselves', () => {
 - Produces: `ogCard(props: { title: string; subtitle: string; iconUrl?: string; tint?: string })`, the one component all
   three images render.
 
-- [ ] **Step 1: install and catalogue** `@takumi-rs/core` and `@takumi-rs/helpers`. `allowBuilds` in
+- [x] **Step 1: install and catalogue** `@takumi-rs/core` and `@takumi-rs/helpers`. `allowBuilds` in
       `pnpm-workspace.yaml` already permits `@takumi-rs/core`'s native build, with "milestone 5" written beside it.
-- [ ] **Step 2: write the failing test** — the card renders at 1200×630, the title truncates rather than overflowing at
+- [x] **Step 2: write the failing test** — the card renders at 1200×630, the title truncates rather than overflowing at
       sixty characters, the tint falls back to the key colour when the feed declared none, and the subtitle reads
       "Available from 3 sources" for a canonical app and the source's app count for a source.
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** One card, three routes; the locale comes from the segment params, so §18.5's "per locale"
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** One card, three routes; the locale comes from the segment params, so §18.5's "per locale"
       needs no extra code.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(web): generate the Open Graph images`
+- [x] **Step 5: run to verify it passes**, commit — `feat(web): generate the Open Graph images`
 
 ### Task 32: the sitemap, robots and the manifest
 

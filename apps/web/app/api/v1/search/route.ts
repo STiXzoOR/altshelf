@@ -38,7 +38,7 @@ function asSearchQuery(parsed: z.infer<typeof searchQuerySchema>): SearchQuery {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const limit = await checkRateLimit(RATE_LIMIT_ID)
+  const limit = await checkRateLimit(RATE_LIMIT_ID, { request })
   if (limit.rateLimited) {
     return apiRateLimited()
   }
