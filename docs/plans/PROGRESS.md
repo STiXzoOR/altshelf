@@ -19,7 +19,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 11 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
-| 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 0 | 🔨 in progress |
+| 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 6 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
 | 8 | Launch | [2026-09-04-altshelf-m8-launch.md](2026-09-04-altshelf-m8-launch.md) | 4 | 18 | 0 | ⬜ not started |
 
@@ -40,8 +40,8 @@ so the way to move a row is to tick a box in the plan it came from.
 | 5 | D — browse and search | 6 | 6 | ✅ |
 | 5 | E — canonical app pages | 4 | 4 | ✅ |
 | 5 | F — the public API, Open Graph, the sitemap and the gate | 8 | 7 | 🔨 |
-| 6 | A — the environment and the GitHub App | 4 | 0 | ⬜ |
-| 6 | B — the submit form and the action | 5 | 0 | ⬜ |
+| 6 | A — the environment and the GitHub App | 4 | 3 | 🔨 |
+| 6 | B — the submit form and the action | 5 | 3 | 🔨 |
 | 6 | C — the discovery crawler | 4 | 0 | 🔨 |
 | 6 | D — the health issue and the workflows | 4 | 0 | ⬜ |
 | 7 | A — the content move and the feed build | 6 | 0 | ⬜ |
@@ -63,13 +63,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
 | 5 | F | 36. close the milestone | 4/6 |
-| 6 | A | 1. `env.ts` | 0/6 |
-| 6 | A | 2. the App client | 0/6 |
-| 6 | A | 3. the pull-request body template | 0/4 |
-| 6 | A | 4. Phase A gate | 0/4 |
-| 6 | B | 5. the shared schema | 0/3 |
-| 6 | B | 6. the `/submit` page | 0/4 |
-| 6 | B | 7. the `submitSource` action | 0/6 |
+| 6 | A | 4. Phase A gate | 3/4 |
 | 6 | B | 8. the submit end-to-end spec | 0/3 |
 | 6 | B | 9. Phase B gate | 0/5 |
 | 6 | C | 10. the candidate model and the normaliser | 0/3 |
@@ -118,4 +112,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**102 of 160 tasks settled** across 9 plan documents.
+**108 of 160 tasks settled** across 9 plan documents.

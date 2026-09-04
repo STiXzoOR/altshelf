@@ -116,8 +116,8 @@ Lands as `feat(web): milestone 6 phase A — the environment and the GitHub App 
 - Produces: `env`, a frozen object with `DATABASE_URL`, `CRON_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`,
   `GITHUB_APP_INSTALLATION_ID`. Every later task reads secrets from here and never from `process.env`.
 
-- [ ] **Step 1: install and catalogue** `@t3-oss/env-nextjs`.
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 1: install and catalogue** `@t3-oss/env-nextjs`.
+- [x] **Step 2: write the failing test.**
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -152,12 +152,12 @@ describe('the environment', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: write `env.ts`.** `parseEnv` is exported for the test; the module's default work is calling it once on
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: write `env.ts`.** `parseEnv` is exported for the test; the module's default work is calling it once on
       `process.env`. Client variables: none — nothing here is public, and the `client` block stays empty rather than
       absent, so the next person adding one has a place to put it.
-- [ ] **Step 5: move the two existing readers onto it** — `data/database.ts`'s `databaseUrl()` and `lib/cron-auth.ts`.
-- [ ] **Step 6: run to verify it passes**, commit — `feat(web): validate the environment at boot`
+- [x] **Step 5: move the two existing readers onto it** — `data/database.ts`'s `databaseUrl()` and `lib/cron-auth.ts`.
+- [x] **Step 6: run to verify it passes**, commit — `feat(web): validate the environment at boot`
 
 ### Task 2: the App client
 
@@ -204,8 +204,8 @@ export interface AppClient {
 }
 ```
 
-- [ ] **Step 1: install and catalogue** `octokit` and `@octokit/auth-app` in `packages/indexer`.
-- [ ] **Step 2: write the failing test**, with every GitHub call an MSW handler.
+- [x] **Step 1: install and catalogue** `octokit` and `@octokit/auth-app` in `packages/indexer`.
+- [x] **Step 2: write the failing test**, with every GitHub call an MSW handler.
 
 ```ts
 describe('the App client', () => {
@@ -249,11 +249,11 @@ describe('the App client', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** One installation token per client instance, reused across calls in a run.
-- [ ] **Step 5: declare the dependency** — `apps/web` already depends on `@altshelf/indexer` (Decision 1 as amended);
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** One installation token per client instance, reused across calls in a run.
+- [x] **Step 5: declare the dependency** — `apps/web` already depends on `@altshelf/indexer` (Decision 1 as amended);
       confirm `pnpm exec knip` is happy.
-- [ ] **Step 6: run to verify it passes**, commit — `feat(indexer): add the GitHub App client`
+- [x] **Step 6: run to verify it passes**, commit — `feat(indexer): add the GitHub App client`
 
 ### Task 3: the pull-request body template
 
@@ -269,7 +269,7 @@ describe('the App client', () => {
 §10 point 6 fixes what a submission body contains: name, URL, id, kind, app count, the first ten apps as a table, parser
 warnings, the feed's own `nsfw` value as a hint, the submitter's relationship and notes, and a reviewer checklist.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the submission body', () => {
@@ -311,16 +311,16 @@ describe('the submission body', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement.** `escapeMarkdown` escapes the CommonMark punctuation set; `quote` prefixes every line with
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement.** `escapeMarkdown` escapes the CommonMark punctuation set; `quote` prefixes every line with
       `> ` including blank ones, so a blank line cannot end the quote block.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(indexer): add the pull request body templates`
+- [x] **Step 4: run to verify it passes**, commit — `feat(indexer): add the pull request body templates`
 
 ### Task 4: Phase A gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm exec knip`
-- [ ] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm exec knip`
+- [x] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
 - [ ] **Step 4: open the pull request** — `feat(web): milestone 6 phase A — the environment and the GitHub App client`
 
 ---
@@ -342,7 +342,7 @@ Lands as `feat(web): milestone 6 phase B — submissions`.
   the action — `docs/patterns/forms.md`, and the reason is that two schemas drift and the one that drifts is the
   server's.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the submission schema', () => {
@@ -373,8 +373,8 @@ describe('the submission schema', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement**, then commit — `feat(web): add the submission schema`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement**, then commit — `feat(web): add the submission schema`
 
 ### Task 6: the `/submit` page
 
@@ -385,7 +385,7 @@ describe('the submission schema', () => {
   link milestone 5 deferred)
 - Test: `apps/web/__tests__/modules/submit/form.test.tsx`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the submit form', () => {
@@ -426,10 +426,10 @@ describe('the submit form', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** with `react-hook-form`, `@hookform/resolvers/zod` and shadcn `Field`, `FieldLabel`,
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** with `react-hook-form`, `@hookform/resolvers/zod` and shadcn `Field`, `FieldLabel`,
       `FieldDescription`, `FieldControl`, `FieldError` — never hand-wired labels (`docs/patterns/forms.md`).
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the submit form`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the submit form`
 
 ### Task 7: the `submitSource` action
 
@@ -454,8 +454,8 @@ export async function submitSource(input: unknown): Promise<SubmitResult>
 
 §10's seven steps, in order, and the test asserts the order because the order is the security property (Decision 4).
 
-- [ ] **Step 1: install and catalogue** `botid`.
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 1: install and catalogue** `botid`.
+- [x] **Step 2: write the failing test.**
 
 ```ts
 describe('submitSource', () => {
@@ -529,11 +529,11 @@ describe('submitSource', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement §10's seven steps in §10's order**, fetching through `fetchFeed` from
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement §10's seven steps in §10's order**, fetching through `fetchFeed` from
       `@altshelf/indexer/fetcher` (Constraint 13) and parsing through `@altshelf/core/parse`.
-- [ ] **Step 5: run to verify it passes.**
-- [ ] **Step 6:** commit — `feat(web): add the submit action`
+- [x] **Step 5: run to verify it passes.**
+- [x] **Step 6:** commit — `feat(web): add the submit action`
 
 ### Task 8: the submit end-to-end spec
 
