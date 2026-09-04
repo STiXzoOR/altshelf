@@ -9,6 +9,7 @@
  * `one-repository.test.ts` guards the whole `data/` tree, so this is covered by it already.
  */
 import {
+  bundleIdsOf,
   canonicalAppOf,
   categoriesOf,
   directoryOf,
@@ -38,6 +39,7 @@ export function hub(): HubRepository {
     versions: versionsOf,
     news: newsOf,
     search: searchOf,
-    lastIndexedAt: lastIndexedAtOf
+    lastIndexedAt: lastIndexedAtOf,
+    bundleIds: bundleIdsOf
   }
 }

@@ -69,7 +69,8 @@ const FULL: HubRepository = {
   versions: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? VERSIONS : []),
   news: () => Promise.resolve(NEWS),
   search: () => Promise.resolve(RESULTS),
-  lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z')
+  lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
+  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId])
 }
 
 let current: HubRepository = FULL
@@ -95,5 +96,6 @@ export const EMPTY: Partial<HubRepository> = {
   versions: () => Promise.resolve([]),
   news: () => Promise.resolve([]),
   search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null }),
-  lastIndexedAt: () => Promise.resolve(null)
+  lastIndexedAt: () => Promise.resolve(null),
+  bundleIds: () => Promise.resolve([])
 }

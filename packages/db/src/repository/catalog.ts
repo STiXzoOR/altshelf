@@ -168,6 +168,22 @@ export const catalog = {
       .limit(limit)
   },
 
+  /**
+   * Every bundle id in the catalogue, for the sitemap.
+   *
+   * One indexed column and a cap, because a sitemap is the one place that is *meant* to enumerate the catalogue —
+   * §7.2's ban on enumerating is about the build, and this runs on a request that is cached for an hour.
+   */
+  async bundleIds(db: Db, limit: number): Promise<string[]> {
+    const rows = await db
+      .select({ bundleId: catalogTable.bundleId })
+      .from(catalogTable)
+      .orderBy(sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId)
+      .limit(limit)
+
+    return rows.map((row) => row.bundleId)
+  },
+
   /** Every category with something in it, largest first. A category with no apps is not a chip worth offering. */
   async categories(db: Db): Promise<CategoryCount[]> {
     const rows = await db

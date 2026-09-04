@@ -210,6 +210,20 @@ export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
 }
 
 /**
+ * Every bundle id the catalogue holds, for the sitemap.
+ *
+ * Tagged `catalog` like every other read across sources: a new app should appear in the sitemap on the run that
+ * indexed it rather than an hour later.
+ */
+export async function bundleIdsOf(limit: number): Promise<readonly string[]> {
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  return catalog.bundleIds(handle(), limit)
+}
+
+/**
  * When a run last read any feed successfully.
  *
  * Uncached, like search and for the same kind of reason: a health check served from a cache reports the past,

@@ -1428,7 +1428,7 @@ it('documents every endpoint on /about#api from the schemas themselves', () => {
 - Create: `apps/web/app/sitemap.ts`, `apps/web/app/robots.ts`, `apps/web/app/manifest.ts`
 - Test: `apps/web/__tests__/app/sitemap.test.ts`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the sitemap', () => {
@@ -1452,10 +1452,10 @@ describe('robots', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement.** The manifest carries the AltShelf icon; milestone 7 replaces the placeholder mark, and this
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement.** The manifest carries the AltShelf icon; milestone 7 replaces the placeholder mark, and this
       task records that in the deferred table rather than waiting for it.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the sitemap, robots and the manifest`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the sitemap, robots and the manifest`
 
 ### Task 33: field data
 

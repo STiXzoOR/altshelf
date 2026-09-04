@@ -356,3 +356,31 @@ describe('catalog.searchPage', () => {
     })
   })
 })
+
+describe('catalog.bundleIds', () => {
+  it('enumerates the catalogue for the sitemap, newest first', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.old', 'Old')
+      await givenApp(db, 'a.example', 'com.new', 'New')
+      await recomputeCatalog(db, ['com.old', 'com.new'])
+      await db
+        .update(catalogTable)
+        .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+        .where(eq(catalogTable.bundleId, 'com.new'))
+
+      expect(await catalog.bundleIds(db, 10)).toEqual(['com.new', 'com.old'])
+    })
+  })
+
+  it('honours the cap, because a sitemap has a size a crawler will read', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.one', 'One')
+      await givenApp(db, 'a.example', 'com.two', 'Two')
+      await recomputeCatalog(db, ['com.one', 'com.two'])
+
+      expect(await catalog.bundleIds(db, 1)).toHaveLength(1)
+    })
+  })
+})
