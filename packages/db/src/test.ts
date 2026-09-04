@@ -13,7 +13,7 @@
  */
 import { PGlite } from '@electric-sql/pglite'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
-import { TransactionRollbackError } from 'drizzle-orm'
+import { sql, TransactionRollbackError } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { join } from 'node:path'
@@ -61,4 +61,33 @@ export async function withTestDb<T>(run: (db: TestDatabase) => Promise<T>): Prom
   }
 
   return result as T
+}
+
+/**
+ * A catalogue big enough for a query plan to matter.
+ *
+ * One statement rather than one per row: the point of seeding this many is to measure the plan, and inserting
+ * twenty thousand rows one at a time would cost more than the query being measured. Roughly one row in a hundred
+ * carries the word the tests search for, which is the shape of a real catalogue — a few matches among many.
+ */
+export async function seedManyApps(db: TestDatabase, count: number, word = 'Delta'): Promise<void> {
+  await db.execute(sql`
+    insert into catalog (bundle_id, canonical_source_id, source_ids, source_count, name, min_trust_rank)
+    select 'com.seed.' || n, 'seed.example', array['seed.example'], 1,
+           case when n % 97 = 0 then ${word} || ' Emulator ' || n else 'Filler App ' || n end, 2
+    from generate_series(1, ${count}) as n
+  `)
+  // Without statistics the planner has no reason to prefer the index, and the plan a test reads would be the
+  // plan an empty table produces rather than the one production runs.
+  await db.execute(sql`analyze catalog`)
+}
+
+/** The plan Postgres chose for the search's text match, as text a test can assert on. */
+export async function explainSearch(db: TestDatabase, query: string): Promise<string> {
+  const rows = await db.execute(sql`
+    explain select bundle_id from catalog
+    where search @@ websearch_to_tsquery('simple', ${query})
+  `)
+
+  return JSON.stringify(rows)
 }

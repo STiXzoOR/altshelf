@@ -317,3 +317,42 @@ describe('catalog.searchTotal', () => {
     })
   })
 })
+
+describe('catalog.searchPage', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'a.example')
+    await givenApp(db, 'a.example', 'com.delta.emulator', 'Delta Emulator')
+    await givenApp(db, 'a.example', 'com.notes.app', 'Notes')
+    await recomputeCatalog(db, ['com.delta.emulator', 'com.notes.app'])
+  }
+
+  it('answers a text match without falling through to the fallback', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await catalog.searchPage(db, 'delta', {})
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.delta.emulator'])
+      expect(page.total).toBe(1)
+    })
+  })
+
+  it('still finds an app when the query is misspelled', async () => {
+    await withTestDb(async (db) => {
+      // The whole reason the fallback exists: a visitor who types one wrong letter otherwise gets an empty page,
+      // which reads as "this app is not here" rather than "try again".
+      await given(db)
+      const page = await catalog.searchPage(db, 'delda', {})
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.delta.emulator'])
+      expect(page.total).toBe(1)
+    })
+  })
+
+  it('answers nothing for a query neither half matches', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await catalog.searchPage(db, 'zzzzqqqq', {})).toEqual({ rows: [], total: 0 })
+    })
+  })
+})

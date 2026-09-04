@@ -1139,7 +1139,7 @@ describe('/apps', () => {
 §16's acceptance is a production p95, which no test can assert. What a test can assert is the thing that breaks it: a
 query plan that stopped using the index.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the search query stays on its indexes', () => {
@@ -1160,10 +1160,10 @@ describe('the search query stays on its indexes', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails or passes honestly.** If it passes first time, seed harder until it is a real
+- [x] **Step 2: run to verify it fails or passes honestly.** If it passes first time, seed harder until it is a real
       measurement; a performance test that has never been red measures nothing.
-- [ ] **Step 3: fix what it finds.**
-- [ ] **Step 4:** commit — `test(db): hold the search query to its indexes`
+- [x] **Step 3: fix what it finds.**
+- [x] **Step 4:** commit — `test(db): hold the search query to its indexes`
 
 ### Task 23: the browse end-to-end specs
 

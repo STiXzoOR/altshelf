@@ -18,6 +18,12 @@ import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 /** Which shelf the home page is asking for. §7.1 names two. */
 export type ShelfKind = 'recent' | 'popular'
 
+/** One page of search results, and how many matched in total. */
+export interface SearchPage {
+  rows: CatalogRow[]
+  total: number
+}
+
 /** One category and how many apps are in it, for the chips the home page offers. */
 export interface CategoryCount {
   category: string
@@ -35,7 +41,17 @@ export interface Carrier {
 /** How a page of results is ordered. Relevance is the default, and the only one that reads the query. */
 export type SearchSort = 'relevance' | 'recent' | 'name'
 
+/**
+ * Which half of spec §6's search to run.
+ *
+ * `text` is the indexed tsquery match. `fuzzy` is the trigram fallback, which cannot use an index — written as a
+ * function call rather than as `<%`, because that operator's threshold is a session setting and the HTTP driver
+ * has no session — so it reads the whole table. `both` is the union, and is what a direct caller gets.
+ */
+export type SearchMatch = 'text' | 'fuzzy' | 'both'
+
 export interface SearchFilters {
+  match?: SearchMatch
   category?: string
   /** Lower is better; 1 means developer or official only. */
   maxTrustRank?: number
@@ -72,12 +88,11 @@ const arrayOf = (values: readonly string[]) =>
   )}]`
 
 function searchConditions(query: string, filters: SearchFilters) {
-  const matches = sql`(
-    ${catalogTable.search} @@ websearch_to_tsquery('simple', ${query})
-    or word_similarity(${query}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}
-  )`
+  const text = sql`${catalogTable.search} @@ websearch_to_tsquery('simple', ${query})`
+  const fuzzy = sql`word_similarity(${query}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}`
+  const match = filters.match ?? 'both'
 
-  const conditions = [matches]
+  const conditions = [match === 'text' ? text : match === 'fuzzy' ? fuzzy : sql`(${text} or ${fuzzy})`]
   if (filters.category !== undefined) {
     conditions.push(eq(catalogTable.category, filters.category))
   }
@@ -205,6 +220,24 @@ export const catalog = {
       .orderBy(...searchOrder(trimmed, filters.sort ?? 'relevance'))
       .limit(filters.limit ?? 50)
       .offset(filters.offset ?? 0)
+  },
+
+  /**
+   * One page of results and how many there are, with the trigram fallback paid for only when it is needed.
+   *
+   * The two halves of spec §6's search cost wildly different amounts: the tsquery match is an index lookup and
+   * counting it over two hundred thousand rows takes three milliseconds, where the trigram half has no index it
+   * can use and takes four hundred. Running them as one `or` makes every search pay for the typo case.
+   *
+   * So the text match decides. If it found anything at all, that is the answer; only a query that matched no text
+   * at all — which is what a typo looks like — falls through to the fallback, and pays for it.
+   */
+  async searchPage(db: Db, query: string, filters: SearchFilters): Promise<SearchPage> {
+    const textTotal = await this.searchTotal(db, query, { ...filters, match: 'text' })
+    const match: SearchMatch = textTotal > 0 ? 'text' : 'fuzzy'
+    const total = textTotal > 0 ? textTotal : await this.searchTotal(db, query, { ...filters, match })
+
+    return { rows: total === 0 ? [] : await this.search(db, query, { ...filters, match }), total }
   },
 
   /**

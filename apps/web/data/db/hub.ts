@@ -222,14 +222,11 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
     offset
   }
 
-  const [rows, total] = await Promise.all([
-    catalog.search(db, query.q, filters),
-    catalog.searchTotal(db, query.q, filters)
-  ])
+  const page = await catalog.searchPage(db, query.q, filters)
 
   return {
-    listings: rows.map(toCatalogListing),
-    total,
-    nextOffset: offset + rows.length < total ? offset + rows.length : null
+    listings: page.rows.map(toCatalogListing),
+    total: page.total,
+    nextOffset: offset + page.rows.length < page.total ? offset + page.rows.length : null
   }
 }
