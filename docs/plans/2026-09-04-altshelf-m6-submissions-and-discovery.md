@@ -4,7 +4,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** not started
+**Status:** in progress
 
 **Goal:** deliver spec §16 milestone 6 — the two ways a source enters the registry without a maintainer typing a file. A
 stranger submits one at `/submit` and a pull request opens; a weekly crawler reads eight public directories and opens
@@ -38,15 +38,21 @@ crawler; `feeds.md` binds anything that parses. `code-style.md` as always.
 | C     | `altshelf discover`: the eight inputs and the run              | `feat/m6-phase-c-crawler`    |
 | D     | Blocked lists, the health issue, the three workflows, the gate | `feat/m6-phase-d-workflows`  |
 
+**How they landed.** As milestone 5 did: one branch, `feat/m6-submissions-and-discovery`, every phase committed in
+order, each gate run where it stands, and one pull request carrying all four. The "open the pull request" step in each
+gate is satisfied by that single pull request.
+
 ---
 
 ## Decisions this plan takes
 
-1. **The App client lives in `packages/cli`, not in `apps/web`.** Both callers need it and only one of them is Next.js.
-   `packages/cli/src/github.ts` already authenticates for the STiX release pipeline; this extends that module rather
-   than writing a second one, and `apps/web` imports it as a workspace dependency. That makes the CLI a dependency of
-   the web app, which it is not today — Task 2 records why that is acceptable: it is a Node library that happens to also
-   ship a binary, and the submit action runs on the Node runtime.
+1. **The App client and the crawler live in `packages/indexer`, not in `packages/cli`** — amended on 2026-09-04,
+   ADR 0039. As first written this decision put the client beside the CLI's release helper and the crawler in the
+   dispatcher. Neither can be built that way: the crawler needs the fetcher, the registry folder and the entry schema,
+   all private, and `@altshelf/cli` is published. ADR 0030 already ruled that the next repository-only command becomes a
+   workspace script, and spec §3.1 names `discover` among the root scripts. So `pnpm discover` runs
+   `packages/indexer/scripts/discover.ts`, the client is `packages/indexer/src/github-app.ts`, and `apps/web` reaches
+   both through the indexer it already depends on. The CLI is untouched.
 2. **The crawler proposes, it never blocks.** §11.2 says a source appearing on an upstream blocked list "gets a pull
    request setting `blocked: true`". It does not set it. A registry write with no human in it would be the second gate
    ADR 0001 says does not exist.
@@ -55,8 +61,8 @@ crawler; `feeds.md` binds anything that parses. `code-style.md` as always.
    requests a year.
 4. **The submit action refuses before it fetches.** The duplicate check (registry, `declined.json`, open pull requests)
    runs before the network call, so a resubmission of something already declined costs a stranger's server nothing.
-5. **A changeset is required by this milestone.** It changes `@altshelf/cli`. Unlike milestones 4 and 5, CI will fail
-   without one — Constraint 9 below.
+5. **No changeset after all.** Decision 1 as amended leaves `@altshelf/cli` and `@altshelf/core` untouched, so the
+   changeset gate has nothing to ask for. Constraint 9 below is struck for the same reason.
 
 ## Global Constraints
 
@@ -75,10 +81,9 @@ Every task's requirements implicitly include this section.
    app.
 7. **vitest only. HTTP is mocked with MSW, never by replacing `fetch`.** This milestone talks to GitHub and to eight
    third-party directories; every one of those is an MSW handler and none of them is reached in a test.
-8. **Conventional Commits**, scope from the enumerated list. Crawler work is `cli`; submit work is `web`; workflow work
-   is `ci`.
-9. **A changeset is required.** `@altshelf/cli` gains a command, which is a minor. `pnpm changeset` before the Phase C
-   pull request or CI fails.
+8. **Conventional Commits**, scope from the enumerated list. Crawler, client and health work is `indexer`; submit work
+   is `web`; workflow work is `ci`.
+9. ~~**A changeset is required.**~~ Struck with Decision 1 as amended: no published package changes.
 10. **Nothing technical appears on screen.** The submit form's success state shows a link to a pull request, which is a
     URL and not an identifier; it shows no id, no hash and no JSON.
 11. **No absolute local path, home directory or machine name ever enters a commit.**
@@ -158,9 +163,9 @@ describe('the environment', () => {
 
 **Files:**
 
-- Modify: `packages/cli/src/github.ts`, `packages/cli/package.json`, `apps/web/package.json`
-- Create: `packages/cli/src/github-app.ts`
-- Test: `packages/cli/__tests__/github-app.test.ts`
+- Modify: `packages/indexer/package.json` (the dependencies and the export)
+- Create: `packages/indexer/src/github-app.ts`
+- Test: `packages/indexer/__tests__/github-app.test.ts`
 
 **Interfaces:**
 
@@ -199,7 +204,7 @@ export interface AppClient {
 }
 ```
 
-- [ ] **Step 1: install and catalogue** `octokit` and `@octokit/auth-app` in `packages/cli`.
+- [ ] **Step 1: install and catalogue** `octokit` and `@octokit/auth-app` in `packages/indexer`.
 - [ ] **Step 2: write the failing test**, with every GitHub call an MSW handler.
 
 ```ts
@@ -246,16 +251,16 @@ describe('the App client', () => {
 
 - [ ] **Step 3: run to verify it fails.**
 - [ ] **Step 4: implement.** One installation token per client instance, reused across calls in a run.
-- [ ] **Step 5: declare the dependency** — add `@altshelf/cli` to `apps/web`'s dependencies (Decision 1) and confirm
-      `pnpm exec knip` is happy.
-- [ ] **Step 6: run to verify it passes**, commit — `feat(cli): add the GitHub App client`
+- [ ] **Step 5: declare the dependency** — `apps/web` already depends on `@altshelf/indexer` (Decision 1 as amended);
+      confirm `pnpm exec knip` is happy.
+- [ ] **Step 6: run to verify it passes**, commit — `feat(indexer): add the GitHub App client`
 
 ### Task 3: the pull-request body template
 
 **Files:**
 
-- Create: `packages/cli/src/pull-request-body.ts`
-- Test: `packages/cli/__tests__/pull-request-body.test.ts`
+- Create: `packages/indexer/src/pull-request-body.ts`
+- Test: `packages/indexer/__tests__/pull-request-body.test.ts`
 
 **Interfaces:**
 
@@ -309,7 +314,7 @@ describe('the submission body', () => {
 - [ ] **Step 2: run to verify it fails.**
 - [ ] **Step 3: implement.** `escapeMarkdown` escapes the CommonMark punctuation set; `quote` prefixes every line with
       `> ` including blank ones, so a blank line cannot end the quote block.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(cli): add the pull request body templates`
+- [ ] **Step 4: run to verify it passes**, commit — `feat(indexer): add the pull request body templates`
 
 ### Task 4: Phase A gate
 
@@ -557,14 +562,14 @@ describe('submitSource', () => {
 
 # Phase C — the discovery crawler
 
-Lands as `feat(cli): milestone 6 phase C — the discovery crawler`. **Needs a changeset** (Constraint 9).
+Lands as `feat(indexer): milestone 6 phase C — the discovery crawler`. No changeset: Decision 1 as amended.
 
 ### Task 10: the candidate model and the normaliser
 
 **Files:**
 
-- Create: `packages/cli/src/discover/candidate.ts`
-- Test: `packages/cli/__tests__/discover/candidate.test.ts`
+- Create: `packages/indexer/src/discover/candidate.ts`
+- Test: `packages/indexer/__tests__/discover/candidate.test.ts`
 
 **Interfaces:**
 
@@ -618,14 +623,14 @@ describe('mergeCandidates', () => {
 ```
 
 - [ ] **Step 2: run to verify it fails**, implement, run to verify it passes.
-- [ ] **Step 3:** commit — `feat(cli): add the discovery candidate model`
+- [ ] **Step 3:** commit — `feat(indexer): add the discovery candidate model`
 
 ### Task 11: the eight inputs
 
 **Files:**
 
-- Create: `packages/cli/src/discover/inputs.ts`
-- Test: `packages/cli/__tests__/discover/inputs.test.ts`, with an MSW handler and a recorded fixture per input
+- Create: `packages/indexer/src/discover/inputs.ts`
+- Test: `packages/indexer/__tests__/discover/inputs.test.ts`, with an MSW handler and a recorded fixture per input
 
 **Interfaces:**
 
@@ -633,8 +638,8 @@ describe('mergeCandidates', () => {
   per row of §11.1's table.
 
 - [ ] **Step 1: record a fixture per input.** One real response body each, saved under
-      `packages/cli/__tests__/fixtures/discover/`, trimmed to a few entries. They are third-party data, so record them
-      once rather than fetching in a test.
+      `packages/indexer/__tests__/fixtures/discover/`, trimmed to a few entries. They are third-party data, so record
+      them once rather than fetching in a test.
 - [ ] **Step 2: write the failing test** — one `describe` per input, each asserting that the fixture yields the URLs it
       obviously contains, that a malformed entry is skipped rather than throwing, and that an empty response yields an
       empty array.
@@ -675,20 +680,19 @@ it('covers every input §11.1 names', () => {
 - [ ] **Step 4: implement all eight**, each reading through the injected fetcher so the crawler has no `fetch` of its
       own. GitHub code search keeps a file only when it parses as a feed with at least one app and is not inside a fork
       (§11.1's last row); that filter lives here, not in the run.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(cli): add the eight discovery inputs`
+- [ ] **Step 5: run to verify it passes**, commit — `feat(indexer): add the eight discovery inputs`
 
 ### Task 12: the `discover` command
 
 **Files:**
 
-- Create: `packages/cli/src/commands/discover.ts`, `packages/cli/src/discover/run.ts`
-- Modify: `packages/cli/src/commands.ts`
-- Test: `packages/cli/__tests__/discover/run.test.ts`, `packages/cli/__tests__/commands/discover.test.ts`
+- Create: `packages/indexer/scripts/discover.ts`, `packages/indexer/src/discover/run.ts`
+- Modify: the root `package.json` (the `discover` script spec §3.1 names)
+- Test: `packages/indexer/__tests__/discover/run.test.ts`
 
 **Interfaces:**
 
-- Produces: `discover: Command` (registered in `COMMANDS` as `discover`), and
-  `runDiscovery(deps): Promise<DiscoveryReport>` with
+- Produces: `pnpm discover [--dry-run]`, and `runDiscovery(deps): Promise<DiscoveryReport>` with
   `DiscoveryReport = { proposed: Candidate[]; unreachable: { url: string; reason: string }[]; originUpdates: { slug: string; origins: Origin[] }[]; blocked: { slug: string; reason: string }[] }`.
 
 - [ ] **Step 1: write the failing test.**
@@ -748,19 +752,19 @@ describe('runDiscovery', () => {
 ```
 
 - [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement**, then register the command in `COMMANDS` and give it a `summary` the usage text prints.
+- [ ] **Step 3: implement**, then write the script and the root `discover` script that runs it.
 - [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5: add the changeset** — `pnpm changeset`, minor on `@altshelf/cli`, describing the new command.
-- [ ] **Step 6:** commit — `feat(cli): add the discovery crawler`
+- [x] ~~**Step 5: add the changeset**~~ — struck: no published package changes (Decision 1 as amended).
+- [ ] **Step 6:** commit — `feat(indexer): add the discovery crawler`
 
 ### Task 13: Phase C gate
 
 - [ ] **Step 1:** `pnpm check` && `pnpm test`
 - [ ] **Step 2:** `pnpm exec knip`
-- [ ] **Step 3: run it for real, against nothing** — `altshelf discover --dry-run` prints the report and opens no pull
+- [ ] **Step 3: run it for real, against nothing** — `pnpm discover --dry-run` prints the report and opens no pull
       request. A crawler that cannot be run without writing is a crawler nobody runs.
 - [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(cli): milestone 6 phase C — the discovery crawler`, with the changeset.
+- [ ] **Step 5: open the pull request** — `feat(indexer): milestone 6 phase C — the discovery crawler`.
 
 ---
 
