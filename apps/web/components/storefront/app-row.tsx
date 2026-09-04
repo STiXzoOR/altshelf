@@ -1,5 +1,6 @@
 import type { Listing } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
+import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemActions, ItemContent } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
@@ -15,8 +16,12 @@ import { Link } from '@/i18n/navigation'
  *
  * The Get control is a `span` carrying `buttonVariants`, not a `Button`. Inside a row that is already the link it
  * is the link's own words; a `button` inside an `a` is invalid markup and axe fails it as `nested-interactive`.
- * There is no `pill` variant, because Luma's button base is `rounded-4xl` — 26px on a 32px control — so the
- * registry's default already *is* the Get pill.
+ * The `pill` variant is the App Store's Get: fully round, bold, capitals, on the key colour.
+ *
+ * Milestone 4b made it the small lockup (§19.6): the icon at the iOS mask, the name at the row role of §19.2, a
+ * `Beta` badge when the listing is a pre-release build — AltStore's own feed lists three apps twice with the same
+ * name — and a rank when the shelf is ranked. Below `lg` it is AltStore's grouped card; from `lg` it is
+ * `apps.apple.com`'s bare lockup in a grid.
  *
  * `ItemTitle` and `ItemDescription` are deliberately not used: both carry `text-sm`, the row reads at two sizes,
  * and overriding a registry font size on every row is how a component ends up owning a type scale.
@@ -33,6 +38,10 @@ interface AppRowProps {
   morph?: boolean
   /** What lifts the blur on artwork from a flagged source. An English default lives beside `AppIcon`. */
   revealLabel?: string
+  /** The word for a pre-release build. Shown only when the listing is one; a prop, never a literal — §18. */
+  betaLabel?: string | undefined
+  /** The position on a ranked shelf, shown before the icon. */
+  rank?: number | undefined
   className?: string | undefined
 }
 
@@ -50,21 +59,36 @@ export function AppRow(props: AppRowProps) {
       className={cn('bg-card lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0', props.className)}
       render={props.href === undefined ? undefined : <Link href={props.href} />}
     >
+      {props.rank === undefined ? null : (
+        <span
+          data-slot='app-row-rank'
+          className='w-6 shrink-0 text-center text-xl font-semibold text-muted-foreground tabular-nums'
+        >
+          {props.rank}
+        </span>
+      )}
       <AppIcon
         app={app}
         morph={props.morph === true}
         {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
       />
-      <ItemContent className='min-w-0'>
-        <NameTag data-slot='app-row-name' className='truncate text-base font-bold lg:text-lg'>
-          {app.name}
-        </NameTag>
+      <ItemContent className='min-w-0 gap-0.5'>
+        <div className='flex min-w-0 items-center gap-2'>
+          <NameTag data-slot='app-row-name' className='truncate text-base font-semibold'>
+            {app.name}
+          </NameTag>
+          {app.beta === true && props.betaLabel !== undefined ? (
+            <Badge data-slot='app-row-badge' variant='secondary' className='shrink-0 uppercase'>
+              {props.betaLabel}
+            </Badge>
+          ) : null}
+        </div>
         <p data-slot='app-row-subtitle' className='truncate text-sm text-muted-foreground'>
           {app.subtitle ?? app.developer}
         </p>
       </ItemContent>
       <ItemActions>
-        <span data-slot='app-row-action' className={cn(buttonVariants({ size: 'sm' }), 'uppercase')}>
+        <span data-slot='app-row-action' className={buttonVariants({ variant: 'pill', size: 'sm' })}>
           {props.label}
         </span>
       </ItemActions>

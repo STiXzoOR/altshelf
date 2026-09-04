@@ -89,4 +89,27 @@ describe('app-icon', () => {
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
+
+  /**
+   * §19.3 and ADR 0040: the corner of every app icon is the iOS mask ratio, `rounded-icon`, at every size. A
+   * radius from the length scale is the right corner at one size and the wrong one at every other.
+   */
+  it('wears the iOS mask at every size', () => {
+    for (const size of ['row', 'card', 'hero', 'tile'] as const) {
+      const view = render(<AppIcon app={DELTA.app} size={size} />)
+
+      expect(iconIn(view.container), size).toHaveClass('rounded-icon')
+      expect(iconIn(view.container).className, size).not.toMatch(/rounded-(xl|2xl|3xl)\b/)
+      view.unmount()
+    }
+  })
+
+  it('renders the hero and tile sizes §19.3 measures', () => {
+    const hero = render(<AppIcon app={DELTA.app} size='hero' />)
+    expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48')
+    hero.unmount()
+
+    const tile = render(<AppIcon app={DELTA.app} size='tile' />)
+    expect(iconIn(tile.container)).toHaveClass('size-16')
+  })
 })

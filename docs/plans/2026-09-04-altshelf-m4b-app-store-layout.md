@@ -372,14 +372,14 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Modify: `apps/web/components/storefront/app-row.tsx`, `apps/web/components/storefront/app-icon.tsx`, their stories
 - Test: `apps/web/__tests__/components/storefront/app-row.test.tsx`, `app-icon.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The icon is `rounded-icon` at every size and gains `size` values `hero`
+- [x] **Step 1: write the failing tests.** The icon is `rounded-icon` at every size and gains `size` values `hero`
       (`size-32 lg:size-48`) and `tile` (`size-16`); the row renders a `Beta` badge from `betaLabel` when the listing is
       a beta and nothing otherwise; a `rank` renders as `tabular-nums` text before the icon; the pill is
       `buttonVariants({ variant: 'pill', size: 'sm' })`; the name is `text-base font-semibold`; on the phone the row is
       `bg-card rounded-2xl`, from `lg` it is bare (asserted through the classes, since the ground is the contract).
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement**, keeping every existing assertion green.
-- [ ] **Step 4: run to verify they pass**, stories (a beta, a ranked row, the list, the grid), commit —
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement**, keeping every existing assertion green.
+- [x] **Step 4: run to verify they pass**, stories (a beta, a ranked row, the list, the grid), commit —
       `feat(web): the     app row becomes the small lockup`
 
 ### Task 14: `lockup-columns`
