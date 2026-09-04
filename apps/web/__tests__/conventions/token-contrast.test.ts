@@ -42,7 +42,10 @@ const AA_PAIRS = [
   ['--sidebar-primary-foreground', '--sidebar-primary'],
   ['--muted-foreground', '--background'],
   ['--muted-foreground', '--card'],
-  ['--muted-foreground', '--muted']
+  ['--muted-foreground', '--muted'],
+  // The publisher-colour pair at its default, which is what a hero with no tint paints (ADR 0040). A page that sets
+  // a real tint chooses the foreground through `tintPair`, which is held to the same line in its own test.
+  ['--tint-foreground', '--tint']
 ] as const
 
 /**

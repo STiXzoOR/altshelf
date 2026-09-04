@@ -64,6 +64,13 @@
   --sidebar-border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) the sidebar's right edge */
   --sidebar-ring: oklch(0.54 0.08883 198.88); /* #0f7e82 */
 
+  /* ---------- publisher colour, ADR 0040 ---------- */
+  /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero, a
+     feature card without artwork, a news card — as an inline style from `tintPair`, which chooses a foreground that
+     reaches AA. The defaults are the key colour pair, so a page with no tint is AltShelf's own. */
+  --tint: oklch(0.54 0.08883 198.88); /* #0f7e82 */
+  --tint-foreground: oklch(1 0 0); /* #ffffff */
+
   /* The preset's --chart-1..5 are deliberately absent. AltShelf renders no charts, `chart` is not in §8.2's
      component list, and `shadcn/tailwind.css` references them nowhere — they were dead tokens in the one file
      that is supposed to be the single source of truth. `pnpm ui:add chart` brings its own if that ever changes. */
@@ -109,6 +116,9 @@
   --sidebar-accent-foreground: oklch(1 0 0); /* #ffffff */
   --sidebar-border: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
   --sidebar-ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
+
+  --tint: oklch(0.7179 0.07698 172.68); /* #6fb49f */
+  --tint-foreground: oklch(0 0 0); /* #000000 — inverts with --primary-foreground */
 }
 
 /**
@@ -154,6 +164,10 @@
 @theme {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-wordmark: 'Chakra Petch', system-ui, sans-serif;
+
+  /* The iOS icon mask: a ratio of the element rather than a length, so `rounded-icon` is the corner of every app
+     icon at every size and has no place on the pixel scale derived from --radius below. ADR 0040. */
+  --radius-icon: 22.37%;
 }
 
 @theme inline {
@@ -183,6 +197,8 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-tint: var(--tint);
+  --color-tint-foreground: var(--tint-foreground);
 
   /* shadcn's derivation, unmodified. */
   --radius-sm: calc(var(--radius) * 0.6);

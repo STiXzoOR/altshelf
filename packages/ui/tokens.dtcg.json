@@ -200,6 +200,28 @@
         ],
         "hex": "#0f7e82"
       }
+    },
+    "tint": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.059,
+          0.494,
+          0.51
+        ],
+        "hex": "#0f7e82"
+      }
+    },
+    "tint-foreground": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "hex": "#ffffff"
+      }
     }
   },
   "spacing": {

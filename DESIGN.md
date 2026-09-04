@@ -24,6 +24,8 @@ colors:
   border: oklch(0.3588 0.01198 285.78 / 0.29)
   input: oklch(0 0 0 / 0.15)
   ring: oklch(0.54 0.08883 198.88)
+  tint: oklch(0.54 0.08883 198.88)
+  tint-foreground: oklch(1 0 0)
 typography:
   sans:
     fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif

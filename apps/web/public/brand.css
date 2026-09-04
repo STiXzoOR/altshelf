@@ -31,6 +31,8 @@
   --sidebar-accent-foreground: oklch(0 0 0);
   --sidebar-border: oklch(0 0 0 / 0.15);
   --sidebar-ring: oklch(0.54 0.08883 198.88);
+  --tint: oklch(0.54 0.08883 198.88);
+  --tint-foreground: oklch(1 0 0);
   --radius: 0.625rem;
 }
 
@@ -61,4 +63,6 @@
   --sidebar-accent-foreground: oklch(1 0 0);
   --sidebar-border: oklch(1 0 0 / 0.1);
   --sidebar-ring: oklch(0.7179 0.07698 172.68);
+  --tint: oklch(0.7179 0.07698 172.68);
+  --tint-foreground: oklch(0 0 0);
 }

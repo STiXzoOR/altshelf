@@ -97,6 +97,11 @@ describe('what the stylesheet must not contain', () => {
     expect(steps.length).toBeGreaterThan(0)
 
     for (const [, name, value] of steps) {
+      // A percentage is a ratio of the element rather than a length — the iOS icon mask (ADR 0040) — and has no
+      // expression on a pixel scale to derive from.
+      if (value?.trim().endsWith('%')) {
+        continue
+      }
       expect(value, `--radius-${name} is not derived from --radius`).toMatch(/var\(--radius\)/)
     }
   })
@@ -181,20 +186,35 @@ describe("the token vocabulary is shadcn's", () => {
     'sidebar-ring'
   ]
 
-  it('declares no colour or shape token shadcn does not name', () => {
+  /**
+   * The exception, made deliberately (ADR 0040): a publisher's colour flows through one pair, defaulting to the key
+   * colour, set per page by `tintPair` on a hero, a feature card without artwork or a news card. Nothing else of our
+   * own is declared, and a third name here is a decision with a record behind it, not an addition.
+   */
+  const OURS = ['tint', 'tint-foreground']
+
+  it('declares no colour or shape token shadcn does not name, beyond the tint pair', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
-    expect([...new Set(declared)].toSorted()).toEqual(SHADCN_TOKENS)
+    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS].toSorted())
   })
 
-  it('adds nothing to the theme but the two font families', () => {
+  it('adds nothing to the theme but the two font families and the icon mask', () => {
     // `@theme` is Tailwind's own extension point, so a font family belongs here. A size, a spacing step, a
-    // shadow, an easing or a breakpoint does not: each of those is a scale the framework already ships.
+    // shadow, an easing or a breakpoint does not: each of those is a scale the framework already ships. The icon
+    // mask is a ratio of the element — iOS's 22.37 % — and has no place on any of those scales (ADR 0040).
     const theme = declarations.slice(declarations.indexOf('@theme {'), declarations.indexOf('@theme inline {'))
     const declared = [...theme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
-    expect(declared.toSorted()).toEqual(['font-sans', 'font-wordmark'])
+    expect(declared.toSorted()).toEqual(['font-sans', 'font-wordmark', 'radius-icon'])
+  })
+
+  it('maps the tint pair onto Tailwind colour utilities', () => {
+    const inline = declarations.slice(declarations.indexOf('@theme inline {'), declarations.indexOf('@layer base {'))
+
+    expect(inline).toContain('--color-tint: var(--tint);')
+    expect(inline).toContain('--color-tint-foreground: var(--tint-foreground);')
   })
 
   it('declares no utility of its own', () => {

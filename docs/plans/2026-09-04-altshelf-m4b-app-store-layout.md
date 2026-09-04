@@ -134,17 +134,17 @@ Every task's requirements implicitly include this section.
   `apps/web/__tests__/conventions/token-contrast.test.ts`, `apps/web/__tests__/conventions/token-oklch.test.ts`
 - Generated: `DESIGN.md` frontmatter, `apps/web/public/brand.css`, `packages/ui/tokens.dtcg.json` via `pnpm design:sync`
 
-- [ ] **Step 1: write the failing tests.** In `stylesheet.test.ts` the vocabulary list gains `tint` and
+- [x] **Step 1: write the failing tests.** In `stylesheet.test.ts` the vocabulary list gains `tint` and
       `tint-foreground` under a named `OURS` exception with ADR 0040 in the comment; the `@theme` assertion expects
       `['font-sans', 'font-wordmark', 'radius-icon']`; the derived-radius guard exempts a percentage with the reason. In
       `token-contrast.test.ts` `AA_PAIRS` gains `['--tint-foreground', '--tint']`. In `token-oklch.test.ts` both schemes
       gain the two tokens at the key colour's values.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: declare the tokens.** `:root`: `--tint: oklch(0.54 0.08883 198.88)` and
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: declare the tokens.** `:root`: `--tint: oklch(0.54 0.08883 198.88)` and
       `--tint-foreground:     oklch(1 0 0)` with the sRGB comments; `.dark`: the dark key pair. `@theme inline`:
       `--color-tint` and `--color-tint-foreground`. `@theme`: `--radius-icon: 22.37%` with the comment that it is the
       iOS icon mask ratio. Run `pnpm design:sync`.
-- [ ] **Step 4: run to verify they pass**, `pnpm check`, commit — `feat(ui): declare the tint pair and the icon mask`
+- [x] **Step 4: run to verify they pass**, `pnpm check`, commit — `feat(ui): declare the tint pair and the icon mask`
 
 ### Task 3: `tintPair`
 
