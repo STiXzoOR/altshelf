@@ -131,3 +131,18 @@ describe('the home page', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('the front’s cost', () => {
+  it('skips layout for every shelf below the fold until it comes near, so the page costs what is on screen', async () => {
+    // The preview measured the front's blocking time at 330 ms on a fast runner and 763 ms on a slow one, with
+    // layout and style a third of it: the front is the one page with sixteen hundred elements.
+    const view = await renderPage(await Home(params))
+    const sections = [...view.container.querySelectorAll('main section, section')]
+
+    expect(sections.length).toBeGreaterThan(3)
+    for (const section of sections.slice(1)) {
+      expect(section.className).toContain('[content-visibility:auto]')
+    }
+    expect(sections[0]?.className).not.toContain('[content-visibility:auto]')
+  })
+})

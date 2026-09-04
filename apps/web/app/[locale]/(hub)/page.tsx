@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
+import { cn } from '@altshelf/ui/lib/utils'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { FeatureCard } from '@/components/storefront/feature-card'
@@ -26,6 +27,13 @@ const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundle
 /** How many top sources and how many news items the front carries. */
 const TOP_SOURCES = 12
 const NEWS_ITEMS = 6
+
+/**
+ * Every shelf below the fold skips its layout and paint until it comes near the viewport. The front is the one
+ * page with sixteen hundred elements, and style and layout were a third of its blocking time on the preview; the
+ * intrinsic size keeps the scrollbar honest while a shelf is skipped. The accessibility tree is unaffected.
+ */
+const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
 /** §19.3: a feature card is 11/12 of a phone, half a tablet and a third of a desktop; a chart card is one of five. */
 const FEATURE_COLUMN = 'w-11/12 shrink-0 snap-start sm:w-1/2 lg:w-1/3'
@@ -130,21 +138,21 @@ async function Front() {
       )}
 
       {recent.length === 0 ? null : (
-        <section>
+        <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfRecent')} href='/apps?sort=recent' linkLabel={t('seeAll')} level={2} />
           <LockupColumns listings={recent} label={t('shelfRecent')} {...columns} />
         </section>
       )}
 
       {popular.length === 0 ? null : (
-        <section>
+        <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfPopular')} href='/apps' linkLabel={t('seeAll')} level={2} />
           <LockupColumns listings={popular} label={t('shelfPopular')} ranked {...columns} />
         </section>
       )}
 
       {topSources.length === 0 ? null : (
-        <section>
+        <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
           <Shelf label={t('shelfTopSources')}>
             {topSources.map((entry, index) => (
@@ -166,7 +174,7 @@ async function Front() {
       )}
 
       {byCategory.map((shelf) => (
-        <section key={shelf.category}>
+        <section key={shelf.category} className={BELOW_FOLD}>
           <SectionHeader
             title={words(categoryKey(shelf.category))}
             href={`/apps?category=${shelf.category}`}
@@ -178,7 +186,7 @@ async function Front() {
       ))}
 
       {news.length === 0 ? null : (
-        <section>
+        <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfNews')} href='/news' linkLabel={t('seeAll')} level={2} />
           <Shelf label={t('shelfNews')}>
             {news.map((item) => (
@@ -198,7 +206,7 @@ async function Front() {
       )}
 
       {categories.length === 0 ? null : (
-        <section>
+        <section className={BELOW_FOLD}>
           <SectionHeader title={t('browseCategories')} level={2} />
           <div className='flex flex-wrap gap-2'>
             {categories.map((category) => (
@@ -213,7 +221,7 @@ async function Front() {
       )}
 
       {/* The numbers, last and quiet: how much the catalogue holds and how fresh it is. */}
-      <section aria-label={t('numbersLabel')} className='border-t border-border/60 pt-6'>
+      <section aria-label={t('numbersLabel')} className={cn(BELOW_FOLD, 'border-t border-border/60 pt-6')}>
         <Ribbon items={numbers} />
       </section>
     </>

@@ -1,12 +1,12 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
 import { Footer } from '@/components/storefront/footer'
 import { NavBar } from '@/components/storefront/nav-bar'
-import { SettingsSheet } from '@/components/storefront/settings-sheet'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
@@ -45,6 +45,13 @@ interface StorefrontChromeProps {
   tintStyle?: React.CSSProperties | undefined
   children: React.ReactNode
 }
+
+// Loaded when first opened rather than shipped with every page: a dialog with a drawer inside it is the heaviest
+// thing in the chrome, and most readers never open it.
+const SettingsSheet = dynamic(
+  () => import('@/components/storefront/settings-sheet').then((module) => module.SettingsSheet),
+  { ssr: false }
+)
 
 export function StorefrontChrome(props: StorefrontChromeProps) {
   const settings = useBoolean(false)
