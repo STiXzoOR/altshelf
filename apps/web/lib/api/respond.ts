@@ -4,6 +4,7 @@
  * §7.8 fixes both: any origin, because the API is public and a key would be a key everybody shares, and an edge
  * cache the handler names rather than inherits. They live here so a new endpoint cannot ship with one of them.
  */
+import { checkRateLimit } from '@vercel/firewall'
 import type { z } from 'zod'
 import { errorSchema } from './schemas.ts'
 
@@ -14,11 +15,28 @@ export const CORS_HEADERS = {
 } as const
 
 /**
- * How many requests one caller may make before the firewall turns them away.
+ * The firewall rule every public endpoint is measured against.
  *
- * Generous, because the API is meant to be used: this is a guard against a runaway script rather than a quota.
+ * One rule for the whole API rather than one per endpoint: a script hammering four endpoints in turn is the same
+ * script, and four separate budgets would let it through four times over.
  */
-export const RATE_LIMIT_ID = 'api'
+const RATE_LIMIT_ID = 'api'
+
+/**
+ * Whether this caller is inside the limit.
+ *
+ * Fails open. `checkRateLimit` throws where it cannot identify the caller — off Vercel, and in local development,
+ * because there is no client IP header — and a rate limiter that takes the endpoint down when it cannot do its
+ * own job has turned an availability feature into an outage. Being turned away is the exception; answering is the
+ * rule.
+ */
+export async function withinRateLimit(request: Request): Promise<boolean> {
+  try {
+    return !(await checkRateLimit(RATE_LIMIT_ID, { request })).rateLimited
+  } catch {
+    return true
+  }
+}
 
 /**
  * What §7.8 fixes for a cached read: five minutes at the edge, an hour of stale while it refreshes.

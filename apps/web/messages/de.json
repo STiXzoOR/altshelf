@@ -1,0 +1,26 @@
+{
+  "hub": {
+    "home": "Start",
+    "apps": "Apps",
+    "sources": "Quellen",
+    "news": "Neuigkeiten",
+    "settings": "Einstellungen",
+    "primary": "Hauptnavigation",
+    "sections": "Bereiche",
+    "back": "Zurück",
+    "skip": "Zum Inhalt springen"
+  },
+  "notices": {
+    "flagNsfw": "Sensibel",
+    "flagTweaked": "Modifiziert",
+    "flagJailbreak": "Jailbreak",
+    "reveal": "Dieses Bild anzeigen"
+  },
+  "settings": {
+    "storeLabel": "Store",
+    "appearanceLabel": "Darstellung",
+    "appearanceSystem": "System",
+    "appearanceLight": "Hell",
+    "appearanceDark": "Dunkel"
+  }
+}

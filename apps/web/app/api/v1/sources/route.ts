@@ -4,15 +4,13 @@
  * Read through the hub's directory seam rather than the table, so a blocked source cannot be listed by an
  * endpoint that forgot the rule (§7.8, `docs/patterns/data.md`).
  */
-import { checkRateLimit } from '@vercel/firewall'
 import { hub } from '@/data/hub'
-import { apiJson, apiRateLimited, PUBLIC_CACHE, RATE_LIMIT_ID } from '@/lib/api/respond'
+import { apiJson, apiRateLimited, PUBLIC_CACHE, withinRateLimit } from '@/lib/api/respond'
 import { sourceSchema } from '@/lib/api/schemas'
 import { toApiSource } from '@/lib/api/views'
 
 export async function GET(request: Request): Promise<Response> {
-  const limit = await checkRateLimit(RATE_LIMIT_ID, { request })
-  if (limit.rateLimited) {
+  if (!(await withinRateLimit(request))) {
     return apiRateLimited()
   }
 

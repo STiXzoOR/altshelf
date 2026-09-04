@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetHub, stubHub } from '../../helpers/hub.ts'
 
-const rateLimited = { value: false }
+const rateLimited: { value: boolean | 'throws' } = { value: false }
 
 vi.mock('@vercel/firewall', () => ({
-  checkRateLimit: async () => ({ rateLimited: rateLimited.value, error: undefined })
+  checkRateLimit: async () => {
+    if (rateLimited.value === 'throws') {
+      // What it actually does off Vercel: it cannot identify the caller and gives up rather than guessing.
+      throw new Error('Could not determine rate limit key')
+    }
+    return { rateLimited: rateLimited.value === true, error: undefined }
+  }
 }))
 
 vi.mock('@/data/hub', async () => {
@@ -56,6 +62,14 @@ describe('rate limiting', () => {
   })
 
   it('answers normally when the caller is inside the limit', async () => {
+    expect((await search.GET(request('/api/v1/search?q=delta'))).status).toBe(200)
+  })
+
+  it('answers rather than failing when the firewall cannot identify the caller', async () => {
+    // It throws off Vercel and in local development, where there is no client IP header. A rate limiter that
+    // takes the endpoint down when it cannot do its own job has turned an availability feature into an outage.
+    rateLimited.value = 'throws'
+
     expect((await search.GET(request('/api/v1/search?q=delta'))).status).toBe(200)
   })
 })

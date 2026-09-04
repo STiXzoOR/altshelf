@@ -11,9 +11,11 @@ import { siteUrl } from '@/lib/site'
  * database are still worth serving when one is down.
  *
  * §18.5: one alternate per locale, with the default locale's URL unprefixed, because its prefix is hidden.
+ *
+ * No `revalidate`: `cacheComponents` rejects the segment config outright, and it would be a second answer anyway
+ * — the reads underneath are `use cache` with a life of hours and a `catalog` tag, so a run that indexes a new
+ * app puts it in the sitemap rather than leaving it for the clock.
  */
-export const revalidate = 3600
-
 /** How many catalogue entries one file lists. Beyond fifty thousand a sitemap has to be split, which is §16's. */
 const LIMIT = 5000
 

@@ -1477,10 +1477,10 @@ describe('robots', () => {
 §18.5: the matrix gains one non-default locale, "to prove the prefix, the negotiation and the fallback. It does not gain
 a locale per language."
 
-- [ ] **Step 1: add one real second locale.** `de`, with a partial catalogue — the navigation and the notice classes
+- [x] **Step 1: add one real second locale.** `de`, with a partial catalogue — the navigation and the notice classes
       only. A partial translation is explicitly not an error (§18.2), and a complete one written by a non-speaker would
       be worse than none.
-- [ ] **Step 2: write the failing spec.**
+- [x] **Step 2: write the failing spec.**
 
 ```ts
 test('the default locale has no prefix and the second does', async ({ page }) => {
@@ -1508,8 +1508,8 @@ test('the feed and the API are never prefixed', async ({ page }) => {
 })
 ```
 
-- [ ] **Step 3: run to verify they fail**, implement, run to verify they pass on both engines.
-- [ ] **Step 4:** commit — `test(web): prove the locale prefix, negotiation and fallback`
+- [x] **Step 3: run to verify they fail**, implement, run to verify they pass on both engines.
+- [x] **Step 4:** commit — `test(web): prove the locale prefix, negotiation and fallback`
 
 ### Task 35: the accessibility floor
 

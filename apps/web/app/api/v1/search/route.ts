@@ -5,11 +5,10 @@
  * cache instead. A minute is short enough that a newly indexed app appears quickly and long enough that a burst of
  * identical queries costs one database read.
  */
-import { checkRateLimit } from '@vercel/firewall'
 import type { z } from 'zod'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
-import { apiError, apiJson, apiRateLimited, RATE_LIMIT_ID } from '@/lib/api/respond'
+import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
 import {
   searchQueryFrom,
   type searchQuerySchema,
@@ -38,8 +37,7 @@ function asSearchQuery(parsed: z.infer<typeof searchQuerySchema>): SearchQuery {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const limit = await checkRateLimit(RATE_LIMIT_ID, { request })
-  if (limit.rateLimited) {
+  if (!(await withinRateLimit(request))) {
     return apiRateLimited()
   }
 
