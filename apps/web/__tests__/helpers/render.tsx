@@ -3,7 +3,7 @@ import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.sh
 import { NextIntlClientProvider } from 'next-intl'
 import { render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
-import { formats, locale, messages } from './intl.ts'
+import { formats, locale, messages, timeZone } from './intl.ts'
 
 /**
  * `render`, with the providers a page would have supplied.
@@ -58,7 +58,7 @@ interface ProvidersProps {
 function Providers(props: ProvidersProps) {
   return (
     <ImageConfigContext.Provider value={IMAGE_CONFIG}>
-      <NextIntlClientProvider locale={locale} messages={messages} formats={formats}>
+      <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
         {props.children}
       </NextIntlClientProvider>
     </ImageConfigContext.Provider>

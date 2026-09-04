@@ -19,7 +19,11 @@
     "sourcesTitle": "Sources",
     "sourcesLede": "Every source AltShelf indexes, and what a reviewer decided about who publishes it.",
     "sourcesEmptyTitle": "No sources yet",
-    "sourcesEmptyBody": "Nothing has been indexed on this deployment."
+    "sourcesEmptyBody": "Nothing has been indexed on this deployment.",
+    "newsTitle": "News",
+    "newsLede": "What the sources AltShelf indexes have announced, newest first.",
+    "newsEmptyTitle": "No news yet",
+    "newsEmptyBody": "No source AltShelf indexes has posted an announcement."
   },
   "source": {
     "get": "Get",

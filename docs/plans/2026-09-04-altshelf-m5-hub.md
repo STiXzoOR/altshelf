@@ -926,13 +926,13 @@ describe('the home page', () => {
 - Create: `apps/web/app/[locale]/(hub)/news/page.tsx`
 - Test: `apps/web/__tests__/app/news.test.tsx`
 
-- [ ] **Step 1: write the failing test** — items newest first, each carrying the name of the source that published it
+- [x] **Step 1: write the failing test** — items newest first, each carrying the name of the source that published it
       and a link to that source, dates formatted through `getFormatter` (assert "2 September 2026"), and publisher text
       rendered without translation.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().news(50)` with the existing `NewsCard`.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the hub news page`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().news(50)` with the existing `NewsCard`.
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the hub news page`
 
 ### Task 17: `/about`
 

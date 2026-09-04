@@ -16,7 +16,7 @@ const preview: Preview = {
     // A component takes its words as props, but the locale-aware `Link` reads the current locale from context and
     // every storefront component renders one. Without this a story renders an error rather than a card.
     (Story) => (
-      <NextIntlClientProvider locale={routing.defaultLocale} messages={messages} formats={FORMATS}>
+      <NextIntlClientProvider locale={routing.defaultLocale} messages={messages} formats={FORMATS} timeZone='UTC'>
         <Story />
       </NextIntlClientProvider>
     )

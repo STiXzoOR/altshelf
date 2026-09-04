@@ -18,6 +18,9 @@ export const messages: Messages = catalogue
 export const formats: Formats = FORMATS
 export const locale: Locale = routing.defaultLocale
 
+/** The same fixed zone `i18n/request.ts` declares, so a test words an instant as the page will. */
+export const timeZone = 'UTC'
+
 export function serverIntl() {
   return {
     setRequestLocale: () => undefined,
@@ -25,9 +28,9 @@ export function serverIntl() {
     getMessages: async () => messages,
     getFormats: async () => formats,
     getNow: async () => new Date(),
-    getTimeZone: async () => 'Europe/London',
+    getTimeZone: async () => timeZone,
     getTranslations: async (namespace?: string) =>
-      createTranslator({ locale, messages, formats, ...(namespace === undefined ? {} : { namespace }) }),
-    getFormatter: async () => createFormatter({ locale, formats })
+      createTranslator({ locale, messages, formats, timeZone, ...(namespace === undefined ? {} : { namespace }) }),
+    getFormatter: async () => createFormatter({ locale, formats, timeZone })
   }
 }
