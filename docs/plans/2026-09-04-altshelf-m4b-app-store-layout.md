@@ -112,18 +112,18 @@ Every task's requirements implicitly include this section.
 - Modify: `DESIGN.md` (Typography, Layout, Elevation & Depth, Shapes, Motion; the Colors rules; the status line),
   `docs/patterns/storefront-review.md`, `docs/patterns/design-system.md`, `packages/ui/AGENTS.md`
 
-- [ ] **Step 1: write the failing test.** Extend `apps/web/__tests__/conventions/design-document.test.ts`: the four
+- [x] **Step 1: write the failing test.** Extend `apps/web/__tests__/conventions/design-document.test.ts`: the four
       sections no longer contain the phrase "Milestone 4 owns", the Typography section names every role in §19.2's
       table, the Layout section names `w-64`, `max-w-7xl` and `rounded-icon`, and the Colors section names `--tint`.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: write the sections** from §19.2, §19.3, §19.4 and §19.5, in `DESIGN.md`'s voice. Typography is the roles
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: write the sections** from §19.2, §19.3, §19.4 and §19.5, in `DESIGN.md`'s voice. Typography is the roles
       table with the App Store's measure beside each. Layout is the geometry table and the three interfaces. Elevation
       is the four sentences of §19.4 and the reason dark carries none. Shapes gains the icon mask token and the
       concentric rule. Motion is §19.4's second paragraph and the reduced-motion contract. The Colors section gains the
       tint pair with the rule that it is set per page and never a literal. `storefront-review.md`'s "exception is
       colour" paragraph gains the tint rule; `design-system.md`'s last section says the measurements now live in
       `DESIGN.md` and how they were made; `packages/ui/AGENTS.md` names the three new tokens as the exception.
-- [ ] **Step 4: run to verify it passes**, `pnpm check`, commit —
+- [x] **Step 4: run to verify it passes**, `pnpm check`, commit —
       `docs(web): write the four DESIGN.md sections the     storefront owed`
 
 ### Task 2: the tint pair and the icon mask
