@@ -1,16 +1,14 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { NewsItemView } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NewsCard } from '@/components/storefront/news-card'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { hub } from '@/data/hub'
-import type { HubNewsItem } from '@/data/hub-types'
 import { Link } from '@/i18n/navigation'
-import type { Formatter } from '@/i18n/size'
 import { HubChrome } from '@/modules/hub/chrome'
+import { toNewsView } from '@/modules/hub/news-view'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** How many items one page of the hub's news shows. */
@@ -23,16 +21,6 @@ export async function generateMetadata(props: PageProps<'/[locale]/news'>): Prom
 
   return pageMetadata({ title: t('newsTitle'), description: t('newsLede'), canonical: '/news' })
 }
-
-const toView = (format: Formatter, item: HubNewsItem): NewsItemView => ({
-  id: item.id,
-  title: item.title,
-  ...(item.caption === undefined ? {} : { caption: item.caption }),
-  dateLabel: item.date === undefined ? '' : format.dateTime(new Date(item.date), 'short'),
-  ...(item.url === undefined ? {} : { url: item.url }),
-  ...(item.imageUrl === undefined ? {} : { imageUrl: item.imageUrl }),
-  ...(item.bundleId === undefined ? {} : { bundleId: item.bundleId })
-})
 
 /**
  * The items, which are the only part of this page that needs the catalogue.
@@ -53,7 +41,7 @@ async function Items() {
     <div className='grid gap-4 lg:grid-cols-2'>
       {items.map((item) => (
         <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-1.5'>
-          <NewsCard item={toView(format, item)} />
+          <NewsCard item={toNewsView(format, item)} />
           {/* Beside the card rather than inside it: who published an item is the hub's context, and a source's
               own news page has no use for a byline naming itself. */}
           <Link

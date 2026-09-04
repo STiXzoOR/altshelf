@@ -37,6 +37,9 @@ export default defineConfig({
           name: 'unit',
           exclude: [...configDefaults.exclude, DATABASE_TESTS],
           setupFiles: ['@altshelf/vitest-config/setup-jsdom', './__tests__/setup.ts'],
+          // A page test renders the whole front through jsdom, which takes it two to three seconds; the five-second
+          // default left a loaded machine no margin. `__tests__/setup.ts` raises the query window to match.
+          testTimeout: 15_000,
           // `next-intl`'s server entries import `next/server`, which Node cannot resolve as an external from
           // inside another package's ESM. Vite resolves it correctly once the package is transformed rather than
           // externalised, which is also how Next itself loads it.

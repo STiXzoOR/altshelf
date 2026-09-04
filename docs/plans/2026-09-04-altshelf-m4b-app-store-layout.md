@@ -574,16 +574,16 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - Create: `apps/web/app/[locale]/(hub)/loading.tsx`
 - Test: `apps/web/__tests__/app/home.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** In §19.7's order: the featured shelf as feature cards to canonical pages;
+- [x] **Step 1: write the failing tests.** In §19.7's order: the featured shelf as feature cards to canonical pages;
       "New and updated" as lockup columns; "Carried by the most sources" ranked; "Top sources" as chart cards to source
       pages; a category shelf per category the hub answers, titled in the category's words and linking to
       `/apps?category=`; "Latest news" as news cards with the source byline; the category chips; the numbers ribbon with
       three facts and "Updated _n_ ago" through `format.relativeTime`; an empty catalogue shows one empty state and no
       shelf; the nav bar title is "AltShelf"; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The page stays a static shell; everything under the title streams inside one `Suspense`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The page stays a static shell; everything under the title streams inside one `Suspense`
       with a skeleton matching §19.3.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): the home is a front`
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): the home is a front`
 
 ### Task 27: browse
 

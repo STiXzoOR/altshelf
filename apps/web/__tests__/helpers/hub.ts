@@ -5,7 +5,7 @@
  * `hub()` and answers across all of them. The rows come from `@altshelf/constants/test-support/catalog` so a page
  * test and a component story show the same apps.
  */
-import { CLIP, DELTA, DOLPHIN, FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, DELTA_BETA, DOLPHIN, FRINGE, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
 import type {
   CanonicalApp,
   CategoryCount,
@@ -19,8 +19,10 @@ import type {
 import type { VersionView } from '@/data/types'
 
 const SHELVES: readonly Shelf[] = [
+  { kind: 'featured', listings: [DELTA, PROVENANCE] },
   { kind: 'recent', listings: [DELTA, CLIP] },
-  { kind: 'popular', listings: [DOLPHIN] }
+  { kind: 'popular', listings: [DOLPHIN] },
+  { kind: 'category', category: 'games', listings: [DELTA, DOLPHIN, DELTA_BETA] }
 ]
 
 const CATEGORIES: readonly CategoryCount[] = [

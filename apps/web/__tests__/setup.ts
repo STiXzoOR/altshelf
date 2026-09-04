@@ -1,6 +1,15 @@
+import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
 import { serverIntl } from './helpers/intl.ts'
 import { stubSecrets } from './helpers/secrets.ts'
+
+/**
+ * How long a `findBy*` waits. A page that streams its whole front — the feature cards, five shelves of columns, the
+ * chart cards with their tooltips, the news, the numbers — takes jsdom two to three seconds to lay out, and
+ * Testing Library's one-second default was written for a component, not a page. Four seconds is generous for the
+ * slowest page and costs a passing test nothing, since the query resolves the moment the element appears.
+ */
+configure({ asyncUtilTimeout: 4000 })
 
 /**
  * The environment `env.ts` validates at import, before any test file can import it.
