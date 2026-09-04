@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
+import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { ThemeProvider } from '@/components/theme-provider'
 import { routing } from '@/i18n/routing'
+import { QueryProvider } from '@/modules/hub/query-client'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES, STORE_FILTERS } from '@/modules/shell/preferences'
 import '../../styles/globals.css'
@@ -69,7 +71,14 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
           >
             {nav('skip')}
           </a>
-          <ThemeProvider>{props.children}</ThemeProvider>
+          {/* The browse page is the only interactive surface on the site, and both of these are its state: the
+              URL through nuqs, and the results through TanStack Query. They sit here rather than around that page
+              alone so that a link into it from anywhere hydrates without remounting a provider. */}
+          <NuqsAdapter>
+            <QueryProvider>
+              <ThemeProvider>{props.children}</ThemeProvider>
+            </QueryProvider>
+          </NuqsAdapter>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -23,5 +23,3 @@ export const errorSchema = z.object({
   /** What was wrong with the request, when the request was the problem. */
   detail: z.string().optional()
 })
-
-export type ApiListing = z.infer<typeof listingSchema>

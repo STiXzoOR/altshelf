@@ -1073,13 +1073,13 @@ describe('GET /api/v1/search', () => {
 - Produces: `getQueryClient()` (per request on the server, singleton in the browser), `<QueryProvider>`, and the nuqs
   parsers `searchParsers` keyed exactly as the route handler's query schema.
 
-- [ ] **Step 1: install and catalogue** `nuqs` and `@tanstack/react-query` per Constraint 4.
-- [ ] **Step 2: write the failing test** — every parser's default round-trips to an absent query parameter, so a default
+- [x] **Step 1: install and catalogue** `nuqs` and `@tanstack/react-query` per Constraint 4.
+- [x] **Step 2: write the failing test** — every parser's default round-trips to an absent query parameter, so a default
       view has a clean URL, and an unknown value falls back to the default rather than throwing.
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** The query client is created per request on the server and hydrated with
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** The query client is created per request on the server and hydrated with
       `HydrationBoundary`, per §7.4, so the first page needs no extra fetch.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(web): add the query client and the browse URL state`
+- [x] **Step 5: run to verify it passes**, commit — `feat(web): add the query client and the browse URL state`
 
 ### Task 21: the `/apps` page
 
