@@ -8,7 +8,7 @@
  */
 import { parseAsInteger, parseAsStringLiteral } from 'nuqs/server'
 
-export const TRUST_FILTERS = ['all', 'official', 'developer', 'community', 'unverified'] as const
+const TRUST_FILTERS = ['all', 'official', 'developer', 'community', 'unverified'] as const
 
 export type TrustFilter = (typeof TRUST_FILTERS)[number]
 

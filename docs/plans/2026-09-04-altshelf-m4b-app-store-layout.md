@@ -760,46 +760,43 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - [x] **Step 2:** write the findings into this task as a numbered list — what differs, whether it is the scale doing its
       job (§0 Fidelity) or a defect — and fix every defect as its own commit under `fix(web):`.
 
-      **Findings, 2026-09-04.** Every page in §19.7 captured at 390, 834 and 1440 px in both schemes from a local
-              build over the end-to-end catalogue, and looked at beside the App Store captures of the same day at the same
-              width and scheme. Five defects, all fixed; six differences that are the scale doing its job.
-
-              Defects:
-
-              1. A source’s Featured card sat on the key colour while its screenshot had not loaded: the Today card set the
-                 tint only when it had no artwork. Fixed in `04807d0` — the tint is the ground whether or not there is a
-                 screenshot.
-              2. The app ribbon carried eight facts, one “Installs with” per client, and read as a table; §19.7 fixes six.
-                 Fixed in `5a791cf` — version, size, requires, updated, developer, category; the clients stay under
-                 Information.
-              3. At 1440 the source hero’s ribbon sat beside the words, wrapping the subtitle and stacking Add and Share:
-                 the width cap on the flex item shrank its basis. Fixed in `4792f87` — the cap sits inside the row.
-              4. The front’s lockups had no line under the name and its Featured cards no artwork, because the catalogue row
-                 carried only the name. Fixed in `ea26748` and `8131139` — the row carries the canonical listing’s
-                 subtitle, developer and screenshots, the search vector covers subtitle and developer, and the featured shelf
-                 reads the row alone.
-              5. Browse rows had no line under the name, because the search endpoint published only the name. Fixed in
-                 `9d9e266` — the published listing carries subtitle, developer, beta and tint; the route and the browse
-                 page’s cache seed share one mapper.
-
-              The scale doing its job:
-
-              1. Top sources and the directory show one card: the end-to-end catalogue has one source. The grid is the
-                 layout; a populated catalogue fills it.
-              2. “Carried by the most sources” ranks tie at one source each; the order is the seam’s and the numbers are
-                 the App Store’s device.
-              3. The screenshot frames show their alt text: the seed’s artwork addresses do not resolve. On a real feed
-                 they load; the frame, the corner and the device line are what the capture checks.
-              4. No ratings, ages or prices: AltShelf has none (§19.1), so the ribbon and Information say what a feed says.
-              5. Apple’s Top Charts is a ranked lockup list; ours is the chart card §19.6 fixes for sources, because a
-                 source is judged on trust and health, which a lockup has no room for.
-              6. The tab bar appears mid-page in a full-page capture because it is fixed; in the viewport it sits at the
-                 bottom, as every phone capture at the fold shows.
-
 - [x] **Step 3:** run the capture again and confirm the list is closed. Tick milestone 4's Task 39 step 1 with a note
       pointing here: this is the review it was owed. Captured again after the five fixes at the same widths and schemes:
       the front’s lockups carry their line, the Featured cards their colour, the source hero its ribbon row, the app
       ribbon its six facts, and the browse rows their line. The list is closed.
+
+**Findings, 2026-09-04.** Every page in §19.7 captured at 390, 834 and 1440 px in both schemes from a local build over
+the end-to-end catalogue, and looked at beside the App Store captures of the same day at the same width and scheme. Five
+defects, all fixed; six differences that are the scale doing its job.
+
+Defects:
+
+1. A source’s Featured card sat on the key colour while its screenshot had not loaded: the Today card set the tint only
+   when it had no artwork. Fixed in `04807d0` — the tint is the ground whether or not there is a screenshot.
+2. The app ribbon carried eight facts, one “Installs with” per client, and read as a table; §19.7 fixes six. Fixed in
+   `5a791cf` — version, size, requires, updated, developer, category; the clients stay under Information.
+3. At 1440 the source hero’s ribbon sat beside the words, wrapping the subtitle and stacking Add and Share: the width
+   cap on the flex item shrank its basis. Fixed in `4792f87` — the cap sits inside the row.
+4. The front’s lockups had no line under the name and its Featured cards no artwork, because the catalogue row carried
+   only the name. Fixed in `ea26748` and `8131139` — the row carries the canonical listing’s subtitle, developer and
+   screenshots, the search vector covers subtitle and developer, and the featured shelf reads the row alone.
+5. Browse rows had no line under the name, because the search endpoint published only the name. Fixed in `9d9e266` — the
+   published listing carries subtitle, developer, beta and tint; the route and the browse page’s cache seed share one
+   mapper.
+
+The scale doing its job:
+
+1. Top sources and the directory show one card: the end-to-end catalogue has one source. The grid is the layout; a
+   populated catalogue fills it.
+2. “Carried by the most sources” ranks tie at one source each; the order is the seam’s and the numbers are the App
+   Store’s device.
+3. The screenshot frames show their alt text: the seed’s artwork addresses do not resolve. On a real feed they load; the
+   frame, the corner and the device line are what the capture checks.
+4. No ratings, ages or prices: AltShelf has none (§19.1), so the ribbon and Information say what a feed says.
+5. Apple’s Top Charts is a ranked lockup list; ours is the chart card §19.6 fixes for sources, because a source is
+   judged on trust and health, which a lockup has no room for.
+6. The tab bar appears mid-page in a full-page capture because it is fixed; in the viewport it sits at the bottom, as
+   every phone capture at the fold shows.
 
 ### Task 38: the budgets
 
