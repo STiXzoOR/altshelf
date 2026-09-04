@@ -27,6 +27,7 @@ export default async function Home(props: PageProps<'/[locale]'>) {
   const [shelves, categories] = await Promise.all([catalogue.shelves(), catalogue.categories()])
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
+  const notices = await getTranslations('notices')
 
   const filled = shelves.filter((shelf) => shelf.listings.length > 0)
   const titles = { recent: t('shelfRecent'), popular: t('shelfPopular') } as const
@@ -48,7 +49,12 @@ export default async function Home(props: PageProps<'/[locale]'>) {
               <Shelf label={titles[shelf.id]}>
                 {shelf.listings.map((listing) => (
                   <div key={listing.app.bundleId} className='w-44 shrink-0 lg:w-72'>
-                    <AppRow listing={listing} label={t('seeAll')} href={hrefFor(listing)} />
+                    <AppRow
+                      listing={listing}
+                      label={t('seeAll')}
+                      href={hrefFor(listing)}
+                      revealLabel={notices('reveal')}
+                    />
                   </div>
                 ))}
               </Shelf>

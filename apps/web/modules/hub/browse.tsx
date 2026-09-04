@@ -40,6 +40,7 @@ export function Browse(props: BrowseProps) {
   const [state, setState] = useQueryStates(searchParsers, { history: 'push' })
   const t = useTranslations('hub')
   const words = useTranslations('app')
+  const notices = useTranslations('notices')
 
   const query: SearchQuery = {
     q: state.q,
@@ -79,6 +80,7 @@ export function Browse(props: BrowseProps) {
       name: result.name,
       ...(result.iconUrl === undefined ? {} : { iconUrl: result.iconUrl }),
       ...(result.category === undefined ? {} : { category: result.category }),
+      ...(result.sensitive === true ? { sensitive: true } : {}),
       screenshots: []
     },
     kinds: result.kinds
@@ -106,6 +108,7 @@ export function Browse(props: BrowseProps) {
         getLabel={t('seeAll')}
         emptyTitle={t('searchEmptyTitle')}
         emptyBody={t('searchEmptyBody')}
+        revealLabel={notices('reveal')}
         pending={results.isPlaceholderData}
       />
     </div>

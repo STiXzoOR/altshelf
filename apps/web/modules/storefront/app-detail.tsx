@@ -118,7 +118,14 @@ export function AppDetailView(props: AppDetailViewProps) {
   return (
     <div data-slot='app-detail' className='mx-auto flex max-w-7xl flex-col gap-8 px-4 pb-12 lg:px-10'>
       <div className='flex flex-wrap items-center justify-between gap-4'>
-        <AppRow listing={detail.listing} label={storefront('get')} heading morph className='min-w-64 flex-1' />
+        <AppRow
+          listing={detail.listing}
+          label={storefront('get')}
+          heading
+          morph
+          revealLabel={notices('reveal')}
+          className='min-w-64 flex-1'
+        />
         <InstallActions
           feedUrl={props.source.feedUrl}
           label={storefront('install')}

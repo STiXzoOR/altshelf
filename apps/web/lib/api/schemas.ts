@@ -13,6 +13,8 @@ export const listingSchema = z.object({
   name: z.string(),
   iconUrl: z.string().optional(),
   category: z.string().optional(),
+  /** Whether a source carrying it is flagged `nsfw`, so a client can blur its artwork as the site does. */
+  sensitive: z.boolean().optional(),
   /** What a client can install: `pal` for an ADP directory, `ipa` for a signed archive. */
   kinds: z.array(z.enum(['pal', 'ipa']))
 })

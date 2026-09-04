@@ -49,6 +49,7 @@ export async function GET(request: Request): Promise<Response> {
       bundleId: listing.app.bundleId,
       ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
       ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
+      ...(listing.app.sensitive === true ? { sensitive: true } : {}),
       name: listing.app.name,
       kinds: [...listing.kinds]
     })),

@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import type { AppView } from '@altshelf/constants/catalog'
 import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
+import { Sensitive } from '@/components/storefront/sensitive'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**
@@ -39,6 +40,13 @@ interface AppIconProps extends VariantProps<typeof appIconVariants> {
   app: AppView
   /** Name the icon for the cross-page view transition. One row per page may. */
   morph?: boolean
+  /**
+   * What the control that lifts the blur is called, for an app from a flagged source.
+   *
+   * An English default beside the component, per `docs/patterns/localisation.md`: it names a control this
+   * component owns, and a page that knows the locale passes the reader's words.
+   */
+  revealLabel?: string
   className?: string | undefined
 }
 
@@ -46,6 +54,9 @@ interface AppIconProps extends VariantProps<typeof appIconVariants> {
 function transitionName(bundleId: string): string {
   return `icon-${bundleId.replaceAll(/[^a-zA-Z0-9-]/g, '-')}`
 }
+
+/** The default the reveal control carries when a caller has not given it words. */
+const REVEAL_LABEL = 'Show this artwork'
 
 export function AppIcon(props: AppIconProps) {
   const app = props.app
@@ -56,7 +67,7 @@ export function AppIcon(props: AppIconProps) {
   // placeholder is genuinely absent for an app the indexer has not measured yet.
   const placeholder = app.iconBlur === undefined ? {} : { placeholder: 'blur' as const, blurDataURL: app.iconBlur }
 
-  return (
+  const tile = (
     <span
       data-slot='app-icon'
       style={props.morph === true ? { viewTransitionName: transitionName(app.bundleId) } : undefined}
@@ -80,4 +91,8 @@ export function AppIcon(props: AppIconProps) {
       )}
     </span>
   )
+
+  // §9: artwork from a source a reviewer flagged is blurred wherever it appears, and the blur comes from the
+  // document rather than from JavaScript, so it is right before hydration as well as after.
+  return app.sensitive === true ? <Sensitive revealLabel={props.revealLabel ?? REVEAL_LABEL}>{tile}</Sensitive> : tile
 }

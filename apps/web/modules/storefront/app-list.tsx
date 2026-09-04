@@ -20,6 +20,7 @@ interface AppListProps {
 
 export function AppList(props: AppListProps) {
   const t = useTranslations('source')
+  const notices = useTranslations('notices')
 
   if (props.listings.length === 0) {
     return <EmptyState title={t('appsEmptyTitle')} body={t('appsEmptyBody')} />
@@ -29,7 +30,12 @@ export function AppList(props: AppListProps) {
     <ItemGroup data-slot='app-list' aria-label={props.label} className='gap-2'>
       {props.listings.map((listing) => (
         <div key={listing.app.bundleId} role='listitem'>
-          <AppRow listing={listing} label={t('get')} href={props.hrefFor(listing.app.bundleId)} />
+          <AppRow
+            listing={listing}
+            label={t('get')}
+            href={props.hrefFor(listing.app.bundleId)}
+            revealLabel={notices('reveal')}
+          />
         </div>
       ))}
     </ItemGroup>

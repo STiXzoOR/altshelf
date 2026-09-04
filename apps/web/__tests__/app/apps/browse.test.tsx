@@ -82,23 +82,37 @@ describe('/apps', () => {
 describe('the results list', () => {
   it('announces the result count politely', () => {
     // §7.11: a filter that changes a list silently is a filter a screen-reader user cannot use.
-    render(<SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' />)
+    render(
+      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+    )
 
     expect(screen.getByRole('status')).toHaveTextContent('2 apps')
   })
 
   it('keeps the previous page visible while the next query is in flight', () => {
     // keepPreviousData, §7.4. Without it every keystroke empties the list and the page jumps.
-    const view = render(<SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' />)
+    const view = render(
+      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+    )
     view.rerender(
-      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' pending />
+      <SearchResults
+        results={TWO}
+        countLabel='2 apps'
+        getLabel='Get'
+        emptyTitle='x'
+        emptyBody='y'
+        revealLabel='Show'
+        pending
+      />
     )
 
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
   it('has no axe violations', async () => {
-    const view = render(<SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' />)
+    const view = render(
+      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+    )
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])

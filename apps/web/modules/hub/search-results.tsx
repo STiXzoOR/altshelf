@@ -22,6 +22,8 @@ interface SearchResultsProps {
   getLabel: string
   emptyTitle: string
   emptyBody: string
+  /** What lifts the blur on artwork from a flagged source. */
+  revealLabel: string
   pending?: boolean
   className?: string | undefined
 }
@@ -47,6 +49,7 @@ export function SearchResults(props: SearchResultsProps) {
                 listing={listing}
                 label={props.getLabel}
                 href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
+                revealLabel={props.revealLabel}
               />
             </div>
           ))}

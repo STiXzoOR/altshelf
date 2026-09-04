@@ -5,6 +5,7 @@ import { buttonVariants } from '@altshelf/ui/components/button'
 import { AppRow } from '@/components/storefront/app-row'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import type { HealthLabels } from '@/components/storefront/health-dot'
+import { NoticeGate } from '@/components/storefront/notice-gate'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { Screenshots } from '@/components/storefront/screenshots'
 import { Text } from '@/components/storefront/text'
@@ -54,7 +55,11 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
 
   const t = await getTranslations('app')
   const words = await getTranslations('source')
+  const notices = await getTranslations('notices')
   const format = await getFormatter()
+
+  /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
+  const flagKeys: Record<string, string> = { nsfw: 'flagNsfw', tweaked: 'flagTweaked', jailbreak: 'flagJailbreak' }
 
   const latest = app.latest
   const facts: RibbonItem[] = []
@@ -90,7 +95,15 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   return (
     <HubChrome section='apps'>
       <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 lg:px-10 lg:py-10'>
-        <AppRow listing={app.listing} label={t('view')} heading morph />
+        {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
+            what the catalogue row already stores: an app is as flagged as the most flagged source offering it. */}
+        {app.flags.map((flag) => (
+          <NoticeGate key={flag} notice={flag}>
+            <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
+          </NoticeGate>
+        ))}
+
+        <AppRow listing={app.listing} label={t('view')} heading morph revealLabel={notices('reveal')} />
 
         <Ribbon items={facts} />
 

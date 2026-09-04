@@ -23,7 +23,12 @@ export async function listingsOf(slug: string): Promise<readonly Listing[]> {
   if (source === undefined) {
     return []
   }
-  return (await apps.forSource(db, source.id)).map(toListing)
+  // A source a reviewer flagged `nsfw` blurs the artwork of everything it carries. The flag is the source's, so
+  // it is applied here rather than repeated on every row in the database. §9.
+  const listings = (await apps.forSource(db, source.id)).map(toListing)
+  return source.flags.includes('nsfw')
+    ? listings.map((listing) => ({ ...listing, app: { ...listing.app, sensitive: true } }))
+    : listings
 }
 
 export async function appOf(slug: string, bundleId: string): Promise<AppDetail | null> {

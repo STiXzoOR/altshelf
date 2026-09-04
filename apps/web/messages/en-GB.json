@@ -119,7 +119,8 @@
     "entitlementsText": "Extra permissions that grant access to system services, some of them sensitive.",
     "flagNsfw": "Sensitive",
     "flagTweaked": "Tweaked",
-    "flagJailbreak": "Jailbreak"
+    "flagJailbreak": "Jailbreak",
+    "reveal": "Show this artwork"
   },
   "about": {
     "title": "About AltShelf",

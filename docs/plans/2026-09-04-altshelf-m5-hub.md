@@ -1269,7 +1269,7 @@ describe('the canonical app page', () => {
 §9 binds the hub as well as a source page: an app carrying a flag opens the notice dialog, and artwork from an `nsfw`
 source is blurred wherever it appears — including on a shelf and in a search result.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 it('blurs artwork from a flagged source on the home shelves', () => {
@@ -1284,10 +1284,10 @@ it('shows it unblurred when the visitor has chosen to', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: wrap the artwork** in the existing `Sensitive`, driven by the flags the catalogue row already carries.
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: wrap the artwork** in the existing `Sensitive`, driven by the flags the catalogue row already carries.
       No new component and no new preference: `html[data-nsfw]` is milestone 4's and this is a second reader of it.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): blur flagged artwork across the hub`
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): blur flagged artwork across the hub`
 
 ### Task 28: Phase E gate
 

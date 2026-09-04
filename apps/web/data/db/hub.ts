@@ -54,6 +54,9 @@ const toCatalogListing = (row: CatalogRow): Listing => ({
     name: row.name,
     ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
     ...(row.category === null ? {} : { category: row.category }),
+    // The union of the carrying sources' flags is already on the row, so a shelf and a search result blur the
+    // same artwork a source page does without either of them asking a second question. §9.
+    ...(row.flags.includes('nsfw') ? { sensitive: true } : {}),
     screenshots: []
   },
   kinds: asKinds(row.kinds)
@@ -141,9 +144,10 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
   }
 
   const detail = toAppDetail(row, await versions.forApp(db, canonical.source.id, bundleId))
+  const sensitive = entry.flags.includes('nsfw')
 
   return {
-    listing: detail.listing,
+    listing: sensitive ? { ...detail.listing, app: { ...detail.listing.app, sensitive } } : detail.listing,
     ...(detail.description === undefined ? {} : { description: detail.description }),
     ...(detail.tint === undefined ? {} : { tint: detail.tint }),
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),

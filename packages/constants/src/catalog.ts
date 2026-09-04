@@ -36,6 +36,14 @@ export interface AppView {
   iconHealthy?: boolean
   category?: string
   screenshots?: readonly Screenshot[]
+  /**
+   * Whether a source carrying this app is flagged `nsfw`, so its artwork is blurred until the reader lifts it.
+   *
+   * On the app rather than on the listing, because the artwork is what is blurred and the artwork belongs to the
+   * app. §9 blurs it wherever it appears — a shelf, a search result, a source page — so it travels with the view
+   * rather than being decided again at each call site.
+   */
+  sensitive?: boolean
 }
 
 /** One app as one source offers it. */
