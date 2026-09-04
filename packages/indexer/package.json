@@ -6,10 +6,12 @@
   "sideEffects": false,
   "exports": {
     "./feed-check": "./src/feed-check.ts",
+    "./feed-url": "./src/feed-url.ts",
     "./fetcher": "./src/fetcher.ts",
     "./github-app": "./src/github-app.ts",
     "./guard": "./src/guard.ts",
     "./health": "./src/health.ts",
+    "./pull-request-body": "./src/pull-request-body.ts",
     "./read-capped": "./src/read-capped.ts",
     "./run": "./src/run.ts",
     "./schedule": "./src/schedule.ts"
