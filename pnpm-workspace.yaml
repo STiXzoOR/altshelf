@@ -30,6 +30,10 @@ catalog:
   '@storybook/react': 10.6.0
   '@tailwindcss/postcss': 4.3.3
   '@tanstack/react-query': 5.102.8
+  # 1.2.3 rather than the current 1.2.5: `trustPolicy: no-downgrade` refuses both later releases as a possible
+  # takeover, and `trustPolicyIgnoreAfter` only forgives a downgrade once the version is thirty days old. 1.2.4
+  # matures on 2026-09-06 and 1.2.5 on 2026-09-10; bump then, once the policy has stopped objecting.
+  '@vercel/firewall': 1.2.3
   '@testing-library/dom': 10.4.1
   '@testing-library/jest-dom': 7.0.1
   '@testing-library/react': 16.3.3

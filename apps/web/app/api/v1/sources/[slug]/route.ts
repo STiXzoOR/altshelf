@@ -1,6 +1,7 @@
 /** One source, with the feed address and the apps it carries. */
+import { checkRateLimit } from '@vercel/firewall'
 import { repository } from '@/data/repository'
-import { apiError, apiJson, PUBLIC_CACHE } from '@/lib/api/respond'
+import { apiError, apiJson, apiRateLimited, PUBLIC_CACHE, RATE_LIMIT_ID } from '@/lib/api/respond'
 import { sourceDetailSchema } from '@/lib/api/schemas'
 import { toApiListing, toApiSource } from '@/lib/api/views'
 
@@ -9,6 +10,11 @@ interface Context {
 }
 
 export async function GET(_request: Request, context: Context): Promise<Response> {
+  const limit = await checkRateLimit(RATE_LIMIT_ID)
+  if (limit.rateLimited) {
+    return apiRateLimited()
+  }
+
   const params = await context.params
   const catalogue = repository()
   const source = await catalogue.source(params.slug)

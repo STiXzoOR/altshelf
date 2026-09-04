@@ -1,6 +1,7 @@
 /** One app as the catalogue knows it, and every source that carries it. */
+import { checkRateLimit } from '@vercel/firewall'
 import { hub } from '@/data/hub'
-import { apiError, apiJson, PUBLIC_CACHE } from '@/lib/api/respond'
+import { apiError, apiJson, apiRateLimited, PUBLIC_CACHE, RATE_LIMIT_ID } from '@/lib/api/respond'
 import { appSchema } from '@/lib/api/schemas'
 import { toApiListing } from '@/lib/api/views'
 
@@ -9,6 +10,11 @@ interface Context {
 }
 
 export async function GET(_request: Request, context: Context): Promise<Response> {
+  const limit = await checkRateLimit(RATE_LIMIT_ID)
+  if (limit.rateLimited) {
+    return apiRateLimited()
+  }
+
   const params = await context.params
   const app = await hub().canonicalApp(decodeURIComponent(params.bundleId))
   if (app === null) {

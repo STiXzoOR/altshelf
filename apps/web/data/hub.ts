@@ -8,7 +8,16 @@
  *
  * `one-repository.test.ts` guards the whole `data/` tree, so this is covered by it already.
  */
-import { canonicalAppOf, categoriesOf, directoryOf, newsOf, searchOf, shelvesOf, versionsOf } from './db/hub.ts'
+import {
+  canonicalAppOf,
+  categoriesOf,
+  directoryOf,
+  lastIndexedAtOf,
+  newsOf,
+  searchOf,
+  shelvesOf,
+  versionsOf
+} from './db/hub.ts'
 import { databaseUrl } from './database.ts'
 import type { HubRepository } from './hub-types.ts'
 
@@ -28,6 +37,7 @@ export function hub(): HubRepository {
     canonicalApp: canonicalAppOf,
     versions: versionsOf,
     news: newsOf,
-    search: searchOf
+    search: searchOf,
+    lastIndexedAt: lastIndexedAtOf
   }
 }

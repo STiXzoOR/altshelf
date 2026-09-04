@@ -197,6 +197,9 @@ catalogs:
     '@types/react-dom':
       specifier: 19.2.5
       version: 19.2.5
+    '@vercel/firewall':
+      specifier: 1.2.3
+      version: 1.2.3
     '@vitejs/plugin-react':
       specifier: 6.1.1
       version: 6.1.1
@@ -427,6 +430,9 @@ importers:
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.102.8(react@19.2.8)
+      '@vercel/firewall':
+        specifier: 'catalog:'
+        version: 1.2.3
       next:
         specifier: 'catalog:'
         version: 16.3.4(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -3981,6 +3987,10 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@vercel/firewall@1.2.3':
+    resolution: {integrity: sha512-oAcmSGZYaISYdyhX6cIQhERGL0waORC0BQw9Tf14QuNX7Mj2kAajzpI2EdIJW+xwSrWUTZPKvg9ATTs54dGOdw==}
+    engines: {node: '>= 20'}
 
   '@vitejs/plugin-react@6.1.1':
     resolution: {integrity: sha512-yxLaQV9gkhS8ezJqCM6+ndU7mDY6gqAg75NQ+0IjwEI8IYOmQCgkRwHKVSfWXW076DsqMo0Dk+0FK1U+M5RgFw==}
@@ -10481,6 +10491,8 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
+
+  '@vercel/firewall@1.2.3': {}
 
   '@vitejs/plugin-react@6.1.1(babel-plugin-react-compiler@1.0.0)(vite@8.2.2(@types/node@24.13.3)(jiti@2.7.0)(yaml@2.9.0))':
     dependencies:

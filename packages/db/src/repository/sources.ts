@@ -78,6 +78,23 @@ export const sources = {
       .offset(options.offset)
   },
 
+  /**
+   * When a run last read any feed successfully.
+   *
+   * `null` on a deployment nothing has indexed yet, which is a fresh database rather than a broken one — the
+   * health route reports the difference rather than guessing at it.
+   */
+  async lastIndexedAt(db: Db): Promise<Date | null> {
+    const rows = await db
+      .select({ at: sourcesTable.lastFetchedAt })
+      .from(sourcesTable)
+      .where(and(visible, eq(sourcesTable.status, 'ok')))
+      .orderBy(sql`${sourcesTable.lastFetchedAt} desc nulls last`)
+      .limit(1)
+
+    return rows[0]?.at ?? null
+  },
+
   /** How many rows `directory` would list in total. A count is a different query from a page of rows. */
   async directoryTotal(db: Db, filter: DirectoryFilter): Promise<number> {
     const rows = await db

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { SectionHeader } from '@/components/storefront/section-header'
+import { ApiReference } from '@/modules/hub/api-reference'
 import { HubChrome } from '@/modules/hub/chrome'
 import { CONTACT_ADDRESS } from '@/modules/hub/contact'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -85,9 +86,19 @@ export default async function About(props: PageProps<'/[locale]/about'>) {
           </a>
         </section>
 
-        <section id='api' className='flex flex-col gap-3'>
+        <section id='api' className='flex flex-col gap-4'>
           <SectionHeader title={t('apiHeading')} level={2} />
           <p className='text-muted-foreground'>{t('apiLede')}</p>
+          <ApiReference
+            descriptions={{
+              sources: t('apiSources'),
+              source: t('apiSource'),
+              app: t('apiApp'),
+              search: t('apiSearch')
+            }}
+            fieldsLabel={t('apiFields')}
+          />
+          <p className='text-sm text-muted-foreground'>{t('apiNoKey')}</p>
         </section>
       </div>
     </HubChrome>

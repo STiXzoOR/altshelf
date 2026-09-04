@@ -151,6 +151,12 @@
     "contactHeading": "Contact",
     "contactBody": "Security problems and takedown requests go to the same address.",
     "apiHeading": "The API",
-    "apiLede": "Everything the site reads is available as JSON. The endpoints are public, allow any origin and need no key."
+    "apiLede": "Everything the site reads is available as JSON. The endpoints are public, allow any origin and need no key.",
+    "apiSources": "Every source AltShelf indexes.",
+    "apiSource": "One source, with its feed address and the apps it carries.",
+    "apiApp": "One app, and every source that carries it.",
+    "apiSearch": "Search the catalogue. Takes q, store, category, source, flags, trust, sort, offset and limit.",
+    "apiFields": "Answers with",
+    "apiNoKey": "No key, no sign-up, and no write endpoint. Be reasonable with the request rate."
   }
 }

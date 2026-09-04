@@ -78,3 +78,21 @@ describe('/about', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('/about#api', () => {
+  it('documents every endpoint §7.8 publishes', async () => {
+    render(await About(params))
+
+    for (const path of ['/api/v1/sources', '/api/v1/sources/{slug}', '/api/v1/apps/{bundleId}', '/api/v1/search']) {
+      expect(screen.getByText(path)).toBeInTheDocument()
+    }
+  })
+
+  it('lists the fields from the schemas themselves, so it cannot describe one the API does not return', async () => {
+    // `feedUrl` is on the source detail schema and nowhere else. If the endpoint stopped returning it, this line
+    // would stop mentioning it in the same commit.
+    render(await About(params))
+
+    expect(screen.getByText(/appCount, apps, description, feedUrl/)).toBeInTheDocument()
+  })
+})

@@ -28,6 +28,7 @@ describe('the hub repository', () => {
       'canonicalApp',
       'categories',
       'directory',
+      'lastIndexedAt',
       'news',
       'search',
       'shelves',

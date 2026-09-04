@@ -96,4 +96,6 @@ export interface HubRepository {
   versions(bundleId: string): Promise<readonly VersionView[]>
   news(limit: number): Promise<readonly HubNewsItem[]>
   search(query: SearchQuery): Promise<SearchResult>
+  /** When a run last read any feed successfully, as an ISO instant. `null` on a deployment nothing has indexed. */
+  lastIndexedAt(): Promise<string | null>
 }

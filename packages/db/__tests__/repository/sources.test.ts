@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
@@ -166,6 +167,34 @@ describe('sources.directoryTotal', () => {
 
       expect(await sources.directoryTotal(db, {})).toBe(2)
       expect(await sources.directoryTotal(db, { trust: 'official' })).toBe(1)
+    })
+  })
+})
+
+describe('sources.lastIndexedAt', () => {
+  it('reports when a run last read a feed successfully', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await seed(db, { id: 'b.example', slug: 'bravo' })
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-01T00:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'a.example'))
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-03T00:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'b.example'))
+
+      expect((await sources.lastIndexedAt(db))?.toISOString()).toBe('2026-09-03T00:00:00.000Z')
+    })
+  })
+
+  it('reports nothing on a deployment no run has reached, rather than a date', async () => {
+    // A fresh database is not a broken one, and the health route says which it is.
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+
+      expect(await sources.lastIndexedAt(db)).toBeNull()
     })
   })
 })

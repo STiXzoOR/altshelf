@@ -1367,8 +1367,8 @@ describe('the public API', () => {
 - Modify: every `app/api/v1/**/route.ts`, `apps/web/app/[locale]/(hub)/about/page.tsx`, `apps/web/package.json`
 - Test: `apps/web/__tests__/app/api/health.test.ts`, `apps/web/__tests__/app/about.test.tsx` (extended)
 
-- [ ] **Step 1: install and catalogue** `@vercel/firewall` per Constraint 4.
-- [ ] **Step 2: write the failing test.**
+- [x] **Step 1: install and catalogue** `@vercel/firewall` per Constraint 4.
+- [x] **Step 2: write the failing test.**
 
 ```ts
 it('rate limits per IP and says so in the response', async () => {
@@ -1390,11 +1390,11 @@ it('documents every endpoint on /about#api from the schemas themselves', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement.** `checkRateLimit` at the top of each handler; the health route reads the last successful
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement.** `checkRateLimit` at the top of each handler; the health route reads the last successful
       fetch through the seam; the `#api` section is generated from `lib/api/schemas.ts` so the documentation cannot
       describe a field the API does not return.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(web): rate limit the API, add health and document it`
+- [x] **Step 5: run to verify it passes**, commit — `feat(web): rate limit the API, add health and document it`
 
 ### Task 31: Open Graph images
 

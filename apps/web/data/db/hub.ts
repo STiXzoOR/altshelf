@@ -209,6 +209,16 @@ export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
   })
 }
 
+/**
+ * When a run last read any feed successfully.
+ *
+ * Uncached, like search and for the same kind of reason: a health check served from a cache reports the past,
+ * which is the one thing a health check must not do.
+ */
+export async function lastIndexedAtOf(): Promise<string | null> {
+  return (await sources.lastIndexedAt(handle()))?.toISOString() ?? null
+}
+
 /** Which kinds a store can install, so a filter by client is a filter by what it can actually offer. */
 const KINDS_PER_STORE: Record<string, readonly Kind[]> = { pal: ['pal'], classic: ['ipa'], sidestore: ['ipa'] }
 
