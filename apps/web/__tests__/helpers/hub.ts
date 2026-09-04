@@ -5,7 +5,7 @@
  * `hub()` and answers across all of them. The rows come from `@altshelf/constants/test-support/catalog` so a page
  * test and a component story show the same apps.
  */
-import { CLIP, DELTA, DOLPHIN, STIX } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, DOLPHIN, FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
 import type {
   CanonicalApp,
   CategoryCount,
@@ -13,7 +13,8 @@ import type {
   HubNewsItem,
   HubRepository,
   SearchResult,
-  Shelf
+  Shelf,
+  Stats
 } from '@/data/hub-types'
 import type { VersionView } from '@/data/types'
 
@@ -66,6 +67,8 @@ export const NEWS: readonly HubNewsItem[] = [
 
 const RESULTS: SearchResult = { listings: [DELTA], total: 1, nextOffset: null }
 
+const STATS: Stats = { sources: 2, apps: 3, lastIndexedAt: '2026-09-03T00:00:00.000Z' }
+
 /** What a page reads when the test has not said otherwise. */
 const FULL: HubRepository = {
   shelves: () => Promise.resolve(SHELVES),
@@ -76,7 +79,9 @@ const FULL: HubRepository = {
   news: () => Promise.resolve(NEWS),
   search: () => Promise.resolve(RESULTS),
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
-  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId])
+  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId]),
+  topSources: () => Promise.resolve([STIX, FRINGE]),
+  stats: () => Promise.resolve(STATS)
 }
 
 let current: HubRepository = FULL
@@ -103,5 +108,7 @@ export const EMPTY: Partial<HubRepository> = {
   news: () => Promise.resolve([]),
   search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null }),
   lastIndexedAt: () => Promise.resolve(null),
-  bundleIds: () => Promise.resolve([])
+  bundleIds: () => Promise.resolve([]),
+  topSources: () => Promise.resolve([]),
+  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null })
 }

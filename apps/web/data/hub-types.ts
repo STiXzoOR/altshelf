@@ -112,4 +112,8 @@ export interface HubRepository {
   lastIndexedAt(): Promise<string | null>
   /** Every bundle id the catalogue holds, capped. The sitemap's read, and nothing else's. */
   bundleIds(limit: number): Promise<readonly string[]>
+  /** The home page's top sources, in the directory's order (§19.7). */
+  topSources(limit: number): Promise<readonly SourceView[]>
+  /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */
+  stats(): Promise<Stats>
 }

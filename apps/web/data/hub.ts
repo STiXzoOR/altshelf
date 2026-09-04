@@ -17,6 +17,8 @@ import {
   newsOf,
   searchOf,
   shelvesOf,
+  statsOf,
+  topSourcesOf,
   versionsOf
 } from './db/hub.ts'
 import type { HubRepository } from './hub-types.ts'
@@ -37,6 +39,8 @@ export function hub(): HubRepository {
     news: newsOf,
     search: searchOf,
     lastIndexedAt: lastIndexedAtOf,
-    bundleIds: bundleIdsOf
+    bundleIds: bundleIdsOf,
+    topSources: topSourcesOf,
+    stats: statsOf
   }
 }

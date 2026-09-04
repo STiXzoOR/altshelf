@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogTable } from '@altshelf/db/schema/catalog'
 import { sourcesTable } from '@altshelf/db/schema/sources'
-import { canonicalAppOf, categoriesOf, directoryOf, newsOf, searchOf, shelvesOf, versionsOf } from '@/data/db/hub'
+import {
+  canonicalAppOf,
+  categoriesOf,
+  directoryOf,
+  newsOf,
+  searchOf,
+  shelvesOf,
+  statsOf,
+  topSourcesOf,
+  versionsOf
+} from '@/data/db/hub'
 import {
   BUNDLE_ID,
   seedApp,
@@ -43,7 +53,9 @@ describe('the hub queries carry the tags the indexer invalidates', () => {
     ['shelves', () => shelvesOf()],
     ['categories', () => categoriesOf()],
     ['directory', () => directoryOf({ page: 1 })],
-    ['news', () => newsOf(10)]
+    ['news', () => newsOf(10)],
+    ['top sources', () => topSourcesOf(12)],
+    ['stats', () => statsOf()]
   ])('%s is tagged for the catalogue', async (_name, run) => {
     await withCatalogDb(async () => {
       // The indexer calls `revalidateTag('catalog')` whenever anything changed. A tag that does not match is
@@ -84,7 +96,7 @@ describe('the hub queries carry the tags the indexer invalidates', () => {
 })
 
 describe('the hub reads the catalogue', () => {
-  it('fills both shelves from the catalogue table', async () => {
+  it('answers the featured shelf first, then what is new, then what the most carry', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
       await seedApp(db)
@@ -95,14 +107,136 @@ describe('the hub reads the catalogue', () => {
         sourceCount: 1,
         name: 'Delta',
         kinds: ['ipa'],
+        category: 'games',
         latestDate: new Date('2026-09-01T00:00:00.000Z')
       })
 
       const shelves = await shelvesOf()
 
-      expect(shelves.map((shelf) => shelf.kind)).toEqual(['recent', 'popular'])
+      // The seeded listing carries a screenshot, which is what puts it on the featured shelf (CONTEXT.md).
+      expect(shelves.map((shelf) => shelf.kind)).toEqual(['featured', 'recent', 'popular'])
       expect(shelves[0]?.listings[0]?.app.name).toBe('Delta')
-      expect(shelves[0]?.listings[0]?.kinds).toEqual(['ipa'])
+    })
+  })
+
+  it('adds one shelf per category among the largest, and none for a category with fewer than three apps', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      for (const suffix of ['one', 'two', 'three']) {
+        await seedApp(db, { bundleId: `com.games.${suffix}`, name: suffix })
+        await db.insert(catalogTable).values({
+          bundleId: `com.games.${suffix}`,
+          canonicalSourceId: 'stix.example',
+          sourceIds: ['stix.example'],
+          sourceCount: 1,
+          name: suffix,
+          category: 'games'
+        })
+      }
+      await seedApp(db, { bundleId: 'com.tool', name: 'Tool' })
+      await db.insert(catalogTable).values({
+        bundleId: 'com.tool',
+        canonicalSourceId: 'stix.example',
+        sourceIds: ['stix.example'],
+        sourceCount: 1,
+        name: 'Tool',
+        category: 'utilities'
+      })
+
+      const shelves = await shelvesOf()
+      const categories = shelves.flatMap((shelf) => (shelf.kind === 'category' ? [shelf.category] : []))
+
+      expect(categories).toEqual(['games'])
+      expect(
+        shelves
+          .at(-1)
+          ?.listings.map((listing) => listing.app.name)
+          .toSorted()
+      ).toEqual(['one', 'three', 'two'])
+    })
+  })
+
+  it('answers the top sources as source views, in the directory’s order', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { appCount: 3 })
+      await seedSecondSource(db)
+
+      expect((await topSourcesOf(12)).map((source) => source.slug)).toEqual([SLUG, SECOND_SLUG])
+      expect((await topSourcesOf(1)).map((source) => source.slug)).toEqual([SLUG])
+    })
+  })
+
+  it('answers the numbers strip with the date as an instant', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { lastFetchedAt: new Date('2026-09-04T12:00:00.000Z') })
+      await seedApp(db)
+      await db.insert(catalogTable).values({
+        bundleId: BUNDLE_ID,
+        canonicalSourceId: 'stix.example',
+        sourceIds: ['stix.example'],
+        sourceCount: 1,
+        name: 'Delta'
+      })
+
+      expect(await statsOf()).toEqual({ sources: 1, apps: 1, lastIndexedAt: '2026-09-04T12:00:00.000Z' })
+    })
+  })
+
+  it('reads the carrier’s feed address and the listing’s tint into the canonical app', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await db.insert(catalogTable).values({
+        bundleId: BUNDLE_ID,
+        canonicalSourceId: 'stix.example',
+        sourceIds: ['stix.example'],
+        sourceCount: 1,
+        name: 'Delta',
+        tint: 'oklch(0.6 0.2 20)'
+      })
+
+      const app = await canonicalAppOf(BUNDLE_ID)
+
+      expect(app?.carriers[0]?.feedUrl).toBe('https://stix.example/apps.json')
+      expect(app?.listing.app.tint).toBe('oklch(0.6 0.2 20)')
+    })
+  })
+
+  it('reads the item’s tint into the news', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await newsOf(10))[0]?.tint).toBe('oklch(0.55 0.18 290)')
+    })
+  })
+
+  it('answers the whole catalogue, newest first, for an empty query', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedApp(db, { bundleId: 'com.older', name: 'Older' })
+      await db.insert(catalogTable).values({
+        bundleId: BUNDLE_ID,
+        canonicalSourceId: 'stix.example',
+        sourceIds: ['stix.example'],
+        sourceCount: 1,
+        name: 'Delta',
+        latestDate: new Date('2026-09-01T00:00:00.000Z')
+      })
+      await db.insert(catalogTable).values({
+        bundleId: 'com.older',
+        canonicalSourceId: 'stix.example',
+        sourceIds: ['stix.example'],
+        sourceCount: 1,
+        name: 'Older',
+        latestDate: new Date('2026-01-01T00:00:00.000Z')
+      })
+
+      const page = await searchOf({ q: '' })
+
+      expect(page.listings.map((listing) => listing.app.name)).toEqual(['Delta', 'Older'])
+      expect(page.total).toBe(2)
     })
   })
 

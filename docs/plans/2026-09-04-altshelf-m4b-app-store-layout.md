@@ -287,15 +287,15 @@ describe('tintPair', () => {
 - Modify: `apps/web/data/db/hub.ts`, `apps/web/data/hub.ts`, `apps/web/data/hub-types.ts`
 - Test: `apps/web/__tests__/data/db/hub.test.ts`, `apps/web/__tests__/data/hub.test.ts`
 
-- [ ] **Step 1: write the failing tests.** `shelvesOf()` answers featured, recent, popular and one shelf per category
+- [x] **Step 1: write the failing tests.** `shelvesOf()` answers featured, recent, popular and one shelf per category
       among the three largest, every one tagged `catalog`; a category with fewer than three apps is omitted;
       `topSourcesOf(12)` and `statsOf()` are tagged `catalog`; `searchOf({ q: '' })` answers the catalogue newest first;
       `canonicalAppOf` carriers carry `feedUrl`; `newsOf` items carry `tint`; `hub()` exposes the two new reads.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** `SHELF_SIZE` becomes 15 — five columns of three; `FEATURED_SIZE` 12; `CATEGORY_SHELVES` 3.
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** `SHELF_SIZE` becomes 15 — five columns of three; `FEATURED_SIZE` 12; `CATEGORY_SHELVES` 3.
       `statsOf` is cached under `catalog` — it is the numbers strip, not the health check, which keeps `lastIndexedAtOf`
       uncached for `/api/health`.
-- [ ] **Step 4: run to verify they pass**, commit —
+- [x] **Step 4: run to verify they pass**, commit —
       `feat(web): read the featured shelf, the top sources and the numbers`
 
 ---

@@ -65,6 +65,7 @@ interface SeedSourceOptions {
   status?: 'ok' | 'error' | 'never'
   consecutiveFailures?: number
   appCount?: number
+  lastFetchedAt?: Date
 }
 
 export async function seedSource(db: TestDatabase, options: SeedSourceOptions = {}): Promise<void> {
@@ -83,7 +84,8 @@ export async function seedSource(db: TestDatabase, options: SeedSourceOptions = 
     featuredApps: [BUNDLE_ID],
     appCount: options.appCount ?? 1,
     status: options.status ?? 'ok',
-    consecutiveFailures: options.consecutiveFailures ?? 0
+    consecutiveFailures: options.consecutiveFailures ?? 0,
+    lastFetchedAt: options.lastFetchedAt ?? null
   })
 }
 
@@ -152,6 +154,7 @@ export async function seedNews(db: TestDatabase, options: SeedNewsOptions): Prom
     date: options.date === undefined ? new Date('2026-09-01T00:00:00.000Z') : options.date,
     imageUrl: 'https://cdn.example.invalid/news.png',
     url: 'https://example.invalid/news',
-    appBundleId: BUNDLE_ID
+    appBundleId: BUNDLE_ID,
+    tint: 'oklch(0.55 0.18 290)'
   })
 }

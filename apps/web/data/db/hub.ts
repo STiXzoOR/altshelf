@@ -6,7 +6,7 @@
  * goes stale for one visitor and never for anyone else.
  */
 import { cacheLife, cacheTag } from 'next/cache'
-import type { CarrierView, Flag, Listing } from '@altshelf/constants/catalog'
+import type { CarrierView, Flag, Listing, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
@@ -24,12 +24,20 @@ import type {
   HubNewsItem,
   SearchQuery,
   SearchResult,
-  Shelf
+  Shelf,
+  Stats
 } from '../hub-types.ts'
 import { toAppDetail, toNewsItem, toSourceView, toVersionView, type VersionView } from '../types.ts'
 
-/** How many apps a home shelf holds. Two rows on a desktop, and enough to scroll on a phone. */
-const SHELF_SIZE = 12
+/** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
+const SHELF_SIZE = 15
+
+/** How many feature cards the featured shelf holds. */
+const FEATURED_SIZE = 12
+
+/** How many category shelves the home carries, and how many apps a category needs to earn one — a column of three. */
+const CATEGORY_SHELVES = 3
+const CATEGORY_SHELF_MIN = 3
 
 /** How many sources one page of the directory lists. */
 const DIRECTORY_PAGE_SIZE = 24
@@ -69,15 +77,53 @@ export async function shelvesOf(): Promise<readonly Shelf[]> {
   cacheLife('hours')
 
   const db = handle()
-  const [recent, popular] = await Promise.all([
+  const [featured, recent, popular, categories] = await Promise.all([
+    catalog.featured(db, FEATURED_SIZE),
     catalog.shelf(db, 'recent', SHELF_SIZE),
-    catalog.shelf(db, 'popular', SHELF_SIZE)
+    catalog.shelf(db, 'popular', SHELF_SIZE),
+    catalog.categories(db)
   ])
 
+  // The largest categories, each with enough in it for a column of three; `categories` already answers largest
+  // first. Read after the counts rather than beside them, because the counts say which shelves exist at all.
+  const largest = categories.filter((entry) => entry.count >= CATEGORY_SHELF_MIN).slice(0, CATEGORY_SHELVES)
+  const byCategory = await Promise.all(
+    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE))
+  )
+
   return [
+    { kind: 'featured', listings: featured.map(toCatalogListing) },
     { kind: 'recent', listings: recent.map(toCatalogListing) },
-    { kind: 'popular', listings: popular.map(toCatalogListing) }
+    { kind: 'popular', listings: popular.map(toCatalogListing) },
+    ...largest.map((entry, index) => ({
+      kind: 'category' as const,
+      category: entry.category,
+      listings: (byCategory[index] ?? []).map(toCatalogListing)
+    }))
   ]
+}
+
+export async function topSourcesOf(limit: number): Promise<readonly SourceView[]> {
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  return (await sources.top(handle(), limit)).map(toSourceView)
+}
+
+/**
+ * The numbers strip, cached under `catalog` like every other read across sources.
+ *
+ * `lastIndexedAtOf` below stays uncached because the health route must not report the past; a home page may, for
+ * an hour, and the indexer invalidates the tag on every run anyway.
+ */
+export async function statsOf(): Promise<Stats> {
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  const stats = await catalog.stats(handle())
+  return { sources: stats.sources, apps: stats.apps, lastIndexedAt: stats.lastIndexedAt?.toISOString() ?? null }
 }
 
 export async function categoriesOf(): Promise<readonly CategoryCount[]> {
