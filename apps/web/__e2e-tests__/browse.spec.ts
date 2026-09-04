@@ -23,7 +23,8 @@ async function search(page: Page, query: string): Promise<void> {
   await page.waitForLoadState('networkidle')
 
   await expect(async () => {
-    await page.getByRole('searchbox', { name: 'Search apps' }).fill(query)
+    // The title's field, not the sidebar's form of the same name: from `lg` the page has both (§19.7).
+    await page.locator('[data-slot="page-title"]').getByRole('searchbox', { name: 'Search apps' }).fill(query)
     await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 3000 })
   }).toPass({ timeout: 20_000 })
 }
@@ -78,3 +79,12 @@ for (const width of WIDTHS) {
     expect(overflow, `overflows at ${width}px`).toBeLessThanOrEqual(0)
   })
 }
+
+test('the Apps tab lists the catalogue with no query at all', async ({ page }) => {
+  await page.goto('/apps')
+
+  // §19.7: an empty query is the whole catalogue, newest first, never an empty state.
+  await expect(page.getByRole('link', { name: /Delta/ }).first()).toBeVisible()
+  await expect(page.getByRole('status')).toContainText(/app/)
+  await expect(page.getByText('Nothing matched')).toHaveCount(0)
+})

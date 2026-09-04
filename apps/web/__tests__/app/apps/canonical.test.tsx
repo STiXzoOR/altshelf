@@ -58,7 +58,7 @@ describe('the canonical app page', () => {
       })
     })
     render(await AppPage(paramsFor(BUNDLE_ID)))
-    const region = screen.getByRole('region', { name: 'Also available from' })
+    const region = screen.getByRole('region', { name: 'Available from' })
 
     // One row per carrier. Each row carries the source's name as a link and its own Get, so links are not rows.
     expect(region.querySelectorAll('[data-slot="available-from-row"]')).toHaveLength(2)

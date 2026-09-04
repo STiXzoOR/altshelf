@@ -1486,7 +1486,9 @@ Five reads join `HubRepository`, all `'use cache'` under `catalog` with `cacheLi
   latest date; twelve of them.
 - `topSources(limit)`: unblocked sources with apps, ordered by app count, trust rank and name, healthy first; the home
   asks for twelve.
-- `stats()`: how many sources are listed, how many apps the catalogue holds, and when a run last read any feed.
+- `stats()`: how many sources are listed, how many apps the catalogue holds, when a run last read any feed, and the
+  instant the numbers were counted — "Updated _n_ ago" is read against that instant rather than the clock, because a
+  prerender may not read the clock and a cached instant is a stable one.
 - `search()` accepts an empty query. `catalog.searchPage` gains `match: 'all'`, which drops the text condition and
   orders by `sort`, defaulting to `recent` for an empty query. The route handler and the browse island change nothing.
 - `CarrierView` gains `feedUrl`, so the canonical page's Get can build that carrier's install links.

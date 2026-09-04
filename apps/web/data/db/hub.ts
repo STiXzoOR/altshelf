@@ -118,10 +118,17 @@ export async function topSourcesOf(limit: number): Promise<readonly SourceView[]
 export async function statsOf(): Promise<Stats> {
   'use cache'
   cacheTag('catalog')
-  cacheLife('hours')
+  // Minutes rather than hours: the front says how long ago the catalogue was updated, and that is read against
+  // the instant these were counted.
+  cacheLife('minutes')
 
   const stats = await catalog.stats(handle())
-  return { sources: stats.sources, apps: stats.apps, lastIndexedAt: stats.lastIndexedAt?.toISOString() ?? null }
+  return {
+    sources: stats.sources,
+    apps: stats.apps,
+    lastIndexedAt: stats.lastIndexedAt?.toISOString() ?? null,
+    readAt: new Date().toISOString()
+  }
 }
 
 export async function categoriesOf(): Promise<readonly CategoryCount[]> {

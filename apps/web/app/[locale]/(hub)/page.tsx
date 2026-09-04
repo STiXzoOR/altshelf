@@ -100,7 +100,12 @@ async function Front() {
     { label: t('numbersApps'), value: format.number(stats.apps) },
     ...(stats.lastIndexedAt === null
       ? []
-      : [{ label: t('numbersUpdated'), value: format.relativeTime(new Date(stats.lastIndexedAt), new Date()) }])
+      : [
+          {
+            label: t('numbersUpdated'),
+            value: format.relativeTime(new Date(stats.lastIndexedAt), new Date(stats.readAt))
+          }
+        ])
   ]
 
   return (

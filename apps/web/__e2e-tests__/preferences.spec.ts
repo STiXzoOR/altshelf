@@ -14,8 +14,9 @@ test.beforeEach(async ({ page }) => {
 test('the store switch hides the rows that store cannot install', async ({ page }) => {
   await page.goto('/sources/stix/apps')
 
-  const clip = page.getByRole('link', { name: /Clip/ })
-  const delta = page.getByRole('link', { name: /Delta/ })
+  // By address rather than by name: the seed also lists Delta's pre-release build, whose name contains Delta.
+  const clip = page.locator('a[href$="/apps/com.rileytestut.Clip"]')
+  const delta = page.locator('a[href$="/apps/com.rileytestut.Delta"]')
   await expect(clip).toBeVisible()
   await expect(delta).toBeVisible()
 
@@ -29,13 +30,13 @@ test('the store switch hides the rows that store cannot install', async ({ page 
 test('the store choice survives a reload, because it is a preference', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await page.getByRole('button', { name: 'Classic', exact: true }).click()
-  await expect(page.getByRole('link', { name: /Clip/ })).toBeHidden()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toBeHidden()
 
   await page.reload()
 
   // Applied before first paint by the boot script, so the row is never briefly visible.
   await expect(page.locator('html')).toHaveAttribute('data-store', 'classic')
-  await expect(page.getByRole('link', { name: /Clip/ })).toBeHidden()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toBeHidden()
 })
 
 test('the appearance choice writes the class the tokens key off', async ({ page }) => {

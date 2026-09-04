@@ -25,6 +25,11 @@ export interface Stats {
   apps: number
   /** When a run last read any feed successfully, as an ISO instant; `null` before the first run. */
   lastIndexedAt: string | null
+  /**
+   * When these numbers were counted, as an ISO instant. "Updated _n_ ago" is read against it rather than against
+   * the clock: a prerender may not read the clock, and a cached instant is a stable one.
+   */
+  readAt: string
 }
 
 /** One category and how many apps are in it, for the chips the home page offers. */

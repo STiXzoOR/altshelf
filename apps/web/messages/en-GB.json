@@ -143,7 +143,7 @@
     "recommendedSource": "Recommended source",
     "moreFrom": "More from {name}",
     "report": "Report this app",
-    "availableFrom": "Also available from",
+    "availableFrom": "Available from",
     "recommended": "Recommended",
     "view": "View",
     "carriedBy": "{count, plural, one {Carried by # source} other {Carried by # sources}}",

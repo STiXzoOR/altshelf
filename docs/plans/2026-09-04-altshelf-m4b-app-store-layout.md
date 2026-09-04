@@ -738,12 +738,12 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - Modify: `apps/web/__e2e-tests__/storefront.spec.ts` (headings per §19.7; §19.10's assertions), `browse.spec.ts` (rows
   with no query), `apps/web/__e2e-tests__/support/*` where the seed needs a beta, a tint, screenshots and a header
 
-- [ ] **Step 1: write the assertions.** On the app page the hero's `h1`, the ribbon, and the section headings in §19.7's
+- [x] **Step 1: write the assertions.** On the app page the hero's `h1`, the ribbon, and the section headings in §19.7's
       order; on the home the featured shelf and at least three shelves; on `/apps` rows without a query; on `/sources`
       the filter narrowing and page two; the store switch and the notice flows unchanged; `layout.spec.ts` untouched.
-- [ ] **Step 2:** `DATABASE_URL=… ALTSHELF_DB_DRIVER=local VERCEL='' pnpm turbo run build --filter=@altshelf/web` then
+- [x] **Step 2:** `DATABASE_URL=… ALTSHELF_DB_DRIVER=local VERCEL='' pnpm turbo run build --filter=@altshelf/web` then
       `pnpm e2e` on Chromium and WebKit, per `CONTRIBUTING.md`.
-- [ ] **Step 3:** commit — `test(web): assert the App Store anatomy end to end`
+- [x] **Step 3:** commit — `test(web): assert the App Store anatomy end to end`
 
 ---
 
