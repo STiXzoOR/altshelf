@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { NEWS } from '@altshelf/constants/test-support/catalog'
+import { DELTA, NEWS } from '@altshelf/constants/test-support/catalog'
+import { AppRow } from '@/components/storefront/app-row'
 import { NewsCard } from '@/components/storefront/news-card'
 
 /**
- * The ground is the key colour in both schemes. Publishers send a colour with their news and this used to paint
- * it; ADR 0036 removed that, so the contrast of the words is decided once by the theme.
+ * The story card. The ground is the publisher's colour for the item through the tint pair, and the key colour
+ * where the feed sent none; the app the item is about sits beneath it as an ordinary row.
  */
 const meta: Meta<typeof NewsCard> = {
   title: 'Storefront/News card',
@@ -23,7 +24,25 @@ const meta: Meta<typeof NewsCard> = {
 export default meta
 type Story = StoryObj<typeof NewsCard>
 
+/** Artwork, a caption, a destination and the publisher's colour. */
 export const Default: Story = {}
 
-/** No artwork, no caption and nowhere to go: the shape a bare feed entry takes. */
+/** No artwork, no caption, nowhere to go and no colour: the shape a bare feed entry takes, on the key colour. */
 export const TextOnly: Story = { args: { item: NEWS[1]! } }
+
+/** The item names an app, so the page hands its row in and it sits beneath the card. */
+export const WithTheApp: Story = {
+  args: { app: <AppRow listing={DELTA} label='Get' href='/apps/com.rileytestut.Delta' /> }
+}
+
+/** The news pages' grid (§19.3): one column on a phone, two on a tablet, three on a desktop. */
+export const AGrid: Story = {
+  decorators: [(Story) => <Story />],
+  render: () => (
+    <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+      {[...NEWS, ...NEWS, NEWS[0]!].map((item, index) => (
+        <NewsCard key={`${item.id}-${index}`} item={item} />
+      ))}
+    </div>
+  )
+}

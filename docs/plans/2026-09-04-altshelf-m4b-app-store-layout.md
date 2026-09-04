@@ -437,12 +437,12 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Modify: `apps/web/components/storefront/news-card.tsx`, its story
 - Test: `news-card.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The ground is the tint pair from `item.tint` and the key colour without one;
+- [x] **Step 1: write the failing tests.** The ground is the tint pair from `item.tint` and the key colour without one;
       the image is `aspect-3/2` above the words; the date is the eyebrow; an `app` prop renders an `app-row` beneath the
       card, outside the link; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** `NewsItemView` gains `tint`.
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): the news card carries the publisher's colour`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** `NewsItemView` gains `tint`.
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): the news card carries the publisher's colour`
 
 ### Task 18: `section-header` reworked
 
