@@ -71,6 +71,21 @@ export function parseView(stdout: string): Map<string, string> {
 }
 
 /** The drifted components with no ledger file, which is what makes the check fail. */
+/**
+ * The registry's import specifiers as the package writes them.
+ *
+ * `shadcn add --view` resolves the component aliases from `components.json` but leaves the utils alias as the bare
+ * `cn` the registry source carries, so a file compared as viewed differs from every vendored file on its first
+ * line. The comparison is code against code once the alias is the package's own path.
+ */
+const REGISTRY_ALIASES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/from (['"])cn\1/g, 'from $1@altshelf/ui/lib/utils$1']
+]
+
+export function resolveAliases(source: string): string {
+  return REGISTRY_ALIASES.reduce((text, [pattern, path]) => text.replace(pattern, path), source)
+}
+
 export function missingLedgerEntries(drifted: string[], recorded: Set<string>): string[] {
   return drifted.filter((name) => !recorded.has(name))
 }
@@ -126,7 +141,8 @@ export async function drifted(names: string[]): Promise<string[]> {
     }
     const local = readFileSync(join(packageRoot, `src/components/${name}.tsx`), 'utf8')
     if (
-      (await normalise(registry, `${name}-registry`, scratch)) !== (await normalise(local, `${name}-local`, scratch))
+      (await normalise(resolveAliases(registry), `${name}-registry`, scratch)) !==
+      (await normalise(local, `${name}-local`, scratch))
     ) {
       out.push(name)
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { missingLedgerEntries, parseView } from '../../scripts/ui-drift'
+import { missingLedgerEntries, parseView, resolveAliases } from '../../scripts/ui-drift'
 
 /**
  * The registry version of a component arrives inside the CLI's box drawing, so the parser is where this script is
@@ -55,5 +55,19 @@ describe('missingLedgerEntries', () => {
 
   it('is quiet when every drifted component is recorded', () => {
     expect(missingLedgerEntries(['item'], new Set(['item', 'sidebar']))).toEqual([])
+  })
+})
+
+describe('resolveAliases', () => {
+  it('maps the registry’s bare utils alias onto the package’s own path, so the comparison is code against code', () => {
+    // The CLI’s `--view` leaves `cn` unresolved while it resolves the component aliases; compared as written, every
+    // vendored file drifted on the first pull request that touched one (2026-09-04).
+    expect(resolveAliases('import { cn } from "cn"\nimport { Button } from "@altshelf/ui/components/button"')).toBe(
+      'import { cn } from "@altshelf/ui/lib/utils"\nimport { Button } from "@altshelf/ui/components/button"'
+    )
+  })
+
+  it('leaves a source with nothing to resolve alone', () => {
+    expect(resolveAliases('const cn = 1')).toBe('const cn = 1')
   })
 })
