@@ -588,7 +588,7 @@ export function normaliseCandidate(url: string, origin: Origin): Candidate | nul
 export function mergeCandidates(candidates: readonly Candidate[]): readonly Candidate[]
 ```
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('normaliseCandidate', () => {
@@ -622,8 +622,8 @@ describe('mergeCandidates', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails**, implement, run to verify it passes.
-- [ ] **Step 3:** commit — `feat(indexer): add the discovery candidate model`
+- [x] **Step 2: run to verify it fails**, implement, run to verify it passes.
+- [x] **Step 3:** commit — `feat(indexer): add the discovery candidate model`
 
 ### Task 11: the eight inputs
 
@@ -637,10 +637,10 @@ describe('mergeCandidates', () => {
 - Produces: `INPUTS`, a readonly array of `{ origin: Origin; label: string; collect(deps): Promise<Candidate[]> }`, one
   per row of §11.1's table.
 
-- [ ] **Step 1: record a fixture per input.** One real response body each, saved under
+- [x] **Step 1: record a fixture per input.** One real response body each, saved under
       `packages/indexer/__tests__/fixtures/discover/`, trimmed to a few entries. They are third-party data, so record
       them once rather than fetching in a test.
-- [ ] **Step 2: write the failing test** — one `describe` per input, each asserting that the fixture yields the URLs it
+- [x] **Step 2: write the failing test** — one `describe` per input, each asserting that the fixture yields the URLs it
       obviously contains, that a malformed entry is skipped rather than throwing, and that an empty response yields an
       empty array.
 
@@ -676,11 +676,11 @@ it('covers every input §11.1 names', () => {
 })
 ```
 
-- [ ] **Step 3: run to verify it fails.**
-- [ ] **Step 4: implement all eight**, each reading through the injected fetcher so the crawler has no `fetch` of its
+- [x] **Step 3: run to verify it fails.**
+- [x] **Step 4: implement all eight**, each reading through the injected fetcher so the crawler has no `fetch` of its
       own. GitHub code search keeps a file only when it parses as a feed with at least one app and is not inside a fork
       (§11.1's last row); that filter lives here, not in the run.
-- [ ] **Step 5: run to verify it passes**, commit — `feat(indexer): add the eight discovery inputs`
+- [x] **Step 5: run to verify it passes**, commit — `feat(indexer): add the eight discovery inputs`
 
 ### Task 12: the `discover` command
 
@@ -695,7 +695,7 @@ it('covers every input §11.1 names', () => {
 - Produces: `pnpm discover [--dry-run]`, and `runDiscovery(deps): Promise<DiscoveryReport>` with
   `DiscoveryReport = { proposed: Candidate[]; unreachable: { url: string; reason: string }[]; originUpdates: { slug: string; origins: Origin[] }[]; blocked: { slug: string; reason: string }[] }`.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('runDiscovery', () => {
@@ -751,16 +751,16 @@ describe('runDiscovery', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement**, then write the script and the root `discover` script that runs it.
-- [ ] **Step 4: run to verify it passes.**
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement**, then write the script and the root `discover` script that runs it.
+- [x] **Step 4: run to verify it passes.**
 - [x] ~~**Step 5: add the changeset**~~ — struck: no published package changes (Decision 1 as amended).
-- [ ] **Step 6:** commit — `feat(indexer): add the discovery crawler`
+- [x] **Step 6:** commit — `feat(indexer): add the discovery crawler`
 
 ### Task 13: Phase C gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test`
-- [ ] **Step 2:** `pnpm exec knip`
+- [x] **Step 1:** `pnpm check` && `pnpm test`
+- [x] **Step 2:** `pnpm exec knip`
 - [ ] **Step 3: run it for real, against nothing** — `pnpm discover --dry-run` prints the report and opens no pull
       request. A crawler that cannot be run without writing is a crawler nobody runs.
 - [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
