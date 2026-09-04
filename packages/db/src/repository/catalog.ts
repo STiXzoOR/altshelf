@@ -14,9 +14,17 @@ import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { sources } from './sources.ts'
 
-/** Which shelf the home page is asking for. §7.1 names two. */
-export type ShelfKind = 'recent' | 'popular'
+/** The numbers strip: listed sources, catalogue rows, and when a run last read any feed (`null` before the first). */
+export interface Stats {
+  sources: number
+  apps: number
+  lastIndexedAt: Date | null
+}
+
+/** Which shelf the home page is asking for: the two §7.1 names, or one category of §19.7's category shelves. */
+export type ShelfKind = 'recent' | 'popular' | { category: string }
 
 /** One page of search results, and how many matched in total. */
 export interface SearchPage {
@@ -46,9 +54,11 @@ export type SearchSort = 'relevance' | 'recent' | 'name'
  *
  * `text` is the indexed tsquery match. `fuzzy` is the trigram fallback, which cannot use an index — written as a
  * function call rather than as `<%`, because that operator's threshold is a session setting and the HTTP driver
- * has no session — so it reads the whole table. `both` is the union, and is what a direct caller gets.
+ * has no session — so it reads the whole table. `both` is the union, and is what a direct caller gets. `all` is
+ * no text condition at all: the whole catalogue under the filters and the sort, which is what an empty query means
+ * (§19.7 — the Apps tab is never empty).
  */
-export type SearchMatch = 'text' | 'fuzzy' | 'both'
+export type SearchMatch = 'text' | 'fuzzy' | 'both' | 'all'
 
 export interface SearchFilters {
   match?: SearchMatch
@@ -92,7 +102,8 @@ function searchConditions(query: string, filters: SearchFilters) {
   const fuzzy = sql`word_similarity(${query}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}`
   const match = filters.match ?? 'both'
 
-  const conditions = [match === 'text' ? text : match === 'fuzzy' ? fuzzy : sql`(${text} or ${fuzzy})`]
+  const conditions =
+    match === 'all' ? [] : [match === 'text' ? text : match === 'fuzzy' ? fuzzy : sql`(${text} or ${fuzzy})`]
   if (filters.category !== undefined) {
     conditions.push(eq(catalogTable.category, filters.category))
   }
@@ -121,7 +132,15 @@ function searchConditions(query: string, filters: SearchFilters) {
  * `recent` and `name` are what a reader asks for when relevance is not what they are choosing on, and both fall
  * back to relevance so two apps released the same day come back in a stable order.
  */
-function searchOrder(query: string, sort: SearchSort) {
+function searchOrder(query: string, sort: SearchSort, match: SearchMatch) {
+  // Without words there is no relevance to rank by: newest first is what a reader browsing a catalogue expects, and
+  // the name breaks the tie so two apps released the same day come back in a stable order.
+  if (match === 'all') {
+    return sort === 'name'
+      ? [sql`${catalogTable.name} asc`, sql`${catalogTable.latestDate} desc nulls last`]
+      : [sql`${catalogTable.latestDate} desc nulls last`, sql`${catalogTable.name} asc`]
+  }
+
   const relevance = [
     sql`ts_rank_cd(${catalogTable.search}, websearch_to_tsquery('simple', ${query})) desc`,
     sql`${catalogTable.minTrustRank} asc`,
@@ -153,19 +172,67 @@ export const catalog = {
    */
   async shelf(db: Db, kind: ShelfKind, limit: number): Promise<CatalogRow[]> {
     const order =
-      kind === 'recent'
-        ? [sql`${catalogTable.latestDate} desc nulls last`]
-        : [
+      kind === 'popular'
+        ? [
             desc(catalogTable.sourceCount),
             sql`${catalogTable.minTrustRank} asc`,
             sql`${catalogTable.latestDate} desc nulls last`
           ]
+        : [sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId]
 
-    return db
-      .select()
-      .from(catalogTable)
+    const query = db.select().from(catalogTable)
+
+    return (typeof kind === 'object' ? query.where(eq(catalogTable.category, kind.category)) : query)
       .orderBy(...order)
       .limit(limit)
+  },
+
+  /**
+   * The featured shelf: the catalogue's own choice, never a source's (CONTEXT.md — Featured).
+   *
+   * An app whose canonical listing carries at least one screenshot, most trusted first and then newest. The
+   * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
+   * source is what keeps a blocked source's app off the front page, which is the rule every read holds.
+   */
+  async featured(db: Db, limit: number): Promise<CatalogRow[]> {
+    const rows = await db
+      .select({ row: catalogTable })
+      .from(catalogTable)
+      .innerJoin(
+        sourcesTable,
+        and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
+      )
+      .where(
+        sql`jsonb_typeof(${catalogTable.screenshots}) = 'array' and jsonb_array_length(${catalogTable.screenshots}) > 0`
+      )
+      .orderBy(
+        sql`${catalogTable.minTrustRank} asc`,
+        sql`${catalogTable.latestDate} desc nulls last`,
+        catalogTable.bundleId
+      )
+      .limit(limit)
+
+    return rows.map((entry) => entry.row)
+  },
+
+  /**
+   * How much the catalogue holds and how fresh it is: the home page's numbers strip (§19.7).
+   *
+   * Sources are the listed ones — a blocked source is invisible to every read — and apps are catalogue rows, so an
+   * app counts once however many sources carry it. The date is `sources.lastIndexedAt`'s answer, read here so the
+   * three numbers a page shows together come from one place.
+   */
+  async stats(db: Db): Promise<Stats> {
+    const [sourceRows, appRows, lastIndexedAt] = await Promise.all([
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(sourcesTable)
+        .where(eq(sourcesTable.blocked, false)),
+      db.select({ count: sql<number>`count(*)::int` }).from(catalogTable),
+      sources.lastIndexedAt(db)
+    ])
+
+    return { sources: sourceRows[0]?.count ?? 0, apps: appRows[0]?.count ?? 0, lastIndexedAt }
   },
 
   /**
@@ -225,7 +292,8 @@ export const catalog = {
 
   async search(db: Db, query: string, filters: SearchFilters): Promise<CatalogRow[]> {
     const trimmed = query.trim()
-    if (trimmed === '') {
+    const match = filters.match ?? 'both'
+    if (trimmed === '' && match !== 'all') {
       return []
     }
 
@@ -233,7 +301,7 @@ export const catalog = {
       .select()
       .from(catalogTable)
       .where(and(...searchConditions(trimmed, filters)))
-      .orderBy(...searchOrder(trimmed, filters.sort ?? 'relevance'))
+      .orderBy(...searchOrder(trimmed, filters.sort ?? 'relevance', match))
       .limit(filters.limit ?? 50)
       .offset(filters.offset ?? 0)
   },
@@ -249,6 +317,12 @@ export const catalog = {
    * at all — which is what a typo looks like — falls through to the fallback, and pays for it.
    */
   async searchPage(db: Db, query: string, filters: SearchFilters): Promise<SearchPage> {
+    if (query.trim() === '') {
+      const everything: SearchFilters = { ...filters, match: 'all' }
+      const total = await this.searchTotal(db, query, everything)
+      return { rows: total === 0 ? [] : await this.search(db, query, everything), total }
+    }
+
     const textTotal = await this.searchTotal(db, query, { ...filters, match: 'text' })
     const match: SearchMatch = textTotal > 0 ? 'text' : 'fuzzy'
     const total = textTotal > 0 ? textTotal : await this.searchTotal(db, query, { ...filters, match })
@@ -264,7 +338,7 @@ export const catalog = {
    */
   async searchTotal(db: Db, query: string, filters: SearchFilters): Promise<number> {
     const trimmed = query.trim()
-    if (trimmed === '') {
+    if (trimmed === '' && (filters.match ?? 'both') !== 'all') {
       return 0
     }
 

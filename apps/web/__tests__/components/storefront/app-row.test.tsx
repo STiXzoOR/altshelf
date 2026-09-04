@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import { DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
+import { DELTA, DELTA_BETA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import { AppRow } from '@/components/storefront/app-row'
 import { render } from '../../helpers/render'
 
@@ -83,5 +83,43 @@ describe('app-row', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+
+  /** Milestone 4b: the small lockup (§19.6). */
+  describe('as the small lockup', () => {
+    it('says which build it is when the listing is a beta, and nothing otherwise', () => {
+      render(<AppRow listing={DELTA_BETA} label='Get' betaLabel='Beta' />)
+      expect(screen.getByText('Beta')).toBeInTheDocument()
+
+      const plain = render(<AppRow listing={DELTA} label='Get' betaLabel='Beta' />)
+      expect(plain.container.querySelector('[data-slot="app-row-badge"]')).toBeNull()
+    })
+
+    it('shows a rank before the icon when the shelf is ranked', () => {
+      const view = render(<AppRow listing={DELTA} label='Get' rank={3} />)
+      const rank = view.container.querySelector('[data-slot="app-row-rank"]')
+
+      expect(rank).toHaveTextContent('3')
+      expect(rank).toHaveClass('tabular-nums')
+    })
+
+    it('renders no rank slot when there is none', () => {
+      const view = render(<AppRow listing={DELTA} label='Get' />)
+
+      expect(view.container.querySelector('[data-slot="app-row-rank"]')).toBeNull()
+    })
+
+    it('sets the name at the row role and the pill as the App Store Get pill', () => {
+      const view = render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />)
+
+      expect(view.container.querySelector('[data-slot="app-row-name"]')).toHaveClass('text-base', 'font-semibold')
+      expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('rounded-full', 'font-bold')
+    })
+
+    it('is a grouped card on a phone and a bare lockup from lg', () => {
+      const row = rowIn(render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />).container)
+
+      expect(row).toHaveClass('bg-card', 'rounded-2xl', 'lg:rounded-none', 'lg:bg-transparent', 'lg:p-0')
+    })
   })
 })

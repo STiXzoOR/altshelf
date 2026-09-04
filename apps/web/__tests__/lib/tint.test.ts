@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import { contrast, toOklchParts } from '@altshelf/core/colors'
+import { tintPair, tintStyle } from '@/lib/tint'
+
+/**
+ * The one way a publisher's colour reaches a page (ADR 0040).
+ *
+ * The ground is the publisher's; the foreground is ours to choose, and it is chosen once, on the server, so that
+ * white words over a pale yellow are never the reader's problem. Hue and chroma survive every adjustment — only L
+ * moves — because a darkened orange must still read as that publisher's orange.
+ */
+const WHITE = 'oklch(1 0 0)'
+const BLACK = 'oklch(0 0 0)'
+
+describe('tintPair', () => {
+  it('keeps a dark tint and puts white on it', () => {
+    expect(tintPair('oklch(0.4 0.15 260)')).toEqual({ tint: 'oklch(0.4 0.15 260)', foreground: WHITE })
+  })
+
+  it('never answers black: a hero reads white, as the App Store does', () => {
+    // Either white or black always reaches 4.5:1 on any colour, so a rule that tried black second would never
+    // darken anything and a pale tint would get a dark-text hero. The foreground is white and the ground moves.
+    expect(tintPair('oklch(0.95 0.05 100)')?.foreground).toBe(WHITE)
+    expect(tintPair('oklch(0.95 0.05 100)')?.foreground).not.toBe(BLACK)
+  })
+
+  it('darkens a bright tint along L only, until white reads on it', () => {
+    const pair = tintPair('oklch(0.72 0.19 60)')
+
+    expect(pair?.foreground).toBe(WHITE)
+    expect(contrast(pair?.tint ?? '', WHITE)).toBeGreaterThanOrEqual(4.5)
+    expect(toOklchParts(pair?.tint ?? '')).toMatchObject({ c: expect.closeTo(0.19, 2), h: expect.closeTo(60, 0) })
+    expect(toOklchParts(pair?.tint ?? '')?.l).toBeLessThan(0.72)
+  })
+
+  it('stops as soon as white reads, so the tint is darkened no more than it has to be', () => {
+    const pair = tintPair('oklch(0.72 0.19 60)')
+    const parts = toOklchParts(pair?.tint ?? '')
+    const lighter = `oklch(${(parts?.l ?? 0) + 0.02} ${parts?.c ?? 0} ${parts?.h ?? 0})`
+
+    expect(contrast(lighter, WHITE)).toBeLessThan(4.5)
+  })
+
+  it('accepts the hex a feed publishes and answers oklch', () => {
+    expect(tintPair('#7c3aed')?.tint).toMatch(/^oklch\(/)
+  })
+
+  it('answers undefined for nothing, so a page falls back to the key colour', () => {
+    expect(tintPair(undefined)).toBeUndefined()
+    expect(tintPair('not a colour')).toBeUndefined()
+  })
+})
+
+describe('tintStyle', () => {
+  it('exposes the pair as the two custom properties a hero sets', () => {
+    expect(tintStyle('oklch(0.4 0.15 260)')).toEqual({
+      '--tint': 'oklch(0.4 0.15 260)',
+      '--tint-foreground': WHITE
+    })
+  })
+
+  it('sets nothing when there is no tint, so the stylesheet default shows through', () => {
+    expect(tintStyle(undefined)).toBeUndefined()
+  })
+})
+
+describe('the pair on a screen', () => {
+  it('darkens a red outside sRGB until white reads on the clipped colour a browser shows', () => {
+    // Review against the preview, 2026-09-04: a news card on a feed's red measured 4.43 in axe.
+    const pair = tintPair('oklch(0.6 0.26 29)')
+
+    expect(pair).toBeDefined()
+    expect(contrast(pair?.tint ?? '', 'oklch(1 0 0)')).toBeGreaterThanOrEqual(4.5)
+    expect(Number(/oklch\(([\d.]+)/.exec(pair?.tint ?? '')?.[1])).toBeLessThan(0.6)
+  })
+})

@@ -38,9 +38,12 @@ await db.insert(sourcesTable).values({
   subtitle: 'Emulators and utilities',
   description: 'A small source, kept current. Everything here is published by its own developer.',
   website: 'https://example.invalid',
+  headerUrl: 'https://example.com/header.png',
+  tint: 'oklch(0.55 0.15 250)',
   featuredApps: ['com.rileytestut.Delta'],
-  appCount: 3,
-  status: 'ok'
+  appCount: 4,
+  status: 'ok',
+  lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
 })
 
 await db.insert(appsTable).values([
@@ -54,7 +57,11 @@ await db.insert(appsTable).values([
     category: 'games',
     kinds: ['ipa'],
     beta: false,
-    screenshots: [],
+    tint: 'oklch(0.6 0.2 20)',
+    screenshots: [
+      { url: 'https://example.com/delta-1.png', width: 1170, height: 2532, device: 'iphone' },
+      { url: 'https://example.com/delta-2.png', width: 1170, height: 2532, device: 'iphone' }
+    ],
     permissions: { entitlements: ['com.apple.developer.jit'], privacy: { NSCameraUsageDescription: 'To scan.' } }
   },
   {
@@ -76,6 +83,19 @@ await db.insert(appsTable).values([
     category: 'games',
     kinds: ['pal', 'ipa'],
     beta: false,
+    screenshots: []
+  },
+  // AltStore's own feed lists its apps twice, the second as a pre-release build; the row says so with a badge.
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'com.rileytestut.Delta.Beta',
+    name: 'Delta Beta',
+    subtitle: 'The next Delta, early',
+    developer: 'Riley Testut',
+    category: 'games',
+    kinds: ['ipa'],
+    beta: true,
+    tint: 'oklch(0.6 0.2 20)',
     screenshots: []
   }
 ])
@@ -111,7 +131,8 @@ await db.insert(newsTable).values([
     title: 'Delta 1.7 brings Nintendo DS support',
     caption: 'Two screens, one app, and a control layout you can move where you like.',
     date: new Date('2026-09-02T00:00:00.000Z'),
-    appBundleId: 'com.rileytestut.Delta'
+    appBundleId: 'com.rileytestut.Delta',
+    tint: 'oklch(0.5 0.15 250)'
   },
   {
     sourceId: SOURCE_ID,
@@ -123,7 +144,12 @@ await db.insert(newsTable).values([
 
 // The hub reads `catalog`, not `apps`: one row per bundle id across every source. An index run recomputes it,
 // and this fixture stands in for one, so the home shelves and the browse page have something to render.
-await recomputeCatalog(db, ['com.rileytestut.Delta', 'com.rileytestut.Clip', 'org.dolphin-emu.dolphinios'])
+await recomputeCatalog(db, [
+  'com.rileytestut.Delta',
+  'com.rileytestut.Clip',
+  'org.dolphin-emu.dolphinios',
+  'com.rileytestut.Delta.Beta'
+])
 
 console.log('seeded')
 process.exit(0)

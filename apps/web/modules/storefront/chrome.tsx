@@ -1,7 +1,7 @@
 'use client'
 
-import type * as React from 'react'
-import { useTranslations } from 'next-intl'
+import * as React from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
 import { Footer } from '@/components/storefront/footer'
@@ -10,6 +10,7 @@ import { SettingsSheet } from '@/components/storefront/settings-sheet'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
+import { localePath } from '@/i18n/paths'
 
 /**
  * The chrome around every page of one source's storefront.
@@ -36,15 +37,29 @@ interface StorefrontChromeProps {
   backHref?: string
   /** The large title block, above the fold and above the sentinel. */
   hero: React.ReactNode
+  /**
+   * The publisher's colour as the `--tint` pair, when the hero carries one, so the nav bar is tinted with it
+   * (§19.6). Built on the server by `tintStyle` and handed in as a style: the pair needs the colour library, and
+   * a client component that imported it would ship it to every reader.
+   */
+  tintStyle?: React.CSSProperties | undefined
   children: React.ReactNode
 }
 
 export function StorefrontChrome(props: StorefrontChromeProps) {
   const settings = useBoolean(false)
+  // The sheet is a dialog with a drawer and a positioning engine inside it, and it hydrates on every page
+  // whether or not a reader opens it. It mounts the first time one does and stays for the close animation.
+  const [settingsMounted, setSettingsMounted] = React.useState(false)
+  const openSettings = () => {
+    setSettingsMounted(true)
+    settings.setTrue()
+  }
   const collapse = useScrollCollapse()
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const t = useTranslations('source')
+  const locale = useLocale()
 
   const storeOptions = [
     { value: 'all', label: preferences('storeAll') },
@@ -76,7 +91,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
   ]
 
   return (
-    <div data-slot='storefront-chrome'>
+    <div data-slot='storefront-chrome' style={props.tintStyle}>
       <StorefrontSidebar
         homeHref={home}
         name={props.sourceName}
@@ -84,11 +99,17 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
         items={items}
         store={{ label: preferences('storeLabel'), options: storeOptions }}
         appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
+        search={{
+          label: nav('searchLabel'),
+          placeholder: nav('searchPlaceholder'),
+          action: localePath(locale, `${home}/apps`)
+        }}
       >
         <div className='flex min-w-0 flex-1 flex-col'>
           <NavBar
             title={props.navTitle}
             collapsed={collapse.collapsed}
+            tinted={props.tintStyle !== undefined}
             {...(props.backHref === undefined ? {} : { backHref: props.backHref, backLabel: nav('back') })}
           />
 
@@ -107,16 +128,18 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
       <TabBar
         label={nav('primary')}
         items={items}
-        settings={{ label: nav('settings'), icon: Settings01Icon, onOpen: settings.setTrue }}
+        settings={{ label: nav('settings'), icon: Settings01Icon, onOpen: openSettings }}
       />
 
-      <SettingsSheet
-        open={settings.value}
-        onOpenChange={settings.setValue}
-        title={nav('settings')}
-        appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
-        note={t('footerNote')}
-      />
+      {settingsMounted ? (
+        <SettingsSheet
+          open={settings.value}
+          onOpenChange={settings.setValue}
+          title={nav('settings')}
+          appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
+          note={t('footerNote')}
+        />
+      ) : null}
     </div>
   )
 }

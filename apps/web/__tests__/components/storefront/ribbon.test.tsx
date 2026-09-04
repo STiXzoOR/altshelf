@@ -62,3 +62,32 @@ describe('ribbon', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+/** Milestone 4b (§19.2): the label, value and sub roles, and the on-tint variant inside a hero. */
+describe('ribbon roles', () => {
+  it('sets the three roles on every item, at the width §19.3 gives a phone item', () => {
+    const view = render(<Ribbon items={ITEMS} />)
+
+    expect(view.container.querySelector('[data-slot="ribbon-item"]')).toHaveClass('min-w-24')
+    expect(view.container.querySelector('[data-slot="ribbon-label"]')).toHaveClass(
+      'text-xs',
+      'font-semibold',
+      'uppercase',
+      'tracking-wide',
+      'text-muted-foreground'
+    )
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-xl', 'font-semibold')
+    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-xs', 'text-muted-foreground')
+  })
+
+  it('reads on a tinted ground when it sits inside a hero', () => {
+    const view = render(<Ribbon items={ITEMS} onTint />)
+    const label = view.container.querySelector('[data-slot="ribbon-label"]')
+
+    // Solid, never dimmed: the tint pair guarantees AA for solid white only.
+    expect(label).toHaveClass('text-tint-foreground')
+    expect(label).not.toHaveClass('text-muted-foreground')
+    expect(label?.className ?? '').not.toMatch(/opacity|foreground\//)
+    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-tint-foreground')
+  })
+})

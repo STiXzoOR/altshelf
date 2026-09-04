@@ -35,3 +35,24 @@ export const FilteredByStore: Story = {
     ]
   }
 }
+
+/** Inside a hero, on a tinted ground: the quiet text is the tint's foreground rather than the theme's. */
+export const OnATint: Story = {
+  args: {
+    onTint: true,
+    items: [
+      { label: 'Apps', value: '42', sub: 'in this source' },
+      { label: 'PAL', value: '12', sub: 'notarised' },
+      { label: 'Sideload', value: '30', sub: 'Classic · SideStore' },
+      { label: 'News', value: '2', sub: 'posts' },
+      { label: 'Updated', value: '2 Sept', sub: '2026' }
+    ]
+  },
+  decorators: [
+    (Story) => (
+      <div className='rounded-3xl bg-tint p-6 text-tint-foreground'>
+        <Story />
+      </div>
+    )
+  ]
+}

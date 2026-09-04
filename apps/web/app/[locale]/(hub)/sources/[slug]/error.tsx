@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@altshelf/ui/components/button'
 import { EmptyState } from '@/components/storefront/empty-state'
 
@@ -15,12 +16,20 @@ interface StorefrontErrorProps {
 }
 
 export default function StorefrontError(props: StorefrontErrorProps) {
+  const t = useTranslations('hub')
+  const words = useTranslations('source')
+
   return (
-    <div className='mx-auto max-w-7xl px-4 py-16 lg:px-10'>
-      <EmptyState title='This storefront is not available' body='Something went wrong on our side. Try again.' />
-      <div className='mt-6 flex justify-center'>
-        <Button onClick={props.reset}>Try again</Button>
-      </div>
+    <div className='mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10'>
+      <EmptyState
+        title={words('errorTitle')}
+        body={t('errorBody')}
+        action={
+          <Button variant='outline' size='sm' onClick={props.reset}>
+            {t('retry')}
+          </Button>
+        }
+      />
     </div>
   )
 }

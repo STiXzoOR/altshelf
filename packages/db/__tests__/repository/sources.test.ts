@@ -198,3 +198,78 @@ describe('sources.lastIndexedAt', () => {
     })
   })
 })
+
+describe('sources.top and the directory’s order', () => {
+  interface Ranked {
+    id: string
+    trust?: 'official' | 'developer' | 'community' | 'unverified'
+    appCount: number
+    status: 'ok' | 'error' | 'never'
+    blocked?: boolean
+  }
+
+  const given = async (db: TestDatabase, rows: readonly Ranked[]) => {
+    for (const row of rows) {
+      await db.insert(sourcesTable).values({
+        id: row.id,
+        slug: row.id.replace(/[^a-z0-9]+/g, '-'),
+        url: `https://${row.id}`,
+        trust: row.trust ?? 'unverified',
+        appCount: row.appCount,
+        status: row.status,
+        blocked: row.blocked ?? false
+      })
+    }
+  }
+
+  const CORPUS: readonly Ranked[] = [
+    { id: 'big.example', trust: 'unverified', appCount: 100, status: 'ok' },
+    { id: 'official.example', trust: 'official', appCount: 6, status: 'ok' },
+    { id: 'dev.example', trust: 'developer', appCount: 6, status: 'ok' },
+    { id: 'down.example', trust: 'developer', appCount: 40, status: 'error' },
+    { id: 'empty.example', trust: 'community', appCount: 0, status: 'ok' },
+    { id: 'gone.example', trust: 'official', appCount: 500, status: 'ok', blocked: true }
+  ]
+
+  it('ranks the top sources by apps carried, healthy first, the tie broken by trust', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'big.example',
+        'official.example',
+        'dev.example',
+        'down.example'
+      ])
+    })
+  })
+
+  it('never lists an empty source or a blocked one among the top', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      const ids = (await sources.top(db, 10)).map((row) => row.id)
+
+      expect(ids).not.toContain('empty.example')
+      expect(ids).not.toContain('gone.example')
+    })
+  })
+
+  it('honours the limit', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      expect(await sources.top(db, 2)).toHaveLength(2)
+    })
+  })
+
+  it('orders the directory the same way, with the empty and the offline last', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      expect((await sources.directory(db, { limit: 10, offset: 0 })).map((row) => row.id)).toEqual([
+        'big.example',
+        'official.example',
+        'dev.example',
+        'down.example',
+        'empty.example'
+      ])
+    })
+  })
+})

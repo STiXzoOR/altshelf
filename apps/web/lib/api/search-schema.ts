@@ -10,7 +10,8 @@ import { listingSchema } from './schemas.ts'
 const FLAGS = ['nsfw', 'tweaked', 'jailbreak'] as const
 
 export const searchQuerySchema = z.object({
-  q: z.string().min(1),
+  /** Empty or absent is the whole catalogue under `sort`, newest first (§19.7): the Apps tab is never empty. */
+  q: z.string().default(''),
   store: z.enum(['pal', 'classic', 'sidestore']).optional(),
   category: z.string().min(1).optional(),
   source: z.string().min(1).optional(),

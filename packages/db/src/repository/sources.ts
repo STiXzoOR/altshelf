@@ -6,7 +6,7 @@
  * removed, and a page that queried the table directly would still render it. And a blocked source is never due —
  * fetching it would mean asking a publisher who requested removal for their feed every six hours.
  */
-import { and, asc, eq, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import type { trustEnum } from '../schema/enums.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
@@ -39,6 +39,17 @@ const directoryWhere = (filter: DirectoryFilter) =>
 const trustOrder = sql`case ${sourcesTable.trust}
   when 'official' then 0 when 'developer' then 1 when 'community' then 2 else 3 end`
 
+/**
+ * The directory's order and the top shelf's, which are one order (§19.7).
+ *
+ * A source with something in it before one with nothing; a reachable one before one that is failing; then how much
+ * it carries, then what a reviewer decided, then the slug so two requests agree. An offline source with forty apps
+ * still outranks an online one with none: a reader is here for apps, and health is a dot beside the name.
+ */
+const populatedOrder = sql`case when ${sourcesTable.appCount} > 0 then 0 else 1 end`
+const healthOrder = sql`case ${sourcesTable.status} when 'ok' then 0 else 1 end`
+const ranked = [populatedOrder, healthOrder, desc(sourcesTable.appCount), trustOrder, asc(sourcesTable.slug)]
+
 export const sources = {
   async bySlug(db: Db, slug: string): Promise<SourceRow | undefined> {
     const rows = await db
@@ -63,19 +74,29 @@ export const sources = {
   },
 
   /**
-   * One page of the sources directory, the reviewed ones first.
+   * One page of the sources directory, in the ranked order above: the App Store's Top Charts, for publishers.
    *
-   * Trust leads because it is what the page is sorted on for a reader deciding what to install from; the slug
-   * breaks the tie so the order is stable between two requests and a paged directory does not repeat a row.
+   * The slug breaks the last tie so the order is stable between two requests and a paged directory does not repeat
+   * a row.
    */
   async directory(db: Db, options: DirectoryOptions): Promise<SourceRow[]> {
     return db
       .select()
       .from(sourcesTable)
       .where(directoryWhere(options))
-      .orderBy(trustOrder, asc(sourcesTable.slug))
+      .orderBy(...ranked)
       .limit(options.limit)
       .offset(options.offset)
+  },
+
+  /** The home page's top sources: the directory's order, over the sources that have something to show. */
+  async top(db: Db, limit: number): Promise<SourceRow[]> {
+    return db
+      .select()
+      .from(sourcesTable)
+      .where(and(visible, sql`${sourcesTable.appCount} > 0`))
+      .orderBy(...ranked)
+      .limit(limit)
   },
 
   /**

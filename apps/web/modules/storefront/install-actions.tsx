@@ -20,6 +20,9 @@ interface InstallActionsProps {
   feedUrl: string
   label: string
   title: string
+  /** `tint` on a hero's tinted ground, where the key colour would vanish; the default elsewhere. */
+  tone?: 'tint' | undefined
+  size?: 'sm' | undefined
 }
 
 export function InstallActions(props: InstallActionsProps) {
@@ -40,7 +43,12 @@ export function InstallActions(props: InstallActionsProps) {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)} aria-haspopup='dialog'>
+      <Button
+        variant={props.tone === 'tint' ? 'tint' : 'pill'}
+        size={props.size ?? (props.tone === 'tint' ? 'sm' : 'default')}
+        onClick={() => setOpen(true)}
+        aria-haspopup='dialog'
+      >
         {props.label}
       </Button>
       <ActionSheet

@@ -9,10 +9,27 @@
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
-/** One row of the home page. §7.1 names two: what is new, and what the most sources carry. */
-export interface Shelf {
-  id: 'recent' | 'popular'
-  listings: readonly Listing[]
+/**
+ * One row of the home page (§19.7).
+ *
+ * A discriminated union rather than a string id a page has to parse: the three fixed shelves — featured, what is
+ * new, what the most sources carry — and one per category among the largest, which needs to say which category.
+ */
+export type Shelf =
+  | { kind: 'featured' | 'recent' | 'popular'; listings: readonly Listing[] }
+  | { kind: 'category'; category: string; listings: readonly Listing[] }
+
+/** The numbers strip on the home page: how much the catalogue holds, and how fresh it is. */
+export interface Stats {
+  sources: number
+  apps: number
+  /** When a run last read any feed successfully, as an ISO instant; `null` before the first run. */
+  lastIndexedAt: string | null
+  /**
+   * When these numbers were counted, as an ISO instant. "Updated _n_ ago" is read against it rather than against
+   * the clock: a prerender may not read the clock, and a cached instant is a stable one.
+   */
+  readAt: string
 }
 
 /** One category and how many apps are in it, for the chips the home page offers. */
@@ -51,6 +68,8 @@ export interface CanonicalApp {
 export interface HubNewsItem extends NewsItem {
   sourceSlug: string
   sourceName: string
+  /** The app the item names, as its source lists it — the lockup under the card (§19.7). */
+  listing?: Listing
 }
 
 /** A page of search results, and where the next one starts. */
@@ -73,6 +92,9 @@ export interface SearchQuery {
   offset?: number
   limit?: number
 }
+
+/** How many sources one page of the directory lists: the seam pages by it, and the page paginates by it. */
+export const DIRECTORY_PAGE_SIZE = 24
 
 /** What the directory page is asked for. */
 export interface DirectoryQuery {
@@ -100,4 +122,8 @@ export interface HubRepository {
   lastIndexedAt(): Promise<string | null>
   /** Every bundle id the catalogue holds, capped. The sitemap's read, and nothing else's. */
   bundleIds(limit: number): Promise<readonly string[]>
+  /** The home page's top sources, in the directory's order (§19.7). */
+  topSources(limit: number): Promise<readonly SourceView[]>
+  /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */
+  stats(): Promise<Stats>
 }

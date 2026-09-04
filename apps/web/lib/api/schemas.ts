@@ -11,6 +11,13 @@ import { z } from 'zod'
 export const listingSchema = z.object({
   bundleId: z.string(),
   name: z.string(),
+  /** The line under the name: a lockup is a name and a line (§19.6), and a client drawing one needs both. */
+  subtitle: z.string().optional(),
+  developer: z.string().optional(),
+  /** A pre-release build, which a row marks with a badge. */
+  beta: z.boolean().optional(),
+  /** The publisher's colour as canonical oklch, for a card on the app's own ground. */
+  tint: z.string().optional(),
   iconUrl: z.string().optional(),
   category: z.string().optional(),
   /** Whether a source carrying it is flagged `nsfw`, so a client can blur its artwork as the site does. */
@@ -48,7 +55,9 @@ const carrierSchema = z.object({
   name: z.string(),
   version: z.string().optional(),
   /** Whether this is the listing whose words and artwork the site shows. */
-  canonical: z.boolean()
+  canonical: z.boolean(),
+  /** The carrier's feed address, so a client can install from that source. */
+  feedUrl: z.string()
 })
 
 /** One app as the catalogue knows it: one entry per bundle id, whoever carries it. */

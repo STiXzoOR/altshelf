@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import { AppIcon } from '@/components/storefront/app-icon'
@@ -34,7 +34,9 @@ describe('app-icon', () => {
     const view = render(<AppIcon app={CLIP.app} />)
     const image = view.container.querySelector('img')
 
-    expect(image?.getAttribute('src')).toBe(CLIP.app.iconUrl)
+    // Untouched, and deferred: the address is carried as written, with no srcset the optimiser would have made,
+    // and set as the source only once the tile is near the viewport.
+    expect(image?.getAttribute('data-src')).toBe(CLIP.app.iconUrl)
     expect(image?.getAttribute('srcset')).toBeNull()
   })
 
@@ -88,5 +90,65 @@ describe('app-icon', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+
+  /**
+   * §19.3 and ADR 0040: the corner of every app icon is the iOS mask ratio, `rounded-icon`, at every size. A
+   * radius from the length scale is the right corner at one size and the wrong one at every other.
+   */
+  it('wears the iOS mask at every size', () => {
+    for (const size of ['row', 'card', 'hero', 'tile'] as const) {
+      const view = render(<AppIcon app={DELTA.app} size={size} />)
+
+      expect(iconIn(view.container), size).toHaveClass('rounded-icon')
+      expect(iconIn(view.container).className, size).not.toMatch(/rounded-(xl|2xl|3xl)\b/)
+      view.unmount()
+    }
+  })
+
+  it('renders the hero and tile sizes §19.3 measures', () => {
+    const hero = render(<AppIcon app={DELTA.app} size='hero' />)
+    expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48')
+    hero.unmount()
+
+    const tile = render(<AppIcon app={DELTA.app} size='tile' />)
+    expect(iconIn(tile.container)).toHaveClass('size-16')
+  })
+})
+
+describe('artwork the optimiser cannot reach', () => {
+  // jsdom has no IntersectionObserver; one that never fires keeps the tile off screen for the test.
+  beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('defers it until the tile is in view, and keeps a fallback for a reader without scripts', () => {
+    // Review against the preview, 2026-09-04: fifty rows of raw feed icons — a megabyte each from some hosts —
+    // blew the image budget, because a lazy image still loads well below the fold.
+    const view = render(<AppIcon app={{ ...DELTA.app, iconUrl: 'https://icons.example.invalid/delta.png' }} />)
+    const image = view.container.querySelector('[data-slot="app-icon-image"]')
+
+    expect(image).not.toBeNull()
+    expect(image).not.toHaveAttribute('src')
+    expect(image).toHaveAttribute('data-src', 'https://icons.example.invalid/delta.png')
+    // React renders `noscript` children only on the server, so the client test can see the element and no more.
+    expect(view.container.querySelector('noscript')).not.toBeNull()
+  })
+
+  it('loads artwork from an allowed host as before', () => {
+    const view = render(<AppIcon app={DELTA.app} />)
+
+    expect(view.container.querySelector('[data-slot="app-icon-image"]')).toHaveAttribute('src')
   })
 })

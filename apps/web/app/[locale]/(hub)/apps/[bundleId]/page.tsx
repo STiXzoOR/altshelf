@@ -1,24 +1,27 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import { buttonVariants } from '@altshelf/ui/components/button'
-import { AppRow } from '@/components/storefront/app-row'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { storesFor } from '@altshelf/constants/stores'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { NoticeGate } from '@/components/storefront/notice-gate'
-import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
-import { Screenshots } from '@/components/storefront/screenshots'
-import { Text } from '@/components/storefront/text'
+import { ShareButton } from '@/components/storefront/share-button'
 import { hub } from '@/data/hub'
-import { Link } from '@/i18n/navigation'
+import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
-import { formatSize } from '@/i18n/size'
-import { categoryKey } from '@/modules/hub/categories'
+import { siteUrl } from '@/lib/site'
+import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
+import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
+import { InstallActions } from '@/modules/storefront/install-actions'
 import { pageMetadata } from '@/modules/storefront/metadata'
+import { reportHref } from '@/modules/storefront/report'
 
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
+
+/** The three clients, in the `app` namespace's words. */
+const CLIENT_KEYS = { pal: 'clientPal', classic: 'clientClassic', sidestore: 'clientSidestore' } as const
 
 export async function generateMetadata(props: PageProps<'/[locale]/apps/[bundleId]'>): Promise<Metadata> {
   const params = await props.params
@@ -38,10 +41,11 @@ export async function generateMetadata(props: PageProps<'/[locale]/apps/[bundleI
 }
 
 /**
- * One app, whoever carries it.
+ * One app, whoever carries it: the product page (§19.7).
  *
- * The page only the hub can render: the canonical listing's words and artwork at the top, and every source that
- * offers it underneath. The bundle id is the address and never the text — constraint 11.
+ * The page only the hub can render: the canonical listing's words and artwork in the hero, every source that
+ * offers it under Available from, and Get installing from the recommended one. The bundle id is the address and
+ * never the text — constraint 11.
  */
 export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId]'>) {
   const params = await props.params
@@ -56,31 +60,9 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   const t = await getTranslations('app')
   const words = await getTranslations('source')
   const notices = await getTranslations('notices')
-  const format = await getFormatter()
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
   const flagKeys: Record<string, string> = { nsfw: 'flagNsfw', tweaked: 'flagTweaked', jailbreak: 'flagJailbreak' }
-
-  const latest = app.latest
-  const facts: RibbonItem[] = []
-  if (latest?.version !== undefined) {
-    facts.push({ label: t('version'), value: latest.version })
-  }
-  if (latest?.size !== undefined) {
-    facts.push({ label: t('size'), value: formatSize(format, latest.size) })
-  }
-  if (latest?.minOs !== undefined) {
-    facts.push({ label: t('requires'), value: t('requiresOs', { version: latest.minOs }) })
-  }
-  if (latest?.date !== undefined) {
-    facts.push({ label: t('updated'), value: format.dateTime(new Date(latest.date), 'short') })
-  }
-  if (app.listing.app.developer !== undefined) {
-    facts.push({ label: t('developer'), value: app.listing.app.developer })
-  }
-  if (app.listing.app.category !== undefined) {
-    facts.push({ label: t('category'), value: t(categoryKey(app.listing.app.category)) })
-  }
 
   const healthLabels: HealthLabels = {
     healthy: words('healthHealthy'),
@@ -88,61 +70,109 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
     unreachable: words('healthUnreachable')
   }
 
+  // The recommended source is the canonical carrier, and its feed is what Get installs from. Every carrier is
+  // listed under Available from with its own Get, because the same app from two sources is two downloads.
+  const recommended = app.carriers.find((carrier) => carrier.canonical) ?? app.carriers[0]
+  const moreFrom = recommended === undefined ? [] : await repository().listings(recommended.source.slug)
+
   // The publisher's own words, in the reader's language where the feed carries them, tagged with the language
   // they are actually in. §18.4.
-  const description = publisherText(app.description, app.localized, 'description', params.locale)
+  const described = publisherText(app.description, app.localized, 'description', params.locale)
+
+  const meta = [
+    t('metaFree'),
+    ...storesFor(app.listing.kinds).map((store) => t(CLIENT_KEYS[store])),
+    t('carriedBy', { count: app.carriers.length })
+  ].join(' · ')
+
+  const href = `/apps/${params.bundleId}`
+  const installTitle = words('installApp', { name: app.listing.app.name })
 
   return (
-    <HubChrome section='apps'>
-      <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 lg:px-10 lg:py-10'>
-        {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
-            what the catalogue row already stores: an app is as flagged as the most flagged source offering it. */}
-        {app.flags.map((flag) => (
-          <NoticeGate key={flag} notice={flag}>
-            <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
-          </NoticeGate>
-        ))}
-
-        <AppRow listing={app.listing} label={t('view')} heading morph revealLabel={notices('reveal')} />
-
-        <Ribbon items={facts} />
-
-        {app.screenshots.length === 0 ? null : (
-          <Screenshots
+    <HubChrome
+      section='apps'
+      title={app.listing.app.name}
+      tintStyle={tintStyle(app.listing.app.tint)}
+      hero={
+        <>
+          {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
+              what the catalogue row already stores: an app is as flagged as the most flagged source offering it. */}
+          {app.flags.length === 0 ? null : (
+            <div className='mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-4 sm:px-6 lg:px-10'>
+              {app.flags.map((flag) => (
+                <NoticeGate key={flag} notice={flag}>
+                  <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
+                </NoticeGate>
+              ))}
+            </div>
+          )}
+          <AppHero
+            listing={app.listing}
             screenshots={app.screenshots}
-            appName={app.listing.app.name}
-            label={words('screenshots')}
-            deviceLabels={{ iphone: t('screenshotIphone'), ipad: t('screenshotIpad') }}
-            closeLabel={words('close')}
+            meta={meta}
+            actions={
+              <>
+                {recommended === undefined ? null : (
+                  <InstallActions feedUrl={recommended.feedUrl} label={words('get')} title={installTitle} tone='tint' />
+                )}
+                <ShareButton
+                  tone='tint'
+                  url={siteUrl(href)}
+                  title={app.listing.app.name}
+                  label={t('share')}
+                  copiedLabel={t('copiedLink')}
+                />
+              </>
+            }
           />
-        )}
-
-        {description === undefined ? null : (
-          <section>
-            <Text
-              clamp={5}
-              moreLabel={words('more')}
-              {...(description.locale === undefined ? {} : { lang: description.locale })}
-            >
-              {description.text}
-            </Text>
-          </section>
-        )}
-
-        <AvailableFrom
-          carriers={app.carriers}
-          heading={t('availableFrom')}
-          installLabel={words('get')}
-          canonicalLabel={t('recommended')}
-          healthLabels={healthLabels}
-        />
-
-        <div>
-          <Link href={`/apps/${params.bundleId}/versions`} className={buttonVariants({ variant: 'outline' })}>
-            {words('versionHistory')}
-          </Link>
-        </div>
-      </div>
+        </>
+      }
+    >
+      <AppDetailView
+        listing={app.listing}
+        description={described === undefined ? undefined : { text: described.text, locale: described.locale }}
+        latest={app.latest}
+        screenshots={app.screenshots}
+        versionsHref={`${href}/versions`}
+        information={
+          recommended === undefined
+            ? []
+            : [
+                {
+                  term: t('recommendedSource'),
+                  value: recommended.source.name,
+                  href: `/sources/${recommended.source.slug}`
+                }
+              ]
+        }
+        carriers={
+          <AvailableFrom
+            carriers={app.carriers}
+            heading={t('availableFrom')}
+            installLabel={words('get')}
+            canonicalLabel={t('recommended')}
+            healthLabels={healthLabels}
+            installFor={(carrier) => (
+              <InstallActions feedUrl={carrier.feedUrl} label={words('get')} title={installTitle} size='sm' />
+            )}
+          />
+        }
+        moreFrom={
+          recommended === undefined
+            ? undefined
+            : {
+                title: t('moreFrom', { name: recommended.source.name }),
+                listings: moreFrom,
+                hrefFor: (id) => `/apps/${encodeURIComponent(id)}`
+              }
+        }
+        reportHref={
+          recommended === undefined
+            ? reportHref(bundleId, '')
+            : reportHref(recommended.source.slug, recommended.feedUrl)
+        }
+        reportLabel={t('report')}
+      />
     </HubChrome>
   )
 }

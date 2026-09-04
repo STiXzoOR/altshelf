@@ -22,7 +22,8 @@ export const SOURCE: SourceDetail = {
   description: 'A small source of emulators and utilities, kept current.',
   tint: 'oklch(0.7 0.1 200)',
   featuredApps: [BUNDLE_ID],
-  feedUrl: 'https://stix.example/apps.json'
+  feedUrl: 'https://stix.example/apps.json',
+  lastIndexedAt: '2026-09-03T00:00:00.000Z'
 }
 
 const LISTINGS: readonly Listing[] = [DELTA, CLIP, DOLPHIN]
@@ -62,7 +63,8 @@ const NEWS_ITEMS: readonly NewsItem[] = [
     date: '2026-09-02T00:00:00.000Z',
     url: 'https://example.invalid/news/delta-1-7',
     imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png',
-    bundleId: BUNDLE_ID
+    bundleId: BUNDLE_ID,
+    tint: 'oklch(0.5 0.15 250)'
   },
   { id: 'pal-open', title: 'AltStore PAL is open in France', date: '2026-08-28T00:00:00.000Z' }
 ]

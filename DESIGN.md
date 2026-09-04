@@ -24,6 +24,8 @@ colors:
   border: oklch(0.3588 0.01198 285.78 / 0.29)
   input: oklch(0 0 0 / 0.15)
   ring: oklch(0.54 0.08883 198.88)
+  tint: oklch(0.54 0.08883 198.88)
+  tint-foreground: oklch(1 0 0)
 typography:
   sans:
     fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif
@@ -59,11 +61,10 @@ This file is published at `https://altshelf.app/design.md`, beside `https://alts
 a plain stylesheet, in both schemes. Anyone building something on-brand can load those two URLs without reading this
 repository.
 
-**Status: skeleton.** Milestone 1 delivers the generator, the lint and the sections below that are knowable from the
-code as it stands today. The measurements from the design pass — both type scales, the layout geometry, the shadow and
-material values, the motion curves and the component anatomy — land with the storefront in milestone 4. Sections owned
-by milestone 4 say so and stop. They are not filled in with plausible numbers, because a wrong measurement that looks
-authoritative is worse than an honest gap.
+**Status: complete.** Every section below is written. The measurements come from the App Store itself — `apps.apple.com`
+captured on 2026-09-04 at 390, 834 and 1440 px in both schemes — and each is mapped onto a Tailwind or shadcn step, with
+the measured pixel beside it so a reader can see how far the step is from it. Spec §19 is the contract these sections
+restate; the values in it are never written into a component as pixels.
 
 ## Overview
 
@@ -77,92 +78,220 @@ colour in the interface, and it is used for the thing you are meant to press.
 
 A source may carry its own brand — STiX Apps has its own icon and wordmark, and its storefront shows them — but a source
 brand decorates a shelf inside AltShelf; it never replaces the shelf. The chrome stays AltShelf's so that moving between
-sources feels like moving between rooms in one building.
+sources feels like moving between rooms in one building. A publisher's colour is painted in exactly one kind of place:
+the hero that is about that publisher, or that publisher's app, and the cards that carry their artwork.
 
 ## Colors
 
 Tokens are declared as `:root` and `.dark` pairs in `packages/ui/src/styles/globals.css` and nowhere else. The
 frontmatter carries the light scheme, because the format has no theme modes; the dark values live in the table below and
-in `brand.css`.
+in `brand.css`. Every value is a measurement of iOS or of AltStore, stored in `oklch()` (ADR 0033) with its sRGB value
+in the stylesheet's comment; the key colour is AltStore's teal (ADR 0031).
 
-| Token                | Light                       | Dark                        |
-| -------------------- | --------------------------- | --------------------------- |
-| `background`         | `oklch(1 0 0)`              | `oklch(0.145 0 0)`          |
-| `foreground`         | `oklch(0.145 0 0)`          | `oklch(0.985 0 0)`          |
-| `card`               | `oklch(1 0 0)`              | `oklch(0.205 0 0)`          |
-| `card-foreground`    | `oklch(0.145 0 0)`          | `oklch(0.985 0 0)`          |
-| `popover`            | `oklch(1 0 0)`              | `oklch(0.205 0 0)`          |
-| `popover-foreground` | `oklch(0.145 0 0)`          | `oklch(0.985 0 0)`          |
-| `primary`            | `oklch(0.205 0 0)`          | `oklch(0.922 0 0)`          |
-| `primary-foreground` | `oklch(0.985 0 0)`          | `oklch(0.205 0 0)`          |
-| `secondary`          | `oklch(0.97 0 0)`           | `oklch(0.269 0 0)`          |
-| `muted`              | `oklch(0.97 0 0)`           | `oklch(0.269 0 0)`          |
-| `muted-foreground`   | `oklch(0.556 0 0)`          | `oklch(0.708 0 0)`          |
-| `accent`             | `oklch(0.97 0 0)`           | `oklch(0.269 0 0)`          |
-| `destructive`        | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` |
-| `border`             | `oklch(0.922 0 0)`          | `oklch(1 0 0 / 10%)`        |
-| `input`              | `oklch(0.922 0 0)`          | `oklch(1 0 0 / 15%)`        |
-| `ring`               | `oklch(0.708 0 0)`          | `oklch(0.556 0 0)`          |
+| Token                        | Light                                 | Dark                                                            | Means                                               |
+| ---------------------------- | ------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| `background`                 | `oklch(1 0 0)`                        | `oklch(0 0 0)`; `oklch(0.2393 0 0)` from `lg`                   | the page                                            |
+| `foreground`                 | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | primary text                                        |
+| `card`                       | `oklch(0 0 0 / 0.05)`                 | `oklch(0.2273 0.00382 286.09)`; `oklch(1 0 0 / 0.05)` from `lg` | the grouped surface: rows on a phone, chart cards   |
+| `card-foreground`            | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on a card                                      |
+| `popover`                    | `oklch(1 0 0)`                        | `oklch(0.2273 0.00382 286.09)`                                  | a sheet, a dialog, a popover                        |
+| `popover-foreground`         | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on one                                         |
+| `primary`                    | `oklch(0.54 0.08883 198.88)`          | `oklch(0.7179 0.07698 172.68)`                                  | the key colour: the Get pill, links, the focus ring |
+| `primary-foreground`         | `oklch(1 0 0)`                        | `oklch(0 0 0)`                                                  | text on the key colour; it inverts in dark          |
+| `secondary`                  | `oklch(0.5753 0.01214 286.01 / 0.2)`  | `oklch(0.5753 0.01214 286.01 / 0.36)`                           | the segmented control's track, the search field     |
+| `secondary-foreground`       | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on it                                          |
+| `muted`                      | `oklch(0.9626 0.00665 286.27)`        | `oklch(0.2939 0.00358 286.18)`                                  | the second surface: the footer, a hover ground      |
+| `muted-foreground`           | `oklch(0.3588 0.01198 285.78 / 0.75)` | `oklch(0.943 0.01339 286.14 / 0.6)`                             | secondary text; alpha lifted to reach AA in light   |
+| `accent`                     | `oklch(0.5753 0.01214 286.01 / 0.16)` | `oklch(0.5753 0.01214 286.01 / 0.32)`                           | a selected row, a pressed chip                      |
+| `accent-foreground`          | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on it                                          |
+| `destructive`                | `oklch(0.6532 0.23282 25.74)`         | `oklch(0.662 0.2246 25.12)`                                     | iOS red, never the only signal                      |
+| `border`                     | `oklch(0.3588 0.01198 285.78 / 0.29)` | `oklch(0.4473 0.00645 286.14 / 0.6)`                            | the hairline separator                              |
+| `input`                      | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                                            | the search field's border                           |
+| `ring`                       | `oklch(0.54 0.08883 198.88)`          | `oklch(0.7179 0.07698 172.68)`                                  | the focus outline, which is the key colour          |
+| `sidebar`                    | `oklch(0.3588 0.01198 285.78 / 0.03)` | `oklch(0.943 0.01339 286.14 / 0.03)`                            | the sidebar's ground                                |
+| `sidebar-foreground`         | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | its text                                            |
+| `sidebar-primary`            | as `primary`                          | as `primary`                                                    | its icons                                           |
+| `sidebar-primary-foreground` | as `primary-foreground`               | as `primary-foreground`                                         |                                                     |
+| `sidebar-accent`             | `oklch(0.2393 0 0 / 0.07)`            | `oklch(1 0 0 / 0.08)`                                           | the selected row                                    |
+| `sidebar-accent-foreground`  | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  |                                                     |
+| `sidebar-border`             | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                                            | the sidebar's edge                                  |
+| `sidebar-ring`               | as `ring`                             | as `ring`                                                       |                                                     |
+| `tint`                       | as `primary`                          | as `primary`                                                    | a publisher's colour, set per page (ADR 0040)       |
+| `tint-foreground`            | as `primary-foreground`               | as `primary-foreground`                                         | text on it, chosen to reach AA                      |
 
-Rules that hold now:
+Rules that hold:
 
 - A colour appears in a component as a token, never as a literal. A literal is a colour that has left the design system:
   it cannot be themed and it will not appear here.
 - Dark is not light inverted. `card` rises above `background` in dark and matches it in light, which is why cards need
-  no shadow in dark mode.
-- Every foreground and background pair must meet WCAG AA at its intended text size, in both schemes. Milestone 4 adds
-  the conventions test that checks the pairs instead of trusting the eye; until then it is on the reviewer.
-
-**Milestone 4** replaces this neutral set with the measured palette from the design pass and AltShelf's key colour,
-under shadcn's own token names and no others, along with the increased-contrast and reduced-transparency variants.
+  no shadow in dark mode. Dark is pure black on a phone, where an OLED panel makes it read as depth, and
+  `oklch(0.2393 0 0)` from `lg`, where a field of black on a monitor reads as a hole.
+- Every foreground and background pair the interface paints reaches WCAG AA in both schemes, and
+  `apps/web/__tests__/conventions/token-contrast.test.ts` holds the pairs. Two measured values are held to 3:1 instead
+  and are enumerated there with their reasons; `prefers-contrast: more` lifts the secondary label further.
+- **A publisher's colour flows through `--tint` and `--tint-foreground` and nothing else.** The parser stores a feed's
+  `tintColor` as canonical oklch; a page calls `tintPair` from `apps/web/lib/tint.ts`, which answers the ground and a
+  foreground that reaches AA on it — white, over the tint darkened along L alone until white reads on it — and sets both
+  as an inline `style` on the one element that paints them. That element is a hero, a feature card without artwork, or a
+  news card. Rows, chips, links and text stay on the theme; the Get pill is the key colour on every page, whatever the
+  publisher chose. The published defaults above are the key colour pair, which is what a page with no publisher colour
+  shows. Text on the tint is solid, never dimmed with opacity: the pair guarantees AA for solid white only, and white at
+  80 % over a ground that just passes composites to about 3:1. The quieter lines are quieter by size and weight. A
+  control on the tint inverts the pair — the foreground as the pill, the tint as its words, as AltStore's Get is on a
+  tinted row — or is an outline in the foreground; never glass, which sits at 3:1 on a bare tint, and never the key
+  colour, which vanishes on a hero that is the key colour.
+- Over artwork whose colour nobody can predict — a screenshot, a header image — the words are white on a shade to black,
+  and the pill is glass: `text-white`, `to-black/60`, `bg-white/25`. Those are Tailwind's own palette and the one place
+  a fixed colour is right, because the ground under them is not ours.
 
 ## Typography
 
-Three families are declared today, all system stacks, so nothing has to be downloaded before text renders: `sans` and
-`heading` are the platform UI stack, `mono` is the platform monospace stack.
+One family: the platform UI stack, `system-ui` first, so nothing downloads before text renders. `font-wordmark` is
+Chakra Petch, for the STiX source's own lockup and nothing else.
 
-**Milestone 4** owns the two type scales — phone and desktop, each with large-title, title-1, title-2, title-3,
-headline, body, callout, subhead, footnote and caption — together with the Dynamic Type behaviour, the `text-wrap` rules
-and where tabular numbers apply. Spec section 8 is the contract. Do not invent sizes in the meantime; use the existing
-Tailwind scale and expect it to be replaced.
+The scale is Tailwind's, in `rem`, and Dynamic Type is honoured by one declaration — `html { font: -apple-system-body }`
+on iOS — so every size follows the reader's chosen text size. There is no hand-built scale (ADR 0036). Instead there are
+roles: a component names the role, and the table says what the role is at each interface. The App Store's measured pixel
+is beside each step so the distance is visible.
+
+| Role                  | Phone                                                                 | Tablet                  | Desktop                                     | App Store measured     |
+| --------------------- | --------------------------------------------------------------------- | ----------------------- | ------------------------------------------- | ---------------------- |
+| Large title (page)    | `text-4xl font-bold tracking-tight`                                   | same                    | `text-2xl font-bold tracking-tight`         | iOS 34; web 26         |
+| Hero title            | `text-xl font-bold`                                                   | `text-2xl font-bold`    | `text-4xl font-bold tracking-tight`         | web 17, 22, 34         |
+| Hero subtitle         | `text-sm font-medium`                                                 | `text-base font-medium` | `text-lg font-semibold`                     | web 13, 15, 17 at 60 % |
+| Hero meta line        | `text-xs`                                                             | `text-sm`               | `text-sm`                                   | web 13                 |
+| Section title         | `text-2xl font-bold`                                                  | same                    | `text-lg leading-6 font-bold`               | iOS 22; web 17         |
+| Section link          | `text-base font-semibold text-primary`                                | same                    | the title is the link; a chevron follows it | iOS 17; web 17         |
+| Feature card title    | `text-2xl font-bold text-balance`                                     | `text-3xl`              | `text-3xl font-bold text-balance`           | 28                     |
+| Feature card eyebrow  | `text-xs font-semibold uppercase tracking-wide`                       | same                    | same                                        | 11                     |
+| Row name              | `text-base font-semibold`                                             | same                    | same                                        | iOS 17; web 15         |
+| Row subtitle          | `text-sm text-muted-foreground`                                       | same                    | same                                        | 13                     |
+| Chart card name       | `text-sm font-semibold text-center`                                   | same                    | same                                        | 13                     |
+| Ribbon label          | `text-xs font-semibold uppercase tracking-wide text-muted-foreground` | same                    | same                                        | 11                     |
+| Ribbon value          | `text-xl font-semibold tabular-nums`                                  | same                    | same                                        | 22                     |
+| Ribbon sub            | `text-xs text-muted-foreground`                                       | same                    | same                                        | 12                     |
+| Body (publisher text) | `text-base`                                                           | same                    | `text-sm leading-relaxed`                   | iOS 17; web 13 on 18   |
+| Information label     | `text-sm text-muted-foreground`                                       | same                    | same                                        | 13                     |
+| Information value     | `text-sm`                                                             | same                    | same                                        | 13                     |
+| Footnote              | `text-xs text-muted-foreground`                                       | same                    | same                                        | 12                     |
+
+Rules that hold:
+
+- Headings carry `text-wrap: balance` and paragraphs `text-wrap: pretty`, from the base layer, so nothing has to say so.
+- A number a reader compares — a version, a size, a count, a rank — is `tabular-nums`, so a strip of them does not
+  wobble as it scrolls.
+- A role is chosen, never a size. `text-lg` on its own tells the next reader nothing; "the section title on desktop"
+  tells them where to look it up.
+- Publisher copy is clamped with a control to expand, never truncated silently, and carries `lang` when the feed said
+  what language it is in.
 
 ## Layout
 
-**Milestone 4** owns this section: the breakpoints, the measured gutters, the content maximum width, the 260 px sidebar,
-the shelf geometry and the safe-area handling. Spec section 8 is the contract.
+The App Store is three interfaces, not one that shrinks. Below 640 px it is a phone: tinted full-bleed heroes, grouped
+rows, a floating tab bar, sheets from the bottom edge. From 640 to 1023 px it is a tablet: the phone's anatomy in a
+wider column, with sheets as centred dialogs. From 1024 px it is `apps.apple.com`: a sidebar, small lockups in a grid,
+no chrome at the edges. The breakpoints are Tailwind's own — `sm` 640, `lg` 1024, `xl` 1280, `2xl` 1536 — and the lines
+are asserted at every width by the end-to-end matrix.
 
-The 4-based spacing scale in the frontmatter is Tailwind's default unit, which is what the code uses today. It is not
-the measured spacing of the design pass.
+| Measure                | Phone                                  | Tablet                 | Desktop                                           | App Store measured          |
+| ---------------------- | -------------------------------------- | ---------------------- | ------------------------------------------------- | --------------------------- |
+| Gutter                 | `px-4`                                 | `px-6`                 | `px-10`                                           | 16 / 25 / 40                |
+| Content width          | fluid                                  | fluid                  | `max-w-7xl`                                       | fluid to 1180 at 1440       |
+| Sidebar                | —                                      | —                      | `w-64`, `px-6`, sticky, never collapsible         | 260, 25                     |
+| Vertical rhythm        | sections `gap-8`                       | `gap-8`                | `gap-10`                                          | 32 / 40                     |
+| Hero height            | content                                | `min-h-52`             | `min-h-72`                                        | 200 / 286                   |
+| Hero icon (app)        | `size-32 rounded-icon`                 | `size-32 rounded-icon` | `size-48 rounded-icon`                            | 128 / 128 / 194             |
+| Hero icon (source)     | `size-24 rounded-full`                 | `size-32 rounded-full` | `size-48 rounded-full`                            | AltStore's source icon      |
+| Hero padding           | `px-4 pt-14 pb-6`                      | `p-6`                  | `px-10 py-10`                                     | web 25 / 40                 |
+| Row icon               | `size-14 rounded-icon`                 | same                   | `size-16 rounded-icon`                            | AltStore 60; web 64         |
+| Row ground             | `bg-card rounded-2xl px-4 py-3.5`      | same                   | none; `gap-4`                                     | AltStore row; web lockup    |
+| Lockup grid            | one column, `gap-2`                    | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps      |
+| Lockup columns (shelf) | column `w-11/12`, three rows           | column `w-80`          | column `w-80`, three rows, `gap-x-10`             | the "Top Free" shelf        |
+| Feature card           | `w-11/12`, `aspect-3/4`                | `w-1/2`                | `w-1/3`, `aspect-3/4`, `rounded-3xl`              | 393 × 526, radius 18        |
+| Chart card grid        | `grid-cols-2 gap-3`                    | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440            |
+| Chart card             | `Card` `p-4`, icon `size-16`           | same                   | same                                              | 61 icon, 16 radius          |
+| Screenshot             | `w-36 rounded-xl`                      | `w-36 rounded-xl`      | `w-64 rounded-2xl`                                | 144 / 260, radius 12 / 20   |
+| Screenshot gap         | `gap-3`                                | `gap-3`                | `gap-5`                                           | 12 / 20                     |
+| Ribbon                 | snap strip, item `min-w-24`            | snap strip             | spread, `justify-between`                         | scrolls below 1024          |
+| Information            | inset list, `bg-card rounded-2xl px-4` | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `xl:grid-cols-3`   | 1 col / 3 cols at 24 × 20   |
+| News card              | `w-11/12` in a shelf, art `aspect-3/2` | `grid-cols-2`          | `grid-cols-3`                                     | a Today story card          |
+| Nav bar                | `h-11`, material once collapsed        | same                   | —                                                 | 44                          |
+| Tab bar                | `h-14`, floating, `inset-x-3 bottom-3` | same                   | —                                                 | 49 above the home indicator |
+
+Rules that hold:
+
+- The desktop hero is full-bleed across the content column with its content inset by the gutter, as `apps.apple.com`
+  does. On a phone it runs under the transparent nav bar, and the icon, title and Get pill sit in the tinted ground the
+  way AltStore's own app header does.
+- Safe areas are `env()` values set where they apply — the tab bar's bottom, the hero's top — and never a token: a phone
+  with a home indicator needs the bar above it and no other size exists.
+- A shelf snaps natively. The scrolling is the browser's, because on iOS the momentum is the affordance; `carousel` and
+  `scroll-area` are deliberately not used, and `docs/ui-drift/` says so.
+- A grid when the set is large and the items are equal; a shelf when items are browsable at a glance; a river when order
+  carries meaning. Composition below says when.
 
 ## Elevation & Depth
 
-**Milestone 4** owns this section: the shadow ramp, the material and blur values, and the reasoning for why the dark
-scheme carries almost no elevation. Spec section 8 is the contract.
+Elevation is a reason, not a decoration. A surface is raised because it is temporarily above the page — a popover, a
+sheet, a dialog — or because it is a card that a reader picks from a set, and never to make a flat thing look nicer.
 
-What holds today: elevation is not decoration. A surface is raised because it is temporarily above the page — a popover,
-a sheet, a dialog — and never to make a card look nicer.
+| Surface                        | Light                                                             | Dark                                        |
+| ------------------------------ | ----------------------------------------------------------------- | ------------------------------------------- |
+| Chart card, feature card       | `shadow-sm`; `shadow-md` on hover                                 | `shadow-none`; `card` rises on its own      |
+| Hero, row, ribbon, information | none                                                              | none                                        |
+| Nav bar, tab bar               | `bg-background/80` `backdrop-blur-xl`, `shadow-lg` on the tab bar | the same material                           |
+| Sheet, dialog, popover         | Luma's own shadow, on `popover`                                   | the same                                    |
+| Feature card's bottom lockup   | `bg-black/15` `backdrop-blur-xl` over the artwork                 | the same, because the artwork is the ground |
+
+Dark mode carries almost no elevation because it does not need it: `card` is a lighter grey than `background`, so a card
+already sits above the page, and a shadow on black paints nothing. Under `prefers-reduced-transparency` every material
+becomes its opaque token.
 
 ## Shapes
 
-Radii are generated from `--radius` in `globals.css` and its scale multipliers. The current values are in the
-frontmatter's `rounded` group.
+Radii are shadcn's, derived from one `--radius` (`0.625rem`) by the Luma preset's own multipliers: `sm` 6, `md` 8, `lg`
+10, `xl` 14, `2xl` 18, `3xl` 22, `4xl` 26 px. A pill is `rounded-full`. The one shape token of our own is
+`--radius-icon: 22.37%`, the ratio of iOS's icon mask, so `rounded-icon` is the corner of every app icon at every size —
+a ratio of the element rather than a length, which is why it has no place on the pixel scale.
 
-Rules that hold now:
+| Shape                    | Radius                                                     |
+| ------------------------ | ---------------------------------------------------------- |
+| App icon, any size       | `rounded-icon`                                             |
+| Source icon              | `rounded-full`                                             |
+| Hero icon tile           | `rounded-icon` with `ring-2 ring-white/30` and `shadow-lg` |
+| Row on a phone           | `rounded-2xl`                                              |
+| Chart card, feature card | `rounded-3xl`                                              |
+| Screenshot               | `rounded-xl` on a phone, `rounded-2xl` from `lg`           |
+| Inset list, information  | `rounded-2xl`                                              |
+| Pill, badge, tab bar     | `rounded-full`                                             |
+| Sheet                    | the iOS curve, `rounded-t-4xl`, with the grabber           |
+
+Rules that hold:
 
 - Use a scale level, never an arbitrary radius. `rounded-[17px]` is a token that escaped the system.
 - Nested corners are concentric: an inner radius equals the outer radius minus the padding between them, so the curves
   stay parallel.
 
-**Milestone 4** adds the measured values from the design pass, including the 23 % app-icon radius, the 50 % circular
-source icon and the hero icon border.
-
 ## Motion
 
-**Milestone 4** owns this section: the easing curves, the durations, the press state, the sheet contract and the
-reduced-motion behaviour. Spec section 8 is the contract.
+Motion is `transition-[color,background-color,opacity,transform,box-shadow] duration-200 ease-out` on anything that
+responds to a pointer, and nothing else moves on its own.
 
-What holds today: everything animated must be acceptable when `prefers-reduced-motion` is set. A transition that carries
-meaning needs a non-animated equivalent, not just a shorter duration.
+| Interaction               | What happens                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| Press a row or a card     | `active:opacity-70`                                                             |
+| Press a button            | Luma's `active:translate-y-px`                                                  |
+| Hover a feature card      | the artwork darkens by `brightness-95`, the card lifts to `shadow-md`           |
+| Hover a section title     | the chevron moves `translate-x-px`                                              |
+| Page a shelf              | `scroll-smooth`, one viewport per press of the arrow                            |
+| Open a sheet              | 400 ms on the iOS curve, from the bottom edge, with the scrim fading in         |
+| Scroll a large title away | the nav bar's material and title fade in over 200 ms                            |
+| Scroll down past the fold | the tab bar slides away; it returns the moment the reader turns round           |
+| Open an app from a row    | the icon morphs into the hero's icon through a view transition, where supported |
+
+Under `prefers-reduced-motion` every transition is `motion-reduce:transition-none`, the tab bar never hides, the shelf
+pages without smoothing and the view transition is off. A transition that carries meaning has a non-animated equivalent,
+not just a shorter duration.
 
 ## Components
 
@@ -183,42 +312,52 @@ colour, because the brand is the one thing a framework default cannot supply.
 Every component below has a story with data from the shared fixture corpus, reviewed in both schemes at phone, tablet
 and desktop. The story is `Storefront/<name>`.
 
-| Component         | Anatomy                                                                                                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `action-sheet`    | `ResponsiveDialog` over a list of deep links, each carrying the clients it is for, plus a copy action and an aside the page fills with a QR tile from 640px               |
-| `app-icon`        | `AspectRatio` squircle over `next/image`, with a stored blur placeholder, a tinted initial tile behind it, and a view-transition name when the row is the one that morphs |
-| `app-row`         | `Item` that is itself the link: icon, name, subtitle, and a `Get` label styled as a button rather than being one, because a control inside a link is two things to press  |
-| `available-from`  | The carriers of one app as rows, the canonical one marked, each with its source's health                                                                                  |
-| `category-chip`   | A pressed-state `Button` at `sm`; the browse filters are a row of them                                                                                                    |
-| `empty-state`     | shadcn `Empty` with a title, a sentence and an optional way out — never a bare "nothing here"                                                                             |
-| `feature-card`    | `Card` with artwork, an eyebrow, a title and an action label; the card is the link, so the label is a `span`                                                              |
-| `filter-bar`      | A scrolling row of `category-chip`, generic over the value it filters on                                                                                                  |
-| `footer`          | Desktop only. The note about what the stores do, and one link                                                                                                             |
-| `health-dot`      | A coloured dot with a text label beside it, never colour alone                                                                                                            |
-| `lightbox`        | `ResponsiveDialog` holding one screenshot at full size, named by what it shows                                                                                            |
-| `nav-bar`         | Phone only. Fixed, with a material that fades in as the large title scrolls under it, a back chevron, and a title that swaps in when it does                              |
-| `news-card`       | `Card` with optional artwork, a headline, a caption and a date the page has already worded                                                                                |
-| `notice-gate`     | A dismissible banner for one label class, remembered in localStorage; it fails towards showing again rather than towards silence                                          |
-| `permissions`     | `Card` per group, each row a name and a sentence — never an entitlement key, which `@altshelf/core/permissions` translates first                                          |
-| `report-link`     | A quiet link to the issue form, with the source prefilled                                                                                                                 |
-| `ribbon`          | The horizontally scrolling fact strip: version, size, requirement, date, category, each optionally scoped to a store                                                      |
-| `screenshots`     | Tabs per device over a scrolling strip of `next/image`, each opening the lightbox                                                                                         |
-| `search-field`    | `InputGroup` with a debounce, reporting the query once the typing settles                                                                                                 |
-| `section-header`  | A heading at a chosen level with an optional "See all" link, whose accessible name names the section                                                                      |
-| `segmented`       | `ToggleGroup` that cannot empty itself, in a pill row or as full-width rows                                                                                               |
-| `sensitive`       | The blur over flagged artwork, lifted per element and per page; the blur comes from `html[data-nsfw]` in CSS rather than from JavaScript, so it is never briefly absent   |
-| `settings-sheet`  | `ResponsiveDialog` with appearance, the note, and the about links — the phone's way to the preferences the sidebar shows on desktop                                       |
-| `shelf`           | A focusable, snapping scroll strip with arrow controls out of the tab order, because the reader reaches the content with the arrow keys as the platform does              |
-| `sidebar`         | Desktop only, and never collapsible. The lockup, the sections, the store switch and the appearance control; it wraps the page rather than sitting beside it               |
-| `source-card`     | `Card` for a source: icon, name, trust, health, flags and how many apps it carries                                                                                        |
-| `source-icon`     | The round mark a source gets, where an app gets a squircle                                                                                                                |
-| `source-url-chip` | The feed address with a copy control that says so afterwards                                                                                                              |
-| `store-switch`    | `segmented` bound to the store preference; it writes `html[data-store]` so rows hide in CSS rather than by re-rendering                                                   |
-| `tab-bar`         | Phone only. Fixed, above the home indicator, hiding as the reader goes down and returning the moment they turn round — never under reduced motion                         |
-| `text`            | Publisher copy: clamped with a control to expand, linkified conservatively, carrying `lang` when the feed said what language it is                                        |
-| `theme-toggle`    | `segmented` bound to next-themes, which owns the class and the stored value                                                                                               |
-| `trust-badge`     | `Badge` naming what a reviewer decided, worded as information rather than as a verdict                                                                                    |
-| `wordmark`        | The source's name as a lockup, splitting across two elements, named explicitly because an accessible-name computation would join them without the space                   |
+| Component         | Anatomy                                                                                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `action-sheet`    | `ResponsiveDialog` over a list of deep links, each carrying the clients it is for, plus a copy action and an aside the page fills with a QR tile from 640px                                                                                                                    |
+| `app-icon`        | `AspectRatio` squircle over `next/image`, with a stored blur placeholder, a tinted initial tile behind it, and a view-transition name when the row is the one that morphs                                                                                                      |
+| `app-row`         | `Item` that is itself the link: icon, name, subtitle, and a `Get` label styled as a button rather than being one, because a control inside a link is two things to press                                                                                                       |
+| `available-from`  | The carriers of one app as rows, the canonical one marked, each with its round mark, its version and its health, the name linking to that carrier's page and Get opening that carrier's own install sheet through `installFor`                                                 |
+| `category-chip`   | A pressed-state `Button` at `sm`; the browse filters are a row of them                                                                                                                                                                                                         |
+| `chart-card`      | The Top Charts card: `Card` that is the link, with a rank in the corner, a centred icon, the name on two lines, a line and a meta row under it, and a View pill that is a `span`; `source-card` and a ranked app grid are built on it                                          |
+| `deferred-image`  | An image from a host the optimiser cannot reach, rendered without a source until its tile is near the viewport, with a `noscript` fallback; a server component, so a page of them costs nothing to hydrate                                                                     |
+| `deferred-images` | The one observer for the page that gives every deferred image its source as it comes near the viewport, and watches for the ones a later page adds; mounted once in the layout                                                                                                 |
+| `empty-state`     | shadcn `Empty` with a title, a sentence and an optional way out — never a bare "nothing here"                                                                                                                                                                                  |
+| `feature-card`    | The Today card: a screenshot at three by four with the eyebrow in a tab at the corner, the title over a shade, and the app's lockup on a material across the bottom with a glass View; the tint pair as the ground and the icon large on it when there is no screenshot        |
+| `filter-bar`      | A scrolling row of `category-chip`, generic over the value it filters on                                                                                                                                                                                                       |
+| `footer`          | Desktop only. The note about what the stores do, and one link                                                                                                                                                                                                                  |
+| `health-dot`      | A coloured dot with a text label beside it, never colour alone                                                                                                                                                                                                                 |
+| `hero`            | The product hero: the publisher's colour as the ground through the tint pair, the artwork blurred over it under a shade to black, the icon tile, the name as the page `h1`, a subtitle, a meta line with the `Beta` badge, the actions, and on a source the ribbon — §19.6     |
+| `info-grid`       | The Information section: a `dl` that is iOS's inset grouped list on a phone and `apps.apple.com`'s two- and three-column grid from `lg`, a value with a destination a link and a numeric value `tabular-nums`                                                                  |
+| `lightbox`        | `ResponsiveDialog` holding one screenshot at full size, named by what it shows                                                                                                                                                                                                 |
+| `lockup-columns`  | The App Store's Top Free shelf: a `shelf` whose children are columns of three `app-row`s, snapping per column, numbered across the columns when ranked                                                                                                                         |
+| `nav-bar`         | Phone only. Fixed, with a material that fades in as the large title scrolls under it, a back chevron, and a title that swaps in when it does                                                                                                                                   |
+| `news-card`       | The story card: the item's own colour as the ground through the tint pair, the artwork at three by two above the words, the date as the eyebrow, and the app it names beneath the card as an `app-row` the page hands in                                                       |
+| `notice-gate`     | A dismissible banner for one label class, remembered in localStorage; it fails towards showing again rather than towards silence                                                                                                                                               |
+| `page-title`      | Every hub page's large title: the `h1`, an optional lede and an optional trailing control beside it from `lg`; the chrome's nav bar takes it over on a phone                                                                                                                   |
+| `pagination`      | Previous, next and the count for the directory, as links so a crawler follows them; the end that has nowhere to go is a disabled `span`; one page renders none                                                                                                                 |
+| `permissions`     | `Card` per group, each row a name and a sentence — never an entitlement key, which `@altshelf/core/permissions` translates first                                                                                                                                               |
+| `report-link`     | A quiet link to the issue form, with the source prefilled                                                                                                                                                                                                                      |
+| `ribbon`          | The fact strip: a `dl` of small-capital labels over `text-xl` tabular values with a footnote under each, a snap strip on a phone and spread from `lg`, each item optionally scoped to a store; `onTint` inside a hero                                                          |
+| `screenshots`     | Tabs per device over a scrolling strip of `next/image` at 144 px on a phone and 256 from `lg`, each opening the lightbox, with the devices named under the strip as the App Store does                                                                                         |
+| `search-field`    | `InputGroup` with a debounce, reporting the query once the typing settles                                                                                                                                                                                                      |
+| `section-header`  | A section's title and the one link that opens the whole list: iOS's title with See all at the right on a phone, `apps.apple.com`'s title-as-link with a chevron from `lg`, in one element whose accessible name names the section; an optional lede                            |
+| `segmented`       | `ToggleGroup` that cannot empty itself, in a pill row or as full-width rows                                                                                                                                                                                                    |
+| `sensitive`       | The blur over flagged artwork, lifted per element and per page; the blur comes from `html[data-nsfw]` in CSS rather than from JavaScript, so it is never briefly absent                                                                                                        |
+| `settings-sheet`  | `ResponsiveDialog` with appearance, the note, and the about links — the phone's way to the preferences the sidebar shows on desktop                                                                                                                                            |
+| `share-button`    | The platform's share sheet where there is one, the clipboard where there is not, with a word in a live region; `glass` over a hero, `outline` on the page; the word hidden below `lg`                                                                                          |
+| `shelf`           | A focusable, snapping scroll strip with arrow controls out of the tab order, because the reader reaches the content with the arrow keys as the platform does                                                                                                                   |
+| `sidebar`         | Desktop only, and never collapsible. The lockup, a search form that is a plain GET to browse or to a source's apps, the sections, the Categories group with a glyph per category, the store switch and the appearance control; it wraps the page rather than sitting beside it |
+| `source-card`     | A `chart-card` for a publisher: the round mark, the name, how many apps it carries, the trust badge, the health dot and the flags; its link carries `data-trust` and `data-health`                                                                                             |
+| `source-icon`     | The round mark a source gets, where an app gets a squircle                                                                                                                                                                                                                     |
+| `source-url-chip` | The feed address with a copy control that says so afterwards                                                                                                                                                                                                                   |
+| `store-switch`    | `segmented` bound to the store preference; it writes `html[data-store]` so rows hide in CSS rather than by re-rendering                                                                                                                                                        |
+| `tab-bar`         | Phone only. Fixed, above the home indicator, hiding as the reader goes down and returning the moment they turn round — never under reduced motion                                                                                                                              |
+| `text`            | Publisher copy: clamped with a control to expand, linkified conservatively, carrying `lang` when the feed said what language it is                                                                                                                                             |
+| `theme-toggle`    | `segmented` bound to next-themes, which owns the class and the stored value                                                                                                                                                                                                    |
+| `trust-badge`     | `Badge` naming what a reviewer decided, worded as information rather than as a verdict                                                                                                                                                                                         |
+| `whats-new`       | The latest version's notes through `text` at three lines, the version and its date in a column on the right from `lg`, and the Version history link as the section's own link; a version with no notes says so                                                                 |
+| `wordmark`        | The source's name as a lockup, splitting across two elements, named explicitly because an accessible-name computation would join them without the space                                                                                                                        |
 
 **Deliberate non-uses**, each recorded in `docs/ui-drift/`: `carousel` and `scroll-area` for the shelf, because embla
 replaces native scrolling with transforms and the reference contains no scroll-snap at all; `avatar` for the app icon,

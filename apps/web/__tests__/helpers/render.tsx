@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
-import { render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
+import { act, render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
 import { QueryProvider } from '../../modules/hub/query-provider.tsx'
@@ -69,7 +69,9 @@ function Providers(props: ProvidersProps) {
   return (
     <ImageConfigContext.Provider value={IMAGE_CONFIG}>
       <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
-        <NuqsTestingAdapter searchParams={searchParams}>
+        {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
+            same key agree after one of them writes it. Without it the adapter forgets the write on the next sync. */}
+        <NuqsTestingAdapter searchParams={searchParams} hasMemory>
           <QueryProvider>{props.children}</QueryProvider>
         </NuqsTestingAdapter>
       </NextIntlClientProvider>
@@ -85,4 +87,24 @@ interface AltshelfRenderOptions extends RenderOptions {
 export function render(ui: React.ReactNode, options?: AltshelfRenderOptions): RenderResult {
   searchParams = options?.searchParams ?? ''
   return renderWithoutProviders(ui, { wrapper: Providers, ...options })
+}
+
+/**
+ * `render`, for a page whose content streams in behind `Suspense`.
+ *
+ * A page is a static shell with an async component under a boundary (§7.2). In a test that component suspends
+ * inside the synchronous `act` that `render` wraps, and React 19 — in an act environment — parks the retry on the
+ * act queue and warns that the call was not awaited; a front with enough reads never appears. Rendering inside an
+ * awaited async `act` lets React flush the retry, so a `findBy*` afterwards is a wait for jsdom rather than a
+ * wait for nothing.
+ */
+export async function renderPage(ui: React.ReactNode, options?: AltshelfRenderOptions): Promise<RenderResult> {
+  let view: RenderResult | undefined
+  await act(async () => {
+    view = render(ui, options)
+  })
+  if (view === undefined) {
+    throw new Error('render produced no result')
+  }
+  return view
 }

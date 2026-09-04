@@ -2,9 +2,9 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import Home from '@/app/[locale]/(hub)/page'
-import { EMPTY, resetHub, stubHub } from '../helpers/hub.ts'
+import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
-import { render } from '../helpers/render'
+import { renderPage } from '../helpers/render'
 
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../helpers/hub.ts')
@@ -21,41 +21,102 @@ afterEach(() => {
   resetHub()
 })
 
+/**
+ * The front (§19.7): featured cards, the two lockup-column shelves, the top sources, a shelf per large category,
+ * the latest news, the category chips and the numbers strip — in that order, every one streaming behind the
+ * static shell.
+ */
 describe('the home page', () => {
-  it('renders a shelf per shelf the hub returns, named for what is on it', async () => {
-    render(await Home(params))
+  it('leads with the featured shelf, as feature cards to canonical pages', async () => {
+    await renderPage(await Home(params))
+    const featured = await screen.findByRole('group', { name: 'Featured' })
 
-    // By name rather than by count: the sidebar's own controls are groups too, and a count would pass for the
-    // wrong reason the moment one of them moved. Awaited because the shelves stream in under `Suspense` — the
-    // page is a static shell and the catalogue arrives behind it.
-    expect(await screen.findByRole('group', { name: 'New and updated' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Carried by the most sources' })).toBeInTheDocument()
+    expect(featured.querySelector('[data-slot="feature-card"]')).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+  })
+
+  it('lays new and updated out as lockup columns, and ranks the most carried', async () => {
+    await renderPage(await Home(params))
+
+    const recent = await screen.findByRole('group', { name: 'New and updated' })
+    expect(recent.querySelector('[data-slot="lockup-column"]')).not.toBeNull()
+    expect(recent.querySelector('[data-slot="app-row-rank"]')).toBeNull()
+
+    const popular = screen.getByRole('group', { name: 'Carried by the most sources' })
+    expect(popular.querySelector('[data-slot="app-row-rank"]')).toHaveTextContent('1')
+  })
+
+  it('shows the top sources as chart cards into their pages', async () => {
+    await renderPage(await Home(params))
+    const sources = await screen.findByRole('group', { name: 'Top sources' })
+
+    expect(sources.querySelector('[data-slot="source-card"]')).toHaveAttribute('href', '/sources/stix')
+    expect(sources.querySelector('[data-slot="chart-card-rank"]')).toHaveTextContent('1')
+  })
+
+  it('titles a category shelf in the category’s words and links it into browse', async () => {
+    await renderPage(await Home(params))
+
+    expect(await screen.findByRole('group', { name: 'Games' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/apps?category=games')
+  })
+
+  it('shows the latest news with the source as a byline', async () => {
+    await renderPage(await Home(params))
+    const news = await screen.findByRole('group', { name: 'Latest news' })
+
+    expect(within(news).getByText(NEWS[0]?.title ?? '')).toBeInTheDocument()
+    expect(within(news).getByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', '/sources/stix')
   })
 
   it('links each app to its canonical page, not to a source', async () => {
     // The hub's whole point: one app is one page whoever carries it. A link into a source page here would make
     // the home shelf an advertisement for whichever source happened to be canonical.
-    render(await Home(params))
+    await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'New and updated' })
 
-    expect(await screen.findByRole('link', { name: /Delta/ })).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    for (const link of screen.getAllByRole('link', { name: /Delta/ })) {
+      expect(link.getAttribute('href')).toMatch(/^\/apps\/com\.rileytestut\.Delta/)
+    }
   })
 
   it('offers a chip per category, into the browse page', async () => {
-    render(await Home(params))
+    await renderPage(await Home(params))
 
-    expect(await screen.findByRole('link', { name: /Games/ })).toHaveAttribute('href', '/apps?category=games')
+    // Scoped to the page: the sidebar's Categories group links to the same place under the same name.
+    const main = screen.getByRole('main')
+    expect(await within(main).findByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+  })
+
+  it('counts the catalogue in a numbers strip, with how fresh it is', async () => {
+    await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'Featured' })
+    const numbers = screen.getByRole('region', { name: 'The catalogue' })
+
+    expect(within(numbers).getByText('Sources')).toBeInTheDocument()
+    expect(within(numbers).getByText('2')).toBeInTheDocument()
+    expect(within(numbers).getByText('Apps')).toBeInTheDocument()
+    expect(within(numbers).getByText('3')).toBeInTheDocument()
+    expect(within(numbers).getByText('Updated')).toBeInTheDocument()
   })
 
   it('shows the empty state when the catalogue is empty rather than an empty shelf', async () => {
     stubHub(EMPTY)
-    render(await Home(params))
+    await renderPage(await Home(params))
 
     expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'The catalogue' })).toBeNull()
+  })
+
+  it('gives the nav bar its title, so the phone knows the page once the large title has gone', async () => {
+    const view = await renderPage(await Home(params))
+
+    expect(view.container.querySelector('[data-slot="nav-bar-title"]')).toHaveTextContent('AltShelf')
+    expect(screen.getByRole('heading', { level: 1, name: 'AltShelf' })).toBeInTheDocument()
   })
 
   it('puts the shelves inside the main landmark', async () => {
-    render(await Home(params))
+    await renderPage(await Home(params))
 
     await screen.findByRole('group', { name: 'New and updated' })
 
@@ -63,10 +124,25 @@ describe('the home page', () => {
   })
 
   it('has no axe violations', async () => {
-    const view = render(await Home(params))
+    const view = await renderPage(await Home(params))
     await screen.findByRole('group', { name: 'New and updated' })
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+describe('the front’s cost', () => {
+  it('skips layout for every shelf below the fold until it comes near, so the page costs what is on screen', async () => {
+    // The preview measured the front's blocking time at 330 ms on a fast runner and 763 ms on a slow one, with
+    // layout and style a third of it: the front is the one page with sixteen hundred elements.
+    const view = await renderPage(await Home(params))
+    const sections = [...view.container.querySelectorAll('main section, section')]
+
+    expect(sections.length).toBeGreaterThan(3)
+    for (const section of sections.slice(1)) {
+      expect(section.className).toContain('[content-visibility:auto]')
+    }
+    expect(sections[0]?.className).not.toContain('[content-visibility:auto]')
   })
 })

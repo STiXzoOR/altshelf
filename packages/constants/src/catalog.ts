@@ -37,6 +37,16 @@ export interface AppView {
   category?: string
   screenshots?: readonly Screenshot[]
   /**
+   * A pre-release build. AltStore's own feed lists three apps twice with the same name, and only this tells them
+   * apart, so a row says `Beta` when it is one. Absent means no: the catalogue row has no column for it.
+   */
+  beta?: boolean
+  /**
+   * The publisher's colour for this app, as canonical oklch. Painted only through the `--tint` pair, on a hero and
+   * on a feature card without artwork (ADR 0040); never on a row.
+   */
+  tint?: string
+  /**
    * Whether a source carrying this app is flagged `nsfw`, so its artwork is blurred until the reader lifts it.
    *
    * On the app rather than on the listing, because the artwork is what is blurred and the artwork belongs to the
@@ -90,6 +100,8 @@ export interface CarrierView {
   canonical: boolean
   /** Where a reader goes to install from this source. */
   installHref: string
+  /** The carrier's feed, so a Get on the canonical page can build that carrier's install links. */
+  feedUrl: string
 }
 
 /**
@@ -107,4 +119,6 @@ export interface NewsItemView {
   imageUrl?: string
   /** The app this item is about, when it is about one. */
   bundleId?: string
+  /** The publisher's colour for this item, as canonical oklch; the card's ground through the `--tint` pair. */
+  tint?: string
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { SectionHeader } from '@/components/storefront/section-header'
+import { AppRow } from '@/components/storefront/app-row'
+import { PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -28,10 +29,11 @@ export async function generateMetadata(props: PageProps<'/[locale]/apps/[bundleI
 }
 
 /**
- * Every version of one app, as the canonical source published it.
+ * Every version of one app, as the canonical source published it (§19.7).
  *
  * One source's history rather than all of them: two sources offering the same app offer two different builds, and
- * interleaving them into one list would read as one history that never existed.
+ * interleaving them into one list would read as one history that never existed. The app sits under the title as
+ * the lockup it is everywhere else, and the lockup is the way back.
  */
 export default async function VersionsPage(props: PageProps<'/[locale]/apps/[bundleId]/versions'>) {
   const params = await props.params
@@ -45,15 +47,29 @@ export default async function VersionsPage(props: PageProps<'/[locale]/apps/[bun
   }
 
   const t = await getTranslations('source')
+  const words = await getTranslations('app')
+  const notices = await getTranslations('notices')
+  const href = `/apps/${params.bundleId}`
 
   return (
-    <HubChrome section='apps'>
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 lg:px-10 lg:py-10'>
-        <header>
-          <SectionHeader title={t('versionHistory')} level={1} />
-          <p className='text-muted-foreground'>{app.listing.app.name}</p>
-        </header>
-
+    <HubChrome
+      section='apps'
+      title={t('versionHistory')}
+      hero={
+        <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+          <PageTitle title={t('versionHistory')} />
+          <AppRow
+            listing={app.listing}
+            label={t('get')}
+            betaLabel={words('beta')}
+            href={href}
+            revealLabel={notices('reveal')}
+            className='lg:max-w-md'
+          />
+        </div>
+      }
+    >
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
         <VersionList versions={versions} />
       </div>
     </HubChrome>

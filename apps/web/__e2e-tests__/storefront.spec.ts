@@ -71,3 +71,90 @@ test('the storefront links to an app and back', async ({ page }) => {
   await expect(page).toHaveURL(/\/apps\/com\.rileytestut\.Delta$/)
   await expect(page.getByRole('heading', { level: 1, name: /Delta/ })).toBeVisible()
 })
+
+/**
+ * §19.10: the App Store anatomy, asserted end to end. The unit tests prove each page's parts; these prove that the
+ * built site puts them in §19.7's order with the seeded catalogue behind them.
+ */
+const inOrder = (headings: readonly string[], wanted: readonly string[]): readonly string[] =>
+  headings
+    .map((heading) => heading.trim())
+    .flatMap((heading) => {
+      const match = wanted.find((word) => heading.startsWith(word))
+      return match === undefined ? [] : [match]
+    })
+
+test('the app page is the product page, in the order §19.7 fixes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/apps/com.rileytestut.Delta')
+  const hero = page.locator('[data-slot="hero"]')
+
+  await expect(hero.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+  await expect(hero.getByRole('button', { name: 'Get' })).toBeVisible()
+  await expect(hero.getByRole('button', { name: 'Share' })).toBeVisible()
+  await expect(page.locator('[data-slot="ribbon"]').first()).toBeVisible()
+  await expect(page.locator('[data-slot="screenshots"]')).toBeVisible()
+
+  const wanted = ['What’s New', 'Available from', 'Information', 'More from STiX Apps']
+  expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
+})
+
+test('the home is a front: featured first, then at least three more shelves', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 2, name: /^Featured/ })).toBeVisible()
+
+  const headings = await page.getByRole('heading', { level: 2 }).allTextContents()
+  expect(headings[0]).toMatch(/^Featured/)
+  expect(headings.length).toBeGreaterThanOrEqual(4)
+})
+
+test('the source page opens with the hero and shelves its sections in order', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/sources/stix')
+  const hero = page.locator('[data-slot="hero"]')
+
+  await expect(hero.getByRole('heading', { level: 1, name: 'STiX Apps' })).toBeVisible()
+  await expect(hero.getByRole('button', { name: 'Add this source' })).toBeVisible()
+  await expect(hero.locator('[data-slot="ribbon"]')).toBeVisible()
+
+  const wanted = ['Featured', 'News', 'Apps', 'About']
+  expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
+})
+
+test('a pre-release listing says so on its row', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/sources/stix/apps')
+
+  await expect(page.locator('[data-slot="app-row-badge"]').first()).toHaveText('Beta')
+})
+
+test('on a phone the app page’s nav bar is tinted and leads back to the source’s apps', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/sources/stix/apps/com.rileytestut.Delta')
+  const bar = page.locator('[data-slot="nav-bar"]')
+
+  await expect(bar).toHaveAttribute('data-tinted', 'true')
+  await expect(bar.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources/stix/apps')
+})
+
+test('the directory filters by trust through the address and pages beyond its end gracefully', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/sources')
+  await expect(page.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+
+  const filter = page.getByRole('group', { name: 'Trust' })
+  await filter.getByRole('button', { name: 'Developer' }).click()
+  await expect(page).toHaveURL(/trust=developer/)
+  await expect(page.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+
+  await filter.getByRole('button', { name: 'Unverified' }).click()
+  await expect(page).toHaveURL(/trust=unverified/)
+  await expect(page.getByText('No sources yet')).toBeVisible()
+
+  // One page of sources shows no pagination, and an address past the end shows the empty state, not an error.
+  await page.goto('/sources')
+  await expect(page.getByRole('navigation', { name: 'Pages' })).toHaveCount(0)
+  await page.goto('/sources?page=2')
+  await expect(page.getByText('No sources yet')).toBeVisible()
+})

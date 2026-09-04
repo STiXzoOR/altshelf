@@ -67,9 +67,42 @@ docs/ui-drift/button.md — "Luma's default height is 8; we use 9 to match the A
 Change the component, ship it, and discover the divergence a year later while debugging an upstream fix.
 ```
 
-## The iOS measurements are milestone 4's, not something to invent
+## The measurements are the App Store's, mapped onto the scale, and written down once
 
-The type scales, component anatomy, shadow values and the measured gutters come from the design pass recorded in the
-spec, and they land with the storefront in milestone 4. Until then the design document names milestone 4 as the owner of
-those sections and stops. Do not fill them in with plausible numbers: a wrong measurement that looks authoritative is
-worse than an empty section that says who owns it.
+The type roles, the geometry, the shadows and the motion in `DESIGN.md` were measured from `apps.apple.com` on
+2026-09-04 at 390, 834 and 1440 px in both schemes, and each is recorded as the Tailwind or shadcn step that stands in
+for it with the measured pixel beside it (spec §19). A component names the role — "the section title on desktop" — and
+never the pixel. When Apple redesigns, the pass is run again and the tables are re-measured; a number is never edited
+from memory, because a wrong measurement that looks authoritative is worse than an honest gap.
+
+### GOOD
+
+```tsx
+// The role, from DESIGN.md's Typography table. A reader looks it up; a reviewer compares it to the App Store.
+<h2 className='text-2xl font-bold lg:text-lg lg:leading-6'>{props.title}</h2>
+```
+
+### BAD
+
+```tsx
+// A pixel traced from a screenshot. Nobody can say where it came from or whether it still holds.
+<h2 className='text-[17px] leading-[22px] font-bold'>{props.title}</h2>
+```
+
+## Publisher colour is a token pair, never a literal
+
+A feed's `tintColor` is stored as canonical oklch and reaches a page through `--tint` and `--tint-foreground`, set as an
+inline `style` by `tintPair` on the one element that paints it (ADR 0040). The pair is declared in `globals.css` with
+the key colour as its default, so a page with no publisher colour shows AltShelf's own.
+
+### GOOD
+
+```tsx
+<header style={tintStyle(source.tint)} className='bg-tint text-tint-foreground'>
+```
+
+### BAD
+
+```tsx
+<header style={{ backgroundColor: source.tint, color: '#fff' }}>
+```

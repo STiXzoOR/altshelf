@@ -23,7 +23,17 @@ const buttonVariants = cva(
          */
         pill: 'rounded-full bg-primary font-bold text-primary-foreground uppercase hover:bg-primary/80',
         /** And where the ground is a publisher's screenshot, and unknown to us. */
-        glass: 'rounded-full bg-white/25 font-bold text-white backdrop-blur-sm backdrop-saturate-150 hover:bg-white/35'
+        glass: 'rounded-full bg-white/25 font-bold text-white backdrop-blur-sm backdrop-saturate-150 hover:bg-white/35',
+        /**
+         * On a publisher's colour — a hero, a card on the tint pair. The primary control inverts the pair, as
+         * AltStore's Get does on a tinted row: the foreground as the pill, the tint as its words, which the pair
+         * already guarantees reach AA. Glass would sit at 3:1 on a bare tint, and the key colour would vanish on a
+         * hero that is the key colour.
+         */
+        tint: 'rounded-full bg-tint-foreground font-bold text-tint uppercase hover:bg-tint-foreground/90',
+        /** The secondary control on a tint: an outline in the foreground. */
+        'tint-outline':
+          'rounded-full border-tint-foreground/40 bg-transparent font-bold text-tint-foreground hover:bg-tint-foreground/10'
       },
       size: {
         default: 'h-9 gap-1.5 px-3 has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5',

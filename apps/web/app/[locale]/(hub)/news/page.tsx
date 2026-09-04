@@ -1,20 +1,22 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { NewsItemView } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
+import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NewsCard } from '@/components/storefront/news-card'
-import { SectionHeader } from '@/components/storefront/section-header'
+import { PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
-import type { HubNewsItem } from '@/data/hub-types'
 import { Link } from '@/i18n/navigation'
-import type { Formatter } from '@/i18n/size'
 import { HubChrome } from '@/modules/hub/chrome'
+import { toNewsView } from '@/modules/hub/news-view'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** How many items one page of the hub's news shows. */
 const PAGE_SIZE = 50
+
+/** The grid the cards sit in: one on a phone, two on a tablet, three on a desktop (§19.3). */
+const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6'
 
 export async function generateMetadata(props: PageProps<'/[locale]/news'>): Promise<Metadata> {
   const params = await props.params
@@ -23,16 +25,6 @@ export async function generateMetadata(props: PageProps<'/[locale]/news'>): Prom
 
   return pageMetadata({ title: t('newsTitle'), description: t('newsLede'), canonical: '/news' })
 }
-
-const toView = (format: Formatter, item: HubNewsItem): NewsItemView => ({
-  id: item.id,
-  title: item.title,
-  ...(item.caption === undefined ? {} : { caption: item.caption }),
-  dateLabel: item.date === undefined ? '' : format.dateTime(new Date(item.date), 'short'),
-  ...(item.url === undefined ? {} : { url: item.url }),
-  ...(item.imageUrl === undefined ? {} : { imageUrl: item.imageUrl }),
-  ...(item.bundleId === undefined ? {} : { bundleId: item.bundleId })
-})
 
 /**
  * The items, which are the only part of this page that needs the catalogue.
@@ -43,6 +35,9 @@ const toView = (format: Formatter, item: HubNewsItem): NewsItemView => ({
 async function Items() {
   const items = await hub().news(PAGE_SIZE)
   const t = await getTranslations('hub')
+  const words = await getTranslations('source')
+  const app = await getTranslations('app')
+  const notices = await getTranslations('notices')
   const format = await getFormatter()
 
   if (items.length === 0) {
@@ -50,10 +45,23 @@ async function Items() {
   }
 
   return (
-    <div className='grid gap-4 lg:grid-cols-2'>
+    <div className={GRID}>
       {items.map((item) => (
-        <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-1.5'>
-          <NewsCard item={toView(format, item)} />
+        <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-2'>
+          <NewsCard
+            item={toNewsView(format, item)}
+            app={
+              item.listing === undefined ? undefined : (
+                <AppRow
+                  listing={item.listing}
+                  label={words('get')}
+                  betaLabel={app('beta')}
+                  href={`/apps/${encodeURIComponent(item.listing.app.bundleId)}`}
+                  revealLabel={notices('reveal')}
+                />
+              )
+            }
+          />
           {/* Beside the card rather than inside it: who published an item is the hub's context, and a source's
               own news page has no use for a byline naming itself. */}
           <Link
@@ -68,19 +76,19 @@ async function Items() {
   )
 }
 
-/** What the shell shows while the news is on its way. */
+/** What the shell shows while the news is on its way: cards in the grid's own geometry. */
 function ItemsSkeleton() {
   return (
-    <div data-slot='news-skeleton' className='grid gap-4 lg:grid-cols-2'>
-      {[0, 1, 2, 3].map((card) => (
-        <Skeleton key={card} className='h-56 w-full rounded-2xl' />
+    <div data-slot='news-skeleton' className={GRID}>
+      {[0, 1, 2, 3, 4, 5].map((card) => (
+        <Skeleton key={card} className='aspect-3/4 w-full rounded-3xl' />
       ))}
     </div>
   )
 }
 
 /**
- * The catalogue's news, across every source.
+ * The catalogue's news, across every source (§19.7).
  *
  * Whose news it shows is a decision this milestone took: the only news in the database is the news sources
  * publish, and AltShelf's own announcement post needs a store of its own, which arrives with milestone 8. Every
@@ -92,13 +100,16 @@ export default async function News(props: PageProps<'/[locale]/news'>) {
   const t = await getTranslations('hub')
 
   return (
-    <HubChrome section='news'>
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 lg:px-10 lg:py-10'>
-        <header>
-          <SectionHeader title={t('newsTitle')} level={1} />
-          <p className='text-muted-foreground'>{t('newsLede')}</p>
-        </header>
-
+    <HubChrome
+      section='news'
+      title={t('newsTitle')}
+      hero={
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+          <PageTitle title={t('newsTitle')} lede={t('newsLede')} />
+        </div>
+      }
+    >
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
         <Suspense fallback={<ItemsSkeleton />}>
           <Items />
         </Suspense>

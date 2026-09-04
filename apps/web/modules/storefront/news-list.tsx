@@ -1,33 +1,31 @@
 import { useFormatter, useTranslations } from 'next-intl'
-import type { NewsItemView } from '@altshelf/constants/catalog'
+import type { Listing } from '@altshelf/constants/catalog'
+import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NewsCard } from '@/components/storefront/news-card'
 import type { NewsItem } from '@/data/types'
-import type { Formatter } from '@/i18n/size'
+import { toNewsView } from '@/modules/hub/news-view'
 
 /**
- * A source's announcements.
+ * A source's announcements (§19.7): a grid of cards on the publisher's colour, each with the lockup of the app it
+ * names beneath it, when the source lists that app.
  *
  * The date arrives as an instant and leaves as words here, because this is the layer that knows the locale and the
  * card is not — `docs/patterns/localisation.md`. An item the feed gave no date keeps an empty label rather than
- * inventing today's.
+ * inventing today's. The app is resolved from the listings the page already read, never by a read per item.
  */
 interface NewsListProps {
   items: readonly NewsItem[]
+  /** The source's listings, so an item naming an app gets its lockup. */
+  listings: readonly Listing[]
+  /** Where a lockup goes: the bundle id is encoded and appended. */
+  hrefBase: string
 }
-
-const toView = (format: Formatter, item: NewsItem): NewsItemView => ({
-  id: item.id,
-  title: item.title,
-  ...(item.caption === undefined ? {} : { caption: item.caption }),
-  dateLabel: item.date === undefined ? '' : format.dateTime(new Date(item.date), 'short'),
-  ...(item.url === undefined ? {} : { url: item.url }),
-  ...(item.imageUrl === undefined ? {} : { imageUrl: item.imageUrl }),
-  ...(item.bundleId === undefined ? {} : { bundleId: item.bundleId })
-})
 
 export function NewsList(props: NewsListProps) {
   const t = useTranslations('source')
+  const app = useTranslations('app')
+  const notices = useTranslations('notices')
   const format = useFormatter()
 
   if (props.items.length === 0) {
@@ -35,10 +33,27 @@ export function NewsList(props: NewsListProps) {
   }
 
   return (
-    <div data-slot='news-list' className='grid gap-4 lg:grid-cols-2'>
-      {props.items.map((item) => (
-        <NewsCard key={item.id} item={toView(format, item)} />
-      ))}
+    <div data-slot='news-list' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6'>
+      {props.items.map((item) => {
+        const listing = props.listings.find((entry) => entry.app.bundleId === item.bundleId)
+        return (
+          <NewsCard
+            key={item.id}
+            item={toNewsView(format, item)}
+            app={
+              listing === undefined ? undefined : (
+                <AppRow
+                  listing={listing}
+                  label={t('get')}
+                  betaLabel={app('beta')}
+                  href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
+                  revealLabel={notices('reveal')}
+                />
+              )
+            }
+          />
+        )
+      })}
     </div>
   )
 }

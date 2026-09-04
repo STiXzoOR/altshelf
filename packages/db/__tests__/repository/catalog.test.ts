@@ -384,3 +384,181 @@ describe('catalog.bundleIds', () => {
     })
   })
 })
+
+describe('catalog.featured', () => {
+  const SHOT = [{ url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await givenSource(db, 'community.example', 'community')
+    await givenSource(db, 'blocked.example', 'developer')
+    await db.update(sourcesTable).set({ blocked: true }).where(eq(sourcesTable.id, 'blocked.example'))
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.shot', name: 'Shot', screenshots: SHOT })
+    await db.insert(appsTable).values({ sourceId: 'official.example', bundleId: 'com.bare', name: 'Bare' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'community.example', bundleId: 'com.community', name: 'Community', screenshots: SHOT })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'blocked.example', bundleId: 'com.hidden', name: 'Hidden', screenshots: SHOT })
+    await recomputeCatalog(db, ['com.shot', 'com.bare', 'com.community', 'com.hidden'])
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.community'))
+  }
+
+  it('answers only apps whose canonical listing has a screenshot', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await catalog.featured(db, 10)
+
+      expect(rows.map((row) => row.bundleId)).not.toContain('com.bare')
+      expect(rows.map((row) => row.bundleId)).toContain('com.shot')
+    })
+  })
+
+  it('puts the most trusted first, then the newest', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      // The community app is newer, but the official one is more trusted, and trust leads.
+      expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).toEqual(['com.shot', 'com.community'])
+    })
+  })
+
+  it('never features an app only a blocked source carries', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).not.toContain('com.hidden')
+    })
+  })
+
+  it('honours the limit', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect(await catalog.featured(db, 1)).toHaveLength(1)
+    })
+  })
+})
+
+describe('catalog.shelf for a category', () => {
+  it('answers that category alone, newest first', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example', 'developer')
+      await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.g1', name: 'G1', category: 'games' })
+      await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.g2', name: 'G2', category: 'games' })
+      await db
+        .insert(appsTable)
+        .values({ sourceId: 'a.example', bundleId: 'com.u1', name: 'U1', category: 'utilities' })
+      await recomputeCatalog(db, ['com.g1', 'com.g2', 'com.u1'])
+      await db
+        .update(catalogTable)
+        .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+        .where(eq(catalogTable.bundleId, 'com.g2'))
+
+      expect((await catalog.shelf(db, { category: 'games' }, 10)).map((row) => row.bundleId)).toEqual([
+        'com.g2',
+        'com.g1'
+      ])
+    })
+  })
+})
+
+describe('catalog.searchPage with an empty query', () => {
+  // §19.7: the Apps tab is never empty. An empty query is the whole catalogue, newest first, under the same filters
+  // a search takes, through the same handler — a second endpoint would be a second schema for one list.
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'a.example')
+    await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.old', name: 'Old', category: 'games' })
+    await db.insert(appsTable).values({ sourceId: 'a.example', bundleId: 'com.new', name: 'New', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'a.example', bundleId: 'com.tool', name: 'Tool', category: 'utilities' })
+    await recomputeCatalog(db, ['com.old', 'com.new', 'com.tool'])
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-01-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.old'))
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.new'))
+  }
+
+  it('answers every row, newest first, with the total', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await catalog.searchPage(db, '', { sort: 'recent' })
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.new', 'com.old', 'com.tool'])
+      expect(page.total).toBe(3)
+    })
+  })
+
+  it('defaults to newest first when no sort is asked for, because relevance means nothing without words', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await catalog.searchPage(db, '   ', {})).rows[0]?.bundleId).toBe('com.new')
+    })
+  })
+
+  it('still honours the filters', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await catalog.searchPage(db, '', { category: 'utilities' })
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.tool'])
+      expect(page.total).toBe(1)
+    })
+  })
+
+  it('sorts by name when asked', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await catalog.searchPage(db, '', { sort: 'name' })).rows.map((row) => row.name)).toEqual([
+        'New',
+        'Old',
+        'Tool'
+      ])
+    })
+  })
+})
+
+describe('catalog.stats', () => {
+  // The home page's numbers strip (§19.7): how much the catalogue holds and how fresh it is. A blocked source is
+  // not listed and does not count; an app counts once however many sources carry it.
+  it('counts the sources listed, the apps the catalogue holds, and when a run last read a feed', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example', 'developer')
+      await givenSource(db, 'b.example', 'community')
+      await givenSource(db, 'blocked.example')
+      await db.update(sourcesTable).set({ blocked: true }).where(eq(sourcesTable.id, 'blocked.example'))
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-04T10:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'a.example'))
+      await db
+        .update(sourcesTable)
+        .set({ status: 'ok', lastFetchedAt: new Date('2026-09-04T12:00:00.000Z') })
+        .where(eq(sourcesTable.id, 'b.example'))
+      await givenApp(db, 'a.example', 'com.one', 'One')
+      await givenApp(db, 'b.example', 'com.one', 'One')
+      await givenApp(db, 'b.example', 'com.two', 'Two')
+      await recomputeCatalog(db, ['com.one', 'com.two'])
+
+      expect(await catalog.stats(db)).toEqual({
+        sources: 2,
+        apps: 2,
+        lastIndexedAt: new Date('2026-09-04T12:00:00.000Z')
+      })
+    })
+  })
+
+  it('answers null for the date on a deployment nothing has indexed', async () => {
+    await withTestDb(async (db) => {
+      expect(await catalog.stats(db)).toEqual({ sources: 0, apps: 0, lastIndexedAt: null })
+    })
+  })
+})

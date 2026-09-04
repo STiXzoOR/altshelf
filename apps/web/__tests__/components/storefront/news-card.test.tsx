@@ -53,4 +53,43 @@ describe('news-card', () => {
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
+
+  /** Milestone 4b (§19.6, ADR 0040): the publisher's colour, the art above the words, the app beneath the card. */
+  describe('as the story card', () => {
+    it('paints the item’s tint as the ground through the tint pair', () => {
+      const view = render(<NewsCard item={WITH_LINK!} />)
+      const body = view.container.querySelector('[data-slot="news-card-body"]') as HTMLElement
+
+      expect(body).toHaveClass('bg-tint', 'text-tint-foreground')
+      expect(body.style.getPropertyValue('--tint')).toBe('oklch(0.55 0.18 290)')
+    })
+
+    it('sets no colour when the publisher gave none, so the key colour is the ground', () => {
+      const view = render(<NewsCard item={WITHOUT_LINK!} />)
+      const body = view.container.querySelector('[data-slot="news-card-body"]') as HTMLElement
+
+      expect(body.style.getPropertyValue('--tint')).toBe('')
+    })
+
+    it('puts the artwork at three by two above the words, and the date as the eyebrow', () => {
+      const view = render(<NewsCard item={WITH_LINK!} />)
+
+      expect(view.container.querySelector('[data-slot="news-card-image"]')).toHaveClass('aspect-3/2')
+      expect(view.container.querySelector('[data-slot="news-card-date"]')).toHaveClass('uppercase')
+    })
+
+    it('renders the app the item is about beneath the card, outside the link', () => {
+      const view = render(<NewsCard item={WITH_LINK!} app={<div data-testid='the-row'>Delta</div>} />)
+      const row = screen.getByTestId('the-row')
+
+      expect(view.container.querySelector('[data-slot="news-card-app"]')).toContainElement(row)
+      expect(row.closest('a')).toBeNull()
+    })
+
+    it('renders no app slot when the item names none', () => {
+      const view = render(<NewsCard item={WITHOUT_LINK!} />)
+
+      expect(view.container.querySelector('[data-slot="news-card-app"]')).toBeNull()
+    })
+  })
 })

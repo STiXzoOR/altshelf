@@ -15,6 +15,13 @@
       "when": 1788431825811,
       "tag": "0001_fuzzy_slyde",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1788547149739,
+      "tag": "0002_common_annihilus",
+      "breakpoints": true
     }
   ]
 }

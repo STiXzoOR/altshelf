@@ -27,7 +27,8 @@ export async function GET(request: Request, context: Context): Promise<Response>
         slug: carrier.source.slug,
         name: carrier.source.name,
         ...(carrier.version === undefined ? {} : { version: carrier.version }),
-        canonical: carrier.canonical
+        canonical: carrier.canonical,
+        feedUrl: carrier.feedUrl
       }))
     })
   }

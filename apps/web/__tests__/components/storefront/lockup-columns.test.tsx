@@ -1,0 +1,80 @@
+import { screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { axe } from 'vitest-axe'
+import { MANY } from '@altshelf/constants/test-support/catalog'
+import { LockupColumns } from '@/components/storefront/lockup-columns'
+import { stubMatchMediaAtWidth } from '../../helpers/match-media'
+import { render } from '../../helpers/render'
+
+/**
+ * The App Store's "Top Free" shelf (§19.6): columns of three small lockups that snap per column. Fifteen rows are
+ * five columns; a phone shows one and the edge of the next, a desktop three.
+ */
+const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
+
+beforeEach(() => {
+  stubMatchMediaAtWidth(1280)
+})
+
+function columnsIn(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll('[data-slot="lockup-column"]')] as HTMLElement[]
+}
+
+describe('lockup-columns', () => {
+  it('lays fifteen listings out as five columns of three, inside a shelf named for the reader', () => {
+    const view = render(<LockupColumns listings={MANY} label='New and updated' getLabel='Get' hrefFor={hrefFor} />)
+
+    expect(screen.getByRole('group', { name: 'New and updated' })).toBeInTheDocument()
+    const columns = columnsIn(view.container)
+    expect(columns).toHaveLength(5)
+    for (const column of columns) {
+      expect(column.querySelectorAll('[data-slot="app-row"]')).toHaveLength(3)
+    }
+  })
+
+  it('snaps per column, at the widths §19.3 gives a column', () => {
+    const view = render(<LockupColumns listings={MANY} label='New and updated' getLabel='Get' hrefFor={hrefFor} />)
+
+    expect(columnsIn(view.container)[0]).toHaveClass('snap-start', 'w-11/12', 'sm:w-80', 'shrink-0')
+  })
+
+  it('numbers the rows across the columns when the shelf is ranked', () => {
+    const view = render(
+      <LockupColumns listings={MANY} label='Carried by the most sources' getLabel='Get' hrefFor={hrefFor} ranked />
+    )
+    const ranks = [...view.container.querySelectorAll('[data-slot="app-row-rank"]')].map((rank) => rank.textContent)
+
+    expect(ranks).toEqual(Array.from({ length: 15 }, (_, index) => String(index + 1)))
+  })
+
+  it('numbers nothing when it is not', () => {
+    const view = render(<LockupColumns listings={MANY} label='New and updated' getLabel='Get' hrefFor={hrefFor} />)
+
+    expect(view.container.querySelector('[data-slot="app-row-rank"]')).toBeNull()
+  })
+
+  it('still renders a last column with fewer than three rows', () => {
+    const view = render(
+      <LockupColumns listings={MANY.slice(0, 4)} label='New and updated' getLabel='Get' hrefFor={hrefFor} />
+    )
+    const columns = columnsIn(view.container)
+
+    expect(columns).toHaveLength(2)
+    expect(columns[1]?.querySelectorAll('[data-slot="app-row"]')).toHaveLength(1)
+  })
+
+  it('links every row where the caller says', () => {
+    render(<LockupColumns listings={MANY.slice(0, 3)} label='New and updated' getLabel='Get' hrefFor={hrefFor} />)
+
+    expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', hrefFor(MANY[0]?.app.bundleId ?? ''))
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(
+      <LockupColumns listings={MANY} label='New and updated' getLabel='Get' hrefFor={hrefFor} betaLabel='Beta' ranked />
+    )
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})

@@ -1,4 +1,12 @@
-import { Home01Icon, Layers01Icon, News01Icon, Search01Icon, Store01Icon } from '@hugeicons/core-free-icons'
+import {
+  GameController01Icon,
+  Home01Icon,
+  Layers01Icon,
+  News01Icon,
+  Search01Icon,
+  Store01Icon,
+  Wrench01Icon
+} from '@hugeicons/core-free-icons'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 
@@ -34,6 +42,14 @@ const meta: Meta<typeof StorefrontSidebar> = {
         { value: 'dark', label: 'Dark' }
       ]
     },
+    search: { label: 'Search apps', placeholder: 'Search', action: '/apps' },
+    categories: {
+      label: 'Categories',
+      items: [
+        { href: '/apps?category=games', label: 'Games', icon: GameController01Icon },
+        { href: '/apps?category=utilities', label: 'Utilities', icon: Wrench01Icon }
+      ]
+    },
     linkHref: 'https://example.invalid',
     linkLabel: 'GitHub',
     children: <div className='flex-1 p-6 text-sm text-muted-foreground'>The page beside it.</div>
@@ -51,3 +67,6 @@ export default meta
 type Story = StoryObj<typeof StorefrontSidebar>
 
 export const Default: Story = {}
+
+/** A storefront's sidebar: the source's lockup, its sections, the search into its own apps, no categories. */
+export const ForASource: Story = { args: { categories: undefined } }

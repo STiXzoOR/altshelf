@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -94,5 +94,16 @@ describe('/about#api', () => {
     render(await About(params))
 
     expect(screen.getByText(/appCount, apps, description, feedUrl/)).toBeInTheDocument()
+  })
+})
+
+describe('/about under the App Store layout', () => {
+  it('opens with the page title and the lede', async () => {
+    const view = render(await About(params))
+    const title = view.container.querySelector<HTMLElement>('[data-slot="page-title"]')
+
+    expect(title).not.toBeNull()
+    expect(within(title as HTMLElement).getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(title?.querySelector('[data-slot="page-title-lede"]')?.textContent).toBeTruthy()
   })
 })

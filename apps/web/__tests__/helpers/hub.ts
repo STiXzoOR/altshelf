@@ -5,7 +5,7 @@
  * `hub()` and answers across all of them. The rows come from `@altshelf/constants/test-support/catalog` so a page
  * test and a component story show the same apps.
  */
-import { CLIP, DELTA, DOLPHIN, STIX } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, DELTA_BETA, DOLPHIN, FRINGE, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
 import type {
   CanonicalApp,
   CategoryCount,
@@ -13,13 +13,16 @@ import type {
   HubNewsItem,
   HubRepository,
   SearchResult,
-  Shelf
+  Shelf,
+  Stats
 } from '@/data/hub-types'
 import type { VersionView } from '@/data/types'
 
 const SHELVES: readonly Shelf[] = [
-  { id: 'recent', listings: [DELTA, CLIP] },
-  { id: 'popular', listings: [DOLPHIN] }
+  { kind: 'featured', listings: [DELTA, PROVENANCE] },
+  { kind: 'recent', listings: [DELTA, CLIP] },
+  { kind: 'popular', listings: [DOLPHIN] },
+  { kind: 'category', category: 'games', listings: [DELTA, DOLPHIN, DELTA_BETA] }
 ]
 
 const CATEGORIES: readonly CategoryCount[] = [
@@ -38,7 +41,13 @@ export const CANONICAL: CanonicalApp = {
   screenshots: [],
   flags: [],
   carriers: [
-    { source: STIX, version: '1.7.1', canonical: true, installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}` }
+    {
+      source: STIX,
+      version: '1.7.1',
+      canonical: true,
+      installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}`,
+      feedUrl: 'https://stix.example/apps.json'
+    }
   ]
 }
 
@@ -53,12 +62,22 @@ export const NEWS: readonly HubNewsItem[] = [
     title: 'Delta 1.7 adds Nintendo DS',
     caption: 'Two screens, one app.',
     date: '2026-09-02T00:00:00.000Z',
+    bundleId: DELTA.app.bundleId,
+    tint: 'oklch(0.5 0.15 250)',
+    listing: DELTA,
     sourceSlug: STIX.slug,
     sourceName: STIX.name
   }
 ]
 
 const RESULTS: SearchResult = { listings: [DELTA], total: 1, nextOffset: null }
+
+const STATS: Stats = {
+  sources: 2,
+  apps: 3,
+  lastIndexedAt: '2026-09-03T00:00:00.000Z',
+  readAt: '2026-09-04T00:00:00.000Z'
+}
 
 /** What a page reads when the test has not said otherwise. */
 const FULL: HubRepository = {
@@ -70,7 +89,9 @@ const FULL: HubRepository = {
   news: () => Promise.resolve(NEWS),
   search: () => Promise.resolve(RESULTS),
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
-  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId])
+  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId]),
+  topSources: () => Promise.resolve([STIX, FRINGE]),
+  stats: () => Promise.resolve(STATS)
 }
 
 let current: HubRepository = FULL
@@ -97,5 +118,7 @@ export const EMPTY: Partial<HubRepository> = {
   news: () => Promise.resolve([]),
   search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null }),
   lastIndexedAt: () => Promise.resolve(null),
-  bundleIds: () => Promise.resolve([])
+  bundleIds: () => Promise.resolve([]),
+  topSources: () => Promise.resolve([]),
+  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null, readAt: '2026-09-04T00:00:00.000Z' })
 }

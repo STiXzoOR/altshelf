@@ -32,6 +32,8 @@ export interface SourceDetail extends SourceView {
   featuredApps: readonly string[]
   /** Where the feed is. The add-to-client deep links are built from it. */
   feedUrl: string
+  /** When the indexer last read the feed, as an ISO instant. Absent for a source no run has reached. */
+  lastIndexedAt?: string
 }
 
 /** One entry in an app's version history. */
@@ -80,6 +82,8 @@ export interface NewsItem {
   url?: string
   imageUrl?: string
   bundleId?: string
+  /** Canonical oklch, as the parser produced it. */
+  tint?: string
 }
 
 /**
@@ -107,7 +111,7 @@ function healthOf(row: Pick<SourceRow, 'consecutiveFailures' | 'status'>): Healt
 const asKinds = (values: readonly string[]): readonly Kind[] =>
   values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
 
-const asScreenshots = (value: unknown): readonly Screenshot[] => (Array.isArray(value) ? value : [])
+export const asScreenshots = (value: unknown): readonly Screenshot[] => (Array.isArray(value) ? value : [])
 
 /**
  * The `localized` column, narrowed.
@@ -173,7 +177,8 @@ export function toSourceDetail(row: SourceRow): SourceDetail {
     ...(row.headerUrl === null ? {} : { headerUrl: row.headerUrl }),
     ...(row.tint === null ? {} : { tint: row.tint }),
     featuredApps: row.featuredApps,
-    feedUrl: row.url
+    feedUrl: row.url,
+    ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() })
   }
 }
 
@@ -186,6 +191,8 @@ function toAppView(row: AppRow): AppView {
     ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
     ...(row.iconBlur === null ? {} : { iconBlur: row.iconBlur }),
     ...(row.category === null ? {} : { category: row.category }),
+    ...(row.tint === null ? {} : { tint: row.tint }),
+    beta: row.beta,
     screenshots: asScreenshots(row.screenshots)
   }
 }
@@ -238,6 +245,7 @@ export function toNewsItem(row: NewsRow): NewsItem | null {
     ...(row.date === null ? {} : { date: row.date.toISOString() }),
     ...(row.url === null ? {} : { url: row.url }),
     ...(row.imageUrl === null ? {} : { imageUrl: row.imageUrl }),
-    ...(row.appBundleId === null ? {} : { bundleId: row.appBundleId })
+    ...(row.appBundleId === null ? {} : { bundleId: row.appBundleId }),
+    ...(row.tint === null ? {} : { tint: row.tint })
   }
 }

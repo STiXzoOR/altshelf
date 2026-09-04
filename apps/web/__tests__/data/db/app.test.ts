@@ -48,7 +48,9 @@ describe('listingsOf', () => {
       await seedApp(db)
 
       const [listing] = await listingsOf(SLUG)
+      // `beta` and `tint` joined in milestone 4b: a row says which build it is, and a hero paints the colour.
       expect(Object.keys(listing?.app ?? {}).toSorted()).toEqual([
+        'beta',
         'bundleId',
         'category',
         'developer',
@@ -56,7 +58,8 @@ describe('listingsOf', () => {
         'iconUrl',
         'name',
         'screenshots',
-        'subtitle'
+        'subtitle',
+        'tint'
       ])
     })
   })

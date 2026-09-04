@@ -12,6 +12,12 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
+// The product page also asks the source repository for "more from" the recommended source.
+vi.mock('@/data/repository', async () => {
+  const helpers = await import('../../helpers/catalog')
+  return { repository: helpers.currentRepository }
+})
+
 const FLAGGED = { ...DELTA, app: { ...DELTA.app, sensitive: true } }
 
 beforeEach(() => {

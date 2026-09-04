@@ -35,3 +35,11 @@ describe('empty-state', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('an empty state with a control', () => {
+  it('renders a control the caller hands in, for an action that is not a link', () => {
+    render(<EmptyState title='No apps yet' body='Nothing here.' action={<button type='button'>Add anyway</button>} />)
+
+    expect(screen.getByRole('button', { name: 'Add anyway' })).toBeInTheDocument()
+  })
+})

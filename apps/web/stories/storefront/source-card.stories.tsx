@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { FRINGE, SOURCES, STIX } from '@altshelf/constants/test-support/catalog'
-import { ItemGroup } from '@altshelf/ui/components/item'
 import { SourceCard } from '@/components/storefront/source-card'
 
-/** A publisher in the hub's directory. The mark is round, where an app's icon is a squircle. */
+/** A publisher in the hub's directory: a Top Charts card. The mark is round, where an app's icon is a squircle. */
 const TRUST = { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' }
 const HEALTH = { healthy: 'Updating normally', degraded: 'Last update failed', unreachable: 'Feed unreachable' }
 const FLAGS = { nsfw: 'Adult', tweaked: 'Tweaked', jailbreak: 'Jailbreak' }
@@ -30,22 +29,22 @@ export const Default: Story = {}
 /** Unreviewed, flagged and failing its health check. */
 export const EveryWarning: Story = { args: { source: FRINGE, href: '/sources/fringe', appCountLabel: '1 app' } }
 
+/** The directory's grid (§19.3): two across on a phone, five on a wide desktop, ranked by apps carried. */
 export const AsADirectory: Story = {
   render: () => (
-    <ItemGroup className='max-w-2xl gap-2'>
-      {SOURCES.map((source) => (
-        // A card is the link, and a link cannot also be a list item — so the list semantics go on a wrapper.
-        <div key={source.slug} role='listitem'>
-          <SourceCard
-            source={source}
-            href={`/sources/${source.slug}`}
-            appCountLabel={source.appCount === 1 ? '1 app' : `${source.appCount} apps`}
-            trustLabels={TRUST}
-            healthLabels={HEALTH}
-            flagLabels={FLAGS}
-          />
-        </div>
+    <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'>
+      {[...SOURCES, ...SOURCES, STIX].map((source, index) => (
+        <SourceCard
+          key={`${source.slug}-${index}`}
+          source={source}
+          href={`/sources/${source.slug}`}
+          appCountLabel={source.appCount === 1 ? '1 app' : `${source.appCount} apps`}
+          trustLabels={TRUST}
+          healthLabels={HEALTH}
+          flagLabels={FLAGS}
+          rank={index + 1}
+        />
       ))}
-    </ItemGroup>
+    </div>
   )
 }

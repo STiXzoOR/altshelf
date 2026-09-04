@@ -16,14 +16,15 @@ const WIDTHS = [320, 768, 1280]
  * the whole interaction is what makes the assertion about the behaviour rather than about the timing.
  */
 async function search(page: Page, query: string): Promise<void> {
-  // The island streams in under `Suspense` and hydrates after the shell, so the results list is the first thing
-  // that proves its JavaScript has arrived at all. WebKit on a CI runner takes noticeably longer over this than
-  // any local browser does.
+  // The field says when the client has taken it over. A keystroke before that lands in the document and reaches
+  // no handler; WebKit on a CI runner took long enough to hydrate that the whole retry window passed that way.
+  const field = page.locator('[data-slot="page-title"] [data-slot="search-field"]')
+  await expect(field).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
   await expect(page.getByRole('status')).toBeVisible({ timeout: 15_000 })
-  await page.waitForLoadState('networkidle')
 
   await expect(async () => {
-    await page.getByRole('searchbox', { name: 'Search apps' }).fill(query)
+    // The title's field, not the sidebar's form of the same name: from `lg` the page has both (§19.7).
+    await page.locator('[data-slot="page-title"]').getByRole('searchbox', { name: 'Search apps' }).fill(query)
     await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 3000 })
   }).toPass({ timeout: 20_000 })
 }
@@ -78,3 +79,12 @@ for (const width of WIDTHS) {
     expect(overflow, `overflows at ${width}px`).toBeLessThanOrEqual(0)
   })
 }
+
+test('the Apps tab lists the catalogue with no query at all', async ({ page }) => {
+  await page.goto('/apps')
+
+  // §19.7: an empty query is the whole catalogue, newest first, never an empty state.
+  await expect(page.getByRole('link', { name: /Delta/ }).first()).toBeVisible()
+  await expect(page.getByRole('status')).toContainText(/app/)
+  await expect(page.getByText('Nothing matched')).toHaveCount(0)
+})

@@ -14,8 +14,9 @@ test.beforeEach(async ({ page }) => {
 test('the store switch hides the rows that store cannot install', async ({ page }) => {
   await page.goto('/sources/stix/apps')
 
-  const clip = page.getByRole('link', { name: /Clip/ })
-  const delta = page.getByRole('link', { name: /Delta/ })
+  // By address rather than by name: the seed also lists Delta's pre-release build, whose name contains Delta.
+  const clip = page.locator('a[href$="/apps/com.rileytestut.Clip"]')
+  const delta = page.locator('a[href$="/apps/com.rileytestut.Delta"]')
   await expect(clip).toBeVisible()
   await expect(delta).toBeVisible()
 
@@ -29,13 +30,13 @@ test('the store switch hides the rows that store cannot install', async ({ page 
 test('the store choice survives a reload, because it is a preference', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await page.getByRole('button', { name: 'Classic', exact: true }).click()
-  await expect(page.getByRole('link', { name: /Clip/ })).toBeHidden()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toBeHidden()
 
   await page.reload()
 
   // Applied before first paint by the boot script, so the row is never briefly visible.
   await expect(page.locator('html')).toHaveAttribute('data-store', 'classic')
-  await expect(page.getByRole('link', { name: /Clip/ })).toBeHidden()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toBeHidden()
 })
 
 test('the appearance choice writes the class the tokens key off', async ({ page }) => {
@@ -96,10 +97,14 @@ test('a button moves under the press, as the preset says it should', async ({ pa
   // The copy control rather than the sheet trigger: `not-aria-[haspopup]` excludes dialog triggers on purpose,
   // so a trigger that does not move is the preset working rather than the preset missing.
   const button = page.getByRole('button', { name: 'Copy the feed address' })
+  // Below the fold since the hero grew its ribbon row: a press at coordinates outside the viewport presses nothing.
+  await button.scrollIntoViewIfNeeded()
   const box = await button.boundingBox()
   expect(box).not.toBeNull()
 
-  await page.mouse.move((box?.x ?? 0) + 4, (box?.y ?? 0) + 4)
+  // The centre, not a corner: the control is a full pill, and four pixels in from its top-left corner is outside
+  // the rounded shape, where WebKit presses the parent instead.
+  await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2)
   await page.mouse.down()
 
   // `active:not-aria-[haspopup]:translate-y-px` compiles to Tailwind 4's `translate` property rather than to

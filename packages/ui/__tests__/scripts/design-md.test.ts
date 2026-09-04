@@ -53,6 +53,16 @@ describe('design.md sync', () => {
     expect(fonts.sans?.fontFamily).toContain('system-ui')
   })
 
+  it('publishes the publisher-colour pair, so an on-brand page elsewhere can paint a tint', () => {
+    // ADR 0040: `--tint` and `--tint-foreground` are the one way a publisher's colour reaches a page, and the
+    // published document is what a page built without this repository reads. Their defaults are the key colour pair.
+    const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
+    const colors = meta.colors as Record<string, string>
+
+    expect(colors['tint']).toBe(colors['primary'])
+    expect(colors['tint-foreground']).toBe(colors['primary-foreground'])
+  })
+
   it('takes every colour from globals.css and never from anywhere else', () => {
     const css = readFileSync(paths.cssPath, 'utf8')
     const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))

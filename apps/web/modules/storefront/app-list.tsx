@@ -1,11 +1,19 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
+import { parseAsString, useQueryState } from 'nuqs'
 import type { Listing } from '@altshelf/constants/catalog'
 import { ItemGroup } from '@altshelf/ui/components/item'
 import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
 
 /**
- * Every app a source carries, as rows.
+ * Every app a source carries, as lockups in a grid, narrowed by the query in the address (§19.7).
+ *
+ * The filter is the same `data-name` a row already carries — the name, the subtitle and the developer, lowercased
+ * — matched in the browser over rows the server rendered: with an empty query every row is in the HTML, and with
+ * `?q=` the server renders the narrowed list too, so the page works without JavaScript and a copied link filters
+ * the same way. The store switch hides rows in CSS as it always has; this never touches it.
  *
  * The list semantics go on a wrapper rather than on the row: `ItemGroup` is `role="list"`, the row *is* the link,
  * and putting `role="listitem"` on it would destroy the link role. The story gate caught that once already.
@@ -14,30 +22,56 @@ interface AppListProps {
   listings: readonly Listing[]
   /** What the list contains, for a reader choosing between the several a page has. */
   label: string
-  /** Where a row goes. The bundle id is encoded, because feeds publish ids with characters a path must escape. */
-  hrefFor: (bundleId: string) => string
+  /** Where a row goes: the bundle id is encoded and appended, because feeds publish ids a path must escape. */
+  hrefBase: string
 }
 
+/** What a row is searched by. Mirrors the `data-name` in `app-row.tsx`, so what the filter reads is what is shown. */
+const nameOf = (listing: Listing): string =>
+  [listing.app.name, listing.app.subtitle, listing.app.developer].filter(Boolean).join(' ').toLowerCase()
+
 export function AppList(props: AppListProps) {
+  const [query] = useQueryState('q', parseAsString.withDefault(''))
   const t = useTranslations('source')
+  const hub = useTranslations('hub')
+  const app = useTranslations('app')
   const notices = useTranslations('notices')
 
   if (props.listings.length === 0) {
     return <EmptyState title={t('appsEmptyTitle')} body={t('appsEmptyBody')} />
   }
 
+  const needle = query.trim().toLowerCase()
+  const matched = needle === '' ? props.listings : props.listings.filter((listing) => nameOf(listing).includes(needle))
+
   return (
-    <ItemGroup data-slot='app-list' aria-label={props.label} className='gap-2'>
-      {props.listings.map((listing) => (
-        <div key={listing.app.bundleId} role='listitem'>
-          <AppRow
-            listing={listing}
-            label={t('get')}
-            href={props.hrefFor(listing.app.bundleId)}
-            revealLabel={notices('reveal')}
-          />
-        </div>
-      ))}
-    </ItemGroup>
+    <div data-slot='app-list-search' data-query={needle} className='flex flex-col gap-4'>
+      {/* Announced rather than shown loudly: a reader who cannot see the rows change hears the count. */}
+      <output className='text-sm text-muted-foreground tabular-nums'>
+        {hub('resultCount', { count: matched.length })}
+      </output>
+
+      {matched.length === 0 ? (
+        <EmptyState title={hub('searchEmptyTitle')} body={hub('searchEmptyBody')} />
+      ) : (
+        <ItemGroup
+          data-slot='app-list'
+          aria-label={props.label}
+          className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'
+        >
+          {matched.map((listing) => (
+            <div key={listing.app.bundleId} role='listitem'>
+              <AppRow
+                listing={listing}
+                label={t('get')}
+                betaLabel={app('beta')}
+                href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
+                revealLabel={notices('reveal')}
+              />
+            </div>
+          ))}
+        </ItemGroup>
+      )}
+    </div>
   )
 }

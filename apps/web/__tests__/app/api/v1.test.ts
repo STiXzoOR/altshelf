@@ -73,6 +73,8 @@ describe('the public API', () => {
 
     expect(parsed.bundleId).toBe('com.rileytestut.Delta')
     expect(parsed.carriers.map((carrier) => carrier.slug)).toEqual(['stix'])
+    // The carrier's feed address, so a client — and the canonical page's own Get — can install from that source.
+    expect(parsed.carriers[0]?.feedUrl).toBe('https://stix.example/apps.json')
   })
 
   it('404s with a shaped error rather than an empty body', async () => {

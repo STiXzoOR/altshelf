@@ -2,8 +2,9 @@ import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
-import { SectionHeader } from '@/components/storefront/section-header'
+import { PageTitle } from '@/components/storefront/page-title'
 import { BrowseResults } from '@/modules/hub/browse-results'
+import { BrowseSearch } from '@/modules/hub/browse-search'
 import { HubChrome } from '@/modules/hub/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -15,23 +16,28 @@ export async function generateMetadata(props: PageProps<'/[locale]/apps'>): Prom
   return pageMetadata({ title: t('browseTitle'), description: t('browseLede'), canonical: '/apps' })
 }
 
-/** What the shell shows while the results are on their way. */
+/** What the shell shows while the results are on their way: the chips, then a lockup grid (§19.3). */
 function ResultsSkeleton() {
   return (
     <div data-slot='browse-skeleton' className='flex flex-col gap-4'>
-      <Skeleton className='h-10 w-full' />
-      <Skeleton className='h-8 w-64' />
-      <Skeleton className='h-64 w-full' />
+      <Skeleton className='h-8 w-64 rounded-full' />
+      <Skeleton className='h-4 w-20' />
+      <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6 2xl:grid-cols-4'>
+        {[0, 1, 2, 3, 4, 5].map((row) => (
+          <Skeleton key={row} className='h-20 rounded-2xl' />
+        ))}
+      </div>
     </div>
   )
 }
 
 /**
- * Browse and search.
+ * Browse and search (§19.7): the Apps tab, which is never empty.
  *
- * The first page is rendered on the server from the URL and handed to the island already in its cache, so a
- * visitor arriving on a link sees results in the HTML and the island fetches nothing until they change something.
- * §7.4.
+ * The search field sits in the title, in the static shell. The first page is rendered on the server from the URL
+ * and handed to the island already in its cache, so a visitor arriving on a link sees results in the HTML and the
+ * island fetches nothing until they change something — and an empty query is the whole catalogue, newest first,
+ * through the same handler (§7.4, decision 5 of the milestone 4b plan).
  */
 export default async function BrowsePage(props: PageProps<'/[locale]/apps'>) {
   const routeParams = await props.params
@@ -39,13 +45,16 @@ export default async function BrowsePage(props: PageProps<'/[locale]/apps'>) {
   const t = await getTranslations('hub')
 
   return (
-    <HubChrome section='apps'>
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 lg:px-10 lg:py-10'>
-        <header>
-          <SectionHeader title={t('browseTitle')} level={1} />
-          <p className='text-muted-foreground'>{t('browseLede')}</p>
-        </header>
-
+    <HubChrome
+      section='apps'
+      title={t('browseTitle')}
+      hero={
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+          <PageTitle title={t('browseTitle')} lede={t('browseLede')} trailing={<BrowseSearch />} />
+        </div>
+      }
+    >
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
         <Suspense fallback={<ResultsSkeleton />}>
           <BrowseResults searchParams={props.searchParams} />
         </Suspense>

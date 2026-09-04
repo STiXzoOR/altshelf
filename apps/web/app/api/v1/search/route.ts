@@ -15,6 +15,7 @@ import {
   type SearchResponse,
   searchResponseSchema
 } from '@/lib/api/search-schema'
+import { toApiListing } from '@/lib/api/views'
 
 /**
  * The parsed query, with the keys the URL did not carry left off rather than set to `undefined`.
@@ -49,14 +50,7 @@ export async function GET(request: Request): Promise<Response> {
   const result = await hub().search(asSearchQuery(query.data))
 
   const body: SearchResponse = {
-    results: result.listings.map((listing) => ({
-      bundleId: listing.app.bundleId,
-      ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
-      ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
-      ...(listing.app.sensitive === true ? { sensitive: true } : {}),
-      name: listing.app.name,
-      kinds: [...listing.kinds]
-    })),
+    results: result.listings.map(toApiListing),
     total: result.total,
     nextOffset: result.nextOffset
   }

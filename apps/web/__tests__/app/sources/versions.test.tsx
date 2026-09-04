@@ -52,3 +52,14 @@ describe('the version history', () => {
     expect(metadata.alternates?.canonical).toBe(`/sources/${SLUG}/apps/${BUNDLE_ID}/versions`)
   })
 })
+
+describe('the source’s version history under the App Store layout', () => {
+  it('shows the app as a lockup under the title, linking back to its page', async () => {
+    render(await VersionsPage(params()))
+
+    expect(screen.getByRole('link', { name: /Delta/ })).toHaveAttribute(
+      'href',
+      `/sources/${SLUG}/apps/${encodeURIComponent(BUNDLE_ID)}`
+    )
+  })
+})

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { news } from '../../src/repository/news.ts'
+import { appsTable } from '../../src/schema/apps.ts'
 import { newsTable } from '../../src/schema/news.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
@@ -74,6 +75,35 @@ describe('news.recent', () => {
     await withTestDb(async (db) => {
       await given(db)
       expect(await news.recent(db, 1)).toHaveLength(1)
+    })
+  })
+})
+
+describe('news.recent and the apps items name', () => {
+  it('carries the app an item names, as the same source lists it', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await db.insert(appsTable).values({ sourceId: SOURCE, bundleId: 'com.example.one', name: 'One' })
+      await db
+        .insert(newsTable)
+        .values({ sourceId: SOURCE, identifier: 'about-one', title: 'About One', appBundleId: 'com.example.one' })
+      await db.insert(newsTable).values({ sourceId: SOURCE, identifier: 'general', title: 'General' })
+
+      const rows = await news.recent(db, 20)
+
+      expect(rows.find((row) => row.identifier === 'about-one')?.app?.name).toBe('One')
+      expect(rows.find((row) => row.identifier === 'general')?.app).toBeNull()
+    })
+  })
+
+  it('carries no app for an item naming one the source does not list', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await db
+        .insert(newsTable)
+        .values({ sourceId: SOURCE, identifier: 'ghost', title: 'Ghost', appBundleId: 'com.example.missing' })
+
+      expect((await news.recent(db, 20))[0]?.app).toBeNull()
     })
   })
 })

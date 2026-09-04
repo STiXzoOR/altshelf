@@ -47,7 +47,10 @@ const COLOR_TOKENS = [
   'destructive',
   'border',
   'input',
-  'ring'
+  'ring',
+  // ADR 0040: the publisher-colour pair, published so a page built elsewhere can paint a tint the same way.
+  'tint',
+  'tint-foreground'
 ]
 
 /**

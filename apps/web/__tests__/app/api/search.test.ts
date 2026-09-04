@@ -49,8 +49,24 @@ describe('GET /api/v1/search', () => {
     expect(response.status).toBe(400)
   })
 
-  it('refuses a search with no query', async () => {
-    expect((await route.GET(request('/api/v1/search'))).status).toBe(400)
+  it('answers the catalogue for no query, so the Apps tab is never empty', async () => {
+    // §19.7 and decision 5 of the milestone 4b plan: an absent or empty `q` is the whole catalogue under `sort`,
+    // through this same handler, rather than a refusal or a second endpoint.
+    const searched: string[] = []
+    stubHub({
+      search: (query) => {
+        searched.push(query.q)
+        return Promise.resolve({ listings: [], total: 0, nextOffset: null })
+      }
+    })
+
+    expect((await route.GET(request('/api/v1/search'))).status).toBe(200)
+    expect((await route.GET(request('/api/v1/search?q='))).status).toBe(200)
+    expect(searched).toEqual(['', ''])
+  })
+
+  it('still refuses a malformed limit, so an empty query is not a licence to skip validation', async () => {
+    expect((await route.GET(request('/api/v1/search?limit=lots'))).status).toBe(400)
   })
 
   it('caches at the edge for a minute and serves stale for five', async () => {
@@ -95,5 +111,18 @@ describe('GET /api/v1/search', () => {
 
     expect(response.status).toBe(200)
     expect(searchResponseSchema.parse(await json(response)).results).toEqual([])
+  })
+})
+
+describe('the line under the name', () => {
+  it('publishes the subtitle, the developer, the beta flag and the colour, so a row is a lockup', async () => {
+    // Review pass, 2026-09-04: browse rows had no second line because the endpoint published only the name.
+    const body = await json(await route.GET(request('/api/v1/search?q=delta')))
+    const first = z.object({ results: z.array(z.record(z.string(), z.unknown())) }).parse(body).results[0]
+
+    expect(first?.['subtitle']).toBe('Classic games, one app')
+    expect(first?.['developer']).toBe('Riley Testut')
+    expect(first?.['beta']).toBe(false)
+    expect(typeof first?.['tint']).toBe('string')
   })
 })

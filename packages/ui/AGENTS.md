@@ -37,6 +37,8 @@ adapting it is less work and fewer bugs than writing one. Every component gets a
 - A Radix or `vaul` import, including one arriving through a copied snippet.
 - A `lucide-react` import.
 - An arbitrary Tailwind value where a token would do.
+- A token that is not shadcn's. The three exceptions are ADR 0040's — `--tint`, `--tint-foreground` and
+  `--radius-icon` — and `stylesheet.test.ts` names them; a fourth is a decision, not an addition.
 - A hard-coded colour, radius or spacing literal in a component.
 - `forwardRef`, or hand-written `useMemo`/`useCallback` — this is React 19 with the compiler enabled.
 - A component without a story, or a token change without `pnpm design:sync`.

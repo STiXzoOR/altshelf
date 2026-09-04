@@ -23,6 +23,10 @@ export function toApiListing(listing: Listing) {
   return {
     bundleId: listing.app.bundleId,
     name: listing.app.name,
+    ...(listing.app.subtitle === undefined ? {} : { subtitle: listing.app.subtitle }),
+    ...(listing.app.developer === undefined ? {} : { developer: listing.app.developer }),
+    beta: listing.app.beta === true,
+    ...(listing.app.tint === undefined ? {} : { tint: listing.app.tint }),
     ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
     ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
     ...(listing.app.sensitive === true ? { sensitive: true } : {}),

@@ -1,0 +1,62 @@
+import { act, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DeferredImages } from '@/components/storefront/deferred-images'
+
+/**
+ * One observer for every deferred image on the page, rather than an island per image: the front carries sixty
+ * icons from hosts the optimiser cannot reach, and sixty hydrating islands were most of its blocking time.
+ */
+type Callback = (entries: Array<{ isIntersecting: boolean; target: Element }>) => void
+
+let callback: Callback | undefined
+const observed: Element[] = []
+
+beforeEach(() => {
+  callback = undefined
+  observed.length = 0
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(fn: Callback) {
+        callback = fn
+      }
+      observe(node: Element) {
+        observed.push(node)
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('deferred-images', () => {
+  it('loads a deferred image once it comes near the viewport, and leaves the rest alone', () => {
+    render(
+      <>
+        <DeferredImages />
+        <img data-src='https://icons.example.invalid/one.png' alt='one' />
+        <img data-src='https://icons.example.invalid/two.png' alt='two' />
+      </>
+    )
+    const one = screen.getByAltText('one')
+    const two = screen.getByAltText('two')
+
+    expect(observed).toHaveLength(2)
+    expect(one).not.toHaveAttribute('src')
+    act(() => {
+      callback?.([{ isIntersecting: true, target: one }])
+    })
+    expect(one).toHaveAttribute('src', 'https://icons.example.invalid/one.png')
+    expect(two).not.toHaveAttribute('src')
+  })
+
+  it('renders nothing of its own', () => {
+    const view = render(<DeferredImages />)
+
+    expect(view.container).toBeEmptyDOMElement()
+  })
+})

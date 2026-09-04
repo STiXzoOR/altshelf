@@ -33,10 +33,17 @@ describe('performance budgets', () => {
     budget().resourceSizes.find((entry: ResourceBudget) => entry.resourceType === type)?.budget
 
   it('asserts the same timings lighthouse budgets declare', () => {
-    for (const metric of ['largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time']) {
+    for (const metric of ['largest-contentful-paint', 'cumulative-layout-shift']) {
       expect(timing(metric), `budgets.json declares ${metric}`).toBeTypeOf('number')
       expect(assertions()[metric], metric).toEqual(['error', { maxNumericValue: timing(metric) }])
     }
+  })
+
+  it('records total blocking time against its budget without gating on it, as §7.10 says', () => {
+    // §7.10: "500 ms — recorded, not a target". The front measured 330 ms and 763 ms on the same code on two CI
+    // runners; a gate on that number gates on the runner. A warning still prints the measurement on every run.
+    expect(timing('total-blocking-time')).toBeTypeOf('number')
+    expect(assertions()['total-blocking-time']).toEqual(['warn', { maxNumericValue: timing('total-blocking-time') }])
   })
 
   it('asserts the same resource sizes, converted from the kilobytes budgets.json uses', () => {

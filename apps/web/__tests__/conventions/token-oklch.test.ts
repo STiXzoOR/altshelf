@@ -45,7 +45,10 @@ const MEASURED = {
     '--sidebar-accent': 'rgba(31, 31, 31, 0.07)',
     '--sidebar-accent-foreground': '#000000',
     '--sidebar-border': 'rgba(0, 0, 0, 0.15)',
-    '--sidebar-ring': '#0f7e82'
+    '--sidebar-ring': '#0f7e82',
+    // ADR 0040: the publisher-colour pair defaults to the key colour pair, so a page with no tint is AltShelf's own.
+    '--tint': '#0f7e82',
+    '--tint-foreground': '#ffffff'
   },
   dark: {
     '--background': '#000000',
@@ -75,7 +78,9 @@ const MEASURED = {
     '--sidebar-accent': 'rgba(255, 255, 255, 0.08)',
     '--sidebar-accent-foreground': '#ffffff',
     '--sidebar-border': 'rgba(255, 255, 255, 0.1)',
-    '--sidebar-ring': '#6fb49f'
+    '--sidebar-ring': '#6fb49f',
+    '--tint': '#6fb49f',
+    '--tint-foreground': '#000000'
   }
 } as const
 

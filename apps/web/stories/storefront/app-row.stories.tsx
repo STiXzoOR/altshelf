@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { DELTA, LISTINGS } from '@altshelf/constants/test-support/catalog'
+import { DELTA, DELTA_BETA, LISTINGS, PROVENANCE } from '@altshelf/constants/test-support/catalog'
 import { ItemGroup } from '@altshelf/ui/components/item'
 import { AppRow } from '@/components/storefront/app-row'
 
@@ -39,18 +39,42 @@ export const AList: Story = {
   )
 }
 
-/** The desktop grid the sidebar layout puts rows into from 1024px. */
+/** The desktop grid the sidebar layout puts rows into from 1024px: §19.3's lockup grid. */
 export const InAGrid: Story = {
   render: () => (
-    <div className='grid gap-x-8 gap-y-4 lg:grid-cols-2'>
-      {LISTINGS.map((listing) => (
+    <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6 2xl:grid-cols-4'>
+      {[...LISTINGS, DELTA_BETA, PROVENANCE].map((listing) => (
         <AppRow
           key={listing.app.bundleId}
           listing={listing}
           label='Get'
+          betaLabel='Beta'
           href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
         />
       ))}
     </div>
+  )
+}
+
+/** A pre-release build says so beside its name: AltStore's own feed lists three apps twice with the same name. */
+export const ABeta: Story = {
+  args: { listing: DELTA_BETA, betaLabel: 'Beta' }
+}
+
+/** On a ranked shelf — carried by the most sources — the position sits before the icon, as Top Charts does. */
+export const Ranked: Story = {
+  render: () => (
+    <ItemGroup className='max-w-2xl gap-2'>
+      {LISTINGS.map((listing, index) => (
+        <div key={listing.app.bundleId} role='listitem'>
+          <AppRow
+            listing={listing}
+            label='Get'
+            rank={index + 1}
+            href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
+          />
+        </div>
+      ))}
+    </ItemGroup>
   )
 }

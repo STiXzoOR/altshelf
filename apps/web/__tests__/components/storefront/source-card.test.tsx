@@ -68,4 +68,54 @@ describe('source-card', () => {
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
+
+  /** Milestone 4b: the chart-card shape (§19.6), so the directory is Top Charts for publishers. */
+  describe('as a chart card', () => {
+    it('is a chart card with the round mark centred in it', () => {
+      const view = renderCard()
+
+      expect(view.container.querySelector('[data-slot="chart-card-body"]')).not.toBeNull()
+      expect(view.container.querySelector('[data-slot="chart-card-icon"] [data-slot="source-icon"]')).not.toBeNull()
+      expect(view.container.querySelector('[data-slot="chart-card-name"]')).toHaveTextContent('STiX Apps')
+    })
+
+    it('carries what a reviewer decided as data, for a filter to read', () => {
+      const card = renderCard(FRINGE).container.querySelector('[data-slot="source-card"]') as HTMLElement
+
+      expect(card.dataset['trust']).toBe('unverified')
+      expect(card.dataset['health']).toBe('unreachable')
+    })
+
+    it('shows a rank when the directory is ranked', () => {
+      const view = render(
+        <SourceCard
+          source={STIX}
+          href='/sources/stix'
+          appCountLabel='42 apps'
+          trustLabels={TRUST}
+          healthLabels={HEALTH}
+          flagLabels={FLAGS}
+          rank={1}
+        />
+      )
+
+      expect(view.container.querySelector('[data-slot="chart-card-rank"]')).toHaveTextContent('1')
+    })
+
+    it('says View in the caller’s words, as Top Charts does', () => {
+      const view = render(
+        <SourceCard
+          source={STIX}
+          href='/sources/stix'
+          appCountLabel='42 apps'
+          trustLabels={TRUST}
+          healthLabels={HEALTH}
+          flagLabels={FLAGS}
+          actionLabel='Voir'
+        />
+      )
+
+      expect(view.container.querySelector('[data-slot="chart-card-action"]')).toHaveTextContent('Voir')
+    })
+  })
 })

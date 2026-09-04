@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import type { AppView } from '@altshelf/constants/catalog'
 import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
+import { DeferredImage } from '@/components/storefront/deferred-image'
 import { Sensitive } from '@/components/storefront/sensitive'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
@@ -19,14 +20,20 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * AVIF/WebP transform where the host is one the registry knows. Anywhere else it passes the file through
  * untouched rather than throwing, because a publisher may serve artwork from a CDN their feed does not name.
  */
+/**
+ * The corner is `rounded-icon` at every size — the iOS mask ratio (ADR 0040) — because a radius from the length
+ * scale is the right corner at one size and the wrong one at every other. The sizes are §19.3's: the row's icon,
+ * the feature card's lockup, the hero tile at 128 and 192, and the 64 px tile a chart card and a lockup share.
+ */
 const appIconVariants = cva(
-  'relative grid shrink-0 place-items-center overflow-hidden bg-muted ring-1 ring-border/50',
+  'relative grid shrink-0 place-items-center overflow-hidden rounded-icon bg-muted ring-1 ring-border/50',
   {
     variants: {
       size: {
-        row: 'size-14 rounded-xl lg:size-16',
-        card: 'size-12 rounded-xl',
-        hero: 'size-24 rounded-3xl'
+        row: 'size-14 lg:size-16',
+        card: 'size-12',
+        hero: 'size-32 lg:size-48',
+        tile: 'size-16'
       }
     },
     defaultVariants: { size: 'row' }
@@ -34,7 +41,12 @@ const appIconVariants = cva(
 )
 
 /** What each size is actually painted at, so a phone never downloads a desktop asset. */
-const SIZES = { row: '(min-width: 64rem) 64px, 56px', card: '48px', hero: '96px' } as const
+const SIZES = {
+  row: '(min-width: 64rem) 64px, 56px',
+  card: '48px',
+  hero: '(min-width: 64rem) 192px, 128px',
+  tile: '64px'
+} as const
 
 interface AppIconProps extends VariantProps<typeof appIconVariants> {
   app: AppView
@@ -70,24 +82,32 @@ export function AppIcon(props: AppIconProps) {
   const tile = (
     <span
       data-slot='app-icon'
+      data-size={size}
       style={props.morph === true ? { viewTransitionName: transitionName(app.bundleId) } : undefined}
-      className={cn(appIconVariants({ size }), props.className)}
+      className={cn('group/icon', appIconVariants({ size }), props.className)}
     >
       {/* The name is beside it, so a reader told "D Delta" has been told the same thing twice. */}
-      <span aria-hidden='true' data-slot='app-icon-fallback' className='text-xl font-semibold text-muted-foreground'>
+      <span
+        aria-hidden='true'
+        data-slot='app-icon-fallback'
+        className='text-xl font-semibold text-muted-foreground group-data-[size=hero]/icon:text-4xl'
+      >
         {[...app.name][0]?.toUpperCase()}
       </span>
-      {artwork === undefined ? null : (
+      {artwork === undefined ? null : isOptimisableImage(artwork) ? (
         <Image
           data-slot='app-icon-image'
           src={artwork}
           alt=''
           fill
           sizes={SIZES[size]}
-          unoptimized={!isOptimisableImage(artwork)}
           {...placeholder}
           className='object-cover'
         />
+      ) : (
+        // A host the optimiser cannot reach serves the file as published — a megabyte for a 64px tile from some
+        // feeds — so it loads only when the tile is near the viewport rather than anywhere on a long page.
+        <DeferredImage slot='app-icon-image' src={artwork} alt='' className='absolute inset-0 size-full object-cover' />
       )}
     </span>
   )
