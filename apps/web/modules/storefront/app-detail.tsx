@@ -147,9 +147,6 @@ export function AppDetailView(props: AppDetailViewProps) {
   if (latest?.date !== undefined) {
     facts.push({ label: t('updated'), value: format.dateTime(new Date(latest.date), 'short') })
   }
-  for (const store of stores) {
-    facts.push({ label: t('installs'), value: t(CLIENT_KEYS[store]), stores: [store] })
-  }
   // Named before the category, as apps.apple.com does: who published an app is what a reader is deciding to
   // trust.
   if (app.developer !== undefined) {

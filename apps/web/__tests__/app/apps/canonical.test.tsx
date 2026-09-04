@@ -214,3 +214,21 @@ describe('the canonical app page’s chrome', () => {
     expect(within(bar as HTMLElement).getByRole('navigation', { name: 'Delta' })).toBeInTheDocument()
   })
 })
+
+describe('the canonical app page’s ribbon', () => {
+  it('holds the six facts §19.7 fixes, and nothing else', async () => {
+    // Review pass, 2026-09-04: the ribbon also carried one "Installs with" fact per client, which Information
+    // already says under Available on, and eight facts read as a table rather than a ribbon.
+    const view = await renderPage(await AppPage(paramsFor(DELTA.app.bundleId)))
+    const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
+
+    expect([...ribbon.querySelectorAll('dt')].map((term) => term.textContent)).toEqual([
+      'Version',
+      'Size',
+      'Requires',
+      'Updated',
+      'Developer',
+      'Category'
+    ])
+  })
+})

@@ -113,7 +113,6 @@
     "requires": "Requires",
     "requiresOs": "iOS {version}",
     "updated": "Updated",
-    "installs": "Installs with",
     "developer": "Developer",
     "category": "Category",
     "categoryDeveloper": "Developer Tools",
