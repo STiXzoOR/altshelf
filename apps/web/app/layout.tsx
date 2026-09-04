@@ -4,7 +4,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { ThemeProvider } from '@/components/theme-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES, STORE_FILTERS } from '@/modules/shell/preferences'
-import './globals.css'
+import '../styles/globals.css'
 
 export const metadata: Metadata = {
   title: { default: 'AltShelf', template: '%s · AltShelf' },

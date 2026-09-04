@@ -12,7 +12,7 @@ import { stripComments } from './helpers/css'
  * before `@import`, which is why the order of the two matters as much as their presence.
  */
 const root = join(import.meta.dirname, '../../../..')
-const css = readFileSync(join(root, 'apps/web/app/globals.css'), 'utf8')
+const css = readFileSync(join(root, 'apps/web/styles/globals.css'), 'utf8')
 const declarations = stripComments(css).trim()
 
 describe('the app stylesheet', () => {
@@ -38,6 +38,31 @@ describe('the app stylesheet', () => {
     for (const store of ['pal', 'classic', 'sidestore']) {
       expect(declarations).toContain(`html[data-store='${store}'] [data-stores]:not([data-stores~='${store}'])`)
     }
+  })
+
+  it('tells Tailwind where every tree of classes is, including the package it imports', () => {
+    // Against the raw file rather than `declarations`: a source glob contains `/*` and `*/` inside its quotes —
+    // `'./**\u002f*.{ts,tsx}'` — and the comment stripper, which only has to be right about token declarations,
+    // takes that for a comment and eats the rest of the block.
+    //
+    // Tailwind skips `node_modules`, which is how a workspace dependency is reached. Without the last of these
+    // the primitives build without any class that appears only in them, silently and only in the application.
+    for (const tree of [
+      './**/*.{ts,tsx}',
+      '../app/**/*.{ts,tsx}',
+      '../components/**/*.{ts,tsx}',
+      '../hooks/**/*.{ts,tsx}',
+      '../lib/**/*.{ts,tsx}',
+      '../modules/**/*.{ts,tsx}',
+      '../.storybook/**/*.{ts,tsx}',
+      '../../../packages/ui/src/components/**/*.{ts,tsx}'
+    ]) {
+      expect(css, tree).toContain(`@source '${tree}';`)
+    }
+  })
+
+  it('declares them after the import, so Tailwind is loaded before it is pointed anywhere', () => {
+    expect(css.indexOf('@source')).toBeGreaterThan(css.indexOf('@import'))
   })
 
   it('defines no token of its own', () => {
