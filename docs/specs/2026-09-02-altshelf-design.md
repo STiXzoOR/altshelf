@@ -1377,6 +1377,10 @@ chroma are the publisher's. Either white or black reaches AA on any colour, so a
 never darken anything and a pale tint would get a dark-text hero. The helper uses `@altshelf/core/colors`'s `parseTint`,
 `contrast` and `toOklchParts` and nothing new, so `@altshelf/core` is unchanged and needs no changeset.
 
+**Never dimmed.** Text on the tint is solid `text-tint-foreground`, never an opacity or an alpha: the pair guarantees AA
+for solid white only, and browsers composite in gamma space, so white at 80 % over a ground that just passes lands near
+3:1. The App Store's quieter lines are quieter here by size and weight.
+
 **Where it paints.** The hero ground of a source page and of an app page; the ground of a feature card whose app has no
 screenshot; the ground of a news card, from the item's own tint. Nowhere else: rows, chips, pills and text stay on the
 theme, and the Get pill is the key colour on every page. The two tokens are in `token-contrast.test.ts` as a pair that

@@ -84,8 +84,10 @@ describe('ribbon roles', () => {
     const view = render(<Ribbon items={ITEMS} onTint />)
     const label = view.container.querySelector('[data-slot="ribbon-label"]')
 
-    expect(label).toHaveClass('text-tint-foreground/70')
+    // Solid, never dimmed: the tint pair guarantees AA for solid white only.
+    expect(label).toHaveClass('text-tint-foreground')
     expect(label).not.toHaveClass('text-muted-foreground')
-    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-tint-foreground/70')
+    expect(label?.className ?? '').not.toMatch(/opacity|foreground\//)
+    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-tint-foreground')
   })
 })

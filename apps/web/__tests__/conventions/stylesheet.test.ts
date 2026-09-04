@@ -54,6 +54,25 @@ describe('import order', () => {
   })
 })
 
+/**
+ * Tailwind generates a utility only for a class it finds in a scanned source, and a consumer that imports this file
+ * alone — Storybook did, and single-source mode will — scans its own tree and not the package's. Every primitive's
+ * class then exists only while some app file happens to use the same one: the primary button lost its foreground
+ * the day the news card stopped saying `text-primary-foreground`. The package names its own sources.
+ */
+describe('the stylesheet declares its own sources', () => {
+  it("names the package's components as a Tailwind source", () => {
+    expect(css).toMatch(/^@source '\.\.\/components\/\*\*\/\*\.\{ts,tsx\}';$/m)
+  })
+
+  it('is loaded by Storybook through the app stylesheet, which names every source the app renders', () => {
+    const preview = readFileSync(join(root, 'apps/web/.storybook/preview.tsx'), 'utf8')
+
+    expect(preview).toContain("import '../styles/globals.css'")
+    expect(preview).not.toContain("import '@altshelf/ui/styles/globals.css'")
+  })
+})
+
 describe('the pointer rule', () => {
   it('is scoped to enabled buttons and nothing else', () => {
     expect(css).toContain("button:not(:disabled),\n[role='button']:not(:disabled) {\n  cursor: pointer;\n}")

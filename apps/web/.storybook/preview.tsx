@@ -4,7 +4,9 @@ import type { Preview } from '@storybook/nextjs-vite'
 import { FORMATS } from '../i18n/formats.ts'
 import { routing } from '../i18n/routing.ts'
 import messages from '../messages/en-GB.json' with { type: 'json' }
-import '@altshelf/ui/styles/globals.css'
+// The app's stylesheet rather than the package's: it names every source the stories render, and it is what the
+// app itself loads, so a story is painted with exactly the utilities a page is.
+import '../styles/globals.css'
 
 const preview: Preview = {
   parameters: {

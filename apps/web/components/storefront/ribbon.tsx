@@ -9,7 +9,8 @@ import { Link } from '@/i18n/navigation'
  * phone it is a snap strip like every other horizontal run of content; from `lg` it spreads across the column,
  * which is what apps.apple.com does with the same information. The three roles are §19.2's — the label in small
  * capitals, the value at `text-xl`, the sub in a footnote — and `onTint` swaps the muted colour for the tint's
- * foreground when the strip sits inside a hero.
+ * foreground when the strip sits inside a hero. Solid, never dimmed: the tint pair guarantees AA for solid white
+ * only, and the quiet lines are quiet by size.
  *
  * Values are `tabular-nums`. Without it the digits in "184.2 MB" and "1.0.4" shift width as the strip scrolls,
  * which reads as the text wobbling.
@@ -33,7 +34,7 @@ interface RibbonProps {
 }
 
 export function Ribbon(props: RibbonProps) {
-  const quiet = props.onTint === true ? 'text-tint-foreground/70' : 'text-muted-foreground'
+  const quiet = props.onTint === true ? 'text-tint-foreground' : 'text-muted-foreground'
 
   return (
     <dl

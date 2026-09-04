@@ -553,10 +553,10 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 
 ### Task 25: the components sweep
 
-- [ ] **Step 1:** `pnpm --filter @altshelf/web test:stories` green in both schemes; `story-coverage.test.ts` green.
-- [ ] **Step 2:** `DESIGN.md`'s Components table gains a row per new component and updates the reworked ones;
+- [x] **Step 1:** `pnpm --filter @altshelf/web test:stories` green in both schemes; `story-coverage.test.ts` green.
+- [x] **Step 2:** `DESIGN.md`'s Components table gains a row per new component and updates the reworked ones;
       `design-document.test.ts` green.
-- [ ] **Step 3:** `pnpm check`, `pnpm test`, `pnpm exec knip`, commit —
+- [x] **Step 3:** `pnpm check`, `pnpm test`, `pnpm exec knip`, commit —
       `docs(web): account for the App Store components     in DESIGN.md`
 
 ---

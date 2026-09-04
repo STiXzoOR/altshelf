@@ -4,6 +4,7 @@ import { Button } from '@altshelf/ui/components/button'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { Hero } from '@/components/storefront/hero'
 import { Ribbon } from '@/components/storefront/ribbon'
+import { ShareButton } from '@/components/storefront/share-button'
 import { SourceIcon } from '@/components/storefront/source-icon'
 
 /**
@@ -25,12 +26,16 @@ const meta: Meta<typeof Hero> = {
     icon: <AppIcon app={DELTA.app} size='hero' />,
     actions: (
       <>
-        <Button variant='pill' size='sm'>
+        <Button variant='tint' size='sm'>
           Get
         </Button>
-        <Button variant='glass' size='sm'>
-          Share
-        </Button>
+        <ShareButton
+          tone='tint'
+          url='https://altshelf.app/apps/com.rileytestut.Delta'
+          title='Delta'
+          label='Share'
+          copiedLabel='Link copied'
+        />
       </>
     )
   }
@@ -75,16 +80,21 @@ export const ASource: Story = {
     icon: <SourceIcon source={STIX} />,
     actions: (
       <>
-        <Button variant='pill' size='sm'>
+        <Button variant='tint' size='sm'>
           Add to AltStore
         </Button>
-        <Button variant='glass' size='sm'>
-          Share
-        </Button>
+        <ShareButton
+          tone='tint'
+          url='https://altshelf.app/sources/stix'
+          title='STiX Apps'
+          label='Share'
+          copiedLabel='Link copied'
+        />
       </>
     ),
     ribbon: (
       <Ribbon
+        onTint
         items={[
           { label: 'Apps', value: '42', sub: 'in this source' },
           { label: 'PAL', value: '12', sub: 'notarised' },

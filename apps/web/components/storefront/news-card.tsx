@@ -61,14 +61,14 @@ function CardBody(props: CardBodyProps) {
         />
       )}
       <CardContent className='flex min-h-36 flex-col justify-end px-5 py-5 lg:min-h-44'>
-        <p data-slot='news-card-date' className='text-xs font-semibold tracking-wide uppercase opacity-80'>
+        <p data-slot='news-card-date' className='text-xs font-semibold tracking-wide uppercase'>
           {item.dateLabel}
         </p>
         <Heading data-slot='news-card-title' className='mt-1 text-xl font-bold text-balance'>
           {item.title}
         </Heading>
         {item.caption === undefined ? null : (
-          <p data-slot='news-card-caption' className='mt-1 line-clamp-2 text-sm opacity-90'>
+          <p data-slot='news-card-caption' className='mt-1 line-clamp-2 text-sm'>
             {item.caption}
           </p>
         )}

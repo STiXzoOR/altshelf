@@ -9,8 +9,9 @@ import { Link } from '@/i18n/navigation'
  *
  * The whole card is one link, so the pill is a `span` carrying `buttonVariants` — the link's own words, as on the
  * app row — and a reader hears one link named for the app rather than a card and a button with the same
- * destination. `apps.apple.com` says View on these because a chart card leads to a page; the pill is the key
- * colour on the grouped surface, which is the App Store's own tinted View.
+ * destination. `apps.apple.com` says View on these because a chart card leads to a page. The App Store draws it as
+ * blue on a light blue; here it is the filled key colour, because the teal on a tint over the grouped surface reaches
+ * 3.5:1 and AA asks 4.5.
  *
  * `slot` and `dataset` are for the components built on this one: a `source-card` is a chart card whose link is
  * called `source-card` and carries `data-trust` and `data-health`, so a filter can read what a reviewer decided.
@@ -79,10 +80,7 @@ export function ChartCard(props: ChartCardProps) {
             </div>
           )}
         </div>
-        <span
-          data-slot='chart-card-action'
-          className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'mt-auto font-semibold text-primary')}
-        >
+        <span data-slot='chart-card-action' className={cn(buttonVariants({ variant: 'pill', size: 'sm' }), 'mt-auto')}>
           {props.actionLabel}
         </span>
       </Card>

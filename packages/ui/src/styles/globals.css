@@ -22,6 +22,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The package names its own components as a Tailwind source. A consumer that imports this file alone scans its own
+   tree and not this one, and every primitive's utility would then exist only while some file of theirs happened to
+   use the same class — which is how Storybook's primary buttons once lost their foreground. */
+@source '../components/**/*.{ts,tsx}';
+
 :root {
   color-scheme: light;
 

@@ -15,7 +15,9 @@ import { tintStyle } from '@/lib/tint'
  * an inline style by `tintStyle` (ADR 0040) — never a literal — and the artwork is `next/image` at `blur-3xl`, so
  * whatever a publisher shipped becomes a wash of its own colours rather than a picture competing with the words.
  * A shade to black at the foot is what keeps white legible over any artwork; over the bare tint, `tintPair` has
- * already darkened the ground until white reads.
+ * already darkened the ground until white reads. Nothing on the tint is dimmed with opacity: the pair guarantees
+ * AA for solid white only, and browsers composite in gamma space, so white at 80 % over a ground that just passes
+ * lands near 3:1. The quieter lines are quieter by size and weight.
  *
  * The icon is the caller's: an `app-icon` at `hero` size, morphing from the row it was opened from, or a
  * `source-icon`. The hero does not know which; the `variant` only decides the tile's corner and where the ribbon
@@ -129,13 +131,13 @@ export function Hero(props: HeroProps) {
           {props.subtitle === undefined ? null : (
             <p
               data-slot='hero-subtitle'
-              className='mt-0.5 text-sm font-medium opacity-80 sm:text-base lg:mt-1 lg:text-lg lg:font-semibold'
+              className='mt-0.5 text-sm font-medium sm:text-base lg:mt-1 lg:text-lg lg:font-semibold'
             >
               {props.subtitle}
             </p>
           )}
           {props.meta === undefined ? null : (
-            <div data-slot='hero-meta' className='mt-1 flex flex-wrap items-center gap-2 text-xs opacity-80 sm:text-sm'>
+            <div data-slot='hero-meta' className='mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm'>
               {props.meta}
             </div>
           )}

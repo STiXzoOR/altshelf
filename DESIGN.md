@@ -135,7 +135,11 @@ Rules that hold:
   as an inline `style` on the one element that paints them. That element is a hero, a feature card without artwork, or a
   news card. Rows, chips, links and text stay on the theme; the Get pill is the key colour on every page, whatever the
   publisher chose. The published defaults above are the key colour pair, which is what a page with no publisher colour
-  shows.
+  shows. Text on the tint is solid, never dimmed with opacity: the pair guarantees AA for solid white only, and white at
+  80 % over a ground that just passes composites to about 3:1. The quieter lines are quieter by size and weight. A
+  control on the tint inverts the pair — the foreground as the pill, the tint as its words, as AltStore's Get is on a
+  tinted row — or is an outline in the foreground; never glass, which sits at 3:1 on a bare tint, and never the key
+  colour, which vanishes on a hero that is the key colour.
 - Over artwork whose colour nobody can predict — a screenshot, a header image — the words are white on a shade to black,
   and the pill is glass: `text-white`, `to-black/60`, `bg-white/25`. Those are Tailwind's own palette and the one place
   a fixed colour is right, because the ground under them is not ours.
