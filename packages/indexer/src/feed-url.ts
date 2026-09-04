@@ -32,5 +32,7 @@ export function normaliseFeedUrl(candidate: string): string | null {
   }
 
   // `URL` serialises an empty search as nothing, but a bare `?` typed by hand survives `href` on some runtimes.
-  return parsed.href.replace(/\?$/, '')
+  // A bare host serialises with a trailing slash; the registry writes `https://alt.getutm.app`, so it goes.
+  const href = parsed.href.replace(/\?$/, '')
+  return parsed.pathname === '/' ? href.replace(/\/$/, '') : href
 }

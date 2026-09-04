@@ -1,0 +1,17 @@
+{
+  "name": "SpotiFLAC",
+  "identifier": "app.spotiflac",
+  "apps": [
+    {
+      "name": "SpotiFLAC",
+      "bundleIdentifier": "app.spotiflac.mobile",
+      "developerName": "SpotiFLAC",
+      "version": "1.0",
+      "versionDate": "2026-01-01",
+      "downloadURL": "https://example.com/spotiflac.ipa",
+      "localizedDescription": "Music.",
+      "iconURL": "https://example.com/icon.png",
+      "size": 1
+    }
+  ]
+}

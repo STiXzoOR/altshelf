@@ -273,6 +273,15 @@ function givenGitHubReturns(status: number) {
 }
 
 describe('the App client', () => {
+  it('hands out the installation token for a caller that reads the API through the fetcher', async () => {
+    // The crawler reads GitHub's search and contents endpoints through the indexer's fetcher, not through Octokit,
+    // so it needs the token itself. It is the same cached token every other call uses.
+    const client = appClient(credentials)
+    expect(await client.installationToken()).toBe(INSTALLATION_TOKEN)
+    expect(await client.installationToken()).toBe(INSTALLATION_TOKEN)
+    expect(seenPaths().filter((path) => path.includes('/access_tokens'))).toHaveLength(1)
+  })
+
   it('authenticates as the installation, not as a user', async () => {
     await appClient(credentials).openPullRequest(input)
 

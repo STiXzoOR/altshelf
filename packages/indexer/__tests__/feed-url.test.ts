@@ -11,6 +11,12 @@ describe('normaliseFeedUrl', () => {
     expect(normaliseFeedUrl('https://example.com:8443/Feed.JSON?v=2')).toBe('https://example.com:8443/Feed.JSON?v=2')
   })
 
+  it('drops the slash a bare host serialises with, so a root feed reads as the registry writes it', () => {
+    expect(normaliseFeedUrl('https://alt.getutm.app')).toBe('https://alt.getutm.app')
+    expect(normaliseFeedUrl('https://alt.getutm.app/')).toBe('https://alt.getutm.app')
+    expect(normaliseFeedUrl('https://example.com/apps/')).toBe('https://example.com/apps/')
+  })
+
   it('drops a fragment, which never reaches a server', () => {
     expect(normaliseFeedUrl('https://example.com/s.json#top')).toBe('https://example.com/s.json')
   })

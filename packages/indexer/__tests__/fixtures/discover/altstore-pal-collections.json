@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "collections": [
+    {
+      "emoji": "🌟",
+      "tintColor": "#D9EEFF",
+      "title": {
+        "base": "Popular",
+        "en": "Popular",
+        "ja": "人気のアプリ",
+        "pt-BR": "Populares"
+      },
+      "description": {
+        "base": "Discover some of the best apps on AltStore!",
+        "en": "Discover some of the best apps on AltStore!",
+        "ja": "AltStoreで最高のアプリを見つけましょう！",
+        "pt-BR": "Descubra alguns dos melhores apps da AltStore!"
+      },
+      "sources": [
+        {
+          "url": "https://content-download-egs.distro.on.epicgames.com/iOS/altstore/source.json"
+        },
+        {
+          "url": "https://dl.strem.io/apple/altstore/source.json"
+        }
+      ]
+    }
+  ]
+}

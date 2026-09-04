@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "trusted": [
+    {
+      "identifier": "vvpapps.b-cdn.net/source.json",
+      "sourceURL": "https://vvpapps.b-cdn.net/source.json"
+    },
+    {
+      "identifier": "appfair.net/altstore.json",
+      "sourceURL": "https://appfair.net/altstore.json"
+    },
+    {
+      "identifier": "peopledrop.app/apps.json"
+    }
+  ]
+}

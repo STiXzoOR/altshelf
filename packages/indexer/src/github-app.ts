@@ -94,6 +94,8 @@ export interface UpsertedIssue {
 }
 
 export interface AppClient {
+  /** The cached installation token, for a caller that reads GitHub's API through the fetcher rather than Octokit. */
+  installationToken(): Promise<string>
   openPullRequest(input: PullRequestInput): Promise<OpenedPullRequest>
   findOpenPullRequests(label: string): Promise<OpenPullRequest[]>
   findOpenIssue(title: string): Promise<FoundIssue | null>
@@ -367,5 +369,14 @@ export function appClient(credentials: AppCredentials, options: AppClientOptions
     })
   }
 
-  return { openPullRequest, findOpenPullRequests, findOpenIssue, upsertIssue, closeIssue }
+  /** The same token every request above carries, from the strategy's cache; a second call mints nothing. */
+  async function installationToken(): Promise<string> {
+    const authentication: unknown = await octokit.auth({ type: 'installation' })
+    if (typeof authentication !== 'object' || authentication === null || !('token' in authentication)) {
+      throw new GitHubError('GitHub refused the installation token exchange', 0, authentication)
+    }
+    return String(authentication.token)
+  }
+
+  return { installationToken, openPullRequest, findOpenPullRequests, findOpenIssue, upsertIssue, closeIssue }
 }

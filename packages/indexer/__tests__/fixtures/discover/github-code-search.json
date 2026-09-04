@@ -1,0 +1,33 @@
+{
+  "total_count": 3,
+  "incomplete_results": false,
+  "items": [
+    {
+      "name": "apps.json",
+      "path": "apps.json",
+      "html_url": "https://github.com/spotiflacapp/SpotiFLAC-Mobile/blob/a0aa99f24df826a506f515830a9a9716dbaccfb8/apps.json",
+      "repository": {
+        "full_name": "spotiflacapp/SpotiFLAC-Mobile",
+        "fork": false
+      }
+    },
+    {
+      "name": "app-repo.json",
+      "path": "app-repo.json",
+      "html_url": "https://github.com/claration/Feather/blob/30865f2fe26970964ee0fb5425c2366a0f4fbfb1/app-repo.json",
+      "repository": {
+        "full_name": "claration/Feather",
+        "fork": true
+      }
+    },
+    {
+      "name": "package.json",
+      "path": "package.json",
+      "html_url": "https://github.com/example/noise/blob/main/package.json",
+      "repository": {
+        "full_name": "example/noise",
+        "fork": false
+      }
+    }
+  ]
+}
