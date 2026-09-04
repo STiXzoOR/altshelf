@@ -49,7 +49,9 @@ const CATEGORY_SHELVES = 3
 const CATEGORY_SHELF_MIN = 3
 
 /** How many results one page of a search returns when the caller does not say. */
-const SEARCH_PAGE_SIZE = 50
+// Twenty-four rather than fifty: a page of the Apps tab is a page of raw feed icons from hosts the optimiser
+// cannot reach, and fifty of them weighed five megabytes on the preview (§7.10).
+const SEARCH_PAGE_SIZE = 24
 
 /** `pal` and `ipa` are the whole set; anything else in the column was written by a schema that has moved on. */
 const asKinds = (values: readonly string[]): readonly Kind[] =>

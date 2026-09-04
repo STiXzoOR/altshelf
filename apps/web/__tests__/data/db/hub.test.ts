@@ -380,3 +380,27 @@ describe('the news and the apps they name', () => {
     })
   })
 })
+
+describe('the Apps tab’s first page', () => {
+  it('is twenty-four rows, so a page of raw feed icons stays inside the image budget', async () => {
+    // Review against the preview, 2026-09-04: fifty rows of unoptimisable icons weighed five megabytes.
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      for (let index = 0; index < 25; index += 1) {
+        await db.insert(catalogTable).values({
+          bundleId: `com.example.app${index}`,
+          canonicalSourceId: 'stix.example',
+          sourceIds: ['stix.example'],
+          sourceCount: 1,
+          name: `App ${index}`,
+          kinds: ['ipa']
+        })
+      }
+
+      const first = await searchOf({ q: '', sort: 'recent' })
+
+      expect(first.listings).toHaveLength(24)
+      expect(first.nextOffset).toBe(24)
+    })
+  })
+})

@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import type { AppView } from '@altshelf/constants/catalog'
 import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
+import { DeferredImage } from '@/components/storefront/deferred-image'
 import { Sensitive } from '@/components/storefront/sensitive'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
@@ -93,17 +94,20 @@ export function AppIcon(props: AppIconProps) {
       >
         {[...app.name][0]?.toUpperCase()}
       </span>
-      {artwork === undefined ? null : (
+      {artwork === undefined ? null : isOptimisableImage(artwork) ? (
         <Image
           data-slot='app-icon-image'
           src={artwork}
           alt=''
           fill
           sizes={SIZES[size]}
-          unoptimized={!isOptimisableImage(artwork)}
           {...placeholder}
           className='object-cover'
         />
+      ) : (
+        // A host the optimiser cannot reach serves the file as published — a megabyte for a 64px tile from some
+        // feeds — so it loads only when the tile is near the viewport rather than anywhere on a long page.
+        <DeferredImage slot='app-icon-image' src={artwork} alt='' className='absolute inset-0 size-full object-cover' />
       )}
     </span>
   )
