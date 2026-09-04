@@ -2,8 +2,10 @@
 
 import * as React from 'react'
 import Image from 'next/image'
+import { SmartPhone01Icon, Tablet01Icon } from '@hugeicons/core-free-icons'
 import type { Screenshot } from '@altshelf/constants/catalog'
 import { Button } from '@altshelf/ui/components/button'
+import { Icon } from '@altshelf/ui/components/icon'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@altshelf/ui/components/tabs'
 import { cva } from '@altshelf/ui/lib/utils'
 import { Lightbox } from '@/components/storefront/lightbox'
@@ -34,7 +36,8 @@ interface ScreenshotImageProps {
   sizes: string
 }
 
-const SHOT_CLASS = 'w-full rounded-xl bg-muted object-cover ring-1 ring-border/50'
+/** §19.3: the corner grows with the shot, 12 px on a phone and 20 from `lg`. */
+const SHOT_CLASS = 'w-full rounded-xl bg-muted object-cover ring-1 ring-border/50 lg:rounded-2xl'
 
 /**
  * One shot, resized where the feed said how big it is.
@@ -96,14 +99,17 @@ interface ScreenshotsProps {
 
 const DEVICES: readonly Device[] = ['iphone', 'ipad']
 
-/** Phones show one and a half columns; a desktop shows three of a phone's or two of a tablet's. */
-const SIZES = { iphone: '(min-width: 64rem) 200px, 46vw', ipad: '(min-width: 64rem) 320px, 70vw' } as const
+/** §19.3: a phone shot is 144 px on a phone and 256 from `lg`, as the App Store paints them; a tablet shot wider. */
+const SIZES = { iphone: '(min-width: 64rem) 256px, 144px', ipad: '(min-width: 64rem) 384px, 224px' } as const
 
 /** A tile is a button whose content is the whole target, so it drops the control height and the padding. */
-const shotVariants = cva('h-auto shrink-0 snap-start p-0', {
-  variants: { device: { iphone: 'w-44 lg:w-48', ipad: 'w-72 lg:w-80' } },
+const shotVariants = cva('h-auto shrink-0 snap-start rounded-xl p-0 lg:rounded-2xl', {
+  variants: { device: { iphone: 'w-36 lg:w-64', ipad: 'w-56 lg:w-96' } },
   defaultVariants: { device: 'iphone' }
 })
+
+/** The glyph beside each device's name in the line under the strip. */
+const DEVICE_ICONS = { iphone: SmartPhone01Icon, ipad: Tablet01Icon } as const
 
 function defaultDescription(appName: string, deviceLabel: string, position: number): string {
   return `${appName} ${deviceLabel} screenshot ${position}`
@@ -170,6 +176,19 @@ export function Screenshots(props: ScreenshotsProps) {
           ))}
         </Tabs>
       )}
+
+      {/* The line under the strip, as the App Store draws it: the devices the shots are for, glyph and name. */}
+      <p
+        data-slot='screenshots-devices'
+        className='mt-3 flex items-center gap-2 border-b border-border/60 pb-3 text-sm text-muted-foreground'
+      >
+        <span aria-hidden='true' className='flex items-center gap-1'>
+          {groups.map((group) => (
+            <Icon key={group.device} icon={DEVICE_ICONS[group.device]} size={16} strokeWidth={1.75} />
+          ))}
+        </span>
+        <span>{groups.map((group) => group.label).join(', ')}</span>
+      </p>
 
       <Lightbox
         open={opened !== undefined}

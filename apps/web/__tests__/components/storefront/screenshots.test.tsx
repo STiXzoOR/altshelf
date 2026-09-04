@@ -85,3 +85,24 @@ describe('screenshots', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+/** Milestone 4b (§19.3): the App Store's sizes, and the device line under the strip. */
+describe('screenshots at the App Store’s sizes', () => {
+  it('sizes a phone shot at 144 px on a phone and 256 px from lg, with the corner to match', () => {
+    const view = renderShots(ONE_DEVICE)
+    const tile = view.container.querySelector('[data-slot="screenshot"]')
+
+    expect(tile).toHaveClass('w-36', 'lg:w-64')
+    expect(tile?.querySelector('img')).toHaveClass('rounded-xl', 'lg:rounded-2xl')
+  })
+
+  it('names the devices under the strip, as the App Store does', () => {
+    const both = renderShots()
+    expect(both.container.querySelector('[data-slot="screenshots-devices"]')).toHaveTextContent('iPhone, iPad')
+    both.unmount()
+
+    const one = renderShots(ONE_DEVICE)
+    expect(one.container.querySelector('[data-slot="screenshots-devices"]')).toHaveTextContent('iPhone')
+    expect(one.container.querySelector('[data-slot="screenshots-devices"]')).not.toHaveTextContent('iPad')
+  })
+})

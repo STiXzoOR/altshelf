@@ -467,13 +467,13 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Modify: `apps/web/components/storefront/ribbon.tsx`, `apps/web/components/storefront/screenshots.tsx`, their stories
 - Test: `ribbon.test.tsx`, `screenshots.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** Ribbon items are `min-w-24` with §19.2's label, value and sub roles and an
+- [x] **Step 1: write the failing tests.** Ribbon items are `min-w-24` with §19.2's label, value and sub roles and an
       `onTint` prop that swaps the muted foreground for `text-tint-foreground/70`; screenshots are `w-36 lg:w-64` with
       `rounded-xl lg:rounded-2xl`, a device line under the strip names iPhone and iPad from `deviceLabels`, and the tabs
       stay when both devices are present.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, stories, commit —
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, stories, commit —
       `feat(web): size the ribbon and the screenshots to the App     Store`
 
 ### Task 20: `info-grid`
