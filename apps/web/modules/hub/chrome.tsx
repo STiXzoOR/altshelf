@@ -5,9 +5,11 @@ import { useTranslations } from 'next-intl'
 import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
 import { Footer } from '@/components/storefront/footer'
+import { NavBar } from '@/components/storefront/nav-bar'
 import { SettingsSheet } from '@/components/storefront/settings-sheet'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
+import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
 
 /**
  * The chrome around every page of the hub itself.
@@ -19,18 +21,25 @@ import { TabBar } from '@/components/storefront/tab-bar'
  * Settings is a sheet rather than a page, so it is a button here as it is there — a link would promise a route
  * that does not exist.
  *
- * There is no nav bar. The storefront's exists to take over a source's large title as it scrolls away; a hub page
- * is a section of the site rather than a page inside something, so it has nothing to take over.
+ * The nav bar is the storefront's, doing the same job (§19.6): a hub page hands its large title in as `hero`, the
+ * sentinel goes directly under it, and the bar takes the title over on a phone once it has scrolled away. A page
+ * that gives no title gets no bar, so nothing is ever announced twice. There is never a back control here: a hub
+ * section is the top of something.
  */
 type Section = 'home' | 'apps' | 'sources' | 'news'
 
 interface HubChromeProps {
   section: Section
+  /** What the nav bar says once the large title has gone. With it, `hero` is expected too. */
+  title?: string
+  /** The large title block, above the fold and above the sentinel. */
+  hero?: React.ReactNode
   children: React.ReactNode
 }
 
 export function HubChrome(props: HubChromeProps) {
   const settings = useBoolean(false)
+  const collapse = useScrollCollapse()
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const t = useTranslations('source')
@@ -66,8 +75,16 @@ export function HubChrome(props: HubChromeProps) {
         appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
       >
         <div className='flex min-w-0 flex-1 flex-col'>
-          {/* `pb-24` clears the tab bar, which is phone-only and disappears at `lg` where the footer takes over. */}
-          <main id='main' className='flex-1 pb-24 lg:pb-0'>
+          {props.title === undefined ? null : <NavBar title={props.title} collapsed={collapse.collapsed} />}
+
+          {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
+            `lg` where the sidebar and the footer take over. */}
+          <main
+            id='main'
+            className={props.title === undefined ? 'flex-1 pb-24 lg:pb-0' : 'flex-1 pt-11 pb-24 lg:pt-0 lg:pb-0'}
+          >
+            {props.hero}
+            {props.hero === undefined ? null : <div ref={collapse.ref} aria-hidden='true' className='h-px' />}
             {props.children}
           </main>
 

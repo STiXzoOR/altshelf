@@ -53,3 +53,54 @@ describe('the hub chrome', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+/**
+ * The phone's nav bar, on the hub as well as on a storefront (§19.6): the page hands its large title in as `hero`,
+ * the chrome puts the sentinel under it, and the bar takes the title over once it has scrolled away — one
+ * mechanism, two chromes.
+ */
+describe('the hub chrome’s nav bar', () => {
+  it('renders the bar with the page’s title, kept from a reader until the large title has gone', () => {
+    const view = render(
+      <HubChrome section='apps' title='Apps' hero={<h1>Apps</h1>}>
+        the page
+      </HubChrome>
+    )
+    const bar = view.container.querySelector('[data-slot="nav-bar"]')
+
+    expect(bar).not.toBeNull()
+    expect(bar?.querySelector('[data-slot="nav-bar-title"]')).toHaveAttribute('aria-hidden', 'true')
+    expect(bar?.querySelector('[data-slot="nav-bar-title"]')).toHaveTextContent('Apps')
+  })
+
+  it('offers no back control, because a hub section is the top of something', () => {
+    render(
+      <HubChrome section='apps' title='Apps' hero={<h1>Apps</h1>}>
+        x
+      </HubChrome>
+    )
+
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
+  })
+
+  it('puts the hero above the page, inside the main landmark, with the bar’s clearance below lg', () => {
+    render(
+      <HubChrome section='apps' title='Apps' hero={<p>the hero</p>}>
+        <p>the page</p>
+      </HubChrome>
+    )
+    const main = screen.getByRole('main')
+
+    expect(main).toHaveClass('pt-11', 'lg:pt-0')
+    const hero = within(main).getByText('the hero')
+    const page = within(main).getByText('the page')
+    expect(hero.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0)
+  })
+
+  it('renders no bar for a page that has not given it a title, so nothing is announced twice', () => {
+    const view = render(<HubChrome section='home'>x</HubChrome>)
+
+    expect(view.container.querySelector('[data-slot="nav-bar"]')).toBeNull()
+    expect(screen.getByRole('main')).not.toHaveClass('pt-11')
+  })
+})

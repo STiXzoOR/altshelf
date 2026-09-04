@@ -316,14 +316,14 @@ to `.storybook/preview.ts` in Task 10.
   `title` and `hero`), `apps/web/.storybook/preview.ts` (the three viewports)
 - Test: `apps/web/__tests__/components/storefront/page-title.test.tsx`, `apps/web/__tests__/modules/hub/chrome.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The title is the page's `h1` at §19.2's large-title role; the lede renders
+- [x] **Step 1: write the failing tests.** The title is the page's `h1` at §19.2's large-title role; the lede renders
       when given; the trailing control renders in the row from `lg` and under the title below it; a `data-slot` sentinel
       follows it. `HubChrome` renders a nav bar whose title is `aria-hidden` until collapsed, with no back link at the
       top of a section, and the `pt-11` clearance on `main` below `lg`.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The sentinel is `page-title`'s last child and `HubChrome` puts `collapse.ref` on it through
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The sentinel is `page-title`'s last child and `HubChrome` puts `collapse.ref` on it through
       a `hero` slot, exactly as `StorefrontChrome` does — one mechanism, two chromes.
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): add page-title and give the hub a nav bar`
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): add page-title and give the hub a nav bar`
 
 ### Task 11: `hero`
 

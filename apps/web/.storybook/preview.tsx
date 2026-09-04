@@ -9,7 +9,16 @@ import '@altshelf/ui/styles/globals.css'
 const preview: Preview = {
   parameters: {
     layout: 'centered',
-    a11y: { test: 'error' }
+    a11y: { test: 'error' },
+    // The three interfaces of `docs/patterns/storefront-review.md`, so a reviewer looks at every story at the
+    // sizes it actually renders at rather than at whatever the canvas happened to be.
+    viewport: {
+      options: {
+        phone: { name: 'Phone (390)', styles: { width: '390px', height: '844px' } },
+        tablet: { name: 'Tablet (834)', styles: { width: '834px', height: '1194px' } },
+        desktop: { name: 'Desktop (1440)', styles: { width: '1440px', height: '900px' } }
+      }
+    }
   },
   decorators: [
     withThemeByClassName({ themes: { light: '', dark: 'dark' }, defaultTheme: 'light' }),
