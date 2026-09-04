@@ -497,12 +497,12 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Create: `apps/web/components/storefront/whats-new.tsx`, its story
 - Test: `whats-new.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** Renders the notes through `text` clamped at three lines with the caller's
+- [x] **Step 1: write the failing tests.** Renders the notes through `text` clamped at three lines with the caller's
       more label; the version and the formatted date sit in a `data-slot="whats-new-meta"` column; without notes it says
       the caller's "no notes" words rather than nothing; the history link is the section header's link.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): add What's New`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): add What's New`
 
 ### Task 22: `pagination`
 
@@ -511,12 +511,12 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Create: `apps/web/components/storefront/pagination.tsx`, its story
 - Test: `pagination.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** Previous and next are links carrying `?page=`, `aria-disabled` and no `href`
+- [x] **Step 1: write the failing tests.** Previous and next are links carrying `?page=`, `aria-disabled` and no `href`
       at either end; the count reads the caller's words; `aria-current="page"` on the current number where numbers are
       shown; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement** on `ButtonGroup` and `buttonVariants({ variant: 'outline', size: 'sm' })`.
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): add pagination for the directory`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement** on `ButtonGroup` and `buttonVariants({ variant: 'outline', size: 'sm' })`.
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): add pagination for the directory`
 
 ### Task 23: the sidebar reworked
 
