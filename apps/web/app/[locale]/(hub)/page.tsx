@@ -1,5 +1,7 @@
+import { Suspense } from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Listing } from '@altshelf/constants/catalog'
+import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { AppRow } from '@/components/storefront/app-row'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import { EmptyState } from '@/components/storefront/empty-state'
@@ -8,6 +10,82 @@ import { Shelf } from '@/components/storefront/shelf'
 import { hub } from '@/data/hub'
 import { categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
+
+/** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
+const hrefFor = (listing: Listing): string => `/apps/${encodeURIComponent(listing.app.bundleId)}`
+
+/**
+ * The shelves and the category chips — everything on this page that needs the catalogue.
+ *
+ * Its own component inside `<Suspense>` so the page is a static shell that streams its data, which is §7.2's
+ * model. Reading the catalogue above the boundary makes the whole route build-time work, and a build has no
+ * database: CI found that rather than a reviewer, because a local build had one in the environment.
+ */
+async function Shelves() {
+  const catalogue = hub()
+  const [shelves, categories] = await Promise.all([catalogue.shelves(), catalogue.categories()])
+  const t = await getTranslations('hub')
+  const words = await getTranslations('app')
+  const notices = await getTranslations('notices')
+
+  const filled = shelves.filter((shelf) => shelf.listings.length > 0)
+  const titles = { recent: t('shelfRecent'), popular: t('shelfPopular') } as const
+
+  return (
+    <>
+      {filled.length === 0 ? (
+        <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
+      ) : (
+        filled.map((shelf) => (
+          <section key={shelf.id}>
+            <SectionHeader title={titles[shelf.id]} href='/apps' linkLabel={t('seeAll')} level={2} />
+            <Shelf label={titles[shelf.id]}>
+              {shelf.listings.map((listing) => (
+                <div key={listing.app.bundleId} className='w-44 shrink-0 lg:w-72'>
+                  <AppRow
+                    listing={listing}
+                    label={t('seeAll')}
+                    href={hrefFor(listing)}
+                    revealLabel={notices('reveal')}
+                  />
+                </div>
+              ))}
+            </Shelf>
+          </section>
+        ))
+      )}
+
+      {categories.length === 0 ? null : (
+        <section>
+          <SectionHeader title={t('browseCategories')} level={2} />
+          <div className='flex flex-wrap gap-2'>
+            {categories.map((category) => (
+              <CategoryChip
+                key={category.id}
+                label={words(categoryKey(category.id))}
+                href={`/apps?category=${category.id}`}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+
+/** What the shell shows while the shelves are on their way. */
+function ShelvesSkeleton() {
+  return (
+    <div data-slot='home-skeleton' className='flex flex-col gap-8'>
+      {[0, 1].map((shelf) => (
+        <div key={shelf} className='flex flex-col gap-3'>
+          <Skeleton className='h-7 w-56' />
+          <Skeleton className='h-44 w-full rounded-2xl' />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 /**
  * The front page of the hub.
@@ -22,15 +100,7 @@ export default async function Home(props: PageProps<'/[locale]'>) {
   // stops being static. Every page under `[locale]` calls it; a layout's call does not cover a page, because Next
   // renders the two in parallel.
   setRequestLocale(params.locale)
-
-  const catalogue = hub()
-  const [shelves, categories] = await Promise.all([catalogue.shelves(), catalogue.categories()])
   const t = await getTranslations('hub')
-  const words = await getTranslations('app')
-  const notices = await getTranslations('notices')
-
-  const filled = shelves.filter((shelf) => shelf.listings.length > 0)
-  const titles = { recent: t('shelfRecent'), popular: t('shelfPopular') } as const
 
   return (
     <HubChrome section='home'>
@@ -40,46 +110,10 @@ export default async function Home(props: PageProps<'/[locale]'>) {
           <p className='mt-1 text-muted-foreground'>{t('tagline')}</p>
         </header>
 
-        {filled.length === 0 ? (
-          <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
-        ) : (
-          filled.map((shelf) => (
-            <section key={shelf.id}>
-              <SectionHeader title={titles[shelf.id]} href='/apps' linkLabel={t('seeAll')} level={2} />
-              <Shelf label={titles[shelf.id]}>
-                {shelf.listings.map((listing) => (
-                  <div key={listing.app.bundleId} className='w-44 shrink-0 lg:w-72'>
-                    <AppRow
-                      listing={listing}
-                      label={t('seeAll')}
-                      href={hrefFor(listing)}
-                      revealLabel={notices('reveal')}
-                    />
-                  </div>
-                ))}
-              </Shelf>
-            </section>
-          ))
-        )}
-
-        {categories.length === 0 ? null : (
-          <section>
-            <SectionHeader title={t('browseCategories')} level={2} />
-            <div className='flex flex-wrap gap-2'>
-              {categories.map((category) => (
-                <CategoryChip
-                  key={category.id}
-                  label={words(categoryKey(category.id))}
-                  href={`/apps?category=${category.id}`}
-                />
-              ))}
-            </div>
-          </section>
-        )}
+        <Suspense fallback={<ShelvesSkeleton />}>
+          <Shelves />
+        </Suspense>
       </div>
     </HubChrome>
   )
 }
-
-/** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
-const hrefFor = (listing: Listing): string => `/apps/${encodeURIComponent(listing.app.bundleId)}`

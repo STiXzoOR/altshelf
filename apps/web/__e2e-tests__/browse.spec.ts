@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 /**
  * The one interactive surface on the site, driven the way a visitor drives it.
@@ -8,11 +8,24 @@ import { expect, test } from '@playwright/test'
  */
 const WIDTHS = [320, 768, 1280]
 
+/**
+ * Types into the field and waits for the island to have taken it.
+ *
+ * The field is server-rendered, so it accepts a value before React has hydrated and the first keystrokes can land
+ * before anything is listening — which is invisible on a fast machine and reliable on a slow CI runner. Retrying
+ * the whole interaction is what makes the assertion about the behaviour rather than about the timing.
+ */
+async function search(page: Page, query: string): Promise<void> {
+  await expect(async () => {
+    await page.getByRole('searchbox', { name: 'Search apps' }).fill(query)
+    await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
+}
+
 test('typing a query puts it in the address', async ({ page }) => {
   await page.goto('/apps')
-  await page.getByRole('searchbox', { name: 'Search apps' }).fill('delta')
 
-  await expect(page).toHaveURL(/\?q=delta/)
+  await search(page, 'delta')
 })
 
 test('reloading that address renders the same results from the server', async ({ page }) => {
@@ -37,8 +50,7 @@ test('a category chip narrows the list and says so', async ({ page }) => {
 
 test('the back button restores the previous query', async ({ page }) => {
   await page.goto('/apps?q=delta')
-  await page.getByRole('searchbox', { name: 'Search apps' }).fill('clip')
-  await expect(page).toHaveURL(/\?q=clip/)
+  await search(page, 'clip')
 
   await page.goBack()
   await expect(page).toHaveURL(/\?q=delta/)

@@ -30,6 +30,8 @@ describe('the hub news page', () => {
       ]
     })
     render(await News(params))
+    // Awaited: the items stream in under `Suspense` so the page can be a static shell.
+    await screen.findByText('Older')
 
     // The order is the seam's, and the page must not resort it: the query orders by date with nulls last, and a
     // second sort here would be a second answer to the same question.
@@ -40,13 +42,13 @@ describe('the hub news page', () => {
   it('names the source that published each item, and links to it', async () => {
     render(await News(params))
 
-    expect(screen.getByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', '/sources/stix')
+    expect(await screen.findByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', '/sources/stix')
   })
 
   it('writes the date the British way, through the formatter', async () => {
     render(await News(params))
 
-    expect(screen.getByText('2 September 2026')).toBeInTheDocument()
+    expect(await screen.findByText('2 September 2026')).toBeInTheDocument()
   })
 
   it('renders the publisher’s own words untranslated', async () => {
@@ -54,7 +56,7 @@ describe('the hub news page', () => {
     // did not write.
     render(await News(params))
 
-    expect(screen.getByText('Delta 1.7 adds Nintendo DS')).toBeInTheDocument()
+    expect(await screen.findByText('Delta 1.7 adds Nintendo DS')).toBeInTheDocument()
     expect(screen.getByText('Two screens, one app.')).toBeInTheDocument()
   })
 
@@ -62,11 +64,12 @@ describe('the hub news page', () => {
     stubHub(EMPTY)
     render(await News(params))
 
-    expect(screen.getByText('No news yet')).toBeInTheDocument()
+    expect(await screen.findByText('No news yet')).toBeInTheDocument()
   })
 
   it('has no axe violations', async () => {
     const view = render(await News(params))
+    await screen.findByText('Delta 1.7 adds Nintendo DS')
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])

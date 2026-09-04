@@ -9,7 +9,7 @@ vi.mock('@vercel/firewall', () => ({
       // What it actually does off Vercel: it cannot identify the caller and gives up rather than guessing.
       throw new Error('Could not determine rate limit key')
     }
-    return { rateLimited: rateLimited.value === true, error: undefined }
+    return { rateLimited: rateLimited.value, error: undefined }
   }
 }))
 
