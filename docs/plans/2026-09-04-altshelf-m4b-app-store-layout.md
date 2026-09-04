@@ -808,7 +808,13 @@ The scale doing its job:
       is the Lighthouse workflow on the pull request.
 - [x] **Step 3:** `pnpm exec knip`, `pnpm ui:drift` (no primitive changed, so nothing new in the ledger). knip is clean
       once the capture script is a package script. `pnpm ui:diff` is interactive and was not run; the one primitive that
-      changed is the button, whose variants `docs/ui-drift/button.md` already records.
+      changed is the button, whose variants `docs/ui-drift/button.md` already records. The preview run (pull request
+      #14) found four more things the seed could not: a saturated feed red whose tint pair passed 4.5:1 unmapped and
+      failed once the browser clipped it (fixed in `@altshelf/core`’s `contrast`), section-header and copy-chip names
+      that omitted their visible words, Information links at 4.33:1 on the card ground, and fifty raw feed icons
+      weighing five megabytes on the Apps tab. The last is mitigated — unoptimisable icons load only near the viewport
+      and the first page is twenty-four rows — and the durable fix, an icon resizer for the hosts the fifty-entry
+      allowlist cannot cover, is owed to milestone 7 with the image health work.
 
 ### Task 39: close the milestone
 
