@@ -1,5 +1,4 @@
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { HealthDot } from '@/components/storefront/health-dot'
@@ -22,11 +21,13 @@ describe('health-dot', () => {
     expect(screen.getByText('Feed unreachable')).toBeInTheDocument()
   })
 
-  it('shows the same words on hover, for a reader who is only looking', async () => {
-    render(<HealthDot health='healthy' labels={LABELS} />)
-    await userEvent.hover(screen.getByRole('button'))
+  it('shows the same words on hover through the browser’s own tooltip, and hydrates nothing to do it', () => {
+    // The preview's front carried twelve of these, each a tooltip island; the browser's title needs no script.
+    const view = render(<HealthDot health='healthy' labels={LABELS} />)
+    const dot = view.container.querySelector('[data-slot="health-dot"]')
 
-    expect(await screen.findAllByText('Updating normally')).not.toHaveLength(0)
+    expect(dot).toHaveAttribute('title', 'Updating normally')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('has no axe violations', async () => {

@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { HubChrome } from '@/modules/hub/chrome'
@@ -123,5 +124,15 @@ describe('the hub chrome’s nav bar', () => {
 
     expect(view.container.querySelector('[data-slot="nav-bar"]')).toBeNull()
     expect(screen.getByRole('main')).not.toHaveClass('pt-11')
+  })
+})
+
+describe('the settings sheet’s cost', () => {
+  it('mounts the sheet only once a reader opens it, so a page that never does hydrates none of it', async () => {
+    render(<HubChrome section='home'>content</HubChrome>)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0] as HTMLElement)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 })

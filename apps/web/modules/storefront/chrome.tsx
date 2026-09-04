@@ -1,6 +1,6 @@
 'use client'
 
-import type * as React from 'react'
+import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
@@ -48,6 +48,13 @@ interface StorefrontChromeProps {
 
 export function StorefrontChrome(props: StorefrontChromeProps) {
   const settings = useBoolean(false)
+  // The sheet is a dialog with a drawer and a positioning engine inside it, and it hydrates on every page
+  // whether or not a reader opens it. It mounts the first time one does and stays for the close animation.
+  const [settingsMounted, setSettingsMounted] = React.useState(false)
+  const openSettings = () => {
+    setSettingsMounted(true)
+    settings.setTrue()
+  }
   const collapse = useScrollCollapse()
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
@@ -121,16 +128,18 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
       <TabBar
         label={nav('primary')}
         items={items}
-        settings={{ label: nav('settings'), icon: Settings01Icon, onOpen: settings.setTrue }}
+        settings={{ label: nav('settings'), icon: Settings01Icon, onOpen: openSettings }}
       />
 
-      <SettingsSheet
-        open={settings.value}
-        onOpenChange={settings.setValue}
-        title={nav('settings')}
-        appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
-        note={t('footerNote')}
-      />
+      {settingsMounted ? (
+        <SettingsSheet
+          open={settings.value}
+          onOpenChange={settings.setValue}
+          title={nav('settings')}
+          appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
+          note={t('footerNote')}
+        />
+      ) : null}
     </div>
   )
 }
