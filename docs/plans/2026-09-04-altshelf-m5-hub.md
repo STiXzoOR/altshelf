@@ -1251,12 +1251,12 @@ describe('the canonical app page', () => {
 - Create: `apps/web/app/[locale]/(hub)/apps/[bundleId]/versions/page.tsx`
 - Test: `apps/web/__tests__/app/apps/versions.test.tsx`
 
-- [ ] **Step 1: write the failing test** — versions newest first, each with its date through the formatter and its size
+- [x] **Step 1: write the failing test** — versions newest first, each with its date through the formatter and its size
       worded, a build shown only when two entries share a version string, and the empty state when a carrier lists only
       the current release.
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().versions()` with milestone 4's `VersionList`.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the canonical version history`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().versions()` with milestone 4's `VersionList`.
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the canonical version history`
 
 ### Task 27: the hub notice gate and sensitive content
 
