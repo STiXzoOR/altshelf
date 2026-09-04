@@ -136,13 +136,47 @@ describe('the results list', () => {
   })
 })
 
+/** Milestone 4b (§19.7): the Apps tab is never empty. */
 describe('an empty query', () => {
-  it('asks the API for nothing at all', async () => {
-    // `/api/v1/search` requires a query and answers 400 without one, so fetching here would be three retries and
-    // a rejected promise every time a reader lands on `/apps` or clears the box.
+  it('lists the whole catalogue, server-rendered, with no client fetch', async () => {
+    // The server answers an empty query with the catalogue newest first and hands the island the page in its
+    // cache, so a reader landing on `/apps` sees rows in the HTML and the island fetches nothing.
+    render(await results(), { searchParams: '' })
+
+    expect(await screen.findByRole('link', { name: /Delta/ })).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(screen.getByRole('status')).toHaveTextContent('1 app')
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('asks the catalogue for everything rather than for nothing', async () => {
+    let asked: string | undefined
+    stubHub({
+      search: async (query) => {
+        asked = query.q
+        return { listings: [], total: 0, nextOffset: null }
+      }
+    })
     render(await results(), { searchParams: '' })
     await screen.findByRole('status')
 
-    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(asked).toBe('')
+  })
+})
+
+describe('the App Store anatomy', () => {
+  it('puts the search field in the title, so the shell carries it before the catalogue arrives', async () => {
+    render(await BrowsePage(page()))
+
+    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
+    expect(title).not.toBeNull()
+    expect(title?.querySelector('[data-slot="page-title-trailing"] input[type="search"]')).not.toBeNull()
+  })
+
+  it('lays the results out as a lockup grid, and its rows say Get', async () => {
+    const view = render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+    await screen.findByRole('link', { name: /Delta/ })
+
+    expect(view.container.querySelector('[data-slot="search-results-list"]')).toHaveClass('lg:grid-cols-3')
+    expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveTextContent('Get')
   })
 })

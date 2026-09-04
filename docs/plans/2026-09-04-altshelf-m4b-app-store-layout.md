@@ -594,14 +594,14 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - Create: `apps/web/app/[locale]/(hub)/apps/loading.tsx`
 - Test: `apps/web/__tests__/app/apps/browse.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** With no query the page lists the catalogue's rows in a lockup grid and the
+- [x] **Step 1: write the failing tests.** With no query the page lists the catalogue's rows in a lockup grid and the
       count reads "_n_ apps"; the search field is the title's trailing control; the island fetches when the query is
       cleared rather than showing nothing; a query that matches nothing shows "Nothing matched" with the chips; the sort
       is newest first when the query is empty and relevance otherwise; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** The `hasQuery` guard goes; the results grid is
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** The `hasQuery` guard goes; the results grid is
       `sm:grid-cols-2 lg:grid-cols-3     2xl:grid-cols-4` from `lg` and grouped rows below.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): the Apps tab is never empty`
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): the Apps tab is never empty`
 
 ### Task 28: the canonical app page, and version history
 

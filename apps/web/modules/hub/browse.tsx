@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
 import { FilterBar, type FilterOption } from '@/components/storefront/filter-bar'
-import { SearchField } from '@/components/storefront/search-field'
 import type { SearchQuery } from '@/data/hub-types'
 import type { SearchResponse } from '@/lib/api/search-schema'
 import { categoryKey } from '@/modules/hub/categories'
@@ -16,8 +15,9 @@ import { SearchResults } from '@/modules/hub/search-results'
  * The one genuinely interactive surface on the site.
  *
  * The URL is the state (§7.4), so a link a reader copies carries their filters and the back button restores them.
- * The field is debounced, the previous page stays visible while the next is in flight, and the results come from
- * `/api/v1/search` — the same endpoint anyone else can call.
+ * The search field lives in the page title (`browse-search.tsx`) and speaks to this island through the address
+ * alone; the previous page stays visible while the next is in flight, and the results come from `/api/v1/search` —
+ * the same endpoint anyone else can call.
  *
  * The first page is already in the query cache: the server rendered it and dehydrated it, so this fetches nothing
  * until the reader changes something.
@@ -27,20 +27,17 @@ interface BrowseProps {
   categories: readonly string[]
 }
 
-/** §7.4: filtering runs when the typing stops, and 150 ms is the shortest pause that reads as deliberate. */
-const DEBOUNCE_MS = 150
-
 /** The chip that means "no category", which is a position of the control rather than a missing value. */
 const ALL = 'all'
 
 export function Browse(props: BrowseProps) {
   // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
-  // replaced entry leaves it going back to whatever page the reader arrived from. The field is debounced, so a
-  // word typed at speed costs one or two entries rather than one per keystroke.
+  // replaced entry leaves it going back to whatever page the reader arrived from.
   const [state, setState] = useQueryStates(searchParsers, { history: 'push' })
   const t = useTranslations('hub')
   const words = useTranslations('app')
   const notices = useTranslations('notices')
+  const source = useTranslations('source')
 
   const query: SearchQuery = {
     q: state.q,
@@ -52,13 +49,9 @@ export function Browse(props: BrowseProps) {
     sort: state.sort
   }
 
-  // An empty field is not a search. `/api/v1/search` requires a query and answers 400 without one, so fetching
-  // here would be three retries and a rejected promise every time a reader lands on `/apps` or clears the box —
-  // and the server answers an empty page for an empty query, so there is nothing to go and get.
-  const hasQuery = state.q.trim() !== ''
-
+  // An empty field is the whole catalogue, newest first (§19.7): the handler answers it like any other query, so
+  // clearing the box is a fetch like typing into it, and the tab is never empty.
   const results = useQuery({
-    enabled: hasQuery,
     queryKey: searchKey(query),
     queryFn: async () => {
       const response = await fetch(searchPath(query))
@@ -94,13 +87,6 @@ export function Browse(props: BrowseProps) {
 
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>
-      <SearchField
-        label={t('searchLabel')}
-        placeholder={t('searchPlaceholder')}
-        delayMs={DEBOUNCE_MS}
-        onSearch={(value) => void setState({ q: value })}
-      />
-
       <FilterBar
         label={t('browseCategories')}
         options={options}
@@ -111,7 +97,7 @@ export function Browse(props: BrowseProps) {
       <SearchResults
         results={listings}
         countLabel={t('resultCount', { count: results.data?.total ?? 0 })}
-        getLabel={t('seeAll')}
+        getLabel={source('get')}
         emptyTitle={t('searchEmptyTitle')}
         emptyBody={t('searchEmptyBody')}
         revealLabel={notices('reveal')}
