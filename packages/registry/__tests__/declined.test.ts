@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { declinedSchema, isDeclined, loadDeclined } from '../src/declined.ts'
+import { loadDeclined } from '../src/declined.ts'
+import { declinedSchema, isDeclined } from '../src/declined-schema.ts'
 
 const fixture = join(import.meta.dirname, 'fixtures/declined.json')
 

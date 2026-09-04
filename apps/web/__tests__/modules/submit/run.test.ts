@@ -46,6 +46,9 @@ let openPullRequests: OpenPullRequest[]
 let githubFails: boolean
 
 const github: AppClient = {
+  async installationToken() {
+    return 'ghs_test'
+  },
   async openPullRequest(input) {
     if (githubFails) {
       throw new GitHubError('GitHub refused POST /repos/x/y/git/refs: 403', 403, undefined)

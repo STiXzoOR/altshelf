@@ -7,6 +7,6 @@
  * and validated on import so a malformed entry fails the build rather than the first submission.
  */
 import raw from '../registry/declined.json' with { type: 'json' }
-import { type Declined, declinedSchema } from './declined.ts'
+import { type Declined, declinedSchema } from './declined-schema.ts'
 
 export const DECLINED: readonly Declined[] = declinedSchema.parse(raw)

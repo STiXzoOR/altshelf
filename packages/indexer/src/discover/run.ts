@@ -15,7 +15,7 @@
 import { sourceKind } from '@altshelf/core/kinds'
 import { parseFeed } from '@altshelf/core/parse'
 import { normalizeSourceId } from '@altshelf/core/source-id'
-import type { Declined } from '@altshelf/registry/declined'
+import type { Declined } from '@altshelf/registry/declined-schema'
 import { entryJson } from '@altshelf/registry/entry-json'
 import { type Origin, type RegistryEntry, registryEntrySchema } from '@altshelf/registry/schema'
 import { normaliseFeedUrl } from '../feed-url.ts'
