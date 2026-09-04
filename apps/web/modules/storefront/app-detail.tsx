@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Key01Icon, UserLock01Icon } from '@hugeicons/core-free-icons'
 import { storesFor } from '@altshelf/constants/stores'
+import { normalizeCategory } from '@altshelf/core/categories'
 import { collapseEntitlements, describePrivacyKey } from '@altshelf/core/permissions'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { AppRow } from '@/components/storefront/app-row'
@@ -11,7 +12,7 @@ import { SectionHeader } from '@/components/storefront/section-header'
 import { Text } from '@/components/storefront/text'
 import type { AppDetail, SourceDetail } from '@/data/types'
 import { formatDate, formatSize } from '@/modules/shell/locale'
-import { FACTS, SCREENSHOT_LABELS, STORE_LABELS, STOREFRONT } from '@/modules/storefront/copy'
+import { CATEGORY_LABELS, FACTS, SCREENSHOT_LABELS, STORE_LABELS, STOREFRONT } from '@/modules/storefront/copy'
 import { InstallActions } from '@/modules/storefront/install-actions'
 
 /**
@@ -76,8 +77,13 @@ function facts(detail: AppDetailViewProps['detail']): RibbonItem[] {
   for (const store of storesFor(detail.listing.kinds)) {
     items.push({ label: FACTS.installs, value: STORE_LABELS[store], stores: [store] })
   }
+  // Named before the category, as the reference does and as apps.apple.com does: who published an app is what a
+  // reader is deciding to trust, and a row only ever falls back to it when an app has no subtitle.
+  if (detail.listing.app.developer !== undefined) {
+    items.push({ label: FACTS.developer, value: detail.listing.app.developer })
+  }
   if (detail.listing.app.category !== undefined) {
-    items.push({ label: FACTS.category, value: detail.listing.app.category })
+    items.push({ label: FACTS.category, value: CATEGORY_LABELS[normalizeCategory(detail.listing.app.category)] })
   }
 
   return items

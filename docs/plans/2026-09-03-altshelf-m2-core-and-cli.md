@@ -3,6 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** complete — merged as `feat: milestone 2 — @altshelf/core, the feed corpus and the CLI`
+([#2](https://github.com/STiXzoOR/altshelf/pull/2)).
+
 **Goal:** deliver spec §16 milestone 2 — `@altshelf/core` per spec §4 with the captured fixture corpus, and
 `@altshelf/cli` with the predecessor's commands ported to TypeScript.
 

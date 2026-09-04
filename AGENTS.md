@@ -68,6 +68,7 @@ already be chosen.
 | `pnpm size-limit` | The bundle guard. |
 | `pnpm lighthouse` | Lighthouse CI against a URL. |
 | `pnpm changeset` | Required for any change to `@altshelf/core` or `@altshelf/cli`. |
+| `pnpm plan:status` | Regenerate `docs/plans/PROGRESS.md` from the milestone plans. Run it after every task. |
 
 ## Workspaces
 
@@ -123,6 +124,7 @@ Imperative rules with good and bad pairs. Read the relevant one before implement
 
 ## Reading order
 
-`CONTEXT.md` for the vocabulary, then the spec section that owns your area, then the pattern file, then `DESIGN.md`
-if you are touching an interface. `docs/adr/` answers "why is it like this" — twenty-six records, one per decision in
-the spec's section 0. `CONTRIBUTING.md` covers local setup and how to add a source or a component.
+`docs/plans/PROGRESS.md` says what is done and what is next; the plan it points at says how. Then `CONTEXT.md` for the
+vocabulary, the spec section that owns your area, the pattern file, and `DESIGN.md` if you are touching an interface.
+`docs/adr/` answers "why is it like this" — twenty-six records, one per decision in the spec's section 0.
+`CONTRIBUTING.md` covers local setup and how to add a source or a component.

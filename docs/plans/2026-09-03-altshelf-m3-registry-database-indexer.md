@@ -3,6 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** complete — merged as `feat: milestone 3 — registry, database and indexer`
+([#5](https://github.com/STiXzoOR/altshelf/pull/5)).
+
 **Goal:** deliver spec §16 milestone 3 — the registry seeded with every source from the research table, the Drizzle
 schema and its repository seam, and the indexer that fetches those sources on a cron and writes what it finds.
 

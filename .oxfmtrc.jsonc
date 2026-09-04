@@ -12,9 +12,12 @@
   // docs/research holds verbatim captures of external data; reflowing them would rewrite evidence.
   // tokens.dtcg.json is written by `design.md export`; the tool owns that format, so reformatting it would put the
   // formatter and `pnpm design:sync` in a permanent fight that the design-system drift test would fail on.
+  // docs/plans/PROGRESS.md is written by `pnpm plan:status` for the same reason: its drift test compares the
+  // committed file to the generator's output, and a formatter in between would fail one of the two forever.
   "ignorePatterns": [
     "docs/research/**",
     "packages/ui/tokens.dtcg.json",
+    "docs/plans/PROGRESS.md",
     "pnpm-lock.yaml",
     "**/AGENTS.md",
     "**/CLAUDE.md",

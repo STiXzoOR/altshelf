@@ -21,14 +21,20 @@ export function formatDate(iso: string): string {
  *
  * Megabytes rather than mebibytes, and rounded, because this is the number beside a Get button rather than a
  * figure anyone checks. `Intl` does the unit and the separator so a locale that writes "41 Mo" gets to.
+ *
+ * Gigabytes above a thousand megabytes. An emulator with its cores bundled is over a gigabyte, and "1,076 MB" is a
+ * number a reader has to parse where "1.1 GB" is one they read; no store shows four digits of megabytes, and the
+ * reference site did not either.
  */
 export function formatSize(bytes: number): string {
+  const gigabytes = bytes >= 1_000_000_000
+
   return new Intl.NumberFormat(LOCALE, {
     style: 'unit',
-    unit: 'megabyte',
+    unit: gigabytes ? 'gigabyte' : 'megabyte',
     unitDisplay: 'short',
-    maximumFractionDigits: 0
-  }).format(bytes / 1_000_000)
+    maximumFractionDigits: gigabytes ? 1 : 0
+  }).format(bytes / (gigabytes ? 1_000_000_000 : 1_000_000))
 }
 
 /** How many apps a source carries, worded and pluralised. */
