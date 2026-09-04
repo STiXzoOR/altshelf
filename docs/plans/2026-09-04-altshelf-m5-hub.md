@@ -875,7 +875,7 @@ describe('the hub chrome', () => {
 - Create: `apps/web/app/[locale]/(hub)/page.tsx` (replacing the placeholder moved in Task 3)
 - Test: `apps/web/__tests__/app/page.test.tsx` (existing, rewritten)
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the home page', () => {
@@ -897,12 +897,12 @@ describe('the home page', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build the page.** Shelves from `hub().shelves()`, each rendered through the existing `Shelf` and
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build the page.** Shelves from `hub().shelves()`, each rendered through the existing `Shelf` and
       `SectionHeader`; the category chips from `hub().categories()` linking into `/apps?category=`; words from the `hub`
       namespace; dates through `getFormatter`.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the hub home page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the hub home page`
 
 ### Task 15: the sources directory
 

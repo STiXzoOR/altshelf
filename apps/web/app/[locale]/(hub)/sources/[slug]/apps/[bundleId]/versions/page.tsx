@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { repository } from '@/data/repository'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
@@ -32,6 +32,10 @@ export async function generateMetadata(
 
 export default async function VersionsPage(props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]/versions'>) {
   const params = await props.params
+  // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
+  // what makes tens of thousands of catalogue pages affordable. A layout's call does not cover a page: Next
+  // renders the two in parallel.
+  setRequestLocale(params.locale)
   const catalog = repository()
   const bundleId = idOf(params.bundleId)
   const [source, detail] = await Promise.all([catalog.source(params.slug), catalog.app(params.slug, bundleId)])

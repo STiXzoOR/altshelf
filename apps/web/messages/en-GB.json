@@ -8,7 +8,14 @@
     "primary": "Primary",
     "sections": "Sections",
     "back": "Back",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "tagline": "Every AltStore source, on one shelf.",
+    "shelfRecent": "New and updated",
+    "shelfPopular": "Carried by the most sources",
+    "browseCategories": "Browse by category",
+    "seeAll": "See all",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "No source has published anything the last index run could read."
   },
   "source": {
     "get": "Get",
