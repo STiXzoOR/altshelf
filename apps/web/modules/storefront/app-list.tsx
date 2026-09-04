@@ -1,8 +1,8 @@
+import { useTranslations } from 'next-intl'
 import type { Listing } from '@altshelf/constants/catalog'
 import { ItemGroup } from '@altshelf/ui/components/item'
 import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { EMPTY, STOREFRONT } from '@/modules/storefront/copy'
 
 /**
  * Every app a source carries, as rows.
@@ -19,15 +19,17 @@ interface AppListProps {
 }
 
 export function AppList(props: AppListProps) {
+  const t = useTranslations('source')
+
   if (props.listings.length === 0) {
-    return <EmptyState title={EMPTY.appsTitle} body={EMPTY.appsBody} />
+    return <EmptyState title={t('appsEmptyTitle')} body={t('appsEmptyBody')} />
   }
 
   return (
     <ItemGroup data-slot='app-list' aria-label={props.label} className='gap-2'>
       {props.listings.map((listing) => (
         <div key={listing.app.bundleId} role='listitem'>
-          <AppRow listing={listing} label={STOREFRONT.get} href={props.hrefFor(listing.app.bundleId)} />
+          <AppRow listing={listing} label={t('get')} href={props.hrefFor(listing.app.bundleId)} />
         </div>
       ))}
     </ItemGroup>

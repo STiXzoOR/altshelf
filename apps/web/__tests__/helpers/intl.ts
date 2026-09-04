@@ -1,6 +1,6 @@
 import { createFormatter, createTranslator, type Formats, type Messages } from 'next-intl'
 import { FORMATS } from '../../i18n/formats.ts'
-import { routing } from '../../i18n/routing.ts'
+import { type Locale, routing } from '../../i18n/routing.ts'
 import catalogue from '../../messages/en-GB.json' with { type: 'json' }
 
 /**
@@ -16,7 +16,7 @@ import catalogue from '../../messages/en-GB.json' with { type: 'json' }
  */
 export const messages: Messages = catalogue
 export const formats: Formats = FORMATS
-export const locale = routing.defaultLocale
+export const locale: Locale = routing.defaultLocale
 
 export function serverIntl() {
   return {

@@ -446,7 +446,7 @@ it('enumerates the locales, and only the locales', () => {
 - Produces: the namespaces `source`, `app`, `settings`, `notices` in the catalogue, with the keys the storefront modules
   read through `getTranslations`.
 
-- [ ] **Step 1: write the failing test** — the two behaviours that must survive the swap, in
+- [x] **Step 1: write the failing test** — the two behaviours that must survive the swap, in
       `__tests__/modules/storefront/formatting.test.tsx`:
 
 ```tsx
@@ -490,9 +490,9 @@ describe('the storefront formats through one system', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails** — the modules still import the deleted helpers.
+- [x] **Step 2: run to verify it fails** — the modules still import the deleted helpers.
 
-- [ ] **Step 3: convert the callers.** A server component reads `getTranslations` and `getFormatter`; a client component
+- [x] **Step 3: convert the callers.** A server component reads `getTranslations` and `getFormatter`; a client component
       reads `useTranslations` and `useFormatter`. The components in `components/storefront/` are not touched at all:
       they take strings as props and this is exactly the milestone that proves it (§18.5).
 
@@ -503,10 +503,10 @@ const format = await getFormatter()
 <AppRow listing={listing} getLabel={t('get')} updatedLabel={format.relativeTime(listing.updated, now)} />
 ```
 
-- [ ] **Step 4: delete the two files** and run `pnpm exec knip` — an unreferenced module is a knip failure, which is how
+- [x] **Step 4: delete the two files** and run `pnpm exec knip` — an unreferenced module is a knip failure, which is how
       a half-finished conversion is caught.
-- [ ] **Step 5: run to verify it passes** — `pnpm --filter @altshelf/web test`.
-- [ ] **Step 6:** commit — `refactor(web): read the storefront's words from the catalogue`
+- [x] **Step 5: run to verify it passes** — `pnpm --filter @altshelf/web test`.
+- [x] **Step 6:** commit — `refactor(web): read the storefront's words from the catalogue`
 
 ### Task 6: the localisation conventions test
 

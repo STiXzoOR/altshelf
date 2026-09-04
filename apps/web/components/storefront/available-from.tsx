@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { CarrierView } from '@altshelf/constants/catalog'
 import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
@@ -6,6 +5,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from '@altshelf/
 import { cn } from '@altshelf/ui/lib/utils'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
 import { SourceIcon } from '@/components/storefront/source-icon'
+import { Link } from '@/i18n/navigation'
 
 /**
  * Every source that carries this app, on the canonical app page.

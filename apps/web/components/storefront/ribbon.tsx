@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import type { StoreId } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
+import { Link } from '@/i18n/navigation'
 
 /**
  * The information strip under an app's header: size, age rating, category, developer.

@@ -1,11 +1,11 @@
 'use client'
 
-import Link from 'next/link'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Button } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn, cva } from '@altshelf/ui/lib/utils'
 import { useTabBarHide } from '@/hooks/use-tab-bar-hide'
+import { Link } from '@/i18n/navigation'
 
 /**
  * The floating tab bar a phone and a tablet get instead of a sidebar.

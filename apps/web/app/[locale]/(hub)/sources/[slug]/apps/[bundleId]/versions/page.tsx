@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { repository } from '@/data/repository'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
-import { STOREFRONT } from '@/modules/storefront/copy'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
 
@@ -21,10 +21,11 @@ export async function generateMetadata(
   if (source === null || detail === null) {
     return {}
   }
+  const t = await getTranslations('source')
 
   return pageMetadata({
-    title: `${STOREFRONT.versionHistory} — ${detail.listing.app.name}`,
-    description: `Every version of ${detail.listing.app.name} ${source.name} has published.`,
+    title: t('metaVersionsTitle', { app: detail.listing.app.name }),
+    description: t('metaVersions', { app: detail.listing.app.name, name: source.name }),
     canonical: `/sources/${source.slug}/apps/${params.bundleId}/versions`
   })
 }
@@ -39,6 +40,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/sources/[
   }
 
   const versions = await catalog.versions(source.slug, bundleId)
+  const t = await getTranslations('source')
 
   return (
     <StorefrontChrome
@@ -46,11 +48,11 @@ export default async function VersionsPage(props: PageProps<'/[locale]/sources/[
       sourceName={source.name}
       appCount={source.appCount}
       section='apps'
-      navTitle={STOREFRONT.versionHistory}
+      navTitle={t('versionHistory')}
       backHref={`/sources/${source.slug}/apps/${params.bundleId}`}
       hero={
         <div className='mx-auto max-w-7xl px-4 pt-4 lg:px-10 lg:pt-10'>
-          <SectionHeader title={STOREFRONT.versionHistory} level={1} />
+          <SectionHeader title={t('versionHistory')} level={1} />
           <p className='text-muted-foreground'>{detail.listing.app.name}</p>
         </div>
       }

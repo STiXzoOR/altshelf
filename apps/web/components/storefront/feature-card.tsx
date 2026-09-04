@@ -1,5 +1,4 @@
 import Image from 'next/image'
-import Link from 'next/link'
 import type { Listing } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
 import { AspectRatio } from '@altshelf/ui/components/aspect-ratio'
@@ -7,6 +6,7 @@ import { buttonVariants } from '@altshelf/ui/components/button'
 import { Card } from '@altshelf/ui/components/card'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
+import { Link } from '@/i18n/navigation'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**

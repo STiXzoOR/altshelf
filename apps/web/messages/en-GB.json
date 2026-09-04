@@ -14,17 +14,23 @@
     "get": "Get",
     "install": "Install",
     "installApp": "Install {name}",
+    "openInPal": "Open in AltStore PAL",
+    "openInClassic": "Open in AltStore",
+    "openInSidestore": "Open in SideStore",
     "seeAll": "See all",
     "allApps": "All apps",
     "versionHistory": "Version history",
     "screenshots": "Screenshots",
     "close": "Close",
+    "more": "More",
     "addToClient": "Add this source",
+    "addToClientTitle": "Add this source — {name}",
     "copyAddress": "Copy the feed address",
     "copied": "Copied",
     "feedLabel": "Feed",
     "report": "Report this source",
     "footerNote": "AltShelf lists what third-party sources publish. Every download comes from the publisher.",
+    "appCount": "{count, plural, one {# app} other {# apps}}",
     "trustOfficial": "Official",
     "trustDeveloper": "Developer",
     "trustCommunity": "Community",
@@ -37,13 +43,18 @@
     "newsEmptyTitle": "No news yet",
     "newsEmptyBody": "This source has not posted an announcement.",
     "versionsEmptyTitle": "No version history",
-    "versionsEmptyBody": "This source lists only the current release."
+    "versionsEmptyBody": "This source lists only the current release.",
+    "metaSource": "Apps published by {name}.",
+    "metaApps": "Every app {name} publishes.",
+    "metaNews": "Announcements from {name}.",
+    "metaVersions": "Every version of {app} {name} has published.",
+    "metaVersionsTitle": "Version history — {app}"
   },
   "app": {
-    "appCount": "{count, plural, one {# app} other {# apps}}",
     "version": "Version",
     "size": "Size",
     "requires": "Requires",
+    "requiresOs": "iOS {version}",
     "updated": "Updated",
     "installs": "Installs with",
     "developer": "Developer",
@@ -57,8 +68,7 @@
     "categorySocial": "Social",
     "categoryUtilities": "Utilities",
     "screenshotIphone": "iPhone",
-    "screenshotIpad": "iPad",
-    "more": "More"
+    "screenshotIpad": "iPad"
   },
   "settings": {
     "storeLabel": "Store",
@@ -72,6 +82,8 @@
     "appearanceDark": "Dark"
   },
   "notices": {
+    "unverified": "Nobody has reviewed who publishes this source.",
+    "flagged": "This source is labelled {label}.",
     "privacy": "Privacy and permissions",
     "privacyOk": "Understood",
     "privacyCard": "Privacy",

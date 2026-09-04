@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { repository } from '@/data/repository'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
-import { NAV } from '@/modules/storefront/copy'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { NewsList } from '@/modules/storefront/news-list'
 
@@ -13,10 +13,12 @@ export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug
   if (source === null) {
     return {}
   }
+  const nav = await getTranslations('hub')
+  const t = await getTranslations('source')
 
   return pageMetadata({
-    title: NAV.news,
-    description: `Announcements from ${source.name}.`,
+    title: nav('news'),
+    description: t('metaNews', { name: source.name }),
     canonical: `/sources/${source.slug}/news`
   })
 }
@@ -30,6 +32,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
   }
 
   const items = await catalog.news(source.slug)
+  const nav = await getTranslations('hub')
 
   return (
     <StorefrontChrome
@@ -37,11 +40,11 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
       sourceName={source.name}
       appCount={source.appCount}
       section='news'
-      navTitle={NAV.news}
+      navTitle={nav('news')}
       backHref={`/sources/${source.slug}`}
       hero={
         <div className='mx-auto max-w-7xl px-4 pt-4 lg:px-10 lg:pt-10'>
-          <SectionHeader title={NAV.news} level={1} />
+          <SectionHeader title={nav('news')} level={1} />
         </div>
       }
     >

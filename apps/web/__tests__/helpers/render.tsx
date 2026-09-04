@@ -1,7 +1,9 @@
 import * as React from 'react'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
+import { NextIntlClientProvider } from 'next-intl'
 import { render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
+import { formats, locale, messages } from './intl.ts'
 
 /**
  * `render`, with the providers a page would have supplied.
@@ -15,6 +17,10 @@ import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
  * The context is the seam the framework itself falls back to, so this is the honest substitute rather than a mock.
  * Only `render` lives here; `screen` and the rest come from `@testing-library/react` as usual, because a module
  * that re-exports a library wholesale is a barrel by another name.
+ *
+ * `NextIntlClientProvider` is the second: a module that reads `useTranslations` has no provider of its own, and in
+ * a page it is the root layout that supplies one. It carries the real catalogue and the real formats, so a test
+ * that renders a missing key still fails.
  */
 const IMAGE_CONFIG = {
   deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
@@ -50,7 +56,13 @@ interface ProvidersProps {
 }
 
 function Providers(props: ProvidersProps) {
-  return <ImageConfigContext.Provider value={IMAGE_CONFIG}>{props.children}</ImageConfigContext.Provider>
+  return (
+    <ImageConfigContext.Provider value={IMAGE_CONFIG}>
+      <NextIntlClientProvider locale={locale} messages={messages} formats={formats}>
+        {props.children}
+      </NextIntlClientProvider>
+    </ImageConfigContext.Provider>
+  )
 }
 
 export function render(ui: React.ReactNode, options?: RenderOptions): RenderResult {

@@ -1,10 +1,10 @@
-import Link from 'next/link'
 import type { Listing } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemActions, ItemContent } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
+import { Link } from '@/i18n/navigation'
 
 /**
  * One app, as one source offers it.

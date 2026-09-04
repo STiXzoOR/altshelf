@@ -1,10 +1,10 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { addSourceLink } from '@altshelf/core/deep-links'
 import { Button } from '@altshelf/ui/components/button'
 import { ActionSheet, type SheetAction } from '@/components/storefront/action-sheet'
-import { STOREFRONT } from '@/modules/storefront/copy'
 
 /**
  * The control that hands a source to a sideloading client.
@@ -24,17 +24,18 @@ interface InstallActionsProps {
 
 export function InstallActions(props: InstallActionsProps) {
   const [open, setOpen] = React.useState(false)
+  const t = useTranslations('source')
 
   const actions: readonly SheetAction[] = [
-    { id: 'pal', label: 'Open in AltStore PAL', href: addSourceLink('altstore-pal', props.feedUrl), stores: ['pal'] },
-    { id: 'classic', label: 'Open in AltStore', href: addSourceLink('altstore', props.feedUrl), stores: ['classic'] },
+    { id: 'pal', label: t('openInPal'), href: addSourceLink('altstore-pal', props.feedUrl), stores: ['pal'] },
+    { id: 'classic', label: t('openInClassic'), href: addSourceLink('altstore', props.feedUrl), stores: ['classic'] },
     {
       id: 'sidestore',
-      label: 'Open in SideStore',
+      label: t('openInSidestore'),
       href: addSourceLink('sidestore', props.feedUrl),
       stores: ['sidestore']
     },
-    { id: 'copy', label: STOREFRONT.copyAddress, copyValue: props.feedUrl }
+    { id: 'copy', label: t('copyAddress'), copyValue: props.feedUrl }
   ]
 
   return (
@@ -47,8 +48,8 @@ export function InstallActions(props: InstallActionsProps) {
         onOpenChange={setOpen}
         title={props.title}
         actions={actions}
-        cancelLabel={STOREFRONT.close}
-        copiedLabel={STOREFRONT.copied}
+        cancelLabel={t('close')}
+        copiedLabel={t('copied')}
       />
     </>
   )

@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { Flag, SourceView } from '@altshelf/constants/catalog'
 import { Badge } from '@altshelf/ui/components/badge'
 import { Item, ItemContent, ItemMedia } from '@altshelf/ui/components/item'
@@ -6,6 +5,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
+import { Link } from '@/i18n/navigation'
 
 /**
  * One publisher, as a row in the hub's directory.
