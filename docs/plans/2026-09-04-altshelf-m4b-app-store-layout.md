@@ -727,9 +727,9 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - Test: `apps/web/__tests__/conventions/localisation.test.ts` (already asserts every key is read and both catalogues
   agree)
 
-- [ ] **Step 1:** run the localisation test; every key the pages added exists in both files, none is unread, and the
+- [x] **Step 1:** run the localisation test; every key the pages added exists in both files, none is unread, and the
       German is real German rather than a copy.
-- [ ] **Step 2:** commit — `feat(web): word the App Store layout in both catalogues`
+- [x] **Step 2:** commit — `feat(web): word the App Store layout in both catalogues`
 
 ### Task 36: the end-to-end assertions
 
