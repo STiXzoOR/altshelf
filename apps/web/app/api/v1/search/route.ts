@@ -9,7 +9,12 @@ import type { z } from 'zod'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
 import { apiError, apiJson } from '@/lib/api/respond'
-import { searchQueryFrom, type searchQuerySchema, type SearchResponse } from '@/lib/api/search-schema'
+import {
+  searchQueryFrom,
+  type searchQuerySchema,
+  type SearchResponse,
+  searchResponseSchema
+} from '@/lib/api/search-schema'
 
 /**
  * The parsed query, with the keys the URL did not carry left off rather than set to `undefined`.
@@ -51,5 +56,7 @@ export async function GET(request: Request): Promise<Response> {
     nextOffset: result.nextOffset
   }
 
-  return apiJson(body, 'public, s-maxage=60, stale-while-revalidate=300')
+  // Validated on the way out, not just typed: the schema is what `/about#api` publishes and what the browse
+  // island trusts instead of re-parsing, so a field that stopped being returned has to fail here.
+  return apiJson(searchResponseSchema.parse(body), 'public, s-maxage=60, stale-while-revalidate=300')
 }

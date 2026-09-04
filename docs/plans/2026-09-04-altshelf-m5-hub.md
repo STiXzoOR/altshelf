@@ -1180,12 +1180,12 @@ describe('the search query stays on its indexes', () => {
 
 ### Task 24: Phase D gate
 
-- [ ] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
-- [ ] **Step 2:** `pnpm size-limit` — §7.10's 60 KB per-route client budget now has a route with a client island in it,
+- [x] **Step 1:** `pnpm check` && `pnpm test` && `pnpm e2e`
+- [x] **Step 2:** `pnpm size-limit` — §7.10's 60 KB per-route client budget now has a route with a client island in it,
       which is the first real test of that number.
-- [ ] **Step 3:** `pnpm exec knip`
-- [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(web): milestone 5 phase D — browse and search`
+- [x] **Step 3:** `pnpm exec knip`
+- [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 5: open the pull request** — `feat(web): milestone 5 phase D — browse and search`
 
 ---
 

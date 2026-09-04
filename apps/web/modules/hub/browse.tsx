@@ -6,7 +6,7 @@ import { useQueryStates } from 'nuqs'
 import { FilterBar, type FilterOption } from '@/components/storefront/filter-bar'
 import { SearchField } from '@/components/storefront/search-field'
 import type { SearchQuery } from '@/data/hub-types'
-import { searchResponseSchema } from '@/lib/api/search-schema'
+import type { SearchResponse } from '@/lib/api/search-schema'
 import { categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
 import { searchParsers } from '@/modules/hub/search-params'
@@ -58,7 +58,11 @@ export function Browse(props: BrowseProps) {
       if (!response.ok) {
         throw new Error(`search failed with ${response.status}`)
       }
-      return searchResponseSchema.parse(await response.json())
+      // Typed rather than parsed. The handler validates its own payload against `searchResponseSchema` before it
+      // serialises, so a second check here would prove nothing the server has not already proved — and it would
+      // put the whole of zod, ninety-seven kilobytes of it, into every visitor's browser.
+      const body: SearchResponse = await response.json()
+      return body
     },
     // Without this every keystroke empties the list and the page jumps. §7.4.
     placeholderData: keepPreviousData
