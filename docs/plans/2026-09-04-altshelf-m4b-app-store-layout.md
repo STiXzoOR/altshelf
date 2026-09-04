@@ -341,14 +341,14 @@ the icon tile (`app-icon` at size `hero` or `source-icon` at `size-48`, with `ri
 the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stacks the text under the icon row.
 `variant: 'app' | 'source'` picks the icon shape and the ribbon placement.
 
-- [ ] **Step 1: write the failing tests.** The heading is an `h1` with the name; the tint pair reaches the element's
+- [x] **Step 1: write the failing tests.** The heading is an `h1` with the name; the tint pair reaches the element's
       style; without a tint no style is set so the key colour shows through; the artwork is blurred and `aria-hidden`
       with `sizes`; a sensitive app's artwork sits inside `Sensitive`; the `Beta` badge shows in the meta line when the
       listing is a beta; the actions render inside a `data-slot="hero-actions"` row; the icon carries the view
       transition name when `morph`; no axe violations in either scheme.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: run to verify they pass**, story (an app with screenshots, an app with only an icon, a source with a
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.**
+- [x] **Step 4: run to verify they pass**, story (an app with screenshots, an app with only an icon, a source with a
       header image, a source with nothing, a sensitive app, a beta), commit — `feat(web): add the product hero`
 
 ### Task 12: `share-button`

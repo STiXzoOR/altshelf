@@ -1,0 +1,148 @@
+import { screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { axe } from 'vitest-axe'
+import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
+import { AppIcon } from '@/components/storefront/app-icon'
+import { Hero } from '@/components/storefront/hero'
+import { SourceIcon } from '@/components/storefront/source-icon'
+import { render } from '../../helpers/render'
+
+/**
+ * The product hero (§19.6): the publisher's colour as the ground, the artwork blurred over it, the icon tile, the
+ * name as the page heading, and the actions. `apps.apple.com` paints the app's colour full-bleed; AltStore's phone
+ * header does the same; this is both.
+ */
+
+const ART = 'https://raw.githubusercontent.com/example/altsource/main/delta-1.png'
+
+function heroIn(container: HTMLElement): HTMLElement {
+  const hero = container.querySelector('[data-slot="hero"]')
+  if (hero === null) {
+    throw new Error('no hero rendered')
+  }
+  return hero as HTMLElement
+}
+
+describe('hero', () => {
+  it('makes the name the page heading', () => {
+    render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Delta' })).toBeInTheDocument()
+  })
+
+  it('paints the publisher’s colour through the tint pair, and nothing else', () => {
+    const view = render(
+      <Hero variant='app' title='Delta' tint='oklch(0.4 0.15 260)' icon={<AppIcon app={DELTA.app} size='hero' />} />
+    )
+    const hero = heroIn(view.container)
+
+    expect(hero.style.getPropertyValue('--tint')).toBe('oklch(0.4 0.15 260)')
+    expect(hero.style.getPropertyValue('--tint-foreground')).toBe('oklch(1 0 0)')
+    expect(hero).toHaveClass('bg-tint', 'text-tint-foreground')
+    expect(hero.style.backgroundColor).toBe('')
+  })
+
+  it('sets no colour at all without a tint, so the key colour shows through', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+
+    expect(heroIn(view.container).getAttribute('style')).toBeNull()
+  })
+
+  it('blurs the artwork behind the words, hidden from a reader and sized for the viewport', () => {
+    const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
+    const art = view.container.querySelector('[data-slot="hero-art"]')
+
+    expect(art).toHaveAttribute('aria-hidden', 'true')
+    const image = art?.querySelector('img')
+    expect(image).toHaveAttribute('alt', '')
+    expect(image?.getAttribute('sizes')).toBeTruthy()
+    expect(image).toHaveClass('blur-3xl')
+  })
+
+  it('renders no artwork layer when there is none, so the tint alone is the hero', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+
+    expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
+  })
+
+  it('keeps a flagged source’s artwork behind the blur a reader lifts', () => {
+    const view = render(
+      <Hero
+        variant='app'
+        title='Delta'
+        art={ART}
+        sensitive
+        revealLabel='Show this artwork'
+        icon={<AppIcon app={DELTA.app} size='hero' />}
+      />
+    )
+
+    expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="hero-art"]')).not.toBeNull()
+  })
+
+  it('says which build it is when the listing is a beta', () => {
+    render(<Hero variant='app' title='Delta' badge='Beta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+
+    expect(screen.getByText('Beta')).toBeInTheDocument()
+  })
+
+  it('puts the subtitle and the meta line under the name, and the actions in their own row', () => {
+    const view = render(
+      <Hero
+        variant='app'
+        title='Delta'
+        subtitle='Classic games, one app'
+        meta='Free · AltStore · 3 sources'
+        actions={<button type='button'>Get</button>}
+        icon={<AppIcon app={DELTA.app} size='hero' />}
+      />
+    )
+
+    expect(screen.getByText('Classic games, one app')).toBeInTheDocument()
+    expect(screen.getByText('Free · AltStore · 3 sources')).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="hero-actions"]')?.querySelector('button')).toHaveTextContent('Get')
+  })
+
+  it('carries a source’s ribbon inside the hero', () => {
+    const view = render(
+      <Hero
+        variant='source'
+        title='STiX Apps'
+        icon={<SourceIcon source={STIX} />}
+        ribbon={<dl data-testid='facts'>facts</dl>}
+      />
+    )
+
+    expect(view.container.querySelector('[data-slot="hero"] [data-testid="facts"]')).not.toBeNull()
+  })
+
+  it('names the icon for the cross-page morph when the caller says so', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' morph />} />)
+    const icon = view.container.querySelector('[data-slot="app-icon"]') as HTMLElement
+
+    expect(icon.style.viewTransitionName).toBe('icon-com-rileytestut-Delta')
+  })
+
+  it('has no axe violations in either scheme', async () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const view = render(
+        <div className={scheme}>
+          <Hero
+            variant='app'
+            title='Delta'
+            subtitle='Classic games, one app'
+            tint='oklch(0.4 0.15 260)'
+            art={ART}
+            badge='Beta'
+            actions={<button type='button'>Get</button>}
+            icon={<AppIcon app={DELTA.app} size='hero' />}
+          />
+        </div>
+      )
+      const results = await axe(view.container)
+
+      expect(results.violations.map((violation) => violation.id)).toEqual([])
+      view.unmount()
+    }
+  })
+})
