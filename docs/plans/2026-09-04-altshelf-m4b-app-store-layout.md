@@ -389,12 +389,12 @@ the left with text beside it, `min-h-72`; the tablet `min-h-52`; the phone stack
 - Create: `apps/web/components/storefront/lockup-columns.tsx`, its story
 - Test: `apps/web/__tests__/components/storefront/lockup-columns.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** Fifteen listings become five columns of three inside a `shelf` with the given
+- [x] **Step 1: write the failing tests.** Fifteen listings become five columns of three inside a `shelf` with the given
       label; each column is `snap-start` and `w-11/12 sm:w-80`; `ranked` numbers the rows one to fifteen across columns;
       a column with fewer than three rows still renders; each row links to `hrefFor(bundleId)`; no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement** on `Shelf`; the column is `grid grid-rows-3 gap-y-2 lg:gap-y-4`.
-- [ ] **Step 4: run to verify they pass**, story, commit — `feat(web): add lockup columns, the Top Free shelf`
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement** on `Shelf`; the column is `grid grid-rows-3 gap-y-2 lg:gap-y-4`.
+- [x] **Step 4: run to verify they pass**, story, commit — `feat(web): add lockup columns, the Top Free shelf`
 
 ### Task 15: `chart-card`, and `source-card` reworked
 
