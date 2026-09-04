@@ -61,3 +61,23 @@ describe('source-url-chip', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('the chip’s accessible name', () => {
+  it('contains the words on screen, so the name a reader hears is the chip they see', () => {
+    // Review against the preview, 2026-09-04: axe failed label-content-name-mismatch on an aria-label that named
+    // the action but not the address.
+    render(
+      <SourceUrlChip
+        label='Feed'
+        url='https://stix.example/apps.json'
+        copyLabel='Copy the feed address'
+        copiedLabel='Copied'
+      />
+    )
+    const button = screen.getByRole('button')
+
+    expect(button).not.toHaveAttribute('aria-label')
+    expect(button).toHaveAccessibleName(expect.stringContaining('https://stix.example/apps.json'))
+    expect(button).toHaveAccessibleName(expect.stringContaining('Copy the feed address'))
+  })
+})

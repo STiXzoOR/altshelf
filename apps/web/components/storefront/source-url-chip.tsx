@@ -35,7 +35,6 @@ export function SourceUrlChip(props: SourceUrlChipProps) {
       data-slot='source-url-chip'
       variant='secondary'
       size='sm'
-      aria-label={props.copyLabel}
       onClick={() => void clipboard.copy(props.url)}
       className={cn('w-full justify-start', props.className)}
     >
@@ -46,6 +45,8 @@ export function SourceUrlChip(props: SourceUrlChipProps) {
         {props.url}
       </span>
       <Icon icon={clipboard.copied ? Tick02Icon : Copy01Icon} size={16} strokeWidth={clipboard.copied ? 2.5 : 1.5} />
+      {/* After the words on screen, so the name a reader hears is the chip they see followed by what it does. */}
+      <span className='sr-only'>{props.copyLabel}</span>
       <span data-slot='source-url-chip-status' aria-live='polite' className='sr-only'>
         {clipboard.copied ? props.copiedLabel : ''}
       </span>

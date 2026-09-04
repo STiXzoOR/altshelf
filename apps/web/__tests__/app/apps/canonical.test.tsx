@@ -161,7 +161,7 @@ describe('the canonical app page as the product page', () => {
     expect(screen.getByRole('heading', { name: 'What’s New' })).toBeInTheDocument()
     expect(screen.getByText('Nintendo DS support.')).toBeInTheDocument()
     expect(screen.getByText('Version 1.7.1')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Version history What’s New' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'What’s New Version history' })).toHaveAttribute(
       'href',
       `/apps/${BUNDLE_ID}/versions`
     )

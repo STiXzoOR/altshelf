@@ -23,13 +23,6 @@ interface SectionHeaderProps {
   href?: string
   /** The link's visible words below `lg`. Required with `href` — §18 keeps them out of the component. */
   linkLabel?: string
-  /**
-   * What a reader hears instead. Defaults to the visible words followed by the title, because a page with six
-   * shelves otherwise offers six links all called "See all" and a reader's link list says nothing.
-   *
-   * A prop rather than only a default because the two do not compose in every language.
-   */
-  linkAccessibleLabel?: string
   /** The heading level this section sits at in the page's outline. */
   level?: 1 | 2 | 3 | 4
   id?: string
@@ -57,13 +50,14 @@ export function SectionHeader(props: SectionHeaderProps) {
         <Link
           data-slot='section-header-link'
           href={props.href}
-          aria-label={props.linkAccessibleLabel ?? `${props.linkLabel} ${props.title}`}
           className='group/link flex items-baseline justify-between gap-4 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:inline-flex lg:items-center lg:justify-start lg:gap-1 lg:self-start'
         >
           {title}
+          {/* Visible below `lg`, spoken everywhere: the link's name is the title and these words in the order a
+              reader sees them, which is the name axe asks for and one a page of six shelves can tell apart. */}
           <span
             data-slot='section-header-link-label'
-            className='shrink-0 text-base font-semibold text-primary lg:hidden'
+            className='shrink-0 text-base font-semibold text-primary lg:sr-only'
           >
             {props.linkLabel}
           </span>

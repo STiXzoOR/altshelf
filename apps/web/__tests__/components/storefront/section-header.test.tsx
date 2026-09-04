@@ -29,20 +29,11 @@ describe('section-header', () => {
     // Six shelves on a page means six links called "See all", which is a screen-reader list of nothing.
     render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
 
-    expect(screen.getByRole('link', { name: 'See all New and updated' })).toHaveAttribute('href', '/apps')
-  })
-
-  it('lets the caller give that name in its own words, because the two do not compose in every language', () => {
-    render(
-      <SectionHeader
-        title='Nouveautés'
-        href='/apps'
-        linkLabel='Tout voir'
-        linkAccessibleLabel='Voir tout : Nouveautés'
-      />
-    )
-
-    expect(screen.getByRole('link', { name: 'Voir tout : Nouveautés' })).toBeInTheDocument()
+    // The visible words are the name: axe's label-content-name-mismatch failed the previous "See all New and
+    // updated" label because the words on screen were not inside it (review against the preview, 2026-09-04).
+    const link = screen.getByRole('link', { name: 'New and updated See all' })
+    expect(link).toHaveAttribute('href', '/apps')
+    expect(link).not.toHaveAttribute('aria-label')
   })
 
   it('has no axe violations', async () => {
@@ -61,7 +52,7 @@ describe('section-header', () => {
       expect(links).toHaveLength(1)
       expect(links[0]).toContainElement(screen.getByRole('heading', { level: 2 }))
       expect(view.container.querySelector('[data-slot="section-header-chevron"]')).toHaveClass('hidden', 'lg:inline')
-      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('lg:hidden')
+      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('lg:sr-only')
     })
 
     it('sets the title at the section role', () => {
