@@ -1,0 +1,64 @@
+/**
+ * Captures every page §19.7 names at the three review widths in both schemes, for the pass that closes milestone 4b
+ * (§19.10): each capture is looked at beside the App Store's own from 2026-09-04 at the same width and scheme.
+ *
+ * Run against a local build over the end-to-end database, the way `pnpm e2e` does:
+ *
+ *   node --experimental-strip-types scripts/capture-pages.ts <out-dir> [base-url]
+ *
+ * The output is never committed. The widths are the review contract's, not the end-to-end suite's: 390 is the
+ * phone the App Store designs for, 834 the tablet, 1440 the desktop.
+ */
+import { chromium } from '@playwright/test'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+
+const WIDTHS = [390, 834, 1440] as const
+const SCHEMES = ['light', 'dark'] as const
+
+/** Every page in §19.7, named for the file it becomes. */
+const PAGES = [
+  { slug: 'home', path: '/' },
+  { slug: 'browse', path: '/apps' },
+  { slug: 'browse-query', path: '/apps?q=delta' },
+  { slug: 'app', path: '/apps/com.rileytestut.Delta' },
+  { slug: 'app-versions', path: '/apps/com.rileytestut.Delta/versions' },
+  { slug: 'directory', path: '/sources' },
+  { slug: 'news', path: '/news' },
+  { slug: 'about', path: '/about' },
+  { slug: 'submit', path: '/submit' },
+  { slug: 'source', path: '/sources/stix' },
+  { slug: 'source-apps', path: '/sources/stix/apps' },
+  { slug: 'source-app', path: '/sources/stix/apps/com.rileytestut.Delta' },
+  { slug: 'source-app-versions', path: '/sources/stix/apps/com.rileytestut.Delta/versions' },
+  { slug: 'source-news', path: '/sources/stix/news' }
+] as const
+
+const outDir = process.argv[2]
+if (outDir === undefined) {
+  throw new Error('usage: capture-pages.ts <out-dir> [base-url]')
+}
+const baseUrl = process.argv[3] ?? 'http://localhost:3100'
+
+await mkdir(outDir, { recursive: true })
+const browser = await chromium.launch()
+
+for (const scheme of SCHEMES) {
+  for (const width of WIDTHS) {
+    const context = await browser.newContext({
+      viewport: { width, height: width < 640 ? 844 : width < 1024 ? 1194 : 900 },
+      colorScheme: scheme,
+      deviceScaleFactor: 2
+    })
+    const page = await context.newPage()
+    for (const target of PAGES) {
+      await page.goto(`${baseUrl}${target.path}`, { waitUntil: 'networkidle' })
+      const file = join(outDir, `${target.slug}-${width}-${scheme}.png`)
+      await page.screenshot({ path: file, fullPage: true })
+      process.stdout.write(`${file}\n`)
+    }
+    await context.close()
+  }
+}
+
+await browser.close()

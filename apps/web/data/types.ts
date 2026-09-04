@@ -111,7 +111,7 @@ function healthOf(row: Pick<SourceRow, 'consecutiveFailures' | 'status'>): Healt
 const asKinds = (values: readonly string[]): readonly Kind[] =>
   values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
 
-const asScreenshots = (value: unknown): readonly Screenshot[] => (Array.isArray(value) ? value : [])
+export const asScreenshots = (value: unknown): readonly Screenshot[] => (Array.isArray(value) ? value : [])
 
 /**
  * The `localized` column, narrowed.

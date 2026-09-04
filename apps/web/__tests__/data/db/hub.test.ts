@@ -106,6 +106,9 @@ describe('the hub reads the catalogue', () => {
         sourceIds: ['stix.example'],
         sourceCount: 1,
         name: 'Delta',
+        subtitle: 'Classic games, one app',
+        developer: 'Riley Testut',
+        screenshots: [{ device: 'iphone', url: 'https://cdn.example.invalid/1.png', width: 100, height: 200 }],
         kinds: ['ipa'],
         category: 'games',
         latestDate: new Date('2026-09-01T00:00:00.000Z')
@@ -113,9 +116,14 @@ describe('the hub reads the catalogue', () => {
 
       const shelves = await shelvesOf()
 
-      // The seeded listing carries a screenshot, which is what puts it on the featured shelf (CONTEXT.md).
+      // The catalogue row carries a screenshot, which is what puts it on the featured shelf (CONTEXT.md).
       expect(shelves.map((shelf) => shelf.kind)).toEqual(['featured', 'recent', 'popular'])
-      expect(shelves[0]?.listings[0]?.app.name).toBe('Delta')
+      const delta = shelves[0]?.listings[0]?.app
+      expect(delta?.name).toBe('Delta')
+      // A lockup is a name and a line under it (§19.6), and a Today card is a screenshot.
+      expect(delta?.subtitle).toBe('Classic games, one app')
+      expect(delta?.developer).toBe('Riley Testut')
+      expect(delta?.screenshots).toHaveLength(1)
     })
   })
 

@@ -28,7 +28,15 @@ import {
   type Shelf,
   type Stats
 } from '../hub-types.ts'
-import { toAppDetail, toListing, toNewsItem, toSourceView, toVersionView, type VersionView } from '../types.ts'
+import {
+  asScreenshots,
+  toAppDetail,
+  toListing,
+  toNewsItem,
+  toSourceView,
+  toVersionView,
+  type VersionView
+} from '../types.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
 const SHELF_SIZE = 15
@@ -58,13 +66,15 @@ const toCatalogListing = (row: CatalogRow): Listing => ({
   app: {
     bundleId: row.bundleId,
     name: row.name,
+    ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
+    ...(row.developer === null ? {} : { developer: row.developer }),
     ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
     ...(row.category === null ? {} : { category: row.category }),
     ...(row.tint === null ? {} : { tint: row.tint }),
     // The union of the carrying sources' flags is already on the row, so a shelf and a search result blur the
     // same artwork a source page does without either of them asking a second question. §9.
     ...(row.flags.includes('nsfw') ? { sensitive: true } : {}),
-    screenshots: []
+    screenshots: asScreenshots(row.screenshots)
   },
   kinds: asKinds(row.kinds)
 })
