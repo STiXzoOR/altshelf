@@ -18,6 +18,22 @@ jobs:
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+      # The hub's pages read the catalogue, and with Cache Components a `use cache` read is filled at build —
+      # inside a `Suspense` boundary as much as outside one. A deployment builds with a database configured, so a
+      # build without one is not a cheaper build, it is a different one that fails on the first hub page. This is
+      # the same container `e2e.yml` uses, for the same reason.
+      DATABASE_URL: postgres://altshelf:altshelf@localhost:5432/altshelf
+      ALTSHELF_DB_DRIVER: local
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: altshelf
+          POSTGRES_PASSWORD: altshelf
+          POSTGRES_DB: altshelf
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U altshelf" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
@@ -27,6 +43,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:check
       - run: pnpm format:check
+      # The real migrations, so the build reads the schema a deployment reads rather than a hand-written stand-in.
+      - run: pnpm --filter @altshelf/db db:migrate
       - run: pnpm turbo run typecheck test build build-storybook
       - run: pnpm exec knip
       # §8.1 requires registry drift to be reported on any pull request that touches the vendored components.
