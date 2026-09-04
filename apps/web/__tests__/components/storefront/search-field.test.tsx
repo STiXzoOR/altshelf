@@ -47,3 +47,12 @@ describe('a search field with a starting value', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('clip')
   })
 })
+
+describe('the field’s hydration marker', () => {
+  it('says once the client has taken it over, so a test types after the field can listen', () => {
+    // WebKit on a slow runner typed into the field before hydration and nothing heard it (pull request #14).
+    const view = render(<SearchField label='Search apps' onSearch={vi.fn<(query: string) => void>()} />)
+
+    expect(view.container.querySelector('[data-slot="search-field"]')).toHaveAttribute('data-hydrated', 'true')
+  })
+})

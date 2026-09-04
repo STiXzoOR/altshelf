@@ -32,11 +32,24 @@ interface SearchFieldProps {
 
 const DEFAULT_DELAY_MS = 300
 
+/** `false` on the server and during hydration, `true` once the client has taken over: the store never changes. */
+const subscribe = () => () => {}
+const onClient = () => true
+const onServer = () => false
+
 export function SearchField(props: SearchFieldProps) {
   const search = useDebounceCallback(props.onSearch, props.delayMs ?? DEFAULT_DELAY_MS)
+  // Written on the group so a test can wait for the field to be listening before it types: a keystroke before
+  // hydration lands in the document and reaches no handler, which is invisible on a fast machine and reliable
+  // on a slow one.
+  const hydrated = React.useSyncExternalStore(subscribe, onClient, onServer)
 
   return (
-    <InputGroup data-slot='search-field' className={cn('w-full', props.className)}>
+    <InputGroup
+      data-slot='search-field'
+      data-hydrated={hydrated ? 'true' : undefined}
+      className={cn('w-full', props.className)}
+    >
       <InputGroupAddon>
         <Icon icon={Search01Icon} size={18} />
       </InputGroupAddon>
