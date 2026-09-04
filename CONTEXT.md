@@ -83,3 +83,18 @@ parsing ever sees a variant — schemas, the database, the interface and the pub
 The **canonical app page** is the hub's single page for an app, aggregated across every source that lists it, with an
 available-from section naming those sources. It is the page a search result links to, as opposed to a listing inside one
 source.
+
+## Tint
+
+A publisher's colour, as the feed's `tintColor` on a source, an app or a news item, canonicalised to `oklch()` by the
+parser and stored as it was published. On screen it flows through one token pair, `--tint` and `--tint-foreground`, set
+per page on the element that paints it — a hero, a feature card without artwork, a news card — with a foreground chosen
+to reach AA. It is never painted as a literal and never applied to text, and it is not the key colour: the Get pill is
+AltShelf's teal on every page whatever the publisher chose.
+
+## Featured
+
+The apps a page puts first. A source's featured apps are the bundle ids its feed lists as `featuredApps`, in the
+publisher's order; the hub's featured shelf is the catalogue's own choice — apps whose canonical listing carries at
+least one screenshot, ordered by trust and then by recency — because no feed speaks for the whole catalogue. Featured is
+presentation, not endorsement: it changes what is shown first and nothing about trust or flags.
