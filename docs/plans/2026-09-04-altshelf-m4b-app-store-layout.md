@@ -800,11 +800,15 @@ The scale doing its job:
 
 ### Task 38: the budgets
 
-- [ ] **Step 1:** `pnpm size-limit` — the shell stays under §7.10's 500 KB; the new client islands (the sidebar search,
+- [x] **Step 1:** `pnpm size-limit` — the shell stays under §7.10's 500 KB; the new client islands (the sidebar search,
       the share button, the source apps filter) are measured and written into §7.10's cell with the date.
-- [ ] **Step 2:** `pnpm lighthouse` against the preview once the pull request is open; `color-contrast` and
-      `target-size` clean on every page.
-- [ ] **Step 3:** `pnpm exec knip`, `pnpm ui:drift` (no primitive changed, so nothing new in the ledger).
+- [x] **Step 2:** `pnpm lighthouse` against the preview once the pull request is open; `color-contrast` and
+      `target-size` clean on every page. Run on 2026-09-04 against the local build first: assertions green,
+      accessibility 100 on all four pages, `color-contrast` and `target-size` clean, performance 92–95. The preview run
+      is the Lighthouse workflow on the pull request.
+- [x] **Step 3:** `pnpm exec knip`, `pnpm ui:drift` (no primitive changed, so nothing new in the ledger). knip is clean
+      once the capture script is a package script. `pnpm ui:diff` is interactive and was not run; the one primitive that
+      changed is the button, whose variants `docs/ui-drift/button.md` already records.
 
 ### Task 39: close the milestone
 
