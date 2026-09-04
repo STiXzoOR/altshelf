@@ -1,16 +1,12 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Flag } from '@altshelf/constants/catalog'
+import { buttonVariants } from '@altshelf/ui/components/button'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
-import { EmptyState } from '@/components/storefront/empty-state'
-import type { HealthLabels } from '@/components/storefront/health-dot'
-import { SectionHeader } from '@/components/storefront/section-header'
-import { SourceCard } from '@/components/storefront/source-card'
-import type { TrustLabels } from '@/components/storefront/trust-badge'
-import { hub } from '@/data/hub'
+import { PageTitle } from '@/components/storefront/page-title'
 import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
+import { DirectoryResults } from '@/modules/hub/directory-results'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 export async function generateMetadata(props: PageProps<'/[locale]/sources'>): Promise<Metadata> {
@@ -21,92 +17,56 @@ export async function generateMetadata(props: PageProps<'/[locale]/sources'>): P
   return pageMetadata({ title: t('sourcesTitle'), description: t('sourcesLede'), canonical: '/sources' })
 }
 
-/**
- * The cards, which are the only part of this page that needs the catalogue.
- *
- * Its own component inside `<Suspense>` so the page is a static shell that streams its data (§7.2). Reading the
- * catalogue above the boundary makes the whole route build-time work, and a build has no database.
- *
- * A blocked source never reaches it, because the seam it reads through filters them — the rule lives in
- * `packages/db` rather than here, so a second page cannot forget it.
- */
-async function Sources() {
-  const page = await hub().directory({ page: 1 })
-  const t = await getTranslations('hub')
-  const words = await getTranslations('source')
-  const notices = await getTranslations('notices')
-
-  const trustLabels: TrustLabels = {
-    official: words('trustOfficial'),
-    developer: words('trustDeveloper'),
-    community: words('trustCommunity'),
-    unverified: words('trustUnverified')
-  }
-  const healthLabels: HealthLabels = {
-    healthy: words('healthHealthy'),
-    degraded: words('healthDegraded'),
-    unreachable: words('healthUnreachable')
-  }
-  const flagLabels: Record<Flag, string> = {
-    nsfw: notices('flagNsfw'),
-    tweaked: notices('flagTweaked'),
-    jailbreak: notices('flagJailbreak')
-  }
-
+/** What the shell shows while the directory is on its way: the filter, the count, then a grid of cards (§19.3). */
+function DirectorySkeleton() {
   return (
-    <>
-      {page.sources.length === 0 ? (
-        <EmptyState title={t('sourcesEmptyTitle')} body={t('sourcesEmptyBody')} />
-      ) : (
-        <div className='grid gap-3 lg:grid-cols-2'>
-          {page.sources.map((source) => (
-            <SourceCard
-              key={source.slug}
-              source={source}
-              href={`/sources/${source.slug}`}
-              appCountLabel={words('appCount', { count: source.appCount })}
-              trustLabels={trustLabels}
-              healthLabels={healthLabels}
-              flagLabels={flagLabels}
-            />
-          ))}
-        </div>
-      )}
-
-      <p className='text-sm text-muted-foreground'>{words('footerNote')}</p>
-    </>
-  )
-}
-
-/** What the shell shows while the directory is on its way. */
-function SourcesSkeleton() {
-  return (
-    <div data-slot='sources-skeleton' className='grid gap-3 lg:grid-cols-2'>
-      {[0, 1, 2, 3].map((row) => (
-        <Skeleton key={row} className='h-20 w-full rounded-2xl' />
-      ))}
+    <div data-slot='sources-skeleton' className='flex flex-col gap-6'>
+      <div className='flex items-center justify-between gap-3'>
+        <Skeleton className='h-9 w-full max-w-md rounded-lg' />
+        <Skeleton className='h-4 w-20' />
+      </div>
+      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5'>
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((card) => (
+          <Skeleton key={card} className='aspect-[4/5] w-full rounded-3xl' />
+        ))}
+      </div>
     </div>
   )
 }
 
+/**
+ * The directory, as Top Charts (§19.7).
+ *
+ * The title, the lede and the Submit link are the static shell; the filter and the cards read the address and
+ * stream in under `Suspense`, so the page prerenders and a visitor arriving on `?trust=developer&page=2` still
+ * sees that page in the HTML.
+ */
 export default async function Directory(props: PageProps<'/[locale]/sources'>) {
   const params = await props.params
   setRequestLocale(params.locale)
   const t = await getTranslations('hub')
 
   return (
-    <HubChrome section='sources'>
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 lg:px-10 lg:py-10'>
-        <header className='flex flex-col gap-2'>
-          <SectionHeader title={t('sourcesTitle')} level={1} />
-          <p className='text-muted-foreground'>{t('sourcesLede')}</p>
-          <Link href='/submit' className='self-start text-sm font-medium text-primary hover:underline'>
-            {t('submitLink')}
-          </Link>
-        </header>
-
-        <Suspense fallback={<SourcesSkeleton />}>
-          <Sources />
+    <HubChrome
+      section='sources'
+      title={t('sourcesTitle')}
+      hero={
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+          <PageTitle
+            title={t('sourcesTitle')}
+            lede={t('sourcesLede')}
+            trailing={
+              <Link href='/submit' className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                {t('submitLink')}
+              </Link>
+            }
+          />
+        </div>
+      }
+    >
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+        <Suspense fallback={<DirectorySkeleton />}>
+          <DirectoryResults searchParams={props.searchParams} />
         </Suspense>
       </div>
     </HubChrome>

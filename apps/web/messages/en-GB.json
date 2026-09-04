@@ -42,7 +42,14 @@
     "searchEmptyTitle": "Nothing matched",
     "searchEmptyBody": "Try fewer words, or a different filter.",
     "ogSubtitle": "Every AltStore source, on one shelf.",
-    "submitLink": "Submit a source"
+    "submitLink": "Submit a source",
+    "trustFilter": "Trust",
+    "trustAll": "All",
+    "sourcesCount": "{count, plural, one {# source} other {# sources}}",
+    "pages": "Pages",
+    "pageOf": "Page {page} of {total}",
+    "previous": "Previous",
+    "next": "Next"
   },
   "source": {
     "get": "Get",

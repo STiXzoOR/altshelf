@@ -630,14 +630,14 @@ schemes), then the page, then the loading state that holds the layout, then the 
 - Create: `apps/web/app/[locale]/(hub)/sources/loading.tsx`
 - Test: `apps/web/__tests__/app/sources/directory.test.tsx`
 
-- [ ] **Step 1: write the failing tests.** The title with the lede and the Submit link; a trust filter bound to
+- [x] **Step 1: write the failing tests.** The title with the lede and the Submit link; a trust filter bound to
       `?trust=` with All first; the count; a chart-card grid in the directory's order; pagination with the right
       `?page=` links and `?trust=` preserved; page two reads the second page; an empty directory shows the empty state;
       no axe violations.
-- [ ] **Step 2: run to verify they fail.**
-- [ ] **Step 3: implement.** `searchParams` is read inside the `Suspense` boundary as browse does, so the shell stays
+- [x] **Step 2: run to verify they fail.**
+- [x] **Step 3: implement.** `searchParams` is read inside the `Suspense` boundary as browse does, so the shell stays
       static.
-- [ ] **Step 4: run to verify they pass**, commit — `feat(web): the directory is Top Charts`
+- [x] **Step 4: run to verify they pass**, commit — `feat(web): the directory is Top Charts`
 
 ### Task 30: the source's home
 

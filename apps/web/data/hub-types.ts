@@ -86,6 +86,9 @@ export interface SearchQuery {
   limit?: number
 }
 
+/** How many sources one page of the directory lists: the seam pages by it, and the page paginates by it. */
+export const DIRECTORY_PAGE_SIZE = 24
+
 /** What the directory page is asked for. */
 export interface DirectoryQuery {
   trust?: Trust

@@ -16,16 +16,17 @@ import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
 import { handle } from '../database.ts'
-import type {
-  CanonicalApp,
-  CategoryCount,
-  DirectoryPage,
-  DirectoryQuery,
-  HubNewsItem,
-  SearchQuery,
-  SearchResult,
-  Shelf,
-  Stats
+import {
+  type CanonicalApp,
+  type CategoryCount,
+  DIRECTORY_PAGE_SIZE,
+  type DirectoryPage,
+  type DirectoryQuery,
+  type HubNewsItem,
+  type SearchQuery,
+  type SearchResult,
+  type Shelf,
+  type Stats
 } from '../hub-types.ts'
 import { toAppDetail, toNewsItem, toSourceView, toVersionView, type VersionView } from '../types.ts'
 
@@ -38,9 +39,6 @@ const FEATURED_SIZE = 12
 /** How many category shelves the home carries, and how many apps a category needs to earn one — a column of three. */
 const CATEGORY_SHELVES = 3
 const CATEGORY_SHELF_MIN = 3
-
-/** How many sources one page of the directory lists. */
-const DIRECTORY_PAGE_SIZE = 24
 
 /** How many results one page of a search returns when the caller does not say. */
 const SEARCH_PAGE_SIZE = 50
