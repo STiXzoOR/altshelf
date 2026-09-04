@@ -9,6 +9,7 @@ import { SectionHeader } from '@/components/storefront/section-header'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
+import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -96,9 +97,12 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
   return (
     <HubChrome section='sources'>
       <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 lg:px-10 lg:py-10'>
-        <header>
+        <header className='flex flex-col gap-2'>
           <SectionHeader title={t('sourcesTitle')} level={1} />
           <p className='text-muted-foreground'>{t('sourcesLede')}</p>
+          <Link href='/submit' className='self-start text-sm font-medium text-primary hover:underline'>
+            {t('submitLink')}
+          </Link>
         </header>
 
         <Suspense fallback={<SourcesSkeleton />}>

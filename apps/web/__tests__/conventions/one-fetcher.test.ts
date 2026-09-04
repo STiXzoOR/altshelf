@@ -14,6 +14,14 @@ const root = join(import.meta.dirname, '../../../..')
  */
 const THE_FETCHER = 'packages/indexer/src/fetcher.ts'
 
+/**
+ * Files that call `fetch` against this site's own API, never a source.
+ *
+ * The browse island asks `/api/v1/search` for the next page of results; that is a path on our origin, and the
+ * rule this test holds is about sockets to strangers. Each one is checked below to fetch a path and never a URL.
+ */
+const SAME_ORIGIN_FETCHERS = ['apps/web/modules/hub/browse.tsx']
+
 /** Where product code lives. Tests, scripts and fixtures are not shipped and are not covered. */
 const TREES = [
   'packages/core/src',
@@ -23,9 +31,11 @@ const TREES = [
   'packages/registry/src',
   'packages/ui/src',
   'apps/web/app',
+  'apps/web/actions',
   'apps/web/lib',
   'apps/web/components',
-  'apps/web/hooks'
+  'apps/web/hooks',
+  'apps/web/modules'
 ]
 
 interface SourceFile {
@@ -73,7 +83,7 @@ describe('only the indexer opens a socket to a source', () => {
       .filter((file) => callsGlobalFetch(file.body))
       .map((file) => file.path)
 
-    expect(offenders).toEqual([THE_FETCHER])
+    expect(offenders.toSorted()).toEqual([THE_FETCHER, ...SAME_ORIGIN_FETCHERS].toSorted())
   })
 
   it('has exactly one file that resolves DNS', () => {
@@ -82,6 +92,18 @@ describe('only the indexer opens a socket to a source', () => {
       .map((file) => file.path)
 
     expect(offenders).toEqual([THE_FETCHER])
+  })
+
+  it('has every same-origin fetcher fetching a path, never a URL', () => {
+    for (const path of SAME_ORIGIN_FETCHERS) {
+      const lines = readFileSync(join(root, path), 'utf8')
+        .split('\n')
+        .filter((line) => /(^|[^.\w])fetch\s*\(/.test(line))
+      expect(lines.length, path).toBeGreaterThan(0)
+      for (const line of lines) {
+        expect(line, path).not.toContain('://')
+      }
+    }
   })
 
   // The fetcher is only worth having if it still carries the rules. A refusal quietly deleted would leave every

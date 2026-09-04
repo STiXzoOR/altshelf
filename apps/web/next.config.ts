@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
+import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
@@ -39,4 +40,5 @@ const nextConfig: NextConfig = {
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
-export default withNextIntl(nextConfig)
+// BotID's rewrites proxy its challenge through this origin (spec §10); the plugin adds them and nothing else.
+export default withBotId(withNextIntl(nextConfig))

@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import { BotIdClient } from 'botid/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
@@ -59,6 +60,14 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
     >
       <head>
         <PreferenceScript />
+        {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.
+            Both spellings of the route, because the default locale hides its prefix and every other one shows it. */}
+        <BotIdClient
+          protect={[
+            { path: '/submit', method: 'POST' },
+            { path: '/*/submit', method: 'POST' }
+          ]}
+        />
       </head>
       <body>
         <NextIntlClientProvider locale={params.locale} messages={messages}>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { SectionHeader } from '@/components/storefront/section-header'
+import { Link } from '@/i18n/navigation'
 import { ApiReference } from '@/modules/hub/api-reference'
 import { HubChrome } from '@/modules/hub/chrome'
 import { CONTACT_ADDRESS } from '@/modules/hub/contact'
@@ -71,6 +72,14 @@ export default async function About(props: PageProps<'/[locale]/about'>) {
           <Term term={t('flagNsfw')} body={t('flagNsfwBody')} />
           <Term term={t('flagTweaked')} body={t('flagTweakedBody')} />
           <Term term={t('flagJailbreak')} body={t('flagJailbreakBody')} />
+        </section>
+
+        <section className='flex flex-col gap-3'>
+          <SectionHeader title={t('submitHeading')} level={2} />
+          <p>{t('submitBody')}</p>
+          <Link href='/submit' className='self-start font-medium text-primary hover:underline'>
+            {t('submitLink')}
+          </Link>
         </section>
 
         <section className='flex flex-col gap-3'>
