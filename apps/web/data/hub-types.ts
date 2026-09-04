@@ -7,7 +7,7 @@
  * has no answer to any of these (ADR 0038).
  */
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
-import type { NewsItem, VersionView } from './types.ts'
+import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
 /** One row of the home page. §7.1 names two: what is new, and what the most sources carry. */
 export interface Shelf {
@@ -37,6 +37,10 @@ export interface CanonicalApp {
   listing: Listing
   description?: string
   tint?: string
+  /** The version the canonical source offers, for the ribbon at the top of the page. */
+  latest?: VersionView
+  /** The publisher's words by locale, so the page can render the one matching the request and say which it is. */
+  localized: LocalizedBag
   screenshots: readonly Screenshot[]
   /** The union of the carrying sources' flags: an app is as flagged as the most flagged source offering it. */
   flags: readonly Flag[]

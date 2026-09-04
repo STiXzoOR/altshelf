@@ -128,13 +128,27 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
   }
 
   const row = await apps.byBundleId(db, canonical.source.id, bundleId)
-  const detail = row === undefined ? undefined : toAppDetail(row, [])
+  if (row === undefined) {
+    // The catalogue row outlived the listing it was built from, which a recompute will correct. Falling back to
+    // the catalogue's own thin view is better than a 404 on an app that exists.
+    return {
+      listing: toCatalogListing(entry),
+      localized: {},
+      screenshots: [],
+      flags: entry.flags,
+      carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
+    }
+  }
+
+  const detail = toAppDetail(row, await versions.forApp(db, canonical.source.id, bundleId))
 
   return {
-    listing: detail?.listing ?? toCatalogListing(entry),
-    ...(detail?.description === undefined ? {} : { description: detail.description }),
-    ...(detail?.tint === undefined ? {} : { tint: detail.tint }),
-    screenshots: detail?.screenshots ?? [],
+    listing: detail.listing,
+    ...(detail.description === undefined ? {} : { description: detail.description }),
+    ...(detail.tint === undefined ? {} : { tint: detail.tint }),
+    ...(detail.latest === undefined ? {} : { latest: detail.latest }),
+    localized: detail.localized,
+    screenshots: detail.screenshots,
     flags: entry.flags,
     carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
   }

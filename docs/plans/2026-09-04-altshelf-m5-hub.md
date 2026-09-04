@@ -1203,7 +1203,7 @@ every other carrier named.
 - Create: `apps/web/app/[locale]/(hub)/apps/[bundleId]/page.tsx`
 - Test: `apps/web/__tests__/app/apps/canonical.test.tsx`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('the canonical app page', () => {
@@ -1237,12 +1237,12 @@ describe('the canonical app page', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it** on `hub().canonicalApp()`, reusing milestone 4's `AppDetail`, `Screenshots`, `Permissions`,
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it** on `hub().canonicalApp()`, reusing milestone 4's `AppDetail`, `Screenshots`, `Permissions`,
       `Ribbon` and `AvailableFrom` modules. The notice gate reads the union of the carriers' flags, which is what
       `catalog.flags` already stores.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the canonical app page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the canonical app page`
 
 ### Task 26: `/apps/[bundleId]/versions`
 

@@ -29,10 +29,12 @@ const CATEGORIES: readonly CategoryCount[] = [
 
 const DIRECTORY: DirectoryPage = { sources: [STIX], total: 1 }
 
-const CANONICAL: CanonicalApp = {
+export const CANONICAL: CanonicalApp = {
   listing: DELTA,
   description: 'An all-in-one emulator for classic consoles, with save states and controller support.',
   tint: 'oklch(0.6 0.2 20)',
+  latest: { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, minOs: '15.0' },
+  localized: {},
   screenshots: [],
   flags: [],
   carriers: [

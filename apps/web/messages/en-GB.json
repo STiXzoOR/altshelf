@@ -91,7 +91,11 @@
     "categorySocial": "Social",
     "categoryUtilities": "Utilities",
     "screenshotIphone": "iPhone",
-    "screenshotIpad": "iPad"
+    "screenshotIpad": "iPad",
+    "availableFrom": "Also available from",
+    "recommended": "Recommended",
+    "view": "View",
+    "carriedBy": "{count, plural, one {Carried by # source} other {Carried by # sources}}"
   },
   "settings": {
     "storeLabel": "Store",

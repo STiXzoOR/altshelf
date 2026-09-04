@@ -54,7 +54,10 @@ describe('text', () => {
     // A reader's synthesiser switches voice rather than reading German aloud in an English one.
     const view = render(<Text lang='de'>Mit Unterstützung für zwei Bildschirme.</Text>)
 
-    expect(view.container.querySelector('[data-slot="text"]')).toHaveAttribute('lang', 'de')
+    // On the prose itself, not on the wrapper: the wrapper also holds the "more" control, which is our words in
+    // the reader's language rather than the publisher's.
+    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveAttribute('lang', 'de')
+    expect(view.container.querySelector('[data-slot="text"]')).not.toHaveAttribute('lang')
   })
 
   it('offers no more control when the prose fits', () => {

@@ -80,13 +80,11 @@ export function Text(props: TextProps) {
   const clamp = isExpanded ? 'none' : (props.clamp ?? 'none')
 
   return (
-    <div
-      data-slot='text'
-      data-expanded={isExpanded ? 'true' : undefined}
-      lang={props.lang}
-      className={cn('relative', props.className)}
-    >
-      <p ref={bodyRef} data-slot='text-body' className={textVariants({ clamp })}>
+    <div data-slot='text' data-expanded={isExpanded ? 'true' : undefined} className={cn('relative', props.className)}>
+      {/* On the prose rather than on the wrapper: the wrapper also holds the "more" control, which is our words
+          in the reader's language, and marking it as the publisher's would have a screen reader say it in the
+          wrong voice. */}
+      <p ref={bodyRef} data-slot='text-body' lang={props.lang} className={textVariants({ clamp })}>
         {linkify(props.children)}
       </p>
       {clamp !== 'none' && doesOverflow && props.moreLabel !== undefined ? (
