@@ -6,8 +6,16 @@ import { fileURLToPath } from 'node:url'
 import { configDefaults, defineConfig } from 'vitest/config'
 import { jsdomProject } from '@altshelf/vitest-config/jsdom'
 import { databaseProject } from '@altshelf/vitest-config/node'
+import { stubSecrets } from './__tests__/helpers/secrets.ts'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
+
+/**
+ * Before anything else, because the Storybook project's plugin loads `next.config.ts` while Vitest is still
+ * setting the projects up — and `next.config.ts` validates the secrets. That happens in the main process, where no
+ * setup file has run yet, so a suite with no `env.ts` values would fail before it collected a single test.
+ */
+stubSecrets()
 
 /**
  * The data layer's tests drive a real Postgres through `@altshelf/db/test`, so they cannot run in the jsdom
@@ -41,6 +49,7 @@ export default defineConfig({
         test: {
           ...databaseProject({ include: [DATABASE_TESTS] }),
           name: 'data',
+          setupFiles: ['./__tests__/setup-data.ts'],
           // Vitest refuses two projects with different worker counts in one group. This one runs on its own,
           // after the jsdom project, which is what the single fork is for.
           sequence: { groupOrder: 1 }

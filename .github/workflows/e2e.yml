@@ -18,6 +18,9 @@ jobs:
       # open this one with the `local` driver instead of guessing from the URL's shape.
       DATABASE_URL: postgres://altshelf:altshelf@localhost:5432/altshelf
       ALTSHELF_DB_DRIVER: local
+      # The build validates secrets a deployment has; CI has none of the GitHub App's and must not carry a dummy
+      # private key.
+      SKIP_ENV_VALIDATION: 1
     services:
       postgres:
         image: postgres:17

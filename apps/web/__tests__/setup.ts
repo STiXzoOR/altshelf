@@ -1,5 +1,14 @@
 import { vi } from 'vitest'
 import { serverIntl } from './helpers/intl.ts'
+import { stubSecrets } from './helpers/secrets.ts'
+
+/**
+ * The environment `env.ts` validates at import, before any test file can import it.
+ *
+ * A setup file runs first, which is the only order that works: the check is at module scope, so a test that merely
+ * renders a page would otherwise fail on a missing secret rather than on anything it meant to assert.
+ */
+stubSecrets()
 
 /**
  * `next-intl/server`, which only exists under the `react-server` condition.

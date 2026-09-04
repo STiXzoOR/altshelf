@@ -14,6 +14,7 @@ import { createDb } from '@altshelf/db/client'
 import { sources } from '@altshelf/db/repository/sources'
 import { fetchFeed } from '@altshelf/indexer/fetcher'
 import { indexAll } from '@altshelf/indexer/run'
+import { env } from '@/env'
 import { isAuthorised } from '@/lib/cron-auth'
 
 /**
@@ -33,18 +34,15 @@ export const maxDuration = 300
 const SOURCES_PER_TICK = 150
 
 export async function GET(request: Request): Promise<Response> {
-  if (!isAuthorised(request, process.env.CRON_SECRET)) {
+  if (!isAuthorised(request, env.CRON_SECRET)) {
     // No detail. A 401 that explains itself tells a prober which half they got wrong.
     return new Response('Unauthorized', { status: 401 })
   }
 
-  const url = process.env.DATABASE_URL
-  if (url === undefined || url === '') {
-    return Response.json({ error: 'DATABASE_URL is not configured' }, { status: 500 })
-  }
-
   // The pooled driver: one run makes hundreds of writes, and the HTTP driver would open a connection per query.
-  const db = createDb({ url, mode: 'indexer' })
+  // There is no unconfigured case to answer with a 500: `env.ts` refuses to boot without a connection string, so
+  // a deployment that reached this line has one.
+  const db = createDb({ url: env.DATABASE_URL, mode: 'indexer' })
 
   // Only what is due, most overdue first, and only as many as a tick can finish. Measured against production: a
   // cold pass over all 285 takes 557 seconds and a steady-state pass 74, so a tick that asked for everything would

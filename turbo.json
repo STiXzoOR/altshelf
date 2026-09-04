@@ -2,7 +2,19 @@
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
   "globalDependencies": ["**/.env.*local", "pnpm-lock.yaml"],
-  "globalEnv": ["CI", "NODE_ENV", "VERCEL_ENV", "DATABASE_URL", "ALTSHELF_DB_DRIVER", "CRON_SECRET"],
+  // The five `env.ts` validates, plus the escape, because whether a build validates changes what the build does.
+  "globalEnv": [
+    "CI",
+    "NODE_ENV",
+    "VERCEL_ENV",
+    "DATABASE_URL",
+    "ALTSHELF_DB_DRIVER",
+    "CRON_SECRET",
+    "GITHUB_APP_ID",
+    "GITHUB_APP_PRIVATE_KEY",
+    "GITHUB_APP_INSTALLATION_ID",
+    "SKIP_ENV_VALIDATION"
+  ],
   "tasks": {
     // Only build, typecheck and build-storybook are cached; test runs fresh so a green is a real green.
     // Linting and formatting are not turbo tasks at all — the root runs oxlint and oxfmt over the whole tree once.

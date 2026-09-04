@@ -21,7 +21,9 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
-    env: { ALTSHELF_DB_DRIVER: 'local', DATABASE_URL: process.env.DATABASE_URL ?? '' }
+    // The build validates secrets a deployment has; CI has none of the GitHub App's and must not carry a dummy
+    // private key.
+    env: { ALTSHELF_DB_DRIVER: 'local', DATABASE_URL: process.env.DATABASE_URL ?? '', SKIP_ENV_VALIDATION: '1' }
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
+// Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
+// naming the variable — rather than on the first request that happened to need it.
+import './env.ts'
 
 /**
  * `remotePatterns` is an allowlist derived from the registry, not `hostname: '**'`.
