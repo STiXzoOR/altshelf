@@ -97,10 +97,14 @@ test('a button moves under the press, as the preset says it should', async ({ pa
   // The copy control rather than the sheet trigger: `not-aria-[haspopup]` excludes dialog triggers on purpose,
   // so a trigger that does not move is the preset working rather than the preset missing.
   const button = page.getByRole('button', { name: 'Copy the feed address' })
+  // Below the fold since the hero grew its ribbon row: a press at coordinates outside the viewport presses nothing.
+  await button.scrollIntoViewIfNeeded()
   const box = await button.boundingBox()
   expect(box).not.toBeNull()
 
-  await page.mouse.move((box?.x ?? 0) + 4, (box?.y ?? 0) + 4)
+  // The centre, not a corner: the control is a full pill, and four pixels in from its top-left corner is outside
+  // the rounded shape, where WebKit presses the parent instead.
+  await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2)
   await page.mouse.down()
 
   // `active:not-aria-[haspopup]:translate-y-px` compiles to Tailwind 4's `translate` property rather than to
