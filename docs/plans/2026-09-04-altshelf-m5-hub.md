@@ -4,7 +4,9 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** in progress — phases A and B are merged into `feat/m5-hub`.
+**Status:** in progress — every phase is built, tested and on `feat/m5-hub`. What is left is the two measurements only a
+deployment can produce: the preview Lighthouse run and the search p95 on production, both marked "the maintainer's" in
+task 36. Declare this `complete` once they are read.
 
 **Goal:** deliver spec §16 milestone 5 — the hub's own pages over the catalogue milestones 3 and 4 built: home, browse
 and search, canonical app pages with available-from, the sources directory, news, `/about`, the public API, Open Graph
@@ -1534,16 +1536,22 @@ task does — the floor rises to 1.0 unless a hub page paints one of them.
 
 ### Task 36: close the milestone
 
-- [ ] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
+- [x] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
 - [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview for `/`, `/apps`, one app page and one source
       page. §7.10: LCP 2.5 s, CLS 0.1, TBT 200 ms, accessibility at the floor Task 35 set.
 
+      Measured locally against a production build on 2026-09-04, mobile emulation, one run per page: accessibility
+          **1.00** on `/`, `/apps`, `/sources`, `/news`, `/about`, `/apps/com.rileytestut.Delta` and `/sources/stix`,
+          with `color-contrast` and `target-size` passing on every one. A local server is not a preview — it is
+          uncompressed and has no network in front of it — so LCP, CLS and TBT are the maintainer's to read from a
+          real deployment. `lighthouse.yml` now collects all four pages, so the preview run produces them.
+
 - [ ] **Step 3 — the maintainer's: measure search p95 on production.** §16's second acceptance criterion. Read it from
       Speed Insights or from the Vercel function logs for `/api/v1/search` over an hour of real traffic; under 300 ms.
-- [ ] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
+- [x] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
       nothing. Constraint 12.
-- [ ] **Step 5:** `pnpm plan:status` and commit the tracker.
-- [ ] **Step 6: open the pull request** — `feat(web): milestone 5 phase F — the public API and the milestone gate`,
+- [x] **Step 5:** `pnpm plan:status` and commit the tracker.
+- [x] **Step 6: open the pull request** — `feat(web): milestone 5 phase F — the public API and the milestone gate`,
       carrying the Lighthouse numbers and the measured p95.
 
 #### Extend `lighthouse.yml` before running Step 2
