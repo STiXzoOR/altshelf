@@ -1315,7 +1315,7 @@ Lands as `feat(web): milestone 5 phase F — the public API and the milestone ga
 - Produces: `sourceSchema`, `sourceDetailSchema`, `appSchema`, `errorSchema` (zod), and `respond(data, schema)` which
   validates the payload against the schema before serialising and sets §7.8's headers.
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```ts
 describe('the public API', () => {
@@ -1355,9 +1355,9 @@ describe('the public API', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement** the three handlers on the hub and catalogue seams, through `respond`.
-- [ ] **Step 4: run to verify it passes**, commit — `feat(web): add the public read API`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement** the three handlers on the hub and catalogue seams, through `respond`.
+- [x] **Step 4: run to verify it passes**, commit — `feat(web): add the public read API`
 
 ### Task 30: rate limiting, the health route and the API documentation
 

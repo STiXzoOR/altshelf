@@ -13,6 +13,13 @@ const CORS = {
   'access-control-allow-headers': 'content-type'
 } as const
 
+/**
+ * What §7.8 fixes for a cached read: five minutes at the edge, an hour of stale while it refreshes.
+ *
+ * The search endpoint is the exception and names its own, because it is the one read that is not cached at all.
+ */
+export const PUBLIC_CACHE = 'public, s-maxage=300, stale-while-revalidate=3600'
+
 /** A successful answer, cached at the edge for as long as the caller says. */
 export function apiJson(body: unknown, cacheControl: string): Response {
   return Response.json(body, { headers: { ...CORS, 'cache-control': cacheControl } })

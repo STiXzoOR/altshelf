@@ -19,6 +19,44 @@ export const listingSchema = z.object({
   kinds: z.array(z.enum(['pal', 'ipa']))
 })
 
+/** One publisher, as `/api/v1/sources` lists them. */
+export const sourceSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  iconUrl: z.string().optional(),
+  website: z.string().optional(),
+  /** What a reviewer decided about who publishes it. `CONTEXT.md` — Trust. */
+  trust: z.enum(['official', 'developer', 'community', 'unverified']),
+  flags: z.array(z.enum(['nsfw', 'tweaked', 'jailbreak'])),
+  /** What the last index run found. */
+  health: z.enum(['healthy', 'degraded', 'unreachable']),
+  appCount: z.number().int().min(0)
+})
+
+/** One publisher and everything a client needs to add it, which the list deliberately leaves out. */
+export const sourceDetailSchema = sourceSchema.extend({
+  subtitle: z.string().optional(),
+  description: z.string().optional(),
+  /** Where the feed is. Every download AltShelf points at comes from here rather than from us. */
+  feedUrl: z.string(),
+  apps: z.array(listingSchema)
+})
+
+/** One source that carries an app, as the app endpoint names them. */
+const carrierSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  version: z.string().optional(),
+  /** Whether this is the listing whose words and artwork the site shows. */
+  canonical: z.boolean()
+})
+
+/** One app as the catalogue knows it: one entry per bundle id, whoever carries it. */
+export const appSchema = listingSchema.extend({
+  description: z.string().optional(),
+  carriers: z.array(carrierSchema)
+})
+
 /** Every error the API returns, in one shape, so a client can read a failure without guessing. */
 export const errorSchema = z.object({
   error: z.string(),

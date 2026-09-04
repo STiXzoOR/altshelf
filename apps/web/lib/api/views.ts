@@ -1,0 +1,31 @@
+/**
+ * The view types, as the API answers with them.
+ *
+ * A separate shape from the one the pages read: a page's view carries things a client has no use for — a blur
+ * placeholder, an icon-health flag — and adding a field to a page's type should not change what the API publishes.
+ */
+import type { Listing, SourceView } from '@altshelf/constants/catalog'
+
+export function toApiSource(source: SourceView) {
+  return {
+    slug: source.slug,
+    name: source.name,
+    ...(source.iconUrl === undefined ? {} : { iconUrl: source.iconUrl }),
+    ...(source.website === undefined ? {} : { website: source.website }),
+    trust: source.trust,
+    flags: [...source.flags],
+    health: source.health,
+    appCount: source.appCount
+  }
+}
+
+export function toApiListing(listing: Listing) {
+  return {
+    bundleId: listing.app.bundleId,
+    name: listing.app.name,
+    ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
+    ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
+    ...(listing.app.sensitive === true ? { sensitive: true } : {}),
+    kinds: [...listing.kinds]
+  }
+}
