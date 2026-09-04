@@ -786,7 +786,7 @@ describe('the hub queries carry the tags the indexer invalidates', () => {
 - Modify: `apps/web/app/api/cron/index/route.ts`
 - Test: `apps/web/__tests__/app/api/cron.test.ts`
 
-- [ ] **Step 1: write the failing test.** The indexer already returns the tags it changed; this asserts the route passes
+- [x] **Step 1: write the failing test.** The indexer already returns the tags it changed; this asserts the route passes
       every one of them to `revalidateTag`, including `catalog` when anything changed at all.
 
 ```ts
@@ -801,9 +801,9 @@ it('invalidates nothing when no source changed', async () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: implement**, and only implement what the test asks for.
-- [ ] **Step 4: run to verify it passes**, commit — `fix(web): invalidate the catalogue tag from the index run`
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: implement**, and only implement what the test asks for.
+- [x] **Step 4: run to verify it passes**, commit — `fix(web): invalidate the catalogue tag from the index run`
 
 ### Task 12: Phase B gate
 

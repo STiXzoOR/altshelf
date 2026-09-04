@@ -44,7 +44,12 @@ export interface IndexDeps {
   entries: readonly IndexEntry[]
   fetchFeed: (url: string, options?: FetchFeedOptions) => Promise<FetchOutcome>
   now: () => Date
-  /** Called once per changed source with `source:<id>`; the cron route wires this to Next.js's tag invalidation. */
+  /**
+   * Called once per changed source with `source:<slug>`; the cron route wires this to Next.js's tag invalidation.
+   *
+   * The slug rather than the id, because that is what a page tags itself with. A tag that does not match is
+   * invisible: the source updates, the page keeps serving what it had, and nothing fails.
+   */
   invalidate: (tag: string) => void | Promise<void>
   /** Caps a run so it fits the cron budget. Absent means the whole registry. */
   limit?: number
@@ -275,8 +280,9 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
   await recomputeCatalog(deps.db, [...touchedBundleIds])
 
   // Only what changed. Invalidating every tag on every run would defeat the cache the tags exist to protect.
+  const slugOf = new Map(deps.entries.map((entry) => [entry.id, entry.slug]))
   for (const id of report.changed) {
-    await deps.invalidate(`source:${id}`)
+    await deps.invalidate(`source:${slugOf.get(id) ?? id}`)
   }
 
   report.durationMs = deps.now().getTime() - started

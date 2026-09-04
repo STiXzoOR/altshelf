@@ -73,5 +73,13 @@ export async function GET(request: Request): Promise<Response> {
     }
   })
 
+  // Every hub page is tagged `catalog` and nothing else — the home shelves, the categories, the directory and the
+  // news are all reads across sources, and none of them can name which source changed. One invalidation for the
+  // whole run rather than one per source, and none at all when nothing changed: a run that found nothing new must
+  // not throw away a cache that is still correct.
+  if (report.changed.length > 0) {
+    revalidateTag('catalog', { expire: 0 })
+  }
+
   return Response.json(report)
 }
