@@ -150,8 +150,10 @@ export function Hero(props: HeroProps) {
 
         {/* A source's ribbon wraps onto its own row under the icon and the words, at every width. */}
         {props.ribbon === undefined ? null : (
-          <div data-slot='hero-ribbon' className='basis-full lg:max-w-2xl'>
-            {props.ribbon}
+          <div data-slot='hero-ribbon' className='basis-full'>
+            {/* The width cap sits inside: on the flex item it would shrink the basis and let the row fit beside
+                the words, which is exactly the squeeze this row exists to avoid. */}
+            <div className='lg:max-w-2xl'>{props.ribbon}</div>
           </div>
         )}
       </div>

@@ -146,3 +146,21 @@ describe('hero', () => {
     }
   })
 })
+
+describe('the source hero’s ribbon', () => {
+  it('sits on its own row at every width, never beside the words', () => {
+    // Review pass, 2026-09-04: at 1440 the ribbon sat beside the words and squeezed the subtitle and the actions.
+    const view = render(
+      <Hero
+        variant='source'
+        title='STiX Apps'
+        icon={<SourceIcon source={STIX} />}
+        ribbon={<dl data-testid='facts'>facts</dl>}
+      />
+    )
+    const slot = view.container.querySelector('[data-slot="hero-ribbon"]') as HTMLElement
+
+    expect(slot).toHaveClass('basis-full')
+    expect(slot.className).not.toMatch(/max-w/)
+  })
+})
