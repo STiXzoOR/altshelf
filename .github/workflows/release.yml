@@ -26,3 +26,7 @@ jobs:
           title: 'chore(release): version packages'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The version commit is pushed from the action, and the repository's pre-push hook — a typecheck across the
+          # affected packages — runs on a checkout that has built nothing, so the push was refused the first time a
+          # changeset was versioned. CI has already gated what is being versioned; the hook has nothing to add here.
+          LEFTHOOK: '0'
