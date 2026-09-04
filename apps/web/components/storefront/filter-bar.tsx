@@ -21,8 +21,13 @@ interface FilterBarProps<Value extends string> {
   options: readonly FilterOption<Value>[]
   value: Value
   onValueChange: (value: Value) => void
-  /** How many rows survived, already worded and pluralised by the caller. */
-  resultLabel: string
+  /**
+   * How many rows survived, already worded and pluralised by the caller.
+   *
+   * Omitted when the page announces the count somewhere else. Two live regions saying the same number is one
+   * announcement a screen-reader user hears twice, which reads as a stutter rather than as a count.
+   */
+  resultLabel?: string
   className?: string | undefined
 }
 
@@ -42,9 +47,11 @@ export function FilterBar<Value extends string>(props: FilterBarProps<Value>) {
           />
         ))}
       </ButtonGroup>
-      <p data-slot='filter-bar-count' aria-live='polite' className='text-xs text-muted-foreground'>
-        {props.resultLabel}
-      </p>
+      {props.resultLabel === undefined ? null : (
+        <p data-slot='filter-bar-count' aria-live='polite' className='text-xs text-muted-foreground'>
+          {props.resultLabel}
+        </p>
+      )}
     </div>
   )
 }

@@ -23,7 +23,15 @@
     "newsTitle": "News",
     "newsLede": "What the sources AltShelf indexes have announced, newest first.",
     "newsEmptyTitle": "No news yet",
-    "newsEmptyBody": "No source AltShelf indexes has posted an announcement."
+    "newsEmptyBody": "No source AltShelf indexes has posted an announcement.",
+    "browseTitle": "Apps",
+    "browseLede": "Every app across every source AltShelf indexes.",
+    "searchLabel": "Search apps",
+    "searchPlaceholder": "Search",
+    "allCategories": "All",
+    "resultCount": "{count, plural, =0 {No apps} one {# app} other {# apps}}",
+    "searchEmptyTitle": "Nothing matched",
+    "searchEmptyBody": "Try fewer words, or a different filter."
   },
   "source": {
     "get": "Get",

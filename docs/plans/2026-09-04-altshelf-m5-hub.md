@@ -1089,7 +1089,7 @@ describe('GET /api/v1/search', () => {
   `apps/web/modules/hub/search-results.tsx`
 - Test: `apps/web/__tests__/app/apps/browse.test.tsx`
 
-- [ ] **Step 1: write the failing test.**
+- [x] **Step 1: write the failing test.**
 
 ```tsx
 describe('/apps', () => {
@@ -1123,12 +1123,12 @@ describe('/apps', () => {
 })
 ```
 
-- [ ] **Step 2: run to verify it fails.**
-- [ ] **Step 3: build it.** The page is a server component that reads `searchParams`, queries the hub seam and hydrates;
+- [x] **Step 2: run to verify it fails.**
+- [x] **Step 3: build it.** The page is a server component that reads `searchParams`, queries the hub seam and hydrates;
       `browse.tsx` is the client island with the 150 ms debounce, request cancellation and `keepPreviousData` per §7.4;
       the existing `FilterBar`, `SearchField`, `CategoryChip` and `AppRow` do the rendering.
-- [ ] **Step 4: run to verify it passes.**
-- [ ] **Step 5:** commit — `feat(web): add the browse and search page`
+- [x] **Step 4: run to verify it passes.**
+- [x] **Step 5:** commit — `feat(web): add the browse and search page`
 
 ### Task 22: the search latency budget
 

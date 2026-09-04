@@ -2,7 +2,9 @@ import * as React from 'react'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
 import { render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
+import { QueryProvider } from '../../modules/hub/query-provider.tsx'
 import { formats, locale, messages, timeZone } from './intl.ts'
 
 /**
@@ -55,16 +57,32 @@ interface ProvidersProps {
   children: React.ReactNode
 }
 
+/**
+ * The address the URL-state hooks read.
+ *
+ * A page test renders a component the framework would have handed a URL; without one, `useQueryStates` reads an
+ * empty address and an island keyed on `?q=delta` looks up a different query from the one the page prefetched.
+ */
+let searchParams = ''
+
 function Providers(props: ProvidersProps) {
   return (
     <ImageConfigContext.Provider value={IMAGE_CONFIG}>
       <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
-        {props.children}
+        <NuqsTestingAdapter searchParams={searchParams}>
+          <QueryProvider>{props.children}</QueryProvider>
+        </NuqsTestingAdapter>
       </NextIntlClientProvider>
     </ImageConfigContext.Provider>
   )
 }
 
-export function render(ui: React.ReactNode, options?: RenderOptions): RenderResult {
+interface AltshelfRenderOptions extends RenderOptions {
+  /** The query string the page was reached on, for the components whose state is the URL. */
+  searchParams?: string
+}
+
+export function render(ui: React.ReactNode, options?: AltshelfRenderOptions): RenderResult {
+  searchParams = options?.searchParams ?? ''
   return renderWithoutProviders(ui, { wrapper: Providers, ...options })
 }
