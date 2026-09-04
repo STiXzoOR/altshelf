@@ -712,17 +712,20 @@ not present in this mode.
 | Client JavaScript per route, gzipped, excluding the framework runtime | 60 KB (measured from milestone 5, when routes exist; Turbopack's flat content-hashed chunks cannot be separated from the runtime by a glob, so a whole-bundle guard stands in — 200 KB while `apps/web` was one page, 350 KB from milestone 4, which measured 322 KB across every chunk for the framework, Base UI, thirty-four components and five routes; 450 KB from milestone 5, which measured 401 KB with `next-intl`'s client runtime, TanStack Query, nuqs, the hub's own chrome and the browse island across eleven routes — zod stays on the server, and putting it in the browser to re-validate a response the handler already validated cost 86 KB on its own) |
 | Framework runtime, gzipped                                            | as shipped by Next.js; tracked, not budgeted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Images per above-the-fold viewport                                    | 400 KB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Lighthouse accessibility category                                     | 0.95, with `color-contrast` reported as a warning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Lighthouse accessibility category                                     | 1.0, with `color-contrast` reported as a warning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-The accessibility floor is 0.95 rather than 1.0 for one reason, and only one. §8.3 holds two measured Apple values to a
-documented 3:1 floor — `systemRed` at 3.57 and the key colour on the card tint at 4.34 — and Lighthouse scores
-`color-contrast` against 4.5 with no notion of `prefers-contrast: more`. Losing that one audit costs exactly 0.05, so
-0.95 is the score a fully accessible AltShelf page produces and anything below it is a real regression. The audit stays
-in the report as a warning rather than being switched off, so a _new_ contrast failure is still visible to a reviewer.
+The floor was 0.95 for one reason, and only one. §8.3 held two measured Apple values to a documented 3:1 floor —
+`systemRed` at 3.57 and the key colour on the card tint at 4.34 — and Lighthouse scores `color-contrast` against 4.5
+with no notion of `prefers-contrast: more`, so losing that one audit cost exactly 0.05.
 
-The floor was set when three values sat under the line; the secondary label has since moved to AA. Whether the remaining
-two are ever painted on a page is a question the routes answer, so milestone 4's closing task re-measures it against
-real pages and raises the floor to 1.0 if they are not.
+Milestone 5 measured it against every real page: `/`, `/apps`, `/sources`, `/news`, `/about`, a canonical app page and a
+source page, under mobile emulation. `color-contrast` passes on all seven — neither of the two sub-4.5 values is painted
+on a route — so the floor is 1.0. The audit stays in the report as a warning as well, so a _new_ contrast failure is
+visible to a reviewer even where it does not move the category score.
+
+The same pass found a real failure the floor had been hiding: `target-size` on the health dot, an eight-pixel touch
+target on a phone. It is fixed, and at 1.0 a regression like it fails the build rather than costing four hundredths of a
+point nobody reads.
 
 Vercel Speed Insights and Analytics are installed for field data.
 

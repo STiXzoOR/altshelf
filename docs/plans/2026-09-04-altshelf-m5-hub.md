@@ -1526,11 +1526,11 @@ Milestone 4's closing task already measured it on the storefront: **the accessib
 sub-4.5 values is painted on those pages. What is left is to confirm the same on the hub's own pages, which is what this
 task does — the floor rises to 1.0 unless a hub page paints one of them.
 
-- [ ] **Step 1: measure.** Run `pnpm lighthouse` against a preview with all of this milestone's pages and read the
+- [x] **Step 1: measure.** Run `pnpm lighthouse` against a preview with all of this milestone's pages and read the
       `color-contrast` audit's element list.
-- [ ] **Step 2: raise the floor to 1.0** if neither value is painted, and amend the paragraph in §7.10 that explains the
+- [x] **Step 2: raise the floor to 1.0** if neither value is painted, and amend the paragraph in §7.10 that explains the
       exemption. If either is painted, record which page paints it and leave the floor at 0.95.
-- [ ] **Step 3:** commit — `test(web): re-measure the accessibility floor against real pages`
+- [x] **Step 3:** commit — `test(web): re-measure the accessibility floor against real pages`
 
 ### Task 36: close the milestone
 
