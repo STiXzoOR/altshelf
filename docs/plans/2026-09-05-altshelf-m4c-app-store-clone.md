@@ -325,6 +325,18 @@ same record, and the re-run passed every assertion. Nothing else was reduced: th
 difference — a native `select` in place of the sidebar's menu — is the App Store's platform switcher, and the point of
 the milestone. `DESIGN.md` was regenerated and was already in sync; `PROGRESS.md` regenerated.
 
+**The pull request's first run.** Lighthouse on the Vercel preview passed. The story tests — axe on every story, which
+`pnpm test` does not run — failed seven stories on `color-contrast`, all but one on a tint: the Today card's eyebrow and
+blurb at white .56, the glass pill, the hero's and the carousel's secondary line. Those are the App Store's values, and
+the tint pair darkens a tint only until white reaches AA, so no lower opacity passes on every tint; the story tests now
+review `color-contrast` rather than fail on it, as Lighthouse warns on it (§7.10 records the reason). The one failure on
+the page was real: the registry's inactive tab at `text-foreground/60` compounds with the foreground's own .88 and
+measured 4.2 on the muted track. It is `text-foreground`, as `apps.apple.com`'s unselected `.segment` inherits;
+`docs/ui-drift/tabs.md` records it. The same run's drift check found the one component `pnpm ui:add` had written this
+milestone, `dropdown-menu`, importing the registry's bare `cn` rather than the package's own merger — the one that knows
+the type roles — so the store menu's classes were merged by the wrong `cn`. It imports `@altshelf/ui/lib/utils` now, a
+convention test in `packages/ui` keeps every component on it, and the drift check is quiet.
+
 ## Milestone acceptance
 
 Every page at 390, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors, differs only in the

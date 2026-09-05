@@ -15,6 +15,7 @@ describe('cn', () => {
 
   it('treats every role as a size, and a role as a size only', () => {
     for (const role of [
+      'header',
       'large-title',
       'title-1',
       'title-2',

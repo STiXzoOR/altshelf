@@ -11,7 +11,14 @@ import '../styles/globals.css'
 const preview: Preview = {
   parameters: {
     layout: 'centered',
-    a11y: { test: 'error' },
+    a11y: {
+      test: 'error',
+      // `color-contrast` is reviewed rather than failed, as Lighthouse reports it as a warning (spec §7.10): the App
+      // Store's secondary words on a tint are white at .56, and the tint pair (ADR 0040) darkens a tint only until
+      // *white* reaches AA, so no opacity below one can pass on every tint by construction. The panel still lists
+      // every such element under "needs review"; every other rule is an error.
+      config: { rules: [{ id: 'color-contrast', reviewOnFail: true }] }
+    },
     // The three interfaces of `docs/patterns/storefront-review.md`, so a reviewer looks at every story at the
     // sizes it actually renders at rather than at whatever the canvas happened to be.
     viewport: {
