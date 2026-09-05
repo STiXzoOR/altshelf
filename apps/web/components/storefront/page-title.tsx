@@ -2,12 +2,13 @@ import type * as React from 'react'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
- * Every hub page's large title (§19.6).
+ * Every hub page's large title — `apps.apple.com`'s `.header-container` (spec §20.6).
  *
- * On a phone it is iOS's large title, and the chrome's nav bar takes it over as it scrolls away; from `lg` it is
- * `apps.apple.com`'s page title, smaller and with the trailing control — a search field, a filter — beside it on
- * the same line. Below `lg` the control sits under the title, because a phone has no room beside a large title
- * for anything.
+ * The App Store's page title is 26px bold with 11px above and below it, and the same at every width its
+ * sidebar shows; on a phone it is iOS's large title, and the chrome's nav bar takes it over as it scrolls away.
+ * Both are the `large-title` role, so the component names neither size. The lede sits under it at body size in
+ * the secondary label. The trailing control — a search field, a filter — sits beside the title from `sm` and under
+ * it on a phone, which has no room beside a large title for anything.
  *
  * It is a server component with no state: the chrome owns the sentinel that decides when the nav bar takes over,
  * exactly as it does for a storefront's hero, so there is one mechanism and two chromes.
@@ -25,20 +26,23 @@ export function PageTitle(props: PageTitleProps) {
   return (
     <header
       data-slot='page-title'
-      className={cn('flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6', props.className)}
+      className={cn(
+        'flex flex-col gap-4 py-2.75 sm:flex-row sm:items-end sm:justify-between sm:gap-6',
+        props.className
+      )}
     >
       <div className='min-w-0'>
-        <h1 data-slot='page-title-heading' className='text-4xl font-bold tracking-tight lg:text-2xl'>
+        <h1 data-slot='page-title-heading' className='text-large-title font-bold'>
           {props.title}
         </h1>
         {props.lede === undefined ? null : (
-          <p data-slot='page-title-lede' className='mt-1 text-base text-muted-foreground lg:text-sm'>
+          <p data-slot='page-title-lede' className='mt-1 text-body text-muted-foreground'>
             {props.lede}
           </p>
         )}
       </div>
       {props.trailing === undefined ? null : (
-        <div data-slot='page-title-trailing' className='flex shrink-0 lg:w-80 lg:justify-end'>
+        <div data-slot='page-title-trailing' className='flex shrink-0 sm:w-80 sm:justify-end'>
           {props.trailing}
         </div>
       )}

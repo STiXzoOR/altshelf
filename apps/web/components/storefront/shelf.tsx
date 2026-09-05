@@ -2,27 +2,24 @@
 
 import * as React from 'react'
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
-import { Button } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
 import { usePrefersReducedMotion } from '@altshelf/ui/hooks/use-prefers-reduced-motion'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
- * A horizontal strip that snaps, and the arrows that page it on a pointer device.
+ * `apps.apple.com`'s `shelf-grid` (spec §20.6): a grid that scrolls on the inline axis, and the paddles that page it.
  *
  * The scrolling is the browser's: `overflow-x-auto` with `snap-x snap-mandatory`. `carousel` is deliberately not
  * used, because it is embla and embla replaces native scroll with transforms; on iOS the momentum *is* the
  * affordance. `scroll-area` is not used for the same reason. Both are recorded in `docs/ui-drift/README.md`.
  *
- * apps.apple.com shows whole cards across its column and clips the next one hard at the column's edge; it does not
- * fade it. So the strip carries no mask, and a caller that names `columns` — `shelf-cols-*` steps per breakpoint,
- * from `globals.css` — gets a grid whose columns are the column's width less the gaps, divided by how many fit.
- * Below `lg` the strip runs under the page gutter to the screen's edge, as every iOS shelf does, and snaps back to
- * the gutter; its gap there is the gutter's own width, so the next card starts at the screen's edge rather than a
- * sliver before it. A caller that names no columns — the screenshot strip, whose images have their own widths —
- * keeps the plain flex strip.
- *
- * The arrows sit in the gutter beside the column, off the cards, and appear on hover as the App Store's do.
+ * A caller that names `columns` — `shelf-cols-*` and `shelf-gap-*` steps per breakpoint, from `globals.css` — gets
+ * a `grid-auto-flow: column` grid whose columns are the column's width less the gaps, divided by how many fit, and
+ * `rows` deep. The list bleeds 15px on every side so a card's shadow is not clipped; from `lg` it is masked over that
+ * bleed so the strip fades at both edges, and two paddles — 28 × 64, rounded at 6, 6px in from the column, on the
+ * thick material — page it by one width and fade out when there is nowhere to go. Below `lg` there are no paddles
+ * and the strip runs under the page gutter to the screen's edge, as every iOS shelf does. A caller that names no
+ * columns — the screenshot strip, whose images have their own widths — keeps the plain flex strip.
  */
 interface ShelfProps {
   children: React.ReactNode
@@ -30,18 +27,20 @@ interface ShelfProps {
    * What the strip contains, for a reader.
    *
    * It is required because the strip is focusable, and a focusable scrolling region without a name is one more
-   * unexplained tab stop. This is also what makes taking the arrows out of the tab order defensible: the reader
+   * unexplained tab stop. This is also what makes taking the paddles out of the tab order defensible: the reader
    * reaches the content by focusing the strip and using the arrow keys, which is the platform's own behaviour.
    */
   label: string
-  /** How many columns fit across, as `shelf-cols-*` steps per breakpoint: `'shelf-cols-1 lg:shelf-cols-3'`. */
+  /** How many columns fit across, as `shelf-cols-*` and `shelf-gap-*` steps per breakpoint. */
   columns?: string | undefined
+  /** How many rows deep the grid is: a lockup shelf is three. */
+  rows?: 1 | 2 | 3 | undefined
   /** English defaults because they name a control this component owns, per `docs/patterns/localisation.md`. */
   previousLabel?: string
   nextLabel?: string
   /**
-   * Paging dots over the strip's corner, one per child, as the App Store's Apps tab pages its hero. The current
-   * dot follows the scroll, and pressing one scrolls to that card. Drawn only for more than one child.
+   * `apps.apple.com`'s `pagination-dots` at the card's foot, one per child, from `xl`. The current dot follows the
+   * scroll, and pressing one scrolls to that card. Drawn only for more than one child.
    */
   dots?: boolean | undefined
   /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
@@ -50,12 +49,22 @@ interface ShelfProps {
   className?: string | undefined
 }
 
-/** Every strip: the scroll, the snap, the bleed to the screen edge below `lg`, no scrollbar. */
+/**
+ * Every strip: the scroll, the snap, no scrollbar, the vertical bleed for shadows, and the horizontal bleed — to
+ * the screen's edge under the gutter below `lg`, the 15px shadow offset with the mask from it.
+ */
 const STRIP =
-  'no-scrollbar -mx-4 snap-x snap-mandatory overflow-x-auto scroll-smooth px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:mx-0 lg:px-0 lg:scroll-px-0 *:snap-start'
+  'no-scrollbar -mx-6 -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth px-6 py-3.75 scroll-px-6 motion-reduce:scroll-auto lg:shelf-bleed lg:shelf-mask *:snap-start'
 
-const ARROW =
-  'absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full opacity-0 shadow-md transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 lg:inline-flex'
+/**
+ * `.shelf-grid-nav__arrow`: `rgba(246,246,246,.48)` under `saturate(190%) blur(60px)`, the quinary ground under the
+ * pointer and the quaternary pressed, the glyph in the secondary label, 250ms linear, and nothing at all when the
+ * strip cannot go that way.
+ */
+const PADDLE =
+  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 items-center justify-center rounded-sm bg-card/50 text-muted-foreground backdrop-material-thick transition-[background-color,color,opacity] duration-250 ease-linear outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary active:text-foreground disabled:cursor-default disabled:opacity-0 motion-reduce:transition-none lg:flex dark:bg-popover/50'
+
+const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 
 const defaultPageLabel = (page: number): string => `Page ${page}`
 
@@ -63,6 +72,7 @@ export function Shelf(props: ShelfProps) {
   const listRef = React.useRef<HTMLDivElement>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
   const [current, setCurrent] = React.useState(0)
+  const [edges, setEdges] = React.useState({ start: true, end: true })
   const count = React.Children.count(props.children)
   const dots = props.dots === true && count > 1
 
@@ -82,45 +92,56 @@ export function Shelf(props: ShelfProps) {
     list.scrollTo({ left: index * list.clientWidth, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
   }
 
-  // The current dot is read off the scroll rather than kept beside it: a swipe, an arrow and a dot all move the
-  // strip, and the strip is the one thing that knows where it is.
+  // The current dot and the paddles' states are read off the scroll rather than kept beside it: a swipe, a
+  // paddle and a dot all move the strip, and the strip is the one thing that knows where it is. `disabled` when
+  // there is nowhere to go is the App Store's own contract, which fades the paddle to nothing.
   React.useEffect(() => {
     const list = listRef.current
-    if (list === null || !dots) {
+    if (list === null) {
       return
     }
-    const follow = () => setCurrent(Math.round(list.scrollLeft / Math.max(1, list.clientWidth)))
+    const follow = () => {
+      const width = Math.max(1, list.clientWidth)
+      setCurrent(Math.round(list.scrollLeft / width))
+      setEdges({ start: list.scrollLeft <= 0, end: list.scrollLeft + list.clientWidth >= list.scrollWidth - 1 })
+    }
+    follow()
     list.addEventListener('scroll', follow, { passive: true })
-    return () => list.removeEventListener('scroll', follow)
-  }, [dots])
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(follow)
+    observer?.observe(list)
+    return () => {
+      list.removeEventListener('scroll', follow)
+      observer?.disconnect()
+    }
+  }, [count])
 
   return (
     <div data-slot='shelf' className={cn('group/shelf relative', props.className)}>
-      <Button
+      <button
+        type='button'
         data-slot='shelf-arrow'
         data-direction='previous'
-        variant='outline'
-        size='icon-sm'
         tabIndex={-1}
         aria-label={props.previousLabel ?? 'Scroll back'}
+        disabled={edges.start}
         onClick={() => page(-1)}
-        className={cn(ARROW, '-left-9')}
+        className={cn(PADDLE, 'left-1.5')}
       >
-        <Icon icon={ArrowLeft01Icon} size={18} strokeWidth={2} />
-      </Button>
+        <Icon icon={ArrowLeft01Icon} size={20} strokeWidth={2} />
+      </button>
       <div
         ref={listRef}
         data-slot='shelf-list'
         // A scrolling region has to be reachable from a keyboard, or its content is only reachable by pointer.
-        // axe calls this `scrollable-region-focusable`, and it is the reason the arrows can stay out of the order.
+        // axe calls this `scrollable-region-focusable`, and it is the reason the paddles can stay out of the order.
         tabIndex={0}
         role='group'
         aria-label={props.label}
         className={cn(
           STRIP,
           props.columns === undefined
-            ? 'flex gap-4 sm:gap-6'
-            : cn('grid grid-flow-col shelf-gap-4 *:min-w-0 sm:shelf-gap-6', props.columns)
+            ? 'flex gap-3 lg:gap-5'
+            : cn('grid grid-flow-col gap-y-6 *:min-w-0', ROWS[props.rows ?? 1], props.columns)
         )}
       >
         {props.children}
@@ -130,9 +151,8 @@ export function Shelf(props: ShelfProps) {
           data-slot='shelf-dots'
           role='group'
           aria-label={props.pagesLabel ?? 'Pages'}
-          // From `lg` only: the iOS hero has no dots — a swipe pages it — and a phone's row has the pill where
-          // they would sit.
-          className='absolute right-6 bottom-4 z-10 hidden gap-0.5 lg:flex'
+          // `.pagination-dots`: from `xl` only, the material pill centred 16px above the foot.
+          className='absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-black/30 px-1.5 py-0.75 backdrop-material xl:flex'
         >
           {Array.from({ length: count }, (_, index) => (
             <button
@@ -142,32 +162,33 @@ export function Shelf(props: ShelfProps) {
               aria-label={(props.pageLabel ?? defaultPageLabel)(index + 1)}
               aria-current={index === current ? 'true' : undefined}
               onClick={() => pageTo(index)}
-              // A 24px target around an 8px dot, so a finger can hit what the eye reads as a dot.
-              className='grid size-6 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-white/50'
+              // `.pagination-dots__dot`: a 20px target whose 20px disc is scaled to 0.45 — the App Store's 9px dot
+              // with the finger's target around it.
+              className='group/dot grid size-5 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/60'
             >
               <span
                 aria-hidden='true'
                 className={cn(
-                  'size-2 rounded-full transition-colors duration-200 motion-reduce:transition-none',
-                  index === current ? 'bg-white' : 'bg-white/50'
+                  'size-5 scale-45 rounded-full transition-[transform,background-color] duration-100 motion-reduce:transition-none',
+                  index === current ? 'bg-white' : 'bg-white/30 group-hover/dot:bg-white/40'
                 )}
               />
             </button>
           ))}
         </div>
       ) : null}
-      <Button
+      <button
+        type='button'
         data-slot='shelf-arrow'
         data-direction='next'
-        variant='outline'
-        size='icon-sm'
         tabIndex={-1}
         aria-label={props.nextLabel ?? 'Scroll forward'}
+        disabled={edges.end}
         onClick={() => page(1)}
-        className={cn(ARROW, '-right-9')}
+        className={cn(PADDLE, 'right-1.5')}
       >
-        <Icon icon={ArrowRight01Icon} size={18} strokeWidth={2} />
-      </Button>
+        <Icon icon={ArrowRight01Icon} size={20} strokeWidth={2} />
+      </button>
     </div>
   )
 }

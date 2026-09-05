@@ -19,7 +19,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
-| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 30 | 9 | 🔨 in progress |
+| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 30 | 12 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -43,7 +43,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | E — the review and the gate | 5 | 5 | ✅ |
 | 4c | A — the record and the design system | 5 | 5 | ✅ |
 | 4c | B — the chrome | 4 | 4 | ✅ |
-| 4c | C — the furniture | 11 | 0 | ⬜ |
+| 4c | C — the furniture | 11 | 3 | 🔨 |
 | 4c | D — the pages | 7 | 0 | ⬜ |
 | 4c | E — the review loop | 3 | 0 | ⬜ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
@@ -73,9 +73,6 @@ Every task not yet settled, in the order it is meant to be done.
 | --- | --- | --- | --- |
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
-| 4c | C | 10. `page-title` is the App Store's header | 0/2 |
-| 4c | C | 11. `section-header` is `title-action-wrapper` | 0/2 |
-| 4c | C | 12. `shelf` is `shelf-grid` | 0/3 |
 | 4c | C | 13. `app-row` is the small lockup | 0/2 |
 | 4c | C | 14. `feature-card` is the Today card | 0/2 |
 | 4c | C | 15. `hero` is the expanded-media card and the product hero | 0/3 |
@@ -138,4 +135,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**165 of 231 tasks settled** across 11 plan documents.
+**168 of 231 tasks settled** across 11 plan documents.

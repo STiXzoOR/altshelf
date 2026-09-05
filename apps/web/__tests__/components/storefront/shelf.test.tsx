@@ -43,7 +43,10 @@ describe('shelf', () => {
     const scrollBy = vi.fn()
 
     list.scrollBy = scrollBy
+    // A paddle with nowhere to go is disabled (§20.6), so the strip has to be wider than its window first.
     Object.defineProperty(list, 'clientWidth', { value: 640, configurable: true })
+    Object.defineProperty(list, 'scrollWidth', { value: 1920, configurable: true })
+    act(() => list.dispatchEvent(new Event('scroll')))
     await userEvent.click(screen.getByRole('button', { name: 'Scroll forward' }))
 
     expect(scrollBy).toHaveBeenCalledWith({ left: 640, behavior: 'smooth' })
@@ -60,6 +63,9 @@ describe('shelf', () => {
 
     list.scrollBy = scrollBy
     Object.defineProperty(list, 'clientWidth', { value: 640, configurable: true })
+    Object.defineProperty(list, 'scrollWidth', { value: 1920, configurable: true })
+    Object.defineProperty(list, 'scrollLeft', { value: 640, configurable: true })
+    act(() => list.dispatchEvent(new Event('scroll')))
     await userEvent.click(screen.getByRole('button', { name: 'Scroll back' }))
 
     expect(scrollBy).toHaveBeenCalledWith({ left: -640, behavior: 'smooth' })
@@ -109,8 +115,18 @@ describe('shelf', () => {
       const paged = renderPaged()
       const dots = paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement
 
-      // From lg only: the iOS hero has no dots, a swipe pages it, and a phone's row has the pill where they would sit.
-      expect(dots).toHaveClass('absolute', 'hidden', 'lg:flex')
+      // From xl only, as apps.apple.com's `.pagination-dots`: the material pill, centred 16px above the foot.
+      expect(dots).toHaveClass(
+        'absolute',
+        'hidden',
+        'xl:flex',
+        'bottom-4',
+        'left-1/2',
+        '-translate-x-1/2',
+        'rounded-full',
+        'bg-black/30',
+        'backdrop-material'
+      )
       expect(within(dots).getAllByRole('button')).toHaveLength(3)
       expect(within(dots).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'true')
       expect(within(dots).getByRole('button', { name: 'Page 3' })).not.toHaveAttribute('aria-current')
@@ -185,58 +201,112 @@ describe('shelf', () => {
    * next one hard at the column's edge rather than fading it. The columns are the caller's, as `shelf-cols-*`
    * steps per breakpoint, and the strip lays them out on a grid so a card is never a fraction of the column.
    */
-  describe('the columns', () => {
-    it('lays the columns out on the grid the caller names, and snaps every child', () => {
+  describe("the columns — apps.apple.com's shelf-grid (§20.6)", () => {
+    it('lays the columns out on the grid the caller names, in the rows it asks for, and snaps every child', () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2 lg:shelf-cols-5'>
+        <Shelf label='Top sources' columns='shelf-cols-2 lg:shelf-cols-5' rows={3}>
           <div>Delta</div>
         </Shelf>
       )
       const list = listIn(view.container)
 
-      expect(list).toHaveClass('grid', 'grid-flow-col', 'shelf-cols-2', 'lg:shelf-cols-5', '*:snap-start')
+      expect(list).toHaveClass(
+        'grid',
+        'grid-flow-col',
+        'shelf-cols-2',
+        'lg:shelf-cols-5',
+        'shelf-rows-3',
+        'gap-y-6',
+        '*:snap-start'
+      )
     })
 
-    it('clips at the column rather than fading, as apps.apple.com does', () => {
+    it('bleeds 15px on every side from lg so a card’s shadow is not clipped, and fades at both edges', () => {
       const view = render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
 
-      expect(listIn(view.container)).not.toHaveClass('scroll-fade-x')
+      expect(listIn(view.container)).toHaveClass('-my-3.75', 'py-3.75', 'lg:shelf-bleed', 'lg:shelf-mask')
     })
 
-    it('bleeds to the screen edge below lg, where iOS scrolls a shelf under the gutter', () => {
+    it('bleeds to the screen edge below lg, with the gutter as its padding', () => {
       const view = render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
 
-      expect(listIn(view.container)).toHaveClass('-mx-4', 'px-4', 'scroll-px-4', 'lg:mx-0', 'lg:px-0')
+      expect(listIn(view.container)).toHaveClass('-mx-6', 'px-6', 'scroll-px-6')
+      expect(listIn(view.container)).not.toHaveClass('lg:mx-0', 'lg:px-0', '-mx-4')
     })
 
-    it('gaps its columns by the gutter below lg, so the next card starts at the screen edge and not a sliver before it', () => {
+    it('scrolls with no scrollbar, snapping, smoothly unless motion is reduced', () => {
       const view = render(
-        <Shelf label='Featured' columns='shelf-cols-1'>
+        <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
 
-      expect(listIn(view.container)).toHaveClass('shelf-gap-4', 'sm:shelf-gap-6')
-      expect(listIn(view.container)).not.toHaveClass('shelf-gap-3')
+      expect(listIn(view.container)).toHaveClass(
+        'no-scrollbar',
+        'overflow-x-auto',
+        'snap-x',
+        'snap-mandatory',
+        'scroll-smooth',
+        'motion-reduce:scroll-auto'
+      )
     })
 
-    it('keeps the arrows in the gutter beside the column, off the cards', () => {
+    it("draws the App Store's paddles: 28 × 64, rounded at 6, 6px in from the column, on the thick material, from lg", () => {
       render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
+      const back = screen.getByRole('button', { name: 'Scroll back' })
+      const forward = screen.getByRole('button', { name: 'Scroll forward' })
 
-      expect(screen.getByRole('button', { name: 'Scroll back' })).toHaveClass('-left-9')
-      expect(screen.getByRole('button', { name: 'Scroll forward' })).toHaveClass('-right-9')
+      for (const paddle of [back, forward]) {
+        expect(paddle).toHaveClass(
+          'hidden',
+          'lg:flex',
+          'h-16',
+          'w-7',
+          'rounded-sm',
+          'backdrop-material-thick',
+          'top-1/2',
+          '-translate-y-1/2'
+        )
+        expect(paddle).not.toHaveClass('-left-9', '-right-9', 'shadow-md')
+      }
+      expect(back).toHaveClass('left-1.5')
+      expect(forward).toHaveClass('right-1.5')
+    })
+
+    it('fades a paddle out when there is nowhere to go that way, and brings it back when there is', () => {
+      const view = render(
+        <Shelf label='Top sources' columns='shelf-cols-2'>
+          <div>Delta</div>
+          <div>Dolphin</div>
+        </Shelf>
+      )
+      const list = listIn(view.container)
+      Object.defineProperty(list, 'clientWidth', { value: 500, configurable: true })
+      Object.defineProperty(list, 'scrollWidth', { value: 1000, configurable: true })
+      let scrollLeft = 0
+      Object.defineProperty(list, 'scrollLeft', { get: () => scrollLeft, configurable: true })
+
+      act(() => list.dispatchEvent(new Event('scroll')))
+      expect(screen.getByRole('button', { name: 'Scroll back' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Scroll forward' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Scroll back' })).toHaveClass('disabled:opacity-0')
+
+      scrollLeft = 500
+      act(() => list.dispatchEvent(new Event('scroll')))
+      expect(screen.getByRole('button', { name: 'Scroll back' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Scroll forward' })).toBeDisabled()
     })
 
     it('stays a strip of the caller’s own widths when no columns are named', () => {

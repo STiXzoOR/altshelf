@@ -316,6 +316,26 @@ button:not(:disabled),
   grid-auto-columns: calc((100% - ((--value(ratio)) - 1) * var(--shelf-gap, 0px)) / (--value(ratio)));
 }
 
+/* `.shelf-grid__list`'s rows: a lockup shelf is three deep, each row as tall as its content (§20.6). */
+@utility shelf-rows-* {
+  grid-template-rows: repeat(--value(integer), max-content);
+}
+
+/**
+ * apps.apple.com's `--standard-lockup-shadow-offset`: the list extends 15px past the column on the inline axis and
+ * pads by the same, so a card's shadow paints into the bleed instead of being clipped, and the first card still
+ * sits on the column. The mask is what fades the strip at both edges from `lg`, over exactly that bleed.
+ */
+@utility shelf-bleed {
+  margin-inline: -15px;
+  padding-inline: 15px;
+  scroll-padding-inline: 15px;
+}
+
+@utility shelf-mask {
+  mask-image: linear-gradient(90deg, transparent 0, #000 15px, #000 calc(100% - 15px), transparent 100%);
+}
+
 /**
  * The type roles (spec §20.4): apps.apple.com's ten roles, each its size and line height from `sm` and iOS's
  * below it, in rem so Dynamic Type still scales them. A component names the role and never a size; the weight

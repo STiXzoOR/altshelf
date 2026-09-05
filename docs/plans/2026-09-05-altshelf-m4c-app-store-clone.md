@@ -166,23 +166,23 @@ carries every number they contributed.
 
 ### Task 10: `page-title` is the App Store's header
 
-- [ ] Failing test: `text-large-title` bold at 26 px from `lg` and 22 below, 16 px above it from the column's top, the
+- [x] Failing test: `text-large-title` bold at 26 px from `lg` and 22 below, 16 px above it from the column's top, the
       lede in `text-body` secondary; on the phone 34 px bold.
-- [ ] Rebuild; the sentinel for the nav bar stays.
+- [x] Rebuild; the sentinel for the nav bar stays.
 
 ### Task 11: `section-header` is `title-action-wrapper`
 
-- [ ] Failing test: `text-title-2` bold with a 12 px chevron 6 px after it that translates 1 px right on hover in 210
+- [x] Failing test: `text-title-2` bold with a 12 px chevron 6 px after it that translates 1 px right on hover in 210
       ms; the lede in `text-body` secondary 3 px under; 13 px between the header and its shelf.
-- [ ] Rebuild; the phone keeps "See all" on the right in the key colour.
+- [x] Rebuild; the phone keeps "See all" on the right in the key colour.
 
 ### Task 12: `shelf` is `shelf-grid`
 
-- [ ] Failing tests: `grid-auto-flow: column`, `--grid-rows` rows, columns from `--grid-cols` and `--grid-gap` per
+- [x] Failing tests: `grid-auto-flow: column`, `--grid-rows` rows, columns from `--grid-cols` and `--grid-gap` per
       breakpoint, the 15 px bleed, the mask fade from `lg`, paddles 28 × 64 at 6 px in the App Store material that are
       `opacity-0` at the ends and hidden below `lg`, no scrollbar, the strip bleeding to the screen edge below `lg`.
-- [ ] Rebuild `shelf.tsx`; `@utility shelf-*` replaces `shelf-cols-*`; the dots component from `pagination-dots`.
-- [ ] Story; wheel and paddle behaviour verified with Playwright.
+- [x] Rebuild `shelf.tsx`; `@utility shelf-*` replaces `shelf-cols-*`; the dots component from `pagination-dots`.
+- [x] Story; wheel and paddle behaviour verified with Playwright.
 
 ### Task 13: `app-row` is the small lockup
 
