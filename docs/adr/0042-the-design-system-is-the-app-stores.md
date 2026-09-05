@@ -3,10 +3,10 @@ title: The design system is the App Store's, in AltStore's palette
 status: accepted
 date: 2026-09-05
 decision:
-  The token stylesheet takes `apps.apple.com`'s own scale — its six breakpoints, its five radii, its two shadows, its
-  ten type roles, its grounds, label alphas, dividers and materials — as Tailwind theme tokens and role utilities, and
-  every storefront component is rebuilt to the App Store's DOM on them. The key colour and the publisher pair stay
-  AltStore's. Spec §20 is the contract.
+  The token stylesheet takes `apps.apple.com`'s own scale — its six breakpoints, its six radii, its two shadows, its ten
+  type roles, its grounds, label alphas, dividers and materials — as Tailwind theme tokens and role utilities, and every
+  storefront component is rebuilt to the App Store's DOM on them. The key colour and the publisher pair stay AltStore's.
+  Spec §20 is the contract.
 spec: docs/specs/2026-09-02-altshelf-design.md#20-the-app-store-faithfully
 ---
 
@@ -36,7 +36,8 @@ The third. `packages/ui/src/styles/globals.css` declares:
 
 - `--breakpoint-sm/md/lg/xl/2xl/3xl` as 484, 740, 1000, 1260, 1580 and 1940 px. A tablet at 834 shows the sidebar, as
   `apps.apple.com` does; below 484 the chrome is the iPhone App Store's.
-- `--radius-xs/sm/md/lg/xl` as 5, 9, 12, 17 and 24 px, no longer derived from `--radius`.
+- `--radius-xs/sm/md/lg/xl/2xl` as 4, 6, 9, 12, 17 and 24 px — the six corners the App Store draws — no longer derived
+  from `--radius`; `3xl` is `2xl` and `4xl` is the pill, so a registry component keeps its shape.
 - `--shadow-sm` and `--shadow-md` as the App Store's two, the same in both schemes.
 - The grounds, label alphas, dividers, sidebar ground and selected state, footer ground and card ground from the App
   Store's `:root`, in oklch, under shadcn's names, so every primitive picks them up.

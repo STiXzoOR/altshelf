@@ -68,7 +68,7 @@ const open = () =>
 const source = readFileSync(join(import.meta.dirname, '../../src/components/responsive-dialog.tsx'), 'utf8')
 
 describe('the shell', () => {
-  it('is a drawer below 640px', () => {
+  it('is a drawer below 484px', () => {
     stubWidth(PHONE)
     open()
 
@@ -76,7 +76,7 @@ describe('the shell', () => {
     expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeInTheDocument()
   })
 
-  it('is a centred dialog at 640px and above', () => {
+  it('is a centred dialog at 484px and above', () => {
     stubWidth(DESKTOP)
     open()
 

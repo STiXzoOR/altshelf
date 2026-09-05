@@ -9,12 +9,13 @@ import { expect, type Page, test } from '@playwright/test'
  * floating pill over its footer, and a drawer on a desktop is a phone affordance nobody asked for. None of them
  * throws, none of them overflows, and a review at one width sees none of them.
  *
- * The breakpoints are `lg` (1024px) for the chrome and `sm` (640px) for the modal, from `use-mobile.ts` and the
- * `lg:` variants in `sidebar.tsx` and `tab-bar.tsx`. They are written here as numbers rather than imported,
- * because a test that reads its expectation from the code under test asserts nothing.
+ * The breakpoint is `sm` (484px) for the chrome and for the modal (spec §20.1, ADR 0042): below it the phone's
+ * bars, from it the sidebar, as `apps.apple.com` does. It comes from `use-mobile.ts` and the `sm:` variants in
+ * `sidebar.tsx` and `tab-bar.tsx`, and is written here as a number rather than imported, because a test that reads
+ * its expectation from the code under test asserts nothing.
  */
-const PHONE_AND_TABLET = [320, 360, 375, 430, 768]
-const DESKTOP = [1024, 1280, 1920]
+const PHONE_AND_TABLET = [320, 360, 375, 430]
+const DESKTOP = [484, 768, 1024, 1280, 1920]
 const SCHEMES = ['light', 'dark'] as const
 
 const SIDEBAR = '[data-slot="storefront-sidebar"]'
@@ -84,7 +85,7 @@ for (const scheme of SCHEMES) {
     await settle(page, 320)
     await page.goto('/sources/stix')
 
-    for (const width of [...PHONE_AND_TABLET, ...DESKTOP, 1023, 1025]) {
+    for (const width of [...PHONE_AND_TABLET, ...DESKTOP, 483, 485]) {
       await settle(page, width)
       const shown = await page.evaluate(
         (selectors) =>

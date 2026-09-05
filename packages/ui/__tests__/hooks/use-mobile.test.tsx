@@ -35,11 +35,11 @@ const at = (width: number) =>
 
 describe.each([
   [375, { mobile: true, tablet: false, belowDesktop: true }],
-  [639, { mobile: true, tablet: false, belowDesktop: true }],
-  [640, { mobile: false, tablet: true, belowDesktop: true }],
+  [483, { mobile: true, tablet: false, belowDesktop: true }],
+  [484, { mobile: false, tablet: true, belowDesktop: true }],
   [768, { mobile: false, tablet: true, belowDesktop: true }],
-  [1023, { mobile: false, tablet: true, belowDesktop: true }],
-  [1024, { mobile: false, tablet: false, belowDesktop: false }]
+  [999, { mobile: false, tablet: true, belowDesktop: true }],
+  [1000, { mobile: false, tablet: false, belowDesktop: false }]
 ])('at %ipx', (width, expected) => {
   it('reports exactly one range', () => {
     at(width)
@@ -52,7 +52,7 @@ describe.each([
 
 describe('the boundaries', () => {
   it('leaves no gap at a fractional device width', () => {
-    at(639.5)
+    at(483.5)
 
     expect(renderHook(() => useIsMobile()).result.current).toBe(true)
     expect(renderHook(() => useIsTablet()).result.current).toBe(false)

@@ -1,15 +1,17 @@
 /**
- * The only definition of a design token in this repository (spec §8.3).
+ * The only definition of a design token in this repository (spec §8.3, §20).
  *
- * The vocabulary is shadcn's and nothing else: the thirty-two names the registry's own theme declares, plus
- * `--radius`. There are no additions. An earlier draft carried seven of our own — a footer surface, a ribbon text
- * colour, a blur material, a per-app tint, a sheet width and two type scales — and every one of them turned out to
- * be a value the framework already had a name for. ADR 0036 records the reasoning and the mapping.
+ * The vocabulary is shadcn's: the thirty-two names the registry's own theme declares less the five `--chart-*`,
+ * plus `--radius`, plus three of our own with a record behind each — the publisher pair (ADR 0040) and the footer
+ * ground (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s stylesheet was read and its
+ * grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
+ * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair.
  *
- * Colours are the measured ones, stored in OKLCH (ADR 0033); the sRGB colour each was measured as is in the comment
- * beside it, and `apps/web/__tests__/conventions/token-oklch.test.ts` asserts every one still paints exactly that.
- * Everything that is not a colour — size, spacing, radius, shadow, easing, breakpoint — comes from Tailwind's own
- * scale, because a scale with one exception per component is a lookup table wearing a scale's name.
+ * Colours are stored in OKLCH (ADR 0033); the sRGB value each was read as is in the comment beside it, and
+ * `apps/web/__tests__/conventions/token-oklch.test.ts` asserts every one still paints exactly that. Breakpoints,
+ * radii and shadows are declared in `@theme` under Tailwind's own names, so a component says `lg:`, `rounded-xl`
+ * and `shadow-sm` and means what `apps.apple.com` means by 1000px, 17px and `0 3px 9px`. Type roles are
+ * `@utility text-<role>`: the App Store's size and line height from `sm`, iOS's below it.
  *
  * The import order below is load-bearing and nothing may be inserted between the three: `shadcn/tailwind.css`
  * declares the `data-*` custom variants the Base UI components depend on, and the `scroll-fade` and `no-scrollbar`
@@ -30,53 +32,54 @@
 :root {
   color-scheme: light;
 
-  /* ---------- ground and text ---------- */
-  --background: oklch(1 0 0); /* #ffffff */
-  --foreground: oklch(0 0 0); /* #000000 */
-  --card: oklch(0 0 0 / 0.05); /* rgba(60, 60, 67, 0.05) grouped surface */
-  --card-foreground: oklch(0 0 0); /* #000000 */
-  --popover: oklch(1 0 0); /* #ffffff — the sheet ground */
-  --popover-foreground: oklch(0 0 0); /* #000000 */
-  --muted: oklch(0.9626 0.00665 286.27); /* #f2f2f7 secondary surface */
-  /* iOS secondaryLabel, at the alpha that reaches AA rather than the 0.6 Apple ships. ADR 0035 dropped
-     the parity gate that required the measured value verbatim; the dark scheme already passes at 0.6. */
-  --muted-foreground: oklch(0.3588 0.01198 285.78 / 0.75); /* rgba(60, 60, 67, 0.75) — 5.15 on white */
+  /* ---------- ground and text: apps.apple.com's --pageBg and --systemPrimary family ---------- */
+  --background: oklch(0.9707 0.0027 286.35); /* #f5f5f7 — the page */
+  --foreground: oklch(0 0 0 / 0.88); /* rgba(0, 0, 0, 0.88) — the primary label */
+  --card: oklch(1 0 0); /* #ffffff — a chart card, a chip, the search field */
+  --card-foreground: oklch(0 0 0 / 0.88);
+  --popover: oklch(1 0 0); /* #ffffff — menus and sheets */
+  --popover-foreground: oklch(0 0 0 / 0.88);
+  --muted: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) — --shelfBG, --systemQuinary */
+  --muted-foreground: oklch(0 0 0 / 0.56); /* rgba(0, 0, 0, 0.56) — the secondary label; 4.83 on the page */
 
   /* ---------- fills ---------- */
-  /* --accent is --secondary at 80 % alpha; both are declared because the shadcn components read each by name. */
-  --secondary: oklch(0.5753 0.01214 286.01 / 0.2); /* rgba(120, 120, 128, 0.2) */
-  --secondary-foreground: oklch(0 0 0); /* #000000 */
-  --accent: oklch(0.5753 0.01214 286.01 / 0.16); /* rgba(120, 120, 128, 0.16) */
-  --accent-foreground: oklch(0 0 0); /* #000000 */
+  --secondary: oklch(0 0 0 / 0.1); /* rgba(0, 0, 0, 0.1) — --systemQuaternary, the pressed paddle */
+  --secondary-foreground: oklch(0 0 0 / 0.88);
+  --accent: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) — the paddle under the pointer */
+  --accent-foreground: oklch(0 0 0 / 0.88);
 
   /* ---------- key colour: AltStore teal, ADR 0031 ---------- */
-  /* Two steps darker in lightness than the site's own #0f7e82 (0.54), which the eye does not tell apart: the App
-     Store's pill is the key colour as words on a tenth of itself, and the site's teal reached 4.25 on that tint
-     where this reaches 4.59. Task 41 of milestone 4b records it. */
-  --primary: oklch(0.52 0.08883 198.88); /* #00787c — 5.28 on white, full AA */
+  /* One step darker in lightness than the site's own #0f7e82 (0.54), which the eye does not tell apart: the App
+     Store's pill is the key colour as words on 6 % of itself, and on the App Store's page ground the site's teal
+     reached 4.48 there where this reaches 4.84, and 4.57 under the pointer's 10 %. Milestone 4c records it. */
+  --primary: oklch(0.5 0.08883 198.88); /* #007276 — 5.26 on the page, 5.72 under white */
   --primary-foreground: oklch(1 0 0); /* #ffffff */
-  --ring: oklch(0.52 0.08883 198.88); /* #00787c — the focus outline was always the key colour */
-  --destructive: oklch(0.6532 0.23282 25.74); /* #ff383c */
+  --ring: oklch(0.5 0.08883 198.88); /* #007276 — the focus outline is the key colour */
+  --destructive: oklch(0.6542 0.2321 28.66); /* #ff3b30 — --systemRed */
 
   /* ---------- lines ---------- */
-  --border: oklch(0.3588 0.01198 285.78 / 0.29); /* rgba(60, 60, 67, 0.29) the hairline separator */
-  --input: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) the search field's border */
+  --border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — --labelDivider */
+  --input: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — --searchBarBorderColor */
 
-  /* ---------- sidebar ---------- */
-  --sidebar: oklch(0.3588 0.01198 285.78 / 0.03); /* rgba(60, 60, 67, 0.03) */
-  --sidebar-foreground: oklch(0 0 0); /* #000000 */
-  --sidebar-primary: oklch(0.52 0.08883 198.88); /* #00787c */
+  /* ---------- sidebar: apps.apple.com's navigation ---------- */
+  --sidebar: oklch(0.3588 0.01198 285.78 / 0.03); /* rgba(60, 60, 67, 0.03) — --navSidebarBG */
+  --sidebar-foreground: oklch(0 0 0 / 0.88);
+  --sidebar-primary: oklch(0.5 0.08883 198.88); /* #007276 */
   --sidebar-primary-foreground: oklch(1 0 0); /* #ffffff */
-  --sidebar-accent: oklch(0.2393 0 0 / 0.07); /* rgba(31, 31, 31, 0.07) the selected row */
-  --sidebar-accent-foreground: oklch(0 0 0); /* #000000 */
-  --sidebar-border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) the sidebar's right edge */
-  --sidebar-ring: oklch(0.52 0.08883 198.88); /* #00787c */
+  --sidebar-accent: oklch(0.2393 0 0 / 0.07); /* rgba(31, 31, 31, 0.07) — the selected row, light theme */
+  --sidebar-accent-foreground: oklch(0 0 0 / 0.88);
+  --sidebar-border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — the sidebar's inline-end hairline */
+  --sidebar-ring: oklch(0.5 0.08883 198.88); /* #007276 */
+
+  /* ---------- the footer ground, ADR 0042 ---------- */
+  /* apps.apple.com paints its footer a step off the page, and no shadcn name is that. */
+  --footer: oklch(0.9612 0 0); /* #f2f2f2 — --footerBg */
 
   /* ---------- publisher colour, ADR 0040 ---------- */
   /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero, a
      feature card without artwork, a news card — as an inline style from `tintPair`, which chooses a foreground that
      reaches AA. The defaults are the key colour pair, so a page with no tint is AltShelf's own. */
-  --tint: oklch(0.52 0.08883 198.88); /* #00787c */
+  --tint: oklch(0.5 0.08883 198.88); /* #007276 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
 
   /* The preset's --chart-1..5 are deliberately absent. AltShelf renders no charts, `chart` is not in §8.2's
@@ -84,87 +87,72 @@
      that is supposed to be the single source of truth. `pnpm ui:add chart` brings its own if that ever changes. */
 
   /* ---------- shape ---------- */
-  /* shadcn's own radius, derived in `@theme inline` exactly as the Luma preset ships it. Corners come from this
-     one number; where the App Store's own corner disagrees, the step wins and the difference goes unremarked. */
-  --radius: 0.625rem;
+  /* Kept for the registry components that read it by name (sonner). The scale itself is the App Store's six
+     radii, declared in `@theme` below (§20.3); nothing is derived from this number any more. */
+  --radius: 17px;
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: oklch(0 0 0); /* #000000 */
-  --foreground: oklch(1 0 0); /* #ffffff */
-  --card: oklch(0.2273 0.00382 286.09); /* #1c1c1e */
-  --card-foreground: oklch(1 0 0); /* #ffffff */
-  --popover: oklch(0.2273 0.00382 286.09); /* #1c1c1e */
-  --popover-foreground: oklch(1 0 0); /* #ffffff */
-  --muted: oklch(0.2939 0.00358 286.18); /* #2c2c2e */
-  --muted-foreground: oklch(0.943 0.01339 286.14 / 0.6); /* rgba(235, 235, 245, 0.6) */
+  --background: oklch(0.1957 0 0); /* #151515 — --pageBg, dark */
+  --foreground: oklch(1 0 0 / 0.92); /* rgba(255, 255, 255, 0.92) */
+  --card: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) — a chart card on the dark page */
+  --card-foreground: oklch(1 0 0 / 0.92);
+  --popover: oklch(0.2891 0 0); /* #2b2b2b — --opaqueShelfBG */
+  --popover-foreground: oklch(1 0 0 / 0.92);
+  --muted: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
+  --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.93 on the page */
 
-  --secondary: oklch(0.5753 0.01214 286.01 / 0.36); /* rgba(120, 120, 128, 0.36) */
-  --secondary-foreground: oklch(1 0 0); /* #ffffff */
-  --accent: oklch(0.5753 0.01214 286.01 / 0.32); /* rgba(120, 120, 128, 0.32) */
-  --accent-foreground: oklch(1 0 0); /* #ffffff */
+  --secondary: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
+  --secondary-foreground: oklch(1 0 0 / 0.92);
+  --accent: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
+  --accent-foreground: oklch(1 0 0 / 0.92);
 
-  --primary: oklch(0.7179 0.07698 172.68); /* #6fb49f — AltStore GradientTop, 8.71 on black */
+  --primary: oklch(0.7179 0.07698 172.68); /* #6fb49f — AltStore GradientTop, 6.71 on its 8 % pill */
   /* Dark inverts the pill: the key colour is a light sea green here, so white on it scores 2.41 and black 8.71.
      AltStore's own deep teal #025267 was the on-brand candidate and reaches only 3.62, so it is not used. */
   --primary-foreground: oklch(0 0 0); /* #000000 */
   --ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
-  --destructive: oklch(0.662 0.2246 25.12); /* #ff4245 */
+  --destructive: oklch(0.6633 0.2236 28.29); /* #ff453a — --systemRed, dark */
 
-  --border: oklch(0.4473 0.00645 286.14 / 0.6); /* rgba(84, 84, 88, 0.6) */
-  --input: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
+  --border: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) — --labelDivider, dark */
+  --input: oklch(1 0 0 / 0.15); /* rgba(255, 255, 255, 0.15) */
 
   --sidebar: oklch(0.943 0.01339 286.14 / 0.03); /* rgba(235, 235, 245, 0.03) */
-  --sidebar-foreground: oklch(1 0 0); /* #ffffff */
+  --sidebar-foreground: oklch(1 0 0 / 0.92);
   --sidebar-primary: oklch(0.7179 0.07698 172.68); /* #6fb49f */
   --sidebar-primary-foreground: oklch(0 0 0); /* #000000 — inverts with --primary-foreground */
-  --sidebar-accent: oklch(1 0 0 / 0.08); /* rgba(255, 255, 255, 0.08) */
-  --sidebar-accent-foreground: oklch(1 0 0); /* #ffffff */
+  --sidebar-accent: oklch(1 0 0 / 0.08); /* rgba(255, 255, 255, 0.08) — the selected row, dark theme */
+  --sidebar-accent-foreground: oklch(1 0 0 / 0.92);
   --sidebar-border: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
   --sidebar-ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
 
+  --footer: oklch(0.3171 0 0); /* #323232 — --footerBg, dark */
+
   /* The tint pair does not follow the inverted pill. A hero, a story card or a category tile with no publisher
      colour is a large ground, and the App Store never paints one mint with black words; deep teal under white
-     reaches 5.28, so the light pair is the dark pair too. The pill on top of it is `tint`'s inversion. */
-  --tint: oklch(0.52 0.08883 198.88); /* #00787c */
+     reaches 5.72, so the light pair is the dark pair too. The pill on top of it is `tint`'s inversion. */
+  --tint: oklch(0.5 0.08883 198.88); /* #007276 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
 }
 
-/**
- * The desktop grounds differ from the phone grounds, and only these two do. Dark mode is pure black on a phone,
- * where an OLED panel makes it read as depth, and #1f1f1f on a desktop, where a large field of black on a monitor
- * reads as a hole. The breakpoint is Tailwind's own `lg`, so it is the same line the components break at.
- */
-@media (width >= 64rem) {
-  :root {
-    --card: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) */
-  }
-
-  .dark {
-    --background: oklch(0.2393 0 0); /* #1f1f1f */
-    --card: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
-  }
-}
-
-/** iOS raises label contrast under Increased Contrast; §7.11 makes honouring it binding. */
+/** apps.apple.com's `_IC` values: the secondary label under Increased Contrast; §7.11 makes honouring it binding. */
 @media (prefers-contrast: more) {
   :root {
-    --muted-foreground: oklch(0 0 0 / 0.9); /* rgba(0, 0, 0, 0.9) — above the 0.75 base, as the query promises */
+    --muted-foreground: oklch(0 0 0 / 0.76); /* rgba(0, 0, 0, 0.76) */
   }
 
   .dark {
-    --muted-foreground: oklch(1 0 0 / 0.8); /* rgba(255, 255, 255, 0.8) */
+    --muted-foreground: oklch(1 0 0 / 0.7); /* rgba(255, 255, 255, 0.7) */
   }
 }
 
 /**
  * iOS Dynamic Type, in one declaration.
  *
- * `-apple-system-body` makes the root font follow the reader's chosen text size, and every Tailwind size is a
- * multiple of `rem`, so the whole interface scales with it and no size of ours has to know. This is the entire
- * reason the two hand-built type scales that used to live here could go: `text-sm` already does what they did.
+ * `-apple-system-body` makes the root font follow the reader's chosen text size, and every role below is in rem,
+ * so the whole interface scales with it and no size of ours has to know.
  */
 @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
   html {
@@ -172,13 +160,47 @@
   }
 }
 
+/**
+ * The App Store's scale, under Tailwind's names (ADR 0042, spec §20.1 and §20.3).
+ *
+ * A breakpoint, a radius or a shadow keeps its Tailwind name and takes apps.apple.com's value, so a component
+ * still reads as Tailwind and the layout breaks where Apple's does. Nothing else is added here: a spacing step or
+ * an easing is still the framework's own.
+ */
 @theme {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-wordmark: 'Chakra Petch', system-ui, sans-serif;
 
-  /* The iOS icon mask: a ratio of the element rather than a length, so `rounded-icon` is the corner of every app
-     icon at every size and has no place on the pixel scale derived from --radius below. ADR 0040. */
-  --radius-icon: 22.37%;
+  /* Where apps.apple.com breaks: the sidebar from `sm`, the footer's slots side by side from `md`, shelf paddles
+     and the 40px gutter from `lg`, Today-card rows and the dots from `xl`, one more shelf column at each of the
+     last two. */
+  --breakpoint-sm: 484px;
+  --breakpoint-md: 740px;
+  --breakpoint-lg: 1000px;
+  --breakpoint-xl: 1260px;
+  --breakpoint-2xl: 1580px;
+  --breakpoint-3xl: 1940px;
+
+  /* The six corners apps.apple.com draws: the search field, the sidebar row and the paddle, a chip, a category
+     tile, a card and the hero, a chart card. `3xl` is `2xl` and `4xl` — Luma's button base — is the pill, so a
+     registry component keeps its shape. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 17px;
+  --radius-2xl: 24px;
+  --radius-3xl: var(--radius-2xl);
+  --radius-4xl: calc(infinity * 1px);
+
+  /* The icon mask apps.apple.com applies to an app icon: a ratio of the element, so `rounded-icon` is the corner
+     of every icon at every size (ADR 0040). */
+  --radius-icon: 23%;
+
+  /* The App Store's two shadows — --shadow-small under every card and lockup artwork, --shadow-medium under the
+     hero — the same in both schemes. */
+  --shadow-sm: 0 3px 9px rgb(0 0 0 / 0.08);
+  --shadow-md: 0 3px 20px rgb(0 0 0 / 0.08);
 }
 
 @theme inline {
@@ -208,17 +230,9 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-footer: var(--footer);
   --color-tint: var(--tint);
   --color-tint-foreground: var(--tint-foreground);
-
-  /* shadcn's derivation, unmodified. */
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 @layer base {
@@ -277,7 +291,7 @@
 }
 
 /**
- * Scoped narrowly and pinned by `apps/web/__tests__/conventions/pointer-rule.test.ts`. A bare `cursor: pointer` on
+ * Scoped narrowly and pinned by `apps/web/__tests__/conventions/stylesheet.test.ts`. A bare `cursor: pointer` on
  * `a` would put a hand cursor on every link, which no native interface does; on `*` it would put one on plain text.
  */
 button:not(:disabled),
@@ -286,11 +300,11 @@ button:not(:disabled),
 }
 
 /**
- * A shelf's columns (spec §19.3). apps.apple.com shows whole cards across its column — five chart cards, three
- * Today cards, four lockup columns — and never a fraction of one, so a column is the column's width less the gaps,
- * divided by how many fit. A ratio fits a part of one more: `shelf-cols-11/10` is the phone's lockup shelf, one
- * column and the edge of the next, which is how iOS says there is more. The gap is the same step the strip's
- * `gap-*` would be; it is declared here so the column can subtract it.
+ * A shelf's columns (spec §19.3, §20.6). apps.apple.com shows whole cards across its column — five chart cards,
+ * three lockup columns — and never a fraction of one, so a column is the column's width less the gaps, divided by
+ * how many fit. A ratio fits a part of one more: `shelf-cols-11/10` is the phone's lockup shelf, one column and
+ * the edge of the next, which is how iOS says there is more. The gap is the same step the strip's `gap-*` would
+ * be; it is declared here so the column can subtract it.
  */
 @utility shelf-gap-* {
   --shelf-gap: calc(var(--spacing) * --value(integer));
@@ -300,4 +314,108 @@ button:not(:disabled),
 @utility shelf-cols-* {
   grid-auto-columns: calc((100% - (--value(integer) - 1) * var(--shelf-gap, 0px)) / --value(integer));
   grid-auto-columns: calc((100% - ((--value(ratio)) - 1) * var(--shelf-gap, 0px)) / (--value(ratio)));
+}
+
+/**
+ * The type roles (spec §20.4): apps.apple.com's ten roles, each its size and line height from `sm` and iOS's
+ * below it, in rem so Dynamic Type still scales them. A component names the role and never a size; the weight
+ * stays `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.
+ */
+@utility text-large-title {
+  font-size: 2.125rem; /* 34 */
+  line-height: 2.5625rem; /* 41 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 1.625rem; /* 26 */
+    line-height: 2rem; /* 32 */
+  }
+}
+
+@utility text-title-1 {
+  font-size: 1.75rem; /* 28 */
+  line-height: 2.125rem; /* 34 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 1.375rem; /* 22 */
+    line-height: 1.625rem; /* 26 */
+  }
+}
+
+@utility text-title-2 {
+  font-size: 1.375rem; /* 22 */
+  line-height: 1.75rem; /* 28 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 1.0625rem; /* 17 */
+    line-height: 1.375rem; /* 22 */
+  }
+}
+
+@utility text-title-3 {
+  font-size: 1.25rem; /* 20 */
+  line-height: 1.5625rem; /* 25 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 0.9375rem; /* 15 */
+    line-height: 1.25rem; /* 20 */
+  }
+}
+
+@utility text-headline {
+  font-size: 1.0625rem; /* 17 */
+  line-height: 1.375rem; /* 22 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 0.8125rem; /* 13 */
+    line-height: 1rem; /* 16 */
+  }
+}
+
+@utility text-body {
+  font-size: 1.0625rem; /* 17 */
+  line-height: 1.375rem; /* 22 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 0.8125rem; /* 13 */
+    line-height: 1rem; /* 16 */
+  }
+}
+
+@utility text-callout {
+  font-size: 1rem; /* 16 */
+  line-height: 1.3125rem; /* 21 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 0.75rem; /* 12 */
+    line-height: 0.9375rem; /* 15 */
+  }
+}
+
+@utility text-subhead {
+  font-size: 0.9375rem; /* 15 */
+  line-height: 1.25rem; /* 20 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 0.6875rem; /* 11 */
+    line-height: 0.875rem; /* 14 */
+  }
+}
+
+@utility text-footnote {
+  font-size: 0.8125rem; /* 13 */
+  line-height: 1.125rem; /* 18 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 0.625rem; /* 10 */
+    line-height: 0.8125rem; /* 13 */
+  }
+}
+
+@utility text-caption {
+  font-size: 0.75rem; /* 12 */
+  line-height: 1rem; /* 16 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 0.625rem; /* 10 */
+    line-height: 0.8125rem; /* 13 */
+  }
+}
+
+/**
+ * The hairline inside every App Store icon and artwork (spec §20.3): apps.apple.com's `--containerInnerStroke`,
+ * a 0.5px inset stroke so a white icon has an edge on a white card. Drawn in the divider colour, which is the
+ * same hairline everywhere else.
+ */
+@utility artwork-stroke {
+  box-shadow: inset 0 0 0 0.5px var(--border);
 }

@@ -32,16 +32,15 @@ describe('design.md sync', () => {
   it('publishes the radius scale, not an empty section', () => {
     const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
 
-    // shadcn's derivation from one `--radius`, resolved to px so a reader of the published document does not have
-    // to evaluate `calc()` in their head.
+    // The App Store's six radii (ADR 0042, spec §20.3), declared as literals in `@theme`. `3xl` and `4xl` are
+    // references and the icon mask is a ratio; none of those is a length a reader can be handed, so they are left out.
     expect(Object.entries(meta.rounded as Record<string, string>)).toEqual([
+      ['xs', '4px'],
       ['sm', '6px'],
-      ['md', '8px'],
-      ['lg', '10px'],
-      ['xl', '14px'],
-      ['2xl', '18px'],
-      ['3xl', '22px'],
-      ['4xl', '26px']
+      ['md', '9px'],
+      ['lg', '12px'],
+      ['xl', '17px'],
+      ['2xl', '24px']
     ])
   })
 

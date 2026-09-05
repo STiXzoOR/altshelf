@@ -6,25 +6,25 @@ omitted:
   - section: components
     reason: Component anatomy and its token references land with the storefront in milestone 4.
 colors:
-  background: oklch(1 0 0)
-  foreground: oklch(0 0 0)
-  card: oklch(0 0 0 / 0.05)
-  card-foreground: oklch(0 0 0)
+  background: oklch(0.9707 0.0027 286.35)
+  foreground: oklch(0 0 0 / 0.88)
+  card: oklch(1 0 0)
+  card-foreground: oklch(0 0 0 / 0.88)
   popover: oklch(1 0 0)
-  popover-foreground: oklch(0 0 0)
-  primary: oklch(0.52 0.08883 198.88)
+  popover-foreground: oklch(0 0 0 / 0.88)
+  primary: oklch(0.5 0.08883 198.88)
   primary-foreground: oklch(1 0 0)
-  secondary: oklch(0.5753 0.01214 286.01 / 0.2)
-  secondary-foreground: oklch(0 0 0)
-  muted: oklch(0.9626 0.00665 286.27)
-  muted-foreground: oklch(0.3588 0.01198 285.78 / 0.75)
-  accent: oklch(0.5753 0.01214 286.01 / 0.16)
-  accent-foreground: oklch(0 0 0)
-  destructive: oklch(0.6532 0.23282 25.74)
-  border: oklch(0.3588 0.01198 285.78 / 0.29)
+  secondary: oklch(0 0 0 / 0.1)
+  secondary-foreground: oklch(0 0 0 / 0.88)
+  muted: oklch(0 0 0 / 0.05)
+  muted-foreground: oklch(0 0 0 / 0.56)
+  accent: oklch(0 0 0 / 0.05)
+  accent-foreground: oklch(0 0 0 / 0.88)
+  destructive: oklch(0.6542 0.2321 28.66)
+  border: oklch(0 0 0 / 0.15)
   input: oklch(0 0 0 / 0.15)
-  ring: oklch(0.52 0.08883 198.88)
-  tint: oklch(0.52 0.08883 198.88)
+  ring: oklch(0.5 0.08883 198.88)
+  tint: oklch(0.5 0.08883 198.88)
   tint-foreground: oklch(1 0 0)
 typography:
   sans:
@@ -39,13 +39,12 @@ spacing:
   '6': 24px
   '8': 32px
 rounded:
+  xs: 4px
   sm: 6px
-  md: 8px
-  lg: 10px
-  xl: 14px
-  2xl: 18px
-  3xl: 22px
-  4xl: 26px
+  md: 9px
+  lg: 12px
+  xl: 17px
+  2xl: 24px
 ---
 
 # AltShelf

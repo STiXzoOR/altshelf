@@ -1587,21 +1587,23 @@ phone is gone: the App Store's page ground is one value per scheme at every widt
 
 ### 20.3 Radii, shadows, strokes
 
-| Token          | Value                        | App Store                                             |
-| -------------- | ---------------------------- | ----------------------------------------------------- |
-| `rounded-xs`   | 5 px                         | `--global-border-radius-xsmall`; the sidebar row is 6 |
-| `rounded-sm`   | 9 px                         | `--global-border-radius-small`                        |
-| `rounded-md`   | 12 px                        | `--global-border-radius-medium`; category tiles       |
-| `rounded-lg`   | 17 px                        | `--global-border-radius-large`; every card, the hero  |
-| `rounded-xl`   | 24 px                        | `--global-border-radius-xlarge`                       |
-| `rounded-full` | 1000 px                      | the pill, the dots                                    |
-| `rounded-icon` | 23 %                         | `.app-icon.rounded-rect`; 25 % when Apple pre-renders |
-| `shadow-sm`    | `0 3px 9px rgba(0,0,0,.08)`  | `--shadow-small`; cards, lockup artwork               |
-| `shadow-md`    | `0 3px 20px rgba(0,0,0,.08)` | `--shadow-medium`; the hero                           |
+| Token          | Value                        | App Store                                                       |
+| -------------- | ---------------------------- | --------------------------------------------------------------- |
+| `rounded-xs`   | 4 px                         | the search field                                                |
+| `rounded-sm`   | 6 px                         | the sidebar row, the shelf paddle                               |
+| `rounded-md`   | 9 px                         | `--global-border-radius-small`; a chip                          |
+| `rounded-lg`   | 12 px                        | `--global-border-radius-medium`; a category tile                |
+| `rounded-xl`   | 17 px                        | `--global-border-radius-large`; every card, the hero, the strip |
+| `rounded-2xl`  | 24 px                        | `--global-border-radius-xlarge`; the chart card                 |
+| `rounded-full` | 1000 px                      | the pill, the dots, the segmented control                       |
+| `rounded-icon` | 23 %                         | `.app-icon.rounded-rect`; 25 % when Apple pre-renders           |
+| `shadow-sm`    | `0 3px 9px rgba(0,0,0,.08)`  | `--shadow-small`; cards, lockup artwork                         |
+| `shadow-md`    | `0 3px 20px rgba(0,0,0,.08)` | `--shadow-medium`; the hero                                     |
 
-The radii are no longer derived from one `--radius`; the five are declared. Artwork carries a 0.5 px inset stroke of
-`--foreground` at 0.10 (0.25 in dark) so a white icon has an edge on a white card — an `@utility artwork-stroke`.
-Shadows are the same in both schemes; the App Store does not switch them off in dark.
+The radii are no longer derived from one `--radius`; the six are declared, and `3xl` is `2xl` and `4xl` the pill so a
+registry component keeps its shape. Artwork carries a 0.5 px inset stroke of `--foreground` at 0.10 (0.25 in dark) so a
+white icon has an edge on a white card — an `@utility artwork-stroke`. Shadows are the same in both schemes; the App
+Store does not switch them off in dark.
 
 ### 20.4 Type roles
 
@@ -1630,11 +1632,11 @@ height, sticky. Its header is the lockup "AltShelf for _store_" with a chevron �
 "App Store for iPhone ⌄", which drops a menu of platforms; AltShelf's drops the store filter (All, AltStore PAL,
 AltStore Classic, SideStore) and the sidebar's Store group is gone. Under it the search field: 32 px, white,
 `border-input`, `rounded-xs`, a 12 px glass at 10 px inset, the placeholder `text-callout` at 54 %. The header is 54 px
-tall. Rows are 32 px, `rounded-xs`, 4 px padding, 2 px apart, an icon box of 24 with a 20 px glyph in the key colour,
+tall. Rows are 32 px, `rounded-sm`, 4 px padding, 2 px apart, an icon box of 24 with a 20 px glyph in the key colour,
 the label `text-title-3`; the selected row sits on `bg-sidebar-accent` at `font-medium` and nothing else changes — no
-colour, no icon swap. A group label is `text-subhead` secondary with 12 px above the first row. The foot holds the
-appearance control in the App Store's segmented control: ground `rgba(118,118,128,.12)`, the selected segment white with
-`0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)` and a hairline, `rounded-sm`.
+colour, no icon swap. A group label is `text-footnote` semibold secondary with 12 px above the first row. The foot holds
+the appearance control in the App Store's segmented control: ground `rgba(118,118,128,.12)`, the selected segment white
+with `0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)` and a hairline, `rounded-full`.
 
 **Phone chrome** (below `sm`). iOS's: a 44 px nav bar in `bg-background/80 backdrop-blur-xl` with a hairline that takes
 the large title over once it scrolls away; the tab bar with five items, `text-caption` labels, the current one in the
@@ -1674,7 +1676,7 @@ are per breakpoint —
 deep. The list scrolls on the inline axis with no scrollbar, `scroll-snap-type: x mandatory` and each item `snap-start`.
 Every item bleeds 15 px on all sides (negative margin and matching padding) so a card's shadow is not clipped. From `lg`
 the list is masked — `linear-gradient(90deg, transparent, black 15px, black calc(100% − 15px), transparent)` — and
-paired with two paddles, 28 × 64, `rounded-xs`, at 6 px from the column's edges and vertically centred on the first
+paired with two paddles, 28 × 64, `rounded-sm`, at 6 px from the column's edges and vertically centred on the first
 artwork, in the material `rgba(246,246,246,.48)` with `saturate(190%) blur(60px)` (dark: `rgba(40,40,40,.5)`), holding
 an 8.5 × 30.5 chevron in the secondary label; `bg-muted` under the pointer, `bg-secondary` pressed, `opacity-0` and
 `cursor-default` when there is nowhere to go, 250 ms linear. Below `lg` there are no paddles; the list bleeds to the
@@ -1699,7 +1701,7 @@ towards black under the pointer, 6 % pressed; `glass` — white at 25 % with `sa
 pointer, 20 % pressed, on artwork; `dark` — black at 25 %, 33 %, 25 %, on light artwork. The small pill (`text-subhead`
 bold, 4 × 11) sits on chart cards. Nothing translates on press.
 
-**Today card** (`.today-card`). 3:4 with a 600 px cap on height, `rounded-lg`, `shadow-sm`, on the tint. Text at the
+**Today card** (`.today-card`). 3:4 with a 600 px cap on height, `rounded-xl`, `shadow-sm`, on the tint. Text at the
 bottom-left in a 16 px gutter: eyebrow `text-callout` semibold at 56 % `plus-lighter`, title `text-title-1` bold (28 px
 from `lg`), lede `text-body`; a 3-card row's first card stretches from `xl` and a 2-card row's first stretches between
 `xl` and `3xl`, so the row is one 683 and one 400 wide at 1440 with a 16 px gap. The chin is 80 px on `rgba(0,0,0,.2)`
@@ -1707,7 +1709,7 @@ over the tint with a 48 px icon, the name `text-title-3` semibold, the subtitle 
 `hover:hover` pointer an `::after` scrim of `rgba(51,51,51,.3)` in `mix-blend-mode: soft-light` fades in over 210 ms
 ease-out and out over 100 ms. Nothing scales, nothing lifts.
 
-**Hero carousel** (`.expanded-media`). One card the column's width, `rounded-lg`, `shadow-md`, 538 px tall at 1440, the
+**Hero carousel** (`.expanded-media`). One card the column's width, `rounded-xl`, `shadow-md`, 538 px tall at 1440, the
 artwork covering it with a gradient rising from the foot; the words at the bottom-left inset 40 px (20 below `lg`,
 centred on the phone): eyebrow `text-callout` semibold, title `text-large-title` bold at 34 / 40 (`title-1` below `lg`),
 lede `text-body`; a hairline of white at 0.10; then the lockup — 64 px icon, `text-title-3` semibold name,
@@ -1715,20 +1717,20 @@ lede `text-body`; a hairline of white at 0.10; then the lockup — 64 px icon, `
 **ambient glow**: the artwork blurred 60 px at 1.5 scale, `z-index: -1`, so the ground around the hero takes its colour,
 and a scroll fades it. The carousel is a one-column shelf with snapping and the paddles.
 
-**Chart card** (Top Charts). 200 px square at 1440 (five across), `rounded-lg`, `bg-card`, `shadow-sm`, 24 px padding;
+**Chart card** (Top Charts). 200 px square at 1440 (five across), `rounded-2xl`, `bg-card`, `shadow-sm`, 24 px padding;
 the rank `text-title-1` semibold secondary at the top-left; the icon 64 px centred with the stroke; the name
 `text-headline` semibold centred at two lines; the subtitle `text-callout` secondary at one; the small pill centred at
 the foot. Two across on the phone at 12 px.
 
-**Category tile** (Categories). 260 × 147 at 1440 (four across at 20), `rounded-md`, a top-to-bottom gradient of the
+**Category tile** (Categories). 260 × 147 at 1440 (four across at 20), `rounded-lg`, a top-to-bottom gradient of the
 category's tint lightened 10 % to itself, the name `text-title-2` bold in white at the bottom-left inset 16 px, an
 optional `FEATURED` eyebrow `text-subhead` semibold above it, the category's glyph 64 px at the top-right.
 
-**Category chip** (the Apps tab). 32 px, `rounded-full`, `bg-card`, `shadow-sm`, 8 × 14 padding, a 16 px glyph in the
+**Category chip** (the Apps tab). 29 px, `rounded-md`, `bg-card`, `shadow-sm`, 6 × 10 padding, a 16 px glyph in the
 category's tint and the label `text-body` semibold; one row that scrolls with no scrollbar, no paddles.
 
 **Event card** (What's Happening). The eyebrow — `text-callout` semibold in the key colour, uppercase — above the card;
-the card `rounded-lg`, `shadow-sm`, `bg-card`; 16:9 artwork with a gradient and, over it at the bottom-left, a
+the card `rounded-xl`, `shadow-sm`, `bg-card`; 16:9 artwork with a gradient and, over it at the bottom-left, a
 `text-subhead` semibold kicker at 56 %, `text-title-3` semibold title and a `text-callout` line clamped at one; a white
 chin with the app's lockup — 48 px icon, `text-title-3` semibold, `text-callout` — and the pill. AltShelf's news card is
 this, with the date as the eyebrow and the source's tint where there is no artwork.
@@ -1737,8 +1739,8 @@ this, with the date as the eyebrow and the source's tint where there is no artwo
 segment white (`#2b2b2b` dark) on `0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)`, `text-body` semibold. The
 trust filter and the appearance control are this.
 
-**Menu chip** ("All Apps ⌄" on Top Charts). 32 px, `rounded-full`, `bg-card`, `shadow-sm`, `text-body` semibold with a
-10 px chevron; it opens a Base UI menu.
+**Menu chip** ("All Apps ⌄" on Top Charts). 29 px, `rounded-md`, `bg-card`, `shadow-sm`, `text-body` semibold with a 10
+px chevron; it opens a Base UI menu.
 
 ### 20.7 Motion
 
@@ -1788,7 +1790,7 @@ sixty a page.
 as the byline on the hub.
 
 **`/apps/[bundleId]/versions` — Version History.** The title with the app's lockup as the lede; each version a
-`bg-card rounded-lg` block with the version `text-title-3` semibold and the date `text-callout` secondary on one line,
+`bg-card rounded-xl` block with the version `text-title-3` semibold and the date `text-callout` secondary on one line,
 the notes `text-body` clamped at three with a "more" control.
 
 **`/about` and `/submit` — an article.** The title; the story's `article-layout`, a 66 % column from `xl`.
@@ -1804,11 +1806,11 @@ leading side, then a 24 px gap and the column of words — the name `text-large-
 the `filled` Get pill and the `glass` Share. Below `lg` the icon is 128 and the words wrap under it, centred on the
 phone. The **information ribbon** under the hero: a row spread `justify-between` from `lg`, a snap strip below, each
 item a `text-subhead` semibold label in uppercase secondary, a `text-title-2` semibold value, a `text-callout` secondary
-sub. Then, in order: **screenshots** — one height of 539 px at 1440 (312 on the phone), `rounded-lg`, 20 px apart, in a
+sub. Then, in order: **screenshots** — one height of 539 px at 1440 (312 on the phone), `rounded-xl`, 20 px apart, in a
 shelf with paddles and the lightbox, a device line under; **the description** — `text-body` at 1.38 line height clamped
 at three with a "more" control in the key colour; **What's New** with the version and date in a column on the trailing
 side from `lg`; **Available from** as small lockups with the source's round icon, version and health and a `filled` Get;
-**Privacy and permissions** as `bg-card rounded-lg` cards; **Information** as the `dl` grid three across at 1440, each
+**Privacy and permissions** as `bg-card rounded-xl` cards; **Information** as the `dl` grid three across at 1440, each
 term `text-body` secondary and value `text-body`; **More from _source_** as a three-row lockup shelf; the report link
 `text-callout` secondary.
 

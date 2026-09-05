@@ -16,7 +16,7 @@ its DOM on 2026-09-05, not eyeballed — and rebuilds the storefront to it.
 **Architecture:** nothing moves. Components stay in `apps/web/components/storefront/` (ADR 0037), on the primitives in
 `packages/ui`; pages stay static shells streaming under `catalog` and `source:<slug>` tags (§7.2); the data seam is
 milestone 4b's and gains nothing. What changes is the design system underneath: the token stylesheet takes the App
-Store's own scale — its breakpoints, its five radii, its two shadows, its ten type roles, its grounds and its label
+Store's own scale — its breakpoints, its six radii, its two shadows, its ten type roles, its grounds and its label
 alphas — as Tailwind theme tokens (ADR 0042), and every component is rebuilt on those tokens to the App Store's DOM. The
 old components are not extended; each is rewritten to the anatomy §20 names, keeping its file, its props and the tests
 whose behaviour survives.
@@ -99,23 +99,23 @@ carries every number they contributed.
 
 ### Task 2: the breakpoints and the grounds
 
-- [ ] Failing conventions test: the theme declares `--breakpoint-sm: 484px`, `md: 740`, `lg: 1000`, `xl: 1260`,
+- [x] Failing conventions test: the theme declares `--breakpoint-sm: 484px`, `md: 740`, `lg: 1000`, `xl: 1260`,
       `2xl: 1580`, `3xl: 1940`; `--background` paints `#f5f5f7` light and `#151515` dark; `--foreground` is black at
       0.88 and white at 0.92; `--muted-foreground` is 0.56 / 0.64; `--border` 0.15 / 0.10; `--sidebar` is the App
       Store's `rgba(60,60,67,.03)` and its selected state `rgba(31,31,31,.07)` / `rgba(255,255,255,.08)`.
-- [ ] `globals.css`: the breakpoints in `@theme`, the grounds and alphas in `:root` and `.dark`; the `lg` media block
+- [x] `globals.css`: the breakpoints in `@theme`, the grounds and alphas in `:root` and `.dark`; the `lg` media block
       that once swapped desktop grounds goes, because the App Store's page ground is one value per scheme.
-- [ ] `token-oklch.test.ts` and `token-contrast.test.ts` updated to the new values; `pnpm design:sync`.
+- [x] `token-oklch.test.ts` and `token-contrast.test.ts` updated to the new values; `pnpm design:sync`.
 
 ### Task 3: the radii, the shadows and the type roles
 
-- [ ] Failing test: `rounded-xs sm md lg xl` resolve to 5, 9, 12, 17 and 24 px; `shadow-sm` is
+- [x] Failing test: `rounded-xs sm md lg xl 2xl` resolve to 4, 6, 9, 12, 17 and 24 px; `shadow-sm` is
       `0 3px 9px     rgba(0,0,0,.08)` and `shadow-md` `0 3px 20px rgba(0,0,0,.08)`; the ten role utilities exist and
       `text-title-2` is 17/22 from `sm` and 22/28 below.
-- [ ] `@theme`: `--radius-*` as the five App Store radii (no longer derived from `--radius`), `--shadow-sm/md`.
-- [ ] `@utility text-<role>` for large-title, title-1, title-2, title-3, headline, body, callout, subhead, footnote,
+- [x] `@theme`: `--radius-*` as the six App Store radii (no longer derived from `--radius`), `--shadow-sm/md`.
+- [x] `@utility text-<role>` for large-title, title-1, title-2, title-3, headline, body, callout, subhead, footnote,
       caption, each with its App Store size and line height from `sm` and its iOS size below.
-- [ ] The stylesheet convention test's "derived from `--radius`" guard is retired with a note; `pnpm design:sync`.
+- [x] The stylesheet convention test's "derived from `--radius`" guard is retired with a note; `pnpm design:sync`.
 
 ### Task 4: the pill
 
@@ -138,7 +138,7 @@ carries every number they contributed.
 
 - [ ] Failing tests: 260 px wide from `sm`, the App Store's ground and right hairline; header lockup "AltShelf for
       <store>" with a chevron that opens the store menu; a bordered white search field 32 px tall; rows 32 px, radius
-      `xs`, icon 24 with the glyph at 20, 2 px apart; the selected row on the selected ground at weight 500; group
+      `sm`, icon 24 with the glyph at 20, 2 px apart; the selected row on the selected ground at weight 500; group
       labels in `text-subhead` secondary; the appearance segmented control at the foot.
 - [ ] Rebuild `sidebar.tsx` on shadcn `Sidebar` with the App Store's classes; the store menu on Base UI `Menu`
       (`pnpm ui:add dropdown-menu`); the Store group removed from the body.
@@ -193,7 +193,7 @@ carries every number they contributed.
 
 ### Task 14: `feature-card` is the Today card
 
-- [ ] Failing tests: 3:4, radius `lg`, `shadow-sm`, the eyebrow `text-callout` semibold at 56 % white, the title
+- [ ] Failing tests: 3:4, radius `xl`, `shadow-sm`, the eyebrow `text-callout` semibold at 56 % white, the title
       `text-title-1` bold (28 on desktop), the lede, the chin at 80 px on black 20 % with the 48 px icon, name
       `text-title-3` semibold, subtitle `text-callout`, the glass View pill; the soft-light hover scrim; the light
       variant when the tint is pale.
@@ -201,7 +201,7 @@ carries every number they contributed.
 
 ### Task 15: `hero` is the expanded-media card and the product hero
 
-- [ ] Failing tests (carousel): a full-width card, radius `lg`, the artwork under a gradient, eyebrow at `text-callout`
+- [ ] Failing tests (carousel): a full-width card, radius `xl`, the artwork under a gradient, eyebrow at `text-callout`
       semibold, title `text-large-title` bold at 34 px, lede, a hairline, then the lockup with a 64 px icon and the
       glass pill; the dots pill at the foot; the ambient glow — the artwork blurred 60 px at 1.5 scale behind the page
       top.
@@ -210,20 +210,20 @@ carries every number they contributed.
 
 ### Task 16: `chart-card` is the Top Free card
 
-- [ ] Failing test: 200 wide, radius `lg`, white on `shadow-sm`, rank `text-title-1` semibold secondary at the corner,
+- [ ] Failing test: 200 wide, radius `2xl`, white on `shadow-sm`, rank `text-title-1` semibold secondary at the corner,
       icon 64 centred, name `text-headline` semibold centred two lines, subtitle `text-callout`, a small pill.
 - [ ] Rebuild; `source-card` keeps the shape with a round icon.
 
 ### Task 17: `category-tile` and `category-chip`
 
-- [ ] Failing tests: tile 260 × 147 radius `md`, the tint gradient, name `text-title-2` bold white at the bottom left,
-      the glyph at the top right; chip 32 px, white, `shadow-sm`, icon and `text-body` semibold label.
+- [ ] Failing tests: tile 260 × 147 radius `lg`, the tint gradient, name `text-title-2` bold white at the bottom left,
+      the glyph at the top right; chip 29 px, radius `md`, white, `shadow-sm`, icon and `text-body` semibold label.
 - [ ] Rebuild both.
 
 ### Task 18: `news-card` is the event card
 
 - [ ] Failing test: eyebrow in the key colour `text-callout` semibold above the card; 16:9 art with the App Store's
-      overlay text; a white chin with the app's lockup and pill; radius `lg`, `shadow-sm`.
+      overlay text; a white chin with the app's lockup and pill; radius `xl`, `shadow-sm`.
 - [ ] Rebuild.
 
 ### Task 19: `ribbon`, `info-grid`, `screenshots`, `whats-new`, `segmented`

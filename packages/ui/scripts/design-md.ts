@@ -149,9 +149,11 @@ export function tokensFrom(css: string): DesignTokens {
     }
   }
 
+  // Radii are literals in `@theme` since ADR 0042 — the App Store's six corners — and were derived in `@theme
+  // inline` before it; both blocks are read so a move between them cannot empty the section again.
   const rounded: Record<string, string> = {}
   const base = light.get('--radius')
-  for (const [name, value] of theme) {
+  for (const [name, value] of [...themeLiteral, ...theme]) {
     const radius = name.match(/^--radius-([\w-]+)$/)
     if (radius?.[1] === undefined) {
       continue
