@@ -391,8 +391,14 @@ brief was the website.
       with their stories, tests and end-to-end assertions.
 - [x] The hero: 3:4 and full-bleed below `sm` with centred words at title-1, inset 10 from `sm` to `lg`, the desktop
       unchanged.
-- [ ] Spec §20.4, §20.5 and the review pattern say the website; DESIGN.md regenerated; captures at 390 and 834 beside
+- [x] Spec §20.4, §20.5 and the review pattern say the website; DESIGN.md regenerated; captures at 390 and 834 beside
       Apple's.
+
+**Record, 2026-09-05.** Measured after, against the dumps: the bar 390 × 44 with the hamburger 44 × 44 at 12; the `h1`
+at 55 in its 54px box under the bar (Apple 55); the Today card at 25 / 340 wide on the phone and 285 / 524 on the tablet
+(Apple 25 / 340 and 285 / 524); the Apps hero 390 × 520 full-bleed on the phone and 554 × 739 at 270 on the tablet
+(Apple 390 × 520 and 554 × 729 at 270); chips at 25; rows at 25 / 298 wide. The suites: 1121 web unit tests, 111 story
+tests, 156 end-to-end tests, the check gate. The captures are machine-local, as before.
 
 ## Milestone acceptance
 
