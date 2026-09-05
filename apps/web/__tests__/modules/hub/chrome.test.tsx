@@ -122,7 +122,7 @@ describe('the hub chrome’s nav bar', () => {
     )
     const main = screen.getByRole('main')
 
-    expect(main).toHaveClass('pt-11', 'lg:pt-0')
+    expect(main).toHaveClass('pt-11', 'sm:pt-0')
     const hero = within(main).getByText('the hero')
     const page = within(main).getByText('the page')
     expect(hero.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0)

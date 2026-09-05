@@ -39,7 +39,7 @@ interface TabBarProps {
 }
 
 const tabBarVariants = cva(
-  'fixed inset-x-3 bottom-3 z-40 rounded-full border border-border/60 bg-background/80 shadow-lg transition-transform duration-300 supports-backdrop-filter:backdrop-blur-xl [@media(prefers-reduced-transparency:reduce)]:bg-background lg:hidden',
+  'fixed inset-x-3 bottom-3 z-40 rounded-full border border-border/60 bg-background/80 shadow-lg transition-transform duration-300 supports-backdrop-filter:backdrop-blur-xl [@media(prefers-reduced-transparency:reduce)]:bg-background sm:hidden',
   { variants: { hidden: { true: 'translate-y-32', false: 'translate-y-0' } } }
 )
 

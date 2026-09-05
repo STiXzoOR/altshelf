@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation'
 
 /**
  * The phone nav bar, which is transparent over a page's large title and takes that title's place once it has
- * scrolled away. From `lg` the sidebar does this job and the bar is not rendered at all.
+ * scrolled away. From `sm` the sidebar does this job and the bar is not rendered at all.
  *
  * It takes `collapsed` rather than measuring anything itself. The measurement belongs to the page, which is the
  * only thing that knows where its large title ends: it calls `useScrollCollapse` and puts the returned ref on a
@@ -22,7 +22,7 @@ const materialVariants = cva(
 )
 
 const titleVariants = cva(
-  'flex min-w-0 flex-1 items-center justify-center gap-1.5 text-base font-semibold transition-opacity duration-200',
+  'flex min-w-0 flex-1 items-center justify-center gap-1.5 text-headline font-semibold transition-opacity duration-200',
   { variants: { collapsed: { true: 'opacity-100', false: 'opacity-0' } } }
 )
 
@@ -57,7 +57,7 @@ export function NavBar(props: NavBarProps) {
       data-slot='nav-bar'
       data-collapsed={props.collapsed ? 'true' : undefined}
       data-tinted={props.tinted === true ? 'true' : undefined}
-      className={cn('fixed inset-x-0 top-0 z-40 lg:hidden', props.className)}
+      className={cn('fixed inset-x-0 top-0 z-40 sm:hidden', props.className)}
     >
       {/* The material is a sibling rather than the bar's own background so it can fade on its own. Under
           reduced transparency it becomes opaque, which §7.11 makes binding rather than optional. */}

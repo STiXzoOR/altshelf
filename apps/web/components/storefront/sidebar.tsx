@@ -11,7 +11,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
@@ -21,32 +20,32 @@ import {
 } from '@altshelf/ui/components/sidebar'
 import { cn } from '@altshelf/ui/lib/utils'
 import type { SegmentedOption } from '@/components/storefront/segmented'
-import { StoreSwitch } from '@/components/storefront/store-switch'
+import { StoreMenu } from '@/components/storefront/store-menu'
 import { ThemeToggle } from '@/components/storefront/theme-toggle'
 import { Wordmark } from '@/components/storefront/wordmark'
 import type { StoreFilter } from '@/hooks/use-store'
 import { Link } from '@/i18n/navigation'
 
 /**
- * The desktop lockup, from `lg`. Below it the tab bar does this job.
+ * `apps.apple.com`'s navigation, from `sm` (spec §20.5). Below it the phone's bars do this job.
+ *
+ * 260px on the sidebar ground with a hairline on its inline end. The header is the lockup — the site's name as a
+ * link home, then "for <store> ⌄", which is the App Store's platform switcher with the store filter behind it —
+ * and under it the bordered search field. Rows are the App Store's: 32px, rounded at 6, 4px of padding, a 24px box
+ * holding a 20px glyph in the key colour, the label at title-3; the selected one sits on the selected ground at
+ * medium weight and nothing else changes. Group labels are footnote, semibold, secondary. The foot holds the
+ * appearance control.
  *
  * It renders `collapsible="none"`, because a storefront sidebar is always there: there is no trigger to collapse
  * it and no state to remember. The provider is included here rather than left to the app because the primitive
  * calls `useSidebar` before it branches on `collapsible`, and a sidebar that throws unless something above it
- * remembered a provider is a sidebar that cannot be rendered in a story.
+ * remembered a provider is a sidebar that cannot be rendered in a story. ADR 0032: the registry's `sidebar_state`
+ * cookie is gone; a cookie read makes every page dynamic and defeats §7.2's static shell.
  *
- * ADR 0032: the registry's `sidebar_state` cookie is gone. A cookie read makes every page dynamic and defeats
- * §7.2's static shell.
- *
- * Milestone 4b added what `apps.apple.com`'s sidebar has under its lockup (§19.6): a search form, and a Categories
- * group of links. The form is a plain GET to the caller's destination — a search from the sidebar works before
- * hydration and without JavaScript, and the query lands in the URL where §7.4 keeps every filter.
- *
- * The store switch is a group of rows with a glyph each, under its own label, the way `apps.apple.com` lists
- * iPhone, iPad and Mac with a device glyph beside each: the choice is which client the reader installs with, and
- * the glyph is what makes four short words scannable. `sections` is one source's own pages, listed under the hub's
- * when the reader is inside that source — the hub stays the hub, and the source is a group in it, as a developer
- * page on the App Store never replaces the App Store's own sidebar.
+ * The search form is a plain GET to the caller's destination — a search from the sidebar works before hydration
+ * and without JavaScript, and the query lands in the URL where §7.4 keeps every filter. `sections` is one source's
+ * own pages, listed under the hub's when the reader is inside that source — the hub stays the hub, and the source
+ * is a group in it, as a developer page on the App Store never replaces the App Store's own sidebar.
  */
 export interface SidebarNavItem {
   href: string
@@ -60,6 +59,11 @@ export interface SidebarNavItem {
 interface SidebarChoice<Value extends string> {
   label: string
   options: readonly SegmentedOption<Value>[]
+}
+
+interface SidebarStore extends SidebarChoice<StoreFilter> {
+  /** The word between the site's name and the store's in the lockup: "for". */
+  connective?: string | undefined
 }
 
 interface SidebarSearch {
@@ -89,7 +93,8 @@ interface StorefrontSidebarProps {
   name: string
   navLabel: string
   items: readonly SidebarNavItem[]
-  store: SidebarChoice<StoreFilter>
+  /** The store filter, as the lockup's menu. */
+  store: SidebarStore
   appearance: SidebarChoice<'system' | 'light' | 'dark'>
   /** The search form under the lockup. */
   search?: SidebarSearch | undefined
@@ -102,8 +107,15 @@ interface StorefrontSidebarProps {
   className?: string
 }
 
-/** apps.apple.com's sidebar row measures 207 × 30 with an 8px radius; the registry's 36px pill is not it. */
-const ROW = 'h-8 rounded-md'
+/**
+ * `.navigation-item`: 32px, `--global-border-radius`'s 6, 4px of padding, 2px between rows. The registry's
+ * button is a 36px pill with 12px of padding; every one of those is overridden here rather than by a variant,
+ * because the App Store's row is the only row this sidebar draws.
+ */
+const ROW = 'h-8 gap-1 rounded-sm p-1 text-title-3 [&_svg]:size-5'
+
+/** `.navigation__header` group labels: `--footnote-emphasized` in the secondary label, a hair inside the row. */
+const GROUP_LABEL = 'px-0.5 pt-6 pb-1 text-footnote font-semibold text-muted-foreground'
 
 /**
  * A list of section links. A `nav` landmark where the group is one of the page's navigations, and a plain group
@@ -122,7 +134,7 @@ function NavGroup(props: NavGroupProps) {
 
   return (
     <Group aria-label={props.label}>
-      <SidebarMenu>
+      <SidebarMenu className='gap-0.5'>
         {props.items.map((item) => (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
@@ -130,8 +142,11 @@ function NavGroup(props: NavGroupProps) {
               isActive={item.current === true}
               className={ROW}
             >
-              {/* apps.apple.com's glyphs are filled; the heavier stroke is the nearest an outline set gets. */}
-              <Icon icon={item.icon} size={18} strokeWidth={2} className='text-primary' />
+              {/* `.navigation-item__icon`: a 24px box, the glyph 20 wide in the key colour. apps.apple.com's
+                  glyphs are filled; the heavier stroke is the nearest an outline set gets. */}
+              <span data-slot='sidebar-glyph' className='flex size-6 shrink-0 items-center justify-center'>
+                <Icon icon={item.icon} size={20} strokeWidth={2} className='text-primary' />
+              </span>
               <span>{item.label}</span>
             </SidebarMenuButton>
             {item.badge === undefined ? null : <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
@@ -149,16 +164,20 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
         collapsible='none'
         data-slot='storefront-sidebar'
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 self-start border-e border-sidebar-border lg:flex',
+          'sticky top-0 hidden h-dvh w-65 shrink-0 self-start border-e border-sidebar-border sm:flex',
           props.className
         )}
       >
-        <SidebarHeader className='px-6 pt-5 pb-3'>
-          {/* Named explicitly: the lockup splits the name across two elements, and an accessible-name
-              computation joins those without the space between them. */}
-          <Link href={props.homeHref} aria-label={props.name} className='flex items-center gap-2.5'>
-            <Wordmark name={props.name} />
-          </Link>
+        {/* `.navigation__header`: the lockup, then the search, in the App Store's 25px inset. */}
+        <SidebarHeader data-slot='sidebar-lockup' className='gap-0 px-6 pt-5 pb-3'>
+          <div className='flex min-w-0 flex-wrap items-baseline gap-x-1.5'>
+            {/* Named explicitly: the lockup splits the name across two elements, and an accessible-name
+                computation joins those without the space between them. */}
+            <Link href={props.homeHref} aria-label={props.name} className='inline-flex items-baseline'>
+              <Wordmark name={props.name} />
+            </Link>
+            <StoreMenu label={props.store.label} connective={props.store.connective} options={props.store.options} />
+          </div>
         </SidebarHeader>
 
         {props.search === undefined ? null : (
@@ -168,12 +187,12 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
             action={props.search.action}
             method='get'
             data-slot='sidebar-search'
-            className='px-6 pb-2'
+            className='px-6 pb-3'
           >
-            {/* apps.apple.com's field: white, a hairline border, rounded at a few pixels, 32px tall. */}
-            <InputGroup className='h-8 rounded-md border-input bg-background'>
-              <InputGroupAddon>
-                <Icon icon={Search01Icon} size={14} strokeWidth={2} />
+            {/* `.search-input`: white, a hairline border, rounded at 4, 32px tall, a 12px glass 10px in. */}
+            <InputGroup className='h-8 rounded-xs border-input bg-card'>
+              <InputGroupAddon className='ps-2.5'>
+                <Icon icon={Search01Icon} size={12} strokeWidth={2} className='text-foreground/65' />
               </InputGroupAddon>
               <InputGroupInput
                 type='search'
@@ -181,18 +200,20 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
                 aria-label={props.search.label}
                 placeholder={props.search.placeholder}
                 autoComplete='off'
-                className='text-sm'
+                className='text-callout placeholder:text-foreground/55'
               />
             </InputGroup>
           </form>
         )}
 
-        <SidebarContent className='px-6'>
+        <SidebarContent className='gap-0 px-6'>
           <NavGroup label={props.navLabel} items={props.items} />
 
           {props.sections === undefined ? null : (
-            <SidebarGroup data-slot='sidebar-sections' className='px-0 pt-2'>
-              <SidebarGroupLabel className='truncate'>{props.sections.label}</SidebarGroupLabel>
+            <SidebarGroup data-slot='sidebar-sections' className='p-0'>
+              <div data-slot='sidebar-group-label' className={cn(GROUP_LABEL, 'truncate')}>
+                {props.sections.label}
+              </div>
               <SidebarGroupContent>
                 <NavGroup label={props.sections.label} items={props.sections.items} landmark={false} />
               </SidebarGroupContent>
@@ -200,20 +221,15 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           )}
 
           {props.categories === undefined ? null : (
-            <SidebarGroup data-slot='sidebar-categories' className='px-0 pt-2'>
-              <SidebarGroupLabel>{props.categories.label}</SidebarGroupLabel>
+            <SidebarGroup data-slot='sidebar-categories' className='p-0'>
+              <div data-slot='sidebar-group-label' className={GROUP_LABEL}>
+                {props.categories.label}
+              </div>
               <SidebarGroupContent>
                 <NavGroup label={props.categories.label} items={props.categories.items} />
               </SidebarGroupContent>
             </SidebarGroup>
           )}
-
-          <SidebarGroup data-slot='sidebar-store' className='px-0 pt-2'>
-            <SidebarGroupLabel>{props.store.label}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <StoreSwitch label={props.store.label} options={props.store.options} variant='rows' />
-            </SidebarGroupContent>
-          </SidebarGroup>
         </SidebarContent>
 
         <SidebarFooter className='gap-3 px-6 pb-5'>
@@ -223,7 +239,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
             <a
               href={props.linkHref}
               rel='noopener noreferrer'
-              className='text-sm text-muted-foreground hover:text-primary'
+              className='text-callout text-muted-foreground hover:text-primary'
             >
               {props.linkLabel}
             </a>

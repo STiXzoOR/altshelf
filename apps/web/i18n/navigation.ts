@@ -13,3 +13,5 @@ import { routing } from './routing.ts'
 const navigation = createNavigation(routing)
 
 export const Link = navigation.Link
+/** The locale-less path of the current page, for a link to the same page in another language. */
+export const usePathname = navigation.usePathname

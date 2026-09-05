@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
 import { act, render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
@@ -65,17 +66,26 @@ interface ProvidersProps {
  */
 let searchParams = ''
 
+/**
+ * The path the framework would have handed the page. The footer's locale row links to the same page in each
+ * language through `usePathname`, which reads this context and throws on the `null` a bare render leaves; the
+ * home is the honest substitute for a component test, the same way the image config above is.
+ */
+const PATHNAME = '/'
+
 function Providers(props: ProvidersProps) {
   return (
-    <ImageConfigContext.Provider value={IMAGE_CONFIG}>
-      <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
-        {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
-            same key agree after one of them writes it. Without it the adapter forgets the write on the next sync. */}
-        <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-          <QueryProvider>{props.children}</QueryProvider>
-        </NuqsTestingAdapter>
-      </NextIntlClientProvider>
-    </ImageConfigContext.Provider>
+    <PathnameContext.Provider value={PATHNAME}>
+      <ImageConfigContext.Provider value={IMAGE_CONFIG}>
+        <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
+          {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
+              same key agree after one of them writes it. Without it the adapter forgets the write on the next sync. */}
+          <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+            <QueryProvider>{props.children}</QueryProvider>
+          </NuqsTestingAdapter>
+        </NextIntlClientProvider>
+      </ImageConfigContext.Provider>
+    </PathnameContext.Provider>
   )
 }
 

@@ -11,8 +11,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 
 /**
- * Desktop only, and never collapsible: a storefront sidebar is always there, so there is no trigger and no state
- * to remember. Below `lg` it renders nothing and the tab bar takes over.
+ * `apps.apple.com`'s navigation, from `sm`, and never collapsible: a storefront sidebar is always there, so there
+ * is no trigger and no state to remember. Below `sm` it renders nothing and the phone's bars take over.
  */
 const meta: Meta<typeof StorefrontSidebar> = {
   title: 'Storefront/Sidebar',
@@ -20,7 +20,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
   parameters: { layout: 'fullscreen' },
   args: {
     homeHref: '/',
-    name: 'STiX Apps',
+    name: 'AltShelf',
     navLabel: 'Primary',
     items: [
       { href: '/', label: 'Home', icon: Home01Icon, current: true },
@@ -29,8 +29,9 @@ const meta: Meta<typeof StorefrontSidebar> = {
     ],
     store: {
       label: 'Store',
+      connective: 'for',
       options: [
-        { value: 'all', label: 'All stores', icon: Layers01Icon },
+        { value: 'all', label: 'every store', icon: Layers01Icon },
         { value: 'pal', label: 'AltStore PAL', icon: Store01Icon }
       ]
     },

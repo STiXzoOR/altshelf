@@ -10,9 +10,13 @@ import { SettingsSheet } from '@/components/storefront/settings-sheet'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
+import { LOCALE_NAMES } from '@/i18n/names'
+import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
+import { routing } from '@/i18n/routing'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { STORE_ICONS } from '@/modules/shell/store-icons'
+import { REPOSITORY } from '@/modules/storefront/report'
 
 /**
  * The chrome around every page of the hub itself.
@@ -63,6 +67,20 @@ export function HubChrome(props: HubChromeProps) {
   const t = useTranslations('source')
   const words = useTranslations('app')
   const locale = useLocale()
+  const pathname = usePathname()
+
+  // The App Store's footer rows (§20.5): every locale this deployment serves, as the same page in that language,
+  // and the site's own links.
+  const footerLocales = routing.locales.map((code) => ({
+    label: LOCALE_NAMES[code],
+    href: pathname,
+    locale: code,
+    current: code === locale
+  }))
+  const footerLinks = [
+    { label: nav('about'), href: '/about' },
+    { label: nav('footerGithub'), href: REPOSITORY, external: true }
+  ]
 
   const categories = {
     label: nav('categories'),
@@ -79,6 +97,16 @@ export function HubChrome(props: HubChromeProps) {
     { value: 'classic', label: preferences('storeClassic'), icon: STORE_ICONS.classic },
     { value: 'sidestore', label: preferences('storeSidestore'), icon: STORE_ICONS.sidestore }
   ] as const
+
+  // The sidebar's lockup reads "AltShelf for <store>" (§20.5), so the first option needs words that follow "for":
+  // "every store" rather than the sheet's segment "All".
+  const storeMenu = {
+    label: preferences('storeLabel'),
+    connective: preferences('storeConnective'),
+    options: storeOptions.map((option) =>
+      option.value === 'all' ? { ...option, label: preferences('storeAny') } : option
+    )
+  }
 
   const appearanceOptions = [
     { value: 'system', label: preferences('appearanceSystem') },
@@ -100,7 +128,7 @@ export function HubChrome(props: HubChromeProps) {
         name='AltShelf'
         navLabel={nav('sections')}
         items={items}
-        store={{ label: preferences('storeLabel'), options: storeOptions }}
+        store={storeMenu}
         appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
         search={{
           label: nav('searchLabel'),
@@ -115,17 +143,23 @@ export function HubChrome(props: HubChromeProps) {
           )}
 
           {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
-            `lg` where the sidebar and the footer take over. */}
+            `sm` where the sidebar and the footer take over. */}
           <main
             id='main'
-            className={props.title === undefined ? 'flex-1 pb-24 lg:pb-0' : 'flex-1 pt-11 pb-24 lg:pt-0 lg:pb-0'}
+            className={props.title === undefined ? 'flex-1 pb-24 sm:pb-0' : 'flex-1 pt-11 pb-24 sm:pt-0 sm:pb-0'}
           >
             {props.hero}
             {props.hero === undefined ? null : <div ref={collapse.ref} aria-hidden='true' className='h-px' />}
             {props.children}
           </main>
 
-          <Footer note={t('footerNote')} />
+          <Footer
+            note={t('footerNote')}
+            localesLabel={nav('footerLocales')}
+            locales={footerLocales}
+            linksLabel={nav('footerLinks')}
+            links={footerLinks}
+          />
         </div>
       </StorefrontSidebar>
 

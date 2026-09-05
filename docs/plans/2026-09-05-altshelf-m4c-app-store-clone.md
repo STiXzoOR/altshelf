@@ -136,31 +136,31 @@ carries every number they contributed.
 
 ### Task 6: the sidebar is `apps.apple.com`'s navigation
 
-- [ ] Failing tests: 260 px wide from `sm`, the App Store's ground and right hairline; header lockup "AltShelf for
+- [x] Failing tests: 260 px wide from `sm`, the App Store's ground and right hairline; header lockup "AltShelf for
       <store>" with a chevron that opens the store menu; a bordered white search field 32 px tall; rows 32 px, radius
       `sm`, icon 24 with the glyph at 20, 2 px apart; the selected row on the selected ground at weight 500; group
       labels in `text-subhead` secondary; the appearance segmented control at the foot.
-- [ ] Rebuild `sidebar.tsx` on shadcn `Sidebar` with the App Store's classes; the store menu on Base UI `Menu`
+- [x] Rebuild `sidebar.tsx` on shadcn `Sidebar` with the App Store's classes; the store menu on Base UI `Menu`
       (`pnpm ui:add dropdown-menu`); the Store group removed from the body.
-- [ ] Story, three sizes, both schemes; axe.
+- [x] Story, three sizes, both schemes; axe.
 
 ### Task 7: the phone chrome
 
-- [ ] Failing tests: below `sm` a 44 px material nav bar that takes the large title over on scroll; the tab bar; from
+- [x] Failing tests: below `sm` a 44 px material nav bar that takes the large title over on scroll; the tab bar; from
       `sm` neither renders.
-- [ ] `nav-bar.tsx` and `tab-bar.tsx` restyled to iOS: the material `bg-background/80 backdrop-blur-xl`, the hairline,
+- [x] `nav-bar.tsx` and `tab-bar.tsx` restyled to iOS: the material `bg-background/80 backdrop-blur-xl`, the hairline,
       the 10 px labels; the tab bar's five items with the key colour on the current one.
-- [ ] The settings sheet keeps the store filter and the appearance control, in iOS grouped rows.
+- [x] The settings sheet keeps the store filter and the appearance control, in iOS grouped rows.
 
 ### Task 8: the footer
 
-- [ ] Failing test: the App Store's footer — the locale row with hairline separators, the copyright line, the links row
+- [x] Failing test: the App Store's footer — the locale row with hairline separators, the copyright line, the links row
       — 12 px on `--footer` ground (`#f2f2f2` / `#323232`).
-- [ ] `footer.tsx` rebuilt; the source's footer note kept as its first line.
+- [x] `footer.tsx` rebuilt; the source's footer note kept as its first line.
 
 ### Task 9: Phase B gate
 
-- [ ] `pnpm check`, `pnpm test`, capture; the chrome beside the App Store's at three sizes; commit.
+- [x] `pnpm check`, `pnpm test`, capture; the chrome beside the App Store's at three sizes; commit.
 
 # Phase C — the furniture
 
