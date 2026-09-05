@@ -57,6 +57,7 @@ Every row was chosen by the user on 2026-09-02. The reasoning is kept so contrib
 | Single-source mode                   | Deferred past the public release, and its shape left open. Milestone 4 ships the source storefront at `/sources/<slug>` only; the standalone deployment — this app under an environment variable, a second app in the monorepo, or a site scaffolded by `@altshelf/cli` — is decided when it is built. The catalogue repository seam is built now regardless.                                                                                                                                  | A route group is invisible in the URL, so `(single)` and `(hub)` cannot both own `/`, and the proxy §7.9 describes has nothing to rewrite to. One repository is one build, so a standalone deployment contains the hub either way; making it genuinely absent needs a second app and a shared Next-aware package. The feature has no users yet and was forcing a milestone 5 routing decision early. Added by the user on 2026-09-03 (ADR 0038).                                                                                         |
 | Publisher colour                     | Back, as a token pair. `globals.css` declares `--tint` and `--tint-foreground`, defaulting to the key colour pair, and a page sets them on the element that paints a publisher's colour from the oklch value the parser stored, with a foreground chosen to reach AA. It paints the hero of a source and an app, a feature card without artwork and a news card, and nothing else. `@theme` gains `--radius-icon`, the iOS icon mask ratio. The other six names ADR 0036 removed stay removed. | ADR 0036's own consequences named the row that lost the publisher's colour as the strongest reason to want the decision back, and the App Store is exactly that: every publisher's colour on the hero, one product everywhere else. A token pair keeps the colour inside the design system — themed, contrast-checked once, published in `brand.css` — where a literal would not be. The user lifted the ban on 2026-09-04: "fine to define custom tokens if they are for third party so we have consistency" (ADR 0040, amending 0036). |
 | The App Store layout                 | Milestone 4b rebuilds the hub and every storefront page to the App Store's own anatomy, measured from `apps.apple.com` on 2026-09-04 at phone, tablet and desktop widths and mapped onto Tailwind's and shadcn's steps: a tinted product hero, the fact ribbon, Today cards, Top Charts cards, lockup columns, the Information grid, What's New, and a home that is a front rather than two shelves. §19 is the contract.                                                                      | The Astro site was a copy of the App Store made under different constraints, and building from it produced a hub the user compared against the App Store and found thin. Measuring the target directly, and building it at all three sizes with the values the framework already has, is what §0's Fidelity row always meant. Asked by the user on 2026-09-04 (ADR 0041).                                                                                                                                                                |
+| The design system is the App Store's | Milestone 4c makes `apps.apple.com`'s own scale the theme (ADR 0042, §20): its six breakpoints under Tailwind's names, its five radii, its two shadows, its ten type roles as utilities, its grounds, label alphas, dividers and materials in oklch under shadcn's names; every storefront component is rebuilt to the App Store's DOM on them, and the pages to their App Store counterparts. The key colour and the publisher pair stay AltStore's.                                          | On 2026-09-05 the user judged three review passes of measured, step-mapped fidelity as still "not the App Store": "clone the entire apps.apple.com … to every pixel", using "tailwind, shadcn and altstore's palette". Mapping each measurement onto a nearby step leaves a residue that reads as a site in the App Store's style; making the App Store's scale the theme removes the residue while every component still names a Tailwind token, so `DESIGN.md` still describes one system.                                             |
 
 ## 1. Purpose
 
@@ -1170,16 +1171,16 @@ fetcher, so it exercises the real data path without the network.
 
 Each milestone gets its own plan document. Nothing listed anywhere in this spec is outside these eight.
 
-| #   | Milestone                   | Delivers                                                                                                                                                                                                                                                                                                                                                                                                                                         | Acceptance                                                                                                                                                                                                                                                                     |
-| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Foundation                  | Repository, licence, root files, catalog, tooling, house lint plugin, hooks, CI, `tooling/*`, package skeletons with `exports`, `packages/ui` initialised from the preset on Base UI with Hugeicons, Storybook host, `apps/web` empty shell deployed to Vercel with previews, domain attached, Neon provisioned, GitHub App created, AGENTS.md files, `docs/patterns`, CONTRIBUTING.md, a `DESIGN.md` skeleton with the generator and lint wired | CI green; a preview URL renders a page with one shadcn button in Luma; barrel-ban test passes; a changeset-less change to `core` is rejected                                                                                                                                   |
-| 2   | Core and CLI                | `@altshelf/core` per §4 with the fixture corpus; `@altshelf/cli` with today's commands ported to TypeScript                                                                                                                                                                                                                                                                                                                                      | 100 % of fixtures parse with expected warnings; today's 194 tests' behaviours re-exist as vitest tests                                                                                                                                                                         |
-| 3   | Registry, database, indexer | Registry seeded with every source from the research table; Drizzle schema; indexer with cron; `pnpm indexer:run`; `pnpm registry:lint`; registry workflow                                                                                                                                                                                                                                                                                        | production database holds all seeded sources; a full index completes within the cron budget; the registry workflow comments on a test pull request                                                                                                                             |
-| 4   | Storefront                  | `packages/ui` storefront components on Base UI and Luma with the tokens; responsive dialog family; `/sources/<slug>` and its app, versions and news pages; a story for every component; `DESIGN.md` complete, published with `brand.css`. **A second document, 4b, delivers §19: the App Store layout across the hub and the storefront, publisher colour as a token pair, and the DESIGN.md sections this milestone left to the design pass**   | every component has a story in both schemes with no axe violations; WebKit and Chromium matrix green; `/sources/stix` carries the same content as today's site; 4b: every page captured at the three sizes in both schemes beside the App Store, and §19.10's assertions green |
-| 5   | Hub                         | Home, browse and search, canonical app pages with available-from, sources directory, news, notices, sensitive content, settings additions, about, Open Graph images, public API, sitemap, **localisation per §18: the `[locale]` segment with a hidden default prefix, the `en` catalogue, and formatting through `next-intl`**                                                                                                                  | Lighthouse budgets green on all four pages; search returns in under 300 ms p95 on production; every page passes axe; a non-default locale renders with its prefix and the default renders without one                                                                          |
-| 6   | Submissions and discovery   | Submit form and action, GitHub App flow, crawler, blocked-list sync, health issue                                                                                                                                                                                                                                                                                                                                                                | a submission from the preview opens a correctly formed pull request; a crawler run proposes only sources absent from the registry                                                                                                                                              |
-| 7   | STiX and brand              | Content move, feed build, workflows, mirror, old repo banner and news; AltShelf icon, wordmark, header, touch icon, Open Graph mark                                                                                                                                                                                                                                                                                                              | old URLs serve current feeds; `altstore://` add of the new URL works on a device; the identity is applied everywhere the STiX brand was and recorded in `DESIGN.md`                                                                                                            |
-| 8   | Launch                      | Docs complete, single-source mode and its deploy-your-own README section (§7.9, ADR 0038), `/about`, announcement post as the first hub news item, Speed Insights reviewed for a week                                                                                                                                                                                                                                                            | no open P1 issues; all workflows green for seven days                                                                                                                                                                                                                          |
+| #   | Milestone                   | Delivers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Acceptance                                                                                                                                                                                                                                                                     |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Foundation                  | Repository, licence, root files, catalog, tooling, house lint plugin, hooks, CI, `tooling/*`, package skeletons with `exports`, `packages/ui` initialised from the preset on Base UI with Hugeicons, Storybook host, `apps/web` empty shell deployed to Vercel with previews, domain attached, Neon provisioned, GitHub App created, AGENTS.md files, `docs/patterns`, CONTRIBUTING.md, a `DESIGN.md` skeleton with the generator and lint wired                                                                                                                                            | CI green; a preview URL renders a page with one shadcn button in Luma; barrel-ban test passes; a changeset-less change to `core` is rejected                                                                                                                                   |
+| 2   | Core and CLI                | `@altshelf/core` per §4 with the fixture corpus; `@altshelf/cli` with today's commands ported to TypeScript                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 100 % of fixtures parse with expected warnings; today's 194 tests' behaviours re-exist as vitest tests                                                                                                                                                                         |
+| 3   | Registry, database, indexer | Registry seeded with every source from the research table; Drizzle schema; indexer with cron; `pnpm indexer:run`; `pnpm registry:lint`; registry workflow                                                                                                                                                                                                                                                                                                                                                                                                                                   | production database holds all seeded sources; a full index completes within the cron budget; the registry workflow comments on a test pull request                                                                                                                             |
+| 4   | Storefront                  | `packages/ui` storefront components on Base UI and Luma with the tokens; responsive dialog family; `/sources/<slug>` and its app, versions and news pages; a story for every component; `DESIGN.md` complete, published with `brand.css`. **A second document, 4b, delivers §19: the App Store layout across the hub and the storefront, publisher colour as a token pair, and the DESIGN.md sections this milestone left to the design pass**. **A third document, 4c, delivers §20: the App Store's own design system as the theme, and every page rebuilt to its App Store counterpart** | every component has a story in both schemes with no axe violations; WebKit and Chromium matrix green; `/sources/stix` carries the same content as today's site; 4b: every page captured at the three sizes in both schemes beside the App Store, and §19.10's assertions green |
+| 5   | Hub                         | Home, browse and search, canonical app pages with available-from, sources directory, news, notices, sensitive content, settings additions, about, Open Graph images, public API, sitemap, **localisation per §18: the `[locale]` segment with a hidden default prefix, the `en` catalogue, and formatting through `next-intl`**                                                                                                                                                                                                                                                             | Lighthouse budgets green on all four pages; search returns in under 300 ms p95 on production; every page passes axe; a non-default locale renders with its prefix and the default renders without one                                                                          |
+| 6   | Submissions and discovery   | Submit form and action, GitHub App flow, crawler, blocked-list sync, health issue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | a submission from the preview opens a correctly formed pull request; a crawler run proposes only sources absent from the registry                                                                                                                                              |
+| 7   | STiX and brand              | Content move, feed build, workflows, mirror, old repo banner and news; AltShelf icon, wordmark, header, touch icon, Open Graph mark                                                                                                                                                                                                                                                                                                                                                                                                                                                         | old URLs serve current feeds; `altstore://` add of the new URL works on a device; the identity is applied everywhere the STiX brand was and recorded in `DESIGN.md`                                                                                                            |
+| 8   | Launch                      | Docs complete, single-source mode and its deploy-your-own README section (§7.9, ADR 0038), `/about`, announcement post as the first hub news item, Speed Insights reviewed for a week                                                                                                                                                                                                                                                                                                                                                                                                       | no open P1 issues; all workflows green for seven days                                                                                                                                                                                                                          |
 
 The Astro site in `altsource` is retired once milestone 4's screens are complete and reviewed. It remains the reference
 for content, layout and behaviour throughout; it is never the reference for pixels.
@@ -1286,7 +1287,8 @@ colour that it depends on.
 `docs/patterns/storefront-review.md`'s line stands: a phone below 640 px, a tablet from 640 to 1023 px with the phone's
 anatomy in a wider column, and the `apps.apple.com` lockup with a sidebar from 1024 px. `apps.apple.com` keeps its
 sidebar down to about 735 px; AltShelf does not, because a tablet is an iPad and the iPad App Store is a tab bar. The
-end-to-end matrix in `layout.spec.ts` asserts it and is not changed.
+end-to-end matrix in `layout.spec.ts` asserts it and is not changed. **Amended by §20.1 on 2026-09-05: the sidebar
+appears from `sm` (484 px), as it does on `apps.apple.com`, and the matrix moves with it.**
 
 ### 19.2 Type
 
@@ -1520,6 +1522,301 @@ headings in §19.7's order; on the home page the featured shelf and at least thr
 listed with no query; on `/sources` that the filter and the pagination work. The pass that closes the milestone captures
 every page at 390, 834 and 1440 px in both schemes beside the App Store captures from 2026-09-04 and records what
 differs and why in the plan.
+
+## 20. The App Store, faithfully
+
+Added on 2026-09-05, at the user's direction, after milestone 4b's third review pass: "I want to see the altshelf become
+the app store for altstore sources and apps to every pixel." §19 mapped the App Store's measurements onto Tailwind's
+steps; the user's verdict was that a mapping is not a clone. This section records what `apps.apple.com` _is_ — read on
+2026-09-05 from its stylesheet (one file, 2,151 rules, 1,323 custom properties) and from a computed-style dump of every
+element on its Today, Apps, Games, Categories, category, Top Charts, room, product, developer, story and search pages at
+390, 834 and 1440 px in both schemes — and makes those values AltShelf's design system. Milestone 4c delivers it (§16
+row 4, third document). ADR 0042 records the decision. Where this section is silent, §19 stands.
+
+The principle: **the palette is AltStore's; everything else is the App Store's.** The key colour stays ADR 0031's teal
+and its dark mint, publisher colour keeps ADR 0040's pair, and every other value — breakpoint, ground, alpha, radius,
+shadow, type role, gap, material, duration — is `apps.apple.com`'s own, declared once as a Tailwind theme token or a
+role utility in `globals.css` and named from a component by its Tailwind name.
+
+### 20.1 Breakpoints
+
+`apps.apple.com` breaks at 484, 740, 1000, 1260, 1580 and 1940 px. Tailwind's named steps take those values in `@theme`,
+so a class keeps its Tailwind name and breaks where Apple's layout does:
+
+| Step  | Value | What changes there on `apps.apple.com`                                                                   |
+| ----- | ----- | -------------------------------------------------------------------------------------------------------- |
+| `sm`  | 484   | The sidebar appears; the phone's 44 px bar goes; nav rows become 32 px with 24 px icons; search is 12 px |
+| `md`  | 740   | The footer's two slots sit side by side                                                                  |
+| `lg`  | 1000  | Shelves clip to the column and get paddles and the mask fade; the large title becomes 26 px; gutters 40  |
+| `xl`  | 1260  | Today cards lay out in rows, the first stretched; the dots pill appears; buttons shrink to 28 px         |
+| `2xl` | 1580  | One more column in every shelf                                                                           |
+| `3xl` | 1940  | One more again                                                                                           |
+
+Below `sm` the chrome is the iPhone App Store's — the material nav bar, the large title, the tab bar (§7.1, §19.1) —
+because that is what "the App Store on a phone" is, and `apps.apple.com`'s own phone chrome (a hamburger and a wordmark)
+is a web compromise the native store does not make. From `sm` up, AltShelf is `apps.apple.com`. This amends §19.1: the
+sidebar is present at 834 px, as it is on `apps.apple.com` at that width.
+
+### 20.2 Grounds, labels and lines
+
+Measured from `:root` and its `prefers-color-scheme: dark` block, stored in oklch (ADR 0033), mapped onto shadcn's names
+so every primitive picks them up unchanged.
+
+| Token                          | Light                | Dark                    | App Store variable                    |
+| ------------------------------ | -------------------- | ----------------------- | ------------------------------------- |
+| `--background`                 | `#f5f5f7`            | `#151515`               | `--pageBg`                            |
+| `--foreground`                 | black at 0.88        | white at 0.92           | `--systemPrimary`                     |
+| `--muted-foreground`           | black at 0.56        | white at 0.64           | `--systemSecondary`                   |
+| tertiary label (via `/48`)     | black at 0.48        | white at 0.40           | `--systemTertiary`                    |
+| `--card`                       | `#ffffff`            | `#2b2b2b`               | the chart card; `--opaqueShelfBG`     |
+| `--muted`                      | black at 0.05        | white at 0.05           | `--shelfBG`, `--systemQuinary`        |
+| `--secondary`                  | black at 0.10        | white at 0.10           | `--systemQuaternary`                  |
+| `--border`                     | black at 0.15        | white at 0.10           | `--labelDivider`                      |
+| `--input`                      | black at 0.15        | white at 0.15           | `--searchBarBorderColor`              |
+| `--sidebar`                    | `rgba(60,60,67,.03)` | `rgba(235,235,245,.03)` | `--navSidebarBG`                      |
+| `--sidebar-accent`             | `rgba(31,31,31,.07)` | white at 0.08           | `--navSidebarSelectedState`           |
+| `--sidebar-border`             | black at 0.15        | white at 0.10           | `--labelDivider`                      |
+| `--popover`                    | `#ffffff`            | `#2b2b2b`               | menus and sheets                      |
+| `--footer`                     | `#f2f2f2`            | `#323232`               | `--footerBg`                          |
+| `--primary`                    | ADR 0031's teal      | ADR 0031's mint         | `--keyColor` — the one AltStore value |
+| `--tint` / `--tint-foreground` | ADR 0040             | ADR 0040                | `--today-card-accent-color`           |
+
+Text on artwork is white at 0.92 with its secondary at 0.56, composited `plus-lighter`; on a pale tint the card switches
+to `on-light` and uses the light-scheme labels. The `lg` media block that gave the desktop a different ground from the
+phone is gone: the App Store's page ground is one value per scheme at every width.
+
+### 20.3 Radii, shadows, strokes
+
+| Token          | Value                        | App Store                                             |
+| -------------- | ---------------------------- | ----------------------------------------------------- |
+| `rounded-xs`   | 5 px                         | `--global-border-radius-xsmall`; the sidebar row is 6 |
+| `rounded-sm`   | 9 px                         | `--global-border-radius-small`                        |
+| `rounded-md`   | 12 px                        | `--global-border-radius-medium`; category tiles       |
+| `rounded-lg`   | 17 px                        | `--global-border-radius-large`; every card, the hero  |
+| `rounded-xl`   | 24 px                        | `--global-border-radius-xlarge`                       |
+| `rounded-full` | 1000 px                      | the pill, the dots                                    |
+| `rounded-icon` | 23 %                         | `.app-icon.rounded-rect`; 25 % when Apple pre-renders |
+| `shadow-sm`    | `0 3px 9px rgba(0,0,0,.08)`  | `--shadow-small`; cards, lockup artwork               |
+| `shadow-md`    | `0 3px 20px rgba(0,0,0,.08)` | `--shadow-medium`; the hero                           |
+
+The radii are no longer derived from one `--radius`; the five are declared. Artwork carries a 0.5 px inset stroke of
+`--foreground` at 0.10 (0.25 in dark) so a white icon has an edge on a white card — an `@utility artwork-stroke`.
+Shadows are the same in both schemes; the App Store does not switch them off in dark.
+
+### 20.4 Type roles
+
+Ten roles as `@utility text-<role>`, each the App Store's size and line height from `sm` and iOS's below it. Weight is
+`font-*`; the App Store's `-emphasized` is 700 for titles and 600 for the rest, and is named where used.
+
+| Role          | From `sm` | Below `sm` (iOS) | Where                                                             |
+| ------------- | --------- | ---------------- | ----------------------------------------------------------------- |
+| `large-title` | 26 / 32   | 34 / 41          | the page title at `lg`; 22 / 26 from `sm` to `lg` (`title-1`)     |
+| `title-1`     | 22 / 26   | 28 / 34          | the page title below `lg`; the Today card title (28 / 32 at `lg`) |
+| `title-2`     | 17 / 22   | 22 / 28          | section titles; category tile names; the selected sidebar row     |
+| `title-3`     | 15 / 20   | 20 / 25          | lockup names; sidebar rows; the search hint                       |
+| `headline`    | 13 / 16   | 17 / 22          | chart-card names; the pill's words (700)                          |
+| `body`        | 13 / 16   | 17 / 22          | ledes, descriptions, information                                  |
+| `callout`     | 12 / 15   | 16 / 21          | lockup subtitles; eyebrows (600); footer                          |
+| `subhead`     | 11 / 14   | 15 / 20          | sidebar group labels; the small pill; Today eyebrows on phone     |
+| `footnote`    | 10 / 13   | 13 / 18          | footnotes                                                         |
+| `caption`     | 10 / 13   | 12 / 16          | tab bar labels; the smallest meta                                 |
+
+Every heading keeps `text-wrap: balance`, every paragraph `pretty`, every compared number `tabular-nums`.
+
+### 20.5 The chrome
+
+**Sidebar** (`.navigation`, from `sm`). 260 px, `bg-sidebar`, a 1 px `border-sidebar-border` on its inline end, full
+height, sticky. Its header is the lockup "AltShelf for _store_" with a chevron — `apps.apple.com`'s platform switcher,
+"App Store for iPhone ⌄", which drops a menu of platforms; AltShelf's drops the store filter (All, AltStore PAL,
+AltStore Classic, SideStore) and the sidebar's Store group is gone. Under it the search field: 32 px, white,
+`border-input`, `rounded-xs`, a 12 px glass at 10 px inset, the placeholder `text-callout` at 54 %. The header is 54 px
+tall. Rows are 32 px, `rounded-xs`, 4 px padding, 2 px apart, an icon box of 24 with a 20 px glyph in the key colour,
+the label `text-title-3`; the selected row sits on `bg-sidebar-accent` at `font-medium` and nothing else changes — no
+colour, no icon swap. A group label is `text-subhead` secondary with 12 px above the first row. The foot holds the
+appearance control in the App Store's segmented control: ground `rgba(118,118,128,.12)`, the selected segment white with
+`0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)` and a hairline, `rounded-sm`.
+
+**Phone chrome** (below `sm`). iOS's: a 44 px nav bar in `bg-background/80 backdrop-blur-xl` with a hairline that takes
+the large title over once it scrolls away; the tab bar with five items, `text-caption` labels, the current one in the
+key colour. The store filter and the appearance control live in the settings sheet as grouped rows.
+
+**Footer.** `bg-footer`, `text-callout` secondary; the locale row first with each entry separated by a 1 px
+`border-secondary` at 10 px either side; then the copyright line; then the links row. Above `md` the two slots sit side
+by side.
+
+**Gutters.** 24 px below `lg` (the App Store's `--bodyGutter` is 25), 40 px from `lg`; the phone's 20. Content is fluid:
+at 1440 the column is 1180 and the content 1100.
+
+### 20.6 The furniture
+
+**Page title** (`.header-container`). `text-large-title` bold from `lg`, `text-title-1` bold below, 16 px under the
+column's top with the lede `text-body` secondary beneath; on the phone the iOS large title. 22 px between it and the
+first section.
+
+**Section header** (`.title-action-wrapper`). `text-title-2` bold, and when the section links onward a 12 px chevron in
+`--foreground/48`, 6 px after the words, that moves 1 px along the inline axis in 210 ms ease-out under the pointer. The
+lede `text-body` secondary 3 px under. 13 px between the header and its shelf. On the phone, "See all" in the key colour
+at `text-body` on the trailing side.
+
+**Shelf** (`.shelf-grid`). A `grid-auto-flow: column` grid. Columns: `(100% − (n − 1) × gap) / n` where _n_ and the gap
+are per breakpoint —
+
+| Shelf         | `sm`–`lg`      | `lg`–`xl` | `xl`–`2xl` | `2xl`–`3xl` | `3xl`   |
+| ------------- | -------------- | --------- | ---------- | ----------- | ------- |
+| small lockup  | 1 col, 16 gap  | 2, 20     | 3, 20      | 4, 20       | 5, 20   |
+| Today card    | 1              | 2, 16     | 2, 16      | 3, 16       | 4, 16   |
+| chart card    | 2, 12          | 4, 20     | 5, 20      | 6, 20       | 8, 20   |
+| category tile | 2, 12          | 3, 20     | 4, 20      | 5, 20       | 6, 20   |
+| event card    | 1              | 2, 20     | 3, 20      | 4, 20       | 5, 20   |
+| screenshot    | one height, 12 | one, 20   | one, 20    | one, 20     | one, 20 |
+
+— with `grid-template-rows: repeat(var(--grid-rows), max-content)` and a 24 px row gap, so a lockup shelf is three rows
+deep. The list scrolls on the inline axis with no scrollbar, `scroll-snap-type: x mandatory` and each item `snap-start`.
+Every item bleeds 15 px on all sides (negative margin and matching padding) so a card's shadow is not clipped. From `lg`
+the list is masked — `linear-gradient(90deg, transparent, black 15px, black calc(100% − 15px), transparent)` — and
+paired with two paddles, 28 × 64, `rounded-xs`, at 6 px from the column's edges and vertically centred on the first
+artwork, in the material `rgba(246,246,246,.48)` with `saturate(190%) blur(60px)` (dark: `rgba(40,40,40,.5)`), holding
+an 8.5 × 30.5 chevron in the secondary label; `bg-muted` under the pointer, `bg-secondary` pressed, `opacity-0` and
+`cursor-default` when there is nowhere to go, 250 ms linear. Below `lg` there are no paddles; the list bleeds to the
+screen's edge with the gutter as its inline padding and `scroll-padding` of 10 px. Reduced motion turns the smooth
+scroll off.
+
+**Dots** (`.pagination-dots`). From `xl` only, 16 px above the card's foot, centred: a pill of `rgba(0,0,0,.3)` with
+`saturate(180%) blur(10px)`, 3 × 6 padding; each dot a 20 px hit target whose 20 px disc is scaled to 0.45 in white at
+0.3 (0.4 under the pointer), the current one solid white; near the ends the outermost shrink to 0.3 and 0.2, as iOS's
+page control does with more than seven pages.
+
+**Small lockup** (`.small-lockup-item`, the App Store's app row). 64 px icon at `rounded-icon` with the artwork stroke;
+16 px to the words; the name `text-title-3` semibold clamped at two lines; the subtitle `text-callout` secondary at one;
+the View pill at the inline end. 353 px wide in a shelf column at 1440. On the phone below `sm` it is the iOS row: the
+same parts, `text-headline` semibold and `text-subhead`, a hairline under the words inset to where they begin. A
+**medium lockup** (a room page) sets an 80 px icon with the pill under the words.
+
+**Pill** (`.get-button`). `rounded-full`, `text-headline` bold (13 / 18, weight 700), 7 × 16 padding (32 px tall),
+`background-color` transitions in 140 ms ease-out, 210 ms under the pointer. Four variants: `pill` — the key colour on 6
+% of itself, 10 % under the pointer, 7 % pressed, the alphas ×1.33 in dark; `filled` — the key colour under white, 3 %
+towards black under the pointer, 6 % pressed; `glass` — white at 25 % with `saturate(180%) blur(10px)`, 15 % under the
+pointer, 20 % pressed, on artwork; `dark` — black at 25 %, 33 %, 25 %, on light artwork. The small pill (`text-subhead`
+bold, 4 × 11) sits on chart cards. Nothing translates on press.
+
+**Today card** (`.today-card`). 3:4 with a 600 px cap on height, `rounded-lg`, `shadow-sm`, on the tint. Text at the
+bottom-left in a 16 px gutter: eyebrow `text-callout` semibold at 56 % `plus-lighter`, title `text-title-1` bold (28 px
+from `lg`), lede `text-body`; a 3-card row's first card stretches from `xl` and a 2-card row's first stretches between
+`xl` and `3xl`, so the row is one 683 and one 400 wide at 1440 with a 16 px gap. The chin is 80 px on `rgba(0,0,0,.2)`
+over the tint with a 48 px icon, the name `text-title-3` semibold, the subtitle `text-callout`, the glass pill. Under a
+`hover:hover` pointer an `::after` scrim of `rgba(51,51,51,.3)` in `mix-blend-mode: soft-light` fades in over 210 ms
+ease-out and out over 100 ms. Nothing scales, nothing lifts.
+
+**Hero carousel** (`.expanded-media`). One card the column's width, `rounded-lg`, `shadow-md`, 538 px tall at 1440, the
+artwork covering it with a gradient rising from the foot; the words at the bottom-left inset 40 px (20 below `lg`,
+centred on the phone): eyebrow `text-callout` semibold, title `text-large-title` bold at 34 / 40 (`title-1` below `lg`),
+lede `text-body`; a hairline of white at 0.10; then the lockup — 64 px icon, `text-title-3` semibold name,
+`text-callout` subtitle, the glass pill — 16 px under it. The dots pill at the foot's centre. Behind the page's top, the
+**ambient glow**: the artwork blurred 60 px at 1.5 scale, `z-index: -1`, so the ground around the hero takes its colour,
+and a scroll fades it. The carousel is a one-column shelf with snapping and the paddles.
+
+**Chart card** (Top Charts). 200 px square at 1440 (five across), `rounded-lg`, `bg-card`, `shadow-sm`, 24 px padding;
+the rank `text-title-1` semibold secondary at the top-left; the icon 64 px centred with the stroke; the name
+`text-headline` semibold centred at two lines; the subtitle `text-callout` secondary at one; the small pill centred at
+the foot. Two across on the phone at 12 px.
+
+**Category tile** (Categories). 260 × 147 at 1440 (four across at 20), `rounded-md`, a top-to-bottom gradient of the
+category's tint lightened 10 % to itself, the name `text-title-2` bold in white at the bottom-left inset 16 px, an
+optional `FEATURED` eyebrow `text-subhead` semibold above it, the category's glyph 64 px at the top-right.
+
+**Category chip** (the Apps tab). 32 px, `rounded-full`, `bg-card`, `shadow-sm`, 8 × 14 padding, a 16 px glyph in the
+category's tint and the label `text-body` semibold; one row that scrolls with no scrollbar, no paddles.
+
+**Event card** (What's Happening). The eyebrow — `text-callout` semibold in the key colour, uppercase — above the card;
+the card `rounded-lg`, `shadow-sm`, `bg-card`; 16:9 artwork with a gradient and, over it at the bottom-left, a
+`text-subhead` semibold kicker at 56 %, `text-title-3` semibold title and a `text-callout` line clamped at one; a white
+chin with the app's lockup — 48 px icon, `text-title-3` semibold, `text-callout` — and the pill. AltShelf's news card is
+this, with the date as the eyebrow and the source's tint where there is no artwork.
+
+**Segmented control** (Top Charts' Free / Paid). 30 px, `rounded-full`, the ground `rgba(118,118,128,.12)`, the selected
+segment white (`#2b2b2b` dark) on `0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)`, `text-body` semibold. The
+trust filter and the appearance control are this.
+
+**Menu chip** ("All Apps ⌄" on Top Charts). 32 px, `rounded-full`, `bg-card`, `shadow-sm`, `text-body` semibold with a
+10 px chevron; it opens a Base UI menu.
+
+### 20.7 Motion
+
+| What                    | How                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| Pill ground             | `background-color` 140 ms ease-out; 210 ms under the pointer                     |
+| Card scrim              | `opacity` 210 ms ease-out in, 100 ms ease-in out; `hover:hover` only             |
+| Section chevron         | `translate` 210 ms ease-out, 1 px along the inline axis                          |
+| Paddles                 | `background-color, color, opacity` 250 ms linear                                 |
+| Dots                    | `transform` 100 ms, `background-color` 300 ms; the pill's ground 630 ms          |
+| Artwork                 | `opacity` 100 ms ease-in once loaded, from the placeholder `#ebebeb` / `#323232` |
+| Sidebar row, chip, tile | nothing; the ground is instant, as the App Store's is                            |
+| Nav bar title (phone)   | `opacity` 200 ms                                                                 |
+| Everything              | `motion-reduce:transition-none`; shelves `scroll-behavior: auto`                 |
+
+Nothing scales, lifts or translates on press; the App Store's press is a darker ground.
+
+### 20.8 Pages
+
+The App Store page each AltShelf page is, and the section order.
+
+**`/` — Today.** The title "Today". Rows of Today cards from `featured`: two per row from `xl`, the first stretched; one
+column below. Then sections, each `text-title-2` bold with a `text-body` lede and a row of two cards: the three largest
+categories, and the newest sources. Then the lockup shelves of §19.7 in three rows: New and updated, Carried by the most
+sources (ranked). Numbers as the ribbon. Empty catalogue: one empty state under the title.
+
+**`/apps` — Apps.** The title "Apps" with the category chips under it. The hero carousel from `featured`, with the
+ambient glow. "New and updated" as a three-row lockup shelf. "Top sources" as a chart-card shelf, ranked. One three-row
+lockup shelf per category among the three largest. "What's happening" as an event-card shelf from `news(6)`. With a
+query, the results grid of lockups replaces everything under the chips, the count as a live region.
+
+**`/sources` — Top Charts.** The title "Sources". A menu chip for the category and the trust segmented control on one
+row. The chart-card grid ranked by apps carried, five across at 1440. Pagination. Empty: "No sources yet".
+
+**`/sources/[slug]` — a developer page with a category's hero.** The title is the source's name with its round icon at
+40 px before it and the trust badge and health after; a lede. The hero carousel of the source's `featuredApps` (else its
+first six with screenshots), with the glow. The Add pill (`filled`) and Share in the title's trailing slot. Then "Apps"
+as a three-row lockup shelf with See all, "News" as event cards, "About" with the description and the feed chip,
+Information. Notices, then the report link.
+
+**`/sources/[slug]/apps` — a room.** The title, the search field trailing, the medium-lockup grid four across at 1440,
+sixty a page.
+
+**`/apps/[bundleId]` and the source's — the product page.** §20.9.
+
+**`/news` and the source's — What's Happening.** The title; the event-card grid three across at 1440, the source's name
+as the byline on the hub.
+
+**`/apps/[bundleId]/versions` — Version History.** The title with the app's lockup as the lede; each version a
+`bg-card rounded-lg` block with the version `text-title-3` semibold and the date `text-callout` secondary on one line,
+the notes `text-body` clamped at three with a "more" control.
+
+**`/about` and `/submit` — an article.** The title; the story's `article-layout`, a 66 % column from `xl`.
+
+### 20.9 The product page
+
+Measured from the TikTok and Procreate Pocket pages on 2026-09-05; the section order and the anatomy of each.
+
+The **product hero**: a full-bleed band of the app's tint (ADR 0040) under the artwork blurred and darkened, 286 px tall
+at 1440 with the words centred vertically; inset by the gutter: the icon 194 px at `rounded-icon` with the stroke on the
+leading side, then a 24 px gap and the column of words — the name `text-large-title` bold at 34 / 40, the subtitle
+`text-title-2` medium at 56 %, the meta line `text-body` ("Free · _clients_ · _n_ sources"), and the actions row with
+the `filled` Get pill and the `glass` Share. Below `lg` the icon is 128 and the words wrap under it, centred on the
+phone. The **information ribbon** under the hero: a row spread `justify-between` from `lg`, a snap strip below, each
+item a `text-subhead` semibold label in uppercase secondary, a `text-title-2` semibold value, a `text-callout` secondary
+sub. Then, in order: **screenshots** — one height of 539 px at 1440 (312 on the phone), `rounded-lg`, 20 px apart, in a
+shelf with paddles and the lightbox, a device line under; **the description** — `text-body` at 1.38 line height clamped
+at three with a "more" control in the key colour; **What's New** with the version and date in a column on the trailing
+side from `lg`; **Available from** as small lockups with the source's round icon, version and health and a `filled` Get;
+**Privacy and permissions** as `bg-card rounded-lg` cards; **Information** as the `dl` grid three across at 1440, each
+term `text-body` secondary and value `text-body`; **More from _source_** as a three-row lockup shelf; the report link
+`text-callout` secondary.
+
+### 20.10 The review contract
+
+The pass that closes the milestone captures every page at 390, 834 and 1440 px in both schemes and places each beside
+the `apps.apple.com` page §20.8 names for it. What may differ is the key colour, the content and the wordmark;
+everything else is a defect with a task. `layout.spec.ts`'s matrix moves its sidebar assertion to `sm`.
 
 ## Appendix A: what moves from `altsource`
 

@@ -1,0 +1,301 @@
+# AltShelf Milestone 4c — the App Store, faithfully
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task,
+> directly in the session. Steps use checkbox (`- [ ]`) syntax for tracking. `pnpm plan:status` rewrites
+> `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
+
+**Status:** in progress
+
+**Goal:** make AltShelf _be_ `apps.apple.com` in the AltStore palette — the same anatomy, geometry, type, colour system,
+motion and interaction on every page at every size — rather than a site that borrows the App Store's vocabulary.
+Milestone 4b measured the App Store and mapped each number onto a Tailwind step; the user's verdict on 2026-09-05 was
+that a mapping is not a clone: "I want to see the altshelf become the app store for altstore sources and apps to every
+pixel." This document delivers spec §20, which records what `apps.apple.com` actually is — read from its stylesheet and
+its DOM on 2026-09-05, not eyeballed — and rebuilds the storefront to it.
+
+**Architecture:** nothing moves. Components stay in `apps/web/components/storefront/` (ADR 0037), on the primitives in
+`packages/ui`; pages stay static shells streaming under `catalog` and `source:<slug>` tags (§7.2); the data seam is
+milestone 4b's and gains nothing. What changes is the design system underneath: the token stylesheet takes the App
+Store's own scale — its breakpoints, its five radii, its two shadows, its ten type roles, its grounds and its label
+alphas — as Tailwind theme tokens (ADR 0042), and every component is rebuilt on those tokens to the App Store's DOM. The
+old components are not extended; each is rewritten to the anatomy §20 names, keeping its file, its props and the tests
+whose behaviour survives.
+
+**Tech Stack:** what is here — Next 16 with Cache Components, React 19, Tailwind 4, shadcn Luma on Base UI, Hugeicons,
+`next-intl`, nuqs, TanStack Query, vitest with Testing Library and axe, Storybook, Playwright.
+
+**Spec:** `docs/specs/2026-09-02-altshelf-design.md` §20 is the contract. §19 stands where §20 does not amend it.
+
+**Reference:** `apps.apple.com` captured on 2026-09-05 at 390, 834 and 1440 px in both schemes with Playwright — the
+Today, Apps, Games, Categories, a category, Top Charts, a product page, a developer page, a story and search — with a
+computed-style dump of every element and the site's stylesheet saved beside them. The captures are machine-local; §20
+carries every number they contributed.
+
+## Phases
+
+| Phase | Delivers                                                                                          | Branch                     |
+| ----- | ------------------------------------------------------------------------------------------------- | -------------------------- |
+| A     | The record — §20, ADR 0042 — and the design system: breakpoints, grounds, type roles, radii, pill | `feat/m4c-app-store-clone` |
+| B     | The chrome: the sidebar as `apps.apple.com`'s navigation, the phone bars, the footer              | same                       |
+| C     | The furniture: header, section header, shelf, lockup, cards, hero, ribbon, screenshots            | same                       |
+| D     | Every page recomposed to its App Store counterpart, every state                                   | same                       |
+| E     | The review loop: capture beside the App Store at three sizes, fix, repeat; the gate               | same                       |
+
+---
+
+## Decisions this plan takes
+
+1. **The breakpoints are the App Store's.** `apps.apple.com` breaks at 484, 740, 1000, 1260, 1580 and 1940. Tailwind's
+   `sm md lg xl 2xl` take those values in `@theme` (plus `3xl` for 1940), so a class keeps its Tailwind name and the
+   layout breaks where Apple's does. ADR 0042. The sidebar therefore appears from `sm` (484 px), as it does on
+   `apps.apple.com`, which amends §19.1's tablet rule: at 834 the App Store shows its sidebar, and so does AltShelf.
+2. **The phone is the iPhone App Store, the rest is `apps.apple.com`.** Below `sm` the chrome is iOS's — a 44 px
+   material nav bar that takes the large title over, a tab bar — because that is what "App Store on a phone" is, and the
+   user judges the phone against the iOS store. Every other size is `apps.apple.com` to the pixel.
+3. **Type roles are utilities, one class per role.** `text-large-title` through `text-caption` carry the App Store's
+   size and line height, and below `sm` the iOS size for the same role. Weight stays `font-*`. A component names a role,
+   never a size.
+4. **The palette stays AltStore's; everything else is the App Store's.** The key colour is ADR 0031's teal and its dark
+   mint. Grounds, label alphas, dividers, the sidebar's ground and selected state, the pill's tint arithmetic, the
+   shadows and the card materials are `apps.apple.com`'s values, in oklch. Publisher colour keeps ADR 0040's pair.
+5. **The store switch is the platform switcher.** `apps.apple.com`'s sidebar header reads "App Store for iPhone ⌄" and
+   drops a menu of platforms. AltShelf's reads "AltShelf for AltStore PAL ⌄" and drops the store filter. The Store group
+   leaves the sidebar body; the appearance control stays at the foot, in the App Store's segmented control.
+6. **Shelves are `apps.apple.com`'s `shelf-grid`.** A grid with `grid-auto-flow: column`, columns from the App Store's
+   per-breakpoint counts and gaps, rows from `--grid-rows`, a 15 px bleed for the shadow, a mask fade at both edges from
+   `lg`, paddles 28 × 64 in the App Store's material at 6 px from the edges that fade out at either end, and no paddles
+   below `lg`, where the strip bleeds to the screen edge with the gutter as its padding.
+7. **Cards get the App Store's hover.** A soft-light scrim at 30 % over the artwork, 210 ms ease-out in, 100 ms out, on
+   `hover:hover` pointers only. Nothing scales, nothing lifts.
+8. **Home is Today, Apps is Apps.** The home leads with Today-card rows — two cards, the first stretched — and the
+   sections beneath are Today's: a title, a lede, two cards. `/apps` is the Apps tab: category chips, the hero carousel
+   with the ambient glow, lockup shelves in three rows, the ranked chart-card shelf, event cards. `/sources` is Top
+   Charts; a source is a developer page with a category page's hero; an app is the product page.
+9. **Milestone 4c, not a new milestone.** Milestone 4's row in §16 gains a third document; `plan-status` reads `4c` as
+   it reads `4b`.
+
+## Global Constraints
+
+- TDD: a failing test before every component and page change; `superpowers:test-driven-development`.
+- Every component: strings as props (§18), `data-slot` on every part, a story at three sizes in both schemes, axe clean,
+  Base UI for behaviour.
+- Every value from §20's tables, as a token or a role utility. A literal pixel in a component is a defect; the
+  exceptions are the ones §20.3 names (the 0.5 px artwork stroke, the 15 px shelf bleed) and they live in `@utility`.
+- Capture before and after every phase at 390, 834 and 1440 in both schemes, beside the App Store's, and look.
+- `pnpm check` and `pnpm test` before every commit; `pnpm plan:status` after every task.
+- Nothing technical on screen (constraint 11); no absolute local path in a commit (constraint 12).
+
+---
+
+# Phase A — the record and the design system
+
+### Task 1: spec §20 and ADR 0042
+
+- [x] Write §20 into the spec: what `apps.apple.com` is — breakpoints, grounds, type roles, radii, shadows, materials,
+      the sidebar, the shelf, the lockup, the pill, the cards, the hero, the product page, motion — with the measured
+      value beside every token, and the page-by-page anatomy.
+- [x] Write ADR 0042 — the breakpoints, the radii and the type roles are the App Store's, as Tailwind theme tokens.
+- [x] Amend §16's row 4 and §19.1; record the phone decision.
+
+### Task 2: the breakpoints and the grounds
+
+- [ ] Failing conventions test: the theme declares `--breakpoint-sm: 484px`, `md: 740`, `lg: 1000`, `xl: 1260`,
+      `2xl: 1580`, `3xl: 1940`; `--background` paints `#f5f5f7` light and `#151515` dark; `--foreground` is black at
+      0.88 and white at 0.92; `--muted-foreground` is 0.56 / 0.64; `--border` 0.15 / 0.10; `--sidebar` is the App
+      Store's `rgba(60,60,67,.03)` and its selected state `rgba(31,31,31,.07)` / `rgba(255,255,255,.08)`.
+- [ ] `globals.css`: the breakpoints in `@theme`, the grounds and alphas in `:root` and `.dark`; the `lg` media block
+      that once swapped desktop grounds goes, because the App Store's page ground is one value per scheme.
+- [ ] `token-oklch.test.ts` and `token-contrast.test.ts` updated to the new values; `pnpm design:sync`.
+
+### Task 3: the radii, the shadows and the type roles
+
+- [ ] Failing test: `rounded-xs sm md lg xl` resolve to 5, 9, 12, 17 and 24 px; `shadow-sm` is
+      `0 3px 9px     rgba(0,0,0,.08)` and `shadow-md` `0 3px 20px rgba(0,0,0,.08)`; the ten role utilities exist and
+      `text-title-2` is 17/22 from `sm` and 22/28 below.
+- [ ] `@theme`: `--radius-*` as the five App Store radii (no longer derived from `--radius`), `--shadow-sm/md`.
+- [ ] `@utility text-<role>` for large-title, title-1, title-2, title-3, headline, body, callout, subhead, footnote,
+      caption, each with its App Store size and line height from `sm` and its iOS size below.
+- [ ] The stylesheet convention test's "derived from `--radius`" guard is retired with a note; `pnpm design:sync`.
+
+### Task 4: the pill
+
+- [ ] Failing test: `buttonVariants({ variant: 'pill' })` is 13 px bold at 7 × 16 padding, fully round, the key colour
+      on 6 % of itself, 10 % under the pointer, 7 % pressed; `glass` is white at 25 % with a saturate-blur; `filled` is
+      the key colour with white; `dark` is black at 25 %.
+- [ ] `button.tsx`: the four App Store pill variants and a `pill` size (32 px); the old `tint`/`tint-outline` go where
+      nothing uses them.
+- [ ] Story updated; `pnpm ui:diff` drift noted in `docs/ui-drift`.
+
+### Task 5: Phase A gate
+
+- [ ] `pnpm check`, `pnpm test`; capture every page at three sizes in both schemes; the grounds and type read as the App
+      Store's before any component moves.
+- [ ] Commit.
+
+# Phase B — the chrome
+
+### Task 6: the sidebar is `apps.apple.com`'s navigation
+
+- [ ] Failing tests: 260 px wide from `sm`, the App Store's ground and right hairline; header lockup "AltShelf for
+      <store>" with a chevron that opens the store menu; a bordered white search field 32 px tall; rows 32 px, radius
+      `xs`, icon 24 with the glyph at 20, 2 px apart; the selected row on the selected ground at weight 500; group
+      labels in `text-subhead` secondary; the appearance segmented control at the foot.
+- [ ] Rebuild `sidebar.tsx` on shadcn `Sidebar` with the App Store's classes; the store menu on Base UI `Menu`
+      (`pnpm ui:add dropdown-menu`); the Store group removed from the body.
+- [ ] Story, three sizes, both schemes; axe.
+
+### Task 7: the phone chrome
+
+- [ ] Failing tests: below `sm` a 44 px material nav bar that takes the large title over on scroll; the tab bar; from
+      `sm` neither renders.
+- [ ] `nav-bar.tsx` and `tab-bar.tsx` restyled to iOS: the material `bg-background/80 backdrop-blur-xl`, the hairline,
+      the 10 px labels; the tab bar's five items with the key colour on the current one.
+- [ ] The settings sheet keeps the store filter and the appearance control, in iOS grouped rows.
+
+### Task 8: the footer
+
+- [ ] Failing test: the App Store's footer — the locale row with hairline separators, the copyright line, the links row
+      — 12 px on `--footer` ground (`#f2f2f2` / `#323232`).
+- [ ] `footer.tsx` rebuilt; the source's footer note kept as its first line.
+
+### Task 9: Phase B gate
+
+- [ ] `pnpm check`, `pnpm test`, capture; the chrome beside the App Store's at three sizes; commit.
+
+# Phase C — the furniture
+
+### Task 10: `page-title` is the App Store's header
+
+- [ ] Failing test: `text-large-title` bold at 26 px from `lg` and 22 below, 16 px above it from the column's top, the
+      lede in `text-body` secondary; on the phone 34 px bold.
+- [ ] Rebuild; the sentinel for the nav bar stays.
+
+### Task 11: `section-header` is `title-action-wrapper`
+
+- [ ] Failing test: `text-title-2` bold with a 12 px chevron 6 px after it that translates 1 px right on hover in 210
+      ms; the lede in `text-body` secondary 3 px under; 13 px between the header and its shelf.
+- [ ] Rebuild; the phone keeps "See all" on the right in the key colour.
+
+### Task 12: `shelf` is `shelf-grid`
+
+- [ ] Failing tests: `grid-auto-flow: column`, `--grid-rows` rows, columns from `--grid-cols` and `--grid-gap` per
+      breakpoint, the 15 px bleed, the mask fade from `lg`, paddles 28 × 64 at 6 px in the App Store material that are
+      `opacity-0` at the ends and hidden below `lg`, no scrollbar, the strip bleeding to the screen edge below `lg`.
+- [ ] Rebuild `shelf.tsx`; `@utility shelf-*` replaces `shelf-cols-*`; the dots component from `pagination-dots`.
+- [ ] Story; wheel and paddle behaviour verified with Playwright.
+
+### Task 13: `app-row` is the small lockup
+
+- [ ] Failing tests: icon 64 at 23 % with the 0.5 px inner stroke, 16 px to the words, name `text-title-3` semibold
+      clamped at two lines, subtitle `text-callout` secondary one line, the View pill at the end; 353 wide in a
+      three-row shelf; on the phone the iOS row with the inset hairline.
+- [ ] Rebuild `app-row.tsx` and `app-icon.tsx`.
+
+### Task 14: `feature-card` is the Today card
+
+- [ ] Failing tests: 3:4, radius `lg`, `shadow-sm`, the eyebrow `text-callout` semibold at 56 % white, the title
+      `text-title-1` bold (28 on desktop), the lede, the chin at 80 px on black 20 % with the 48 px icon, name
+      `text-title-3` semibold, subtitle `text-callout`, the glass View pill; the soft-light hover scrim; the light
+      variant when the tint is pale.
+- [ ] Rebuild `feature-card.tsx`; `today-row` lays two cards with the first stretched from `xl`.
+
+### Task 15: `hero` is the expanded-media card and the product hero
+
+- [ ] Failing tests (carousel): a full-width card, radius `lg`, the artwork under a gradient, eyebrow at `text-callout`
+      semibold, title `text-large-title` bold at 34 px, lede, a hairline, then the lockup with a 64 px icon and the
+      glass pill; the dots pill at the foot; the ambient glow — the artwork blurred 60 px at 1.5 scale behind the page
+      top.
+- [ ] Failing tests (product): the App Store's product hero as §20.9 names it.
+- [ ] Rebuild `hero.tsx` into `hero-carousel.tsx` and `product-hero.tsx`.
+
+### Task 16: `chart-card` is the Top Free card
+
+- [ ] Failing test: 200 wide, radius `lg`, white on `shadow-sm`, rank `text-title-1` semibold secondary at the corner,
+      icon 64 centred, name `text-headline` semibold centred two lines, subtitle `text-callout`, a small pill.
+- [ ] Rebuild; `source-card` keeps the shape with a round icon.
+
+### Task 17: `category-tile` and `category-chip`
+
+- [ ] Failing tests: tile 260 × 147 radius `md`, the tint gradient, name `text-title-2` bold white at the bottom left,
+      the glyph at the top right; chip 32 px, white, `shadow-sm`, icon and `text-body` semibold label.
+- [ ] Rebuild both.
+
+### Task 18: `news-card` is the event card
+
+- [ ] Failing test: eyebrow in the key colour `text-callout` semibold above the card; 16:9 art with the App Store's
+      overlay text; a white chin with the app's lockup and pill; radius `lg`, `shadow-sm`.
+- [ ] Rebuild.
+
+### Task 19: `ribbon`, `info-grid`, `screenshots`, `whats-new`, `segmented`
+
+- [ ] Failing tests for each against §20.9's product page anatomy.
+- [ ] Rebuild each.
+
+### Task 20: Phase C gate
+
+- [ ] Every story at three sizes in both schemes; axe; `pnpm check`, `pnpm test`; commit.
+
+# Phase D — the pages
+
+### Task 21: home is Today
+
+- [ ] Failing page test: the large title, Today-card rows from `featured`, then titled sections with two cards each,
+      then the lockup shelves.
+- [ ] Recompose `(hub)/page.tsx`.
+
+### Task 22: browse is Apps
+
+- [ ] Failing page test: the chips row under the title, the hero carousel from `featured`, "New and updated" in three
+      rows, the ranked chart shelf, category shelves, event cards, the results grid under a query.
+- [ ] Recompose `(hub)/apps/page.tsx` and `browse.tsx`.
+
+### Task 23: the sources directory is Top Charts
+
+- [ ] Failing page test: title, the trust segmented control, the ranked chart-card grid, pagination.
+- [ ] Recompose.
+
+### Task 24: a source is a developer page
+
+- [ ] Failing page test: the hero carousel with the source's featured, the source's lockup row (icon, name, trust, Add
+      pill), shelves, news events, About.
+- [ ] Recompose `(hub)/sources/[slug]/page.tsx`, `apps`, `news` and `source-header.tsx`.
+
+### Task 25: an app is the product page
+
+- [ ] Failing page test: §20.9's order.
+- [ ] Recompose `app-detail.tsx`, the canonical and the source's app page, versions.
+
+### Task 26: news, about, submit, the states
+
+- [ ] Failing tests; recompose; every loading skeleton matches §20's geometry.
+
+### Task 27: Phase D gate
+
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`; the layout matrix updated to `sm`; commit.
+
+# Phase E — the review loop
+
+### Task 28: the capture, side by side
+
+- [ ] Capture every page at 390, 834 and 1440 in both schemes beside the App Store's page it mirrors; list every
+      difference per page.
+
+### Task 29: the fixes
+
+- [ ] Fix the list, capture again, until the list is the palette and the content.
+
+### Task 30: close the milestone
+
+- [ ] `pnpm size-limit`, `pnpm lighthouse`; `DESIGN.md` regenerated; PROGRESS regenerated; the pull request.
+
+## Milestone acceptance
+
+Every page at 390, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors, differs only in the
+key colour, the content and the wordmark. The App Store's hover, paddles, dots, pill, sidebar and type behave as theirs
+do. `pnpm check`, `pnpm test`, `pnpm e2e` green.
+
+## Deferred out of this milestone
+
+- SF Pro itself. Apple's web font is licensed to Apple's own sites; the system stack gives SF on Apple devices and the
+  nearest system face elsewhere.
+- The platform switcher's other platforms (iPad, Mac …): AltShelf has one platform and three stores.

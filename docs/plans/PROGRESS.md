@@ -19,6 +19,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
+| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 30 | 1 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -40,6 +41,11 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | C — the components | 16 | 16 | ✅ |
 | 4b | D — the pages | 11 | 11 | ✅ |
 | 4b | E — the review and the gate | 5 | 5 | ✅ |
+| 4c | A — the record and the design system | 5 | 1 | 🔨 |
+| 4c | B — the chrome | 4 | 0 | ⬜ |
+| 4c | C — the furniture | 11 | 0 | ⬜ |
+| 4c | D — the pages | 7 | 0 | ⬜ |
+| 4c | E — the review loop | 3 | 0 | ⬜ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
 | 5 | C — home, the sources directory, news and about | 6 | 6 | ✅ |
@@ -67,6 +73,35 @@ Every task not yet settled, in the order it is meant to be done.
 | --- | --- | --- | --- |
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
+| 4c | A | 2. the breakpoints and the grounds | 0/3 |
+| 4c | A | 3. the radii, the shadows and the type roles | 0/4 |
+| 4c | A | 4. the pill | 0/3 |
+| 4c | A | 5. Phase A gate | 0/2 |
+| 4c | B | 6. the sidebar is `apps.apple.com`'s navigation | 0/3 |
+| 4c | B | 7. the phone chrome | 0/3 |
+| 4c | B | 8. the footer | 0/2 |
+| 4c | B | 9. Phase B gate | 0/1 |
+| 4c | C | 10. `page-title` is the App Store's header | 0/2 |
+| 4c | C | 11. `section-header` is `title-action-wrapper` | 0/2 |
+| 4c | C | 12. `shelf` is `shelf-grid` | 0/3 |
+| 4c | C | 13. `app-row` is the small lockup | 0/2 |
+| 4c | C | 14. `feature-card` is the Today card | 0/2 |
+| 4c | C | 15. `hero` is the expanded-media card and the product hero | 0/3 |
+| 4c | C | 16. `chart-card` is the Top Free card | 0/2 |
+| 4c | C | 17. `category-tile` and `category-chip` | 0/2 |
+| 4c | C | 18. `news-card` is the event card | 0/2 |
+| 4c | C | 19. `ribbon`, `info-grid`, `screenshots`, `whats-new`, `segmented` | 0/2 |
+| 4c | C | 20. Phase C gate | 0/1 |
+| 4c | D | 21. home is Today | 0/2 |
+| 4c | D | 22. browse is Apps | 0/2 |
+| 4c | D | 23. the sources directory is Top Charts | 0/2 |
+| 4c | D | 24. a source is a developer page | 0/2 |
+| 4c | D | 25. an app is the product page | 0/2 |
+| 4c | D | 26. news, about, submit, the states | 0/1 |
+| 4c | D | 27. Phase D gate | 0/1 |
+| 4c | E | 28. the capture, side by side | 0/1 |
+| 4c | E | 29. the fixes | 0/1 |
+| 4c | E | 30. close the milestone | 0/1 |
 | 5 | F | 36. close the milestone | 4/6 |
 | 6 | A | 4. Phase A gate | 3/4 |
 | 6 | B | 9. Phase B gate | 4/5 |
@@ -111,4 +146,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**156 of 201 tasks settled** across 10 plan documents.
+**157 of 231 tasks settled** across 11 plan documents.
