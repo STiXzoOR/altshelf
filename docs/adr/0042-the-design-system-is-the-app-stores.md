@@ -40,7 +40,9 @@ The third. `packages/ui/src/styles/globals.css` declares:
   from `--radius`; `3xl` is `2xl` and `4xl` is the pill, so a registry component keeps its shape.
 - `--shadow-sm` and `--shadow-md` as the App Store's two, the same in both schemes.
 - The grounds, label alphas, dividers, sidebar ground and selected state, footer ground and card ground from the App
-  Store's `:root`, in oklch, under shadcn's names, so every primitive picks them up.
+  Store's `:root`, in oklch, under shadcn's names, so every primitive picks them up — and one name of our own beside the
+  footer's, `--ribbon-foreground`, for the figures in a product page's ribbon, which the App Store sets in its
+  `systemGray3` from the opposite scheme (#48484a on the light page, #c7c7cc on the dark), a colour no shadcn name is.
 - Ten `@utility text-<role>` role utilities carrying the App Store's size and line height from `sm` and iOS's below.
 
 The key colour stays ADR 0031's; the publisher pair stays ADR 0040's. Every storefront component is rebuilt to the App

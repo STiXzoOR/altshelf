@@ -210,7 +210,7 @@ export function AppDetailView(props: AppDetailViewProps) {
 
       {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the screenshots, no line — the device line
           under the strip carries the hairline (§20.9). */}
-      {facts.length === 0 ? null : <Ribbon items={facts} className='pt-3.25 pb-4' />}
+      {facts.length === 0 ? null : <Ribbon items={facts} className='pt-3.75 pb-4' />}
 
       {props.screenshots.length === 0 ? null : (
         <Screenshots
@@ -219,6 +219,8 @@ export function AppDetailView(props: AppDetailViewProps) {
           label={storefront('screenshots')}
           deviceLabels={{ iphone: t('screenshotIphone'), ipad: t('screenshotIpad') }}
           closeLabel={storefront('close')}
+          // 13 under the ribbon, as the App Store's screenshots shelf sits: the stack's 30 less 17.
+          className='sm:-mt-4.25'
         />
       )}
 

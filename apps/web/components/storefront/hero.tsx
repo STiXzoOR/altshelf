@@ -134,12 +134,12 @@ export function Hero(props: HeroProps) {
             )}
           </div>
           {props.subtitle === undefined ? null : (
-            <p data-slot='hero-subtitle' className='mt-1 text-title-2 font-bold'>
+            <p data-slot='hero-subtitle' className='mt-1 text-title-2 font-bold text-white/60'>
               {props.subtitle}
             </p>
           )}
           {props.meta === undefined ? null : (
-            <div data-slot='hero-meta' className='mt-2 flex flex-wrap items-center gap-2 text-body'>
+            <div data-slot='hero-meta' className='mt-2 flex flex-wrap items-center gap-2 text-body text-white/60'>
               {props.meta}
             </div>
           )}

@@ -58,14 +58,14 @@ export function Ribbon(props: RibbonProps) {
           <dt data-slot='ribbon-label' className={cn('text-subhead font-semibold uppercase', quiet)}>
             {item.label}
           </dt>
-          <dd data-slot='ribbon-value' className='text-title-1 font-bold text-balance tabular-nums'>
+          <dd
+            data-slot='ribbon-value'
+            className='text-title-1 font-bold text-ribbon-foreground text-balance tabular-nums'
+          >
             {item.href === undefined ? (
               item.value
             ) : (
-              <Link
-                href={item.href}
-                className={props.onTint === true ? 'underline underline-offset-4' : 'text-primary'}
-              >
+              <Link href={item.href} className={props.onTint === true ? 'underline underline-offset-4' : undefined}>
                 {item.value}
               </Link>
             )}

@@ -50,6 +50,7 @@ const MEASURED = {
     '--sidebar-border': 'rgba(0, 0, 0, 0.15)', // --labelDivider
     '--sidebar-ring': '#007276',
     '--footer': '#f2f2f2', // --footerBg
+    '--ribbon-foreground': '#48484a', // --systemGray3-onDark: the figures in the product page's ribbon
     // ADR 0040: the publisher-colour pair defaults to the key colour pair, so a page with no tint is AltShelf's own.
     '--tint': '#007276',
     '--tint-foreground': '#ffffff'
@@ -84,6 +85,7 @@ const MEASURED = {
     '--sidebar-border': 'rgba(255, 255, 255, 0.1)',
     '--sidebar-ring': '#6fb49f',
     '--footer': '#323232', // --footerBg
+    '--ribbon-foreground': '#c7c7cc', // --systemGray3-onLight: the same figures, in dark
     // The tint pair does not follow the inverted key pill in dark: a hero, a story card or a category tile without a
     // publisher colour is a large ground, and the App Store never paints one mint with black words. Deep teal under
     // white reaches 5.72, so the light pair is the dark pair too.

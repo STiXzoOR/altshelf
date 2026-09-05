@@ -322,6 +322,14 @@ chips, the hero, the first shelf row, the section titles — and the differences
 - Section rhythm: 30px between shelves from `sm` and 48 after a Today row or a hero, where the pages had 40 and 35; a
   section title now sits 35 above its first row, as "Must-Have Apps" does above YouTube.
 - Top Charts's control row: the trust filter centred over the grid, the count at the end.
+- The product page: the hero's subtitle and attributes line at white .6, as `.subtitle` and `.attributes` are on
+  `apps.apple.com` in both schemes; the ribbon 15 under the hero (its badges sit at 312 under a hero of 286 with a
+  wrapper at 297) and the screenshots 13 under the ribbon, where the stack's 30 had been. The icon at 194 from (300,
+  46), the title at 34/40, the screenshots at 260 × 563 with 20 between them already matched.
+- The ribbon's figures: `apps.apple.com` sets them in `--systemGray3` from the opposite scheme — #48484a on the light
+  page, #c7c7cc on the dark — a step stronger than the secondary label; the primary label they had been is a step too
+  dark. `--ribbon-foreground` is the stylesheet's fourth name of its own, recorded in ADR 0042, and a ribbon link is set
+  like the other figures, as the App Store's developer and category links are.
 
 Measured and left, with the reason: the tablet's hero carousel is inset 10px on `apps.apple.com` where the page gutter
 is 24 — ours keeps the gutter, one shelf strip for every shelf; the phone keeps iOS's chrome (§20.5) where the website

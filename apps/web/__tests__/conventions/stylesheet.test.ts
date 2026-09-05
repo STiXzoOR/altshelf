@@ -241,9 +241,12 @@ describe("the token vocabulary is shadcn's", () => {
    * The exception, made deliberately (ADR 0040): a publisher's colour flows through one pair, defaulting to the key
    * colour, set per page by `tintPair` on a hero, a feature card without artwork or a news card. The footer ground
    * is the second (ADR 0042): `apps.apple.com` paints its footer a step off the page, and no shadcn name is that.
-   * A fourth name here is a decision with a record behind it, not an addition.
+   * The ribbon's figures are the third (ADR 0042, measured 2026-09-05): the product page's ribbon sets its values
+   * in `--systemGray3` from the opposite scheme, #48484a on the light page and #c7c7cc on the dark — a step stronger
+   * than the secondary label, a step quieter than the primary, and no shadcn name is either. A fifth name here is a
+   * decision with a record behind it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground']
 
   it('declares no colour or shape token shadcn does not name, beyond the tint pair', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))

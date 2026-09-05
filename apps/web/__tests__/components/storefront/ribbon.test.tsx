@@ -29,7 +29,15 @@ describe('ribbon', () => {
     render(<Ribbon items={ITEMS} />)
 
     expect(screen.getByRole('link', { name: /Games/ })).toHaveAttribute('href', '/apps?category=games')
+    // The App Store's ribbon links — the developer, the chart's category — are set like the other figures.
+    expect(screen.getByRole('link', { name: /Games/ })).not.toHaveClass('text-primary')
     expect(screen.queryByRole('link', { name: /184.2 MB/ })).toBeNull()
+  })
+
+  it("sets its figures in the App Store's ribbon grey, a step stronger than a secondary label", () => {
+    const view = render(<Ribbon items={ITEMS} />)
+
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-ribbon-foreground')
   })
 
   it('holds the digits still while the strip scrolls', () => {

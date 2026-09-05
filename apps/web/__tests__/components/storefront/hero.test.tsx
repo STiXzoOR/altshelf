@@ -30,6 +30,21 @@ describe('hero', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Delta' })).toBeInTheDocument()
   })
 
+  it("sets the subtitle and the attributes line at white .6, as the App Store's product header does", () => {
+    const view = render(
+      <Hero
+        variant='app'
+        title='Delta'
+        subtitle='Classic games in your pocket.'
+        meta='Free'
+        icon={<AppIcon app={DELTA.app} size='hero' />}
+      />
+    )
+
+    expect(view.container.querySelector('[data-slot="hero-subtitle"]')).toHaveClass('text-white/60')
+    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-white/60')
+  })
+
   it('paints the publisher’s colour through the tint pair, and nothing else', () => {
     const view = render(
       <Hero variant='app' title='Delta' tint='oklch(0.4 0.15 260)' icon={<AppIcon app={DELTA.app} size='hero' />} />

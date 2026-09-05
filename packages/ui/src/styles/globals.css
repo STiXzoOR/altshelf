@@ -2,8 +2,8 @@
  * The only definition of a design token in this repository (spec §8.3, §20).
  *
  * The vocabulary is shadcn's: the thirty-two names the registry's own theme declares less the five `--chart-*`,
- * plus `--radius`, plus three of our own with a record behind each — the publisher pair (ADR 0040) and the footer
- * ground (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s stylesheet was read and its
+ * plus `--radius`, plus four of our own with a record behind each — the publisher pair (ADR 0040), the footer
+ * ground and the ribbon's figures (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s stylesheet was read and its
  * grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
  * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair.
  *
@@ -74,6 +74,9 @@
   /* ---------- the footer ground, ADR 0042 ---------- */
   /* apps.apple.com paints its footer a step off the page, and no shadcn name is that. */
   --footer: oklch(0.9612 0 0); /* #f2f2f2 — --footerBg */
+  /* apps.apple.com sets the figures in a product page's ribbon a step stronger than a secondary label: its
+     systemGray3 from the opposite scheme. */
+  --ribbon-foreground: oklch(0.4024 0.0033 286.25); /* #48484a — --systemGray3-onDark */
 
   /* ---------- publisher colour, ADR 0040 ---------- */
   /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero, a
@@ -129,6 +132,7 @@
   --sidebar-ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
 
   --footer: oklch(0.3171 0 0); /* #323232 — --footerBg, dark */
+  --ribbon-foreground: oklch(0.8312 0.0069 286.25); /* #c7c7cc — --systemGray3-onLight */
 
   /* The tint pair does not follow the inverted pill. A hero, a story card or a category tile with no publisher
      colour is a large ground, and the App Store never paints one mint with black words; deep teal under white
@@ -231,6 +235,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-footer: var(--footer);
+  --color-ribbon-foreground: var(--ribbon-foreground);
   --color-tint: var(--tint);
   --color-tint-foreground: var(--tint-foreground);
 }

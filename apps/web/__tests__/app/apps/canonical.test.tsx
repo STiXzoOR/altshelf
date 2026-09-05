@@ -229,12 +229,15 @@ describe('the canonical app page’s chrome', () => {
 })
 
 describe('the canonical app page’s ribbon', () => {
-  it("sits 13px under the hero and 16 above the screenshots with no line beneath, as the App Store's information ribbon does", async () => {
-    const view = await renderPage(await AppPage(paramsFor(DELTA.app.bundleId)))
+  it("sits 15px under the hero and 16 above the screenshots, which sit 13 under it, with no line beneath, as the App Store's information ribbon does", async () => {
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, screenshots: DELTA.app.screenshots ?? [] }) })
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    await screen.findByRole('heading', { name: 'More from STiX Apps' })
     const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
 
-    expect(ribbon).toHaveClass('pt-3.25', 'pb-4')
+    expect(ribbon).toHaveClass('pt-3.75', 'pb-4')
     expect(ribbon).not.toHaveClass('border-b', 'pb-6')
+    expect(view.container.querySelector('[data-slot="screenshots"]')).toHaveClass('sm:-mt-4.25')
   })
 
   it('holds the six facts §19.7 fixes, and nothing else', async () => {
