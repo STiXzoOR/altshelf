@@ -3,10 +3,11 @@ import { createSearchParamsCache } from 'nuqs/server'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
 import { toApiListing } from '@/lib/api/views'
+import { AppsFront } from '@/modules/hub/apps-front'
 import { Browse } from '@/modules/hub/browse'
 import { getQueryClient } from '@/modules/hub/query-client'
 import { searchKey } from '@/modules/hub/search-key'
-import { searchParsers } from '@/modules/hub/search-params'
+import { isFront, searchParsers } from '@/modules/hub/search-params'
 
 const params = createSearchParamsCache(searchParsers)
 
@@ -24,6 +25,16 @@ export interface BrowseResultsProps {
  */
 export async function BrowseResults(props: BrowseResultsProps) {
   const state = params.parse(await props.searchParams)
+
+  // Nothing asked for: the Apps page is `apps.apple.com`'s Apps page (§20.8), and no search runs at all. The
+  // shelves are rendered here and handed to the island, which shows them until the address says otherwise.
+  if (isFront(state)) {
+    // Awaited rather than rendered: the front is a server component, and the island it is handed to is a client
+    // one, so it arrives as a tree already rendered here rather than as a component the client cannot render.
+    const [categories, front] = await Promise.all([hub().categories(), AppsFront()])
+    return <Browse categories={categories.map((category) => category.id)} front={front} />
+  }
+
   const query: SearchQuery = {
     q: state.q,
     ...(state.store === 'all' ? {} : { store: state.store }),

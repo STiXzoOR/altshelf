@@ -145,30 +145,39 @@ describe('the results list', () => {
   })
 })
 
-/** Milestone 4b (§19.7): the Apps tab is never empty. */
+/** §20.8: the Apps tab is `apps.apple.com`'s Apps page until the reader asks for something. */
 describe('an empty query', () => {
-  it('lists the whole catalogue, server-rendered, with no client fetch', async () => {
-    // The server answers an empty query with the catalogue newest first and hands the island the page in its
-    // cache, so a reader landing on `/apps` sees rows in the HTML and the island fetches nothing.
-    render(await results(), { searchParams: '' })
-
-    expect(await screen.findByRole('link', { name: /Delta/ })).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
-    expect(screen.getByRole('status')).toHaveTextContent('1 app')
-    expect(fetchSpy).not.toHaveBeenCalled()
-  })
-
-  it('asks the catalogue for everything rather than for nothing', async () => {
-    let asked: string | undefined
+  it("shows the App Store's Apps page — the hero carousel under its glow, the lockup shelves, the top sources, the news — with no search and no fetch", async () => {
+    let searched = false
     stubHub({
-      search: async (query) => {
-        asked = query.q
+      search: async () => {
+        searched = true
         return { listings: [], total: 0, nextOffset: null }
       }
     })
-    render(await results(), { searchParams: '' })
-    await screen.findByRole('status')
+    const view = render(await results(), { searchParams: '' })
 
-    expect(asked).toBe('')
+    const featured = await screen.findByRole('group', { name: 'Featured' })
+    expect(featured.querySelector('[data-slot="feature-card"]')).toHaveClass('rounded-xl')
+    expect(featured.querySelector('[data-slot="feature-card-ground"]')).toHaveClass('lg:aspect-[1100/538]')
+    expect(view.container.querySelector('[data-slot="ambient-glow"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
+    expect(screen.getByRole('group', { name: 'New and updated' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Top sources' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('group', { name: 'What’s happening' }).querySelector('[data-slot="news-card"]')
+    ).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="search-results-list"]')).toBeNull()
+    expect(searched).toBe(false)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('shows the list instead the moment the reader asks for a sort, a category or a word', async () => {
+    const view = render(await results({ sort: 'recent' }), { searchParams: 'sort=recent' })
+
+    expect(await screen.findByRole('link', { name: /Delta/ })).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(view.container.querySelector('[data-slot="apps-front"]')).toBeNull()
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
 

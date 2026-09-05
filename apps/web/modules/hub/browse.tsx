@@ -1,5 +1,6 @@
 'use client'
 
+import type * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
@@ -8,7 +9,7 @@ import type { SearchQuery } from '@/data/hub-types'
 import type { SearchResponse } from '@/lib/api/search-schema'
 import { categoryIcon, categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
-import { searchParsers } from '@/modules/hub/search-params'
+import { isFront, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
 
 /**
@@ -25,6 +26,11 @@ import { SearchResults } from '@/modules/hub/search-results'
 interface BrowseProps {
   /** Every category with something in it, for the chips. */
   categories: readonly string[]
+  /**
+   * The App Store's Apps page — the hero carousel and the shelves — rendered on the server for an address that
+   * asks for nothing, and shown in place of the results until the reader asks for something (§20.8).
+   */
+  front?: React.ReactNode
 }
 
 /** The chip that means "no category", which is a position of the control rather than a missing value. */
@@ -49,10 +55,12 @@ export function Browse(props: BrowseProps) {
     sort: state.sort
   }
 
-  // An empty field is the whole catalogue, newest first (§19.7): the handler answers it like any other query, so
-  // clearing the box is a fetch like typing into it, and the tab is never empty.
+  // An address that asks for nothing shows the shelves the server rendered, and fetches nothing; a reader who
+  // reaches that address by clearing the box, with no shelves in hand, gets the whole catalogue newest first.
+  const showFront = props.front !== undefined && isFront(state)
   const results = useQuery({
     queryKey: searchKey(query),
+    enabled: !showFront,
     queryFn: async () => {
       const response = await fetch(searchPath(query))
       if (!response.ok) {
@@ -102,15 +110,19 @@ export function Browse(props: BrowseProps) {
         onValueChange={(value) => void setState({ category: value === ALL ? null : value })}
       />
 
-      <SearchResults
-        results={listings}
-        countLabel={t('resultCount', { count: results.data?.total ?? 0 })}
-        getLabel={t('view')}
-        emptyTitle={t('searchEmptyTitle')}
-        emptyBody={t('searchEmptyBody')}
-        revealLabel={notices('reveal')}
-        pending={results.isPlaceholderData}
-      />
+      {showFront ? (
+        props.front
+      ) : (
+        <SearchResults
+          results={listings}
+          countLabel={t('resultCount', { count: results.data?.total ?? 0 })}
+          getLabel={t('view')}
+          emptyTitle={t('searchEmptyTitle')}
+          emptyBody={t('searchEmptyBody')}
+          revealLabel={notices('reveal')}
+          pending={results.isPlaceholderData}
+        />
+      )}
     </div>
   )
 }

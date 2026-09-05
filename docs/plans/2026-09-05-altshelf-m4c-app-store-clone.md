@@ -246,9 +246,9 @@ carries every number they contributed.
 
 ### Task 22: browse is Apps
 
-- [ ] Failing page test: the chips row under the title, the hero carousel from `featured`, "New and updated" in three
+- [x] Failing page test: the chips row under the title, the hero carousel from `featured`, "New and updated" in three
       rows, the ranked chart shelf, category shelves, event cards, the results grid under a query.
-- [ ] Recompose `(hub)/apps/page.tsx` and `browse.tsx`.
+- [x] Recompose `(hub)/apps/page.tsx` and `browse.tsx`.
 
 ### Task 23: the sources directory is Top Charts
 

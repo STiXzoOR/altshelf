@@ -26,3 +26,27 @@ export const searchParsers = {
   trust: parseAsStringLiteral(TRUSTS),
   sort: parseAsStringLiteral(SORTS).withDefault('relevance')
 }
+
+/** The address the browse page reads. */
+export type SearchState = {
+  q: string
+  store: (typeof STORES)[number]
+  category: string | null
+  source: string | null
+  flags: readonly (typeof FLAGS)[number][]
+  trust: (typeof TRUSTS)[number] | null
+  sort: (typeof SORTS)[number]
+}
+
+/**
+ * Whether the address asks for nothing at all — no word, no category, no source, no trust, no flag, no sort — which
+ * is when `/apps` is the App Store's Apps page of shelves rather than a list (§20.8). The store filter is not a
+ * question: it is a preference that hides rows in CSS wherever they are.
+ */
+export const isFront = (state: SearchState): boolean =>
+  state.q === '' &&
+  state.category === null &&
+  state.source === null &&
+  state.trust === null &&
+  state.flags.length === 0 &&
+  state.sort === 'relevance'
