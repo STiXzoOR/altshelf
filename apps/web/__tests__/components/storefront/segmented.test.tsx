@@ -69,10 +69,21 @@ describe('segmented', () => {
     const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
     const segments = [...view.container.querySelectorAll('[data-slot="segmented-item"]')]
 
-    expect(group).toHaveClass('rounded-lg')
+    // apps.apple.com's segmented control (§20.6): a 30px pill on the secondary fill, the chosen segment a white pill
+    // on the small shadow, the words at body semibold.
+    expect(group).toHaveClass('rounded-full', 'bg-secondary', 'p-0.5')
+    expect(group).not.toHaveClass('rounded-lg', 'bg-muted')
     expect(group).not.toHaveAttribute('data-spacing', '0')
     for (const segment of segments) {
-      expect(segment).toHaveClass('rounded-md')
+      expect(segment).toHaveClass(
+        'rounded-full',
+        'h-6.5',
+        'text-body',
+        'font-semibold',
+        'aria-pressed:bg-card',
+        'aria-pressed:shadow-sm'
+      )
+      expect(segment).not.toHaveClass('rounded-md', 'h-7', 'text-sm', 'aria-pressed:bg-background')
     }
   })
 

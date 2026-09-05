@@ -57,7 +57,7 @@ describe('filter-bar', () => {
 
     expect(group).toHaveClass('gap-2', 'overflow-x-auto', 'no-scrollbar')
     expect(group).not.toHaveAttribute('data-slot', 'button-group')
-    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('rounded-full')
+    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('rounded-md')
   })
 
   it('shows a glyph on a chip that has one', () => {

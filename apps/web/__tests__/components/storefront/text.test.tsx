@@ -88,4 +88,10 @@ describe('text', () => {
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
+
+  it("sets publisher copy at the App Store's body: 13 on 18 from sm, iOS's 17 below", () => {
+    const view = render(<Text moreLabel='more'>Classic games, one app.</Text>)
+
+    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveClass('text-body', 'leading-snug')
+  })
 })

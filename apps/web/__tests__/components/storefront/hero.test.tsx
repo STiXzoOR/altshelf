@@ -59,7 +59,37 @@ describe('hero', () => {
   it('centres its words in the band from lg, as apps.apple.com centres them in its 286px header', () => {
     const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
 
-    expect(heroIn(view.container)).toHaveClass('lg:flex', 'lg:flex-col', 'lg:justify-center', 'lg:min-h-72')
+    expect(heroIn(view.container)).toHaveClass('lg:flex', 'lg:flex-col', 'lg:justify-center', 'lg:min-h-71.5')
+    expect(heroIn(view.container)).not.toHaveClass('lg:min-h-72')
+  })
+
+  it("lays the lockup out as apps.apple.com's product header: 46px above and below, the icon 26px from the words", () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+    const content = view.container.querySelector('[data-slot="hero-content"]')
+
+    expect(content).toHaveClass('lg:px-10', 'lg:py-11.5', 'lg:gap-x-6.5')
+    expect(content).not.toHaveClass('lg:py-10', 'lg:gap-x-8', 'max-w-7xl')
+  })
+
+  it('sets the name at the header role, tight, and the subtitle at title-2 bold, the meta at body', () => {
+    const view = render(
+      <Hero
+        variant='app'
+        title='Delta'
+        subtitle='Classic games, one app'
+        meta='Free · AltStore · 3 sources'
+        icon={<AppIcon app={DELTA.app} size='hero' />}
+      />
+    )
+
+    expect(view.container.querySelector('[data-slot="hero-title"]')).toHaveClass(
+      'text-header',
+      'font-bold',
+      'tracking-tight'
+    )
+    expect(view.container.querySelector('[data-slot="hero-title"]')).not.toHaveClass('text-xl', 'lg:text-4xl')
+    expect(view.container.querySelector('[data-slot="hero-subtitle"]')).toHaveClass('text-title-2', 'font-bold')
+    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-body')
   })
 
   it('sets no colour at all without a tint, so the key colour shows through', () => {
@@ -68,7 +98,25 @@ describe('hero', () => {
     expect(heroIn(view.container).getAttribute('style')).toBeNull()
   })
 
-  it('blurs the artwork behind the words, hidden from a reader and sized for the viewport', () => {
+  it("washes the artwork on the hero material and shades it to the foot, as apps.apple.com's header does", () => {
+    const view = render(
+      <Hero
+        variant='app'
+        title='Delta'
+        art='https://cdn.altstore.io/delta.png'
+        icon={<AppIcon app={DELTA.app} size='hero' />}
+      />
+    )
+
+    expect(view.container.querySelector('[data-slot="hero-wash"]')).toHaveClass('backdrop-material-hero')
+    expect(view.container.querySelector('[data-slot="hero-shade"]')).toHaveClass(
+      'from-transparent',
+      'from-20%',
+      'to-black/60'
+    )
+  })
+
+  it('paints the artwork behind the words, hidden from a reader and sized for the viewport', () => {
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
     const art = view.container.querySelector('[data-slot="hero-art"]')
 
@@ -76,7 +124,8 @@ describe('hero', () => {
     const image = art?.querySelector('img')
     expect(image).toHaveAttribute('alt', '')
     expect(image?.getAttribute('sizes')).toBeTruthy()
-    expect(image).toHaveClass('blur-3xl')
+    expect(image).toHaveClass('object-cover')
+    expect(image).not.toHaveClass('blur-3xl')
   })
 
   it('renders no artwork layer when there is none, so the tint alone is the hero', () => {

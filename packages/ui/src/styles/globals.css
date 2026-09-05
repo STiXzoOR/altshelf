@@ -451,7 +451,7 @@ button:not(:disabled),
 }
 
 /**
- * The App Store's three materials (spec §20.6). The thin one sits under a glass pill and the dots pill; the thick
+ * The App Store's four materials (spec §20.6, §20.9). The thin one sits under a glass pill and the dots pill; the thick
  * one under a shelf paddle, where the artwork behind it is a wash rather than a picture; the card's behind a Today
  * card's words.
  */
@@ -466,4 +466,9 @@ button:not(:disabled),
 /* `.today-card .protection-layer`: the frost behind a Today card's words and chin, over the artwork's foot. */
 @utility backdrop-material-card {
   backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);
+}
+
+/* The product header's `.blur`: the artwork behind an app's lockup washed into its own colours (§20.9). */
+@utility backdrop-material-hero {
+  backdrop-filter: blur(100px) saturate(1.5);
 }

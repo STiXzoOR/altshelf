@@ -42,7 +42,12 @@ describe('whats-new', () => {
     // contract this component owns.
     const view = render(<WhatsNew {...props} />)
 
-    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveClass('line-clamp-3')
+    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveClass(
+      'line-clamp-3',
+      'text-body',
+      'leading-snug'
+    )
+    expect(view.container.querySelector('[data-slot="text-body"]')).not.toHaveClass('text-base', 'lg:text-sm')
     expect(view.container.querySelector('[data-slot="text-body"]')).toHaveTextContent('Nintendo DS support')
   })
 
@@ -52,7 +57,9 @@ describe('whats-new', () => {
 
     expect(meta).toHaveTextContent('Version 1.7.1')
     expect(meta).toHaveTextContent('8 April 2025')
-    expect(meta).toHaveClass('lg:w-1/3', 'lg:text-right')
+    // apps.apple.com: the notes take the column and the version and its age sit at the end, secondary, at body.
+    expect(meta).toHaveClass('lg:w-1/4', 'lg:text-right', 'text-body', 'text-muted-foreground')
+    expect(meta).not.toHaveClass('lg:w-1/3', 'text-sm')
   })
 
   it('says so, in the caller’s words, when the version has no notes', () => {

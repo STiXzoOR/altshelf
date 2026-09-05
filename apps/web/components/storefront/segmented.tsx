@@ -26,7 +26,9 @@ import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
 const segmentedVariants = cva('', {
   variants: {
     variant: {
-      segmented: 'no-scrollbar w-full overflow-x-auto rounded-lg bg-muted p-0.5',
+      // apps.apple.com's `.segmented-control`: a 30px pill on the secondary fill, the chosen segment white on the
+      // small shadow.
+      segmented: 'no-scrollbar w-full overflow-x-auto rounded-full bg-secondary p-0.5',
       /** The sidebar's rows: the same row the primary navigation draws, so the two groups read as one list. */
       rows: 'w-full items-stretch'
     }
@@ -38,7 +40,7 @@ const segmentVariants = cva('', {
   variants: {
     variant: {
       segmented:
-        'h-7 grow shrink-0 rounded-md px-2.5 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm',
+        'h-6.5 grow shrink-0 rounded-full px-3 text-body font-semibold aria-pressed:bg-card aria-pressed:shadow-sm',
       rows: 'h-8 justify-start gap-2 rounded-md px-3 text-sm font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-pressed:bg-sidebar-accent aria-pressed:font-medium aria-pressed:text-sidebar-accent-foreground'
     }
   },

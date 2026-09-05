@@ -45,7 +45,8 @@ const appIconVariants = cva(
         card: 'size-12',
         // On the hero's tint a muted tile with a grey letter read as a broken image; the monogram sits on a
         // translucent white over the colour, as a source's mark does there.
-        hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 lg:size-48',
+        // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
+        hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 lg:size-48.5',
         tile: 'size-16'
       }
     },
@@ -55,9 +56,9 @@ const appIconVariants = cva(
 
 /** What each size is actually painted at, so a phone never downloads a desktop asset. */
 const SIZES = {
-  row: '(min-width: 64rem) 64px, 56px',
+  row: '64px',
   card: '48px',
-  hero: '(min-width: 64rem) 192px, 128px',
+  hero: '(min-width: 1000px) 194px, 128px',
   tile: '64px'
 } as const
 

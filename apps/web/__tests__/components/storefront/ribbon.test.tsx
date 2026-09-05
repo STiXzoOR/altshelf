@@ -59,7 +59,8 @@ describe('ribbon', () => {
     const view = render(<Ribbon items={ITEMS} />)
     const strip = view.container.querySelector('[data-slot="ribbon"]')
 
-    expect(strip).toHaveClass('-mx-4', 'px-4', 'scroll-px-4', 'lg:mx-0', 'lg:px-0')
+    expect(strip).toHaveClass('-mx-6', 'px-6', 'scroll-px-6', 'lg:mx-0', 'lg:px-0')
+    expect(strip).not.toHaveClass('-mx-4')
   })
 
   it('has no axe violations', async () => {
@@ -75,16 +76,22 @@ describe('ribbon roles', () => {
   it('sets the three roles on every item, at the width §19.3 gives a phone item', () => {
     const view = render(<Ribbon items={ITEMS} />)
 
-    expect(view.container.querySelector('[data-slot="ribbon-item"]')).toHaveClass('min-w-24')
+    // §20.9's information ribbon: the label at subhead semibold in capitals, the value at title-1 bold, the sub
+    // at subhead, each 4px apart.
+    expect(view.container.querySelector('[data-slot="ribbon-item"]')).toHaveClass('min-w-24', 'gap-1')
     expect(view.container.querySelector('[data-slot="ribbon-label"]')).toHaveClass(
-      'text-xs',
+      'text-subhead',
       'font-semibold',
       'uppercase',
-      'tracking-wide',
       'text-muted-foreground'
     )
-    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-xl', 'font-semibold')
-    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-xs', 'text-muted-foreground')
+    expect(view.container.querySelector('[data-slot="ribbon-label"]')).not.toHaveClass('text-xs', 'tracking-wide')
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-title-1', 'font-bold')
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).not.toHaveClass('text-xl')
+    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass(
+      'text-subhead',
+      'text-muted-foreground'
+    )
   })
 
   it('reads on a tinted ground when it sits inside a hero', () => {

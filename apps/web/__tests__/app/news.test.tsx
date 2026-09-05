@@ -100,7 +100,7 @@ describe('the hub news page under the App Store layout', () => {
 
   it('paints each card with the item’s own colour', async () => {
     const view = await renderPage(await News(params))
-    const body = view.container.querySelector<HTMLElement>('[data-slot="news-card-body"]')
+    const body = view.container.querySelector<HTMLElement>('[data-slot="news-card-media"]')
 
     expect(body?.style.getPropertyValue('--tint')).toMatch(/^oklch\([\d.]+ 0\.15 250\)$/)
   })

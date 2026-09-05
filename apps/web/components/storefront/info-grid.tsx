@@ -42,13 +42,13 @@ export function InfoGrid(props: InfoGridProps) {
           data-slot='info-grid-row'
           className='flex min-h-11 items-baseline justify-between gap-4 border-t border-border/60 py-2.5 first:border-t-0 lg:block lg:min-h-0 lg:border-t-0 lg:py-0'
         >
-          <dt data-slot='info-grid-term' className='shrink-0 text-sm text-muted-foreground lg:mb-1'>
+          <dt data-slot='info-grid-term' className='shrink-0 text-body text-muted-foreground lg:mb-1'>
             {entry.term}
           </dt>
           <dd
             data-slot='info-grid-value'
             className={cn(
-              'min-w-0 text-right text-sm wrap-anywhere lg:text-left',
+              'min-w-0 text-right text-body wrap-anywhere lg:text-left',
               entry.numeric === true && 'tabular-nums'
             )}
           >

@@ -5,23 +5,26 @@ import { Link } from '@/i18n/navigation'
 import { tintStyle } from '@/lib/tint'
 
 /**
- * The App Store's category tile: a coloured card, the category's glyph large in its top-right corner, its name at
- * the foot, five across on a desktop and two on a phone.
+ * `apps.apple.com`'s category tile (spec §20.6): sixteen by nine, rounded at 12, the category's colour through the
+ * tint pair (ADR 0040) lightened towards the top, the name at title-2 bold in the 16px corner at the foot, the
+ * glyph at the top-right. Under a hover-capable pointer the App Store's soft-light scrim darkens it; nothing
+ * scales and nothing lifts.
  *
- * The whole tile is the link and the name is its accessible name; the glyph is decoration a reader already has
- * the words for. The colour is the category's, through the tint pair (ADR 0040): `tintPair` has already darkened
- * it until white reads, so the words are solid, and the wash from light to dark over it is what gives the App
- * Store's tiles their depth without a second colour. Over the tint, `white` and `black` are Tailwind's own, as they
- * are over a screenshot, because the ground under them varies per tile.
+ * It is one link into browse filtered by the category, named for the category alone: the glyph is decoration to a
+ * reader who already has the word.
  */
 interface CategoryTileProps {
   label: string
   href: string
   icon: IconSvgElement
-  /** The category's colour, as canonical oklch. Without it the key colour is the tile. */
+  /** The category's colour, as canonical oklch. Without it the key colour is the tile, which is AltShelf's own. */
   tint?: string | undefined
   className?: string | undefined
 }
+
+/** `.hover-wrapper:after`, as on every App Store card: rgba(51,51,51,.3) in soft-light, 210ms in and 100 out. */
+const HOVER_SCRIM =
+  'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-[rgb(51_51_51/0.3)] after:opacity-0 after:mix-blend-soft-light after:transition-opacity after:duration-100 after:ease-in hover:after:opacity-100 hover:after:duration-200 hover:after:ease-out motion-reduce:after:transition-none'
 
 export function CategoryTile(props: CategoryTileProps) {
   return (
@@ -30,23 +33,21 @@ export function CategoryTile(props: CategoryTileProps) {
       href={props.href}
       style={tintStyle(props.tint)}
       className={cn(
-        'group/tile relative isolate flex aspect-video flex-col justify-end overflow-hidden rounded-2xl bg-tint p-4 text-tint-foreground shadow-sm transition-[opacity,box-shadow] duration-200 ease-out outline-none hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/30 active:opacity-70 motion-reduce:transition-none dark:shadow-none',
+        'group/tile relative isolate flex aspect-video flex-col justify-end overflow-hidden rounded-lg bg-tint p-4 text-tint-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        HOVER_SCRIM,
         props.className
       )}
     >
+      {/* The App Store's tile is a top-to-bottom gradient of the colour lightened a tenth to itself. */}
       <span
         aria-hidden='true'
         data-slot='category-tile-wash'
-        className='absolute inset-0 -z-10 bg-linear-to-b from-white/20 via-transparent to-black/15'
+        className='absolute inset-0 -z-10 bg-linear-to-b from-white/10 to-transparent'
       />
-      <span
-        aria-hidden='true'
-        data-slot='category-tile-icon'
-        className='absolute top-3 right-3 transition-transform duration-200 ease-out group-hover/tile:scale-105 motion-reduce:transition-none'
-      >
-        <Icon icon={props.icon} size={44} strokeWidth={1.5} />
+      <span aria-hidden='true' data-slot='category-tile-icon' className='absolute top-3 right-3'>
+        <Icon icon={props.icon} size={48} strokeWidth={1.5} />
       </span>
-      <span data-slot='category-tile-label' className='relative truncate text-base font-semibold'>
+      <span data-slot='category-tile-label' className='relative truncate text-title-2 font-bold'>
         {props.label}
       </span>
     </Link>

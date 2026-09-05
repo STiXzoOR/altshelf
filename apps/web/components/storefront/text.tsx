@@ -19,7 +19,7 @@ import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
  * `useResizeObserver` does the watching, so a column that narrows on rotation re-measures without a scroll or
  * resize listener of our own.
  */
-const textVariants = cva('break-words whitespace-pre-line', {
+const textVariants = cva('break-words whitespace-pre-line text-body leading-snug', {
   variants: {
     clamp: {
       none: '',

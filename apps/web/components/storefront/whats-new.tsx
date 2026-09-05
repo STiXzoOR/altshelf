@@ -36,9 +36,9 @@ export function WhatsNew(props: WhatsNewProps) {
     <section data-slot='whats-new' aria-label={props.title} className={cn(props.className)}>
       <SectionHeader title={props.title} href={props.historyHref} linkLabel={props.historyLabel} level={2} />
       <div className='flex flex-col gap-2 lg:flex-row lg:gap-8'>
-        <div className='lg:order-1 lg:w-2/3'>
+        <div className='lg:order-1 lg:w-3/4'>
           {props.notes === undefined ? (
-            <p data-slot='whats-new-empty' className='text-base text-muted-foreground lg:text-sm'>
+            <p data-slot='whats-new-empty' className='text-body text-muted-foreground'>
               {props.emptyLabel}
             </p>
           ) : (
@@ -46,7 +46,7 @@ export function WhatsNew(props: WhatsNewProps) {
               clamp={3}
               moreLabel={props.moreLabel}
               {...(props.lang === undefined ? {} : { lang: props.lang })}
-              className='text-base lg:text-sm lg:leading-relaxed'
+              className='text-body leading-snug'
             >
               {props.notes}
             </Text>
@@ -54,7 +54,7 @@ export function WhatsNew(props: WhatsNewProps) {
         </div>
         <div
           data-slot='whats-new-meta'
-          className='flex items-baseline justify-between gap-4 text-sm text-muted-foreground lg:order-2 lg:w-1/3 lg:flex-col lg:items-end lg:gap-1 lg:text-right'
+          className='flex items-baseline justify-between gap-4 text-body text-muted-foreground lg:order-2 lg:w-1/4 lg:flex-col lg:items-end lg:gap-1 lg:text-right'
         >
           <span data-slot='whats-new-version' className='tabular-nums'>
             {props.versionLabel}

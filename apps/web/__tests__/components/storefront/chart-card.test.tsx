@@ -44,7 +44,8 @@ describe('chart-card', () => {
     const view = render(<ChartCard href='/apps/delta' icon={icon} name='Delta' actionLabel='View' />)
     const name = view.container.querySelector('[data-slot="chart-card-name"]')
 
-    expect(name).toHaveClass('line-clamp-2', 'text-sm', 'font-semibold', 'text-center')
+    expect(name).toHaveClass('line-clamp-2', 'text-headline', 'font-semibold', 'text-center')
+    expect(name).not.toHaveClass('text-sm')
     expect(view.container.querySelector('[data-slot="chart-card-icon"] [data-slot="app-icon"]')).not.toBeNull()
   })
 
@@ -82,23 +83,31 @@ describe('chart-card', () => {
     expect(card.dataset['health']).toBe('healthy')
   })
 
-  it('keeps the App Store’s card anatomy: the rank small in the corner, one step of padding, tight gaps', () => {
-    const view = render(<ChartCard href='/apps/delta' icon={icon} name='Delta' actionLabel='View' rank={1} />)
+  it("keeps the App Store's card anatomy: 24px of padding, the rank at title-1 in the corner, the small pill", () => {
+    // apps.apple.com's Top Charts card at 1440: 200px square, radius 24, padding 24, the rank 22px semibold in the
+    // secondary label at the corner, the name at 13px semibold, the line at 12, a small pill at the foot.
+    const view = render(<ChartCard href='/apps/delta' icon={<span />} name='Delta' rank={1} actionLabel='View' />)
 
-    // apps.apple.com: a 192px card, the rank at 15px semibold twelve pixels in, the icon straight under the padding.
-    expect(view.container.querySelector('[data-slot="chart-card-rank"]')).toHaveClass('text-sm', 'top-3', 'left-3')
-    expect(view.container.querySelector('[data-slot="chart-card-body"]')).toHaveClass('p-4', 'gap-2')
-    expect(view.container.querySelector('[data-slot="chart-card-icon"]')).not.toHaveClass('mt-2')
+    expect(view.container.querySelector('[data-slot="chart-card-rank"]')).toHaveClass(
+      'text-title-1',
+      'font-semibold',
+      'text-muted-foreground',
+      'top-4',
+      'left-4'
+    )
+    expect(view.container.querySelector('[data-slot="chart-card-body"]')).toHaveClass('p-6', 'gap-2')
+    expect(view.container.querySelector('[data-slot="chart-card-line"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="chart-card-action"]')).toHaveClass('h-6', 'text-subhead')
   })
 
-  it('is a white card lifted by a shadow in light, as apps.apple.com’s, and the card surface alone in dark', () => {
-    // The grouped grey surface is the phone's row ground; the App Store's chart card is white on white with a
-    // 3px, 9px-blur shadow, and nothing changes under the pointer.
-    const view = render(<ChartCard href='/apps/delta' icon={icon} name='Delta' actionLabel='View' />)
+  it("is white on the App Store's small shadow, rounded at 24, in both schemes, and nothing moves under a press", () => {
+    const view = render(<ChartCard href='/apps/delta' icon={<span />} name='Delta' actionLabel='View' />)
     const body = view.container.querySelector('[data-slot="chart-card-body"]')
 
-    expect(body).toHaveClass('rounded-3xl', 'bg-background', 'shadow-md', 'dark:bg-card', 'dark:shadow-none')
-    expect(body).not.toHaveClass('bg-card', 'shadow-sm', 'group-hover/chart:shadow-md')
+    expect(body).toHaveClass('rounded-2xl', 'bg-card', 'shadow-sm')
+    expect(body).not.toHaveClass('bg-background', 'shadow-md', 'dark:shadow-none', 'rounded-3xl')
+    expect(view.container.querySelector('[data-slot="chart-card"]')).toHaveClass('rounded-2xl')
+    expect(view.container.querySelector('[data-slot="chart-card"]')).not.toHaveClass('active:scale-95', 'rounded-3xl')
   })
 
   it('has no axe violations', async () => {

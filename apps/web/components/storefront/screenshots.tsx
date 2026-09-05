@@ -36,12 +36,12 @@ interface ScreenshotImageProps {
   sizes: string
 }
 
-/** §19.3: the corner grows with the shot, 12 px on a phone and 20 from `lg`. */
+/** §20.9: rounded at 17 at every size, with the App Store's inset stroke. */
 /**
  * The tile fixes the height; the image keeps its own ratio and takes whatever width that gives it, up to the
  * column's, where a landscape shot is clipped rather than run past the edge.
  */
-const SHOT_CLASS = 'h-full w-auto max-w-full rounded-xl object-cover ring-1 ring-border/50 lg:rounded-2xl'
+const SHOT_CLASS = 'h-full w-auto max-w-full rounded-xl object-cover artwork-stroke'
 
 /**
  * One shot, resized where the feed said how big it is.
@@ -117,7 +117,7 @@ const SIZES = { iphone: '(min-width: 64rem) 256px, 144px', ipad: '(min-width: 64
  * into view to load. The ground is the muted surface until the image arrives, as the App Store's placeholder is.
  */
 const shotVariants = cva(
-  'h-78 w-auto max-w-full min-w-32 shrink-0 snap-start rounded-xl bg-muted p-0 lg:h-136 lg:min-w-60 lg:rounded-2xl',
+  'h-78 w-auto max-w-full min-w-32 shrink-0 snap-start rounded-xl bg-muted p-0 lg:h-140.75 lg:min-w-65 lg:rounded-2xl',
   {
     variants: { device: { iphone: '', ipad: '' } },
     defaultVariants: { device: 'iphone' }
@@ -196,7 +196,7 @@ export function Screenshots(props: ScreenshotsProps) {
       {/* The line under the strip, as the App Store draws it: the devices the shots are for, glyph and name. */}
       <p
         data-slot='screenshots-devices'
-        className='mt-3 flex items-center gap-2 border-b border-border/60 pb-3 text-sm text-muted-foreground'
+        className='mt-3.75 flex items-center gap-2.5 border-b border-border pb-2.5 text-body text-muted-foreground'
       >
         <span aria-hidden='true' className='flex items-center gap-1'>
           {groups.map((group) => (

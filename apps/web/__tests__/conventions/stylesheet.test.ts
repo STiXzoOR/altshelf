@@ -318,9 +318,9 @@ describe("the token vocabulary is shadcn's", () => {
     // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows, the 15px bleed
     // that keeps a card's shadow out of the clip and the mask that fades the strip's edges. The ten type roles are the App Store's
     // scale with iOS's below `sm` (§20.4), one class per role so a component never names a size. The artwork
-    // stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The three materials are the App
-    // Store's: the thin one under a glass pill and the dots, the thick one under a shelf paddle, and the card's
-    // protection layer behind a Today card's words (§20.6).
+    // stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The four materials are the App
+    // Store's: the thin one under a glass pill and the dots, the thick one under a shelf paddle, the card's
+    // protection layer behind a Today card's words (§20.6), and the hero's wash over an app's artwork (§20.9).
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
@@ -341,7 +341,8 @@ describe("the token vocabulary is shadcn's", () => {
       'artwork-stroke',
       'backdrop-material',
       'backdrop-material-thick',
-      'backdrop-material-card'
+      'backdrop-material-card',
+      'backdrop-material-hero'
     ])
   })
 })

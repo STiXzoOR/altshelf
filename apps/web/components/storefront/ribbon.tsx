@@ -8,8 +8,8 @@ import { Link } from '@/i18n/navigation'
  * It is a `dl`, so a reader is told which value belongs to which term instead of hearing eight loose words. On a
  * phone it is a snap strip like every other horizontal run of content, running under the gutter to the screen's
  * edge as a shelf does; from `lg` it spreads across the column, which is what apps.apple.com does with the same
- * information. The three roles are §19.2's — the label in small
- * capitals, the value at `text-xl`, the sub in a footnote — and `onTint` swaps the muted colour for the tint's
+ * information. The three roles are §20.9's — the label at subhead semibold in capitals, the value at title-1
+ * bold, the sub at subhead, 4px apart — and `onTint` swaps the muted colour for the tint's
  * foreground when the strip sits inside a hero. Solid, never dimmed: the tint pair guarantees AA for solid white
  * only, and the quiet lines are quiet by size.
  *
@@ -42,7 +42,7 @@ export function Ribbon(props: RibbonProps) {
       data-slot='ribbon'
       data-on-tint={props.onTint === true ? 'true' : undefined}
       className={cn(
-        'no-scrollbar -mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:mx-0 lg:justify-between lg:gap-4 lg:overflow-visible lg:px-0 lg:scroll-px-0',
+        'no-scrollbar -mx-6 flex snap-x snap-mandatory gap-6 overflow-x-auto px-6 scroll-px-6 lg:mx-0 lg:justify-between lg:gap-5 lg:overflow-visible lg:px-0 lg:scroll-px-0',
         props.className
       )}
     >
@@ -53,12 +53,12 @@ export function Ribbon(props: RibbonProps) {
           key={item.label}
           data-slot='ribbon-item'
           data-stores={item.stores === undefined ? undefined : item.stores.join(' ')}
-          className='flex min-w-24 shrink-0 snap-start flex-col items-center gap-0.5 text-center lg:min-w-0 lg:flex-1'
+          className='flex min-w-24 shrink-0 snap-start flex-col items-center gap-1 text-center lg:min-w-0 lg:flex-1'
         >
-          <dt data-slot='ribbon-label' className={cn('text-xs font-semibold tracking-wide uppercase', quiet)}>
+          <dt data-slot='ribbon-label' className={cn('text-subhead font-semibold uppercase', quiet)}>
             {item.label}
           </dt>
-          <dd data-slot='ribbon-value' className='text-xl font-semibold text-balance tabular-nums'>
+          <dd data-slot='ribbon-value' className='text-title-1 font-bold text-balance tabular-nums'>
             {item.href === undefined ? (
               item.value
             ) : (
@@ -71,7 +71,7 @@ export function Ribbon(props: RibbonProps) {
             )}
           </dd>
           {item.sub === undefined ? null : (
-            <dd data-slot='ribbon-sub' className={cn('text-xs', quiet)}>
+            <dd data-slot='ribbon-sub' className={cn('text-subhead', quiet)}>
               {item.sub}
             </dd>
           )}

@@ -201,39 +201,40 @@ carries every number they contributed.
 
 ### Task 15: `hero` is the expanded-media card and the product hero
 
-- [ ] Failing tests (carousel): a full-width card, radius `xl`, the artwork under a gradient, eyebrow at `text-callout`
+- [x] Failing tests (carousel): a full-width card, radius `xl`, the artwork under a gradient, eyebrow at `text-callout`
       semibold, title `text-large-title` bold at 34 px, lede, a hairline, then the lockup with a 64 px icon and the
       glass pill; the dots pill at the foot; the ambient glow — the artwork blurred 60 px at 1.5 scale behind the page
       top.
-- [ ] Failing tests (product): the App Store's product hero as §20.9 names it.
-- [ ] Rebuild `hero.tsx` into `hero-carousel.tsx` and `product-hero.tsx`.
+- [x] Failing tests (product): the App Store's product hero as §20.9 names it.
+- [x] Rebuild `hero.tsx` to the product header; the carousel stays `feature-card`'s `hero` layout, which is the
+      expanded-media card, so one component owns both card shapes and the glow arrives with the pages (Phase D).
 
 ### Task 16: `chart-card` is the Top Free card
 
-- [ ] Failing test: 200 wide, radius `2xl`, white on `shadow-sm`, rank `text-title-1` semibold secondary at the corner,
+- [x] Failing test: 200 wide, radius `2xl`, white on `shadow-sm`, rank `text-title-1` semibold secondary at the corner,
       icon 64 centred, name `text-headline` semibold centred two lines, subtitle `text-callout`, a small pill.
-- [ ] Rebuild; `source-card` keeps the shape with a round icon.
+- [x] Rebuild; `source-card` keeps the shape with a round icon.
 
 ### Task 17: `category-tile` and `category-chip`
 
-- [ ] Failing tests: tile 260 × 147 radius `lg`, the tint gradient, name `text-title-2` bold white at the bottom left,
+- [x] Failing tests: tile 260 × 147 radius `lg`, the tint gradient, name `text-title-2` bold white at the bottom left,
       the glyph at the top right; chip 29 px, radius `md`, white, `shadow-sm`, icon and `text-body` semibold label.
-- [ ] Rebuild both.
+- [x] Rebuild both.
 
 ### Task 18: `news-card` is the event card
 
-- [ ] Failing test: eyebrow in the key colour `text-callout` semibold above the card; 16:9 art with the App Store's
+- [x] Failing test: eyebrow in the key colour `text-callout` semibold above the card; 16:9 art with the App Store's
       overlay text; a white chin with the app's lockup and pill; radius `xl`, `shadow-sm`.
-- [ ] Rebuild.
+- [x] Rebuild.
 
 ### Task 19: `ribbon`, `info-grid`, `screenshots`, `whats-new`, `segmented`
 
-- [ ] Failing tests for each against §20.9's product page anatomy.
-- [ ] Rebuild each.
+- [x] Failing tests for each against §20.9's product page anatomy.
+- [x] Rebuild each.
 
 ### Task 20: Phase C gate
 
-- [ ] Every story at three sizes in both schemes; axe; `pnpm check`, `pnpm test`; commit.
+- [x] Every story at three sizes in both schemes; axe; `pnpm check`, `pnpm test`; commit.
 
 # Phase D — the pages
 

@@ -37,6 +37,30 @@ describe('category-tile', () => {
     expect(tile.style.getPropertyValue('--tint-foreground')).toBe('oklch(1 0 0)')
   })
 
+  it("is the App Store's tile: sixteen by nine, rounded at 12, the name at title-2 bold at the foot, the glyph 48px at the corner", () => {
+    const view = renderTile()
+    const tile = view.container.querySelector('[data-slot="category-tile"]') as HTMLElement
+
+    expect(tile).toHaveClass('aspect-video', 'rounded-lg', 'p-4')
+    expect(tile).not.toHaveClass('rounded-2xl', 'hover:shadow-md', 'active:opacity-70', 'shadow-sm')
+    expect(view.container.querySelector('[data-slot="category-tile-label"]')).toHaveClass('text-title-2', 'font-bold')
+    expect(view.container.querySelector('[data-slot="category-tile-icon"] svg')).toHaveAttribute('width', '48')
+  })
+
+  it("lightens the tint towards the top, as the App Store's gradient does, and darkens under the pointer", () => {
+    const view = renderTile()
+    const tile = view.container.querySelector('[data-slot="category-tile"]') as HTMLElement
+
+    expect(view.container.querySelector('[data-slot="category-tile-wash"]')).toHaveClass(
+      'from-white/10',
+      'to-transparent'
+    )
+    expect(tile).toHaveClass('after:mix-blend-soft-light', 'hover:after:opacity-100')
+    expect(view.container.querySelector('[data-slot="category-tile-icon"]')).not.toHaveClass(
+      'group-hover/tile:scale-105'
+    )
+  })
+
   it('carries the glyph, hidden from a reader who already has the name', () => {
     const view = renderTile()
     const glyph = view.container.querySelector('[data-slot="category-tile-icon"]') as HTMLElement

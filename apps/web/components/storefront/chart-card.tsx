@@ -5,13 +5,14 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { Link } from '@/i18n/navigation'
 
 /**
- * The Top Charts card (§19.6): a rank in the corner, a centred icon, the name, a line under it, and a View pill.
+ * `apps.apple.com`'s Top Charts card (spec §20.6): 200px square at 1440, rounded at 24 on the small shadow, 24px of
+ * padding, the rank at title-1 semibold in the secondary label at the corner, the icon 64px centred, the name at
+ * headline semibold on two lines, the line at callout, and the small pill at the foot. Nothing moves under the
+ * pointer or a press.
  *
  * The whole card is one link, so the pill is a `span` carrying `buttonVariants` — the link's own words, as on the
  * app row — and a reader hears one link named for the app rather than a card and a button with the same
- * destination. `apps.apple.com` says View on these because a chart card leads to a page. The App Store draws it as
- * blue on a light blue; here it is the filled key colour, because the teal on a tint over the grouped surface reaches
- * 3.5:1 and AA asks 4.5.
+ * destination. `apps.apple.com` says View on these because a chart card leads to a page.
  *
  * `slot` and `dataset` are for the components built on this one: a `source-card` is a chart card whose link is
  * called `source-card` and carries `data-trust` and `data-health`, so a filter can read what a reviewer decided.
@@ -45,23 +46,21 @@ export function ChartCard(props: ChartCardProps) {
       {...data}
       href={props.href}
       className={cn(
-        'group/chart block h-full rounded-3xl transition-transform duration-200 ease-out outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:scale-95 motion-reduce:transition-none',
+        'group/chart block h-full rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
         props.className
       )}
     >
-      {/* apps.apple.com's chart card at 1440: 192px square, radius 24, the rank at 15px semibold twelve pixels
-          into the corner, and the icon straight under the padding. `p-4` and `gap-2` keep the whole card near
-          that height with a second line of meta under the name. It is white on the white page, lifted by a 3px,
-          9px-blur shadow, and nothing changes under the pointer; in dark it is the card surface and no shadow. */}
+      {/* `.container`: white at 92 % on the light page and white at a tenth on the dark one — which is what `bg-card`
+          is in each scheme — on the App Store's small shadow, in both. */}
       <Card
         data-slot='chart-card-body'
         size='sm'
-        className='relative h-full items-center gap-2 rounded-3xl bg-background p-4 text-center shadow-md dark:bg-card dark:shadow-none'
+        className='relative h-full items-center gap-2 rounded-2xl bg-card p-6 text-center shadow-sm'
       >
         {props.rank === undefined ? null : (
           <span
             data-slot='chart-card-rank'
-            className='absolute top-3 left-3 text-sm font-semibold text-muted-foreground tabular-nums'
+            className='absolute top-4 left-4 text-title-1 font-semibold text-muted-foreground tabular-nums'
           >
             {props.rank}
           </span>
@@ -70,11 +69,11 @@ export function ChartCard(props: ChartCardProps) {
           {props.icon}
         </div>
         <div className='flex w-full min-w-0 flex-col items-center gap-0.5'>
-          <p data-slot='chart-card-name' className='line-clamp-2 text-center text-sm font-semibold text-balance'>
+          <p data-slot='chart-card-name' className='line-clamp-2 text-center text-headline font-semibold text-balance'>
             {props.name}
           </p>
           {props.line === undefined ? null : (
-            <p data-slot='chart-card-line' className='line-clamp-1 text-xs text-muted-foreground'>
+            <p data-slot='chart-card-line' className='line-clamp-1 text-callout text-muted-foreground'>
               {props.line}
             </p>
           )}
@@ -84,7 +83,10 @@ export function ChartCard(props: ChartCardProps) {
             </div>
           )}
         </div>
-        <span data-slot='chart-card-action' className={cn(buttonVariants({ variant: 'pill', size: 'sm' }), 'mt-auto')}>
+        <span
+          data-slot='chart-card-action'
+          className={cn(buttonVariants({ variant: 'pill', size: 'pill-sm' }), 'mt-auto')}
+        >
           {props.actionLabel}
         </span>
       </Card>

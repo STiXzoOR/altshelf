@@ -29,8 +29,18 @@ describe('category-chip', () => {
     render(<CategoryChip label='Games' href='/apps?category=games' icon={GameController01Icon} />)
     const chip = screen.getByRole('link', { name: 'Games' })
 
-    expect(chip).toHaveClass('shadow-sm', 'border-transparent', 'bg-background', 'dark:bg-muted')
+    expect(chip).toHaveClass('shadow-sm', 'border-transparent', 'bg-card')
+    expect(chip).not.toHaveClass('bg-background', 'dark:bg-muted')
     expect(chip.querySelector('svg')).not.toBeNull()
+  })
+
+  it("is the App Store's chip: 29px, rounded at 9, 10px of padding, the word at headline semibold, a 16px glyph", () => {
+    render(<CategoryChip label='Games' href='/apps?category=games' icon={GameController01Icon} />)
+    const chip = screen.getByRole('link', { name: 'Games' })
+
+    expect(chip).toHaveClass('h-7.25', 'rounded-md', 'px-2.5', 'text-headline', 'font-semibold')
+    expect(chip).not.toHaveClass('h-8', 'rounded-full', 'text-sm')
+    expect(chip.querySelector('svg')).toHaveAttribute('width', '16')
   })
 
   it('keeps the pressed chip on the key colour, so the chosen filter is the one thing coloured in the row', () => {
