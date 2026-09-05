@@ -306,6 +306,28 @@ What the first side-by-side found, page by page, on 2026-09-05 (the captures are
   paddle at a strip's start is disabled at opacity 0 and the other pages the strip by one width, the wheel scrolls it,
   the pill's ground goes 6 % → 10 %, the chevron moves 1 px, the dots page and follow.
 
+**The second side-by-side, 2026-09-05, by the numbers.** After the pull request opened, every page was measured against
+the App Store's DOM dump at 1440, 834 and 390 rather than by eye — the `h1`, the sidebar's rows, the search field, the
+chips, the hero, the first shelf row, the section titles — and the differences were closed under test:
+
+- The page title sat 12px low on desktop and 24px low on tablet: the title block's inset is `PAGE_TITLE_INSET`, nothing
+  above the `h1` from `sm`, so its own 11px is the whole offset, as Apple's `h1` box at y=0 with 54px of height. The
+  Apps page's body starts 12 under it, where the App Store's chips sit.
+- The sidebar's header is the App Store's 109px: a 55px lockup row, the search in an 11px band, the rows 9px under, at
+  118 — then the group label 15px under the last row in a 21px box.
+- The paddles are invisible until the pointer or focus is on the shelf, as `.shelf-grid--onhover` keeps them.
+- The Apps page carried the search twice from `sm`. The sidebar's field is the App Store's: on the results route it
+  carries the query the page was reached on and searches as the reader types, through the address; from any other page
+  it is still a plain GET, so it works before hydration. The title's field is the phone's.
+- Section rhythm: 30px between shelves from `sm` and 48 after a Today row or a hero, where the pages had 40 and 35; a
+  section title now sits 35 above its first row, as "Must-Have Apps" does above YouTube.
+- Top Charts's control row: the trust filter centred over the grid, the count at the end.
+
+Measured and left, with the reason: the tablet's hero carousel is inset 10px on `apps.apple.com` where the page gutter
+is 24 — ours keeps the gutter, one shelf strip for every shelf; the phone keeps iOS's chrome (§20.5) where the website
+shows a hamburger bar; the sidebar's glyphs stay Hugeicons outlines in the key colour where the App Store's are filled,
+multicolour symbols the icon rule has no equivalent for.
+
 ### Task 29: the fixes
 
 - [x] Fix the list, capture again, until the list is the palette and the content.

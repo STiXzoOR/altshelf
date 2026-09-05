@@ -97,6 +97,16 @@ describe('the sources directory as Top Charts', () => {
     expect(results.compareDocumentPosition(links[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('centres the trust filter over the grid and keeps the count at the end, as Top Charts lays its controls out', async () => {
+    const view = await renderPage(await Directory(params))
+    await screen.findByRole('group', { name: 'Trust' })
+
+    const toolbar = view.container.querySelector('[data-slot="directory-toolbar"]')
+    expect(toolbar).toHaveClass('sm:grid-cols-[1fr_auto_1fr]')
+    expect(view.container.querySelector('[data-slot="directory-filter"]')).toHaveClass('sm:col-start-2')
+    expect(view.container.querySelector('[data-slot="directory-count"]')).toHaveClass('sm:justify-self-end')
+  })
+
   it('offers a trust filter with All first', async () => {
     await renderPage(await Directory(params))
     const filter = await screen.findByRole('group', { name: 'Trust' })

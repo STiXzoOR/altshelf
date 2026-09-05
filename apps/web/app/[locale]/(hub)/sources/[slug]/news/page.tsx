@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { PageTitle } from '@/components/storefront/page-title'
+import { cn } from '@altshelf/ui/lib/utils'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -49,7 +50,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
       navTitle={nav('news')}
       backHref={`/sources/${source.slug}`}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           <PageTitle title={nav('news')} lede={t('newsLede', { name: source.name })} />
         </div>
       }

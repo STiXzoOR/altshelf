@@ -74,9 +74,16 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
 
   return (
     <>
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-        <DirectoryFilter value={state.trust} className='sm:w-auto' />
-        <p data-slot='directory-count' className='text-sm text-muted-foreground tabular-nums'>
+      {/* Top Charts's control row (§20.9): the segmented control centred over the grid, the count where its category
+          menu's opposite number would sit. Stacked on a phone. */}
+      <div data-slot='directory-toolbar' className='grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center'>
+        <div data-slot='directory-filter' className='sm:col-start-2 sm:justify-self-center'>
+          <DirectoryFilter value={state.trust} className='sm:w-auto' />
+        </div>
+        <p
+          data-slot='directory-count'
+          className='text-sm text-muted-foreground tabular-nums sm:col-start-3 sm:justify-self-end'
+        >
           {t('sourcesCount', { count: directory.total })}
         </p>
       </div>

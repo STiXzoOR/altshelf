@@ -155,7 +155,8 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
         search={{
           label: nav('searchLabel'),
           placeholder: nav('searchPlaceholder'),
-          action: localePath(locale, `${home}/apps`)
+          action: localePath(locale, `${home}/apps`),
+          path: `${home}/apps`
         }}
       >
         <div className='flex min-w-0 flex-1 flex-col'>

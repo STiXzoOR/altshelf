@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { withThemeByClassName } from '@storybook/addon-themes'
 import type { Preview } from '@storybook/nextjs-vite'
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { FORMATS } from '../i18n/formats.ts'
 import { routing } from '../i18n/routing.ts'
 import messages from '../messages/en-GB.json' with { type: 'json' }
@@ -37,6 +38,13 @@ const preview: Preview = {
       <NextIntlClientProvider locale={routing.defaultLocale} messages={messages} formats={FORMATS} timeZone='UTC'>
         <Story />
       </NextIntlClientProvider>
+    ),
+    // The islands whose state is the address (§7.4) read it through nuqs, which needs an adapter above them; the
+    // testing adapter gives a story an address of its own, as the unit tests' render helper does.
+    (Story) => (
+      <NuqsTestingAdapter>
+        <Story />
+      </NuqsTestingAdapter>
     )
   ]
 }

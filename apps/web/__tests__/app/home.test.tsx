@@ -42,6 +42,16 @@ describe('the home page', () => {
     expect(view.container.querySelector('[data-slot="today-row"] [data-slot="feature-card-row"]')).not.toBeNull()
   })
 
+  it("spaces its sections by the App Store's 30px from sm, and 48 after the Today row", async () => {
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'New and updated' })
+
+    const stack = view.container.querySelector('[data-slot="front-stack"]')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5')
+    expect(stack).not.toHaveClass('lg:gap-10')
+    expect(view.container.querySelector('[data-slot="today-row"]')).toHaveClass('sm:pb-4.5')
+  })
+
   it('lays new and updated out as lockup columns, and ranks the most carried', async () => {
     await renderPage(await Home(params))
 

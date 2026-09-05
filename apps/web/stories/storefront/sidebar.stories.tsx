@@ -43,7 +43,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
         { value: 'dark', label: 'Dark' }
       ]
     },
-    search: { label: 'Search apps', placeholder: 'Search', action: '/apps' },
+    search: { label: 'Search apps', placeholder: 'Search', action: '/apps', path: '/apps' },
     categories: {
       label: 'Categories',
       items: [

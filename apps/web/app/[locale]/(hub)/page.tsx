@@ -9,7 +9,7 @@ import { FeatureCard } from '@/components/storefront/feature-card'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { NewsCard } from '@/components/storefront/news-card'
-import { PageTitle } from '@/components/storefront/page-title'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
@@ -118,7 +118,7 @@ async function Front() {
 
   function TodayRow(rowProps: TodayRowProps) {
     return (
-      <div data-slot='today-row' className='today-row'>
+      <div data-slot='today-row' className='today-row sm:pb-4.5'>
         {rowProps.listings.map((listing, index) => (
           <FeatureCard
             key={listing.app.bundleId}
@@ -279,7 +279,7 @@ async function Front() {
 /** What the shell shows while the front is on its way: the featured cards, then a shelf of columns (§19.3). */
 function FrontSkeleton() {
   return (
-    <div data-slot='home-skeleton' className='flex flex-col gap-8 lg:gap-10'>
+    <div data-slot='home-skeleton' className='flex flex-col gap-8 sm:gap-7.5'>
       <div className='flex flex-col gap-3'>
         <div className='today-row'>
           <Skeleton className='aspect-3/4 max-h-150 rounded-xl xl:aspect-auto xl:h-full xl:max-h-none' />
@@ -322,12 +322,15 @@ export default async function Home(props: PageProps<'/[locale]'>) {
       section='home'
       title={t('home')}
       hero={
-        <div className='px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+        <div className={PAGE_TITLE_INSET}>
           <PageTitle title={t('home')} />
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:pt-4 lg:pb-8'>
+      <div
+        data-slot='front-stack'
+        className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:gap-7.5 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'
+      >
         <Suspense fallback={<FrontSkeleton />}>
           <Front />
         </Suspense>

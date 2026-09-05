@@ -2,10 +2,11 @@ import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
+import { cn } from '@altshelf/ui/lib/utils'
 import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NewsCard } from '@/components/storefront/news-card'
-import { PageTitle } from '@/components/storefront/page-title'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
@@ -105,7 +106,7 @@ export default async function News(props: PageProps<'/[locale]/news'>) {
       section='news'
       title={t('newsTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           <PageTitle title={t('newsTitle')} />
         </div>
       }

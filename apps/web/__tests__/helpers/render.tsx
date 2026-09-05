@@ -71,11 +71,12 @@ let searchParams = ''
  * language through `usePathname`, which reads this context and throws on the `null` a bare render leaves; the
  * home is the honest substitute for a component test, the same way the image config above is.
  */
-const PATHNAME = '/'
+const HOME = '/'
+let pathname = HOME
 
 function Providers(props: ProvidersProps) {
   return (
-    <PathnameContext.Provider value={PATHNAME}>
+    <PathnameContext.Provider value={pathname}>
       <ImageConfigContext.Provider value={IMAGE_CONFIG}>
         <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
           {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
@@ -92,10 +93,13 @@ function Providers(props: ProvidersProps) {
 interface AltshelfRenderOptions extends RenderOptions {
   /** The query string the page was reached on, for the components whose state is the URL. */
   searchParams?: string
+  /** The path the page was reached on, for the components that behave differently on one route. Home by default. */
+  pathname?: string
 }
 
 export function render(ui: React.ReactNode, options?: AltshelfRenderOptions): RenderResult {
   searchParams = options?.searchParams ?? ''
+  pathname = options?.pathname ?? HOME
   return renderWithoutProviders(ui, { wrapper: Providers, ...options })
 }
 

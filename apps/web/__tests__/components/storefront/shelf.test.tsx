@@ -294,6 +294,25 @@ describe('shelf', () => {
       expect(forward).toHaveClass('right-1.5')
     })
 
+    it("keeps the paddles invisible until the pointer or focus is on the shelf, as the App Store's on-hover shelf does", () => {
+      const view = render(
+        <Shelf label='Top sources' columns='shelf-cols-2'>
+          <div>Delta</div>
+          <div>Dolphin</div>
+        </Shelf>
+      )
+
+      expect(view.container.querySelector('[data-slot="shelf"]')).toHaveClass('group/shelf')
+      for (const paddle of screen.getAllByRole('button')) {
+        expect(paddle).toHaveClass(
+          'opacity-0',
+          'group-hover/shelf:not-disabled:opacity-100',
+          'group-focus-within/shelf:not-disabled:opacity-100',
+          'focus-visible:opacity-100'
+        )
+      }
+    })
+
     it('fades a paddle out when there is nowhere to go that way, and brings it back when there is', () => {
       const view = render(
         <Shelf label='Top sources' columns='shelf-cols-2'>

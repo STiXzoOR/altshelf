@@ -1,5 +1,8 @@
+import type * as React from 'react'
 import { Home01Icon, Layers01Icon, News01Icon, Search01Icon, Store01Icon } from '@hugeicons/core-free-icons'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { parseAsString, useQueryState } from 'nuqs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
@@ -35,7 +38,16 @@ const APPEARANCE = {
   ]
 } as const
 
-function renderSidebar(overrides: Record<string, unknown> = {}) {
+interface RenderSidebarOptions {
+  searchParams?: string
+  pathname?: string
+}
+
+function renderSidebar(
+  overrides: Record<string, unknown> = {},
+  options: RenderSidebarOptions = {},
+  children: React.ReactNode = <p>page</p>
+) {
   return render(
     <StorefrontSidebar
       homeHref='/'
@@ -46,9 +58,18 @@ function renderSidebar(overrides: Record<string, unknown> = {}) {
       appearance={APPEARANCE}
       {...overrides}
     >
-      <p>page</p>
-    </StorefrontSidebar>
+      {children}
+    </StorefrontSidebar>,
+    options
   )
+}
+
+const SEARCH_FIELD = { label: 'Search apps', placeholder: 'Search', action: '/apps', path: '/apps' }
+
+/** What an island bound to the address sees, so a test can tell a search from a navigation. */
+function QueryEcho() {
+  const [query] = useQueryState('q', parseAsString.withDefault(''))
+  return <output data-testid='query'>{query}</output>
 }
 
 function sidebar(container: HTMLElement): HTMLElement {
@@ -204,7 +225,7 @@ describe('the groups', () => {
 })
 
 describe('the search field', () => {
-  const SEARCH = { label: 'Search apps', placeholder: 'Search', action: '/apps' }
+  const SEARCH = { label: 'Search apps', placeholder: 'Search', action: '/apps', path: '/apps' }
 
   it('submits the query to the caller’s destination, JavaScript or not', () => {
     renderSidebar({ search: SEARCH })
@@ -245,6 +266,62 @@ describe('the foot', () => {
     renderSidebar({ linkHref: 'https://example.invalid', linkLabel: 'GitHub' })
 
     expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+})
+
+describe("the header's rhythm", () => {
+  it("is the App Store's: a 55px lockup row, the search in an 11px band, the rows 9px under it", () => {
+    const view = renderSidebar({ search: SEARCH_FIELD })
+
+    expect(view.container.querySelector('[data-slot="sidebar-lockup"]')).toHaveClass('h-13.75', 'justify-center')
+    expect(screen.getByRole('search', { name: 'Search apps' })).toHaveClass('py-2.75')
+    expect(view.container.querySelector('[data-slot="sidebar-content"]')).toHaveClass('pt-2.25')
+  })
+})
+
+describe('a group label', () => {
+  it("sits 15px under the row above in a 21px box, as the App Store's group header, so its rows begin 33 under it", () => {
+    const view = renderSidebar({
+      categories: { label: 'Categories', items: [{ href: '/apps?category=games', label: 'Games', icon: Search01Icon }] }
+    })
+
+    const label = view.container.querySelector('[data-slot="sidebar-group-label"]')
+    expect(label).toHaveClass('pt-4.75', 'pb-1', 'text-footnote', 'font-semibold')
+    expect(label).not.toHaveClass('pt-6')
+  })
+})
+
+describe('the search field on the Apps page', () => {
+  it('says when the client has taken it over, so a test can wait before it types', () => {
+    renderSidebar({ search: SEARCH_FIELD }, { pathname: '/apps' })
+
+    expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('data-hydrated', 'true')
+  })
+
+  it('carries the query the page was reached on', () => {
+    renderSidebar({ search: SEARCH_FIELD }, { searchParams: 'q=delta', pathname: '/apps' })
+
+    expect(screen.getByRole('searchbox', { name: 'Search apps' })).toHaveValue('delta')
+  })
+
+  it('searches as the reader types, through the address, without leaving the page', async () => {
+    const user = userEvent.setup()
+    renderSidebar({ search: SEARCH_FIELD }, { pathname: '/apps' }, <QueryEcho />)
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search apps' }), 'delta')
+
+    await waitFor(() => expect(screen.getByTestId('query')).toHaveTextContent('delta'))
+  })
+
+  it('is a plain GET to the Apps page from anywhere else, so it works before hydration', async () => {
+    const user = userEvent.setup()
+    renderSidebar({ search: SEARCH_FIELD }, { pathname: '/sources' }, <QueryEcho />)
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search apps' }), 'delta')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+
+    expect(screen.getByTestId('query')).toHaveTextContent('')
+    expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
   })
 })
 

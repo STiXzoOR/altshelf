@@ -133,7 +133,8 @@ export function HubChrome(props: HubChromeProps) {
         search={{
           label: nav('searchLabel'),
           placeholder: nav('searchPlaceholder'),
-          action: localePath(locale, '/apps')
+          action: localePath(locale, '/apps'),
+          path: '/apps'
         }}
         categories={categories}
       >

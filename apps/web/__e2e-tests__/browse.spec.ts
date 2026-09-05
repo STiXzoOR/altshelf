@@ -18,15 +18,15 @@ const WIDTHS = [320, 768, 1280]
 async function search(page: Page, query: string): Promise<void> {
   // The field says when the client has taken it over. A keystroke before that lands in the document and reaches
   // no handler; WebKit on a CI runner took long enough to hydrate that the whole retry window passed that way.
-  const field = page.locator('[data-slot="page-title"] [data-slot="search-field"]')
+  // From `sm` the sidebar's field is the search, as the App Store's is, and the title's is the phone's (§19.7).
+  const field = page.locator('[data-slot="sidebar-search"]')
   await expect(field).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
   // With nothing asked for the page shows the shelves rather than a count (§20.8), so the island itself is what
   // says it is there.
   await expect(page.locator('[data-slot="browse"]')).toBeVisible({ timeout: 15_000 })
 
   await expect(async () => {
-    // The title's field, not the sidebar's form of the same name: from `lg` the page has both (§19.7).
-    await page.locator('[data-slot="page-title"]').getByRole('searchbox', { name: 'Search apps' }).fill(query)
+    await field.getByRole('searchbox', { name: 'Search apps' }).fill(query)
     await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 3000 })
   }).toPass({ timeout: 20_000 })
 }

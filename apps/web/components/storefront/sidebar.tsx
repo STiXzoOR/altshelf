@@ -1,8 +1,10 @@
 'use client'
 
-import type * as React from 'react'
+import * as React from 'react'
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useDebounceCallback } from 'usehooks-ts'
 import { Icon } from '@altshelf/ui/components/icon'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@altshelf/ui/components/input-group'
 import {
@@ -24,7 +26,7 @@ import { StoreMenu } from '@/components/storefront/store-menu'
 import { ThemeToggle } from '@/components/storefront/theme-toggle'
 import { Wordmark } from '@/components/storefront/wordmark'
 import type { StoreFilter } from '@/hooks/use-store'
-import { Link } from '@/i18n/navigation'
+import { Link, usePathname } from '@/i18n/navigation'
 
 /**
  * `apps.apple.com`'s navigation, from `sm` (spec §20.5). Below it the phone's bars do this job.
@@ -72,6 +74,8 @@ interface SidebarSearch {
   placeholder: string
   /** Where the form submits `q`, with the locale's prefix already on it. */
   action: string
+  /** The same route without the prefix, as `usePathname` reports it, so the field knows when it is already there. */
+  path: string
 }
 
 interface SidebarGroupItems {
@@ -115,7 +119,7 @@ interface StorefrontSidebarProps {
 const ROW = 'h-8 gap-1 rounded-sm p-1 text-title-3 [&_svg]:size-5'
 
 /** `.navigation__header` group labels: `--footnote-emphasized` in the secondary label, a hair inside the row. */
-const GROUP_LABEL = 'px-0.5 pt-6 pb-1 text-footnote font-semibold text-muted-foreground'
+const GROUP_LABEL = 'px-0.5 pt-4.75 pb-1 text-footnote font-semibold text-muted-foreground'
 
 /**
  * A list of section links. A `nav` landmark where the group is one of the page's navigations, and a plain group
@@ -157,6 +161,109 @@ function NavGroup(props: NavGroupProps) {
   )
 }
 
+/** `false` on the server and during hydration, `true` once the client has taken over: the store never changes. */
+const subscribe = () => () => {}
+const onClient = () => true
+const onServer = () => false
+
+/** How long the field waits after a keystroke before the address changes: the browse page's own 150ms. */
+const SEARCH_DEBOUNCE_MS = 150
+
+interface SearchFormProps {
+  search: SidebarSearch
+}
+
+interface SearchFieldProps {
+  search: SidebarSearch
+  /** The query the field opens with, on the results route. */
+  defaultValue?: string | undefined
+  onChange?: ((value: string) => void) | undefined
+  onSubmit?: ((event: React.FormEvent<HTMLFormElement>) => void) | undefined
+}
+
+/** The form and its field: `.search-input`, white, a hairline border, rounded at 4, 32px tall, a 12px glass 10px in. */
+function SearchField(props: SearchFieldProps) {
+  // Written on the form so a test can wait for the field to be listening before it types (`search-field` does the same).
+  const hydrated = React.useSyncExternalStore(subscribe, onClient, onServer)
+
+  return (
+    <form
+      role='search'
+      aria-label={props.search.label}
+      action={props.search.action}
+      method='get'
+      data-slot='sidebar-search'
+      data-hydrated={hydrated ? 'true' : undefined}
+      className='px-6 py-2.75'
+      onSubmit={props.onSubmit}
+    >
+      <InputGroup className='h-8 rounded-xs border-input bg-card'>
+        <InputGroupAddon className='ps-2.5'>
+          <Icon icon={Search01Icon} size={12} strokeWidth={2} className='text-foreground/65' />
+        </InputGroupAddon>
+        <InputGroupInput
+          type='search'
+          name='q'
+          aria-label={props.search.label}
+          placeholder={props.search.placeholder}
+          autoComplete='off'
+          defaultValue={props.defaultValue}
+          onChange={props.onChange === undefined ? undefined : (event) => props.onChange?.(event.currentTarget.value)}
+          className='h-full text-callout placeholder:text-foreground/55'
+        />
+      </InputGroup>
+    </form>
+  )
+}
+
+/**
+ * The field on the results route: the App Store's. The query is the address (§7.4), so the field carries the query
+ * the page was reached on, and typing writes it back — `push`, so the back button restores the previous query —
+ * while the island bound to the same key shows the results without a navigation.
+ *
+ * Reading the address is what makes this its own component under `Suspense`: a client component that reads
+ * `useSearchParams` outside a boundary turns the static shell of every page it sits on into a dynamic one (§7.2),
+ * and the sidebar sits on all of them. Only the results route mounts it.
+ */
+function LiveSearchForm(props: SearchFormProps) {
+  const [query, setQuery] = useQueryState('q', parseAsString.withDefault('').withOptions({ history: 'push' }))
+  const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
+
+  return (
+    <SearchField
+      search={props.search}
+      defaultValue={query}
+      onChange={search}
+      onSubmit={(event) => {
+        event.preventDefault()
+        search.cancel()
+        const value = new FormData(event.currentTarget).get('q')
+        void setQuery(typeof value === 'string' && value !== '' ? value : null)
+      }}
+    />
+  )
+}
+
+/**
+ * The search form under the lockup.
+ *
+ * A plain GET to the results route from any other page, so a search works before hydration and reads no address;
+ * the live field on the results route itself, behind a boundary whose fallback is the same plain form.
+ */
+function SearchForm(props: SearchFormProps) {
+  const pathname = usePathname()
+
+  if (pathname !== props.search.path) {
+    return <SearchField search={props.search} />
+  }
+
+  return (
+    <React.Suspense fallback={<SearchField search={props.search} />}>
+      <LiveSearchForm search={props.search} />
+    </React.Suspense>
+  )
+}
+
 export function StorefrontSidebar(props: StorefrontSidebarProps) {
   return (
     <SidebarProvider>
@@ -168,8 +275,8 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           props.className
         )}
       >
-        {/* `.navigation__header`: the lockup, then the search, in the App Store's 25px inset. */}
-        <SidebarHeader data-slot='sidebar-lockup' className='gap-0 px-6 pt-5 pb-3'>
+        {/* `.navigation__header`: a 55px lockup row, then the search in an 11px band, in the App Store's 25px inset. */}
+        <SidebarHeader data-slot='sidebar-lockup' className='h-13.75 justify-center gap-0 px-6 py-0'>
           <div className='flex min-w-0 flex-wrap items-baseline gap-x-1.5'>
             {/* Named explicitly: the lockup splits the name across two elements, and an accessible-name
                 computation joins those without the space between them. */}
@@ -180,33 +287,9 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           </div>
         </SidebarHeader>
 
-        {props.search === undefined ? null : (
-          <form
-            role='search'
-            aria-label={props.search.label}
-            action={props.search.action}
-            method='get'
-            data-slot='sidebar-search'
-            className='px-6 pb-3'
-          >
-            {/* `.search-input`: white, a hairline border, rounded at 4, 32px tall, a 12px glass 10px in. */}
-            <InputGroup className='h-8 rounded-xs border-input bg-card'>
-              <InputGroupAddon className='ps-2.5'>
-                <Icon icon={Search01Icon} size={12} strokeWidth={2} className='text-foreground/65' />
-              </InputGroupAddon>
-              <InputGroupInput
-                type='search'
-                name='q'
-                aria-label={props.search.label}
-                placeholder={props.search.placeholder}
-                autoComplete='off'
-                className='text-callout placeholder:text-foreground/55'
-              />
-            </InputGroup>
-          </form>
-        )}
+        {props.search === undefined ? null : <SearchForm search={props.search} />}
 
-        <SidebarContent className='gap-0 px-6'>
+        <SidebarContent className='gap-0 px-6 pt-2.25'>
           <NavGroup label={props.navLabel} items={props.items} />
 
           {props.sections === undefined ? null : (

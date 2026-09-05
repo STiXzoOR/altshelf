@@ -65,7 +65,7 @@ const STRIP =
  * strip cannot go that way.
  */
 const PADDLE =
-  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 items-center justify-center rounded-sm bg-card/50 text-muted-foreground backdrop-material-thick transition-[background-color,color,opacity] duration-250 ease-linear outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary active:text-foreground disabled:cursor-default disabled:opacity-0 motion-reduce:transition-none lg:flex dark:bg-popover/50'
+  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 items-center justify-center rounded-sm bg-card/50 text-muted-foreground opacity-0 backdrop-material-thick transition-[background-color,color,opacity] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:opacity-100 group-focus-within/shelf:not-disabled:opacity-100 hover:bg-muted focus-visible:opacity-100 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary active:text-foreground disabled:cursor-default disabled:opacity-0 motion-reduce:transition-none lg:flex dark:bg-popover/50'
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 

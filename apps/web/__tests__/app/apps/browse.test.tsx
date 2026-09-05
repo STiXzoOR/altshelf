@@ -88,6 +88,14 @@ describe('/apps', () => {
 })
 
 describe('the browse page shell', () => {
+  it("starts its body 12px under the title from lg, so the chips sit where the App Store's Apps page puts them", async () => {
+    const view = render(await BrowsePage(page()))
+
+    const body = view.container.querySelector('[data-slot="browse-body"]')
+    expect(body).toHaveClass('lg:pt-3')
+    expect(body).not.toHaveClass('lg:pt-4')
+  })
+
   it('prerenders its heading without reading the query string', async () => {
     // The shell is what §7.2 makes static: it must render with no catalogue behind it at all.
     render(await BrowsePage(page()))
@@ -170,6 +178,16 @@ describe('an empty query', () => {
     expect(view.container.querySelector('[data-slot="search-results-list"]')).toBeNull()
     expect(searched).toBe(false)
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("spaces the front's sections by the App Store's 30px from sm, and 48 after the hero", async () => {
+    const view = render(await results(), { searchParams: '' })
+    await screen.findByRole('group', { name: 'Featured' })
+
+    const stack = view.container.querySelector('[data-slot="apps-front"]')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'sm:pt-1.5')
+    expect(stack).not.toHaveClass('lg:gap-10')
+    expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-4.5')
   })
 
   it('shows the list instead the moment the reader asks for a sort, a category or a word', async () => {

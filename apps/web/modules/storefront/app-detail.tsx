@@ -205,7 +205,7 @@ export function AppDetailView(props: AppDetailViewProps) {
         }
 
   return (
-    <div data-slot='app-detail' className='flex flex-col gap-8 px-4 pt-3 pb-6 sm:px-6 lg:gap-10 lg:px-10 lg:pb-8'>
+    <div data-slot='app-detail' className='flex flex-col gap-8 px-4 pt-3 pb-6 sm:gap-7.5 sm:px-6 lg:px-10 lg:pb-8'>
       {props.notices}
 
       {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the screenshots, no line — the device line

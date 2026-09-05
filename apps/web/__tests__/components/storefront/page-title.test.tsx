@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import { PageTitle } from '@/components/storefront/page-title'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { render } from '../../helpers/render'
 
 /**
@@ -10,6 +10,10 @@ import { render } from '../../helpers/render'
  */
 
 describe('page-title', () => {
+  it("names the page's inset: the App Store's gutters, and nothing above the title from sm, where the heading's own 11px is the whole offset", () => {
+    expect(PAGE_TITLE_INSET).toBe('px-4 pt-1 sm:px-6 sm:pt-0 lg:px-10')
+  })
+
   it('is the page heading, at the large-title role', () => {
     render(<PageTitle title='Apps' />)
     const heading = screen.getByRole('heading', { level: 1, name: 'Apps' })

@@ -9,6 +9,7 @@ import { HeroCarousel } from '@/components/storefront/hero-carousel'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { NewsCard } from '@/components/storefront/news-card'
 import { NoticeGate } from '@/components/storefront/notice-gate'
+import { PAGE_TITLE_INSET } from '@/components/storefront/page-title'
 import { ReportLink } from '@/components/storefront/report-link'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { ShareButton } from '@/components/storefront/share-button'
@@ -131,7 +132,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
       section='home'
       navTitle={source.name}
       hero={
-        <div className='px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+        <div className={PAGE_TITLE_INSET}>
           <SourceHeader
             source={source}
             listings={listings}
@@ -163,7 +164,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
         <StoreSwitch label={preferences('storeLabel')} options={storeOptions} />
       </div>
 
-      <div className='flex flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'>
+      <div data-slot='source-stack' className='flex flex-col gap-8 px-4 py-6 sm:gap-7.5 sm:px-6 lg:px-10 lg:py-8'>
         {notices.length === 0 ? null : (
           <div className='flex flex-col gap-3'>
             {notices.map((notice) => (
@@ -206,6 +207,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
                 hrefFor={hrefFor}
                 actionLabel={hub('view')}
                 revealLabel={words('reveal')}
+                className='sm:pb-4.5'
               />
             )}
 

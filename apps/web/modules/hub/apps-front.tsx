@@ -86,7 +86,7 @@ export async function AppsFront() {
   }
 
   return (
-    <div data-slot='apps-front' className='flex flex-col gap-8 lg:gap-10'>
+    <div data-slot='apps-front' className='flex flex-col gap-8 sm:gap-7.5 sm:pt-1.5'>
       {featured.length === 0 ? null : (
         <HeroCarousel
           listings={featured}
@@ -95,6 +95,7 @@ export async function AppsFront() {
           hrefFor={hrefFor}
           actionLabel={t('view')}
           revealLabel={notices('reveal')}
+          className='sm:pb-4.5'
         />
       )}
 

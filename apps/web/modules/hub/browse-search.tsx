@@ -6,7 +6,8 @@ import { SearchField } from '@/components/storefront/search-field'
 import { searchParsers } from '@/modules/hub/search-params'
 
 /**
- * The browse page's search field, in the page title (§19.7).
+ * The browse page's search field, in the page title (§19.7) — on a phone. From `sm` the sidebar carries the App
+ * Store's search field, and the same control twice on one screen is a second thing to explain.
  *
  * It sits in the static shell rather than in the results island, so the shell carries it before the catalogue
  * arrives — and the URL is the state (§7.4), so the island and the field agree without sharing anything but the
@@ -23,6 +24,7 @@ export function BrowseSearch() {
       label={t('searchLabel')}
       placeholder={t('searchPlaceholder')}
       delayMs={DEBOUNCE_MS}
+      className='sm:hidden'
       onSearch={(value) => void setState({ q: value })}
     />
   )

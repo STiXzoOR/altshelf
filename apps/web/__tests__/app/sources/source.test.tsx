@@ -53,6 +53,15 @@ describe('the source storefront', () => {
     expect(screen.getByText(SOURCE.feedUrl)).toBeInTheDocument()
   })
 
+  it("spaces its sections by the App Store's 30px from sm, and 48 after the hero", async () => {
+    const view = render(await SourcePage(params()))
+
+    const stack = view.container.querySelector('[data-slot="source-stack"]')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5')
+    expect(stack).not.toHaveClass('lg:gap-10')
+    expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-4.5')
+  })
+
   it('shows the apps the source carries', async () => {
     render(await SourcePage(params()))
     expect(screen.getAllByRole('link', { name: /Delta/ }).length).toBeGreaterThan(0)

@@ -5,7 +5,8 @@ import { PlusSignIcon } from '@hugeicons/core-free-icons'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
-import { PageTitle } from '@/components/storefront/page-title'
+import { cn } from '@altshelf/ui/lib/utils'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
 import { DirectoryResults } from '@/modules/hub/directory-results'
@@ -53,7 +54,7 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
       section='sources'
       title={t('sourcesTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           <PageTitle
             title={t('sourcesTitle')}
             trailing={
