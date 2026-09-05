@@ -292,7 +292,7 @@ function FrontSkeleton() {
           {[0, 1, 2].map((column) => (
             <div key={column} className='flex flex-col gap-2 lg:gap-4'>
               {[0, 1, 2].map((row) => (
-                <Skeleton key={row} className='h-20 rounded-2xl' />
+                <Skeleton key={row} className='h-16 rounded-xl' />
               ))}
             </div>
           ))}

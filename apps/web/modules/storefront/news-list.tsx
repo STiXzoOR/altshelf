@@ -33,7 +33,7 @@ export function NewsList(props: NewsListProps) {
   }
 
   return (
-    <div data-slot='news-list' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6'>
+    <div data-slot='news-list' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5'>
       {props.items.map((item) => {
         const listing = props.listings.find((entry) => entry.app.bundleId === item.bundleId)
         return (

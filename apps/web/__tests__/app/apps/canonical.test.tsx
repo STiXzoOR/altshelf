@@ -137,7 +137,7 @@ describe('the canonical app page as the product page', () => {
     expect(within(hero).getByText('Beta')).toBeInTheDocument()
   })
 
-  it('carries the sections in §19.7’s order', async () => {
+  it('carries the sections in §20.9’s order', async () => {
     stubHub({
       canonicalApp: async () => ({
         ...CANONICAL,
@@ -229,6 +229,14 @@ describe('the canonical app page’s chrome', () => {
 })
 
 describe('the canonical app page’s ribbon', () => {
+  it("sits 13px under the hero and 16 above the screenshots with no line beneath, as the App Store's information ribbon does", async () => {
+    const view = await renderPage(await AppPage(paramsFor(DELTA.app.bundleId)))
+    const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
+
+    expect(ribbon).toHaveClass('pt-3.25', 'pb-4')
+    expect(ribbon).not.toHaveClass('border-b', 'pb-6')
+  })
+
   it('holds the six facts §19.7 fixes, and nothing else', async () => {
     // Review pass, 2026-09-04: the ribbon also carried one "Installs with" fact per client, which Information
     // already says under Available on, and eight facts read as a table rather than a ribbon.

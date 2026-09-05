@@ -205,13 +205,12 @@ export function AppDetailView(props: AppDetailViewProps) {
         }
 
   return (
-    <div
-      data-slot='app-detail'
-      className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'
-    >
+    <div data-slot='app-detail' className='flex flex-col gap-8 px-4 pt-3 pb-6 sm:px-6 lg:gap-10 lg:px-10 lg:pb-8'>
       {props.notices}
 
-      {facts.length === 0 ? null : <Ribbon items={facts} className='border-b border-border/60 pb-6' />}
+      {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the screenshots, no line — the device line
+          under the strip carries the hairline (§20.9). */}
+      {facts.length === 0 ? null : <Ribbon items={facts} className='pt-3.25 pb-4' />}
 
       {props.screenshots.length === 0 ? null : (
         <Screenshots
@@ -224,7 +223,7 @@ export function AppDetailView(props: AppDetailViewProps) {
       )}
 
       {props.description === undefined ? null : (
-        <section className='lg:max-w-4xl'>
+        <section className='lg:w-2/3'>
           {/* The publisher's own words, clamped rather than truncated: a description is often the only thing
               that says what the app is, and cutting it at five lines with no way back is worse than a control. */}
           <Text

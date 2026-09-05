@@ -24,7 +24,7 @@ function ResultsSkeleton() {
       <Skeleton className='h-4 w-20' />
       <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6 2xl:grid-cols-4'>
         {[0, 1, 2, 3, 4, 5].map((row) => (
-          <Skeleton key={row} className='h-20 rounded-2xl' />
+          <Skeleton key={row} className='h-16 rounded-xl' />
         ))}
       </div>
     </div>

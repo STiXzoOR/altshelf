@@ -25,22 +25,22 @@ interface TitleSkeletonProps {
 const GRIDS = {
   lockups: {
     className: 'grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6',
-    cell: 'h-20 rounded-2xl',
+    cell: 'h-16 rounded-xl',
     count: 6
   },
   cards: {
-    className: 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6',
-    cell: 'aspect-3/4 w-full rounded-3xl',
+    className: 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5',
+    cell: 'aspect-3/4 w-full rounded-xl',
     count: 6
   },
   charts: {
-    className: 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5',
-    cell: 'aspect-4/5 w-full rounded-3xl',
+    className: 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6.25 xl:grid-cols-5',
+    cell: 'aspect-square w-full rounded-2xl',
     count: 8
   },
   rows: {
     className: 'flex flex-col gap-3 lg:max-w-4xl',
-    cell: 'h-24 w-full rounded-2xl',
+    cell: 'h-24 w-full rounded-xl',
     count: 4
   }
 } as const
@@ -81,7 +81,7 @@ export function HeroSkeleton(props: HeroSkeletonProps) {
             </div>
             <div className='flex gap-4 overflow-hidden'>
               {[0, 1, 2].map((shot) => (
-                <Skeleton key={shot} className='aspect-9/19.5 w-36 shrink-0 rounded-xl lg:w-64 lg:rounded-2xl' />
+                <Skeleton key={shot} className='aspect-9/19.5 h-78 shrink-0 rounded-xl lg:h-140.75' />
               ))}
             </div>
           </>
@@ -90,7 +90,7 @@ export function HeroSkeleton(props: HeroSkeletonProps) {
             <Skeleton className='h-8 w-64 rounded-full' />
             <div className='grid grid-flow-col overflow-hidden shelf-cols-1 shelf-gap-4 sm:shelf-cols-2 sm:shelf-gap-6 lg:shelf-cols-3'>
               {[0, 1, 2].map((card) => (
-                <Skeleton key={card} className='aspect-3/4 rounded-3xl' />
+                <Skeleton key={card} className='aspect-3/4 rounded-xl' />
               ))}
             </div>
             <div className={GRIDS.lockups.className}>
@@ -126,7 +126,7 @@ export function TitleSkeleton(props: TitleSkeletonProps) {
           <Skeleton className='h-4 w-20' />
         </div>
       ) : null}
-      {props.grid === 'rows' ? <Skeleton className='h-20 rounded-2xl lg:max-w-md' /> : null}
+      {props.grid === 'rows' ? <Skeleton className='h-16 rounded-xl lg:max-w-md' /> : null}
       <div className={grid.className}>
         {Array.from({ length: grid.count }, (_, cell) => (
           <Skeleton key={cell} className={grid.cell} />

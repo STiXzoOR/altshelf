@@ -263,12 +263,12 @@ carries every number they contributed.
 
 ### Task 25: an app is the product page
 
-- [ ] Failing page test: §20.9's order.
-- [ ] Recompose `app-detail.tsx`, the canonical and the source's app page, versions.
+- [x] Failing page test: §20.9's order.
+- [x] Recompose `app-detail.tsx`, the canonical and the source's app page, versions.
 
 ### Task 26: news, about, submit, the states
 
-- [ ] Failing tests; recompose; every loading skeleton matches §20's geometry.
+- [x] Failing tests; recompose; every loading skeleton matches §20's geometry.
 
 ### Task 27: Phase D gate
 

@@ -16,7 +16,7 @@ import { pageMetadata } from '@/modules/storefront/metadata'
 const PAGE_SIZE = 50
 
 /** The grid the cards sit in: one on a phone, two on a tablet, three on a desktop (§19.3). */
-const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6'
+const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5'
 
 export async function generateMetadata(props: PageProps<'/[locale]/news'>): Promise<Metadata> {
   const params = await props.params
@@ -82,7 +82,7 @@ function ItemsSkeleton() {
   return (
     <div data-slot='news-skeleton' className={GRID}>
       {[0, 1, 2, 3, 4, 5].map((card) => (
-        <Skeleton key={card} className='aspect-3/4 w-full rounded-3xl' />
+        <Skeleton key={card} className='aspect-video w-full rounded-xl' />
       ))}
     </div>
   )

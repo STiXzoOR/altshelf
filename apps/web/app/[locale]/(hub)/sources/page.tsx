@@ -27,9 +27,9 @@ function DirectorySkeleton() {
         <Skeleton className='h-9 w-full max-w-md rounded-lg' />
         <Skeleton className='h-4 w-20' />
       </div>
-      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5'>
+      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6.25 xl:grid-cols-5'>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((card) => (
-          <Skeleton key={card} className='aspect-[4/5] w-full rounded-3xl' />
+          <Skeleton key={card} className='aspect-square w-full rounded-2xl' />
         ))}
       </div>
     </div>
