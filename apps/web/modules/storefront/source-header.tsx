@@ -2,30 +2,24 @@ import type * as React from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { Listing } from '@altshelf/constants/catalog'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
-import { Hero } from '@/components/storefront/hero'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 import type { SourceDetail } from '@/data/types'
 
 /**
- * The source's hero (§19.6, §19.7): the header image or the icon blurred over the publisher's colour, the round
- * icon tile, the name, the subtitle, trust and health as the meta line, the page's actions, and the ribbon.
+ * A source's title, as `apps.apple.com`'s developer page opens (spec §20.8): the round mark at 40px before the
+ * name at the large-title role, the trust badge and the health dot after it, the subtitle as the lede, and the
+ * Add and Share controls in the title's trailing slot — then the fact ribbon, 13px under, as the product page
+ * carries its information ribbon under the hero.
  *
- * Trust and health lead the meta because they are the two things a visitor cannot learn from the feed itself: the
- * feed says what the publisher wants it to say, and these say what a reviewer decided and what the last index run
- * found.
- *
- * The ribbon counts what the source carries — apps, PAL, sideload, news, updated — and leaves out anything at
- * zero, because "0 news" is a fact about the page rather than about the source.
- *
- * It is the chrome's `hero`, so the nav bar takes the name over as this scrolls away.
+ * It sits where every hub page's title sits, in the chrome's `hero` slot, so the phone's nav bar takes the name
+ * over as it scrolls away.
  */
 interface SourceHeaderProps {
   source: SourceDetail
   listings: readonly Listing[]
   newsCount: number
-  /** Add to AltStore and Share, built by the page that owns the install sheet. */
   actions: React.ReactNode
 }
 
@@ -75,21 +69,39 @@ export function SourceHeader(props: SourceHeaderProps) {
   }
 
   return (
-    <Hero
-      variant='source'
-      title={source.name}
-      subtitle={source.subtitle}
-      tint={source.tint}
-      art={source.headerUrl ?? source.iconUrl}
-      icon={<SourceIcon source={source} size='hero' className='size-full' />}
-      meta={
-        <>
-          <TrustBadge trust={source.trust} labels={trustLabels} />
-          <HealthDot health={source.health} labels={healthLabels} labelled className='text-tint-foreground' />
-        </>
-      }
-      actions={props.actions}
-      ribbon={facts.length === 0 ? undefined : <Ribbon items={facts} onTint />}
-    />
+    <>
+      <header
+        data-slot='source-title'
+        className='flex flex-col gap-4 py-2.75 sm:flex-row sm:items-end sm:justify-between sm:gap-6'
+      >
+        <div className='flex min-w-0 items-center gap-3'>
+          <span data-slot='source-title-mark' className='size-10 shrink-0'>
+            <SourceIcon source={source} size='tile' className='size-full' />
+          </span>
+          <div className='min-w-0'>
+            <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
+              <h1 data-slot='source-title-name' className='text-large-title font-bold text-balance'>
+                {source.name}
+              </h1>
+              <TrustBadge trust={source.trust} labels={trustLabels} />
+              <HealthDot health={source.health} labels={healthLabels} labelled />
+            </div>
+            {source.subtitle === undefined ? null : (
+              <p data-slot='source-title-lede' className='mt-1 text-body text-muted-foreground'>
+                {source.subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+        <div data-slot='source-title-actions' className='flex shrink-0 flex-wrap items-center gap-2.5'>
+          {props.actions}
+        </div>
+      </header>
+      {facts.length === 0 ? null : (
+        <div data-slot='source-facts' className='pt-3.25 pb-4'>
+          <Ribbon items={facts} />
+        </div>
+      )}
+    </>
   )
 }

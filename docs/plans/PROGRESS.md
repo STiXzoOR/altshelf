@@ -19,7 +19,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
-| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 30 | 22 | 🔨 in progress |
+| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 30 | 24 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -44,7 +44,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4c | A — the record and the design system | 5 | 5 | ✅ |
 | 4c | B — the chrome | 4 | 4 | ✅ |
 | 4c | C — the furniture | 11 | 11 | ✅ |
-| 4c | D — the pages | 7 | 2 | 🔨 |
+| 4c | D — the pages | 7 | 4 | 🔨 |
 | 4c | E — the review loop | 3 | 0 | ⬜ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
@@ -73,8 +73,6 @@ Every task not yet settled, in the order it is meant to be done.
 | --- | --- | --- | --- |
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
-| 4c | D | 23. the sources directory is Top Charts | 0/2 |
-| 4c | D | 24. a source is a developer page | 0/2 |
 | 4c | D | 25. an app is the product page | 0/2 |
 | 4c | D | 26. news, about, submit, the states | 0/1 |
 | 4c | D | 27. Phase D gate | 0/1 |
@@ -125,4 +123,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**178 of 231 tasks settled** across 11 plan documents.
+**180 of 231 tasks settled** across 11 plan documents.

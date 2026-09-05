@@ -252,14 +252,14 @@ carries every number they contributed.
 
 ### Task 23: the sources directory is Top Charts
 
-- [ ] Failing page test: title, the trust segmented control, the ranked chart-card grid, pagination.
-- [ ] Recompose.
+- [x] Failing page test: title, the trust segmented control, the ranked chart-card grid, pagination.
+- [x] Recompose.
 
 ### Task 24: a source is a developer page
 
-- [ ] Failing page test: the hero carousel with the source's featured, the source's lockup row (icon, name, trust, Add
+- [x] Failing page test: the hero carousel with the source's featured, the source's lockup row (icon, name, trust, Add
       pill), shelves, news events, About.
-- [ ] Recompose `(hub)/sources/[slug]/page.tsx`, `apps`, `news` and `source-header.tsx`.
+- [x] Recompose `(hub)/sources/[slug]/page.tsx`, `apps`, `news` and `source-header.tsx`.
 
 ### Task 25: an app is the product page
 

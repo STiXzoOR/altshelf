@@ -86,7 +86,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       ) : (
         <div
           data-slot='directory-grid'
-          className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5'
+          className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6.25 xl:grid-cols-5'
         >
           {directory.sources.map((source, index) => (
             <SourceCard

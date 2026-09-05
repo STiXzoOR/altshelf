@@ -121,6 +121,15 @@ describe('the sources directory as Top Charts', () => {
     expect(directory).toHaveBeenCalledWith(expect.objectContaining({ trust: 'developer', page: 1 }))
   })
 
+  it('lays the cards out as Top Charts does: two across on a phone, five from xl, 25px apart from lg', async () => {
+    const view = await renderPage(await Directory(params))
+    await screen.findByRole('link', { name: /STiX Apps/ })
+    const grid = view.container.querySelector('[data-slot="directory-grid"]')
+
+    expect(grid).toHaveClass('grid-cols-2', 'gap-3', 'lg:grid-cols-4', 'lg:gap-6.25', 'xl:grid-cols-5')
+    expect(grid).not.toHaveClass('lg:gap-5')
+  })
+
   it('counts the sources and ranks the cards in the directory order', async () => {
     stubHub({ directory: () => Promise.resolve(TWO_PAGES) })
     const view = await renderPage(await Directory(params))

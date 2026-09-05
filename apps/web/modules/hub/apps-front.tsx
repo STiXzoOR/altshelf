@@ -1,8 +1,7 @@
-import Image from 'next/image'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
-import { FeatureCard } from '@/components/storefront/feature-card'
 import type { HealthLabels } from '@/components/storefront/health-dot'
+import { HeroCarousel } from '@/components/storefront/hero-carousel'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { NewsCard } from '@/components/storefront/news-card'
 import { SectionHeader } from '@/components/storefront/section-header'
@@ -10,7 +9,6 @@ import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
-import { isOptimisableImage } from '@/lib/image-hosts'
 import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
 
@@ -34,10 +32,6 @@ const EVENT_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
  *
  * A server component, read once per request under the catalogue's cache tags, and handed to the browse island as
  * a rendered tree: the island decides whether to show it or the results, and never has to fetch it.
- *
- * The glow is the App Store's `.glow`: the first card's artwork, blurred 60px at 1.5 scale, behind the page's top,
- * so the ground around the hero takes the artwork's colour. The App Store follows the current card; this follows
- * the first, which is what a reader sees before they page.
  */
 export async function AppsFront() {
   const catalogue = hub()
@@ -91,46 +85,17 @@ export async function AppsFront() {
     hrefFor
   }
 
-  const glow = featured[0]?.app.screenshots?.[0]?.url
-
   return (
     <div data-slot='apps-front' className='flex flex-col gap-8 lg:gap-10'>
       {featured.length === 0 ? null : (
-        // `isolate`, so the glow's negative z-index stays inside this section and paints over the page ground
-        // rather than behind it.
-        <section data-slot='apps-hero' className='relative isolate'>
-          {glow === undefined ? null : (
-            <div
-              data-slot='ambient-glow'
-              aria-hidden='true'
-              className='pointer-events-none absolute inset-x-0 -top-24 bottom-0 -z-10 overflow-visible'
-            >
-              <Image
-                src={glow}
-                alt=''
-                fill
-                sizes='100vw'
-                unoptimized={!isOptimisableImage(glow)}
-                className='scale-150 object-cover opacity-60 blur-3xl'
-              />
-            </div>
-          )}
-          <Shelf label={t('shelfFeatured')} columns='shelf-cols-1' gap='shelf-gap-5' dots>
-            {featured.map((listing) => (
-              <div key={listing.app.bundleId}>
-                <FeatureCard
-                  listing={listing}
-                  layout='hero'
-                  level={2}
-                  eyebrow={eyebrowFor(listing)}
-                  actionLabel={t('view')}
-                  href={hrefFor(listing.app.bundleId)}
-                  revealLabel={notices('reveal')}
-                />
-              </div>
-            ))}
-          </Shelf>
-        </section>
+        <HeroCarousel
+          listings={featured}
+          label={t('shelfFeatured')}
+          eyebrowFor={eyebrowFor}
+          hrefFor={hrefFor}
+          actionLabel={t('view')}
+          revealLabel={notices('reveal')}
+        />
       )}
 
       {recent.length === 0 ? null : (

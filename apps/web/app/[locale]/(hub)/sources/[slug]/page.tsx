@@ -4,9 +4,9 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { Globe02Icon } from '@hugeicons/core-free-icons'
 import type { Listing } from '@altshelf/constants/catalog'
 import { Icon } from '@altshelf/ui/components/icon'
-import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { FeatureCard } from '@/components/storefront/feature-card'
+import { HeroCarousel } from '@/components/storefront/hero-carousel'
+import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { NewsCard } from '@/components/storefront/news-card'
 import { NoticeGate } from '@/components/storefront/notice-gate'
 import { ReportLink } from '@/components/storefront/report-link'
@@ -131,46 +131,39 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
       section='home'
       navTitle={source.name}
       hero={
-        <SourceHeader
-          source={source}
-          listings={listings}
-          newsCount={news.length}
-          actions={
-            <>
-              <InstallActions
-                feedUrl={source.feedUrl}
-                label={t('addToClient')}
-                title={t('addToClientTitle', { name: source.name })}
-                tone='tint'
-              />
-              <ShareButton
-                tone='tint'
-                url={siteUrl(home)}
-                title={source.name}
-                label={t('share')}
-                copiedLabel={t('copiedLink')}
-              />
-            </>
-          }
-        />
+        <div className='px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
+          <SourceHeader
+            source={source}
+            listings={listings}
+            newsCount={news.length}
+            actions={
+              <>
+                <InstallActions
+                  feedUrl={source.feedUrl}
+                  label={t('addToClient')}
+                  title={t('addToClientTitle', { name: source.name })}
+                  tone='filled'
+                />
+                <ShareButton
+                  tone='outline'
+                  url={siteUrl(home)}
+                  title={source.name}
+                  label={t('share')}
+                  copiedLabel={t('copiedLink')}
+                />
+              </>
+            }
+          />
+        </div>
       }
     >
-      {/* The store switch lives in the sidebar from `lg`; a phone has no sidebar, so it sits under the hero where
-          the App Store puts its own segmented controls. */}
-      <div data-slot='source-store-switch' className='px-4 pt-4 sm:px-6 lg:hidden'>
+      {/* The store filter lives in the sidebar's lockup from `sm`; a phone has no sidebar, so it sits under the
+          title where the App Store puts its own segmented controls. */}
+      <div data-slot='source-store-switch' className='px-4 pt-4 sm:hidden'>
         <StoreSwitch label={preferences('storeLabel')} options={storeOptions} />
       </div>
 
-      <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'>
-        <div className='flex flex-wrap items-center gap-3'>
-          <SourceUrlChip
-            label={t('feedLabel')}
-            url={source.feedUrl}
-            copyLabel={t('copyAddress')}
-            copiedLabel={t('copied')}
-          />
-        </div>
-
+      <div className='flex flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'>
         {notices.length === 0 ? null : (
           <div className='flex flex-col gap-3'>
             {notices.map((notice) => (
@@ -200,28 +193,33 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
           />
         ) : (
           <>
+            {/* A category page's lead: the publisher's featured apps as the carousel under the ambient glow. */}
             {featured.length === 0 ? null : (
-              <section aria-label={t('featured')}>
-                <SectionHeader title={t('featured')} level={2} />
-                <Shelf label={t('featured')} columns={FEATURE_COLUMNS}>
-                  {featured.map((listing) => (
-                    <div key={listing.app.bundleId}>
-                      <FeatureCard
-                        listing={listing}
-                        eyebrow={
-                          listing.app.category === undefined || listing.app.category === 'other'
-                            ? t('featured')
-                            : app(categoryKey(listing.app.category))
-                        }
-                        actionLabel={hub('view')}
-                        href={hrefFor(listing.app.bundleId)}
-                        revealLabel={words('reveal')}
-                      />
-                    </div>
-                  ))}
-                </Shelf>
-              </section>
+              <HeroCarousel
+                listings={featured}
+                label={t('featured')}
+                eyebrowFor={(listing) =>
+                  listing.app.category === undefined || listing.app.category === 'other'
+                    ? t('featured')
+                    : app(categoryKey(listing.app.category))
+                }
+                hrefFor={hrefFor}
+                actionLabel={hub('view')}
+                revealLabel={words('reveal')}
+              />
             )}
+
+            <section aria-label={t('apps')}>
+              <SectionHeader title={t('apps')} href={`${home}/apps`} linkLabel={t('seeAll')} level={2} />
+              <LockupColumns
+                listings={listings.slice(0, APPS_ON_HOME)}
+                label={t('apps')}
+                getLabel={hub('view')}
+                betaLabel={app('beta')}
+                revealLabel={words('reveal')}
+                hrefFor={hrefFor}
+              />
+            </section>
 
             {news.length === 0 ? null : (
               <section aria-label={t('news')}>
@@ -235,53 +233,43 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
                 </Shelf>
               </section>
             )}
-
-            <section aria-label={t('apps')}>
-              <SectionHeader title={t('apps')} href={`${home}/apps`} linkLabel={t('seeAll')} level={2} />
-              <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'>
-                {listings.slice(0, APPS_ON_HOME).map((listing) => (
-                  <AppRow
-                    key={listing.app.bundleId}
-                    listing={listing}
-                    label={hub('view')}
-                    betaLabel={app('beta')}
-                    href={hrefFor(listing.app.bundleId)}
-                    revealLabel={words('reveal')}
-                  />
-                ))}
-              </div>
-            </section>
           </>
         )}
 
-        {source.description === undefined && website === undefined ? null : (
-          <section aria-label={t('about')}>
-            <SectionHeader title={t('about')} level={2} />
-            <div className='grid gap-6 lg:grid-cols-2 lg:gap-10'>
-              {source.description === undefined ? null : (
-                <Text clamp={5} moreLabel={t('more')} className='text-base lg:text-sm lg:leading-relaxed'>
-                  {source.description}
-                </Text>
-              )}
-              {website === undefined ? null : (
-                <dl className='self-start'>
-                  <dt className='text-sm text-muted-foreground'>{t('website')}</dt>
-                  <dd>
-                    <a
-                      href={source.website}
-                      rel='noopener noreferrer'
-                      className='inline-flex items-center gap-1.5 text-base font-medium text-primary hover:underline'
-                    >
-                      <Icon icon={Globe02Icon} size={16} strokeWidth={2} />
-                      <span className='sr-only'>{t('website')} </span>
-                      {website.hostname}
-                    </a>
-                  </dd>
-                </dl>
-              )}
-            </div>
-          </section>
-        )}
+        <section aria-label={t('about')}>
+          <SectionHeader title={t('about')} level={2} />
+          <div className='mb-6 flex flex-wrap items-center gap-3'>
+            <SourceUrlChip
+              label={t('feedLabel')}
+              url={source.feedUrl}
+              copyLabel={t('copyAddress')}
+              copiedLabel={t('copied')}
+            />
+          </div>
+          <div className='grid gap-6 lg:grid-cols-2 lg:gap-10'>
+            {source.description === undefined ? null : (
+              <Text clamp={5} moreLabel={t('more')}>
+                {source.description}
+              </Text>
+            )}
+            {website === undefined ? null : (
+              <dl className='self-start'>
+                <dt className='text-sm text-muted-foreground'>{t('website')}</dt>
+                <dd>
+                  <a
+                    href={source.website}
+                    rel='noopener noreferrer'
+                    className='inline-flex items-center gap-1.5 text-base font-medium text-primary hover:underline'
+                  >
+                    <Icon icon={Globe02Icon} size={16} strokeWidth={2} />
+                    <span className='sr-only'>{t('website')} </span>
+                    {website.hostname}
+                  </a>
+                </dd>
+              </dl>
+            )}
+          </div>
+        </section>
 
         <ReportLink href={reportHref(source.slug, source.feedUrl)} label={t('report')} />
       </div>

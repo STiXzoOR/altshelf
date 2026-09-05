@@ -99,28 +99,35 @@ describe('the source page as a storefront front', () => {
     return ribbon
   }
 
-  const heroOf = (view: RenderResult) => {
-    const hero = view.container.querySelector<HTMLElement>('[data-slot="hero"]')
-    if (hero === null) {
-      throw new Error('no hero')
+  const titleOf = (view: RenderResult) => {
+    const title = view.container.querySelector<HTMLElement>('[data-slot="source-title"]')
+    if (title === null) {
+      throw new Error('no source title')
     }
-    return within(hero)
+    return within(title)
   }
 
-  it('opens with the hero: the name, the subtitle, trust and health, Add and Share, on the publisher’s colour', async () => {
+  it("opens as the App Store's developer page: the round mark before the name as the title, the subtitle as the lede, trust and health, Add and Share", async () => {
     const view = render(await SourcePage(params()))
-    const hero = heroOf(view)
+    const title = titleOf(view)
 
-    expect(hero.getByRole('heading', { level: 1, name: SOURCE.name })).toBeInTheDocument()
-    expect(hero.getByText('Apps by STiX')).toBeInTheDocument()
-    expect(hero.getByText('Developer')).toBeInTheDocument()
-    expect(hero.getByText('Online')).toBeInTheDocument()
-    expect(hero.getByRole('button', { name: 'Add this source' })).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(hero.getByRole('button', { name: 'Share' })).toBeInTheDocument()
-    // The pair darkens the publisher's colour until white reads on it; the hue and the chroma are theirs.
-    expect(view.container.querySelector<HTMLElement>('[data-slot="hero"]')?.style.getPropertyValue('--tint')).toMatch(
-      /^oklch\([\d.]+ 0\.1 200\)$/
-    )
+    expect(title.getByRole('heading', { level: 1, name: SOURCE.name })).toBeInTheDocument()
+    expect(title.getByText('Apps by STiX')).toBeInTheDocument()
+    expect(title.getByText('Developer')).toBeInTheDocument()
+    expect(title.getByText('Online')).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="source-title"] [data-slot="source-icon"]')).not.toBeNull()
+    expect(title.getByRole('button', { name: 'Add this source' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(title.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="hero"]')).toBeNull()
+  })
+
+  it("leads with a category page's hero: the featured apps as the carousel under the ambient glow", async () => {
+    const view = render(await SourcePage(params()))
+    const featured = screen.getByRole('region', { name: 'Featured' })
+
+    expect(featured.querySelector('[data-slot="feature-card-ground"]')).toHaveClass('lg:aspect-[1100/538]')
+    // One featured app here, so no dots: the shelf draws them for more than one card.
+    expect(view.container.querySelector('[data-slot="ambient-glow"]')).not.toBeNull()
   })
 
   it('counts what the source carries in the ribbon, leaving out anything at zero', async () => {
@@ -155,11 +162,11 @@ describe('the source page as a storefront front', () => {
     expect(labels).toEqual(['Apps', 'PAL', 'Sideload'])
   })
 
-  it('puts the store switch under the hero for a phone', async () => {
+  it('puts the store switch under the title for a phone', async () => {
     const view = render(await SourcePage(params()))
     const under = view.container.querySelector('[data-slot="source-store-switch"]')
 
-    expect(under).toHaveClass('lg:hidden')
+    expect(under).toHaveClass('sm:hidden')
     expect(within(under as HTMLElement).getByRole('group', { name: 'Store' })).toBeInTheDocument()
   })
 
@@ -238,11 +245,11 @@ describe('the source page as a storefront front', () => {
     )
   })
 
-  it('shows the hero and one empty state for a source with nothing in it', async () => {
+  it('shows the title and one empty state for a source with nothing in it', async () => {
     stubCatalog({ listings: () => Promise.resolve([]), news: () => Promise.resolve([]) })
     const view = render(await SourcePage(params()))
 
-    expect(heroOf(view).getByRole('heading', { level: 1, name: SOURCE.name })).toBeInTheDocument()
+    expect(titleOf(view).getByRole('heading', { level: 1, name: SOURCE.name })).toBeInTheDocument()
     expect(screen.getByText('No apps yet')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add this source anyway' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(screen.queryByRole('region', { name: 'Apps' })).not.toBeInTheDocument()
