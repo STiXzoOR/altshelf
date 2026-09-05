@@ -116,7 +116,10 @@ interface StorefrontSidebarProps {
  * button is a 36px pill with 12px of padding; every one of those is overridden here rather than by a variant,
  * because the App Store's row is the only row this sidebar draws.
  */
-const ROW = 'h-8 gap-1 rounded-sm p-1 text-title-3 [&_svg]:size-5'
+/** `.navigation-item`: 32px, rounded at 6, 4px of padding, the label at title-3 — and no ground under the pointer,
+ * which the App Store's rows do not have; only the selected row is on the accent. */
+const ROW =
+  'h-8 gap-1 rounded-sm p-1 text-title-3 hover:bg-transparent hover:text-sidebar-foreground data-active:hover:bg-sidebar-accent [&_svg]:size-5'
 
 /** `.navigation__header` group labels: `--footnote-emphasized` in the secondary label, a hair inside the row. */
 const GROUP_LABEL = 'px-0.5 pt-4.75 pb-1 text-footnote font-semibold text-muted-foreground'

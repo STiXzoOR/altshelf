@@ -166,6 +166,17 @@ describe('the rows', () => {
     expect(icon?.parentElement).toHaveClass('size-6')
   })
 
+  it("shows no ground under the pointer, as the App Store's rows do not — only the selected row has one", () => {
+    renderSidebar()
+
+    const row = screen.getByRole('link', { name: 'Apps' })
+    expect(row).toHaveClass(
+      'hover:bg-transparent',
+      'hover:text-sidebar-foreground',
+      'data-active:hover:bg-sidebar-accent'
+    )
+  })
+
   it('carries a count beside a section that has one', () => {
     const view = renderSidebar()
 

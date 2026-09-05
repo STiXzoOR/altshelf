@@ -330,6 +330,12 @@ chips, the hero, the first shelf row, the section titles — and the differences
   page, #c7c7cc on the dark — a step stronger than the secondary label; the primary label they had been is a step too
   dark. `--ribbon-foreground` is the stylesheet's fourth name of its own, recorded in ADR 0042, and a ribbon link is set
   like the other figures, as the App Store's developer and category links are.
+- Interactions, probed again on the live pages: the sidebar's field searches as the reader types and the back button
+  restores the front; the store menu opens on its trigger and closes on Escape; the lightbox opens on a screenshot and
+  closes on Escape and on its button; a keyboard focus lands a visible ring in the key colour; the Get pill goes white →
+  white .9 under the pointer. One thing was ours, not Apple's: the sidebar rows lit under the pointer, and
+  `apps.apple.com` has no `:hover` rule on `.navigation-item` at all — only the selected row has a ground, and it keeps
+  it under the pointer.
 
 Measured and left, with the reason: the tablet's hero carousel is inset 10px on `apps.apple.com` where the page gutter
 is 24 — ours keeps the gutter, one shelf strip for every shelf; the phone keeps iOS's chrome (§20.5) where the website
