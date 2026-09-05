@@ -274,3 +274,20 @@ button:not(:disabled),
 [role='button']:not(:disabled) {
   cursor: pointer;
 }
+
+/**
+ * A shelf's columns (spec §19.3). apps.apple.com shows whole cards across its column — five chart cards, three
+ * Today cards, four lockup columns — and never a fraction of one, so a column is the column's width less the gaps,
+ * divided by how many fit. A ratio fits a part of one more: `shelf-cols-11/10` is the phone's lockup shelf, one
+ * column and the edge of the next, which is how iOS says there is more. The gap is the same step the strip's
+ * `gap-*` would be; it is declared here so the column can subtract it.
+ */
+@utility shelf-gap-* {
+  --shelf-gap: calc(var(--spacing) * --value(integer));
+  column-gap: var(--shelf-gap);
+}
+
+@utility shelf-cols-* {
+  grid-auto-columns: calc((100% - (--value(integer) - 1) * var(--shelf-gap, 0px)) / --value(integer));
+  grid-auto-columns: calc((100% - ((--value(ratio)) - 1) * var(--shelf-gap, 0px)) / (--value(ratio)));
+}
