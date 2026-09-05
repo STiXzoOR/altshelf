@@ -45,6 +45,8 @@ interface AppRowProps {
   betaLabel?: string | undefined
   /** The position on a ranked shelf, shown before the icon. */
   rank?: number | undefined
+  /** The App Store's 48px lockup, for an event card's chin, in place of the row's 64. */
+  compact?: boolean | undefined
   className?: string | undefined
 }
 
@@ -60,11 +62,10 @@ export function AppRow(props: AppRowProps) {
       data-kinds={props.listing.kinds.join(' ')}
       data-stores={storesFor(props.listing.kinds).join(' ')}
       // `min-w-0`: a grid track sizes to its item's minimum, and a truncated line's minimum is the whole line —
-      // without it a long subtitle widens a shelf column and runs under the next. Below `sm` the row is the iOS
-      // App Store's: flat, with a hairline under the words that starts at the words, which `app-row-body` draws.
-      // From `sm` it is apps.apple.com's bare lockup, which has no line and no hover ground; the pill answers the
-      // pointer. The grouped grey card was AltStore's row, and is gone.
-      className={cn('min-w-0 gap-4 rounded-none px-0 py-0 [a]:hover:bg-transparent', props.className)}
+      // without it a long subtitle widens a shelf column and runs under the next. The row is apps.apple.com's bare
+      // lockup at every width: no line, no hover ground; the pill answers the pointer. The grouped grey card was
+      // AltStore's row, and is gone.
+      className={cn('min-w-0 gap-4 rounded-none border-0 px-0 py-0 [a]:hover:bg-transparent', props.className)}
       render={props.href === undefined ? undefined : <Link href={props.href} />}
     >
       {props.rank === undefined ? null : (
@@ -78,17 +79,21 @@ export function AppRow(props: AppRowProps) {
       <AppIcon
         app={app}
         morph={props.morph === true}
+        {...(props.compact === true ? { size: 'card' as const } : {})}
         {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
       />
-      {/* The words and the pill share one box so the hairline under them starts where they do, inset from the
-          icon, as a UITableView separator is. */}
-      <div
-        data-slot='app-row-body'
-        className='flex min-w-0 flex-1 items-center gap-4 self-stretch border-b border-border py-3 sm:border-0 sm:py-0'
-      >
+      {/* The words and the pill share one box beside the icon: apps.apple.com's lockup has no line under it at any
+          width. */}
+      <div data-slot='app-row-body' className='flex min-w-0 flex-1 items-center gap-4 self-stretch'>
         <ItemContent className='min-w-0 gap-0.5'>
           <div className='flex min-w-0 items-center gap-2'>
-            <NameTag data-slot='app-row-name' className='line-clamp-2 min-w-0 flex-1 text-title-3 font-semibold'>
+            <NameTag
+              data-slot='app-row-name'
+              className={cn(
+                'min-w-0 flex-1 text-title-3 font-semibold',
+                props.compact === true ? 'line-clamp-1' : 'line-clamp-2'
+              )}
+            >
               {app.name}
             </NameTag>
             {app.beta === true && props.betaLabel !== undefined ? (
@@ -97,7 +102,7 @@ export function AppRow(props: AppRowProps) {
               </Badge>
             ) : null}
           </div>
-          {/* apps.apple.com sets the lockup's second line at 12px (callout); the phone keeps iOS's 13 (footnote). */}
+          {/* apps.apple.com sets the lockup's second line at 12px (callout). */}
           <p data-slot='app-row-subtitle' className='truncate text-callout text-muted-foreground'>
             {app.subtitle ?? app.developer}
           </p>

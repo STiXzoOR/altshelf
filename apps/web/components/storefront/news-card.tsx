@@ -11,8 +11,8 @@ import { tintStyle } from '@/lib/tint'
  * The date sits above the card in the key colour, as the App Store's "HAPPENING NOW" does. The card is white,
  * rounded at 17 on the small shadow. Its media is sixteen by nine on the item's colour through the tint pair
  * (ADR 0040) — a feed sends a `tintColor` with its news — with the artwork covering it where the publisher sent a
- * picture, shaded to the foot, and the words over that foot: the title at title-3 semibold, the caption at callout
- * on one line. The app the item is about, when it names one, sits in the chin under the media as an ordinary
+ * picture, shaded to the foot, and the words over that foot: the title at title-2 regular, the caption at callout
+ * semibold on one line, as the App Store's event card sets them; the chin is 12px around a 48px lockup. The app the item is about, when it names one, sits in the chin under the media as an ordinary
  * `app-row` the page hands in: outside the link, because a card and a row are two destinations.
  *
  * `dateLabel` arrives formatted. The component has no locale and must not guess one: §18.
@@ -66,11 +66,11 @@ function Media(props: MediaProps) {
         className='absolute inset-0 bg-linear-to-b from-transparent from-30% to-black/60'
       />
       <div className='relative p-4'>
-        <Heading data-slot='news-card-title' className='line-clamp-2 text-title-3 font-semibold text-balance'>
+        <Heading data-slot='news-card-title' className='line-clamp-2 text-title-2 font-normal text-balance'>
           {item.title}
         </Heading>
         {item.caption === undefined ? null : (
-          <p data-slot='news-card-caption' className='mt-0.5 line-clamp-1 text-callout'>
+          <p data-slot='news-card-caption' className='mt-0.5 line-clamp-1 text-callout font-semibold'>
             {item.caption}
           </p>
         )}
@@ -109,7 +109,7 @@ export function NewsCard(props: NewsCardProps) {
       <div data-slot='news-card-body' className='overflow-hidden rounded-xl bg-card shadow-sm'>
         {media}
         {props.app === undefined ? null : (
-          <div data-slot='news-card-app' className='px-4 py-3'>
+          <div data-slot='news-card-app' className='px-3 py-3'>
             {props.app}
           </div>
         )}

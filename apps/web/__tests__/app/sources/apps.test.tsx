@@ -35,6 +35,13 @@ describe("a source's apps", () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
   })
 
+  it("keeps 20px between lockups from lg, as the App Store's room does", async () => {
+    const view = render(await AppsPage(params()))
+
+    expect(view.container.querySelector('[data-slot="app-list"]')).toHaveClass('lg:gap-x-5')
+    expect(view.container.querySelector('[data-slot="app-list"]')).not.toHaveClass('lg:gap-x-10')
+  })
+
   it('lists every app the source carries', async () => {
     render(await AppsPage(params()))
 
@@ -70,17 +77,15 @@ describe("a source's apps, searched in place", () => {
     searchParams: Promise.resolve({ q })
   })
 
-  it('puts the search field in the title', async () => {
+  it("puts no search field in the title: the sidebar's field is the search here too, live on this route", async () => {
     render(await AppsPage(params()))
     const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
 
-    expect(within(title as HTMLElement).getByRole('searchbox', { name: 'Search apps' })).toBeInTheDocument()
+    expect(within(title as HTMLElement).queryByRole('searchbox')).toBeNull()
   })
 
-  it('narrows the rows as the reader types, and says how many are left', async () => {
-    render(await AppsPage(params()))
-    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
-    await userEvent.type(within(title as HTMLElement).getByRole('searchbox'), 'delta')
+  it('narrows the rows to the query in the address, and says how many are left', async () => {
+    render(await AppsPage(params()), { searchParams: 'q=delta' })
 
     const list = within(screen.getByRole('list', { name: 'Apps' }))
     await waitFor(() => expect(list.getAllByRole('listitem')).toHaveLength(1))
@@ -89,9 +94,7 @@ describe("a source's apps, searched in place", () => {
   })
 
   it('matches the developer and the subtitle, not only the name', async () => {
-    render(await AppsPage(params()))
-    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
-    await userEvent.type(within(title as HTMLElement).getByRole('searchbox'), 'testut')
+    render(await AppsPage(params()), { searchParams: 'q=testut' })
 
     const list = within(screen.getByRole('list', { name: 'Apps' }))
     await waitFor(() => expect(list.queryByRole('link', { name: /Dolphin/ })).not.toBeInTheDocument())
@@ -99,9 +102,7 @@ describe("a source's apps, searched in place", () => {
   })
 
   it('says that nothing matched, rather than showing an empty page', async () => {
-    render(await AppsPage(params()))
-    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
-    await userEvent.type(within(title as HTMLElement).getByRole('searchbox'), 'zzz')
+    render(await AppsPage(params()), { searchParams: 'q=zzz' })
 
     expect(await screen.findByText('Nothing matched')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Apps' })).not.toBeInTheDocument()
@@ -113,8 +114,6 @@ describe("a source's apps, searched in place", () => {
 
     expect(list.getAllByRole('listitem')).toHaveLength(1)
     expect(list.getByRole('link', { name: /Clip/ })).toBeInTheDocument()
-    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
-    expect(within(title as HTMLElement).getByRole('searchbox')).toHaveValue('clip')
   })
 
   it('keeps the empty source’s own words when there is nothing to search', async () => {
@@ -178,15 +177,5 @@ describe('a source with more apps than a page', () => {
     expect(
       within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('link', { name: 'Next' })
     ).toHaveAttribute('href', `/sources/${SLUG}/apps?q=entry+0&page=2`)
-  })
-
-  it('returns to the first page when the reader types, rather than showing page three of a new search', async () => {
-    render(await AppsPage(params()), { searchParams: 'page=3' })
-    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
-    await userEvent.type(within(title as HTMLElement).getByRole('searchbox'), 'entry 0')
-
-    const list = within(screen.getByRole('list', { name: 'Apps' }))
-    await waitFor(() => expect(list.getByRole('link', { name: /Entry 001/ })).toBeInTheDocument())
-    expect(within(screen.getByRole('navigation', { name: 'Pages' })).getByText('Page 1 of 2')).toBeInTheDocument()
   })
 })

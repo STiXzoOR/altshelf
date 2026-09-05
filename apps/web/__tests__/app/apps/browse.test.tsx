@@ -204,6 +204,15 @@ describe('an empty query', () => {
 })
 
 describe('the App Store anatomy', () => {
+  it("keeps 20px between lockups in the results grid from lg, as the App Store's room does, and 24 between rows", async () => {
+    const view = render(await results({ sort: 'recent' }), { searchParams: 'sort=recent' })
+    await screen.findByRole('link', { name: /Delta/ })
+
+    const grid = view.container.querySelector('[data-slot="search-results-list"]')
+    expect(grid).toHaveClass('lg:grid-cols-3', 'lg:gap-x-5', 'lg:gap-y-6')
+    expect(grid).not.toHaveClass('lg:gap-x-10')
+  })
+
   it("puts no search field in the title: the sidebar's is the search on every width, as on apps.apple.com", async () => {
     const view = render(await BrowsePage(page()))
 

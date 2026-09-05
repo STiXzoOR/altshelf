@@ -400,6 +400,21 @@ at 55 in its 54px box under the bar (Apple 55); the Today card at 25 / 340 wide 
 (Apple 390 × 520 and 554 × 729 at 270); chips at 25; rows at 25 / 298 wide. The suites: 1121 web unit tests, 111 story
 tests, 156 end-to-end tests, the check gate. The captures are machine-local, as before.
 
+### Task 32: the rest of the pages, by the numbers
+
+- [x] The category room, the source's app list, the event cards and the version history measured against the dumps and
+      closed under test.
+
+**Record, 2026-09-05.** The App Store's room lays its lockups three across with 20px between them and 24 between rows
+(items at 285, 658, 1032; rows 88 apart); the results grid, the source's app list and More from had 40. Its event card
+on the Apps page is 353 × 292: a 21px date line, the 353 × 199 artwork with the words over its foot — the title at 17
+regular, the caption at 12 semibold — and a 72px chin, 12 around a 48px lockup with the View pill; the card had the
+title at 15 semibold and a 90px chin around the row's 64px lockup, so `app-row` learnt `compact`. The version history's
+number, date and notes are `title-3` semibold, `callout` and `body`; the number had been a 16px that is no role. The
+source's app list carried the search a second time in its title from `sm`, as the Apps page had; the sidebar's field is
+that page's search too, live on its route, and it clears the page as it types, so page three of the old search is never
+page three of the new one.
+
 ## Milestone acceptance
 
 Every page at 390, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors, differs only in the

@@ -5,7 +5,6 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
 import { AppList } from '@/modules/storefront/app-list'
-import { AppsSearch } from '@/modules/storefront/apps-search'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -52,7 +51,7 @@ export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug
       section='apps'
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
-          <PageTitle title={nav('apps')} trailing={<AppsSearch />} />
+          <PageTitle title={nav('apps')} />
         </div>
       }
     >

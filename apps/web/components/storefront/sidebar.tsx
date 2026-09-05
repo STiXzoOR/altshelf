@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
-import { parseAsString, useQueryState } from 'nuqs'
+import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs'
 import { useDebounceCallback } from 'usehooks-ts'
 import { Icon } from '@altshelf/ui/components/icon'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@altshelf/ui/components/input-group'
@@ -234,13 +234,18 @@ function SearchField(props: SearchFieldProps) {
  * and the sidebar sits on all of them. Only the results route mounts it.
  */
 function LiveSearchForm(props: SearchFormProps) {
-  const [query, setQuery] = useQueryState('q', parseAsString.withDefault('').withOptions({ history: 'push' }))
+  // The page goes with the query: page three of the old search is not page three of the new one.
+  const [state, setState] = useQueryStates(
+    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1) },
+    { history: 'push' }
+  )
+  const setQuery = (value: string | null) => setState({ q: value, page: null })
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
 
   return (
     <SearchField
       search={props.search}
-      defaultValue={query}
+      defaultValue={state.q}
       onChange={search}
       onSubmit={(event) => {
         event.preventDefault()

@@ -271,7 +271,7 @@ export function AppDetailView(props: AppDetailViewProps) {
       {moreFrom === undefined || moreFrom.listings.length === 0 ? null : (
         <section data-slot='more-from' aria-label={moreFrom.title}>
           <SectionHeader title={moreFrom.title} level={2} />
-          <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'>
+          <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6'>
             {moreFrom.listings.map((entry) => (
               <AppRow
                 key={entry.app.bundleId}

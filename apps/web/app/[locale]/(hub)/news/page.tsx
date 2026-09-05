@@ -55,6 +55,7 @@ async function Items() {
             app={
               item.listing === undefined ? undefined : (
                 <AppRow
+                  compact
                   listing={item.listing}
                   label={t('view')}
                   betaLabel={app('beta')}

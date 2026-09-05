@@ -43,7 +43,7 @@ export function SearchResults(props: SearchResultsProps) {
           data-pending={props.pending === true ? 'true' : undefined}
           // §19.3's lockup grid: grouped rows in one column on a phone, bare lockups in two, three and four columns.
           className={cn(
-            'grid gap-2 transition-opacity sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6 2xl:grid-cols-4',
+            'grid gap-2 transition-opacity sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6 2xl:grid-cols-4',
             props.pending === true && 'opacity-60'
           )}
         >

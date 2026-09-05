@@ -24,7 +24,7 @@ interface TitleSkeletonProps {
 /** The grids, in the classes the pages themselves use, so the skeleton and the page share every breakpoint. */
 const GRIDS = {
   lockups: {
-    className: 'grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6',
+    className: 'grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6',
     cell: 'h-16 rounded-xl',
     count: 6
   },

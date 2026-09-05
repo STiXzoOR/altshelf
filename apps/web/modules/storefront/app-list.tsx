@@ -87,7 +87,7 @@ export function AppList(props: AppListProps) {
         <ItemGroup
           data-slot='app-list'
           aria-label={props.label}
-          className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'
+          className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6'
         >
           {shown.map((listing) => (
             <div key={listing.app.bundleId} role='listitem'>

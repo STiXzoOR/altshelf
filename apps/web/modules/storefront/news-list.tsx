@@ -43,6 +43,7 @@ export function NewsList(props: NewsListProps) {
             app={
               listing === undefined ? undefined : (
                 <AppRow
+                  compact
                   listing={listing}
                   label={app('view')}
                   betaLabel={app('beta')}

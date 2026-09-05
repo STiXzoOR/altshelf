@@ -157,19 +157,18 @@ describe('app-row', () => {
       expect(rowIn(view.container)).not.toHaveClass('gap-3.5')
     })
 
-    it('is a flat row with an inset hairline on a phone, as the iOS App Store lists, and a bare lockup from sm', () => {
-      // The grouped grey card was AltStore's row, not the App Store's: the iOS store lists apps flat, with a hairline
-      // that starts at the words rather than at the icon, and apps.apple.com's lockup has no line at all.
+    it("is apps.apple.com's bare lockup at every width: no hairline, no ground, no vertical padding", () => {
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
-      const row = rowIn(view.container)
       const body = view.container.querySelector('[data-slot="app-row-body"]')
 
-      expect(row).not.toHaveClass('bg-card', 'rounded-2xl')
-      expect(row).toHaveClass('rounded-none', 'px-0', 'py-0')
-      expect(body).toHaveClass('border-b', 'sm:border-0')
-      expect(body).not.toHaveClass('lg:border-0')
-      expect(body?.querySelector('[data-slot="app-row-name"]')).not.toBeNull()
-      expect(body?.querySelector('[data-slot="app-row-action"]')).not.toBeNull()
+      expect(body).not.toHaveClass('border-b', 'sm:border-0', 'py-3', 'sm:py-0')
+      // The item primitive draws a 1px border that would make the row 66: the App Store's lockup is exactly 64.
+      expect(view.container.querySelector('[data-slot="app-row"]')).toHaveClass(
+        'rounded-none',
+        'border-0',
+        'px-0',
+        'py-0'
+      )
     })
 
     it('sets the second line at callout from sm, where apps.apple.com sets it at 12px, and iOS’s 13 below', () => {
@@ -188,6 +187,15 @@ describe('app-row', () => {
         'font-semibold',
         'text-muted-foreground'
       )
+    })
+
+    it("shrinks to the App Store's 48px lockup when asked, for an event card's chin", () => {
+      const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' compact />)
+
+      expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveAttribute('data-size', 'card')
+      expect(view.container.querySelector('[data-slot="app-row"]')).toHaveClass('gap-4')
+      // One line for the name, so the words fit the 48px beside the icon: the App Store's chin lockup is 48 tall.
+      expect(view.container.querySelector('[data-slot="app-row-name"]')).toHaveClass('line-clamp-1')
     })
 
     it('sets the pill in sentence case at every width, as the web pill is', () => {

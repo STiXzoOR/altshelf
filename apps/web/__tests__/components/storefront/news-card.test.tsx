@@ -90,19 +90,28 @@ describe('news-card', () => {
       expect(body?.contains(date)).toBe(false)
     })
 
-    it('lays the words over the media’s foot: the caption as the kicker, the title at title-3', () => {
+    it("lays the words over the media’s foot as the App Store's event card does: the title at 17 regular, the caption at 12 semibold", () => {
       const view = render(<NewsCard item={WITH_LINK!} />)
 
       expect(view.container.querySelector('[data-slot="news-card-image"]')).toHaveClass('object-cover')
-      expect(view.container.querySelector('[data-slot="news-card-title"]')).toHaveClass('text-title-3', 'font-semibold')
+      expect(view.container.querySelector('[data-slot="news-card-title"]')).toHaveClass('text-title-2', 'font-normal')
+      expect(view.container.querySelector('[data-slot="news-card-title"]')).not.toHaveClass('font-semibold')
       expect(view.container.querySelector('[data-slot="news-card-caption"]')).toHaveClass(
         'text-callout',
+        'font-semibold',
         'line-clamp-1'
       )
       expect(view.container.querySelector('[data-slot="news-card-shade"]')).toHaveClass(
         'from-transparent',
         'to-black/60'
       )
+    })
+
+    it("keeps its chin at the App Store's 72px: 12px around a 48px lockup", () => {
+      const view = render(<NewsCard item={WITH_LINK!} app={<p>row</p>} />)
+
+      expect(view.container.querySelector('[data-slot="news-card-app"]')).toHaveClass('px-3', 'py-3')
+      expect(view.container.querySelector('[data-slot="news-card-app"]')).not.toHaveClass('px-4')
     })
 
     it("is the App Store's card: white, rounded at 17 on the small shadow, in both schemes", () => {
@@ -126,7 +135,7 @@ describe('news-card', () => {
       const chin = view.container.querySelector('[data-slot="news-card-app"]')
 
       expect(chin).toContainElement(row)
-      expect(chin).toHaveClass('px-4', 'py-3')
+      expect(chin).toHaveClass('px-3', 'py-3')
       expect(view.container.querySelector('[data-slot="news-card-body"]')?.contains(chin)).toBe(true)
       expect(row.closest('a')).toBeNull()
     })

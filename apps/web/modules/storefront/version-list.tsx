@@ -38,20 +38,22 @@ export function VersionList(props: VersionListProps) {
           >
             <ItemContent className='gap-2'>
               <div className='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
-                <h2 className='text-base font-semibold tabular-nums'>{version.version}</h2>
+                <h2 className='text-title-3 font-semibold tabular-nums'>{version.version}</h2>
                 {version.date === undefined ? null : (
-                  <p className='text-sm text-muted-foreground tabular-nums'>
+                  <p data-slot='version-date' className='text-callout text-muted-foreground tabular-nums'>
                     {format.dateTime(new Date(version.date), 'short')}
                   </p>
                 )}
               </div>
               {version.notes === undefined ? null : (
-                <Text clamp={3} moreLabel={t('more')} className='text-sm text-muted-foreground'>
-                  {version.notes}
-                </Text>
+                <div data-slot='version-notes' className='text-body text-muted-foreground'>
+                  <Text clamp={3} moreLabel={t('more')}>
+                    {version.notes}
+                  </Text>
+                </div>
               )}
               {version.size === undefined ? null : (
-                <p className='text-xs text-muted-foreground tabular-nums'>{formatSize(format, version.size)}</p>
+                <p className='text-callout text-muted-foreground tabular-nums'>{formatSize(format, version.size)}</p>
               )}
             </ItemContent>
           </Item>

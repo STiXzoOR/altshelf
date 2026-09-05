@@ -2,7 +2,7 @@ import type * as React from 'react'
 import { Home01Icon, Layers01Icon, News01Icon, Search01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { parseAsString, useQueryState } from 'nuqs'
+import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
@@ -69,7 +69,12 @@ const SEARCH_FIELD = { label: 'Search apps', placeholder: 'Search', action: '/ap
 /** What an island bound to the address sees, so a test can tell a search from a navigation. */
 function QueryEcho() {
   const [query] = useQueryState('q', parseAsString.withDefault(''))
-  return <output data-testid='query'>{query}</output>
+  const [page] = useQueryState('page', parseAsInteger.withDefault(1))
+  return (
+    <output data-testid='query'>
+      {query}|{page}
+    </output>
+  )
 }
 
 function sidebar(container: HTMLElement): HTMLElement {
@@ -331,7 +336,17 @@ describe('the search field on the Apps page', () => {
 
     await user.type(screen.getByRole('searchbox', { name: 'Search apps' }), 'delta')
 
-    await waitFor(() => expect(screen.getByTestId('query')).toHaveTextContent('delta'))
+    await waitFor(() => expect(screen.getByTestId('query')).toHaveTextContent('delta|1'))
+  })
+
+  it('returns to the first page as the reader types, rather than showing page three of a new search', async () => {
+    const user = userEvent.setup()
+    renderSidebar({ search: SEARCH_FIELD }, { pathname: '/apps', searchParams: 'page=3' }, <QueryEcho />)
+    expect(screen.getByTestId('query')).toHaveTextContent('|3')
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search apps' }), 'delta')
+
+    await waitFor(() => expect(screen.getByTestId('query')).toHaveTextContent('delta|1'))
   })
 
   it('is a plain GET to the Apps page from anywhere else, so it works before hydration', async () => {
@@ -341,7 +356,7 @@ describe('the search field on the Apps page', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Search apps' }), 'delta')
     await new Promise((resolve) => setTimeout(resolve, 200))
 
-    expect(screen.getByTestId('query')).toHaveTextContent('')
+    expect(screen.getByTestId('query')).toHaveTextContent('|1')
     expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
   })
 })
