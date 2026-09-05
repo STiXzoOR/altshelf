@@ -71,10 +71,29 @@ describe('feature-card', () => {
       )
     })
 
+    it('paints the tab in the card’s own colour, as the App Store’s tab takes the card’s tint', () => {
+      const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
+      const eyebrow = view.container.querySelector('[data-slot="feature-card-eyebrow"]')
+
+      expect(eyebrow).toHaveClass('bg-tint', 'text-tint-foreground', 'font-bold')
+      expect(eyebrow).not.toHaveClass('bg-black/25', 'backdrop-blur-xl')
+    })
+
     it('is a three-by-four card with the corner §19.3 gives it', () => {
       const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
 
-      expect(view.container.querySelector('[data-slot="feature-card-ground"]')).toHaveClass('aspect-3/4', 'rounded-3xl')
+      // apps.apple.com rounds a Today card at 17px; `rounded-2xl` is 18 and `rounded-3xl` was 22.
+      expect(view.container.querySelector('[data-slot="feature-card-ground"]')).toHaveClass('aspect-3/4', 'rounded-2xl')
+      expect(view.container.querySelector('[data-slot="feature-card"]')).toHaveClass('rounded-2xl')
+    })
+
+    it('keeps the lockup row at the App Store’s size: a 40px icon, the name small, the line smaller', () => {
+      const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
+      const row = view.container.querySelector('[data-slot="feature-card-row"]') as HTMLElement
+
+      expect(row.querySelector('[data-slot="app-icon"]')).toHaveClass('size-10')
+      expect(row.querySelector('[data-slot="feature-card-row-name"]')).toHaveClass('text-sm')
+      expect(row.querySelector('[data-slot="feature-card-row-line"]')).toHaveClass('text-xs')
     })
 
     it('paints the publisher’s colour as the ground when there is no screenshot, with the icon large on it', () => {
@@ -112,6 +131,40 @@ describe('feature-card', () => {
       expect(row?.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full')
     })
 
+    it('lays out as the Apps tab’s hero when asked: wide from lg, the kicker as words, the lockup at 64px', () => {
+      // apps.apple.com's Apps tab leads with one 1054 × 488 card, radius 17, the eyebrow as small capitals over the
+      // title rather than a tab, the title at 34px, and the app's lockup at the row's 64px icon.
+      const view = render(
+        <FeatureCard listing={DELTA} eyebrow='Now available' actionLabel='View' href='/apps/delta' layout='hero' />
+      )
+      const ground = view.container.querySelector('[data-slot="feature-card-ground"]')
+      const eyebrow = view.container.querySelector('[data-slot="feature-card-eyebrow"]')
+
+      expect(ground).toHaveClass('aspect-3/4', 'sm:aspect-4/3', 'lg:aspect-13/6', 'rounded-2xl')
+      expect(eyebrow).not.toHaveClass('absolute', 'bg-tint')
+      expect(eyebrow).toHaveClass('uppercase', 'text-xs')
+      expect(view.container.querySelector('[data-slot="feature-card-title"]')).toHaveClass('lg:text-4xl')
+      expect(view.container.querySelector('[data-slot="feature-card-row"] [data-slot="app-icon"]')).toHaveClass(
+        'size-16'
+      )
+    })
+
+    it('keeps the hero’s pill beside the words and leaves the corner to the dots, and centres the art from lg', () => {
+      // apps.apple.com's hero lockup runs icon, words, View from the left and the paging dots sit in the far
+      // corner; a pill pushed to the right edge lands under them. A phone screenshot cropped to the hero's shape
+      // shows its top third, which is a status bar; the middle is the picture.
+      const view = render(
+        <FeatureCard listing={DELTA} eyebrow='Now available' actionLabel='View' href='/apps/delta' layout='hero' />
+      )
+
+      // A phone keeps the pill at the row's end, where iOS's hero puts it and where there are no dots to meet.
+      expect(view.container.querySelector('[data-slot="feature-card-row-words"]')).toHaveClass(
+        'flex-1',
+        'lg:flex-initial'
+      )
+      expect(view.container.querySelector('[data-slot="feature-card-art"]')).toHaveClass('lg:object-center')
+    })
+
     it('keeps a flagged source’s screenshot behind the blur a reader lifts', () => {
       const flagged = { ...DELTA, app: { ...DELTA.app, sensitive: true } }
       const view = render(<FeatureCard listing={flagged} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
@@ -119,15 +172,18 @@ describe('feature-card', () => {
       expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="feature-card-art"]')).not.toBeNull()
     })
 
-    it('darkens the artwork on hover and lifts the card, as the App Store’s cards do', () => {
+    it('darkens the artwork on hover and shrinks under a press, as the App Store’s cards do', () => {
+      // apps.apple.com changes nothing but the cursor on hover, and the iOS Today card scales down under a finger.
       const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
 
       expect(view.container.querySelector('[data-slot="feature-card-art"]')?.className).toMatch(
         /group-hover\/feature:brightness-95/
       )
-      expect(view.container.querySelector('[data-slot="feature-card-ground"]')?.className).toMatch(
-        /group-hover\/feature:shadow-md/
+      expect(view.container.querySelector('[data-slot="feature-card-ground"]')).not.toHaveClass(
+        'group-hover/feature:shadow-md'
       )
+      expect(view.container.querySelector('[data-slot="feature-card"]')).toHaveClass('active:scale-95')
+      expect(view.container.querySelector('[data-slot="feature-card"]')).not.toHaveClass('active:opacity-70')
     })
   })
 })

@@ -92,6 +92,10 @@ describe('available-from', () => {
       const row = view.container.querySelector('[data-slot="available-from-row"]')
 
       expect(row?.querySelector('[data-slot="item-media"]')).toHaveClass('size-10')
+      // Flat, with a hairline, as the iOS App Store lists rows; the grouped card was AltStore's.
+      expect(row).not.toHaveClass('bg-card')
+      // `border-0` before `border-b`: the primitive draws a border on every side, and colouring it would box the row.
+      expect(row).toHaveClass('rounded-none', 'border-0', 'border-b')
       expect(row).toHaveTextContent('1.7.1')
       expect(row?.querySelector('[data-slot="health-dot"]')).not.toBeNull()
     })

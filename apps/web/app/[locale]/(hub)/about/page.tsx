@@ -45,7 +45,7 @@ export default async function About(props: PageProps<'/[locale]/about'>) {
   const t = await getTranslations('about')
 
   return (
-    <HubChrome section='home'>
+    <HubChrome>
       <div className='mx-auto flex max-w-3xl flex-col gap-10 px-4 py-6 lg:px-10 lg:py-10'>
         <PageTitle title={t('title')} lede={t('lede')} />
 

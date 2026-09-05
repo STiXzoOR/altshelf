@@ -39,6 +39,14 @@ interface ShelfProps {
   /** English defaults because they name a control this component owns, per `docs/patterns/localisation.md`. */
   previousLabel?: string
   nextLabel?: string
+  /**
+   * Paging dots over the strip's corner, one per child, as the App Store's Apps tab pages its hero. The current
+   * dot follows the scroll, and pressing one scrolls to that card. Drawn only for more than one child.
+   */
+  dots?: boolean | undefined
+  /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
+  pagesLabel?: string
+  pageLabel?: (page: number) => string
   className?: string | undefined
 }
 
@@ -49,9 +57,14 @@ const STRIP =
 const ARROW =
   'absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full opacity-0 shadow-md transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 lg:inline-flex'
 
+const defaultPageLabel = (page: number): string => `Page ${page}`
+
 export function Shelf(props: ShelfProps) {
   const listRef = React.useRef<HTMLDivElement>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
+  const [current, setCurrent] = React.useState(0)
+  const count = React.Children.count(props.children)
+  const dots = props.dots === true && count > 1
 
   function page(direction: 1 | -1): void {
     const list = listRef.current
@@ -60,6 +73,26 @@ export function Shelf(props: ShelfProps) {
     }
     list.scrollBy({ left: direction * list.clientWidth, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
   }
+
+  function pageTo(index: number): void {
+    const list = listRef.current
+    if (list === null) {
+      return
+    }
+    list.scrollTo({ left: index * list.clientWidth, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+  }
+
+  // The current dot is read off the scroll rather than kept beside it: a swipe, an arrow and a dot all move the
+  // strip, and the strip is the one thing that knows where it is.
+  React.useEffect(() => {
+    const list = listRef.current
+    if (list === null || !dots) {
+      return
+    }
+    const follow = () => setCurrent(Math.round(list.scrollLeft / Math.max(1, list.clientWidth)))
+    list.addEventListener('scroll', follow, { passive: true })
+    return () => list.removeEventListener('scroll', follow)
+  }, [dots])
 
   return (
     <div data-slot='shelf' className={cn('group/shelf relative', props.className)}>
@@ -92,6 +125,37 @@ export function Shelf(props: ShelfProps) {
       >
         {props.children}
       </div>
+      {dots ? (
+        <div
+          data-slot='shelf-dots'
+          role='group'
+          aria-label={props.pagesLabel ?? 'Pages'}
+          // From `lg` only: the iOS hero has no dots — a swipe pages it — and a phone's row has the pill where
+          // they would sit.
+          className='absolute right-6 bottom-4 z-10 hidden gap-0.5 lg:flex'
+        >
+          {Array.from({ length: count }, (_, index) => (
+            <button
+              key={index}
+              type='button'
+              data-slot='shelf-dot'
+              aria-label={(props.pageLabel ?? defaultPageLabel)(index + 1)}
+              aria-current={index === current ? 'true' : undefined}
+              onClick={() => pageTo(index)}
+              // A 24px target around an 8px dot, so a finger can hit what the eye reads as a dot.
+              className='grid size-6 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-white/50'
+            >
+              <span
+                aria-hidden='true'
+                className={cn(
+                  'size-2 rounded-full transition-colors duration-200 motion-reduce:transition-none',
+                  index === current ? 'bg-white' : 'bg-white/50'
+                )}
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
       <Button
         data-slot='shelf-arrow'
         data-direction='next'

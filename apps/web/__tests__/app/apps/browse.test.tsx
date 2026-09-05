@@ -181,12 +181,12 @@ describe('the App Store anatomy', () => {
     expect(title?.querySelector('[data-slot="page-title-trailing"] input[type="search"]')).not.toBeNull()
   })
 
-  it('lays the results out as a lockup grid, and its rows say Get', async () => {
+  it('lays the results out as a lockup grid, and its rows say View, because a row opens a page', async () => {
     const view = render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
     await screen.findByRole('link', { name: /Delta/ })
 
     expect(view.container.querySelector('[data-slot="search-results-list"]')).toHaveClass('lg:grid-cols-3')
-    expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveTextContent('Get')
+    expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveTextContent('View')
   })
 })
 

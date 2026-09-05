@@ -25,6 +25,14 @@ describe('source-url-chip', () => {
     expect(screen.getByRole('button')).toHaveTextContent(URL)
   })
 
+  it('is as wide as its address and no wider, so it reads as a chip rather than a bar', () => {
+    stubClipboard()
+    render(<SourceUrlChip label='PAL' url={URL} copyLabel='Copy PAL source URL' copiedLabel='Copied' />)
+
+    expect(screen.getByRole('button')).toHaveClass('max-w-full')
+    expect(screen.getByRole('button')).not.toHaveClass('w-full')
+  })
+
   it('copies that address when pressed', async () => {
     const writeText = stubClipboard()
     render(<SourceUrlChip label='PAL' url={URL} copyLabel='Copy PAL source URL' copiedLabel='Copied' />)

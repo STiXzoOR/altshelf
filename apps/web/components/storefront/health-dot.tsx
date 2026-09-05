@@ -30,7 +30,11 @@ export interface HealthLabels {
 interface HealthDotProps {
   health: Health
   labels: HealthLabels
-  /** Show the words at every size. For a hero, which has room; a card keeps them for a reader below `lg`. */
+  /**
+   * Whether the words are shown. `true` at every size, for a hero with room for them; `false` at none, for a chart
+   * card whose line under the name is one line as apps.apple.com's is; left out, from `lg`. A reader hears the
+   * words whichever it is.
+   */
   labelled?: boolean | undefined
   className?: string | undefined
 }
@@ -49,7 +53,12 @@ export function HealthDot(props: HealthDotProps) {
       )}
     >
       <span aria-hidden='true' data-slot='health-dot-mark' className={markVariants({ health: props.health })} />
-      <span data-slot='health-dot-label' className={props.labelled === true ? undefined : 'sr-only lg:not-sr-only'}>
+      <span
+        data-slot='health-dot-label'
+        className={
+          props.labelled === true ? undefined : props.labelled === false ? 'sr-only' : 'sr-only lg:not-sr-only'
+        }
+      >
         {label}
       </span>
     </span>

@@ -37,7 +37,11 @@ interface ScreenshotImageProps {
 }
 
 /** §19.3: the corner grows with the shot, 12 px on a phone and 20 from `lg`. */
-const SHOT_CLASS = 'w-full rounded-xl bg-muted object-cover ring-1 ring-border/50 lg:rounded-2xl'
+/**
+ * The tile fixes the height; the image keeps its own ratio and takes whatever width that gives it, up to the
+ * column's, where a landscape shot is clipped rather than run past the edge.
+ */
+const SHOT_CLASS = 'h-full w-auto max-w-full rounded-xl object-cover ring-1 ring-border/50 lg:rounded-2xl'
 
 /**
  * One shot, resized where the feed said how big it is.
@@ -103,10 +107,22 @@ const DEVICES: readonly Device[] = ['iphone', 'ipad']
 const SIZES = { iphone: '(min-width: 64rem) 256px, 144px', ipad: '(min-width: 64rem) 384px, 224px' } as const
 
 /** A tile is a button whose content is the whole target, so it drops the control height and the padding. */
-const shotVariants = cva('h-auto shrink-0 snap-start rounded-xl p-0 lg:rounded-2xl', {
-  variants: { device: { iphone: 'w-36 lg:w-64', ipad: 'w-56 lg:w-96' } },
-  defaultVariants: { device: 'iphone' }
-})
+/**
+ * §19.3: apps.apple.com sizes every shot in a strip to one height — 539px at 1440 — and lets a landscape shot be
+ * wider rather than shorter. `h-136` is 544, and `h-78` is a 144-wide phone shot's height on a phone. A device is
+ * one strip, so the two share the height; an iPad shot is simply wider at it.
+ *
+ * The minimum width is a portrait shot's, a step under it: a lazy image has no width until it loads, and a tile
+ * sized by its image alone was two pixels wide, so the strip lost its length and the shots past the fold never came
+ * into view to load. The ground is the muted surface until the image arrives, as the App Store's placeholder is.
+ */
+const shotVariants = cva(
+  'h-78 w-auto max-w-full min-w-32 shrink-0 snap-start rounded-xl bg-muted p-0 lg:h-136 lg:min-w-60 lg:rounded-2xl',
+  {
+    variants: { device: { iphone: '', ipad: '' } },
+    defaultVariants: { device: 'iphone' }
+  }
+)
 
 /** The glyph beside each device's name in the line under the strip. */
 const DEVICE_ICONS = { iphone: SmartPhone01Icon, ipad: Tablet01Icon } as const

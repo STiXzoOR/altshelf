@@ -90,6 +90,14 @@ describe('news-card', () => {
       expect(view.container.querySelector('[data-slot="news-card-date"]')).toHaveClass('uppercase')
     })
 
+    it('rounds its corner as the Today card does, so a shelf of each reads as one family', () => {
+      const view = render(<NewsCard item={WITH_LINK!} />)
+
+      expect(view.container.querySelector('[data-slot="news-card-body"]')).toHaveClass('rounded-2xl')
+      expect(view.container.querySelector('[data-slot="news-card-image"]')).toHaveClass('rounded-t-2xl')
+      expect(view.container.querySelector('[data-slot="news-card"]')).toHaveClass('rounded-2xl')
+    })
+
     it('renders the app the item is about beneath the card, outside the link', () => {
       const view = render(<NewsCard item={WITH_LINK!} app={<div data-testid='the-row'>Delta</div>} />)
       const row = screen.getByTestId('the-row')

@@ -32,7 +32,9 @@ import { STORE_ICONS } from '@/modules/shell/store-icons'
 type Section = 'home' | 'apps' | 'sources' | 'news'
 
 interface HubChromeProps {
-  section: Section
+  /** Which of the four destinations the page is inside. Omitted on a page outside every one — About — where
+   *  nothing is lit, as apps.apple.com lights nothing on a page that is not one of its sections. */
+  section?: Section
   /** What the nav bar says once the large title has gone. With it, `hero` is expected too. */
   title?: string
   /** The large title block, above the fold and above the sentinel. */

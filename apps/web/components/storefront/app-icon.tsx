@@ -39,9 +39,12 @@ const appIconVariants = cva(
   {
     variants: {
       size: {
-        row: 'size-14 lg:size-16',
+        // 64px at every size: the iOS App Store's lockup and apps.apple.com's agree on it.
+        row: 'size-16',
         card: 'size-12',
-        hero: 'size-32 lg:size-48',
+        // On the hero's tint a muted tile with a grey letter read as a broken image; the monogram sits on a
+        // translucent white over the colour, as a source's mark does there.
+        hero: 'size-32 bg-tint-foreground/20 ring-white/30 lg:size-48',
         tile: 'size-16'
       }
     },
@@ -100,7 +103,7 @@ export function AppIcon(props: AppIconProps) {
       <span
         aria-hidden='true'
         data-slot='app-icon-fallback'
-        className='text-xl font-semibold text-muted-foreground group-data-[size=hero]/icon:text-4xl'
+        className='text-xl font-semibold text-muted-foreground group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
       >
         {initial}
       </span>

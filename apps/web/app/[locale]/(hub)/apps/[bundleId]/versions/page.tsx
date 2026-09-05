@@ -56,11 +56,11 @@ export default async function VersionsPage(props: PageProps<'/[locale]/apps/[bun
       section='apps'
       title={t('versionHistory')}
       hero={
-        <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+        <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
           <PageTitle title={t('versionHistory')} />
           <AppRow
             listing={app.listing}
-            label={t('get')}
+            label={words('view')}
             betaLabel={words('beta')}
             href={href}
             revealLabel={notices('reveal')}
@@ -69,7 +69,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/apps/[bun
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <VersionList versions={versions} />
       </div>
     </HubChrome>

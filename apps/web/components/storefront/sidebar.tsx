@@ -102,8 +102,8 @@ interface StorefrontSidebarProps {
   className?: string
 }
 
-/** apps.apple.com rounds a sidebar row at eight pixels on a thirty-four pixel row; the registry's pill is not it. */
-const ROW = 'rounded-lg'
+/** apps.apple.com's sidebar row measures 207 × 30 with an 8px radius; the registry's 36px pill is not it. */
+const ROW = 'h-8 rounded-md'
 
 /**
  * A list of section links. A `nav` landmark where the group is one of the page's navigations, and a plain group
@@ -130,7 +130,8 @@ function NavGroup(props: NavGroupProps) {
               isActive={item.current === true}
               className={ROW}
             >
-              <Icon icon={item.icon} size={18} strokeWidth={1.75} className='text-primary' />
+              {/* apps.apple.com's glyphs are filled; the heavier stroke is the nearest an outline set gets. */}
+              <Icon icon={item.icon} size={18} strokeWidth={2} className='text-primary' />
               <span>{item.label}</span>
             </SidebarMenuButton>
             {item.badge === undefined ? null : <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
@@ -169,7 +170,8 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
             data-slot='sidebar-search'
             className='px-6 pb-2'
           >
-            <InputGroup className='h-8'>
+            {/* apps.apple.com's field: white, a hairline border, rounded at a few pixels, 32px tall. */}
+            <InputGroup className='h-8 rounded-md border-input bg-background'>
               <InputGroupAddon>
                 <Icon icon={Search01Icon} size={14} strokeWidth={2} />
               </InputGroupAddon>

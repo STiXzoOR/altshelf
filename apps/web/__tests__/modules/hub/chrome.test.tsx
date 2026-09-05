@@ -40,6 +40,15 @@ describe('the hub chrome', () => {
     expect(within(sidebar).getByRole('link', { name: 'News' })).not.toHaveAttribute('aria-current')
   })
 
+  it('marks nothing current at all on a page outside every section', () => {
+    render(<HubChrome>x</HubChrome>)
+    const sidebar = screen.getByRole('navigation', { name: 'Sections' })
+
+    for (const name of ['Home', 'Apps', 'Sources', 'News']) {
+      expect(within(sidebar).getByRole('link', { name })).not.toHaveAttribute('aria-current')
+    }
+  })
+
   it('puts the page inside the main landmark the skip link points at', () => {
     render(<HubChrome section='home'>the page</HubChrome>)
 

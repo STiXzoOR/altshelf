@@ -12,7 +12,7 @@ colors:
   card-foreground: oklch(0 0 0)
   popover: oklch(1 0 0)
   popover-foreground: oklch(0 0 0)
-  primary: oklch(0.54 0.08883 198.88)
+  primary: oklch(0.52 0.08883 198.88)
   primary-foreground: oklch(1 0 0)
   secondary: oklch(0.5753 0.01214 286.01 / 0.2)
   secondary-foreground: oklch(0 0 0)
@@ -23,8 +23,8 @@ colors:
   destructive: oklch(0.6532 0.23282 25.74)
   border: oklch(0.3588 0.01198 285.78 / 0.29)
   input: oklch(0 0 0 / 0.15)
-  ring: oklch(0.54 0.08883 198.88)
-  tint: oklch(0.54 0.08883 198.88)
+  ring: oklch(0.52 0.08883 198.88)
+  tint: oklch(0.52 0.08883 198.88)
   tint-foreground: oklch(1 0 0)
 typography:
   sans:
@@ -133,13 +133,13 @@ Rules that hold:
   `tintColor` as canonical oklch; a page calls `tintPair` from `apps/web/lib/tint.ts`, which answers the ground and a
   foreground that reaches AA on it — white, over the tint darkened along L alone until white reads on it — and sets both
   as an inline `style` on the one element that paints them. That element is a hero, a feature card without artwork, or a
-  news card. Rows, chips, links and text stay on the theme; the Get pill is the key colour on every page, whatever the
-  publisher chose. The published defaults above are the key colour pair, which is what a page with no publisher colour
-  shows. Text on the tint is solid, never dimmed with opacity: the pair guarantees AA for solid white only, and white at
-  80 % over a ground that just passes composites to about 3:1. The quieter lines are quieter by size and weight. A
-  control on the tint inverts the pair — the foreground as the pill, the tint as its words, as AltStore's Get is on a
-  tinted row — or is an outline in the foreground; never glass, which sits at 3:1 on a bare tint, and never the key
-  colour, which vanishes on a hero that is the key colour.
+  news card. Rows, chips, links and text stay on the theme; the pill is the key colour as words on a tint of itself on
+  every page, whatever the publisher chose. The published defaults above are the key colour pair, which is what a page
+  with no publisher colour shows. Text on the tint is solid, never dimmed with opacity: the pair guarantees AA for solid
+  white only, and white at 80 % over a ground that just passes composites to about 3:1. The quieter lines are quieter by
+  size and weight. A control on the tint inverts the pair — the foreground as the pill, the tint as its words, as
+  AltStore's Get is on a tinted row — or is an outline in the foreground; never glass, which sits at 3:1 on a bare tint,
+  and never the key colour, which vanishes on a hero that is the key colour.
 - Over artwork whose colour nobody can predict — a screenshot, a header image — the words are white on a shade to black,
   and the pill is glass: `text-white`, `to-black/60`, `bg-white/25`. Those are Tailwind's own palette and the one place
   a fixed colour is right, because the ground under them is not ours.
@@ -165,7 +165,7 @@ is beside each step so the distance is visible.
 | Feature card title    | `text-2xl font-bold text-balance`                                     | `text-3xl`              | `text-3xl font-bold text-balance`           | 28                     |
 | Feature card eyebrow  | `text-xs font-semibold uppercase tracking-wide`                       | same                    | same                                        | 11                     |
 | Row name              | `text-base font-semibold`                                             | same                    | same                                        | iOS 17; web 15         |
-| Row subtitle          | `text-sm text-muted-foreground`                                       | same                    | same                                        | 13                     |
+| Row subtitle          | `text-sm text-muted-foreground`                                       | same                    | `text-xs text-muted-foreground`             | iOS 13; web 12         |
 | Chart card name       | `text-sm font-semibold text-center`                                   | same                    | same                                        | 13                     |
 | Ribbon label          | `text-xs font-semibold uppercase tracking-wide text-muted-foreground` | same                    | same                                        | 11                     |
 | Ribbon value          | `text-xl font-semibold tabular-nums`                                  | same                    | same                                        | 22                     |
@@ -193,33 +193,36 @@ wider column, with sheets as centred dialogs. From 1024 px it is `apps.apple.com
 no chrome at the edges. The breakpoints are Tailwind's own — `sm` 640, `lg` 1024, `xl` 1280, `2xl` 1536 — and the lines
 are asserted at every width by the end-to-end matrix.
 
-| Measure                | Phone                                  | Tablet                 | Desktop                                           | App Store measured          |
-| ---------------------- | -------------------------------------- | ---------------------- | ------------------------------------------------- | --------------------------- |
-| Gutter                 | `px-4`                                 | `px-6`                 | `px-10`                                           | 16 / 25 / 40                |
-| Content width          | fluid                                  | fluid                  | `max-w-7xl`                                       | fluid to 1180 at 1440       |
-| Sidebar                | —                                      | —                      | `w-64`, `px-6`, sticky, never collapsible         | 260, 25                     |
-| Vertical rhythm        | sections `gap-8`                       | `gap-8`                | `gap-10`                                          | 32 / 40                     |
-| Hero height            | content                                | `min-h-52`             | `min-h-72`                                        | 200 / 286                   |
-| Hero icon (app)        | `size-32 rounded-icon`                 | `size-32 rounded-icon` | `size-48 rounded-icon`                            | 128 / 128 / 194             |
-| Hero icon (source)     | `size-24 rounded-full`                 | `size-32 rounded-full` | `size-48 rounded-full`                            | AltStore's source icon      |
-| Hero padding           | `px-4 pt-14 pb-6`                      | `p-6`                  | `px-10 py-10`                                     | web 25 / 40                 |
-| Row icon               | `size-14 rounded-icon`                 | same                   | `size-16 rounded-icon`                            | AltStore 60; web 64         |
-| Row ground             | `bg-card rounded-2xl px-4 py-3.5`      | same                   | none; `gap-4`                                     | AltStore row; web lockup    |
-| Lockup grid            | one column, `gap-2`                    | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps      |
-| Shelf                  | `shelf-gap-4`, bleeds to the edge      | `shelf-gap-6`          | `shelf-gap-6`, clipped at the column              | whole cards, never a cut    |
-| Lockup columns (shelf) | `shelf-cols-11/10`, three rows         | `shelf-cols-2`         | `shelf-cols-3`, `2xl:shelf-cols-4`                | the "Top Free" shelf        |
-| Feature card           | `shelf-cols-1`, `aspect-3/4`           | `shelf-cols-2`         | `shelf-cols-3`, `aspect-3/4`, `rounded-3xl`       | 393 × 526, radius 18        |
-| Chart card grid        | `grid-cols-2 gap-3`                    | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440            |
-| Chart card shelf       | `shelf-cols-11/5`                      | `shelf-cols-3`         | `shelf-cols-4`, `xl:shelf-cols-5`                 | 5 across at 1440            |
-| Category tile          | `grid-cols-2 gap-3`, `aspect-video`    | `grid-cols-3`          | `grid-cols-4 gap-4`, `xl:grid-cols-5`             | the Categories grid         |
-| Chart card             | `Card` `p-4`, icon `size-16`           | same                   | same                                              | 61 icon, 16 radius          |
-| Screenshot             | `w-36 rounded-xl`                      | `w-36 rounded-xl`      | `w-64 rounded-2xl`                                | 144 / 260, radius 12 / 20   |
-| Screenshot gap         | `gap-3`                                | `gap-3`                | `gap-5`                                           | 12 / 20                     |
-| Ribbon                 | snap strip, item `min-w-24`            | snap strip             | spread, `justify-between`                         | scrolls below 1024          |
-| Information            | inset list, `bg-card rounded-2xl px-4` | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `xl:grid-cols-3`   | 1 col / 3 cols at 24 × 20   |
-| News card              | `shelf-cols-1`, `aspect-4/5`, art 3:2  | `grid-cols-2`          | `grid-cols-3`                                     | a Today story card          |
-| Nav bar                | `h-11`, material once collapsed        | same                   | —                                                 | 44                          |
-| Tab bar                | `h-14`, floating, `inset-x-3 bottom-3` | same                   | —                                                 | 49 above the home indicator |
+| Measure                | Phone                                              | Tablet                 | Desktop                                           | App Store measured             |
+| ---------------------- | -------------------------------------------------- | ---------------------- | ------------------------------------------------- | ------------------------------ |
+| Gutter                 | `px-4`                                             | `px-6`                 | `px-10`                                           | 16 / 25 / 40                   |
+| Content width          | fluid                                              | fluid                  | `max-w-7xl`                                       | fluid to 1180 at 1440          |
+| Sidebar                | —                                                  | —                      | `w-64`, `px-6`, sticky, never collapsible         | 260, 25                        |
+| Sidebar row            | —                                                  | —                      | `h-8 rounded-md text-sm`, glyph `size-4.5`        | 207 × 30, radius 6, 15 type    |
+| Vertical rhythm        | sections `gap-8`                                   | `gap-8`                | `gap-10`                                          | 32 / 40                        |
+| Hero height            | content                                            | `min-h-52`             | `min-h-72`, words centred in the band             | 200 / 286                      |
+| Hero icon (app)        | `size-32 rounded-icon`                             | `size-32 rounded-icon` | `size-48 rounded-icon`                            | 128 / 128 / 194                |
+| Hero icon (source)     | `size-24 rounded-full`                             | `size-32 rounded-full` | `size-48 rounded-full`                            | AltStore's source icon         |
+| Hero padding           | `px-4 pt-14 pb-6`                                  | `p-6`                  | `px-10 py-10`                                     | web 25 / 40                    |
+| Row icon               | `size-16 rounded-icon`                             | same                   | same                                              | iOS 64; web 64                 |
+| Row ground             | none; an inset hairline under the words            | same                   | none, no line; `gap-4`                            | iOS list row; web lockup       |
+| Lockup grid            | one column, `gap-2`                                | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps         |
+| Shelf                  | `shelf-gap-4`, bleeds to the edge                  | `shelf-gap-6`          | `shelf-gap-6`, clipped at the column              | whole cards, never a cut       |
+| Lockup columns (shelf) | `shelf-cols-11/10`, three rows                     | `shelf-cols-2`         | `shelf-cols-3`, `2xl:shelf-cols-4`                | the "Top Free" shelf           |
+| Feature card           | `shelf-cols-1`, `aspect-3/4`                       | `shelf-cols-2`         | `shelf-cols-3`, `aspect-3/4`, `rounded-2xl`       | 393 × 526, radius 17           |
+| Feature card lockup    | icon `size-10`, `text-sm` / `text-xs`              | same                   | same                                              | 40 icon, 15 / 12 type          |
+| Hero card (home)       | `shelf-cols-1`, `aspect-3/4`, dots                 | same                   | `aspect-13/6`, `rounded-2xl`, dots, `text-4xl`    | 1054 × 488, radius 17, 34 type |
+| Chart card grid        | `grid-cols-2 gap-3`                                | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440               |
+| Chart card shelf       | `shelf-cols-11/5`                                  | `shelf-cols-3`         | `shelf-cols-4`, `xl:shelf-cols-5`                 | 5 across at 1440               |
+| Category tile          | `grid-cols-2 gap-3`, `aspect-video`                | `grid-cols-3`          | `grid-cols-4 gap-4`, `xl:grid-cols-5`             | the Categories grid            |
+| Chart card             | `Card` `p-4 gap-2`, icon `size-14`, rank `text-sm` | same                   | same                                              | 192 square, 57 icon, 24 pad    |
+| Screenshot             | `h-78 w-auto rounded-xl`                           | same                   | `h-136 w-auto rounded-2xl`                        | one height, 539 at 1440        |
+| Screenshot gap         | `gap-3`                                            | `gap-3`                | `gap-5`                                           | 12 / 20                        |
+| Ribbon                 | snap strip, item `min-w-24`                        | snap strip             | spread, `justify-between`                         | scrolls below 1024             |
+| Information            | inset list, `bg-card rounded-2xl px-4`             | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `xl:grid-cols-3`   | 1 col / 3 cols at 24 × 20      |
+| News card              | `shelf-cols-1`, `aspect-4/5`, art 3:2              | `grid-cols-2`          | `grid-cols-3`                                     | a Today story card             |
+| Nav bar                | `h-11`, material once collapsed                    | same                   | —                                                 | 44                             |
+| Tab bar                | `h-14`, floating, `inset-x-3 bottom-3`             | same                   | —                                                 | 49 above the home indicator    |
 
 Rules that hold:
 
@@ -262,8 +265,8 @@ a ratio of the element rather than a length, which is why it has no place on the
 | App icon, any size       | `rounded-icon`                                             |
 | Source icon              | `rounded-full`                                             |
 | Hero icon tile           | `rounded-icon` with `ring-2 ring-white/30` and `shadow-lg` |
-| Row on a phone           | `rounded-2xl`                                              |
-| Chart card, feature card | `rounded-3xl`                                              |
+| Chart card               | `rounded-3xl`, white on `shadow-md` in light               |
+| Feature card, story card | `rounded-2xl`                                              |
 | Screenshot               | `rounded-xl` on a phone, `rounded-2xl` from `lg`           |
 | Inset list, information  | `rounded-2xl`                                              |
 | Pill, badge, tab bar     | `rounded-full`                                             |

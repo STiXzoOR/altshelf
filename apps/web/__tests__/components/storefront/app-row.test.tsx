@@ -78,13 +78,13 @@ describe('app-row', () => {
     expect(view.container.querySelector('[data-slot="app-row-action"]')?.tagName).toBe('SPAN')
   })
 
-  it('clips its words inside a shelf column rather than growing the column, and shows no ground on hover from lg', () => {
+  it('clips its words inside a shelf column rather than growing the column, and shows no ground on hover', () => {
     // A grid track sizes to its item's minimum, and a truncated line's minimum is the whole line: without
-    // `min-w-0` a long subtitle widens the column and runs under the next. apps.apple.com's lockups have no hover
-    // ground on a desktop; the View pill answers the pointer instead.
-    const view = render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />)
+    // `min-w-0` a long subtitle widens the column and runs under the next. Neither store's row has a hover ground:
+    // the View pill answers the pointer instead.
+    const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
 
-    expect(rowIn(view.container)).toHaveClass('min-w-0', 'lg:[a]:hover:bg-transparent')
+    expect(rowIn(view.container)).toHaveClass('min-w-0', '[a]:hover:bg-transparent')
   })
 
   it('has no axe violations', async () => {
@@ -125,10 +125,45 @@ describe('app-row', () => {
       expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('rounded-full', 'font-bold')
     })
 
-    it('is a grouped card on a phone and a bare lockup from lg', () => {
-      const row = rowIn(render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />).container)
+    it('tints the pill rather than filling it: the key colour as its words on a tenth of itself, as every App Store pill is', () => {
+      const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
+      const pill = view.container.querySelector('[data-slot="app-row-action"]')
 
-      expect(row).toHaveClass('bg-card', 'rounded-2xl', 'lg:rounded-none', 'lg:bg-transparent', 'lg:p-0')
+      expect(pill).toHaveClass('bg-primary/10', 'text-primary')
+      expect(pill).not.toHaveClass('bg-primary', 'text-primary-foreground')
+    })
+
+    it('draws the icon at 64px at every size, as the App Store’s lockup does', () => {
+      const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
+
+      expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveClass('size-16')
+      expect(view.container.querySelector('[data-slot="app-icon"]')).not.toHaveClass('size-14')
+    })
+
+    it('is a flat row with an inset hairline on a phone, as the iOS App Store lists, and a bare lockup from lg', () => {
+      // The grouped grey card was AltStore's row, not the App Store's: the iOS store lists apps flat, with a hairline
+      // that starts at the words rather than at the icon, and apps.apple.com's lockup has no line at all.
+      const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
+      const row = rowIn(view.container)
+      const body = view.container.querySelector('[data-slot="app-row-body"]')
+
+      expect(row).not.toHaveClass('bg-card', 'rounded-2xl')
+      expect(row).toHaveClass('rounded-none', 'px-0', 'py-0')
+      expect(body).toHaveClass('border-b', 'lg:border-0')
+      expect(body?.querySelector('[data-slot="app-row-name"]')).not.toBeNull()
+      expect(body?.querySelector('[data-slot="app-row-action"]')).not.toBeNull()
+    })
+
+    it('quietens the second line from lg, where apps.apple.com sets it at 12px', () => {
+      const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
+
+      expect(view.container.querySelector('[data-slot="app-row-subtitle"]')).toHaveClass('text-sm', 'lg:text-xs')
+    })
+
+    it('sets the pill in capitals on a phone, as iOS does, and in sentence case from lg, as the web store does', () => {
+      const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
+
+      expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('uppercase', 'lg:normal-case')
     })
   })
 })

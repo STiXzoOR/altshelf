@@ -49,7 +49,8 @@ export function LockupColumns(props: LockupColumnsProps) {
         <div
           key={column[0]?.app.bundleId ?? columnIndex}
           data-slot='lockup-column'
-          className='grid grid-rows-3 gap-y-2 lg:gap-y-4'
+          // apps.apple.com's lockup grid runs at 24px between rows; the phone's grouped cards sit closer.
+          className='grid grid-rows-3 gap-y-2 lg:gap-y-6'
         >
           {column.map((listing, rowIndex) => (
             <AppRow

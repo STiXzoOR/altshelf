@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { parseAsString, useQueryState } from 'nuqs'
+import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import { SearchField } from '@/components/storefront/search-field'
 
 /**
@@ -15,6 +15,8 @@ const DEBOUNCE_MS = 150
 
 export function AppsSearch() {
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
+  // A new query starts from its first page: page three of the old search is nowhere in the new one.
+  const [, setPage] = useQueryState('page', parseAsInteger)
   const t = useTranslations('hub')
 
   return (
@@ -23,7 +25,10 @@ export function AppsSearch() {
       placeholder={t('searchPlaceholder')}
       delayMs={DEBOUNCE_MS}
       defaultValue={query}
-      onSearch={(value) => void setQuery(value === '' ? null : value)}
+      onSearch={(value) => {
+        void setQuery(value === '' ? null : value)
+        void setPage(null)
+      }}
     />
   )
 }

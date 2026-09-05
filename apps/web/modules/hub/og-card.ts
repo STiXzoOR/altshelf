@@ -17,7 +17,7 @@ export const OG_SIZE = { width: 1200, height: 630 } as const
  * renders outside a browser and cannot read a stylesheet. `__tests__/conventions/og-tint.test.ts` fails when the
  * two drift, which is what keeps the stylesheet authoritative.
  */
-export const KEY_COLOUR = '#0f7e82'
+export const KEY_COLOUR = '#00787c'
 
 /** How long a title may be before it is cut. Beyond this it wraps into the subtitle and the card stops reading. */
 const TITLE_LIMIT = 60

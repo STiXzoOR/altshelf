@@ -91,14 +91,23 @@ describe('storefront sidebar', () => {
     const row = screen.getByRole('button', { name: 'All stores' })
     expect(row).toHaveAttribute('aria-pressed', 'true')
     expect(row.querySelector('svg')).not.toBeNull()
-    expect(row).toHaveClass('rounded-lg')
+    expect(row).toHaveClass('rounded-md', 'h-8')
     expect(view.container.querySelector('[data-slot="sidebar-store"]')).not.toBeNull()
   })
 
-  it('rounds a section row as apps.apple.com does, not as a pill', () => {
+  it('draws every row’s glyph at the heavier stroke, since apps.apple.com’s are filled', () => {
     renderSidebar()
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('rounded-lg')
+    expect(screen.getByRole('link', { name: 'Home' }).querySelector('svg')).toHaveAttribute('stroke-width', '2')
+    expect(screen.getByRole('button', { name: 'All stores' }).querySelector('svg')).toHaveAttribute('stroke-width', '2')
+  })
+
+  it('sizes a section row as apps.apple.com does: 30px tall, rounded at 8, not a pill', () => {
+    renderSidebar()
+
+    // Measured on apps.apple.com at 1440: a 207 × 30 row with a 6px radius. `h-8` and `rounded-md` are the steps.
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('rounded-md', 'h-8')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveClass('rounded-lg')
   })
 
   it('lists one source’s own sections under the hub’s, named for the source, when the page is inside one', () => {
@@ -153,6 +162,13 @@ describe('storefront sidebar', () => {
       const input = screen.getByRole('searchbox', { name: 'Search apps' })
       expect(input).toHaveAttribute('name', 'q')
       expect(input).toHaveAttribute('placeholder', 'Search')
+    })
+
+    it('draws the search as apps.apple.com does: a bordered white field, rounded at 8', () => {
+      renderSidebar({ search: SEARCH })
+      const field = screen.getByRole('searchbox', { name: 'Search apps' }).closest('[data-slot="input-group"]')
+
+      expect(field).toHaveClass('bg-background', 'border-input', 'rounded-md', 'h-8')
     })
 
     it('lists the categories as links into browse, marking the current one', () => {

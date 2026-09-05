@@ -14,14 +14,15 @@ import { Link } from '@/i18n/navigation'
  * wrapper between the row and its click target and no second control nested inside the first. Everything else the
  * primitive brings — the focus ring, the hover ground, the flex row — comes free with that.
  *
- * The Get control is a `span` carrying `buttonVariants`, not a `Button`. Inside a row that is already the link it
+ * The View control is a `span` carrying `buttonVariants`, not a `Button`. Inside a row that is already the link it
  * is the link's own words; a `button` inside an `a` is invalid markup and axe fails it as `nested-interactive`.
- * The `pill` variant is the App Store's Get: fully round, bold, capitals, on the key colour.
+ * The `pill` variant is the App Store's pill: fully round, bold, the key colour as words on a tint of itself.
  *
  * Milestone 4b made it the small lockup (§19.6): the icon at the iOS mask, the name at the row role of §19.2, a
  * `Beta` badge when the listing is a pre-release build — AltStore's own feed lists three apps twice with the same
- * name — and a rank when the shelf is ranked. Below `lg` it is AltStore's grouped card; from `lg` it is
- * `apps.apple.com`'s bare lockup in a grid, with no hover ground: the pill answers the pointer, as theirs does.
+ * name — and a rank when the shelf is ranked. Below `lg` it is the iOS App Store's list row, flat with an inset
+ * hairline; from `lg` it is `apps.apple.com`'s bare lockup in a grid. Neither has a hover ground: the pill answers
+ * the pointer, as theirs does.
  *
  * `ItemTitle` and `ItemDescription` are deliberately not used: both carry `text-sm`, the row reads at two sizes,
  * and overriding a registry font size on every row is how a component ends up owning a type scale.
@@ -57,12 +58,11 @@ export function AppRow(props: AppRowProps) {
       data-kinds={props.listing.kinds.join(' ')}
       data-stores={storesFor(props.listing.kinds).join(' ')}
       // `min-w-0`: a grid track sizes to its item's minimum, and a truncated line's minimum is the whole line —
-      // without it a long subtitle widens a shelf column and runs under the next. From `lg` the row is
-      // apps.apple.com's bare lockup, which has no hover ground; the Get pill answers the pointer.
-      className={cn(
-        'min-w-0 bg-card lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0 lg:[a]:hover:bg-transparent',
-        props.className
-      )}
+      // without it a long subtitle widens a shelf column and runs under the next. Below `lg` the row is the iOS
+      // App Store's: flat, with a hairline under the words that starts at the words, which `app-row-body` draws.
+      // From `lg` it is apps.apple.com's bare lockup, which has no line and no hover ground; the pill answers the
+      // pointer. The grouped grey card was AltStore's row, and is gone.
+      className={cn('min-w-0 gap-3.5 rounded-none px-0 py-0 [a]:hover:bg-transparent lg:gap-4', props.className)}
       render={props.href === undefined ? undefined : <Link href={props.href} />}
     >
       {props.rank === undefined ? null : (
@@ -78,26 +78,34 @@ export function AppRow(props: AppRowProps) {
         morph={props.morph === true}
         {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
       />
-      <ItemContent className='min-w-0 gap-0.5'>
-        <div className='flex min-w-0 items-center gap-2'>
-          <NameTag data-slot='app-row-name' className='truncate text-base font-semibold'>
-            {app.name}
-          </NameTag>
-          {app.beta === true && props.betaLabel !== undefined ? (
-            <Badge data-slot='app-row-badge' variant='secondary' className='shrink-0 uppercase'>
-              {props.betaLabel}
-            </Badge>
-          ) : null}
-        </div>
-        <p data-slot='app-row-subtitle' className='truncate text-sm text-muted-foreground'>
-          {app.subtitle ?? app.developer}
-        </p>
-      </ItemContent>
-      <ItemActions>
-        <span data-slot='app-row-action' className={buttonVariants({ variant: 'pill', size: 'sm' })}>
-          {props.label}
-        </span>
-      </ItemActions>
+      {/* The words and the pill share one box so the hairline under them starts where they do, inset from the
+          icon, as a UITableView separator is. */}
+      <div
+        data-slot='app-row-body'
+        className='flex min-w-0 flex-1 items-center gap-3.5 self-stretch border-b border-border/60 py-3 lg:gap-4 lg:border-0 lg:py-0'
+      >
+        <ItemContent className='min-w-0 gap-0.5'>
+          <div className='flex min-w-0 items-center gap-2'>
+            <NameTag data-slot='app-row-name' className='truncate text-base font-semibold'>
+              {app.name}
+            </NameTag>
+            {app.beta === true && props.betaLabel !== undefined ? (
+              <Badge data-slot='app-row-badge' variant='secondary' className='shrink-0 uppercase'>
+                {props.betaLabel}
+              </Badge>
+            ) : null}
+          </div>
+          {/* apps.apple.com sets the lockup's second line at 12px; the phone keeps iOS's 13. */}
+          <p data-slot='app-row-subtitle' className='truncate text-sm text-muted-foreground lg:text-xs'>
+            {app.subtitle ?? app.developer}
+          </p>
+        </ItemContent>
+        <ItemActions>
+          <span data-slot='app-row-action' className={buttonVariants({ variant: 'pill', size: 'sm' })}>
+            {props.label}
+          </span>
+        </ItemActions>
+      </div>
     </Item>
   )
 }

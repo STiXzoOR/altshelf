@@ -82,14 +82,23 @@ describe('chart-card', () => {
     expect(card.dataset['health']).toBe('healthy')
   })
 
-  it('rises as a card in light and by its ground alone in dark', () => {
-    const view = render(<ChartCard href='/apps/delta' icon={icon} name='Delta' actionLabel='View' />)
+  it('keeps the App Store’s card anatomy: the rank small in the corner, one step of padding, tight gaps', () => {
+    const view = render(<ChartCard href='/apps/delta' icon={icon} name='Delta' actionLabel='View' rank={1} />)
 
-    expect(view.container.querySelector('[data-slot="chart-card-body"]')).toHaveClass(
-      'rounded-3xl',
-      'shadow-sm',
-      'dark:shadow-none'
-    )
+    // apps.apple.com: a 192px card, the rank at 15px semibold twelve pixels in, the icon straight under the padding.
+    expect(view.container.querySelector('[data-slot="chart-card-rank"]')).toHaveClass('text-sm', 'top-3', 'left-3')
+    expect(view.container.querySelector('[data-slot="chart-card-body"]')).toHaveClass('p-4', 'gap-2')
+    expect(view.container.querySelector('[data-slot="chart-card-icon"]')).not.toHaveClass('mt-2')
+  })
+
+  it('is a white card lifted by a shadow in light, as apps.apple.com’s, and the card surface alone in dark', () => {
+    // The grouped grey surface is the phone's row ground; the App Store's chart card is white on white with a
+    // 3px, 9px-blur shadow, and nothing changes under the pointer.
+    const view = render(<ChartCard href='/apps/delta' icon={icon} name='Delta' actionLabel='View' />)
+    const body = view.container.querySelector('[data-slot="chart-card-body"]')
+
+    expect(body).toHaveClass('rounded-3xl', 'bg-background', 'shadow-md', 'dark:bg-card', 'dark:shadow-none')
+    expect(body).not.toHaveClass('bg-card', 'shadow-sm', 'group-hover/chart:shadow-md')
   })
 
   it('has no axe violations', async () => {

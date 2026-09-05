@@ -44,6 +44,12 @@ describe('lockup-columns', () => {
     expect(columnsIn(view.container)[0]).not.toHaveClass('w-11/12')
   })
 
+  it('spaces the rows of a column at 24px from lg, as apps.apple.com’s lockup grid does', () => {
+    const view = render(<LockupColumns listings={MANY} label='New and updated' getLabel='View' hrefFor={hrefFor} />)
+
+    expect(columnsIn(view.container)[0]).toHaveClass('gap-y-2', 'lg:gap-y-6')
+  })
+
   it('numbers the rows across the columns when the shelf is ranked', () => {
     const view = render(
       <LockupColumns listings={MANY} label='Carried by the most sources' getLabel='Get' hrefFor={hrefFor} ranked />

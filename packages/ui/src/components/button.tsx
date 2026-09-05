@@ -18,10 +18,11 @@ const buttonVariants = cva(
           'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
         link: 'text-primary underline-offset-4 hover:underline',
         /**
-         * The Get pill: the App Store's shape on the key colour. It is a shape rather than a colour of its own —
-         * `default` already paints the key colour, and this adds the full round, the weight and the caps.
+         * The Get pill, as every App Store draws it: the key colour as the words on a tenth of itself, never filled.
+         * The caps are iOS's; apps.apple.com sets the same pill in sentence case, so from `lg` the caps come off.
+         * The tint deepens a step under the pointer, which is the one thing Apple's pill does on hover.
          */
-        pill: 'rounded-full bg-primary font-bold text-primary-foreground uppercase hover:bg-primary/80',
+        pill: 'rounded-full bg-primary/10 font-bold text-primary uppercase hover:bg-primary/15 lg:normal-case',
         /** And where the ground is a publisher's screenshot, and unknown to us. */
         glass: 'rounded-full bg-white/25 font-bold text-white backdrop-blur-sm backdrop-saturate-150 hover:bg-white/35',
         /**
@@ -30,7 +31,7 @@ const buttonVariants = cva(
          * already guarantees reach AA. Glass would sit at 3:1 on a bare tint, and the key colour would vanish on a
          * hero that is the key colour.
          */
-        tint: 'rounded-full bg-tint-foreground font-bold text-tint uppercase hover:bg-tint-foreground/90',
+        tint: 'rounded-full bg-tint-foreground font-bold text-tint uppercase hover:bg-tint-foreground/90 lg:normal-case',
         /** The secondary control on a tint: an outline in the foreground. */
         'tint-outline':
           'rounded-full border-tint-foreground/40 bg-transparent font-bold text-tint-foreground hover:bg-tint-foreground/10'

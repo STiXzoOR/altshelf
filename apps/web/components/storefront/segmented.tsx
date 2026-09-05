@@ -39,7 +39,7 @@ const segmentVariants = cva('', {
     variant: {
       segmented:
         'h-7 grow shrink-0 rounded-md px-2.5 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm',
-      rows: 'h-9 justify-start gap-2 rounded-lg px-3 text-sm font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-pressed:bg-sidebar-accent aria-pressed:font-medium aria-pressed:text-sidebar-accent-foreground'
+      rows: 'h-8 justify-start gap-2 rounded-md px-3 text-sm font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-pressed:bg-sidebar-accent aria-pressed:font-medium aria-pressed:text-sidebar-accent-foreground'
     }
   },
   defaultVariants: { variant: 'segmented' }
@@ -94,7 +94,8 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
             <Icon
               icon={option.icon}
               size={18}
-              strokeWidth={1.75}
+              // The sidebar's rows draw their glyphs at the same weight as the primary navigation's.
+              strokeWidth={variant === 'rows' ? 2 : 1.75}
               {...(variant === 'rows' ? { className: 'text-primary' } : {})}
             />
           )}

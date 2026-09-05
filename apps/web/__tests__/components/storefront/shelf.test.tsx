@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -88,6 +88,85 @@ describe('shelf', () => {
 
     expect(screen.getByRole('button', { name: 'Avancer' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reculer' })).toBeInTheDocument()
+  })
+
+  /** The App Store's Apps tab leads with one hero card at a time, paged by the dots in its corner. */
+  describe('with paging dots', () => {
+    function renderPaged() {
+      const view = render(
+        <Shelf label='Featured' columns='shelf-cols-1' dots>
+          <div>One</div>
+          <div>Two</div>
+          <div>Three</div>
+        </Shelf>
+      )
+      const list = listIn(view.container)
+      Object.defineProperty(list, 'clientWidth', { value: 1000, configurable: true })
+      return { view, list }
+    }
+
+    it('draws one dot per card, over the strip, with the first current', () => {
+      const paged = renderPaged()
+      const dots = paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement
+
+      // From lg only: the iOS hero has no dots, a swipe pages it, and a phone's row has the pill where they would sit.
+      expect(dots).toHaveClass('absolute', 'hidden', 'lg:flex')
+      expect(within(dots).getAllByRole('button')).toHaveLength(3)
+      expect(within(dots).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'true')
+      expect(within(dots).getByRole('button', { name: 'Page 3' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('pages to a card when its dot is pressed', async () => {
+      const paged = renderPaged()
+      const scrollTo = vi.fn()
+      paged.list.scrollTo = scrollTo
+
+      await userEvent.click(
+        within(paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement).getByRole('button', {
+          name: 'Page 3'
+        })
+      )
+
+      expect(scrollTo).toHaveBeenCalledWith({ left: 2000, behavior: 'smooth' })
+    })
+
+    it('moves the current dot as the strip scrolls', () => {
+      const paged = renderPaged()
+      const dots = within(paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement)
+
+      Object.defineProperty(paged.list, 'scrollLeft', { value: 2000, configurable: true })
+      act(() => {
+        paged.list.dispatchEvent(new Event('scroll'))
+      })
+
+      expect(dots.getByRole('button', { name: 'Page 3' })).toHaveAttribute('aria-current', 'true')
+      expect(dots.getByRole('button', { name: 'Page 1' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('draws no dots unless asked, and none for a single card', () => {
+      const one = render(
+        <Shelf label='Featured' columns='shelf-cols-1' dots>
+          <div>Only</div>
+        </Shelf>
+      )
+      expect(one.container.querySelector('[data-slot="shelf-dots"]')).toBeNull()
+      one.unmount()
+
+      const plain = render(
+        <Shelf label='New and updated'>
+          <div>One</div>
+          <div>Two</div>
+        </Shelf>
+      )
+      expect(plain.container.querySelector('[data-slot="shelf-dots"]')).toBeNull()
+    })
+
+    it('has no axe violations with dots', async () => {
+      const paged = renderPaged()
+      const results = await axe(paged.view.container)
+
+      expect(results.violations.map((violation) => violation.id)).toEqual([])
+    })
   })
 
   it('has no axe violations', async () => {

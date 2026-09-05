@@ -93,6 +93,22 @@ describe.each(['light', 'dark'] as const)('%s scheme', (scheme) => {
   })
 })
 
+describe('the tinted pill', () => {
+  // The App Store's pill is the key colour as words on a tenth of itself. AltStore's web teal reached 4.25 on that
+  // tint, so the light key colour sits two steps darker in lightness than the site's own; the eye does not tell
+  // them apart, and the pill reaches AA on the page ground in both schemes.
+  for (const scheme of ['light', 'dark'] as const) {
+    it(`--primary on a tenth of itself over --background, ${scheme}`, () => {
+      const tokens = tokensOf(css, scheme)
+      const primary = tokenOf(tokens, '--primary')
+      const tint = primary.replace(/\)\s*$/, ' / 0.1)')
+      const ground = tokenOf(tokens, '--background')
+
+      expect(contrast(primary, tint, ground)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+})
+
 describe('the accessible path', () => {
   it('increased contrast lifts the secondary label to AA in both schemes', () => {
     // The mitigation for the IOS_FLOOR deviation above. If this ever stops holding, the deviation has no remedy and

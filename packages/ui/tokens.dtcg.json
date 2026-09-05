@@ -73,11 +73,11 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.059,
-          0.494,
-          0.51
+          0,
+          0.471,
+          0.486
         ],
-        "hex": "#0f7e82"
+        "hex": "#00787c"
       }
     },
     "primary-foreground": {
@@ -194,22 +194,22 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.059,
-          0.494,
-          0.51
+          0,
+          0.471,
+          0.486
         ],
-        "hex": "#0f7e82"
+        "hex": "#00787c"
       }
     },
     "tint": {
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.059,
-          0.494,
-          0.51
+          0,
+          0.471,
+          0.486
         ],
-        "hex": "#0f7e82"
+        "hex": "#00787c"
       }
     },
     "tint-foreground": {

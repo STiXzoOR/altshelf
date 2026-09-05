@@ -106,4 +106,12 @@ describe('/about under the App Store layout', () => {
     expect(within(title as HTMLElement).getByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(title?.querySelector('[data-slot="page-title-lede"]')?.textContent).toBeTruthy()
   })
+
+  it('marks no section current, because it is not inside one', async () => {
+    // It said Home was current, and a reader on About who saw Home lit had been told they were somewhere else.
+    // apps.apple.com lights nothing on a page outside its sections.
+    const view = render(await About(params))
+
+    expect(view.container.querySelector('[aria-current="page"]')).toBeNull()
+  })
 })

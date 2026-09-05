@@ -1304,7 +1304,7 @@ step; the App Store's measured pixel is beside it so a reviewer can see how far 
 | Feature card title    | `text-2xl font-bold text-balance`                                     | `text-3xl`              | `text-3xl font-bold text-balance`         | 28                       |
 | Feature card eyebrow  | `text-xs font-semibold uppercase tracking-wide`                       | same                    | same                                      | 11                       |
 | Row name              | `text-base font-semibold`                                             | same                    | same                                      | iOS 17; web 15           |
-| Row subtitle          | `text-sm text-muted-foreground`                                       | same                    | same                                      | 13                       |
+| Row subtitle          | `text-sm text-muted-foreground`                                       | same                    | `text-xs text-muted-foreground`           | iOS 13; web 12           |
 | Chart card name       | `text-sm font-semibold text-center`                                   | same                    | same                                      | 13                       |
 | Ribbon label          | `text-xs font-semibold uppercase tracking-wide text-muted-foreground` | same                    | same                                      | 11                       |
 | Ribbon value          | `text-xl font-semibold tabular-nums`                                  | same                    | same                                      | 22                       |
@@ -1319,33 +1319,36 @@ every number a reader compares is `tabular-nums`.
 
 ### 19.3 Geometry
 
-| Measure                | Phone                                  | Tablet                 | Desktop                                           | App Store measured             |
-| ---------------------- | -------------------------------------- | ---------------------- | ------------------------------------------------- | ------------------------------ |
-| Gutter                 | `px-4`                                 | `px-6`                 | `px-10`                                           | 16 / 25 / 40                   |
-| Content width          | fluid                                  | fluid                  | `max-w-7xl`                                       | fluid to 1180 at 1440          |
-| Sidebar                | —                                      | —                      | `w-64`, `px-6`                                    | 260, 25                        |
-| Vertical rhythm        | sections `gap-8`                       | `gap-8`                | `gap-10`                                          | 32 / 40                        |
-| Hero height            | content                                | `min-h-52`             | `min-h-72`                                        | 200 / 286                      |
-| Hero icon (app)        | `size-32 rounded-icon`                 | `size-32 rounded-icon` | `size-48 rounded-icon`                            | 128 / 128 / 194 at 22 %        |
-| Hero icon (source)     | `size-24 rounded-full`                 | `size-32 rounded-full` | `size-48 rounded-full`                            | AltStore source icon is round  |
-| Hero padding           | `px-4 pt-14 pb-6`                      | `p-6`                  | `px-10 py-10`                                     | web 25 / 40                    |
-| Row icon               | `size-14 rounded-icon`                 | same                   | `size-16 rounded-icon`                            | AltStore 60; web 64            |
-| Row on phone           | `bg-card rounded-2xl px-4 py-3.5`      | same                   | no ground, `gap-4`                                | AltStore row; web lockup       |
-| Lockup grid            | one column, `gap-2`                    | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps         |
-| Shelf                  | `shelf-gap-4`, bleeds to the edge      | `shelf-gap-6`          | `shelf-gap-6`, clipped at the column              | whole cards, never a cut one   |
-| Lockup columns (shelf) | `shelf-cols-11/10`, three rows         | `shelf-cols-2`         | `shelf-cols-3`, `2xl:shelf-cols-4`                | App Store "Top Free" columns   |
-| Feature card           | `shelf-cols-1`, `aspect-3/4`           | `shelf-cols-2`         | `shelf-cols-3`, `aspect-3/4`, `rounded-3xl`       | 393 × 526, radius 18           |
-| Chart card grid        | `grid-cols-2 gap-3`                    | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440, 200 wide     |
-| Chart card shelf       | `shelf-cols-11/5`                      | `shelf-cols-3`         | `shelf-cols-4`, `xl:shelf-cols-5`                 | 5 across at 1440               |
-| Category tile          | `grid-cols-2 gap-3`, `aspect-video`    | `grid-cols-3`          | `grid-cols-4 gap-4`, `xl:grid-cols-5`             | the Categories grid            |
-| Chart card             | `Card` `p-4`, icon `size-16`           | same                   | same                                              | 61 icon, 16 radius, shadow     |
-| Screenshot             | `w-36 rounded-xl`                      | `w-36 rounded-xl`      | `w-64 rounded-2xl`                                | 144 / 260, radius 12 / 20      |
-| Screenshot gap         | `gap-3`                                | `gap-3`                | `gap-5`                                           | 12 / 20                        |
-| Ribbon                 | snap strip, item `min-w-24`            | snap strip             | spread, `justify-between`                         | scrolls below 1024             |
-| Information            | inset list, `bg-card rounded-2xl px-4` | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `lg:grid-cols-3`   | 1 col / 3 cols at 24 × 20      |
-| News card              | `shelf-cols-1`, `aspect-4/5`, 3:2 art  | `grid-cols-2`          | `grid-cols-3`                                     | Astro 340 wide; App Story card |
-| Nav bar                | `h-11`, material on collapse           | same                   | —                                                 | 44                             |
-| Tab bar                | `h-14`, floating, `inset-x-3 bottom-3` | same                   | —                                                 | 49 + safe area                 |
+| Measure                | Phone                                              | Tablet                 | Desktop                                           | App Store measured             |
+| ---------------------- | -------------------------------------------------- | ---------------------- | ------------------------------------------------- | ------------------------------ |
+| Gutter                 | `px-4`                                             | `px-6`                 | `px-10`                                           | 16 / 25 / 40                   |
+| Content width          | fluid                                              | fluid                  | `max-w-7xl`                                       | fluid to 1180 at 1440          |
+| Sidebar                | —                                                  | —                      | `w-64`, `px-6`                                    | 260, 25                        |
+| Sidebar row            | —                                                  | —                      | `h-8 rounded-md text-sm`                          | 207 × 30, radius 6, 15 type    |
+| Vertical rhythm        | sections `gap-8`                                   | `gap-8`                | `gap-10`                                          | 32 / 40                        |
+| Hero height            | content                                            | `min-h-52`             | `min-h-72`, words centred in the band             | 200 / 286                      |
+| Hero icon (app)        | `size-32 rounded-icon`                             | `size-32 rounded-icon` | `size-48 rounded-icon`                            | 128 / 128 / 194 at 22 %        |
+| Hero icon (source)     | `size-24 rounded-full`                             | `size-32 rounded-full` | `size-48 rounded-full`                            | AltStore source icon is round  |
+| Hero padding           | `px-4 pt-14 pb-6`                                  | `p-6`                  | `px-10 py-10`                                     | web 25 / 40                    |
+| Row icon               | `size-16 rounded-icon`                             | same                   | same                                              | iOS 64; web 64                 |
+| Row on phone           | flat, an inset hairline under the words            | same                   | no ground, no line, `gap-4`                       | iOS list row; web lockup       |
+| Lockup grid            | one column, `gap-2`                                | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps         |
+| Shelf                  | `shelf-gap-4`, bleeds to the edge                  | `shelf-gap-6`          | `shelf-gap-6`, clipped at the column              | whole cards, never a cut one   |
+| Lockup columns (shelf) | `shelf-cols-11/10`, three rows                     | `shelf-cols-2`         | `shelf-cols-3`, `2xl:shelf-cols-4`                | App Store "Top Free" columns   |
+| Feature card           | `shelf-cols-1`, `aspect-3/4`                       | `shelf-cols-2`         | `shelf-cols-3`, `aspect-3/4`, `rounded-2xl`       | 393 × 526, radius 17           |
+| Feature card lockup    | icon `size-10`, `text-sm` / `text-xs`              | same                   | same                                              | 40 icon, 15 / 12 type          |
+| Hero card (home)       | `shelf-cols-1`, `aspect-3/4`, dots                 | same                   | `aspect-13/6`, `rounded-2xl`, dots, `text-4xl`    | 1054 × 488, radius 17, 34 type |
+| Chart card grid        | `grid-cols-2 gap-3`                                | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440, 200 wide     |
+| Chart card shelf       | `shelf-cols-11/5`                                  | `shelf-cols-3`         | `shelf-cols-4`, `xl:shelf-cols-5`                 | 5 across at 1440               |
+| Category tile          | `grid-cols-2 gap-3`, `aspect-video`                | `grid-cols-3`          | `grid-cols-4 gap-4`, `xl:grid-cols-5`             | the Categories grid            |
+| Chart card             | `Card` `p-4 gap-2`, icon `size-14`, rank `text-sm` | same                   | same                                              | 192 square, 57 icon, 24 pad    |
+| Screenshot             | `h-78 w-auto rounded-xl`                           | same                   | `h-136 w-auto rounded-2xl`                        | one height, 539 at 1440        |
+| Screenshot gap         | `gap-3`                                            | `gap-3`                | `gap-5`                                           | 12 / 20                        |
+| Ribbon                 | snap strip, item `min-w-24`                        | snap strip             | spread, `justify-between`                         | scrolls below 1024             |
+| Information            | inset list, `bg-card rounded-2xl px-4`             | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `lg:grid-cols-3`   | 1 col / 3 cols at 24 × 20      |
+| News card              | `shelf-cols-1`, `aspect-4/5`, 3:2 art              | `grid-cols-2`          | `grid-cols-3`                                     | Astro 340 wide; App Story card |
+| Nav bar                | `h-11`, material on collapse                       | same                   | —                                                 | 44                             |
+| Tab bar                | `h-14`, floating, `inset-x-3 bottom-3`             | same                   | —                                                 | 49 + safe area                 |
 
 The desktop hero is full-bleed across the content column — no gutter — with its content inset by the gutter, as
 `apps.apple.com` does. On a phone it runs under the transparent nav bar and the icon, title and Get pill sit in the
@@ -1412,18 +1415,18 @@ Every component lives in `apps/web/components/storefront/` (ADR 0037), takes its
 
 Reworked, keeping their names and their tests where the behaviour is unchanged:
 
-| Component        | Change                                                                                                                                                                                                                                                                                        |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app-row`        | The small lockup: `rounded-icon` icon, the §19.2 row type, a `Beta` badge when the listing is a beta, an optional rank, the Get pill in `pill` variant and `sm` size; on a phone the grouped-surface card, from `lg` the bare lockup. `AppView` gains `beta`.                                 |
-| `feature-card`   | The Today card: `aspect-3/4`, `rounded-3xl`, the eyebrow as a tab in the top-left corner, the title at §19.2's size, the bottom lockup on `bg-black/15 backdrop-blur-xl`, `bg-tint` when there is no screenshot, art darkens on hover, `shadow-sm` to `shadow-md`.                            |
-| `source-card`    | Becomes the chart-card shape for sources: round icon, name, "N apps", the trust badge, the health dot; the row shape survives as `available-from`'s rows.                                                                                                                                     |
-| `news-card`      | `bg-tint text-tint-foreground` from the item's tint, image `aspect-3/2` above, the date as the eyebrow, and an optional `app-row` beneath the card when the item names an app.                                                                                                                |
-| `section-header` | On a phone the title with See all on the right; from `lg` the title is the link and a chevron follows it, as `apps.apple.com` does. An optional lede under the title.                                                                                                                         |
-| `ribbon`         | Takes the §19.2 roles, `min-w-24` items, an optional `sub` line already supported; on a source it carries apps, PAL, sideload, news and updated.                                                                                                                                              |
-| `screenshots`    | The §19.3 sizes and radii; a device row under the strip naming iPhone and iPad as the App Store does; the lightbox unchanged.                                                                                                                                                                 |
-| `sidebar`        | The hub's gains a search form (`InputGroup`, a GET form to `/apps`) under the lockup and a Categories group of the eight categories with icons, each a link into browse; the storefront's gains the search form to that source's apps. Both keep the store switch and the appearance control. |
-| `nav-bar`        | Unchanged, and now rendered by `HubChrome` as well, taking the page title over from `page-title`'s sentinel.                                                                                                                                                                                  |
-| `empty-state`    | Unchanged in shape; every list on every page gets its own words.                                                                                                                                                                                                                              |
+| Component        | Change                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-row`        | The small lockup: `rounded-icon` icon, the §19.2 row type, a `Beta` badge when the listing is a beta, an optional rank, the View pill in `pill` variant and `sm` size — the key colour as words on a tenth of itself, as every App Store pill; below `lg` a flat row with an inset hairline as the iOS store lists, from `lg` the bare lockup. `AppView` gains `beta`. |
+| `feature-card`   | The Today card: `aspect-3/4`, `rounded-2xl`, the eyebrow as a tab in the card's tint at the top-left corner, the title at §19.2's size, the bottom lockup on `bg-black/15 backdrop-blur-xl`, `bg-tint` when there is no screenshot, art darkens on hover, `shadow-sm` to `shadow-md`.                                                                                  |
+| `source-card`    | Becomes the chart-card shape for sources: round icon, name, "N apps", the trust badge, the health dot; the row shape survives as `available-from`'s rows.                                                                                                                                                                                                              |
+| `news-card`      | `bg-tint text-tint-foreground` from the item's tint, image `aspect-3/2` above, the date as the eyebrow, and an optional `app-row` beneath the card when the item names an app.                                                                                                                                                                                         |
+| `section-header` | On a phone the title with See all on the right; from `lg` the title is the link and a chevron follows it, as `apps.apple.com` does. An optional lede under the title.                                                                                                                                                                                                  |
+| `ribbon`         | Takes the §19.2 roles, `min-w-24` items, an optional `sub` line already supported; on a source it carries apps, PAL, sideload, news and updated.                                                                                                                                                                                                                       |
+| `screenshots`    | The §19.3 sizes and radii; a device row under the strip naming iPhone and iPad as the App Store does; the lightbox unchanged.                                                                                                                                                                                                                                          |
+| `sidebar`        | The hub's gains a search form (`InputGroup`, a GET form to `/apps`) under the lockup and a Categories group of the eight categories with icons, each a link into browse; the storefront's gains the search form to that source's apps. Both keep the store switch and the appearance control.                                                                          |
+| `nav-bar`        | Unchanged, and now rendered by `HubChrome` as well, taking the page title over from `page-title`'s sentinel.                                                                                                                                                                                                                                                           |
+| `empty-state`    | Unchanged in shape; every list on every page gets its own words.                                                                                                                                                                                                                                                                                                       |
 
 `available-from` keeps its rows and gains the source's icon at `size-10`, the version, the health and a Get pill that is
 that carrier's install sheet. `text` keeps its clamp. `permissions` keeps its App Privacy cards.
@@ -1468,8 +1471,9 @@ description and the website link, in a two-column grid from `lg`. Report link. E
 `empty-state`, "No apps yet" with "Add this source anyway".
 
 **`/sources/[slug]/apps`.** `page-title` "Apps" with a search field that filters the list by name, subtitle and
-developer through `?q=` (nuqs, no request). The lockup grid of every listing, the store switch hiding rows in CSS as
-today. Empty query and no apps: "No apps yet"; a query matching nothing: "Nothing matched".
+developer through `?q=` (nuqs, no request). The lockup grid of the listings sixty at a time through `?page=`, as the
+directory pages, with the search reading every row and a new query starting from its first page; the store switch hiding
+rows in CSS as today. Empty query and no apps: "No apps yet"; a query matching nothing: "Nothing matched".
 
 **`/sources/[slug]/apps/[bundleId]`.** As the canonical page, with Get installing from this source, no Available from,
 and More from _source_ from this source's other listings.

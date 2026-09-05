@@ -48,7 +48,7 @@ function CardBody(props: CardBodyProps) {
     <Card
       data-slot='news-card-body'
       style={tintStyle(item.tint)}
-      className='aspect-4/5 gap-0 rounded-3xl bg-tint py-0 text-tint-foreground shadow-sm ring-0 dark:shadow-none'
+      className='aspect-4/5 gap-0 rounded-2xl bg-tint py-0 text-tint-foreground shadow-sm ring-0 dark:shadow-none'
     >
       {item.imageUrl === undefined ? null : (
         <Image
@@ -59,7 +59,7 @@ function CardBody(props: CardBodyProps) {
           height={640}
           sizes={IMAGE_SIZES}
           unoptimized={!isOptimisableImage(item.imageUrl)}
-          className='aspect-3/2 w-full shrink-0 rounded-t-3xl object-cover'
+          className='aspect-3/2 w-full shrink-0 rounded-t-2xl object-cover'
         />
       )}
       <CardContent className='flex min-h-0 flex-1 flex-col justify-end px-5 py-5'>
@@ -98,7 +98,7 @@ export function NewsCard(props: NewsCardProps) {
         // be told which page sent it.
         rel='noopener noreferrer'
         className={cn(
-          'block min-w-0 rounded-3xl transition-opacity duration-200 ease-out outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/30 active:opacity-70 motion-reduce:transition-none',
+          'block min-w-0 rounded-2xl transition-opacity duration-200 ease-out outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/30 active:opacity-70 motion-reduce:transition-none',
           props.className
         )}
       >

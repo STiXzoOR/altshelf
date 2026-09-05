@@ -55,7 +55,7 @@ async function Items() {
               item.listing === undefined ? undefined : (
                 <AppRow
                   listing={item.listing}
-                  label={words('get')}
+                  label={t('view')}
                   betaLabel={app('beta')}
                   href={`/apps/${encodeURIComponent(item.listing.app.bundleId)}`}
                   revealLabel={notices('reveal')}
@@ -105,12 +105,12 @@ export default async function News(props: PageProps<'/[locale]/news'>) {
       section='news'
       title={t('newsTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
           <PageTitle title={t('newsTitle')} lede={t('newsLede')} />
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <Suspense fallback={<ItemsSkeleton />}>
           <Items />
         </Suspense>

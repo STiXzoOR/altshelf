@@ -45,24 +45,28 @@ export function ChartCard(props: ChartCardProps) {
       {...data}
       href={props.href}
       className={cn(
-        'group/chart block h-full rounded-3xl transition-opacity duration-200 ease-out outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:opacity-70 motion-reduce:transition-none',
+        'group/chart block h-full rounded-3xl transition-transform duration-200 ease-out outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:scale-95 motion-reduce:transition-none',
         props.className
       )}
     >
+      {/* apps.apple.com's chart card at 1440: 192px square, radius 24, the rank at 15px semibold twelve pixels
+          into the corner, and the icon straight under the padding. `p-4` and `gap-2` keep the whole card near
+          that height with a second line of meta under the name. It is white on the white page, lifted by a 3px,
+          9px-blur shadow, and nothing changes under the pointer; in dark it is the card surface and no shadow. */}
       <Card
         data-slot='chart-card-body'
         size='sm'
-        className='relative h-full items-center gap-3 rounded-3xl px-4 py-4 text-center shadow-sm transition-shadow duration-200 ease-out group-hover/chart:shadow-md motion-reduce:transition-none dark:shadow-none'
+        className='relative h-full items-center gap-2 rounded-3xl bg-background p-4 text-center shadow-md dark:bg-card dark:shadow-none'
       >
         {props.rank === undefined ? null : (
           <span
             data-slot='chart-card-rank'
-            className='absolute top-3 left-4 text-lg font-semibold text-muted-foreground tabular-nums'
+            className='absolute top-3 left-3 text-sm font-semibold text-muted-foreground tabular-nums'
           >
             {props.rank}
           </span>
         )}
-        <div data-slot='chart-card-icon' className='mt-2 flex justify-center'>
+        <div data-slot='chart-card-icon' className='flex justify-center'>
           {props.icon}
         </div>
         <div className='flex w-full min-w-0 flex-col items-center gap-0.5'>

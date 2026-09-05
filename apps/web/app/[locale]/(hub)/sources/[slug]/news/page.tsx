@@ -49,12 +49,12 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
       navTitle={nav('news')}
       backHref={`/sources/${source.slug}`}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
           <PageTitle title={nav('news')} lede={t('newsLede', { name: source.name })} />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+      <div className='mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <NewsList items={items} listings={listings} hrefBase={`/sources/${source.slug}/apps`} />
       </div>
     </StorefrontChrome>

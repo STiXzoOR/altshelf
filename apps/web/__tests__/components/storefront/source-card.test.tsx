@@ -42,11 +42,28 @@ describe('source-card', () => {
     expect(screen.getByText('1 apps')).toBeInTheDocument()
   })
 
+  it('draws the mark at the chart card’s icon size, as apps.apple.com does', () => {
+    const view = renderCard()
+
+    // The App Store's chart card icon measures 57px in a 192px card; `size-14` is 56.
+    expect(view.container.querySelector('[data-slot="chart-card-icon"] > span')).toHaveClass('size-14')
+  })
+
   it('shows the trust level and the health of the feed', () => {
     renderCard()
 
     expect(screen.getByText('Developer')).toBeInTheDocument()
     expect(screen.getByText('Updating normally')).toBeInTheDocument()
+  })
+
+  it('keeps the health to its dot at every size, so the meta stays one line as a chart card’s sub line is', () => {
+    // From `lg` the dot spelt out "Online" beside the trust badge, and with a flag after it the card's meta ran to
+    // two lines; apps.apple.com's chart card carries one line under the name. The words stay for a reader.
+    const view = renderCard()
+    const label = view.container.querySelector('[data-slot="health-dot-label"]')
+
+    expect(label).toHaveClass('sr-only')
+    expect(label).not.toHaveClass('lg:not-sr-only')
   })
 
   it('names every flag a reviewer set', () => {

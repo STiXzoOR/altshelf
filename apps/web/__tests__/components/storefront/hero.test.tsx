@@ -42,6 +42,26 @@ describe('hero', () => {
     expect(hero.style.backgroundColor).toBe('')
   })
 
+  it('draws an app’s icon tile with a shadow and no ring, as apps.apple.com’s header does', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+    const tile = view.container.querySelector('[data-slot="hero-icon"]')
+
+    expect(tile).toHaveClass('shadow-lg', 'rounded-icon')
+    expect(tile).not.toHaveClass('ring-2')
+  })
+
+  it('keeps the ring on a source’s round mark, which has no edge of its own on the tint', () => {
+    const view = render(<Hero variant='source' title='STiX' icon={<span />} />)
+
+    expect(view.container.querySelector('[data-slot="hero-icon"]')).toHaveClass('rounded-full', 'ring-2')
+  })
+
+  it('centres its words in the band from lg, as apps.apple.com centres them in its 286px header', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+
+    expect(heroIn(view.container)).toHaveClass('lg:flex', 'lg:flex-col', 'lg:justify-center', 'lg:min-h-72')
+  })
+
   it('sets no colour at all without a tint, so the key colour shows through', () => {
     const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
 

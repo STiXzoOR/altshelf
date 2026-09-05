@@ -1,11 +1,21 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { parseAsString, useQueryState } from 'nuqs'
+import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import type { Listing } from '@altshelf/constants/catalog'
 import { ItemGroup } from '@altshelf/ui/components/item'
 import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { Pagination } from '@/components/storefront/pagination'
+
+/**
+ * How many rows one page of a source's apps holds.
+ *
+ * A source can carry over a thousand apps, and a page that rendered every one ran to 135,000 pixels on a phone.
+ * The App Store never lists more than a screen or two without paging; sixty is twenty rows of three on a desktop
+ * and a long but finite scroll on a phone. The search still reads every row, because the rows are all here.
+ */
+const PAGE_SIZE = 60
 
 /**
  * Every app a source carries, as lockups in a grid, narrowed by the query in the address (§19.7).
@@ -32,6 +42,7 @@ const nameOf = (listing: Listing): string =>
 
 export function AppList(props: AppListProps) {
   const [query] = useQueryState('q', parseAsString.withDefault(''))
+  const [page] = useQueryState('page', parseAsInteger.withDefault(1))
   const t = useTranslations('source')
   const hub = useTranslations('hub')
   const app = useTranslations('app')
@@ -43,6 +54,25 @@ export function AppList(props: AppListProps) {
 
   const needle = query.trim().toLowerCase()
   const matched = needle === '' ? props.listings : props.listings.filter((listing) => nameOf(listing).includes(needle))
+
+  // Clamped rather than trusted: a page past the last, from an old link or a narrower search, shows the last.
+  const pages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE))
+  const current = Math.min(Math.max(1, page), pages)
+  const shown = matched.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+
+  /** The address of one page, carrying the query and nothing at its default. */
+  const hrefFor = (target: number): string => {
+    const search = new URLSearchParams()
+    if (query !== '') {
+      search.set('q', query)
+    }
+    if (target > 1) {
+      search.set('page', String(target))
+    }
+    const encoded = search.toString()
+
+    return encoded === '' ? props.hrefBase : `${props.hrefBase}?${encoded}`
+  }
 
   return (
     <div data-slot='app-list-search' data-query={needle} className='flex flex-col gap-4'>
@@ -59,11 +89,11 @@ export function AppList(props: AppListProps) {
           aria-label={props.label}
           className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'
         >
-          {matched.map((listing) => (
+          {shown.map((listing) => (
             <div key={listing.app.bundleId} role='listitem'>
               <AppRow
                 listing={listing}
-                label={t('get')}
+                label={hub('view')}
                 betaLabel={app('beta')}
                 href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
                 revealLabel={notices('reveal')}
@@ -72,6 +102,16 @@ export function AppList(props: AppListProps) {
           ))}
         </ItemGroup>
       )}
+
+      <Pagination
+        label={hub('pages')}
+        page={current}
+        total={pages}
+        hrefFor={hrefFor}
+        previousLabel={hub('previous')}
+        nextLabel={hub('next')}
+        countLabel={hub('pageOf', { page: current, total: pages })}
+      />
     </div>
   )
 }

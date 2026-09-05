@@ -52,12 +52,12 @@ export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug
       navTitle={nav('apps')}
       backHref={`/sources/${source.slug}`}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
           <PageTitle title={nav('apps')} trailing={<AppsSearch />} />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+      <div className='mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <AppList label={nav('apps')} listings={listings} hrefBase={`/sources/${source.slug}/apps`} />
       </div>
     </StorefrontChrome>

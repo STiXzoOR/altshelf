@@ -24,12 +24,12 @@ describe('info-grid', () => {
     expect(screen.getByText('Requires iOS 14.0 or later.')).toBeInTheDocument()
   })
 
-  it('is an inset grouped list on a phone and a grid from lg', () => {
+  it('is a flat list with hairlines on a phone, as the App Store’s Information is, and a grid from lg', () => {
     const view = render(<InfoGrid entries={ENTRIES} />)
     const list = view.container.querySelector('[data-slot="info-grid"]')
 
-    expect(list).toHaveClass('bg-card', 'rounded-2xl', 'px-4', 'lg:grid', 'lg:grid-cols-2', 'xl:grid-cols-3')
-    expect(list).toHaveClass('lg:bg-transparent', 'lg:px-0')
+    expect(list).toHaveClass('lg:grid', 'lg:grid-cols-2', 'xl:grid-cols-3')
+    expect(list).not.toHaveClass('bg-card', 'rounded-2xl', 'px-4')
   })
 
   it('separates the rows with hairlines on a phone and with space from lg', () => {

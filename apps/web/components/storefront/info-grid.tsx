@@ -30,7 +30,9 @@ export function InfoGrid(props: InfoGridProps) {
     <dl
       data-slot='info-grid'
       className={cn(
-        'flex flex-col rounded-2xl bg-card px-4 lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-6 lg:rounded-none lg:bg-transparent lg:px-0 xl:grid-cols-3',
+        // The iOS App Store's Information is a flat list with hairlines, not an inset group; from `lg` it is
+        // apps.apple.com's grid.
+        'flex flex-col lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-6 xl:grid-cols-3',
         props.className
       )}
     >

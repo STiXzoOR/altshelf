@@ -2,6 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import type { Listing } from '@altshelf/constants/catalog'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import AppsPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/page'
 import { expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
@@ -127,5 +129,64 @@ describe("a source's apps, searched in place", () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+/**
+ * A source can carry over a thousand apps, and a page that rendered every one ran to 135,000 pixels on a phone. The
+ * App Store never lists more than a screen or two without paging; the rows come sixty at a time, the search still
+ * reads every one, and the page is in the address as the directory's is.
+ */
+describe('a source with more apps than a page', () => {
+  const LONG: readonly Listing[] = Array.from({ length: 130 }, (_, index) => ({
+    ...DELTA,
+    app: { ...DELTA.app, bundleId: `app.number.${index + 1}`, name: `Entry ${String(index + 1).padStart(3, '0')}` }
+  }))
+
+  beforeEach(() => {
+    stubCatalog({ listings: () => Promise.resolve(LONG) })
+  })
+
+  it('shows sixty rows at a time and offers the next page', async () => {
+    render(await AppsPage(params()))
+    const list = within(screen.getByRole('list', { name: 'Apps' }))
+
+    expect(list.getAllByRole('listitem')).toHaveLength(60)
+    expect(list.getByRole('link', { name: /Entry 001/ })).toBeInTheDocument()
+    expect(list.queryByRole('link', { name: /Entry 061/ })).toBeNull()
+    const pages = within(screen.getByRole('navigation', { name: 'Pages' }))
+    expect(pages.getByText('Page 1 of 3')).toBeInTheDocument()
+    expect(pages.getByRole('link', { name: 'Next' })).toHaveAttribute('href', `/sources/${SLUG}/apps?page=2`)
+  })
+
+  it('reads the page from the address, so a copied link opens the same rows', async () => {
+    render(await AppsPage(params()), { searchParams: 'page=3' })
+    const list = within(screen.getByRole('list', { name: 'Apps' }))
+
+    expect(list.getAllByRole('listitem')).toHaveLength(10)
+    expect(list.getByRole('link', { name: /Entry 130/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Pages' })).getByText('Page 3 of 3')).toBeInTheDocument()
+  })
+
+  it('searches every page, counts every match, and keeps the query on the page links', async () => {
+    render(await AppsPage(params()), { searchParams: 'q=entry 0' })
+    const list = within(screen.getByRole('list', { name: 'Apps' }))
+
+    // "entry 0" matches 001 to 099: two pages of them, and the count is all of them.
+    expect(screen.getByRole('status')).toHaveTextContent('99 apps')
+    expect(list.getAllByRole('listitem')).toHaveLength(60)
+    expect(
+      within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('link', { name: 'Next' })
+    ).toHaveAttribute('href', `/sources/${SLUG}/apps?q=entry+0&page=2`)
+  })
+
+  it('returns to the first page when the reader types, rather than showing page three of a new search', async () => {
+    render(await AppsPage(params()), { searchParams: 'page=3' })
+    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
+    await userEvent.type(within(title as HTMLElement).getByRole('searchbox'), 'entry 0')
+
+    const list = within(screen.getByRole('list', { name: 'Apps' }))
+    await waitFor(() => expect(list.getByRole('link', { name: /Entry 001/ })).toBeInTheDocument())
+    expect(within(screen.getByRole('navigation', { name: 'Pages' })).getByText('Page 1 of 2')).toBeInTheDocument()
   })
 })

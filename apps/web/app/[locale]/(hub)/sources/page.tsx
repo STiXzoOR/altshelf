@@ -53,7 +53,7 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
       section='sources'
       title={t('sourcesTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
           <PageTitle
             title={t('sourcesTitle')}
             lede={t('sourcesLede')}
@@ -69,7 +69,7 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <Suspense fallback={<DirectorySkeleton />}>
           <DirectoryResults searchParams={props.searchParams} />
         </Suspense>

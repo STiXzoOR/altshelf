@@ -136,7 +136,7 @@ describe('the source page as a storefront front', () => {
     )
     expect(facts).toContain('Apps 42')
     expect(facts).toContain('News 2')
-    expect(facts).toContain('Updated 3 September 2026')
+    expect(facts).toContain('Updated 3 Sept')
   })
 
   it('drops the news and the update from the ribbon when there are none', async () => {

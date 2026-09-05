@@ -97,6 +97,17 @@ describe('the pointer rule', () => {
   })
 })
 
+describe('the field font-size rule', () => {
+  it('applies only to coarse pointers, where iOS would otherwise zoom a field on focus', () => {
+    // On a desktop the rule made every field 16px whatever its own size said, and the sidebar's search read a
+    // third larger than apps.apple.com's. The zoom it guards against is a touch behaviour.
+    expect(declarations).toMatch(
+      /@media \(pointer: coarse\) \{\s*input,\s*select,\s*textarea \{\s*font-size: max\(16px, 1rem\);\s*\}\s*\}/
+    )
+    expect([...declarations.matchAll(/max\(16px, 1rem\)/g)]).toHaveLength(1)
+  })
+})
+
 describe('what the stylesheet must not contain', () => {
   it('has no light-dark(), which §8.3 replaced with :root and .dark pairs', () => {
     // The Astro sheet used it for nearly every colour. It resolves off `color-scheme` rather than the class

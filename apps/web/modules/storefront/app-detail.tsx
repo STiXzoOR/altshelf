@@ -275,7 +275,7 @@ export function AppDetailView(props: AppDetailViewProps) {
               <AppRow
                 key={entry.app.bundleId}
                 listing={entry}
-                label={storefront('get')}
+                label={t('view')}
                 betaLabel={t('beta')}
                 href={moreFrom.hrefFor(entry.app.bundleId)}
                 revealLabel={notices('reveal')}

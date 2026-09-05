@@ -26,7 +26,7 @@ const MEASURED = {
     '--card-foreground': '#000000',
     '--popover': '#ffffff',
     '--popover-foreground': '#000000',
-    '--primary': '#0f7e82',
+    '--primary': '#00787c',
     '--primary-foreground': '#ffffff',
     '--secondary': 'rgba(120, 120, 128, 0.2)',
     '--secondary-foreground': '#000000',
@@ -37,17 +37,17 @@ const MEASURED = {
     '--destructive': '#ff383c',
     '--border': 'rgba(60, 60, 67, 0.29)',
     '--input': 'rgba(0, 0, 0, 0.15)',
-    '--ring': '#0f7e82',
+    '--ring': '#00787c',
     '--sidebar': 'rgba(60, 60, 67, 0.03)',
     '--sidebar-foreground': '#000000',
-    '--sidebar-primary': '#0f7e82',
+    '--sidebar-primary': '#00787c',
     '--sidebar-primary-foreground': '#ffffff',
     '--sidebar-accent': 'rgba(31, 31, 31, 0.07)',
     '--sidebar-accent-foreground': '#000000',
     '--sidebar-border': 'rgba(0, 0, 0, 0.15)',
-    '--sidebar-ring': '#0f7e82',
+    '--sidebar-ring': '#00787c',
     // ADR 0040: the publisher-colour pair defaults to the key colour pair, so a page with no tint is AltShelf's own.
-    '--tint': '#0f7e82',
+    '--tint': '#00787c',
     '--tint-foreground': '#ffffff'
   },
   dark: {
@@ -79,8 +79,11 @@ const MEASURED = {
     '--sidebar-accent-foreground': '#ffffff',
     '--sidebar-border': 'rgba(255, 255, 255, 0.1)',
     '--sidebar-ring': '#6fb49f',
-    '--tint': '#6fb49f',
-    '--tint-foreground': '#000000'
+    // The tint pair does not follow the inverted key pill in dark: a hero, a story card or a category tile without a
+    // publisher colour is a large ground, and the App Store never paints one mint with black words. Deep teal under
+    // white reaches 4.85, so the light pair is the dark pair too.
+    '--tint': '#00787c',
+    '--tint-foreground': '#ffffff'
   }
 } as const
 

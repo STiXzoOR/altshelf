@@ -46,7 +46,7 @@ export function SourceCard(props: SourceCardProps) {
       dataset={{ trust: source.trust, health: source.health }}
       href={props.href}
       icon={
-        <span className='block size-16'>
+        <span className='block size-14'>
           <SourceIcon source={source} />
         </span>
       }
@@ -55,7 +55,8 @@ export function SourceCard(props: SourceCardProps) {
       meta={
         <>
           <TrustBadge trust={source.trust} labels={props.trustLabels} />
-          <HealthDot health={source.health} labels={props.healthLabels} />
+          {/* The dot alone: with its words the meta ran to two lines, and a chart card's sub line is one. */}
+          <HealthDot health={source.health} labels={props.healthLabels} labelled={false} />
           {source.flags.length === 0 ? null : (
             <span data-slot='source-card-flags' className='contents'>
               {source.flags.map((flag) => (

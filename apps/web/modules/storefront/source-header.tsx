@@ -64,7 +64,14 @@ export function SourceHeader(props: SourceHeaderProps) {
     facts.push({ label: t('ribbonNews'), value: format.number(props.newsCount) })
   }
   if (source.lastIndexedAt !== undefined) {
-    facts.push({ label: t('ribbonUpdated'), value: format.dateTime(new Date(source.lastIndexedAt), 'short') })
+    // A word or two in the value and the rest in the sub line, as the App Store's own ribbon does: "5 September
+    // 2026" as one value filled a phone's ribbon and was cut mid-word at the column's edge.
+    const read = new Date(source.lastIndexedAt)
+    facts.push({
+      label: t('ribbonUpdated'),
+      value: format.dateTime(read, { day: 'numeric', month: 'short' }),
+      sub: format.dateTime(read, { year: 'numeric' })
+    })
   }
 
   return (
@@ -74,7 +81,7 @@ export function SourceHeader(props: SourceHeaderProps) {
       subtitle={source.subtitle}
       tint={source.tint}
       art={source.headerUrl ?? source.iconUrl}
-      icon={<SourceIcon source={source} className='size-full' />}
+      icon={<SourceIcon source={source} size='hero' className='size-full' />}
       meta={
         <>
           <TrustBadge trust={source.trust} labels={trustLabels} />

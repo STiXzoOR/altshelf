@@ -33,16 +33,26 @@ interface FeatureCardProps {
   level?: 2 | 3 | 4
   /** What lifts the blur on artwork from a flagged source. An English default lives beside `AppIcon`. */
   revealLabel?: string | undefined
+  /**
+   * `card` is the Today card, three by four with the eyebrow in a tab. `hero` is the Apps tab's lead: one card the
+   * width of the column, 1054 × 488 at 1440 with the eyebrow as small capitals over a 34px title and the lockup at
+   * the row's 64px icon; below `lg` it keeps the card's three-by-four, as the phone's hero is nearly that.
+   */
+  layout?: 'card' | 'hero' | undefined
   className?: string | undefined
 }
 
 /** §19.3: the card is 11/12 of a phone, half a tablet and a third of a desktop's content column. */
 const ART_SIZES = '(min-width: 64rem) 420px, (min-width: 40rem) 50vw, 92vw'
 
+/** The hero is the column: 1054px at 1440, the viewport below. */
+const HERO_ART_SIZES = '(min-width: 64rem) 1100px, 100vw'
+
 export function FeatureCard(props: FeatureCardProps) {
   const app = props.listing.app
   const art = app.screenshots?.[0]
   const Heading = `h${props.level ?? 3}` as const
+  const hero = props.layout === 'hero'
 
   const artwork =
     art === undefined ? null : (
@@ -51,9 +61,13 @@ export function FeatureCard(props: FeatureCardProps) {
         src={art.url}
         alt=''
         fill
-        sizes={ART_SIZES}
+        sizes={hero ? HERO_ART_SIZES : ART_SIZES}
         unoptimized={!isOptimisableImage(art.url)}
-        className='object-cover object-top transition-[filter] duration-200 ease-out group-hover/feature:brightness-95 motion-reduce:transition-none'
+        // A phone screenshot cropped to the hero's shape shows its top third, a status bar; the middle is the picture.
+        className={cn(
+          'object-cover object-top transition-[filter] duration-200 ease-out group-hover/feature:brightness-95 motion-reduce:transition-none',
+          hero && 'lg:object-center'
+        )}
       />
     )
 
@@ -63,7 +77,8 @@ export function FeatureCard(props: FeatureCardProps) {
       data-stores={storesFor(props.listing.kinds).join(' ')}
       href={props.href}
       className={cn(
-        'group/feature block rounded-3xl transition-opacity duration-200 ease-out outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:opacity-70 motion-reduce:transition-none',
+        // iOS scales a Today card down under a finger; apps.apple.com changes nothing but the cursor on hover.
+        'group/feature block rounded-2xl transition-transform duration-200 ease-out outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:scale-95 motion-reduce:transition-none',
         props.className
       )}
     >
@@ -72,7 +87,11 @@ export function FeatureCard(props: FeatureCardProps) {
         // The colour is set whether or not there is a screenshot: it is what shows while the artwork loads, and
         // what stays if it never does, so the card is never on the key colour by accident.
         style={tintStyle(app.tint)}
-        className='relative isolate aspect-3/4 overflow-hidden rounded-3xl bg-tint text-white shadow-sm transition-shadow duration-200 ease-out group-hover/feature:shadow-md motion-reduce:transition-none dark:shadow-none'
+        // apps.apple.com rounds a Today card at 17px, which is `rounded-2xl` (18) and not the 22 of `3xl`.
+        className={cn(
+          'relative isolate aspect-3/4 overflow-hidden rounded-2xl bg-tint text-white shadow-sm dark:shadow-none',
+          hero && 'sm:aspect-4/3 lg:aspect-13/6'
+        )}
       >
         {artwork === null ? (
           <span className='grid size-full place-items-center pb-20'>
@@ -98,16 +117,32 @@ export function FeatureCard(props: FeatureCardProps) {
           className='absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent'
         />
 
-        <p
-          data-slot='feature-card-eyebrow'
-          className='absolute top-0 left-0 rounded-br-2xl bg-black/25 px-3 py-1.5 text-xs font-semibold tracking-wide uppercase backdrop-blur-xl'
-        >
-          {props.eyebrow}
-        </p>
+        {/* The App Store's tab is the card's own colour, solid, at 13px bold, rounded at 17 on its one free
+            corner; the tint pair is already on the ground, so the tab takes it. The hero writes the same words as
+            small capitals over the title instead, as the Apps tab's "Now available" is. */}
+        {hero ? null : (
+          <p
+            data-slot='feature-card-eyebrow'
+            className='absolute top-0 left-0 rounded-br-2xl bg-tint px-3 py-1.5 text-xs font-bold tracking-wide text-tint-foreground uppercase'
+          >
+            {props.eyebrow}
+          </p>
+        )}
 
         <div className='absolute inset-x-0 bottom-0 flex flex-col'>
-          <div className='px-4 pb-3 sm:px-5'>
-            <Heading data-slot='feature-card-title' className='text-2xl font-bold text-balance sm:text-3xl'>
+          <div className='px-4 pb-3 sm:px-5 lg:px-6'>
+            {hero ? (
+              <p
+                data-slot='feature-card-eyebrow'
+                className='mb-1 text-xs font-semibold tracking-wide uppercase opacity-80'
+              >
+                {props.eyebrow}
+              </p>
+            ) : null}
+            <Heading
+              data-slot='feature-card-title'
+              className={cn('text-2xl font-bold text-balance sm:text-3xl', hero && 'lg:text-4xl lg:tracking-tight')}
+            >
               {app.name}
             </Heading>
             {app.subtitle === undefined ? null : (
@@ -117,19 +152,29 @@ export function FeatureCard(props: FeatureCardProps) {
             )}
           </div>
 
+          {/* The lockup on the material, at the App Store's own measure: a 40px icon, the name at 15, the line at
+              12, the pill beside them. Ours were a size up on each and the row read as a second card. */}
           <div
             data-slot='feature-card-row'
-            className='flex items-center gap-3 bg-black/15 px-4 py-3 backdrop-blur-xl sm:px-5'
+            className={cn(
+              'flex items-center gap-3 bg-black/15 px-4 py-3.5 backdrop-blur-xl sm:px-5',
+              hero && 'gap-4 lg:px-6'
+            )}
           >
             <AppIcon
               app={app}
               size='tile'
-              className='size-12 ring-white/20'
+              className={cn('ring-white/20', hero ? 'size-16' : 'size-10')}
               {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
             />
-            <span className='min-w-0 flex-1'>
-              <span className='block truncate text-base font-semibold'>{app.name}</span>
-              <span className='block truncate text-sm opacity-70'>{app.developer ?? app.subtitle}</span>
+            {/* In the hero the pill follows the words, as apps.apple.com's does, and the corner is the dots'. */}
+            <span data-slot='feature-card-row-words' className={cn('min-w-0 flex-1', hero && 'lg:flex-initial')}>
+              <span data-slot='feature-card-row-name' className='block truncate text-sm font-semibold'>
+                {app.name}
+              </span>
+              <span data-slot='feature-card-row-line' className='block truncate text-xs opacity-70'>
+                {app.developer ?? app.subtitle}
+              </span>
             </span>
             <span data-slot='feature-card-action' className={buttonVariants({ variant: 'glass', size: 'sm' })}>
               {props.actionLabel}

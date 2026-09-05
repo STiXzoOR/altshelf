@@ -28,11 +28,18 @@ interface CategoryChipProps {
 
 export function CategoryChip(props: CategoryChipProps) {
   const chipClassName = cn('h-8 shrink-0 gap-1.5 rounded-full px-3 text-sm', props.className)
+  // apps.apple.com's chip is a white pill lifted by a shadow, and the secondary fill in dark; never a border.
+  const restingClassName = cn(chipClassName, 'border-transparent bg-background shadow-sm dark:bg-muted')
   const glyph = props.icon === undefined ? null : <Icon icon={props.icon} size={14} strokeWidth={2} />
 
   if (props.href !== undefined) {
     return (
-      <Badge data-slot='category-chip' variant='outline' render={<Link href={props.href} />} className={chipClassName}>
+      <Badge
+        data-slot='category-chip'
+        variant='outline'
+        render={<Link href={props.href} />}
+        className={restingClassName}
+      >
         {glyph}
         {props.label}
       </Badge>
@@ -46,7 +53,7 @@ export function CategoryChip(props: CategoryChipProps) {
       data-slot='category-chip'
       variant={pressed ? 'default' : 'outline'}
       render={<button type='button' aria-pressed={pressed} onClick={props.onPress} />}
-      className={chipClassName}
+      className={pressed ? chipClassName : restingClassName}
     >
       {glyph}
       {props.label}

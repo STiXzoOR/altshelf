@@ -44,7 +44,7 @@ export function NewsList(props: NewsListProps) {
               listing === undefined ? undefined : (
                 <AppRow
                   listing={listing}
-                  label={t('get')}
+                  label={app('view')}
                   betaLabel={app('beta')}
                   href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
                   revealLabel={notices('reveal')}

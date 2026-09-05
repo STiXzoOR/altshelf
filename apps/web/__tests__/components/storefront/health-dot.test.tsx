@@ -38,6 +38,15 @@ describe('health-dot', () => {
     expect(label).not.toHaveClass('sr-only')
   })
 
+  it('keeps the words for a reader alone when the caller says so, as a card with one line under the name', () => {
+    const view = render(<HealthDot health='healthy' labels={LABELS} labelled={false} />)
+    const label = view.container.querySelector('[data-slot="health-dot-label"]')
+
+    expect(label).toHaveClass('sr-only')
+    expect(label).not.toHaveClass('lg:not-sr-only')
+    expect(screen.getByText('Updating normally')).toBeInTheDocument()
+  })
+
   it('has no axe violations', async () => {
     const view = render(<HealthDot health='degraded' labels={LABELS} />)
     const results = await axe(view.container)

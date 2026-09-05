@@ -243,7 +243,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
                   <AppRow
                     key={listing.app.bundleId}
                     listing={listing}
-                    label={t('get')}
+                    label={hub('view')}
                     betaLabel={app('beta')}
                     href={hrefFor(listing.app.bundleId)}
                     revealLabel={words('reveal')}

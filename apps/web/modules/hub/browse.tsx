@@ -105,7 +105,7 @@ export function Browse(props: BrowseProps) {
       <SearchResults
         results={listings}
         countLabel={t('resultCount', { count: results.data?.total ?? 0 })}
-        getLabel={source('get')}
+        getLabel={t('view')}
         emptyTitle={t('searchEmptyTitle')}
         emptyBody={t('searchEmptyBody')}
         revealLabel={notices('reveal')}

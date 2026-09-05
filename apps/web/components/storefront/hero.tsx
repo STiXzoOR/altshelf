@@ -52,11 +52,15 @@ interface HeroProps {
 /** §19.3: the sizes the hero paints its art at. It is a background, so the viewport is the size. */
 const ART_SIZES = '(min-width: 64rem) 1280px, 100vw'
 
-const tileVariants = cva('relative shrink-0 shadow-lg ring-2 ring-white/30', {
+/**
+ * The tile under the icon. An app's icon has its own edge and a shadow, as apps.apple.com draws it, and no ring; a
+ * source's round mark sits on the tint with no edge of its own, so the ring is what separates it from the ground.
+ */
+const tileVariants = cva('relative shrink-0 shadow-lg', {
   variants: {
     variant: {
       app: 'rounded-icon',
-      source: 'size-24 rounded-full sm:size-32 lg:size-48'
+      source: 'size-24 rounded-full ring-2 ring-white/30 sm:size-32 lg:size-48'
     }
   }
 })
@@ -81,8 +85,10 @@ export function Hero(props: HeroProps) {
       data-slot='hero'
       data-variant={props.variant}
       style={tintStyle(props.tint)}
+      // From `lg` the band is a fixed height and the words sit in its vertical middle, as apps.apple.com
+      // centres an app's lockup in its 286px header rather than pinning it to the top.
       className={cn(
-        'relative isolate overflow-hidden bg-tint text-tint-foreground sm:min-h-52 lg:min-h-72',
+        'relative isolate overflow-hidden bg-tint text-tint-foreground sm:min-h-52 lg:flex lg:min-h-72 lg:flex-col lg:justify-center',
         props.className
       )}
     >

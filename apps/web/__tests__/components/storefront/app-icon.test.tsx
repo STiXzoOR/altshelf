@@ -121,6 +121,16 @@ describe('app-icon', () => {
     }
   })
 
+  it('sits on the tint at hero size, so a missing icon is a monogram on the colour and not a grey tile', () => {
+    const hero = render(<AppIcon app={{ ...DELTA.app, iconUrl: '' }} size='hero' />)
+
+    expect(iconIn(hero.container)).toHaveClass('bg-tint-foreground/20')
+    expect(iconIn(hero.container)).not.toHaveClass('bg-muted')
+    expect(hero.container.querySelector('[data-slot="app-icon-fallback"]')).toHaveClass(
+      'group-data-[size=hero]/icon:text-tint-foreground'
+    )
+  })
+
   it('renders the hero and tile sizes §19.3 measures', () => {
     const hero = render(<AppIcon app={DELTA.app} size='hero' />)
     expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48')

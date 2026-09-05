@@ -43,6 +43,9 @@ const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
 const CHART_COLUMNS = 'shelf-cols-11/5 sm:shelf-cols-3 lg:shelf-cols-4 xl:shelf-cols-5'
 const NEWS_COLUMNS = FEATURE_COLUMNS
 
+/** The Apps tab's lead: one hero the width of the column at every size, paged by its dots. */
+const HERO_COLUMNS = 'shelf-cols-1'
+
 /**
  * Everything on the front that needs the catalogue (§19.7), in the App Store's order: featured cards, what is new,
  * what the most sources carry, the top sources, a shelf per large category, the latest news, the categories and
@@ -107,7 +110,7 @@ async function Front() {
       : words(categoryKey(listing.app.category))
 
   const columns = {
-    getLabel: source('get'),
+    getLabel: t('view'),
     betaLabel: words('beta'),
     revealLabel: notices('reveal'),
     hrefFor
@@ -131,11 +134,12 @@ async function Front() {
       {featured.length === 0 ? null : (
         <section>
           <SectionHeader title={t('shelfFeatured')} href='/apps' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfFeatured')} columns={FEATURE_COLUMNS}>
+          <Shelf label={t('shelfFeatured')} columns={HERO_COLUMNS} dots>
             {featured.map((listing) => (
               <div key={listing.app.bundleId}>
                 <FeatureCard
                   listing={listing}
+                  layout='hero'
                   eyebrow={eyebrowFor(listing)}
                   actionLabel={t('view')}
                   href={hrefFor(listing.app.bundleId)}
@@ -250,11 +254,7 @@ function FrontSkeleton() {
     <div data-slot='home-skeleton' className='flex flex-col gap-8 lg:gap-10'>
       <div className='flex flex-col gap-3'>
         <Skeleton className='h-8 w-40' />
-        <div className={`grid grid-flow-col overflow-hidden shelf-gap-4 sm:shelf-gap-6 ${FEATURE_COLUMNS}`}>
-          {[0, 1, 2].map((card) => (
-            <Skeleton key={card} className='aspect-3/4 rounded-3xl' />
-          ))}
-        </div>
+        <Skeleton className='aspect-3/4 rounded-2xl lg:aspect-13/6' />
       </div>
       <div className='flex flex-col gap-3'>
         <Skeleton className='h-8 w-56' />
@@ -292,12 +292,12 @@ export default async function Home(props: PageProps<'/[locale]'>) {
       section='home'
       title='AltShelf'
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
+        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
           <PageTitle title='AltShelf' lede={t('tagline')} />
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:pt-4 lg:pb-8'>
         <Suspense fallback={<FrontSkeleton />}>
           <Front />
         </Suspense>
