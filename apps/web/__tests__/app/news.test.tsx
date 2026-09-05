@@ -39,6 +39,19 @@ describe('the hub news page', () => {
     expect(titles).toEqual(['Older', 'Newest'])
   })
 
+  it('keeps every card inside its grid column, so a phone never scrolls sideways', async () => {
+    // A clamped line's minimum width is the whole line, and a grid column sizes to its item's minimum: without
+    // `min-w-0` on the cell the first card ran to 630 pixels on a 390-pixel phone.
+    render(await News(params))
+    const card = (await screen.findAllByRole('heading', { level: 2 }))[0]?.closest('[data-slot="news-card"]')
+    const grid = card?.closest('.grid') as HTMLElement
+
+    expect(grid.children.length).toBeGreaterThan(0)
+    for (const cell of grid.children) {
+      expect(cell).toHaveClass('min-w-0')
+    }
+  })
+
   it('names the source that published each item, and links to it', async () => {
     render(await News(params))
 

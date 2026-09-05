@@ -38,6 +38,16 @@ describe("a source's news", () => {
     expect(screen.getByText('AltStore PAL is open in France')).toBeInTheDocument()
   })
 
+  it('keeps every card inside its grid column, so a phone never scrolls sideways', async () => {
+    const view = render(await NewsPage(params()))
+    const grid = view.container.querySelector('[data-slot="news-list"]') as HTMLElement
+
+    expect(grid.children.length).toBeGreaterThan(0)
+    for (const cell of grid.children) {
+      expect(cell).toHaveClass('min-w-0')
+    }
+  })
+
   it('dates each item in words, because the page is where the locale is', async () => {
     render(await NewsPage(params()))
     expect(screen.getByText('2 September 2026')).toBeInTheDocument()

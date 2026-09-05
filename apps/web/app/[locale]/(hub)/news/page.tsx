@@ -47,7 +47,8 @@ async function Items() {
   return (
     <div className={GRID}>
       {items.map((item) => (
-        <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-2'>
+        // `min-w-0`: a clamped line's minimum width is the whole line, and the column would grow to it.
+        <div key={`${item.sourceSlug}-${item.id}`} className='flex min-w-0 flex-col gap-2'>
           <NewsCard
             item={toNewsView(format, item)}
             app={

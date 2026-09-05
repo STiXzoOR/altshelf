@@ -83,9 +83,11 @@ export function NewsCard(props: NewsCardProps) {
   const item = props.item
   const level = props.level === undefined ? {} : { level: props.level }
 
+  // `min-w-0` on every root: a clamped line's minimum width is the whole line, and a grid column sizes to its
+  // item's minimum, so a card in a grid cell would otherwise widen the column past a phone's edge.
   const card =
     item.url === undefined ? (
-      <div data-slot='news-card' className={props.className}>
+      <div data-slot='news-card' className={cn('min-w-0', props.className)}>
         <CardBody item={item} {...level} />
       </div>
     ) : (
@@ -96,7 +98,7 @@ export function NewsCard(props: NewsCardProps) {
         // be told which page sent it.
         rel='noopener noreferrer'
         className={cn(
-          'block rounded-3xl transition-opacity duration-200 ease-out outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/30 active:opacity-70 motion-reduce:transition-none',
+          'block min-w-0 rounded-3xl transition-opacity duration-200 ease-out outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/30 active:opacity-70 motion-reduce:transition-none',
           props.className
         )}
       >
@@ -109,7 +111,7 @@ export function NewsCard(props: NewsCardProps) {
   }
 
   return (
-    <div data-slot='news-card-with-app' className='flex flex-col gap-2'>
+    <div data-slot='news-card-with-app' className='flex min-w-0 flex-col gap-2'>
       {card}
       <div data-slot='news-card-app'>{props.app}</div>
     </div>
