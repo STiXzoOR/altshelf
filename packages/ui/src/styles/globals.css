@@ -337,6 +337,20 @@ button:not(:disabled),
 }
 
 /**
+ * `.today-card-row` (§20.6): one column of Today cards, and from `xl` a row of two — the first stretched beside a
+ * card at the App Store's default 400 × 534 — 16px apart. `today-row-end` puts the fixed card first instead, so
+ * rows alternate as the App Store's do.
+ */
+@utility today-row {
+  display: grid;
+  gap: calc(var(--spacing) * 4);
+  @media (width >= theme(--breakpoint-xl)) {
+    grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 100);
+    grid-auto-rows: calc(var(--spacing) * 133.5);
+  }
+}
+
+/**
  * The type roles (spec §20.4): apps.apple.com's ten roles, each its size and line height from `sm` and iOS's
  * below it, in rem so Dynamic Type still scales them. A component names the role and never a size; the weight
  * stays `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.

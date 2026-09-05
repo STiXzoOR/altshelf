@@ -43,8 +43,11 @@ const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
 const CHART_COLUMNS = 'shelf-cols-11/5 sm:shelf-cols-3 lg:shelf-cols-4 xl:shelf-cols-5'
 const NEWS_COLUMNS = FEATURE_COLUMNS
 
-/** The Apps tab's lead: one hero the width of the column at every size, paged by its dots. */
-const HERO_COLUMNS = 'shelf-cols-1'
+/** A row of Today cards, and the level their titles sit at in the page's outline. */
+interface TodayRowProps {
+  listings: readonly Listing[]
+  level: 2 | 3
+}
 
 /**
  * Everything on the front that needs the catalogue (§19.7), in the App Store's order: featured cards, what is new,
@@ -109,6 +112,29 @@ async function Front() {
       ? t('shelfFeatured')
       : words(categoryKey(listing.app.category))
 
+  // Two cards to a Today row, from the featured shelf: the first row leads the page, the second sits under the
+  // Featured section's title, as the App Store's Today groups its cards.
+  const rows = [featured.slice(0, 2), featured.slice(2, 4)].filter((row) => row.length > 0)
+
+  function TodayRow(rowProps: TodayRowProps) {
+    return (
+      <div data-slot='today-row' className='today-row'>
+        {rowProps.listings.map((listing, index) => (
+          <FeatureCard
+            key={listing.app.bundleId}
+            listing={listing}
+            level={rowProps.level}
+            stretch={index === 0}
+            eyebrow={eyebrowFor(listing)}
+            actionLabel={t('view')}
+            href={hrefFor(listing.app.bundleId)}
+            revealLabel={notices('reveal')}
+          />
+        ))}
+      </div>
+    )
+  }
+
   const columns = {
     getLabel: t('view'),
     betaLabel: words('beta'),
@@ -131,23 +157,11 @@ async function Front() {
 
   return (
     <>
-      {featured.length === 0 ? null : (
-        <section>
-          <SectionHeader title={t('shelfFeatured')} href='/apps' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfFeatured')} columns={HERO_COLUMNS} dots>
-            {featured.map((listing) => (
-              <div key={listing.app.bundleId}>
-                <FeatureCard
-                  listing={listing}
-                  layout='hero'
-                  eyebrow={eyebrowFor(listing)}
-                  actionLabel={t('view')}
-                  href={hrefFor(listing.app.bundleId)}
-                  revealLabel={notices('reveal')}
-                />
-              </div>
-            ))}
-          </Shelf>
+      {/* The App Store's Today leads with a row of two cards and no heading; the first is stretched. Each card's
+          title is a section of the page, so it sits at the level a section title would. */}
+      {rows[0] === undefined ? null : (
+        <section aria-label={t('shelfFeatured')}>
+          <TodayRow listings={rows[0]} level={2} />
         </section>
       )}
 
@@ -155,6 +169,20 @@ async function Front() {
         <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfRecent')} href='/apps?sort=recent' linkLabel={t('seeAll')} level={2} />
           <LockupColumns listings={recent} label={t('shelfRecent')} {...columns} />
+        </section>
+      )}
+
+      {/* Then Today's sections: a title, a lede, and a row of two more cards, the stretched one alternating. */}
+      {rows[1] === undefined ? null : (
+        <section className={BELOW_FOLD}>
+          <SectionHeader
+            title={t('shelfFeatured')}
+            lede={t('featuredLede')}
+            href='/apps'
+            linkLabel={t('seeAll')}
+            level={2}
+          />
+          <TodayRow listings={rows[1]} level={3} />
         </section>
       )}
 
@@ -253,8 +281,10 @@ function FrontSkeleton() {
   return (
     <div data-slot='home-skeleton' className='flex flex-col gap-8 lg:gap-10'>
       <div className='flex flex-col gap-3'>
-        <Skeleton className='h-8 w-40' />
-        <Skeleton className='aspect-3/4 rounded-2xl lg:aspect-13/6' />
+        <div className='today-row'>
+          <Skeleton className='aspect-3/4 max-h-150 rounded-xl xl:aspect-auto xl:h-full xl:max-h-none' />
+          <Skeleton className='hidden aspect-3/4 rounded-xl xl:block' />
+        </div>
       </div>
       <div className='flex flex-col gap-3'>
         <Skeleton className='h-8 w-56' />
@@ -290,10 +320,10 @@ export default async function Home(props: PageProps<'/[locale]'>) {
   return (
     <HubChrome
       section='home'
-      title='AltShelf'
+      title={t('home')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
-          <PageTitle title='AltShelf' lede={t('tagline')} />
+        <div className='px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
+          <PageTitle title={t('home')} />
         </div>
       }
     >

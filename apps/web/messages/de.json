@@ -1,6 +1,7 @@
 {
   "hub": {
-    "home": "Start",
+    "home": "Heute",
+    "sourceHome": "Start",
     "apps": "Apps",
     "sources": "Quellen",
     "news": "Neuigkeiten",
@@ -19,6 +20,7 @@
     "trustAll": "Alle",
     "categories": "Kategorien",
     "searchLabel": "Apps suchen",
+    "featuredLede": "Ausgewählt aus allen Quellen, die AltShelf indexiert",
     "footerLocales": "Sprache",
     "footerLinks": "Mehr",
     "footerGithub": "GitHub",

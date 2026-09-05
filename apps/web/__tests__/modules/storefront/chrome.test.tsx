@@ -37,7 +37,7 @@ describe('the storefront chrome, inside the hub', () => {
 
     expect(screen.getByRole('link', { name: 'AltShelf' })).toHaveAttribute('href', '/')
     expect(within(sidebar).getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
-    expect(within(sidebar).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(sidebar).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/')
     expect(within(sidebar).getByRole('link', { name: 'Apps' })).toHaveAttribute('href', '/apps')
   })
 
@@ -58,7 +58,7 @@ describe('the storefront chrome, inside the hub', () => {
     const tabs = screen.getByRole('navigation', { name: 'Primary' })
 
     expect(within(tabs).getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
-    expect(within(tabs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(tabs).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/')
   })
 
   it('offers a way back to the directory from the source’s front, as a pushed page has on iOS', () => {

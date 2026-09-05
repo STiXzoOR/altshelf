@@ -45,6 +45,8 @@ interface FeatureCardProps {
    * phone's hero is nearly that.
    */
   layout?: 'card' | 'hero' | undefined
+  /** The stretched card of a Today row from `xl`: it fills the row's height rather than keeping three by four. */
+  stretch?: boolean | undefined
   className?: string | undefined
 }
 
@@ -88,6 +90,7 @@ export function FeatureCard(props: FeatureCardProps) {
       href={props.href}
       className={cn(
         'group/feature block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        props.stretch === true && 'xl:h-full',
         props.className
       )}
     >
@@ -99,6 +102,7 @@ export function FeatureCard(props: FeatureCardProps) {
         className={cn(
           'relative isolate aspect-3/4 max-h-150 overflow-hidden rounded-xl bg-tint text-white/92 shadow-sm',
           HOVER_SCRIM,
+          props.stretch === true && 'xl:aspect-auto xl:h-full xl:max-h-none',
           hero && 'sm:aspect-4/3 lg:aspect-[1100/538] lg:max-h-none lg:shadow-md'
         )}
       >

@@ -28,11 +28,18 @@ afterEach(() => {
  * static shell.
  */
 describe('the home page', () => {
-  it('leads with the featured shelf, as feature cards to canonical pages', async () => {
-    await renderPage(await Home(params))
-    const featured = await screen.findByRole('group', { name: 'Featured' })
+  it("leads with a Today row — two cards, the first stretched — to canonical pages, as the App Store's Today does", async () => {
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'New and updated' })
+    const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
-    expect(featured.querySelector('[data-slot="feature-card"]')).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(row).toHaveClass('today-row')
+    const cards = row.querySelectorAll('[data-slot="feature-card"]')
+    expect(cards.length).toBeGreaterThan(0)
+    expect(cards.length).toBeLessThanOrEqual(2)
+    expect(cards[0]).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(cards[0]).toHaveClass('xl:h-full')
+    expect(view.container.querySelector('[data-slot="today-row"] [data-slot="feature-card-row"]')).not.toBeNull()
   })
 
   it('lays new and updated out as lockup columns, and ranks the most carried', async () => {
@@ -95,16 +102,17 @@ describe('the home page', () => {
     stubHub({
       shelves: async () => [{ kind: 'featured', listings: [{ ...DELTA, app: { ...DELTA.app, category: 'other' } }] }]
     })
-    await renderPage(await Home(params))
-    const featured = await screen.findByRole('group', { name: 'Featured' })
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('main')
+    const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
-    expect(featured.querySelector('[data-slot="feature-card-eyebrow"]')).toHaveTextContent('Featured')
-    expect(featured.querySelector('[data-slot="feature-card-eyebrow"]')).not.toHaveTextContent('Other')
+    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).toHaveTextContent('Featured')
+    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).not.toHaveTextContent('Other')
   })
 
   it('counts the catalogue in a numbers strip, with how fresh it is', async () => {
     await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'Featured' })
+    await screen.findByRole('group', { name: 'New and updated' })
     const numbers = screen.getByRole('region', { name: 'The catalogue' })
 
     expect(within(numbers).getByText('Sources')).toBeInTheDocument()
@@ -126,8 +134,9 @@ describe('the home page', () => {
   it('gives the nav bar its title, so the phone knows the page once the large title has gone', async () => {
     const view = await renderPage(await Home(params))
 
-    expect(view.container.querySelector('[data-slot="nav-bar-title"]')).toHaveTextContent('AltShelf')
-    expect(screen.getByRole('heading', { level: 1, name: 'AltShelf' })).toBeInTheDocument()
+    // The home is the App Store's Today, and says so, as its tab does.
+    expect(view.container.querySelector('[data-slot="nav-bar-title"]')).toHaveTextContent('Today')
+    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
   })
 
   it('puts the shelves inside the main landmark', async () => {

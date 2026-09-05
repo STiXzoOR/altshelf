@@ -130,7 +130,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
   const sections = {
     label: props.sourceName,
     items: [
-      { href: home, label: nav('home'), icon: Store01Icon, current: props.section === 'home' },
+      { href: home, label: nav('sourceHome'), icon: Store01Icon, current: props.section === 'home' },
       {
         href: `${home}/apps`,
         label: nav('apps'),

@@ -14,7 +14,7 @@ describe('the hub chrome', () => {
   it('names the four destinations §7.1 fixes', () => {
     render(<HubChrome section='home'>x</HubChrome>)
 
-    for (const label of ['Home', 'Apps', 'Sources', 'News']) {
+    for (const label of ['Today', 'Apps', 'Sources', 'News']) {
       expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThan(0)
     }
   })
@@ -44,7 +44,7 @@ describe('the hub chrome', () => {
     render(<HubChrome>x</HubChrome>)
     const sidebar = screen.getByRole('navigation', { name: 'Sections' })
 
-    for (const name of ['Home', 'Apps', 'Sources', 'News']) {
+    for (const name of ['Today', 'Apps', 'Sources', 'News']) {
       expect(within(sidebar).getByRole('link', { name })).not.toHaveAttribute('aria-current')
     }
   })

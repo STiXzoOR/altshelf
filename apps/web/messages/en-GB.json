@@ -1,6 +1,7 @@
 {
   "hub": {
-    "home": "Home",
+    "home": "Today",
+    "sourceHome": "Home",
     "apps": "Apps",
     "sources": "Sources",
     "news": "News",
@@ -9,7 +10,6 @@
     "sections": "Sections",
     "back": "Back",
     "skip": "Skip to content",
-    "tagline": "Every AltStore source, on one shelf.",
     "shelfFeatured": "Featured",
     "shelfRecent": "New and updated",
     "shelfPopular": "Carried by the most sources",
@@ -36,6 +36,7 @@
     "browseTitle": "Apps",
     "browseLede": "Every app across every source AltShelf indexes.",
     "searchLabel": "Search apps",
+    "featuredLede": "Picked from every source AltShelf indexes",
     "footerLocales": "Language",
     "footerLinks": "More",
     "footerGithub": "GitHub",

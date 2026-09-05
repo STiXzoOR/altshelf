@@ -240,9 +240,9 @@ carries every number they contributed.
 
 ### Task 21: home is Today
 
-- [ ] Failing page test: the large title, Today-card rows from `featured`, then titled sections with two cards each,
+- [x] Failing page test: the large title, Today-card rows from `featured`, then titled sections with two cards each,
       then the lockup shelves.
-- [ ] Recompose `(hub)/page.tsx`.
+- [x] Recompose `(hub)/page.tsx`.
 
 ### Task 22: browse is Apps
 

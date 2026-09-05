@@ -198,6 +198,20 @@ describe('feature-card', () => {
       expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="feature-card-art"]')).not.toBeNull()
     })
 
+    it("fills its row's height when it is the stretched card of a Today row, as the App Store's first card does", () => {
+      const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' stretch />)
+
+      expect(view.container.querySelector('[data-slot="feature-card"]')).toHaveClass('xl:h-full')
+      expect(view.container.querySelector('[data-slot="feature-card-ground"]')).toHaveClass(
+        'xl:aspect-auto',
+        'xl:h-full',
+        'xl:max-h-none'
+      )
+
+      const plain = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
+      expect(plain.container.querySelector('[data-slot="feature-card-ground"]')).not.toHaveClass('xl:aspect-auto')
+    })
+
     it("darkens under the pointer with the App Store's soft-light scrim, and nothing moves under a press", () => {
       // `.hover-wrapper:after`: rgba(51,51,51,.3) in soft-light, 210ms ease-out in, 100 out, on hover-capable
       // pointers only — which Tailwind's `hover:` already is. Nothing scales, nothing lifts (§20.7).
