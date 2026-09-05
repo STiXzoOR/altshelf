@@ -419,3 +419,15 @@ button:not(:disabled),
 @utility artwork-stroke {
   box-shadow: inset 0 0 0 0.5px var(--border);
 }
+
+/**
+ * The App Store's two materials (spec §20.6). The thin one sits under a glass pill and the dots pill; the thick one
+ * under a shelf paddle, where the artwork behind it is a wash rather than a picture.
+ */
+@utility backdrop-material {
+  backdrop-filter: saturate(180%) blur(10px);
+}
+
+@utility backdrop-material-thick {
+  backdrop-filter: saturate(190%) blur(60px);
+}

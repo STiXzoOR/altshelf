@@ -125,11 +125,11 @@ describe('app-row', () => {
       expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('rounded-full', 'font-bold')
     })
 
-    it('tints the pill rather than filling it: the key colour as its words on a tenth of itself, as every App Store pill is', () => {
+    it('tints the pill rather than filling it: the key colour as its words on six per cent of itself, as every App Store pill is', () => {
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
       const pill = view.container.querySelector('[data-slot="app-row-action"]')
 
-      expect(pill).toHaveClass('bg-primary/10', 'text-primary')
+      expect(pill).toHaveClass('bg-primary/6', 'text-primary')
       expect(pill).not.toHaveClass('bg-primary', 'text-primary-foreground')
     })
 
@@ -160,10 +160,10 @@ describe('app-row', () => {
       expect(view.container.querySelector('[data-slot="app-row-subtitle"]')).toHaveClass('text-sm', 'lg:text-xs')
     })
 
-    it('sets the pill in capitals on a phone, as iOS does, and in sentence case from lg, as the web store does', () => {
+    it('sets the pill in capitals on a phone, as iOS does, and in sentence case from sm, as the web store does', () => {
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
 
-      expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('uppercase', 'lg:normal-case')
+      expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('uppercase', 'sm:normal-case')
     })
   })
 })

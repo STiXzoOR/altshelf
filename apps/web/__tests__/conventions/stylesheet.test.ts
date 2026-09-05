@@ -317,7 +317,8 @@ describe("the token vocabulary is shadcn's", () => {
   it('declares the utilities §20 names and no other', () => {
     // The two shelf utilities are a layout no step can express (§19.3). The ten type roles are the App Store's
     // scale with iOS's below `sm` (§20.4), one class per role so a component never names a size. The artwork
-    // stroke is the 0.5px inset hairline every App Store icon carries (§20.3).
+    // stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The two materials are the App
+    // Store's: the thin one under a glass pill and the dots, the thick one under a shelf paddle (§20.6).
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
@@ -331,7 +332,9 @@ describe("the token vocabulary is shadcn's", () => {
       'text-subhead',
       'text-footnote',
       'text-caption',
-      'artwork-stroke'
+      'artwork-stroke',
+      'backdrop-material',
+      'backdrop-material-thick'
     ])
   })
 })

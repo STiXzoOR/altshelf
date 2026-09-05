@@ -1,18 +1,23 @@
 # button
 
-**Diverges:** two variants the registry does not ship — `soft` and `glass`.
+**Diverges:** five variants the registry does not ship — `pill`, `filled`, `glass`, `dark` and `tint` — two sizes —
+`pill` and `pill-sm` — and the press translate removed from the base.
 
-**Why:** `soft` is the key colour on a wash of itself, which is what the App Store's desktop Get control is, and `glass`
-is a control over a publisher's screenshot, whose ground we cannot know. Neither exists in Luma, and both are ordinary
-utility classes — `bg-primary/10`, `bg-white/25 backdrop-blur-sm` — adding no token and no length.
+**Why:** the five are `apps.apple.com`'s `.get-button` (spec §20.6): `pill` is `.gray`, the key colour as words on 6 %
+of itself, 10 % under the pointer, 7 % pressed, the alphas a third higher in dark; `filled` is `.blue`, the key colour
+under white, a shade darker under the pointer; `glass` is `.transparent`, white at a quarter on the App Store's
+material, for a publisher's artwork; `dark` is `.transparent-on-light`, black at a quarter for artwork that is light;
+`tint` is AltStore's own, the publisher pair inverted on a tinted hero, where every one of Apple's four would vanish
+into a ground we do not know. The sizes are the App Store's 32px pill at 7 × 16 with 13px bold (iOS's 28px with 15px
+below `sm`) and the chart card's `--subhead-bold` pill. Every one is ordinary utility classes on the tokens ADR 0042
+declares; the two materials are `@utility backdrop-material` and `backdrop-material-thick` in `globals.css`.
 
-**What was removed, and why it should not come back.** There was a `pill` variant. It was `default` plus `uppercase`,
-because Luma's button base is already `rounded-4xl` — `calc(0.625rem * 2.6)`, 26px, on a control 32px tall — so the
-registry's own button _is_ the App Store's Get pill. A `Pill` component wrapped that variant and was deleted with it
-(ADR 0037). A Get label inside a row that is already the link is `buttonVariants({ size: 'sm' })` on a `span`; anywhere
-it is a control of its own it is `<Button>`.
+Luma's base carries `active:translate-y-px`. On the App Store nothing moves under a press — the ground darkens (§20.7) —
+so the base here does not, and every variant transitions `background-color` alone, 150ms out and 200 under the pointer.
 
-The `get`, `get-blue`, `get-muted` and `get-glass` names went earlier. Those were named when the key colour was Apple
-blue and the control said "Get"; the shape is a pill and the label is a prop.
+**What was removed, and why it should not come back.** `soft` (the key colour on a tenth) became `pill` at the App
+Store's own alphas. `tint-outline` — an outline in the tint's foreground beside `tint` — went when the secondary control
+on a hero became `glass`, which is what the App Store's expanded-media card draws beside its lockup. The `get`,
+`get-blue`, `get-muted` and `get-glass` names went earlier still: the shape is a pill and the label is a prop.
 
-**Revert when:** never. Both are product controls, not workarounds.
+**Revert when:** never. All of them are product controls, not workarounds.

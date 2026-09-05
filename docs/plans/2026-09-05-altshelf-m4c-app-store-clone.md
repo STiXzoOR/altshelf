@@ -119,18 +119,18 @@ carries every number they contributed.
 
 ### Task 4: the pill
 
-- [ ] Failing test: `buttonVariants({ variant: 'pill' })` is 13 px bold at 7 × 16 padding, fully round, the key colour
+- [x] Failing test: `buttonVariants({ variant: 'pill' })` is 13 px bold at 7 × 16 padding, fully round, the key colour
       on 6 % of itself, 10 % under the pointer, 7 % pressed; `glass` is white at 25 % with a saturate-blur; `filled` is
       the key colour with white; `dark` is black at 25 %.
-- [ ] `button.tsx`: the four App Store pill variants and a `pill` size (32 px); the old `tint`/`tint-outline` go where
+- [x] `button.tsx`: the four App Store pill variants and a `pill` size (32 px); the old `tint`/`tint-outline` go where
       nothing uses them.
-- [ ] Story updated; `pnpm ui:diff` drift noted in `docs/ui-drift`.
+- [x] Story updated; `pnpm ui:diff` drift noted in `docs/ui-drift`.
 
 ### Task 5: Phase A gate
 
-- [ ] `pnpm check`, `pnpm test`; capture every page at three sizes in both schemes; the grounds and type read as the App
+- [x] `pnpm check`, `pnpm test`; capture every page at three sizes in both schemes; the grounds and type read as the App
       Store's before any component moves.
-- [ ] Commit.
+- [x] Commit.
 
 # Phase B — the chrome
 
