@@ -20,7 +20,9 @@ async function search(page: Page, query: string): Promise<void> {
   // no handler; WebKit on a CI runner took long enough to hydrate that the whole retry window passed that way.
   const field = page.locator('[data-slot="page-title"] [data-slot="search-field"]')
   await expect(field).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
-  await expect(page.getByRole('status')).toBeVisible({ timeout: 15_000 })
+  // With nothing asked for the page shows the shelves rather than a count (§20.8), so the island itself is what
+  // says it is there.
+  await expect(page.locator('[data-slot="browse"]')).toBeVisible({ timeout: 15_000 })
 
   await expect(async () => {
     // The title's field, not the sidebar's form of the same name: from `lg` the page has both (§19.7).
@@ -80,11 +82,17 @@ for (const width of WIDTHS) {
   })
 }
 
-test('the Apps tab lists the catalogue with no query at all', async ({ page }) => {
+test("the Apps tab is the App Store's Apps page with no query at all, and a list with one", async ({ page }) => {
   await page.goto('/apps')
 
-  // §19.7: an empty query is the whole catalogue, newest first, never an empty state.
+  // §20.8: an address that asks for nothing shows the shelves — the hero carousel and the lockup shelves — and
+  // never an empty state; a sort shows the list.
+  await expect(page.locator('[data-slot="apps-front"]')).toBeVisible()
+  await expect(page.locator('[data-slot="hero-carousel"]')).toBeVisible()
   await expect(page.getByRole('link', { name: /Delta/ }).first()).toBeVisible()
-  await expect(page.getByRole('status')).toContainText(/app/)
   await expect(page.getByText('Nothing matched')).toHaveCount(0)
+
+  await page.goto('/apps?sort=recent')
+  await expect(page.locator('[data-slot="search-results-list"]')).toBeVisible()
+  await expect(page.getByRole('status')).toContainText(/app/)
 })

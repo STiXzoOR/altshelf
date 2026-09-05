@@ -109,7 +109,7 @@ describe('the sections the design pass owed', () => {
 
   it('carries the real key colour rather than the scaffold neutral', () => {
     // The scaffold's table said `primary` was a neutral grey; the stylesheet has said AltStore teal since ADR 0031.
-    expect(section('Colors')).toContain('oklch(0.54 0.08883 198.88)')
+    expect(section('Colors')).toContain('oklch(0.5 0.08883 198.88)')
     expect(section('Colors')).not.toContain('oklch(0.205 0 0)')
   })
 })

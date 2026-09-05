@@ -91,11 +91,11 @@ describe('the hub news page', () => {
 
 /** Milestone 4b (§19.7): news cards on the publisher's colour, with the app beneath and the source as a byline. */
 describe('the hub news page under the App Store layout', () => {
-  it('opens with the title and the lede', async () => {
+  it("opens with the title alone, as the App Store's pages do", async () => {
     await renderPage(await News(params))
 
     expect(screen.getByRole('heading', { level: 1, name: 'News' })).toBeInTheDocument()
-    expect(screen.getByText(/have announced, newest first/)).toBeInTheDocument()
+    expect(screen.queryByText(/have announced, newest first/)).toBeNull()
   })
 
   it('paints each card with the item’s own colour', async () => {

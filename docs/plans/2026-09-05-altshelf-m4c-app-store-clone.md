@@ -272,7 +272,7 @@ carries every number they contributed.
 
 ### Task 27: Phase D gate
 
-- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`; the layout matrix updated to `sm`; commit.
+- [x] `pnpm check`, `pnpm test`, `pnpm e2e`; the layout matrix updated to `sm`; commit.
 
 # Phase E — the review loop
 

@@ -78,11 +78,11 @@ const TWO_PAGES = {
 }
 
 describe('the sources directory as Top Charts', () => {
-  it('opens with the title, the lede and the way to submit a source', async () => {
+  it('opens with the title and the way to submit a source, and no lede, as Top Charts does', async () => {
     await renderPage(await Directory(params))
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sources' })).toBeInTheDocument()
-    expect(screen.getByText(/what a reviewer decided/)).toBeInTheDocument()
+    expect(screen.queryByText(/what a reviewer decided/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/submit')
   })
 

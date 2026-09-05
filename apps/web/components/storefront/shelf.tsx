@@ -53,10 +53,11 @@ interface ShelfProps {
 
 /**
  * Every strip: the scroll, the snap, no scrollbar, the vertical bleed for shadows, and the horizontal bleed — to
- * the screen's edge under the gutter below `lg`, the 15px shadow offset with the mask from it.
+ * the screen's edge under the gutter below `lg` (16px on a phone, 24 from `sm`), the 15px shadow offset with the
+ * mask from it.
  */
 const STRIP =
-  'no-scrollbar -mx-6 -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth px-6 py-3.75 scroll-px-6 motion-reduce:scroll-auto lg:shelf-bleed lg:shelf-mask *:snap-start'
+  'no-scrollbar -mx-4 -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth px-4 py-3.75 scroll-px-4 motion-reduce:scroll-auto sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:shelf-bleed lg:shelf-mask *:snap-start'
 
 /**
  * `.shelf-grid-nav__arrow`: `rgba(246,246,246,.48)` under `saturate(190%) blur(60px)`, the quinary ground under the

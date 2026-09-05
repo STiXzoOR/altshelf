@@ -53,10 +53,9 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
       section='sources'
       title={t('sourcesTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
+        <div className='mx-auto max-w-7xl px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
           <PageTitle
             title={t('sourcesTitle')}
-            lede={t('sourcesLede')}
             trailing={
               // The page's one action, as a secondary pill beside the title: a plus, as iOS puts on a list that
               // can be added to. The directory repeats it as a row at its foot for the reader who scrolled looking.

@@ -105,8 +105,8 @@ export default async function News(props: PageProps<'/[locale]/news'>) {
       section='news'
       title={t('newsTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
-          <PageTitle title={t('newsTitle')} lede={t('newsLede')} />
+        <div className='mx-auto max-w-7xl px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+          <PageTitle title={t('newsTitle')} />
         </div>
       }
     >

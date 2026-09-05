@@ -60,7 +60,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/sources/[
       navTitle={t('versionHistory')}
       backHref={href}
       hero={
-        <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
+        <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
           <PageTitle title={t('versionHistory')} />
           <AppRow
             listing={detail.listing}

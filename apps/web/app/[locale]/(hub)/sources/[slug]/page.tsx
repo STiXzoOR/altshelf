@@ -131,7 +131,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
       section='home'
       navTitle={source.name}
       hero={
-        <div className='px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
+        <div className='px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
           <SourceHeader
             source={source}
             listings={listings}

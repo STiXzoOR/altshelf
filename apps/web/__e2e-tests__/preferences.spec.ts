@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 /**
  * The three preferences §7.3 puts in localStorage, seen from the outside.
@@ -11,6 +11,12 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
 })
 
+/** Opens the sidebar's "AltShelf for <store>" menu and picks a store. */
+async function chooseStore(page: Page, store: string): Promise<void> {
+  await page.locator('[data-slot="store-menu-trigger"]').click()
+  await page.getByRole('menuitemradio', { name: store, exact: true }).click()
+}
+
 test('the store switch hides the rows that store cannot install', async ({ page }) => {
   await page.goto('/sources/stix/apps')
 
@@ -20,8 +26,9 @@ test('the store switch hides the rows that store cannot install', async ({ page 
   await expect(clip).toBeVisible()
   await expect(delta).toBeVisible()
 
-  // Clip is PAL only and Delta is an `.ipa`, so choosing Classic must leave one of them and hide the other.
-  await page.getByRole('button', { name: 'Classic', exact: true }).click()
+  // Clip is PAL only and Delta is an `.ipa`, so choosing Classic must leave one of them and hide the other. The
+  // store is chosen from the sidebar's lockup menu, where apps.apple.com has its platform switcher (§20.5).
+  await chooseStore(page, 'Classic')
 
   await expect(delta).toBeVisible()
   await expect(clip).toBeHidden()
@@ -29,7 +36,7 @@ test('the store switch hides the rows that store cannot install', async ({ page 
 
 test('the store choice survives a reload, because it is a preference', async ({ page }) => {
   await page.goto('/sources/stix/apps')
-  await page.getByRole('button', { name: 'Classic', exact: true }).click()
+  await chooseStore(page, 'Classic')
   await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toBeHidden()
 
   await page.reload()
@@ -91,25 +98,19 @@ test('a button carries the styles the preset gives it', async ({ page }) => {
   expect(style.background).not.toBe('rgba(0, 0, 0, 0)')
 })
 
-test('a button moves under the press, as the preset says it should', async ({ page }) => {
+test('nothing moves under a press: the App Store darkens the ground and translates nothing', async ({ page }) => {
   await page.goto('/sources/stix')
 
-  // The copy control rather than the sheet trigger: `not-aria-[haspopup]` excludes dialog triggers on purpose,
-  // so a trigger that does not move is the preset working rather than the preset missing.
+  // §20.7 removed Luma's `active:translate-y-px` from the button base: a press changes a pill's ground and nothing
+  // else, which is what apps.apple.com does.
   const button = page.getByRole('button', { name: 'Copy the feed address' })
-  // Below the fold since the hero grew its ribbon row: a press at coordinates outside the viewport presses nothing.
   await button.scrollIntoViewIfNeeded()
   const box = await button.boundingBox()
   expect(box).not.toBeNull()
 
-  // The centre, not a corner: the control is a full pill, and four pixels in from its top-left corner is outside
-  // the rounded shape, where WebKit presses the parent instead.
   await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2)
   await page.mouse.down()
 
-  // `active:not-aria-[haspopup]:translate-y-px` compiles to Tailwind 4's `translate` property rather than to
-  // `transform`, which is worth knowing: reading the wrong one reports `none` on a button that is moving.
-  await expect.poll(() => button.evaluate((node) => getComputedStyle(node).translate)).not.toBe('none')
-
+  await expect.poll(() => button.evaluate((node) => getComputedStyle(node).translate)).toBe('none')
   await page.mouse.up()
 })

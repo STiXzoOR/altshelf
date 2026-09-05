@@ -238,8 +238,17 @@ describe('shelf', () => {
         </Shelf>
       )
 
-      expect(listIn(view.container)).toHaveClass('-mx-6', 'px-6', 'scroll-px-6')
-      expect(listIn(view.container)).not.toHaveClass('lg:mx-0', 'lg:px-0', '-mx-4')
+      // The gutter is 16px on a phone and 24 from `sm` (§20.5); a bleed wider than the gutter is a page that
+      // scrolls sideways.
+      expect(listIn(view.container)).toHaveClass(
+        '-mx-4',
+        'px-4',
+        'scroll-px-4',
+        'sm:-mx-6',
+        'sm:px-6',
+        'sm:scroll-px-6'
+      )
+      expect(listIn(view.container)).not.toHaveClass('lg:mx-0', 'lg:px-0', '-mx-6')
     })
 
     it('scrolls with no scrollbar, snapping, smoothly unless motion is reduced', () => {

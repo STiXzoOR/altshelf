@@ -41,7 +41,7 @@ export function HeroCarousel(props: HeroCarouselProps) {
         <div
           data-slot='ambient-glow'
           aria-hidden='true'
-          className='pointer-events-none absolute inset-x-0 -top-24 bottom-0 -z-10 overflow-hidden'
+          className='pointer-events-none absolute inset-0 -z-10 overflow-hidden'
         >
           <Image
             src={glow}

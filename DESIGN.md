@@ -87,36 +87,36 @@ frontmatter carries the light scheme, because the format has no theme modes; the
 in `brand.css`. Every value is a measurement of iOS or of AltStore, stored in `oklch()` (ADR 0033) with its sRGB value
 in the stylesheet's comment; the key colour is AltStore's teal (ADR 0031).
 
-| Token                        | Light                                 | Dark                                                            | Means                                               |
-| ---------------------------- | ------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
-| `background`                 | `oklch(1 0 0)`                        | `oklch(0 0 0)`; `oklch(0.2393 0 0)` from `lg`                   | the page                                            |
-| `foreground`                 | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | primary text                                        |
-| `card`                       | `oklch(0 0 0 / 0.05)`                 | `oklch(0.2273 0.00382 286.09)`; `oklch(1 0 0 / 0.05)` from `lg` | the grouped surface: rows on a phone, chart cards   |
-| `card-foreground`            | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on a card                                      |
-| `popover`                    | `oklch(1 0 0)`                        | `oklch(0.2273 0.00382 286.09)`                                  | a sheet, a dialog, a popover                        |
-| `popover-foreground`         | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on one                                         |
-| `primary`                    | `oklch(0.54 0.08883 198.88)`          | `oklch(0.7179 0.07698 172.68)`                                  | the key colour: the Get pill, links, the focus ring |
-| `primary-foreground`         | `oklch(1 0 0)`                        | `oklch(0 0 0)`                                                  | text on the key colour; it inverts in dark          |
-| `secondary`                  | `oklch(0.5753 0.01214 286.01 / 0.2)`  | `oklch(0.5753 0.01214 286.01 / 0.36)`                           | the segmented control's track, the search field     |
-| `secondary-foreground`       | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on it                                          |
-| `muted`                      | `oklch(0.9626 0.00665 286.27)`        | `oklch(0.2939 0.00358 286.18)`                                  | the second surface: the footer, a hover ground      |
-| `muted-foreground`           | `oklch(0.3588 0.01198 285.78 / 0.75)` | `oklch(0.943 0.01339 286.14 / 0.6)`                             | secondary text; alpha lifted to reach AA in light   |
-| `accent`                     | `oklch(0.5753 0.01214 286.01 / 0.16)` | `oklch(0.5753 0.01214 286.01 / 0.32)`                           | a selected row, a pressed chip                      |
-| `accent-foreground`          | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | text on it                                          |
-| `destructive`                | `oklch(0.6532 0.23282 25.74)`         | `oklch(0.662 0.2246 25.12)`                                     | iOS red, never the only signal                      |
-| `border`                     | `oklch(0.3588 0.01198 285.78 / 0.29)` | `oklch(0.4473 0.00645 286.14 / 0.6)`                            | the hairline separator                              |
-| `input`                      | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                                            | the search field's border                           |
-| `ring`                       | `oklch(0.54 0.08883 198.88)`          | `oklch(0.7179 0.07698 172.68)`                                  | the focus outline, which is the key colour          |
-| `sidebar`                    | `oklch(0.3588 0.01198 285.78 / 0.03)` | `oklch(0.943 0.01339 286.14 / 0.03)`                            | the sidebar's ground                                |
-| `sidebar-foreground`         | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  | its text                                            |
-| `sidebar-primary`            | as `primary`                          | as `primary`                                                    | its icons                                           |
-| `sidebar-primary-foreground` | as `primary-foreground`               | as `primary-foreground`                                         |                                                     |
-| `sidebar-accent`             | `oklch(0.2393 0 0 / 0.07)`            | `oklch(1 0 0 / 0.08)`                                           | the selected row                                    |
-| `sidebar-accent-foreground`  | `oklch(0 0 0)`                        | `oklch(1 0 0)`                                                  |                                                     |
-| `sidebar-border`             | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                                            | the sidebar's edge                                  |
-| `sidebar-ring`               | as `ring`                             | as `ring`                                                       |                                                     |
-| `tint`                       | as `primary`                          | as `primary`                                                    | a publisher's colour, set per page (ADR 0040)       |
-| `tint-foreground`            | as `primary-foreground`               | as `primary-foreground`                                         | text on it, chosen to reach AA                      |
+| Token                        | Light                                 | Dark                                 | Means                                               |
+| ---------------------------- | ------------------------------------- | ------------------------------------ | --------------------------------------------------- |
+| `background`                 | `oklch(0.9707 0.0027 286.35)`         | `oklch(0.1957 0 0)`                  | the page                                            |
+| `foreground`                 | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | primary text                                        |
+| `card`                       | `oklch(1 0 0)`                        | `oklch(1 0 0 / 0.1)`                 | the grouped surface: rows on a phone, chart cards   |
+| `card-foreground`            | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on a card                                      |
+| `popover`                    | `oklch(1 0 0)`                        | `oklch(0.2891 0 0)`                  | a sheet, a dialog, a popover                        |
+| `popover-foreground`         | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on one                                         |
+| `primary`                    | `oklch(0.5 0.08883 198.88)`           | `oklch(0.7179 0.07698 172.68)`       | the key colour: the Get pill, links, the focus ring |
+| `primary-foreground`         | `oklch(1 0 0)`                        | `oklch(0 0 0)`                       | text on the key colour; it inverts in dark          |
+| `secondary`                  | `oklch(0 0 0 / 0.1)`                  | `oklch(1 0 0 / 0.1)`                 | the segmented control's track, the search field     |
+| `secondary-foreground`       | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on it                                          |
+| `muted`                      | `oklch(0 0 0 / 0.05)`                 | `oklch(1 0 0 / 0.05)`                | the second surface: the footer, a hover ground      |
+| `muted-foreground`           | `oklch(0 0 0 / 0.56)`                 | `oklch(1 0 0 / 0.64)`                | secondary text; alpha lifted to reach AA in light   |
+| `accent`                     | `oklch(0 0 0 / 0.05)`                 | `oklch(1 0 0 / 0.05)`                | a selected row, a pressed chip                      |
+| `accent-foreground`          | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on it                                          |
+| `destructive`                | `oklch(0.6542 0.2321 28.66)`          | `oklch(0.6633 0.2236 28.29)`         | iOS red, never the only signal                      |
+| `border`                     | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                 | the hairline separator                              |
+| `input`                      | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.15)`                | the search field's border                           |
+| `ring`                       | `oklch(0.5 0.08883 198.88)`           | `oklch(0.7179 0.07698 172.68)`       | the focus outline, which is the key colour          |
+| `sidebar`                    | `oklch(0.3588 0.01198 285.78 / 0.03)` | `oklch(0.943 0.01339 286.14 / 0.03)` | the sidebar's ground                                |
+| `sidebar-foreground`         | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | its text                                            |
+| `sidebar-primary`            | as `primary`                          | as `primary`                         | its icons                                           |
+| `sidebar-primary-foreground` | as `primary-foreground`               | as `primary-foreground`              |                                                     |
+| `sidebar-accent`             | `oklch(0.2393 0 0 / 0.07)`            | `oklch(1 0 0 / 0.08)`                | the selected row                                    |
+| `sidebar-accent-foreground`  | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                |                                                     |
+| `sidebar-border`             | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                 | the sidebar's edge                                  |
+| `sidebar-ring`               | as `ring`                             | as `ring`                            |                                                     |
+| `tint`                       | as `primary`                          | as `primary`                         | a publisher's colour, set per page (ADR 0040)       |
+| `tint-foreground`            | as `primary-foreground`               | as `primary-foreground`              | text on it, chosen to reach AA                      |
 
 Rules that hold:
 

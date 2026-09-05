@@ -49,8 +49,8 @@ export default async function BrowsePage(props: PageProps<'/[locale]/apps'>) {
       section='apps'
       title={t('browseTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
-          <PageTitle title={t('browseTitle')} lede={t('browseLede')} trailing={<BrowseSearch />} />
+        <div className='mx-auto max-w-7xl px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+          <PageTitle title={t('browseTitle')} trailing={<BrowseSearch />} />
         </div>
       }
     >

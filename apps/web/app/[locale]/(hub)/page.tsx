@@ -322,7 +322,7 @@ export default async function Home(props: PageProps<'/[locale]'>) {
       section='home'
       title={t('home')}
       hero={
-        <div className='px-4 pt-6 sm:px-6 lg:px-10 lg:pt-3'>
+        <div className='px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
           <PageTitle title={t('home')} />
         </div>
       }
