@@ -106,7 +106,7 @@ export function FeatureCard(props: FeatureCardProps) {
           props.stretch === true && 'xl:aspect-auto xl:h-full xl:max-h-none',
           // apps.apple.com's hero: 390 × 520 full-bleed and square-cornered on a phone, 554 × 729 on a tablet,
           // 1100 × 538 from lg.
-          hero && 'rounded-none sm:rounded-xl lg:aspect-[1100/538] lg:max-h-none lg:shadow-md'
+          hero && 'max-h-none rounded-none sm:rounded-xl lg:aspect-[1100/538] lg:shadow-md'
         )}
       >
         {artwork === null ? (

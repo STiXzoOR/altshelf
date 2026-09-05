@@ -155,7 +155,9 @@ describe('feature-card', () => {
 
       // apps.apple.com: 390 × 520 full-bleed and square-cornered on a phone, 554 × 729 on a tablet, 1100 × 538 from lg.
       expect(ground).toHaveClass('aspect-3/4', 'lg:aspect-[1100/538]', 'rounded-none', 'sm:rounded-xl', 'lg:shadow-md')
-      expect(ground).not.toHaveClass('sm:aspect-4/3', 'rounded-xl')
+      // No height cap: the tablet's hero is 554 × 729, taller than a card's 600.
+      expect(ground).toHaveClass('max-h-none')
+      expect(ground).not.toHaveClass('sm:aspect-4/3', 'rounded-xl', 'lg:max-h-none')
       const words = view.container.querySelector('[data-slot="feature-card-words"]')
       expect(words).toHaveClass('px-5', 'text-center', 'sm:px-9', 'lg:px-10', 'lg:text-start')
       expect(view.container.querySelector('[data-slot="feature-card-action"]')).toHaveClass('h-8.5')
