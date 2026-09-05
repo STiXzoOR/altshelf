@@ -341,6 +341,16 @@ button:not(:disabled),
  * below it, in rem so Dynamic Type still scales them. A component names the role and never a size; the weight
  * stays `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.
  */
+@utility text-header {
+  /* `--header-emphasized`: the Today card's title and the hero's, 34 on 40; iOS's Today card title is 28. */
+  font-size: 1.75rem; /* 28 */
+  line-height: 2.125rem; /* 34 */
+  @media (width >= theme(--breakpoint-sm)) {
+    font-size: 2.125rem; /* 34 */
+    line-height: 2.5rem; /* 40 */
+  }
+}
+
 @utility text-large-title {
   font-size: 2.125rem; /* 34 */
   line-height: 2.5625rem; /* 41 */
@@ -441,8 +451,9 @@ button:not(:disabled),
 }
 
 /**
- * The App Store's two materials (spec §20.6). The thin one sits under a glass pill and the dots pill; the thick one
- * under a shelf paddle, where the artwork behind it is a wash rather than a picture.
+ * The App Store's three materials (spec §20.6). The thin one sits under a glass pill and the dots pill; the thick
+ * one under a shelf paddle, where the artwork behind it is a wash rather than a picture; the card's behind a Today
+ * card's words.
  */
 @utility backdrop-material {
   backdrop-filter: saturate(180%) blur(10px);
@@ -450,4 +461,9 @@ button:not(:disabled),
 
 @utility backdrop-material-thick {
   backdrop-filter: saturate(190%) blur(60px);
+}
+
+/* `.today-card .protection-layer`: the frost behind a Today card's words and chin, over the artwork's foot. */
+@utility backdrop-material-card {
+  backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);
 }

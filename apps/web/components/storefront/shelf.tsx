@@ -31,8 +31,10 @@ interface ShelfProps {
    * reaches the content by focusing the strip and using the arrow keys, which is the platform's own behaviour.
    */
   label: string
-  /** How many columns fit across, as `shelf-cols-*` and `shelf-gap-*` steps per breakpoint. */
+  /** How many columns fit across, as `shelf-cols-*` steps per breakpoint. */
   columns?: string | undefined
+  /** The gap between columns, as `shelf-gap-*` steps per breakpoint. The App Store's 16px, and 20 from `lg`. */
+  gap?: string | undefined
   /** How many rows deep the grid is: a lockup shelf is three. */
   rows?: 1 | 2 | 3 | undefined
   /** English defaults because they name a control this component owns, per `docs/patterns/localisation.md`. */
@@ -65,6 +67,9 @@ const PADDLE =
   'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 items-center justify-center rounded-sm bg-card/50 text-muted-foreground backdrop-material-thick transition-[background-color,color,opacity] duration-250 ease-linear outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary active:text-foreground disabled:cursor-default disabled:opacity-0 motion-reduce:transition-none lg:flex dark:bg-popover/50'
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
+
+/** `--grid-column-gap-*`: 16px between columns, 20 from `lg`, unless a shelf names its own. */
+const GAP = 'shelf-gap-4 lg:shelf-gap-5'
 
 const defaultPageLabel = (page: number): string => `Page ${page}`
 
@@ -141,7 +146,7 @@ export function Shelf(props: ShelfProps) {
           STRIP,
           props.columns === undefined
             ? 'flex gap-3 lg:gap-5'
-            : cn('grid grid-flow-col gap-y-6 *:min-w-0', ROWS[props.rows ?? 1], props.columns)
+            : cn('grid grid-flow-col gap-y-6 *:min-w-0', props.gap ?? GAP, ROWS[props.rows ?? 1], props.columns)
         )}
       >
         {props.children}

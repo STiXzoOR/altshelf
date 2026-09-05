@@ -186,18 +186,18 @@ carries every number they contributed.
 
 ### Task 13: `app-row` is the small lockup
 
-- [ ] Failing tests: icon 64 at 23 % with the 0.5 px inner stroke, 16 px to the words, name `text-title-3` semibold
+- [x] Failing tests: icon 64 at 23 % with the 0.5 px inner stroke, 16 px to the words, name `text-title-3` semibold
       clamped at two lines, subtitle `text-callout` secondary one line, the View pill at the end; 353 wide in a
       three-row shelf; on the phone the iOS row with the inset hairline.
-- [ ] Rebuild `app-row.tsx` and `app-icon.tsx`.
+- [x] Rebuild `app-row.tsx` and `app-icon.tsx`.
 
 ### Task 14: `feature-card` is the Today card
 
-- [ ] Failing tests: 3:4, radius `xl`, `shadow-sm`, the eyebrow `text-callout` semibold at 56 % white, the title
+- [x] Failing tests: 3:4, radius `xl`, `shadow-sm`, the eyebrow `text-callout` semibold at 56 % white, the title
       `text-title-1` bold (28 on desktop), the lede, the chin at 80 px on black 20 % with the 48 px icon, name
       `text-title-3` semibold, subtitle `text-callout`, the glass View pill; the soft-light hover scrim; the light
       variant when the tint is pale.
-- [ ] Rebuild `feature-card.tsx`; `today-row` lays two cards with the first stretched from `xl`.
+- [x] Rebuild `feature-card.tsx`; `today-row` lays two cards with the first stretched from `xl`.
 
 ### Task 15: `hero` is the expanded-media card and the product hero
 

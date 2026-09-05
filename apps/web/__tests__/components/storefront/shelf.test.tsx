@@ -309,6 +309,23 @@ describe('shelf', () => {
       expect(screen.getByRole('button', { name: 'Scroll forward' })).toBeDisabled()
     })
 
+    it("gaps its columns by the App Store's 16px, and 20 from lg, unless the caller names a gap", () => {
+      const view = render(
+        <Shelf label='Top sources' columns='shelf-cols-2'>
+          <div>Delta</div>
+        </Shelf>
+      )
+      expect(listIn(view.container)).toHaveClass('shelf-gap-4', 'lg:shelf-gap-5')
+
+      const named = render(
+        <Shelf label='Today' columns='shelf-cols-2' gap='shelf-gap-4'>
+          <div>Delta</div>
+        </Shelf>
+      )
+      expect(listIn(named.container)).toHaveClass('shelf-gap-4')
+      expect(listIn(named.container)).not.toHaveClass('lg:shelf-gap-5')
+    })
+
     it('stays a strip of the caller’s own widths when no columns are named', () => {
       const view = render(
         <Shelf label='Screenshots'>

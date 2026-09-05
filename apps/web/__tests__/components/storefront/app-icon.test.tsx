@@ -111,6 +111,13 @@ describe('app-icon', () => {
    * §19.3 and ADR 0040: the corner of every app icon is the iOS mask ratio, `rounded-icon`, at every size. A
    * radius from the length scale is the right corner at one size and the wrong one at every other.
    */
+  it("carries the App Store's 0.5px inset stroke, so a white icon has an edge on a white card", () => {
+    const view = render(<AppIcon app={DELTA.app} />)
+
+    expect(iconIn(view.container)).toHaveClass('artwork-stroke')
+    expect(iconIn(view.container)).not.toHaveClass('ring-1')
+  })
+
   it('wears the iOS mask at every size', () => {
     for (const size of ['row', 'card', 'hero', 'tile'] as const) {
       const view = render(<AppIcon app={DELTA.app} size={size} />)

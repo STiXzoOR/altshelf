@@ -121,8 +121,17 @@ describe('app-row', () => {
     it('sets the name at the row role and the pill as the App Store Get pill', () => {
       const view = render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />)
 
-      expect(view.container.querySelector('[data-slot="app-row-name"]')).toHaveClass('text-base', 'font-semibold')
-      expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('rounded-full', 'font-bold')
+      // §20.6: the name at title-3 semibold from `sm` — apps.apple.com's 15 on 20 — and iOS's 17 headline below,
+      // clamped at two lines; the pill at the App Store's 32px.
+      const name = view.container.querySelector('[data-slot="app-row-name"]')
+      expect(name).toHaveClass('text-headline', 'sm:text-title-3', 'font-semibold', 'line-clamp-2')
+      expect(name).not.toHaveClass('text-base', 'truncate')
+      expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass(
+        'rounded-full',
+        'font-bold',
+        'h-7',
+        'sm:h-8'
+      )
     })
 
     it('tints the pill rather than filling it: the key colour as its words on six per cent of itself, as every App Store pill is', () => {
@@ -133,14 +142,20 @@ describe('app-row', () => {
       expect(pill).not.toHaveClass('bg-primary', 'text-primary-foreground')
     })
 
-    it('draws the icon at 64px at every size, as the App Store’s lockup does', () => {
+    it('draws the icon at 64px at every size with the App Store’s inset stroke, 16px from the words', () => {
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
 
-      expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveClass('size-16')
-      expect(view.container.querySelector('[data-slot="app-icon"]')).not.toHaveClass('size-14')
+      expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveClass(
+        'size-16',
+        'rounded-icon',
+        'artwork-stroke'
+      )
+      expect(view.container.querySelector('[data-slot="app-icon"]')).not.toHaveClass('size-14', 'ring-1')
+      expect(rowIn(view.container)).toHaveClass('gap-4')
+      expect(rowIn(view.container)).not.toHaveClass('gap-3.5')
     })
 
-    it('is a flat row with an inset hairline on a phone, as the iOS App Store lists, and a bare lockup from lg', () => {
+    it('is a flat row with an inset hairline on a phone, as the iOS App Store lists, and a bare lockup from sm', () => {
       // The grouped grey card was AltStore's row, not the App Store's: the iOS store lists apps flat, with a hairline
       // that starts at the words rather than at the icon, and apps.apple.com's lockup has no line at all.
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
@@ -149,15 +164,28 @@ describe('app-row', () => {
 
       expect(row).not.toHaveClass('bg-card', 'rounded-2xl')
       expect(row).toHaveClass('rounded-none', 'px-0', 'py-0')
-      expect(body).toHaveClass('border-b', 'lg:border-0')
+      expect(body).toHaveClass('border-b', 'sm:border-0')
+      expect(body).not.toHaveClass('lg:border-0')
       expect(body?.querySelector('[data-slot="app-row-name"]')).not.toBeNull()
       expect(body?.querySelector('[data-slot="app-row-action"]')).not.toBeNull()
     })
 
-    it('quietens the second line from lg, where apps.apple.com sets it at 12px', () => {
+    it('sets the second line at callout from sm, where apps.apple.com sets it at 12px, and iOS’s 13 below', () => {
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
+      const subtitle = view.container.querySelector('[data-slot="app-row-subtitle"]')
 
-      expect(view.container.querySelector('[data-slot="app-row-subtitle"]')).toHaveClass('text-sm', 'lg:text-xs')
+      expect(subtitle).toHaveClass('text-footnote', 'sm:text-callout', 'text-muted-foreground', 'truncate')
+      expect(subtitle).not.toHaveClass('text-sm', 'lg:text-xs')
+    })
+
+    it('sets a rank at title-1 in the secondary label, as the App Store numbers a ranked shelf', () => {
+      const view = render(<AppRow listing={DELTA} label='View' rank={3} />)
+
+      expect(view.container.querySelector('[data-slot="app-row-rank"]')).toHaveClass(
+        'text-title-1',
+        'font-semibold',
+        'text-muted-foreground'
+      )
     })
 
     it('sets the pill in capitals on a phone, as iOS does, and in sentence case from sm, as the web store does', () => {

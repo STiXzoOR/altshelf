@@ -18,11 +18,13 @@ import { Link } from '@/i18n/navigation'
  * is the link's own words; a `button` inside an `a` is invalid markup and axe fails it as `nested-interactive`.
  * The `pill` variant is the App Store's pill: fully round, bold, the key colour as words on a tint of itself.
  *
- * Milestone 4b made it the small lockup (§19.6): the icon at the iOS mask, the name at the row role of §19.2, a
- * `Beta` badge when the listing is a pre-release build — AltStore's own feed lists three apps twice with the same
- * name — and a rank when the shelf is ranked. Below `lg` it is the iOS App Store's list row, flat with an inset
- * hairline; from `lg` it is `apps.apple.com`'s bare lockup in a grid. Neither has a hover ground: the pill answers
- * the pointer, as theirs does.
+ * It is `apps.apple.com`'s small lockup (§20.6): the icon at 64px in the iOS mask with the App Store's inset
+ * stroke, 16px to the words, the name at title-3 semibold clamped at two lines, the subtitle at callout in the
+ * secondary label, the View pill at the end; a `Beta` badge when the listing is a pre-release build — AltStore's
+ * own feed lists three apps twice with the same name — and a rank at title-1 when the shelf is ranked. Below `sm`
+ * it is the iOS App Store's list row, flat with an inset hairline, the name at headline and the subtitle at
+ * footnote; from `sm` it is the bare lockup in a grid. Neither has a hover ground: the pill answers the pointer,
+ * as theirs does.
  *
  * `ItemTitle` and `ItemDescription` are deliberately not used: both carry `text-sm`, the row reads at two sizes,
  * and overriding a registry font size on every row is how a component ends up owning a type scale.
@@ -58,17 +60,17 @@ export function AppRow(props: AppRowProps) {
       data-kinds={props.listing.kinds.join(' ')}
       data-stores={storesFor(props.listing.kinds).join(' ')}
       // `min-w-0`: a grid track sizes to its item's minimum, and a truncated line's minimum is the whole line —
-      // without it a long subtitle widens a shelf column and runs under the next. Below `lg` the row is the iOS
+      // without it a long subtitle widens a shelf column and runs under the next. Below `sm` the row is the iOS
       // App Store's: flat, with a hairline under the words that starts at the words, which `app-row-body` draws.
-      // From `lg` it is apps.apple.com's bare lockup, which has no line and no hover ground; the pill answers the
+      // From `sm` it is apps.apple.com's bare lockup, which has no line and no hover ground; the pill answers the
       // pointer. The grouped grey card was AltStore's row, and is gone.
-      className={cn('min-w-0 gap-3.5 rounded-none px-0 py-0 [a]:hover:bg-transparent lg:gap-4', props.className)}
+      className={cn('min-w-0 gap-4 rounded-none px-0 py-0 [a]:hover:bg-transparent', props.className)}
       render={props.href === undefined ? undefined : <Link href={props.href} />}
     >
       {props.rank === undefined ? null : (
         <span
           data-slot='app-row-rank'
-          className='w-6 shrink-0 text-center text-xl font-semibold text-muted-foreground tabular-nums'
+          className='w-6 shrink-0 text-center text-title-1 font-semibold text-muted-foreground tabular-nums'
         >
           {props.rank}
         </span>
@@ -82,11 +84,11 @@ export function AppRow(props: AppRowProps) {
           icon, as a UITableView separator is. */}
       <div
         data-slot='app-row-body'
-        className='flex min-w-0 flex-1 items-center gap-3.5 self-stretch border-b border-border/60 py-3 lg:gap-4 lg:border-0 lg:py-0'
+        className='flex min-w-0 flex-1 items-center gap-4 self-stretch border-b border-border py-3 sm:border-0 sm:py-0'
       >
         <ItemContent className='min-w-0 gap-0.5'>
           <div className='flex min-w-0 items-center gap-2'>
-            <NameTag data-slot='app-row-name' className='truncate text-base font-semibold'>
+            <NameTag data-slot='app-row-name' className='line-clamp-2 text-headline font-semibold sm:text-title-3'>
               {app.name}
             </NameTag>
             {app.beta === true && props.betaLabel !== undefined ? (
@@ -95,13 +97,13 @@ export function AppRow(props: AppRowProps) {
               </Badge>
             ) : null}
           </div>
-          {/* apps.apple.com sets the lockup's second line at 12px; the phone keeps iOS's 13. */}
-          <p data-slot='app-row-subtitle' className='truncate text-sm text-muted-foreground lg:text-xs'>
+          {/* apps.apple.com sets the lockup's second line at 12px (callout); the phone keeps iOS's 13 (footnote). */}
+          <p data-slot='app-row-subtitle' className='truncate text-footnote text-muted-foreground sm:text-callout'>
             {app.subtitle ?? app.developer}
           </p>
         </ItemContent>
         <ItemActions>
-          <span data-slot='app-row-action' className={buttonVariants({ variant: 'pill', size: 'sm' })}>
+          <span data-slot='app-row-action' className={buttonVariants({ variant: 'pill', size: 'pill' })}>
             {props.label}
           </span>
         </ItemActions>

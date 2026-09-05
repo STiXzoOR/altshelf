@@ -1607,21 +1607,22 @@ Store does not switch them off in dark.
 
 ### 20.4 Type roles
 
-Ten roles as `@utility text-<role>`, each the App Store's size and line height from `sm` and iOS's below it. Weight is
-`font-*`; the App Store's `-emphasized` is 700 for titles and 600 for the rest, and is named where used.
+Eleven roles as `@utility text-<role>`, each the App Store's size and line height from `sm` and iOS's below it. Weight
+is `font-*`; the App Store's `-emphasized` is 700 for titles and 600 for the rest, and is named where used.
 
-| Role          | From `sm` | Below `sm` (iOS) | Where                                                             |
-| ------------- | --------- | ---------------- | ----------------------------------------------------------------- |
-| `large-title` | 26 / 32   | 34 / 41          | the page title at `lg`; 22 / 26 from `sm` to `lg` (`title-1`)     |
-| `title-1`     | 22 / 26   | 28 / 34          | the page title below `lg`; the Today card title (28 / 32 at `lg`) |
-| `title-2`     | 17 / 22   | 22 / 28          | section titles; category tile names; the selected sidebar row     |
-| `title-3`     | 15 / 20   | 20 / 25          | lockup names; sidebar rows; the search hint                       |
-| `headline`    | 13 / 16   | 17 / 22          | chart-card names; the pill's words (700)                          |
-| `body`        | 13 / 16   | 17 / 22          | ledes, descriptions, information                                  |
-| `callout`     | 12 / 15   | 16 / 21          | lockup subtitles; eyebrows (600); footer                          |
-| `subhead`     | 11 / 14   | 15 / 20          | sidebar group labels; the small pill; Today eyebrows on phone     |
-| `footnote`    | 10 / 13   | 13 / 18          | footnotes                                                         |
-| `caption`     | 10 / 13   | 12 / 16          | tab bar labels; the smallest meta                                 |
+| Role          | From `sm` | Below `sm` (iOS) | Where                                                         |
+| ------------- | --------- | ---------------- | ------------------------------------------------------------- |
+| `header`      | 34 / 40   | 28 / 34          | the Today card's title, the hero's title                      |
+| `large-title` | 26 / 32   | 34 / 41          | the page title                                                |
+| `title-1`     | 22 / 26   | 28 / 34          | the chart card's rank; a version's number                     |
+| `title-2`     | 17 / 22   | 22 / 28          | section titles; category tile names; the selected sidebar row |
+| `title-3`     | 15 / 20   | 20 / 25          | lockup names; sidebar rows; the search hint                   |
+| `headline`    | 13 / 16   | 17 / 22          | chart-card names; the pill's words (700)                      |
+| `body`        | 13 / 16   | 17 / 22          | ledes, descriptions, information                              |
+| `callout`     | 12 / 15   | 16 / 21          | lockup subtitles; eyebrows (600); footer                      |
+| `subhead`     | 11 / 14   | 15 / 20          | sidebar group labels; the small pill; Today eyebrows on phone |
+| `footnote`    | 10 / 13   | 13 / 18          | footnotes                                                     |
+| `caption`     | 10 / 13   | 12 / 16          | tab bar labels; the smallest meta                             |
 
 Every heading keeps `text-wrap: balance`, every paragraph `pretty`, every compared number `tabular-nums`.
 
@@ -1701,13 +1702,15 @@ towards black under the pointer, 6 % pressed; `glass` — white at 25 % with `sa
 pointer, 20 % pressed, on artwork; `dark` — black at 25 %, 33 %, 25 %, on light artwork. The small pill (`text-subhead`
 bold, 4 × 11) sits on chart cards. Nothing translates on press.
 
-**Today card** (`.today-card`). 3:4 with a 600 px cap on height, `rounded-xl`, `shadow-sm`, on the tint. Text at the
-bottom-left in a 16 px gutter: eyebrow `text-callout` semibold at 56 % `plus-lighter`, title `text-title-1` bold (28 px
-from `lg`), lede `text-body`; a 3-card row's first card stretches from `xl` and a 2-card row's first stretches between
-`xl` and `3xl`, so the row is one 683 and one 400 wide at 1440 with a 16 px gap. The chin is 80 px on `rgba(0,0,0,.2)`
-over the tint with a 48 px icon, the name `text-title-3` semibold, the subtitle `text-callout`, the glass pill. Under a
-`hover:hover` pointer an `::after` scrim of `rgba(51,51,51,.3)` in `mix-blend-mode: soft-light` fades in over 210 ms
-ease-out and out over 100 ms. Nothing scales, nothing lifts.
+**Today card** (`.today-card`). 3:4 with a 600 px cap on height, `rounded-xl`, `shadow-sm`, on the tint, the artwork
+covering it. Its foot is the App Store's layers: the protection layer — black at 18 % on the card material,
+`blur(34px) brightness(.95) saturate(1.6) contrast(1.1)` — from 60 px above the words to the foot; the words in a 16 px
+gutter — the eyebrow `text-callout` semibold at 56 % white, the title `text-header` bold (34 / 40), the description
+`text-body` at 56 % 8 px under; then the chin, 80 px on black at 20 %, holding a 48 px icon, the name `text-title-3`
+semibold, the line `text-callout` at 56 %, and the glass View pill. A 3-card row's first card stretches from `xl` and a
+2-card row's first stretches between `xl` and `3xl`, so the row is one 683 and one 400 wide at 1440 with a 16 px gap.
+Under a `hover:hover` pointer an `::after` scrim of `rgba(51,51,51,.3)` in `mix-blend-mode: soft-light` fades in over
+210 ms ease-out and out over 100 ms. Nothing scales, nothing lifts.
 
 **Hero carousel** (`.expanded-media`). One card the column's width, `rounded-xl`, `shadow-md`, 538 px tall at 1440, the
 artwork covering it with a gradient rising from the foot; the words at the bottom-left inset 40 px (20 below `lg`,

@@ -34,8 +34,9 @@ import { isOptimisableImage } from '@/lib/image-hosts'
 const BROKEN_IMAGE =
   'before:absolute before:inset-0 before:bg-muted after:absolute after:inset-0 after:grid after:place-items-center after:text-xl after:font-semibold after:text-muted-foreground after:content-[attr(data-initial)] group-data-[size=hero]/icon:after:text-4xl'
 
+// `.app-icon`: the iOS mask, and apps.apple.com's 0.5px inset stroke so a white icon has an edge on a white card.
 const appIconVariants = cva(
-  'relative grid shrink-0 place-items-center overflow-hidden rounded-icon bg-muted ring-1 ring-border/50',
+  'relative grid shrink-0 place-items-center overflow-hidden rounded-icon bg-muted artwork-stroke',
   {
     variants: {
       size: {
@@ -44,7 +45,7 @@ const appIconVariants = cva(
         card: 'size-12',
         // On the hero's tint a muted tile with a grey letter read as a broken image; the monogram sits on a
         // translucent white over the colour, as a source's mark does there.
-        hero: 'size-32 bg-tint-foreground/20 ring-white/30 lg:size-48',
+        hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 lg:size-48',
         tile: 'size-16'
       }
     },
