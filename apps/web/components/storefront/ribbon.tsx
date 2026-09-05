@@ -42,7 +42,7 @@ export function Ribbon(props: RibbonProps) {
       data-slot='ribbon'
       data-on-tint={props.onTint === true ? 'true' : undefined}
       className={cn(
-        'no-scrollbar -mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:mx-0 lg:justify-between lg:gap-5 lg:overflow-visible lg:px-0 lg:scroll-px-0',
+        'no-scrollbar -mx-6.25 flex snap-x snap-mandatory gap-6 overflow-x-auto px-6.25 scroll-px-6.25 lg:mx-0 lg:justify-between lg:gap-5 lg:overflow-visible lg:px-0 lg:scroll-px-0',
         props.className
       )}
     >

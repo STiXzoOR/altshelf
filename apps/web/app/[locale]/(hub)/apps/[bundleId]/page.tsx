@@ -91,7 +91,6 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   return (
     <HubChrome
       section='apps'
-      title={app.listing.app.name}
       tintStyle={tintStyle(app.listing.app.tint)}
       hero={
         <AppHero

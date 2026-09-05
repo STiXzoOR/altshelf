@@ -25,7 +25,7 @@ const buttonVariants = cva(
          * Only the ground moves — 150ms out, 200 under the pointer — and iOS's capitals come off from `sm`, where
          * apps.apple.com sets the same pill in sentence case.
          */
-        pill: 'rounded-full bg-primary/6 font-bold text-primary uppercase transition-[background-color] duration-150 ease-out hover:bg-primary/10 hover:duration-200 active:bg-primary/7 sm:normal-case dark:bg-primary/8 dark:hover:bg-primary/13 dark:active:bg-primary/9',
+        pill: 'rounded-full bg-primary/6 font-bold text-primary transition-[background-color] duration-150 ease-out hover:bg-primary/10 hover:duration-200 active:bg-primary/7 dark:bg-primary/8 dark:hover:bg-primary/13 dark:active:bg-primary/9',
         /** `.get-button.blue`: the key colour under white, a shade darker under the pointer and pressed. */
         filled:
           'rounded-full bg-primary font-bold text-primary-foreground transition-[background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--primary),black_3%)] hover:duration-200 active:bg-[color-mix(in_srgb,var(--primary),black_6%)]',
@@ -40,7 +40,7 @@ const buttonVariants = cva(
          * guarantees reach AA. Glass would sit at 3:1 on a bare tint, and the key colour would vanish on a hero
          * that is the key colour.
          */
-        tint: 'rounded-full bg-tint-foreground font-bold text-tint uppercase transition-[background-color] duration-150 ease-out hover:bg-tint-foreground/90 hover:duration-200 sm:normal-case'
+        tint: 'rounded-full bg-tint-foreground font-bold text-tint transition-[background-color] duration-150 ease-out hover:bg-tint-foreground/90 hover:duration-200'
       },
       size: {
         default: 'h-9 gap-1.5 px-3 has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5',
@@ -48,7 +48,7 @@ const buttonVariants = cva(
         sm: 'h-8 gap-1 px-3 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2',
         lg: 'h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3',
         /** The App Store's pill: 32px at 7 × 16 with 13px bold from `sm`; iOS's 28px with 15px below it. */
-        pill: 'h-7 gap-1 px-5 text-subhead sm:h-8 sm:px-4 sm:text-headline',
+        pill: 'h-8 gap-1 px-4 text-headline',
         /** The chart card's pill: `--subhead-bold` at 4 × 11. */
         'pill-sm': 'h-6 gap-1 px-3 text-subhead',
         icon: 'size-9',

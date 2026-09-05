@@ -43,7 +43,7 @@ describe('section-header', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 
-  /** §20.6: iOS's title with See all on a phone, `apps.apple.com`'s title-with-chevron from `sm`. */
+  /** §20.6: `apps.apple.com`'s title-with-chevron at every width. */
   describe('with the chevron', () => {
     it('is one link at every width, with the title inside it', () => {
       const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
@@ -51,8 +51,10 @@ describe('section-header', () => {
 
       expect(links).toHaveLength(1)
       expect(links[0]).toContainElement(screen.getByRole('heading', { level: 2 }))
-      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).toHaveClass('hidden', 'sm:inline')
-      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('sm:sr-only')
+      // apps.apple.com puts the chevron after the title at every width; the words are for a screen reader.
+      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).toHaveClass('inline')
+      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).not.toHaveClass('hidden')
+      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('sr-only')
     })
 
     it("draws the App Store's chevron: 12px, 6px after the title, moving a pixel along under the pointer", () => {
@@ -66,15 +68,6 @@ describe('section-header', () => {
         'duration-200',
         'ease-out',
         'group-hover/link:translate-x-px'
-      )
-    })
-
-    it('sets See all on a phone at body size in the key colour, as iOS does', () => {
-      const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
-
-      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass(
-        'text-body',
-        'text-primary'
       )
     })
 

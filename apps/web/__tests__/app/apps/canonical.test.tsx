@@ -218,15 +218,7 @@ describe('the canonical app page as the product page', () => {
   })
 })
 
-describe('the canonical app page’s chrome', () => {
-  it('tints the nav bar with the app’s colour and names the app in it', async () => {
-    const view = await renderPage(await AppPage(paramsFor(DELTA.app.bundleId)))
-    const bar = view.container.querySelector<HTMLElement>('[data-slot="nav-bar"]')
-
-    expect(bar).toHaveAttribute('data-tinted', 'true')
-    expect(within(bar as HTMLElement).getByRole('navigation', { name: 'Delta' })).toBeInTheDocument()
-  })
-})
+describe('the canonical app page’s chrome', () => {})
 
 describe('the canonical app page’s ribbon', () => {
   it("sits 15px under the hero and 16 above the screenshots, which sit 13 under it, with no line beneath, as the App Store's information ribbon does", async () => {

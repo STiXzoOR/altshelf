@@ -104,22 +104,9 @@ describe('feature-card', () => {
       expect(row).toHaveClass('h-20', 'bg-black/20', 'px-4', 'gap-4')
       expect(row).not.toHaveClass('backdrop-blur-xl', 'bg-black/15')
       expect(row.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
-      expect(row.querySelector('[data-slot="feature-card-row-name"]')).toHaveClass(
-        'text-headline',
-        'sm:text-title-3',
-        'font-semibold'
-      )
-      expect(row.querySelector('[data-slot="feature-card-row-line"]')).toHaveClass(
-        'text-footnote',
-        'sm:text-callout',
-        'text-white/56'
-      )
-      expect(row.querySelector('[data-slot="feature-card-action"]')).toHaveClass(
-        'rounded-full',
-        'bg-white/25',
-        'h-7',
-        'sm:h-8'
-      )
+      expect(row.querySelector('[data-slot="feature-card-row-name"]')).toHaveClass('text-title-3', 'font-semibold')
+      expect(row.querySelector('[data-slot="feature-card-row-line"]')).toHaveClass('text-callout', 'text-white/56')
+      expect(row.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full', 'bg-white/25', 'h-8')
     })
 
     it('paints the publisher’s colour as the ground when there is no screenshot, with the icon large on it', () => {
@@ -166,10 +153,18 @@ describe('feature-card', () => {
       const ground = view.container.querySelector('[data-slot="feature-card-ground"]')
       const eyebrow = view.container.querySelector('[data-slot="feature-card-eyebrow"]')
 
-      expect(ground).toHaveClass('aspect-3/4', 'sm:aspect-4/3', 'lg:aspect-[1100/538]', 'rounded-xl', 'lg:shadow-md')
+      // apps.apple.com: 390 × 520 full-bleed and square-cornered on a phone, 554 × 729 on a tablet, 1100 × 538 from lg.
+      expect(ground).toHaveClass('aspect-3/4', 'lg:aspect-[1100/538]', 'rounded-none', 'sm:rounded-xl', 'lg:shadow-md')
+      expect(ground).not.toHaveClass('sm:aspect-4/3', 'rounded-xl')
+      const words = view.container.querySelector('[data-slot="feature-card-words"]')
+      expect(words).toHaveClass('px-5', 'text-center', 'sm:px-9', 'lg:px-10', 'lg:text-start')
+      expect(view.container.querySelector('[data-slot="feature-card-action"]')).toHaveClass('h-8.5')
       expect(eyebrow).not.toHaveClass('absolute', 'bg-tint')
       expect(eyebrow).toHaveClass('uppercase', 'text-callout')
-      expect(view.container.querySelector('[data-slot="feature-card-title"]')).toHaveClass('text-header')
+      expect(view.container.querySelector('[data-slot="feature-card-title"]')).toHaveClass(
+        'text-title-1',
+        'lg:text-header'
+      )
       expect(view.container.querySelector('[data-slot="feature-card-row"] [data-slot="app-icon"]')).toHaveClass(
         'lg:size-16'
       )

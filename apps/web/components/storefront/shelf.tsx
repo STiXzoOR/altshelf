@@ -48,6 +48,11 @@ interface ShelfProps {
   /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
   pagesLabel?: string
   pageLabel?: (page: number) => string
+  /**
+   * `gutter`, the default: the strip runs under the gutter and its cards start at it. `hero`: the App Store's
+   * hero carousel, full-bleed on a phone and 10px in from the column on a tablet; from `lg` both bleed 15.
+   */
+  inset?: 'gutter' | 'hero' | undefined
   className?: string | undefined
 }
 
@@ -57,7 +62,7 @@ interface ShelfProps {
  * mask from it.
  */
 const STRIP =
-  'no-scrollbar -mx-4 -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth px-4 py-3.75 scroll-px-4 motion-reduce:scroll-auto sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:shelf-bleed lg:shelf-mask *:snap-start'
+  'no-scrollbar -mx-6.25 -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth px-6.25 py-3.75 scroll-px-6.25 motion-reduce:scroll-auto lg:shelf-bleed lg:shelf-mask *:snap-start'
 
 /**
  * `.shelf-grid-nav__arrow`: `rgba(246,246,246,.48)` under `saturate(190%) blur(60px)`, the quinary ground under the
@@ -145,6 +150,7 @@ export function Shelf(props: ShelfProps) {
         aria-label={props.label}
         className={cn(
           STRIP,
+          props.inset === 'hero' && 'px-0 scroll-px-0 sm:px-2.5 sm:scroll-px-2.5',
           props.columns === undefined
             ? 'flex gap-3 lg:gap-5'
             : cn('grid grid-flow-col gap-y-6 *:min-w-0', props.gap ?? GAP, ROWS[props.rows ?? 1], props.columns)

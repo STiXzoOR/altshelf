@@ -95,6 +95,16 @@ describe('the shell', () => {
   })
 })
 
+describe('the shell as a drawer', () => {
+  it('fills the sheet it is opened in on a phone: no sticky, no hidden, the full width', () => {
+    const view = renderSidebar({ variant: 'drawer' })
+    const root = sidebar(view.container)
+
+    expect(root).toHaveClass('flex', 'w-full', 'h-full')
+    expect(root).not.toHaveClass('hidden', 'sticky', 'sm:flex', 'w-65')
+  })
+})
+
 describe('the lockup', () => {
   it('puts the site name in a link home', () => {
     renderSidebar()

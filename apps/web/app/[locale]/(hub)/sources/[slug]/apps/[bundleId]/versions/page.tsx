@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { cn } from '@altshelf/ui/lib/utils'
 import { AppRow } from '@/components/storefront/app-row'
-import { PageTitle } from '@/components/storefront/page-title'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -57,10 +58,8 @@ export default async function VersionsPage(props: PageProps<'/[locale]/sources/[
       sourceName={source.name}
       appCount={source.appCount}
       section='apps'
-      navTitle={t('versionHistory')}
-      backHref={href}
       hero={
-        <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-1 sm:px-6 sm:pt-6 lg:px-10 lg:pt-3'>
+        <div className={cn('mx-auto flex max-w-7xl flex-col gap-4', PAGE_TITLE_INSET)}>
           <PageTitle title={t('versionHistory')} />
           <AppRow
             listing={detail.listing}
@@ -73,7 +72,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/sources/[
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <VersionList versions={versions} />
       </div>
     </StorefrontChrome>

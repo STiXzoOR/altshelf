@@ -44,7 +44,7 @@ export function FilterBar<Value extends string>(props: FilterBarProps<Value>) {
         role='group'
         aria-label={props.label}
         data-slot='filter-bar-chips'
-        className='no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0'
+        className='no-scrollbar -mx-6.25 flex gap-2 overflow-x-auto px-6.25 lg:mx-0 lg:px-0'
       >
         {props.options.map((option) => (
           <CategoryChip

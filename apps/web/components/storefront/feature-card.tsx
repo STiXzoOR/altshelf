@@ -90,6 +90,7 @@ export function FeatureCard(props: FeatureCardProps) {
       href={props.href}
       className={cn(
         'group/feature block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        hero && 'rounded-none sm:rounded-xl',
         props.stretch === true && 'xl:h-full',
         props.className
       )}
@@ -103,7 +104,9 @@ export function FeatureCard(props: FeatureCardProps) {
           'relative isolate aspect-3/4 max-h-150 overflow-hidden rounded-xl bg-tint text-white/92 shadow-sm',
           HOVER_SCRIM,
           props.stretch === true && 'xl:aspect-auto xl:h-full xl:max-h-none',
-          hero && 'sm:aspect-4/3 lg:aspect-[1100/538] lg:max-h-none lg:shadow-md'
+          // apps.apple.com's hero: 390 × 520 full-bleed and square-cornered on a phone, 554 × 729 on a tablet,
+          // 1100 × 538 from lg.
+          hero && 'rounded-none sm:rounded-xl lg:aspect-[1100/538] lg:max-h-none lg:shadow-md'
         )}
       >
         {artwork === null ? (
@@ -129,11 +132,17 @@ export function FeatureCard(props: FeatureCardProps) {
             data-slot='feature-card-protection'
             className='pointer-events-none absolute inset-x-0 -top-15 bottom-0 bg-black/18 backdrop-material-card'
           />
-          <div data-slot='feature-card-words' className={cn('relative px-4 pb-4', hero && 'lg:px-10 lg:pb-5')}>
+          <div
+            data-slot='feature-card-words'
+            className={cn('relative px-4 pb-4', hero && 'px-5 text-center sm:px-9 lg:px-10 lg:pb-5 lg:text-start')}
+          >
             <p data-slot='feature-card-eyebrow' className='text-callout font-semibold text-white/56 uppercase'>
               {props.eyebrow}
             </p>
-            <Heading data-slot='feature-card-title' className='mt-1 text-header font-bold text-balance'>
+            <Heading
+              data-slot='feature-card-title'
+              className={cn('mt-1 text-header font-bold text-balance', hero && 'text-title-1 lg:text-header')}
+            >
               {app.name}
             </Heading>
             {app.subtitle === undefined ? null : (
@@ -160,20 +169,18 @@ export function FeatureCard(props: FeatureCardProps) {
               {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
             />
             <span data-slot='feature-card-row-words' className={cn('min-w-0 flex-1', hero && 'lg:flex-initial')}>
-              <span
-                data-slot='feature-card-row-name'
-                className='block truncate text-headline font-semibold sm:text-title-3'
-              >
+              <span data-slot='feature-card-row-name' className='block truncate text-title-3 font-semibold'>
                 {app.name}
               </span>
-              <span
-                data-slot='feature-card-row-line'
-                className='block truncate text-footnote text-white/56 sm:text-callout'
-              >
+              <span data-slot='feature-card-row-line' className='block truncate text-callout text-white/56'>
                 {app.developer ?? app.subtitle}
               </span>
             </span>
-            <span data-slot='feature-card-action' className={buttonVariants({ variant: 'glass', size: 'pill' })}>
+            <span
+              data-slot='feature-card-action'
+              // The hero's pill is the App Store's 34px at 15 bold; a card's is the row's 32.
+              className={cn(buttonVariants({ variant: 'glass', size: 'pill' }), hero && 'h-8.5 px-4 text-title-3')}
+            >
               {props.actionLabel}
             </span>
           </div>

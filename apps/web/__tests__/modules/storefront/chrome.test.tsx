@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
@@ -10,17 +11,9 @@ import { render } from '../../helpers/render'
  * never replaces the App Store's own sidebar, and a reader who opened a source from the directory has to be able
  * to see where they are and get back.
  */
-function renderChrome(section: 'home' | 'apps' | 'news' = 'home', backHref?: string) {
+function renderChrome(section: 'home' | 'apps' | 'news' = 'home') {
   return render(
-    <StorefrontChrome
-      slug='stix'
-      sourceName='STiX Apps'
-      appCount={3}
-      section={section}
-      navTitle='STiX Apps'
-      hero={<h1>STiX Apps</h1>}
-      {...(backHref === undefined ? {} : { backHref })}
-    >
+    <StorefrontChrome slug='stix' sourceName='STiX Apps' appCount={3} section={section} hero={<h1>STiX Apps</h1>}>
       the page
     </StorefrontChrome>
   )
@@ -35,7 +28,7 @@ describe('the storefront chrome, inside the hub', () => {
     renderChrome()
     const sidebar = screen.getByRole('navigation', { name: 'Sections' })
 
-    expect(screen.getByRole('link', { name: 'AltShelf' })).toHaveAttribute('href', '/')
+    expect(screen.getAllByRole('link', { name: 'AltShelf' })[0]).toHaveAttribute('href', '/')
     expect(within(sidebar).getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
     expect(within(sidebar).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/')
     expect(within(sidebar).getByRole('link', { name: 'Apps' })).toHaveAttribute('href', '/apps')
@@ -53,24 +46,17 @@ describe('the storefront chrome, inside the hub', () => {
     expect(group).toHaveTextContent('3 apps')
   })
 
-  it('gives the tab bar the hub’s destinations, with Sources current', () => {
-    renderChrome()
-    const tabs = screen.getByRole('navigation', { name: 'Primary' })
+  it("shows the website's phone chrome: the menu bar, and the source's sections inside the drawer", async () => {
+    const user = userEvent.setup()
+    const view = renderChrome()
 
-    expect(within(tabs).getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
-    expect(within(tabs).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/')
-  })
+    expect(view.container.querySelector('[data-slot="menu-bar"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="tab-bar"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="nav-bar"]')).toBeNull()
 
-  it('offers a way back to the directory from the source’s front, as a pushed page has on iOS', () => {
-    renderChrome()
-
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources')
-  })
-
-  it('goes back where the page says on the source’s inner pages', () => {
-    renderChrome('apps', '/sources/stix')
-
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources/stix')
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.querySelector('[data-slot="sidebar-sections"]')).not.toBeNull()
   })
 
   it('searches this source’s apps from the sidebar', () => {

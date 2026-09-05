@@ -49,7 +49,7 @@ export function HeroSkeleton(props: HeroSkeletonProps) {
   return (
     <div data-slot='loading-hero'>
       <div className='bg-muted'>
-        <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-14 pb-6 sm:px-6 lg:flex-row lg:items-end lg:gap-8 lg:px-10 lg:pt-20 lg:pb-10'>
+        <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-14 pb-6 lg:flex-row lg:items-end lg:gap-8 lg:px-10 lg:pt-20 lg:pb-10'>
           <Skeleton
             className={
               props.tile === 'app'
@@ -68,7 +68,7 @@ export function HeroSkeleton(props: HeroSkeletonProps) {
           </div>
         </div>
       </div>
-      <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-8 px-6.25 py-6 lg:px-10 lg:py-8'>
         {props.then === 'screenshots' ? (
           <>
             <div className='flex gap-8 overflow-hidden border-b border-border/60 pb-6'>
@@ -109,10 +109,7 @@ export function TitleSkeleton(props: TitleSkeletonProps) {
   const grid = GRIDS[props.grid]
 
   return (
-    <div
-      data-slot='loading-title'
-      className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-10'
-    >
+    <div data-slot='loading-title' className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 py-6 lg:px-10 lg:py-10'>
       <div className='flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between'>
         <div className='flex flex-col gap-3'>
           <Skeleton className='h-9 w-40 lg:h-8' />

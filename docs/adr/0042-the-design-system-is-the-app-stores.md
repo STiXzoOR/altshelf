@@ -43,7 +43,10 @@ The third. `packages/ui/src/styles/globals.css` declares:
   Store's `:root`, in oklch, under shadcn's names, so every primitive picks them up — and one name of our own beside the
   footer's, `--ribbon-foreground`, for the figures in a product page's ribbon, which the App Store sets in its
   `systemGray3` from the opposite scheme (#48484a on the light page, #c7c7cc on the dark), a colour no shadcn name is.
-- Ten `@utility text-<role>` role utilities carrying the App Store's size and line height from `sm` and iOS's below.
+- Eleven `@utility text-<role>` role utilities carrying the App Store's size and line height at every width. The first
+  cut gave them iOS's sizes below `sm` and the phone the iPhone App Store's chrome; the website uses one scale and its
+  own 44px bar with a hamburger and the wordmark, and Task 31 of the milestone plan measured it at 390 and made the
+  phone the website (spec §20.5).
 
 The key colour stays ADR 0031's; the publisher pair stays ADR 0040's. Every storefront component is rebuilt to the App
 Store's anatomy on those tokens; the old components are not extended. `DESIGN.md` is regenerated from the stylesheet as

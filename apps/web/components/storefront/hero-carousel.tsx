@@ -53,7 +53,7 @@ export function HeroCarousel(props: HeroCarouselProps) {
           />
         </div>
       )}
-      <Shelf label={props.label} columns='shelf-cols-1' gap='shelf-gap-5' dots>
+      <Shelf label={props.label} columns='shelf-cols-1' gap='shelf-gap-2.5 lg:shelf-gap-5' inset='hero' dots>
         {props.listings.map((listing) => (
           <div key={listing.app.bundleId}>
             <FeatureCard

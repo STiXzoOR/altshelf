@@ -28,7 +28,7 @@ export default async function Submit(props: PageProps<'/[locale]/submit'>) {
 
   return (
     <HubChrome section='sources'>
-      <div className='mx-auto flex max-w-2xl flex-col gap-8 px-4 py-6 lg:px-10 lg:py-10'>
+      <div className='mx-auto flex max-w-2xl flex-col gap-8 px-6.25 py-6 lg:px-10 lg:py-10'>
         <PageTitle title={t('title')} lede={t('lede')} />
 
         <SubmitForm action={submitSource} />

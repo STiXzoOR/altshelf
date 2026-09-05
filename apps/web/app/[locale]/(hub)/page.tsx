@@ -320,7 +320,6 @@ export default async function Home(props: PageProps<'/[locale]'>) {
   return (
     <HubChrome
       section='home'
-      title={t('home')}
       hero={
         <div className={PAGE_TITLE_INSET}>
           <PageTitle title={t('home')} />
@@ -329,7 +328,7 @@ export default async function Home(props: PageProps<'/[locale]'>) {
     >
       <div
         data-slot='front-stack'
-        className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:gap-7.5 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'
+        className='mx-auto flex max-w-7xl flex-col gap-8 px-6.25 pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:px-10 lg:pt-4 lg:pb-8'
       >
         <Suspense fallback={<FrontSkeleton />}>
           <Front />

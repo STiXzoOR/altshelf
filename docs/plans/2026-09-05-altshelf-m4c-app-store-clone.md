@@ -373,6 +373,27 @@ milestone, `dropdown-menu`, importing the registry's bare `cn` rather than the p
 the type roles — so the store menu's classes were merged by the wrong `cn`. It imports `@altshelf/ui/lib/utils` now, a
 convention test in `packages/ui` keeps every component on it, and the drift check is quiet.
 
+### Task 31: the phone is the website
+
+The second pass measured the phone against `apps.apple.com` at 390 and found the one place the clone still followed the
+iPhone app rather than the website: the chrome and the type scale below `sm`. `apps.apple.com` uses one type scale at
+every width — the `h1` is 26/32 at 390 as at 1440, a shelf title 17/22, a row 15/20 — a 44px white bar with a hamburger
+at the left and the wordmark centred, a 25px gutter on the phone and the tablet, a 3:4 hero full-bleed on the phone and
+inset 10 on the tablet with its words centred, and no tab bar. The plan's §20.5 decision for iOS chrome was ours; the
+brief was the website.
+
+- [x] One type scale: the eleven `text-<role>` utilities lose their iOS branch; the stylesheet test asserts one size.
+- [x] Gutters 25 / 25 / 40 (`px-6.25` to `lg`), the title directly under the bar, every shelf strip and ribbon bleeding
+      under 25.
+- [x] The pill is 32px at every width; the hero chin's pill is the App Store's 34px at `--body-bold` 15.
+- [x] Phone chrome: a 44px `bg-background` bar with the hamburger (44 × 44, two 20 × 2 bars) at 12 and the wordmark
+      centred; the sidebar opens as a drawer from the inline start. The nav bar, the tab bar and the settings sheet go,
+      with their stories, tests and end-to-end assertions.
+- [x] The hero: 3:4 and full-bleed below `sm` with centred words at title-1, inset 10 from `sm` to `lg`, the desktop
+      unchanged.
+- [ ] Spec §20.4, §20.5 and the review pattern say the website; DESIGN.md regenerated; captures at 390 and 834 beside
+      Apple's.
+
 ## Milestone acceptance
 
 Every page at 390, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors, differs only in the

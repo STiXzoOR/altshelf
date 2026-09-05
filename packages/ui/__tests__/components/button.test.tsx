@@ -39,16 +39,16 @@ describe('the pill', () => {
   it("is 32px tall at 7 × 16 with the App Store's 13px bold from sm, and iOS's 28px with 15px below", () => {
     const pill = classes({ variant: 'pill', size: 'pill' })
 
-    for (const expected of ['h-7', 'px-5', 'sm:h-8', 'sm:px-4', 'text-subhead', 'sm:text-headline']) {
+    for (const expected of ['h-8', 'px-4', 'text-headline']) {
       expect(pill).toContain(expected)
     }
   })
 
-  it('keeps iOS capitals on a phone and drops them from sm, as the web pill is set in sentence case', () => {
+  it('is set in sentence case at every width, as the web pill is', () => {
     const pill = classes({ variant: 'pill', size: 'pill' })
 
-    expect(pill).toContain('uppercase')
-    expect(pill).toContain('sm:normal-case')
+    expect(pill).not.toContain('uppercase')
+    expect(pill).not.toContain('sm:normal-case')
   })
 
   it('changes only its ground, in 150ms, and 200 under the pointer', () => {

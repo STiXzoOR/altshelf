@@ -92,7 +92,8 @@ describe('the browse page shell', () => {
     const view = render(await BrowsePage(page()))
 
     const body = view.container.querySelector('[data-slot="browse-body"]')
-    expect(body).toHaveClass('lg:pt-3')
+    // apps.apple.com: the chips 3px under the title box on a phone, 12 from lg.
+    expect(body).toHaveClass('pt-0.75', 'sm:pt-6', 'lg:pt-3', 'px-6.25', 'lg:px-10')
     expect(body).not.toHaveClass('lg:pt-4')
   })
 
@@ -166,7 +167,7 @@ describe('an empty query', () => {
     const view = render(await results(), { searchParams: '' })
 
     const featured = await screen.findByRole('group', { name: 'Featured' })
-    expect(featured.querySelector('[data-slot="feature-card"]')).toHaveClass('rounded-xl')
+    expect(featured.querySelector('[data-slot="feature-card"]')).toHaveClass('rounded-none', 'sm:rounded-xl')
     expect(featured.querySelector('[data-slot="feature-card-ground"]')).toHaveClass('lg:aspect-[1100/538]')
     expect(view.container.querySelector('[data-slot="ambient-glow"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
@@ -188,6 +189,9 @@ describe('an empty query', () => {
     expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'sm:pt-1.5')
     expect(stack).not.toHaveClass('lg:gap-10')
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-4.5')
+    // The carousel's strip is the App Store's: full-bleed on a phone with 10 between cards, 20 from lg.
+    const strip = view.container.querySelector('[data-slot="hero-carousel"] [data-slot="shelf-list"]')
+    expect(strip).toHaveClass('px-0', 'sm:px-2.5', 'shelf-gap-2.5', 'lg:shelf-gap-5')
   })
 
   it('shows the list instead the moment the reader asks for a sort, a category or a word', async () => {
@@ -200,12 +204,11 @@ describe('an empty query', () => {
 })
 
 describe('the App Store anatomy', () => {
-  it('puts the search field in the title, so the shell carries it before the catalogue arrives', async () => {
-    render(await BrowsePage(page()))
+  it("puts no search field in the title: the sidebar's is the search on every width, as on apps.apple.com", async () => {
+    const view = render(await BrowsePage(page()))
 
-    const title = screen.getByRole('heading', { level: 1, name: 'Apps' }).closest('[data-slot="page-title"]')
-    expect(title).not.toBeNull()
-    expect(title?.querySelector('[data-slot="page-title-trailing"] input[type="search"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="page-title"] input')).toBeNull()
+    expect(view.container.querySelector('[data-slot="browse-body"] input[type="search"]')).toBeNull()
   })
 
   it('lays the results out as a lockup grid, and its rows say View, because a row opens a page', async () => {

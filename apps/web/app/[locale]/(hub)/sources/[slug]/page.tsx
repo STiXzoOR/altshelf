@@ -130,7 +130,6 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
       sourceName={source.name}
       appCount={source.appCount}
       section='home'
-      navTitle={source.name}
       hero={
         <div className={PAGE_TITLE_INSET}>
           <SourceHeader
@@ -164,7 +163,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
         <StoreSwitch label={preferences('storeLabel')} options={storeOptions} />
       </div>
 
-      <div data-slot='source-stack' className='flex flex-col gap-8 px-4 py-6 sm:gap-7.5 sm:px-6 lg:px-10 lg:py-8'>
+      <div data-slot='source-stack' className='flex flex-col gap-8 px-6.25 py-6 sm:gap-7.5 lg:px-10 lg:py-8'>
         {notices.length === 0 ? null : (
           <div className='flex flex-col gap-3'>
             {notices.map((notice) => (

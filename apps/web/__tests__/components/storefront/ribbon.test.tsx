@@ -67,16 +67,7 @@ describe('ribbon', () => {
     const view = render(<Ribbon items={ITEMS} />)
     const strip = view.container.querySelector('[data-slot="ribbon"]')
 
-    expect(strip).toHaveClass(
-      '-mx-4',
-      'px-4',
-      'scroll-px-4',
-      'sm:-mx-6',
-      'sm:px-6',
-      'sm:scroll-px-6',
-      'lg:mx-0',
-      'lg:px-0'
-    )
+    expect(strip).toHaveClass('-mx-6.25', 'px-6.25', 'scroll-px-6.25', 'lg:mx-0', 'lg:px-0')
     expect(strip).not.toHaveClass('-mx-6')
   })
 

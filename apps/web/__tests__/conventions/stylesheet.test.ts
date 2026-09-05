@@ -281,6 +281,7 @@ describe("the token vocabulary is shadcn's", () => {
         'radius-3xl',
         'radius-4xl',
         'radius-icon',
+        'shadow-xs',
         'shadow-sm',
         'shadow-md'
       ].toSorted()
@@ -353,22 +354,23 @@ describe("the token vocabulary is shadcn's", () => {
 })
 
 /**
- * The type roles (§20.4). Each is `apps.apple.com`'s size and line height from `sm` and iOS's below it, in rem so
- * Dynamic Type still scales them, and a component names the role rather than either number.
+ * The type roles (§20.4). Each is `apps.apple.com`'s size and line height at every width — the website uses one scale
+ * at 390 as at 1440 (Task 31) — in rem so Dynamic Type still scales them, and a component names the role rather than
+ * either number.
  */
 describe('the type roles', () => {
   const ROLES = {
-    header: { phone: [28, 34], web: [34, 40] },
-    'large-title': { phone: [34, 41], web: [26, 32] },
-    'title-1': { phone: [28, 34], web: [22, 26] },
-    'title-2': { phone: [22, 28], web: [17, 22] },
-    'title-3': { phone: [20, 25], web: [15, 20] },
-    headline: { phone: [17, 22], web: [13, 16] },
-    body: { phone: [17, 22], web: [13, 16] },
-    callout: { phone: [16, 21], web: [12, 15] },
-    subhead: { phone: [15, 20], web: [11, 14] },
-    footnote: { phone: [13, 18], web: [10, 13] },
-    caption: { phone: [12, 16], web: [10, 13] }
+    header: [34, 40],
+    'large-title': [26, 32],
+    'title-1': [22, 26],
+    'title-2': [17, 22],
+    'title-3': [15, 20],
+    headline: [13, 16],
+    body: [13, 16],
+    callout: [12, 15],
+    subhead: [11, 14],
+    footnote: [10, 13],
+    caption: [10, 13]
   } as const
 
   const rem = (px: number): string => `${px / 16}rem`
@@ -392,17 +394,12 @@ describe('the type roles', () => {
   }
 
   for (const [role, sizes] of Object.entries(ROLES)) {
-    it(`text-${role} is iOS's ${sizes.phone.join('/')} on a phone and the App Store's ${sizes.web.join('/')} from sm`, () => {
+    it(`text-${role} is the App Store's ${sizes.join('/')} at every width`, () => {
       const block = utilityBlock(`text-${role}`)
-      const media = block.indexOf('@media (width >= theme(--breakpoint-sm))')
-      expect(media).toBeGreaterThan(-1)
 
-      const phone = block.slice(0, media)
-      const web = block.slice(media)
-      expect(phone).toContain(`font-size: ${rem(sizes.phone[0])};`)
-      expect(phone).toContain(`line-height: ${rem(sizes.phone[1])};`)
-      expect(web).toContain(`font-size: ${rem(sizes.web[0])};`)
-      expect(web).toContain(`line-height: ${rem(sizes.web[1])};`)
+      expect(block).not.toContain('@media')
+      expect(block).toContain(`font-size: ${rem(sizes[0])};`)
+      expect(block).toContain(`line-height: ${rem(sizes[1])};`)
     })
   }
 

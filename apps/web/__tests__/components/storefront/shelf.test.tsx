@@ -240,14 +240,7 @@ describe('shelf', () => {
 
       // The gutter is 16px on a phone and 24 from `sm` (§20.5); a bleed wider than the gutter is a page that
       // scrolls sideways.
-      expect(listIn(view.container)).toHaveClass(
-        '-mx-4',
-        'px-4',
-        'scroll-px-4',
-        'sm:-mx-6',
-        'sm:px-6',
-        'sm:scroll-px-6'
-      )
+      expect(listIn(view.container)).toHaveClass('-mx-6.25', 'px-6.25', 'scroll-px-6.25')
       expect(listIn(view.container)).not.toHaveClass('lg:mx-0', 'lg:px-0', '-mx-6')
     })
 
@@ -311,6 +304,18 @@ describe('shelf', () => {
           'focus-visible:opacity-100'
         )
       }
+    })
+
+    it("runs full-bleed on a phone and 10px in from the column on a tablet when it holds the hero, as the App Store's does", () => {
+      const view = render(
+        <Shelf label='Featured' columns='shelf-cols-1' inset='hero'>
+          <div>Delta</div>
+        </Shelf>
+      )
+      const strip = listIn(view.container)
+
+      expect(strip).toHaveClass('-mx-6.25', 'px-0', 'scroll-px-0', 'sm:px-2.5', 'sm:scroll-px-2.5', 'lg:shelf-bleed')
+      expect(strip).not.toHaveClass('px-6.25', 'scroll-px-6.25')
     })
 
     it('fades a paddle out when there is nowhere to go that way, and brings it back when there is', () => {

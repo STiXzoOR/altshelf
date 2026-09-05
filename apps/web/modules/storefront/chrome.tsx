@@ -2,21 +2,10 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  Home01Icon,
-  LibraryIcon,
-  News01Icon,
-  Search01Icon,
-  Settings01Icon,
-  Store01Icon
-} from '@hugeicons/core-free-icons'
-import { useBoolean } from 'usehooks-ts'
+import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
-import { NavBar } from '@/components/storefront/nav-bar'
-import { SettingsSheet } from '@/components/storefront/settings-sheet'
+import { MenuBar } from '@/components/storefront/menu-bar'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
-import { TabBar } from '@/components/storefront/tab-bar'
-import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
 import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
@@ -51,10 +40,6 @@ interface StorefrontChromeProps {
   sourceName: string
   appCount: number
   section: Section
-  /** What the nav bar says once the large title has gone. */
-  navTitle: string
-  /** Where back goes. On the source's front, the directory. */
-  backHref?: string
   /** The large title block, above the fold and above the sentinel. */
   hero: React.ReactNode
   /**
@@ -67,15 +52,6 @@ interface StorefrontChromeProps {
 }
 
 export function StorefrontChrome(props: StorefrontChromeProps) {
-  const settings = useBoolean(false)
-  // The sheet is a dialog with a drawer and a positioning engine inside it, and it hydrates on every page
-  // whether or not a reader opens it. It mounts the first time one does and stays for the close animation.
-  const [settingsMounted, setSettingsMounted] = React.useState(false)
-  const openSettings = () => {
-    setSettingsMounted(true)
-    settings.setTrue()
-  }
-  const collapse = useScrollCollapse()
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const t = useTranslations('source')
@@ -142,37 +118,35 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
     ]
   }
 
+  const sidebar = {
+    homeHref: '/',
+    name: 'AltShelf',
+    navLabel: nav('sections'),
+    items,
+    sections,
+    store: storeMenu,
+    appearance: { label: preferences('appearanceLabel'), options: appearanceOptions },
+    search: {
+      label: nav('searchLabel'),
+      placeholder: nav('searchPlaceholder'),
+      action: localePath(locale, `${home}/apps`),
+      path: `${home}/apps`
+    }
+  }
+
   return (
     <div data-slot='storefront-chrome' style={props.tintStyle}>
-      <StorefrontSidebar
-        homeHref='/'
-        name='AltShelf'
-        navLabel={nav('sections')}
-        items={items}
-        sections={sections}
-        store={storeMenu}
-        appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
-        search={{
-          label: nav('searchLabel'),
-          placeholder: nav('searchPlaceholder'),
-          action: localePath(locale, `${home}/apps`),
-          path: `${home}/apps`
-        }}
-      >
+      <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
-          <NavBar
-            title={props.navTitle}
-            collapsed={collapse.collapsed}
-            tinted={props.tintStyle !== undefined}
-            backHref={props.backHref ?? '/sources'}
-            backLabel={nav('back')}
+          <MenuBar
+            menuLabel={nav('menu')}
+            homeHref='/'
+            name='AltShelf'
+            drawer={<StorefrontSidebar {...sidebar} variant='drawer' />}
           />
 
-          {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
-            `sm` where the sidebar and the footer take over. */}
-          <main id='main' className='flex-1 pt-11 pb-24 sm:pt-0 sm:pb-0'>
+          <main id='main' className='flex-1'>
             {props.hero}
-            <div ref={collapse.ref} aria-hidden='true' className='h-px' />
             {props.children}
           </main>
 
@@ -185,23 +159,6 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
           />
         </div>
       </StorefrontSidebar>
-
-      <TabBar
-        label={nav('primary')}
-        items={items}
-        settings={{ label: nav('settings'), icon: Settings01Icon, onOpen: openSettings }}
-      />
-
-      {settingsMounted ? (
-        <SettingsSheet
-          open={settings.value}
-          onOpenChange={settings.setValue}
-          title={nav('settings')}
-          appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
-          store={{ label: preferences('storeLabel'), options: storeOptions }}
-          note={t('footerNote')}
-        />
-      ) : null}
     </div>
   )
 }

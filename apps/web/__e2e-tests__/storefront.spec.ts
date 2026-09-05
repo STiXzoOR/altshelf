@@ -134,13 +134,21 @@ test('a pre-release listing says so on its row', async ({ page }) => {
   await expect(page.locator('[data-slot="app-row-badge"]').first()).toHaveText('Beta')
 })
 
-test('on a phone the app page’s nav bar is tinted and leads back to the source’s apps', async ({ page }) => {
+test('on a phone the app page shows the website’s bar, and its drawer lists the source’s own sections', async ({
+  page
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/sources/stix/apps/com.rileytestut.Delta')
-  const bar = page.locator('[data-slot="nav-bar"]')
 
-  await expect(bar).toHaveAttribute('data-tinted', 'true')
-  await expect(bar.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources/stix/apps')
+  await expect(page.locator('[data-slot="menu-bar"]')).toBeVisible()
+  await expect(page.locator('[data-slot="tab-bar"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Menu' })
+  // The hub's Apps comes first in the drawer; the source's own sections are the group under it.
+  await expect(drawer.locator('[data-slot="sidebar-sections"]').getByRole('link', { name: 'Apps' })).toHaveAttribute(
+    'href',
+    '/sources/stix/apps'
+  )
 })
 
 test('the directory filters by trust through the address and pages beyond its end gracefully', async ({ page }) => {

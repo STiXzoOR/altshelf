@@ -32,9 +32,9 @@ The App Store is three interfaces, not one that shrinks. A component is reviewed
 
 | Size    | Range         | What the App Store does there                                                      |
 | ------- | ------------- | ---------------------------------------------------------------------------------- |
-| Phone   | below 640px   | Tinted full-bleed rows, a tab bar, sheets that come up from the bottom             |
-| Tablet  | 640–1023px    | The phone's anatomy in a wider column; sheets become centred dialogs               |
-| Desktop | 1024px and up | The apps.apple.com lockup: a sidebar, small rows in a grid, no chrome at the edges |
+| Phone   | below 484px   | `apps.apple.com`'s phone: the 44px bar with the hamburger, the sidebar as a drawer |
+| Tablet  | 484–999px     | The sidebar beside the page at 25px gutters; the hero 10px in from the column      |
+| Desktop | 1000px and up | The apps.apple.com lockup: a sidebar, small rows in a grid, no chrome at the edges |
 
 ## The checklist
 

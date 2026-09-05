@@ -47,8 +47,9 @@ describe('the home page', () => {
     await screen.findByRole('group', { name: 'New and updated' })
 
     const stack = view.container.querySelector('[data-slot="front-stack"]')
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5')
-    expect(stack).not.toHaveClass('lg:gap-10')
+    // apps.apple.com: the Today row 8px under the title box on a phone, 16 from lg.
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'lg:px-10', 'pt-2', 'sm:pt-6', 'lg:pt-4')
+    expect(stack).not.toHaveClass('lg:gap-10', 'px-4', 'sm:px-6')
     expect(view.container.querySelector('[data-slot="today-row"]')).toHaveClass('sm:pb-4.5')
   })
 
@@ -139,14 +140,6 @@ describe('the home page', () => {
     expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'The catalogue' })).toBeNull()
-  })
-
-  it('gives the nav bar its title, so the phone knows the page once the large title has gone', async () => {
-    const view = await renderPage(await Home(params))
-
-    // The home is the App Store's Today, and says so, as its tab does.
-    expect(view.container.querySelector('[data-slot="nav-bar-title"]')).toHaveTextContent('Today')
-    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
   })
 
   it('puts the shelves inside the main landmark', async () => {

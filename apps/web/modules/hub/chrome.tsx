@@ -2,14 +2,10 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
-import { useBoolean } from 'usehooks-ts'
+import { Home01Icon, LibraryIcon, News01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
-import { NavBar } from '@/components/storefront/nav-bar'
-import { SettingsSheet } from '@/components/storefront/settings-sheet'
+import { MenuBar } from '@/components/storefront/menu-bar'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
-import { TabBar } from '@/components/storefront/tab-bar'
-import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
 import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
@@ -23,15 +19,10 @@ import { REPOSITORY } from '@/modules/storefront/report'
  *
  * A sibling of `StorefrontChrome` rather than a wrapper around it. That one renders one source's sections inside
  * that source; this one renders the site's, and a page is inside exactly one of them. §7.1 fixes the
- * destinations: Home, Apps, Sources, News and Settings.
+ * destinations: Today, Apps, Sources and News; the store and the appearance live in the sidebar.
  *
- * Settings is a sheet rather than a page, so it is a button here as it is there — a link would promise a route
- * that does not exist.
- *
- * The nav bar is the storefront's, doing the same job (§19.6): a hub page hands its large title in as `hero`, the
- * sentinel goes directly under it, and the bar takes the title over on a phone once it has scrolled away. A page
- * that gives no title gets no bar, so nothing is ever announced twice. There is never a back control here: a hub
- * section is the top of something.
+ * The phone chrome is the website's (§20.5, Task 31): the menu bar with the wordmark, and the same sidebar as a
+ * drawer behind its hamburger. There is no tab bar and no nav bar, as there is none on `apps.apple.com`.
  */
 type Section = 'home' | 'apps' | 'sources' | 'news'
 
@@ -39,29 +30,18 @@ interface HubChromeProps {
   /** Which of the four destinations the page is inside. Omitted on a page outside every one — About — where
    *  nothing is lit, as apps.apple.com lights nothing on a page that is not one of its sections. */
   section?: Section
-  /** What the nav bar says once the large title has gone. With it, `hero` is expected too. */
-  title?: string
-  /** The large title block, above the fold and above the sentinel. */
+  /** The large title block, above the fold. */
   hero?: React.ReactNode
   /**
-   * The publisher's colour as the `--tint` pair, when the hero carries one, so the nav bar is tinted with it
-   * (§19.6). Built on the server by `tintStyle` and handed in as a style: the pair needs the colour library, and
-   * a client component that imported it would ship it to every reader.
+   * The publisher's colour as the `--tint` pair, when the hero carries one. Built on the server by `tintStyle` and
+   * handed in as a style: the pair needs the colour library, and a client component that imported it would ship
+   * it to every reader.
    */
   tintStyle?: React.CSSProperties | undefined
   children: React.ReactNode
 }
 
 export function HubChrome(props: HubChromeProps) {
-  const settings = useBoolean(false)
-  // The sheet is a dialog with a drawer and a positioning engine inside it, and it hydrates on every page
-  // whether or not a reader opens it. It mounts the first time one does and stays for the close animation.
-  const [settingsMounted, setSettingsMounted] = React.useState(false)
-  const openSettings = () => {
-    setSettingsMounted(true)
-    settings.setTrue()
-  }
-  const collapse = useScrollCollapse()
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const t = useTranslations('source')
@@ -121,36 +101,35 @@ export function HubChrome(props: HubChromeProps) {
     { href: '/news', label: nav('news'), icon: News01Icon, current: props.section === 'news' }
   ]
 
+  const sidebar = {
+    homeHref: '/',
+    name: 'AltShelf',
+    navLabel: nav('sections'),
+    items,
+    store: storeMenu,
+    appearance: { label: preferences('appearanceLabel'), options: appearanceOptions },
+    search: {
+      label: nav('searchLabel'),
+      placeholder: nav('searchPlaceholder'),
+      action: localePath(locale, '/apps'),
+      path: '/apps'
+    },
+    categories
+  }
+
   return (
     <div data-slot='hub-chrome' style={props.tintStyle}>
-      <StorefrontSidebar
-        homeHref='/'
-        name='AltShelf'
-        navLabel={nav('sections')}
-        items={items}
-        store={storeMenu}
-        appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
-        search={{
-          label: nav('searchLabel'),
-          placeholder: nav('searchPlaceholder'),
-          action: localePath(locale, '/apps'),
-          path: '/apps'
-        }}
-        categories={categories}
-      >
+      <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
-          {props.title === undefined ? null : (
-            <NavBar title={props.title} collapsed={collapse.collapsed} tinted={props.tintStyle !== undefined} />
-          )}
+          <MenuBar
+            menuLabel={nav('menu')}
+            homeHref='/'
+            name='AltShelf'
+            drawer={<StorefrontSidebar {...sidebar} variant='drawer' />}
+          />
 
-          {/* `pt-11` clears the fixed nav bar and `pb-24` the tab bar; both are phone-only, and both disappear at
-            `sm` where the sidebar and the footer take over. */}
-          <main
-            id='main'
-            className={props.title === undefined ? 'flex-1 pb-24 sm:pb-0' : 'flex-1 pt-11 pb-24 sm:pt-0 sm:pb-0'}
-          >
+          <main id='main' className='flex-1'>
             {props.hero}
-            {props.hero === undefined ? null : <div ref={collapse.ref} aria-hidden='true' className='h-px' />}
             {props.children}
           </main>
 
@@ -163,23 +142,6 @@ export function HubChrome(props: HubChromeProps) {
           />
         </div>
       </StorefrontSidebar>
-
-      <TabBar
-        label={nav('primary')}
-        items={items}
-        settings={{ label: nav('settings'), icon: Settings01Icon, onOpen: openSettings }}
-      />
-
-      {settingsMounted ? (
-        <SettingsSheet
-          open={settings.value}
-          onOpenChange={settings.setValue}
-          title={nav('settings')}
-          appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
-          store={{ label: preferences('storeLabel'), options: storeOptions }}
-          note={t('footerNote')}
-        />
-      ) : null}
     </div>
   )
 }

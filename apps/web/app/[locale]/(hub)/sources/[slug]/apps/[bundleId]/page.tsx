@@ -73,8 +73,6 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
       sourceName={source.name}
       appCount={source.appCount}
       section='apps'
-      navTitle={detail.listing.app.name}
-      backHref={`/sources/${source.slug}/apps`}
       tintStyle={tintStyle(detail.listing.app.tint)}
       hero={
         <AppHero

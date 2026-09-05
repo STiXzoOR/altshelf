@@ -88,10 +88,7 @@ export function AppRow(props: AppRowProps) {
       >
         <ItemContent className='min-w-0 gap-0.5'>
           <div className='flex min-w-0 items-center gap-2'>
-            <NameTag
-              data-slot='app-row-name'
-              className='line-clamp-2 min-w-0 flex-1 text-headline font-semibold sm:text-title-3'
-            >
+            <NameTag data-slot='app-row-name' className='line-clamp-2 min-w-0 flex-1 text-title-3 font-semibold'>
               {app.name}
             </NameTag>
             {app.beta === true && props.betaLabel !== undefined ? (
@@ -101,7 +98,7 @@ export function AppRow(props: AppRowProps) {
             ) : null}
           </div>
           {/* apps.apple.com sets the lockup's second line at 12px (callout); the phone keeps iOS's 13 (footnote). */}
-          <p data-slot='app-row-subtitle' className='truncate text-footnote text-muted-foreground sm:text-callout'>
+          <p data-slot='app-row-subtitle' className='truncate text-callout text-muted-foreground'>
             {app.subtitle ?? app.developer}
           </p>
         </ItemContent>

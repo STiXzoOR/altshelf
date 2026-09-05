@@ -14,11 +14,11 @@ import { cn } from '@altshelf/ui/lib/utils'
  * exactly as it does for a storefront's hero, so there is one mechanism and two chromes.
  */
 /**
- * The inset of a page's title block, for the nine pages that open with one: the App Store's gutters (16 on a phone,
- * 24 from `sm`, 40 from `lg`), 4px under the phone's bar, and nothing above the title from `sm` — the header's own
- * 11px is the whole distance from the top of the column to the `h1`, as on `apps.apple.com`.
+ * The inset of a page's title block, for the pages that open with one: the App Store's gutters (25 to `lg`, 40 from
+ * it) and nothing above the title — the header's own 11px is the whole distance from the top of the column, or
+ * from the phone's bar, to the `h1`, as on `apps.apple.com` at every width.
  */
-export const PAGE_TITLE_INSET = 'px-4 pt-1 sm:px-6 sm:pt-0 lg:px-10'
+export const PAGE_TITLE_INSET = 'px-6.25 lg:px-10'
 
 interface PageTitleProps {
   title: string

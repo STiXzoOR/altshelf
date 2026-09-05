@@ -990,8 +990,8 @@ set from M8 §3.1 with the shadcn names they map to: background, foreground, car
 destructive, and the AltShelf key colour, AltStore teal `#0f7e82` light and `#6fb49f` dark), `typography` (both scales
 as `phone-*` and `desktop-*` entries for large-title, title-1, title-2, title-3, headline, body, callout, subhead,
 footnote and caption, each with family, size, weight and line height), `spacing` (the 4-based scale plus the measured
-gutters of 16, 25 and 40 px), `rounded` (xs 5, sm 9, md 12, lg 17, xl 24, pill 1000 px), and `components` (pill,
-get-pill, app-row, feature-card, news-card, ribbon, nav-bar, tab-bar, sidebar-row, sheet, action-sheet, source-card,
+gutters of 25, 25 and 40 px), `rounded` (xs 5, sm 9, md 12, lg 17, xl 24, pill 1000 px), and `components` (pill,
+get-pill, app-row, feature-card, news-card, ribbon, menu-bar, sidebar-row, sheet, action-sheet, source-card,
 trust-badge, notice-dialog) as token references.
 
 The frontmatter is generated, never hand-edited: `pnpm design:sync` runs `packages/ui/scripts/design-md.ts`, which reads
@@ -1558,9 +1558,10 @@ so a class keeps its Tailwind name and breaks where Apple's layout does:
 | `2xl` | 1580  | One more column in every shelf                                                                           |
 | `3xl` | 1940  | One more again                                                                                           |
 
-Below `sm` the chrome is the iPhone App Store's — the material nav bar, the large title, the tab bar (§7.1, §19.1) —
-because that is what "the App Store on a phone" is, and `apps.apple.com`'s own phone chrome (a hamburger and a wordmark)
-is a web compromise the native store does not make. From `sm` up, AltShelf is `apps.apple.com`. This amends §19.1: the
+At every width AltShelf is `apps.apple.com`. Below `sm` that is the website's own phone chrome — a 44 px bar with a
+hamburger and the wordmark, the sidebar as a drawer behind it, no tab bar — and one type scale: the website sets its
+`h1` at 26 px on a phone as on a desktop. Milestone 4c's first cut gave the phone the iPhone App Store's nav bar, large
+title and tab bar instead; Task 31 of its plan measured the website at 390 and replaced them. This amends §19.1: the
 sidebar is present at 834 px, as it is on `apps.apple.com` at that width.
 
 ### 20.2 Grounds, labels and lines
@@ -1613,22 +1614,23 @@ Store does not switch them off in dark.
 
 ### 20.4 Type roles
 
-Eleven roles as `@utility text-<role>`, each the App Store's size and line height from `sm` and iOS's below it. Weight
-is `font-*`; the App Store's `-emphasized` is 700 for titles and 600 for the rest, and is named where used.
+Eleven roles as `@utility text-<role>`, each the App Store's size and line height at every width — the website uses one
+scale at 390 as at 1440. Weight is `font-*`; the App Store's `-emphasized` is 700 for titles and 600 for the rest, and
+is named where used.
 
-| Role          | From `sm` | Below `sm` (iOS) | Where                                                         |
-| ------------- | --------- | ---------------- | ------------------------------------------------------------- |
-| `header`      | 34 / 40   | 28 / 34          | the Today card's title, the hero's title                      |
-| `large-title` | 26 / 32   | 34 / 41          | the page title                                                |
-| `title-1`     | 22 / 26   | 28 / 34          | the chart card's rank; a version's number                     |
-| `title-2`     | 17 / 22   | 22 / 28          | section titles; category tile names; the selected sidebar row |
-| `title-3`     | 15 / 20   | 20 / 25          | lockup names; sidebar rows; the search hint                   |
-| `headline`    | 13 / 16   | 17 / 22          | chart-card names; the pill's words (700)                      |
-| `body`        | 13 / 16   | 17 / 22          | ledes, descriptions, information                              |
-| `callout`     | 12 / 15   | 16 / 21          | lockup subtitles; eyebrows (600); footer                      |
-| `subhead`     | 11 / 14   | 15 / 20          | sidebar group labels; the small pill; Today eyebrows on phone |
-| `footnote`    | 10 / 13   | 13 / 18          | footnotes                                                     |
-| `caption`     | 10 / 13   | 12 / 16          | tab bar labels; the smallest meta                             |
+| Role          | Size / line | Where                                                                 |
+| ------------- | ----------- | --------------------------------------------------------------------- |
+| `header`      | 34 / 40     | the Today card's title; the hero's title from `lg`; the product name  |
+| `large-title` | 26 / 32     | the page title                                                        |
+| `title-1`     | 22 / 26     | the ribbon's figures; the hero's title below `lg`; a version's number |
+| `title-2`     | 17 / 22     | section titles; category tile names; the hero's subtitle              |
+| `title-3`     | 15 / 20     | lockup names; sidebar rows; the hero pill's words (700)               |
+| `headline`    | 13 / 16     | chart-card names; the pill's words (700); chips                       |
+| `body`        | 13 / 16     | ledes, descriptions, information                                      |
+| `callout`     | 12 / 15     | lockup subtitles; eyebrows (600); footer                              |
+| `subhead`     | 11 / 14     | ribbon labels; the small pill                                         |
+| `footnote`    | 10 / 13     | sidebar group labels; footnotes                                       |
+| `caption`     | 10 / 13     | the dots' labels; the smallest meta                                   |
 
 Every heading keeps `text-wrap: balance`, every paragraph `pretty`, every compared number `tabular-nums`.
 
@@ -1645,9 +1647,11 @@ colour, no icon swap. A group label is `text-footnote` semibold secondary with 1
 the appearance control in the App Store's segmented control: ground `rgba(118,118,128,.12)`, the selected segment white
 with `0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)` and a hairline, `rounded-full`.
 
-**Phone chrome** (below `sm`). iOS's: a 44 px nav bar in `bg-background/80 backdrop-blur-xl` with a hairline that takes
-the large title over once it scrolls away; the tab bar with five items, `text-caption` labels, the current one in the
-key colour. The store filter and the appearance control live in the settings sheet as grouped rows.
+**Phone chrome** (below `sm`). `apps.apple.com`'s: a sticky 44 px bar on `bg-card` under `shadow-xs` (0 1px 2px at .1),
+a three-column grid 12 px from the start and 11 from the end — the hamburger, a 44 × 44 button holding two 20 × 2 bars
+in the key colour 6 px apart; the wordmark centred as the way home. The sidebar opens as a drawer from the inline start,
+260 px on `bg-background`, a dialog that closes on Escape, the scrim and any navigation. No tab bar, no nav bar and no
+settings sheet: the store menu, the search and the appearance control are the sidebar's on every width.
 
 **Footer.** `bg-footer`, `text-callout` secondary; the locale row first with each entry separated by a 1 px
 `border-secondary` at 10 px either side; then the copyright line; then the links row. Above `md` the two slots sit side
@@ -1658,9 +1662,10 @@ at 1440 the column is 1180 and the content 1100.
 
 ### 20.6 The furniture
 
-**Page title** (`.header-container`). `text-large-title` bold from `lg`, `text-title-1` bold below, 16 px under the
-column's top with the lede `text-body` secondary beneath; on the phone the iOS large title. 22 px between it and the
-first section.
+**Page title** (`.header-container`). `text-large-title` bold at every width in a 54 px box — 11 px above and below —
+directly under the phone's bar or at the column's top, with the lede `text-body` secondary beneath. Its gutter is 25 px
+to `lg` and 40 from it (`PAGE_TITLE_INSET`). On the Today page the first row sits 8 px under the box on a phone and 16
+from `lg`; on Apps the chips sit 3 and 12.
 
 **Section header** (`.title-action-wrapper`). `text-title-2` bold, and when the section links onward a 12 px chevron in
 `--foreground/48`, 6 px after the words, that moves 1 px along the inline axis in 210 ms ease-out under the pointer. The
@@ -1697,9 +1702,9 @@ page control does with more than seven pages.
 
 **Small lockup** (`.small-lockup-item`, the App Store's app row). 64 px icon at `rounded-icon` with the artwork stroke;
 16 px to the words; the name `text-title-3` semibold clamped at two lines; the subtitle `text-callout` secondary at one;
-the View pill at the inline end. 353 px wide in a shelf column at 1440. On the phone below `sm` it is the iOS row: the
-same parts, `text-headline` semibold and `text-subhead`, a hairline under the words inset to where they begin. A
-**medium lockup** (a room page) sets an 80 px icon with the pill under the words.
+the View pill at the inline end. 353 px wide in a shelf column at 1440, 298 on a phone at the 25 px gutter — the same
+parts at the same roles at every width. A **medium lockup** (a room page) sets an 80 px icon with the pill under the
+words.
 
 **Pill** (`.get-button`). `rounded-full`, `text-headline` bold (13 / 18, weight 700), 7 × 16 padding (32 px tall),
 `background-color` transitions in 140 ms ease-out, 210 ms under the pointer. Four variants: `pill` — the key colour on 6

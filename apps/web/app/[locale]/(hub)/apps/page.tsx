@@ -5,7 +5,6 @@ import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { BrowseResults } from '@/modules/hub/browse-results'
-import { BrowseSearch } from '@/modules/hub/browse-search'
 import { HubChrome } from '@/modules/hub/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -48,16 +47,15 @@ export default async function BrowsePage(props: PageProps<'/[locale]/apps'>) {
   return (
     <HubChrome
       section='apps'
-      title={t('browseTitle')}
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
-          <PageTitle title={t('browseTitle')} trailing={<BrowseSearch />} />
+          <PageTitle title={t('browseTitle')} />
         </div>
       }
     >
       <div
         data-slot='browse-body'
-        className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:pt-3 lg:pb-8'
+        className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-0.75 pb-6 sm:pt-6 lg:px-10 lg:pt-3 lg:pb-8'
       >
         <Suspense fallback={<ResultsSkeleton />}>
           <BrowseResults searchParams={props.searchParams} />

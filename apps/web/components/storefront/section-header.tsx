@@ -49,19 +49,19 @@ export function SectionHeader(props: SectionHeaderProps) {
         <Link
           data-slot='section-header-link'
           href={props.href}
-          className='group/link flex items-baseline justify-between gap-4 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:inline-flex sm:items-center sm:justify-start sm:gap-0 sm:self-start'
+          className='group/link inline-flex items-center self-start rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
         >
           {title}
           {/* Visible below `sm`, spoken everywhere: the link's name is the title and these words in the order a
               reader sees them, which is the name axe asks for and one a page of six shelves can tell apart. */}
-          <span data-slot='section-header-link-label' className='shrink-0 text-body text-primary sm:sr-only'>
+          <span data-slot='section-header-link-label' className='sr-only'>
             {props.linkLabel}
           </span>
           {/* `.chevron-container svg`: 12px, in the tertiary label, `translate .21s ease-out` by a pixel. */}
           <span
             data-slot='section-header-chevron'
             aria-hidden='true'
-            className='ms-1.5 hidden text-foreground/48 transition-transform duration-200 ease-out group-hover/link:translate-x-px motion-reduce:transition-none sm:inline'
+            className='ms-1.5 inline text-foreground/48 transition-transform duration-200 ease-out group-hover/link:translate-x-px motion-reduce:transition-none'
           >
             <Icon icon={ArrowRight01Icon} size={12} strokeWidth={2.5} />
           </span>

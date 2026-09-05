@@ -124,15 +124,15 @@ describe('app-row', () => {
       // §20.6: the name at title-3 semibold from `sm` — apps.apple.com's 15 on 20 — and iOS's 17 headline below,
       // clamped at two lines; the pill at the App Store's 32px.
       const name = view.container.querySelector('[data-slot="app-row-name"]')
-      expect(name).toHaveClass('text-headline', 'sm:text-title-3', 'font-semibold', 'line-clamp-2')
+      expect(name).toHaveClass('text-title-3', 'font-semibold', 'line-clamp-2')
+      expect(name).not.toHaveClass('text-headline')
       // Beside a Beta badge the name wraps to its second line rather than being cut mid-word.
       expect(name).toHaveClass('min-w-0', 'flex-1')
       expect(name).not.toHaveClass('text-base', 'truncate')
       expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass(
         'rounded-full',
         'font-bold',
-        'h-7',
-        'sm:h-8'
+        'h-8'
       )
     })
 
@@ -176,7 +176,7 @@ describe('app-row', () => {
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
       const subtitle = view.container.querySelector('[data-slot="app-row-subtitle"]')
 
-      expect(subtitle).toHaveClass('text-footnote', 'sm:text-callout', 'text-muted-foreground', 'truncate')
+      expect(subtitle).toHaveClass('text-callout', 'text-muted-foreground', 'truncate')
       expect(subtitle).not.toHaveClass('text-sm', 'lg:text-xs')
     })
 
@@ -190,10 +190,13 @@ describe('app-row', () => {
       )
     })
 
-    it('sets the pill in capitals on a phone, as iOS does, and in sentence case from sm, as the web store does', () => {
+    it('sets the pill in sentence case at every width, as the web pill is', () => {
       const view = render(<AppRow listing={DELTA} label='View' href='/apps/delta' />)
 
-      expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass('uppercase', 'sm:normal-case')
+      expect(view.container.querySelector('[data-slot="app-row-action"]')).not.toHaveClass(
+        'uppercase',
+        'sm:normal-case'
+      )
     })
   })
 })

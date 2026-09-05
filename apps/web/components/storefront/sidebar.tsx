@@ -91,7 +91,7 @@ interface StorefrontSidebarProps {
    * sibling of the content gives it the whole width and squeezes the content to nothing. The registry expects it
    * to wrap the page, and so does this.
    */
-  children: React.ReactNode
+  children?: React.ReactNode
   homeHref: string
   /** The site's name, set as its lockup. */
   name: string
@@ -106,6 +106,11 @@ interface StorefrontSidebarProps {
   sections?: SidebarGroupItems | undefined
   /** The Categories group under the sections. */
   categories?: SidebarGroupItems | undefined
+  /**
+   * `rail`, the default: the 260px column beside the page from `sm`, hidden below it. `drawer`: the same column
+   * filling the sheet the phone's menu bar opens, with no page beside it.
+   */
+  variant?: 'rail' | 'drawer' | undefined
   linkHref?: string
   linkLabel?: string
   className?: string
@@ -274,7 +279,9 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
         collapsible='none'
         data-slot='storefront-sidebar'
         className={cn(
-          'sticky top-0 hidden h-dvh w-65 shrink-0 self-start border-e border-sidebar-border sm:flex',
+          props.variant === 'drawer'
+            ? 'flex h-full w-full'
+            : 'sticky top-0 hidden h-dvh w-65 shrink-0 self-start border-e border-sidebar-border sm:flex',
           props.className
         )}
       >

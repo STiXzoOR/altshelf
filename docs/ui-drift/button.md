@@ -8,9 +8,10 @@ of itself, 10 % under the pointer, 7 % pressed, the alphas a third higher in dar
 under white, a shade darker under the pointer; `glass` is `.transparent`, white at a quarter on the App Store's
 material, for a publisher's artwork; `dark` is `.transparent-on-light`, black at a quarter for artwork that is light;
 `tint` is AltStore's own, the publisher pair inverted on a tinted hero, where every one of Apple's four would vanish
-into a ground we do not know. The sizes are the App Store's 32px pill at 7 × 16 with 13px bold (iOS's 28px with 15px
-below `sm`) and the chart card's `--subhead-bold` pill. Every one is ordinary utility classes on the tokens ADR 0042
-declares; the two materials are `@utility backdrop-material` and `backdrop-material-thick` in `globals.css`.
+into a ground we do not know. The sizes are the App Store's 32px pill at 7 × 16 with 13px bold at every width — the
+website's phone pill is the desktop's — and the chart card's `--subhead-bold` pill. Every one is ordinary utility
+classes on the tokens ADR 0042 declares; the two materials are `@utility backdrop-material` and
+`backdrop-material-thick` in `globals.css`.
 
 Luma's base carries `active:translate-y-px`. On the App Store nothing moves under a press — the ground darkens (§20.7) —
 so the base here does not, and every variant transitions `background-color` alone, 150ms out and 200 under the pointer.

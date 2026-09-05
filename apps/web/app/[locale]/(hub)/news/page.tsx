@@ -104,14 +104,13 @@ export default async function News(props: PageProps<'/[locale]/news'>) {
   return (
     <HubChrome
       section='news'
-      title={t('newsTitle')}
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           <PageTitle title={t('newsTitle')} />
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <Suspense fallback={<ItemsSkeleton />}>
           <Items />
         </Suspense>

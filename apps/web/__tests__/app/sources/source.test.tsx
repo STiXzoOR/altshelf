@@ -57,8 +57,8 @@ describe('the source storefront', () => {
     const view = render(await SourcePage(params()))
 
     const stack = view.container.querySelector('[data-slot="source-stack"]')
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5')
-    expect(stack).not.toHaveClass('lg:gap-10')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'lg:px-10')
+    expect(stack).not.toHaveClass('lg:gap-10', 'px-4')
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-4.5')
   })
 

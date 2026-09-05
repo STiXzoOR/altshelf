@@ -11,7 +11,7 @@
  * `apps/web/__tests__/conventions/token-oklch.test.ts` asserts every one still paints exactly that. Breakpoints,
  * radii and shadows are declared in `@theme` under Tailwind's own names, so a component says `lg:`, `rounded-xl`
  * and `shadow-sm` and means what `apps.apple.com` means by 1000px, 17px and `0 3px 9px`. Type roles are
- * `@utility text-<role>`: the App Store's size and line height from `sm`, iOS's below it.
+ * `@utility text-<role>`: the App Store's size and line height at every width — the website uses one scale.
  *
  * The import order below is load-bearing and nothing may be inserted between the three: `shadcn/tailwind.css`
  * declares the `data-*` custom variants the Base UI components depend on, and the `scroll-fade` and `no-scrollbar`
@@ -203,6 +203,8 @@
 
   /* The App Store's two shadows — --shadow-small under every card and lockup artwork, --shadow-medium under the
      hero — the same in both schemes. */
+  /* The 1px shadow under the phone's bar on apps.apple.com: rgba(0,0,0,.1) 0 1px 2px. */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.1);
   --shadow-sm: 0 3px 9px rgb(0 0 0 / 0.08);
   --shadow-md: 0 3px 20px rgb(0 0 0 / 0.08);
 }
@@ -356,108 +358,63 @@ button:not(:disabled),
 }
 
 /**
- * The type roles (spec §20.4): apps.apple.com's ten roles, each its size and line height from `sm` and iOS's
- * below it, in rem so Dynamic Type still scales them. A component names the role and never a size; the weight
+ * The type roles (spec §20.4): apps.apple.com's eleven roles, each its size and line height at every width — the
+ * website uses one scale at 390 as at 1440 — in rem so Dynamic Type still scales them. A component names the role and never a size; the weight
  * stays `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.
  */
 @utility text-header {
-  /* `--header-emphasized`: the Today card's title and the hero's, 34 on 40; iOS's Today card title is 28. */
-  font-size: 1.75rem; /* 28 */
-  line-height: 2.125rem; /* 34 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 2.125rem; /* 34 */
-    line-height: 2.5rem; /* 40 */
-  }
+  font-size: 2.125rem; /* 34 */
+  line-height: 2.5rem; /* 40 */
 }
 
 @utility text-large-title {
-  font-size: 2.125rem; /* 34 */
-  line-height: 2.5625rem; /* 41 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 1.625rem; /* 26 */
-    line-height: 2rem; /* 32 */
-  }
+  font-size: 1.625rem; /* 26 */
+  line-height: 2rem; /* 32 */
 }
 
 @utility text-title-1 {
-  font-size: 1.75rem; /* 28 */
-  line-height: 2.125rem; /* 34 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 1.375rem; /* 22 */
-    line-height: 1.625rem; /* 26 */
-  }
+  font-size: 1.375rem; /* 22 */
+  line-height: 1.625rem; /* 26 */
 }
 
 @utility text-title-2 {
-  font-size: 1.375rem; /* 22 */
-  line-height: 1.75rem; /* 28 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 1.0625rem; /* 17 */
-    line-height: 1.375rem; /* 22 */
-  }
+  font-size: 1.0625rem; /* 17 */
+  line-height: 1.375rem; /* 22 */
 }
 
 @utility text-title-3 {
-  font-size: 1.25rem; /* 20 */
-  line-height: 1.5625rem; /* 25 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 0.9375rem; /* 15 */
-    line-height: 1.25rem; /* 20 */
-  }
+  font-size: 0.9375rem; /* 15 */
+  line-height: 1.25rem; /* 20 */
 }
 
 @utility text-headline {
-  font-size: 1.0625rem; /* 17 */
-  line-height: 1.375rem; /* 22 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 0.8125rem; /* 13 */
-    line-height: 1rem; /* 16 */
-  }
+  font-size: 0.8125rem; /* 13 */
+  line-height: 1rem; /* 16 */
 }
 
 @utility text-body {
-  font-size: 1.0625rem; /* 17 */
-  line-height: 1.375rem; /* 22 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 0.8125rem; /* 13 */
-    line-height: 1rem; /* 16 */
-  }
+  font-size: 0.8125rem; /* 13 */
+  line-height: 1rem; /* 16 */
 }
 
 @utility text-callout {
-  font-size: 1rem; /* 16 */
-  line-height: 1.3125rem; /* 21 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 0.75rem; /* 12 */
-    line-height: 0.9375rem; /* 15 */
-  }
+  font-size: 0.75rem; /* 12 */
+  line-height: 0.9375rem; /* 15 */
 }
 
 @utility text-subhead {
-  font-size: 0.9375rem; /* 15 */
-  line-height: 1.25rem; /* 20 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 0.6875rem; /* 11 */
-    line-height: 0.875rem; /* 14 */
-  }
+  font-size: 0.6875rem; /* 11 */
+  line-height: 0.875rem; /* 14 */
 }
 
 @utility text-footnote {
-  font-size: 0.8125rem; /* 13 */
-  line-height: 1.125rem; /* 18 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 0.625rem; /* 10 */
-    line-height: 0.8125rem; /* 13 */
-  }
+  font-size: 0.625rem; /* 10 */
+  line-height: 0.8125rem; /* 13 */
 }
 
 @utility text-caption {
-  font-size: 0.75rem; /* 12 */
-  line-height: 1rem; /* 16 */
-  @media (width >= theme(--breakpoint-sm)) {
-    font-size: 0.625rem; /* 10 */
-    line-height: 0.8125rem; /* 13 */
-  }
+  font-size: 0.625rem; /* 10 */
+  line-height: 0.8125rem; /* 13 */
 }
 
 /**

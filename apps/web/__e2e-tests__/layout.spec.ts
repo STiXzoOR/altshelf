@@ -5,13 +5,13 @@ import { expect, type Page, test } from '@playwright/test'
  *
  * `storefront.spec.ts` proves no page overflows sideways; this proves the page is the right shape once it fits.
  * The three rules below are the whole responsive contract, and every one of them fails silently: a sidebar that
- * survives to 768px is a tablet with two navigations, a tab bar that survives to 1280px is a desktop with a
+ * survives to 768px is a tablet with two navigations, a menu bar that survives to 1280px is a desktop with a
  * floating pill over its footer, and a drawer on a desktop is a phone affordance nobody asked for. None of them
  * throws, none of them overflows, and a review at one width sees none of them.
  *
  * The breakpoint is `sm` (484px) for the chrome and for the modal (spec §20.1, ADR 0042): below it the phone's
  * bars, from it the sidebar, as `apps.apple.com` does. It comes from `use-mobile.ts` and the `sm:` variants in
- * `sidebar.tsx` and `tab-bar.tsx`, and is written here as a number rather than imported, because a test that reads
+ * `sidebar.tsx` and `menu-bar.tsx`, and is written here as a number rather than imported, because a test that reads
  * its expectation from the code under test asserts nothing.
  */
 const PHONE_AND_TABLET = [320, 360, 375, 430]
@@ -19,7 +19,7 @@ const DESKTOP = [484, 768, 1024, 1280, 1920]
 const SCHEMES = ['light', 'dark'] as const
 
 const SIDEBAR = '[data-slot="storefront-sidebar"]'
-const TAB_BAR = '[data-slot="tab-bar"]'
+const MENU_BAR = '[data-slot="menu-bar"]'
 const DRAWER = '[data-slot="drawer-popup"]'
 const DIALOG = '[data-slot="dialog-content"]'
 
@@ -59,7 +59,7 @@ for (const scheme of SCHEMES) {
     }
   })
 
-  test(`the tab bar is the phone navigation and only the phone navigation in ${scheme}`, async ({ page }) => {
+  test(`the menu bar is the phone navigation and only the phone navigation in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme })
 
     for (const route of ROUTES) {
@@ -68,12 +68,12 @@ for (const scheme of SCHEMES) {
 
       for (const width of PHONE_AND_TABLET) {
         await settle(page, width)
-        await expect(page.locator(TAB_BAR), `tab bar missing at ${width}px on ${route}`).toBeVisible()
+        await expect(page.locator(MENU_BAR), `menu bar missing at ${width}px on ${route}`).toBeVisible()
       }
 
       for (const width of DESKTOP) {
         await settle(page, width)
-        await expect(page.locator(TAB_BAR), `tab bar showing at ${width}px on ${route}`).toBeHidden()
+        await expect(page.locator(MENU_BAR), `menu bar showing at ${width}px on ${route}`).toBeHidden()
       }
     }
   })
@@ -93,7 +93,7 @@ for (const scheme of SCHEMES) {
             const node = document.querySelector(selector)
             return node !== null && getComputedStyle(node).display !== 'none'
           }).length,
-        [SIDEBAR, TAB_BAR]
+        [SIDEBAR, MENU_BAR]
       )
 
       expect(shown, `${shown} navigations at ${width}px`).toBe(1)
@@ -130,10 +130,10 @@ test('a sheet is a centred dialog on a desktop', async ({ page }) => {
   await expect(page.locator(DRAWER)).toHaveCount(0)
 })
 
-test('the reading order puts the skip link first and the content before the tab bar', async ({ page }) => {
-  // §15's storefront-review row asks the matrix to assert reading order, and on a phone the tab bar is the one
-  // element that is painted over the content while sitting after it: if it ever moves ahead of `main` in the DOM,
-  // every screen reader meets the navigation twice before the page.
+test('the reading order puts the skip link first, then the menu bar, then the content', async ({ page }) => {
+  // §15's storefront-review row asks the matrix to assert reading order. On a phone the menu bar is the one
+  // navigation before the page, and it must stay one element — the bar, not the drawer's rows — so a screen reader
+  // meets a single button before `main` rather than the whole sidebar.
   //
   // Document order rather than a `Tab` press. WebKit does not move focus to links on Tab unless the reader has
   // turned that on in Safari's settings, so a keypress here would assert a browser preference; what the layout
@@ -142,19 +142,22 @@ test('the reading order puts the skip link first and the content before the tab 
   await settle(page, 375)
   await page.goto('/sources/stix')
 
-  const order = await page.evaluate((tabBar) => {
+  const order = await page.evaluate((menuBar) => {
     const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
     const main = document.querySelector('main')
-    const nav = document.querySelector(tabBar)
+    const bar = document.querySelector(menuBar)
 
     return {
       first: document.body.querySelector(focusable)?.getAttribute('data-slot') ?? null,
-      mainBeforeTabBar:
-        main !== null && nav !== null && (main.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING) > 0
+      barBeforeMain:
+        main !== null && bar !== null && (bar.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
+      rowsInDrawerOnly:
+        document.querySelectorAll('[data-slot="storefront-sidebar"] a[href]').length === 0 ||
+        getComputedStyle(document.querySelector('[data-slot="storefront-sidebar"]') as Element).display === 'none'
     }
-  }, TAB_BAR)
+  }, MENU_BAR)
 
-  expect(order).toEqual({ first: 'skip-link', mainBeforeTabBar: true })
+  expect(order).toEqual({ first: 'skip-link', barBeforeMain: true, rowsInDrawerOnly: true })
 
   // And it stops being screen-reader-only once it has focus, or it is a link nobody can see they have reached.
   await page.locator('[data-slot="skip-link"]').focus()
