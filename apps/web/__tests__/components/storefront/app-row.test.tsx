@@ -125,6 +125,8 @@ describe('app-row', () => {
       // clamped at two lines; the pill at the App Store's 32px.
       const name = view.container.querySelector('[data-slot="app-row-name"]')
       expect(name).toHaveClass('text-headline', 'sm:text-title-3', 'font-semibold', 'line-clamp-2')
+      // Beside a Beta badge the name wraps to its second line rather than being cut mid-word.
+      expect(name).toHaveClass('min-w-0', 'flex-1')
       expect(name).not.toHaveClass('text-base', 'truncate')
       expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass(
         'rounded-full',

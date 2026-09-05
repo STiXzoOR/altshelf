@@ -88,7 +88,10 @@ export function AppRow(props: AppRowProps) {
       >
         <ItemContent className='min-w-0 gap-0.5'>
           <div className='flex min-w-0 items-center gap-2'>
-            <NameTag data-slot='app-row-name' className='line-clamp-2 text-headline font-semibold sm:text-title-3'>
+            <NameTag
+              data-slot='app-row-name'
+              className='line-clamp-2 min-w-0 flex-1 text-headline font-semibold sm:text-title-3'
+            >
               {app.name}
             </NameTag>
             {app.beta === true && props.betaLabel !== undefined ? (
