@@ -103,6 +103,19 @@ describe('the canonical app page', () => {
 
 /** Milestone 4b (§19.7): the product page, in the App Store's order. */
 describe('the canonical app page as the product page', () => {
+  it('puts a source’s notice under the hero, inside the page, as the App Store puts its own', async () => {
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked'] }) })
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+    const notice = (await screen.findByText('This source is labelled Tweaked.')).closest(
+      '[data-slot="notice-gate"]'
+    ) as HTMLElement
+
+    expect(screen.getByRole('main')).toContainElement(notice)
+    expect(hero.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(notice.closest('[data-slot="app-detail"]')).not.toBeNull()
+  })
+
   it('opens with the hero: the name, the subtitle, the meta line, Get and Share', async () => {
     const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
     const hero = view.container.querySelector('[data-slot="hero"]')

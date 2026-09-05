@@ -24,7 +24,16 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * The corner is `rounded-icon` at every size — the iOS mask ratio (ADR 0040) — because a radius from the length
  * scale is the right corner at one size and the wrong one at every other. The sizes are §19.3's: the row's icon,
  * the feature card's lockup, the hero tile at 128 and 192, and the 64 px tile a chart card and a lockup share.
+ *
+ * Chrome draws a broken-image glyph over a decorative image that fails, and a pseudo-element on an `img` renders
+ * only while it is broken. So the image carries the tile's ground and the initial in its own `::before` and
+ * `::after`, which cover the glyph when a URL the indexer thought healthy turns out not to be, and vanish when
+ * the artwork arrives. Safari and Firefox draw nothing for such an image and render no pseudo-elements on it, so
+ * they see the initial underneath, as before.
  */
+const BROKEN_IMAGE =
+  'before:absolute before:inset-0 before:bg-muted after:absolute after:inset-0 after:grid after:place-items-center after:text-xl after:font-semibold after:text-muted-foreground after:content-[attr(data-initial)] group-data-[size=hero]/icon:after:text-4xl'
+
 const appIconVariants = cva(
   'relative grid shrink-0 place-items-center overflow-hidden rounded-icon bg-muted ring-1 ring-border/50',
   {
@@ -75,6 +84,7 @@ export function AppIcon(props: AppIconProps) {
   const size = props.size ?? 'row'
   // Narrowed to a value rather than a boolean, so the element below needs no non-null assertion.
   const artwork = app.iconHealthy === false || app.iconUrl === '' ? undefined : app.iconUrl
+  const initial = [...app.name][0]?.toUpperCase() ?? ''
   // Built rather than passed inline: `exactOptionalPropertyTypes` refuses an explicit `undefined` here, and the
   // placeholder is genuinely absent for an app the indexer has not measured yet.
   const placeholder = app.iconBlur === undefined ? {} : { placeholder: 'blur' as const, blurDataURL: app.iconBlur }
@@ -92,22 +102,29 @@ export function AppIcon(props: AppIconProps) {
         data-slot='app-icon-fallback'
         className='text-xl font-semibold text-muted-foreground group-data-[size=hero]/icon:text-4xl'
       >
-        {[...app.name][0]?.toUpperCase()}
+        {initial}
       </span>
       {artwork === undefined ? null : isOptimisableImage(artwork) ? (
         <Image
           data-slot='app-icon-image'
+          data-initial={initial}
           src={artwork}
           alt=''
           fill
           sizes={SIZES[size]}
           {...placeholder}
-          className='object-cover'
+          className={cn('object-cover', BROKEN_IMAGE)}
         />
       ) : (
         // A host the optimiser cannot reach serves the file as published — a megabyte for a 64px tile from some
         // feeds — so it loads only when the tile is near the viewport rather than anywhere on a long page.
-        <DeferredImage slot='app-icon-image' src={artwork} alt='' className='absolute inset-0 size-full object-cover' />
+        <DeferredImage
+          slot='app-icon-image'
+          src={artwork}
+          alt=''
+          initial={initial}
+          className={cn('absolute inset-0 size-full object-cover', BROKEN_IMAGE)}
+        />
       )}
     </span>
   )

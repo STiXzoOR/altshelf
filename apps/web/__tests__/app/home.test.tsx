@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import Home from '@/app/[locale]/(hub)/page'
 import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
@@ -79,12 +80,26 @@ describe('the home page', () => {
     }
   })
 
-  it('offers a chip per category, into the browse page', async () => {
+  it('offers a tile per category the catalogue holds, into the browse page, as the App Store’s category grid', async () => {
     await renderPage(await Home(params))
 
     // Scoped to the page: the sidebar's Categories group links to the same place under the same name.
     const main = screen.getByRole('main')
-    expect(await within(main).findByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+    const games = await within(main).findByRole('link', { name: 'Games' })
+    expect(games).toHaveAttribute('href', '/apps?category=games')
+    expect(games).toHaveAttribute('data-slot', 'category-tile')
+    expect(main.querySelector('[data-slot="category-tiles"]')).not.toBeNull()
+  })
+
+  it('says Featured on a card whose app has no category worth a tab, rather than Other', async () => {
+    stubHub({
+      shelves: async () => [{ kind: 'featured', listings: [{ ...DELTA, app: { ...DELTA.app, category: 'other' } }] }]
+    })
+    await renderPage(await Home(params))
+    const featured = await screen.findByRole('group', { name: 'Featured' })
+
+    expect(featured.querySelector('[data-slot="feature-card-eyebrow"]')).toHaveTextContent('Featured')
+    expect(featured.querySelector('[data-slot="feature-card-eyebrow"]')).not.toHaveTextContent('Other')
   })
 
   it('counts the catalogue in a numbers strip, with how fresh it is', async () => {

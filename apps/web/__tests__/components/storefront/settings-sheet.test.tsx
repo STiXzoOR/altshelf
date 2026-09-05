@@ -16,6 +16,14 @@ const APPEARANCE = {
   ]
 } as const
 
+const STORE = {
+  label: 'Store',
+  options: [
+    { value: 'all', label: 'All' },
+    { value: 'pal', label: 'PAL' }
+  ]
+} as const
+
 beforeEach(() => {
   localStorage.clear()
   stubMatchMediaAtWidth(390)
@@ -38,6 +46,23 @@ function renderSheet(props: Record<string, unknown> = {}) {
 }
 
 describe('settings-sheet', () => {
+  it('offers the store switch, because a phone has no sidebar to carry it', async () => {
+    renderSheet({ store: STORE })
+
+    expect(await screen.findByRole('group', { name: 'Store' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('lays the choices out as labelled groups, the way iOS Settings does', async () => {
+    const view = renderSheet({ store: STORE })
+
+    expect(await screen.findByText('Appearance')).toHaveAttribute('data-slot', 'settings-sheet-label')
+    expect(screen.getByText('Store')).toHaveAttribute('data-slot', 'settings-sheet-label')
+    expect(
+      view.container.ownerDocument.querySelectorAll('[data-slot="settings-sheet-group"]').length
+    ).toBeGreaterThanOrEqual(2)
+  })
+
   it('labels its sections, so a reader can move between them', async () => {
     renderSheet()
 

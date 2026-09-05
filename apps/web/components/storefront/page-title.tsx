@@ -38,7 +38,7 @@ export function PageTitle(props: PageTitleProps) {
         )}
       </div>
       {props.trailing === undefined ? null : (
-        <div data-slot='page-title-trailing' className='shrink-0 lg:w-80'>
+        <div data-slot='page-title-trailing' className='flex shrink-0 lg:w-80 lg:justify-end'>
           {props.trailing}
         </div>
       )}

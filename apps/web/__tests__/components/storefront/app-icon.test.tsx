@@ -85,6 +85,21 @@ describe('app-icon', () => {
     expect(view.container.textContent).not.toContain(DELTA.app.bundleId)
   })
 
+  it('paints the tile and the initial over an image that fails, so Chrome draws no broken-image glyph', () => {
+    // Chrome renders a broken-image icon even for a decorative image, and a pseudo-element on an `img` renders
+    // only while it is broken: the tile's ground and the initial are drawn there, and disappear when it loads.
+    const view = render(<AppIcon app={DELTA.app} />)
+    const image = view.container.querySelector('[data-slot="app-icon-image"]')
+
+    expect(image).toHaveAttribute('data-initial', 'D')
+    expect(image).toHaveClass(
+      'before:absolute',
+      'before:inset-0',
+      'before:bg-muted',
+      'after:content-[attr(data-initial)]'
+    )
+  })
+
   it('has no axe violations', async () => {
     const view = render(<AppIcon app={DELTA.app} />)
     const results = await axe(view.container)

@@ -83,7 +83,7 @@ export function FeatureCard(props: FeatureCardProps) {
             />
           </span>
         ) : app.sensitive === true ? (
-          <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} className='absolute inset-0'>
+          <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} labelled className='absolute inset-0'>
             {artwork}
           </Sensitive>
         ) : (

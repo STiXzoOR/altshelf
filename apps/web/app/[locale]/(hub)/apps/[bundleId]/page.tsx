@@ -94,42 +94,43 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
       title={app.listing.app.name}
       tintStyle={tintStyle(app.listing.app.tint)}
       hero={
-        <>
-          {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
-              what the catalogue row already stores: an app is as flagged as the most flagged source offering it. */}
-          {app.flags.length === 0 ? null : (
-            <div className='mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-4 sm:px-6 lg:px-10'>
+        <AppHero
+          listing={app.listing}
+          screenshots={app.screenshots}
+          meta={meta}
+          actions={
+            <>
+              {recommended === undefined ? null : (
+                <InstallActions feedUrl={recommended.feedUrl} label={words('get')} title={installTitle} tone='tint' />
+              )}
+              <ShareButton
+                tone='tint'
+                url={siteUrl(href)}
+                title={app.listing.app.name}
+                label={t('share')}
+                copiedLabel={t('copiedLink')}
+              />
+            </>
+          }
+        />
+      }
+    >
+      <AppDetailView
+        listing={app.listing}
+        notices={
+          // §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
+          // what the catalogue row already stores: an app is as flagged as the most flagged source offering it.
+          // They sit under the hero, inside the page, where the App Store puts its own notices.
+          app.flags.length === 0 ? undefined : (
+            <div className='flex flex-col gap-3'>
               {app.flags.map((flag) => (
                 <NoticeGate key={flag} notice={flag}>
                   <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
                 </NoticeGate>
               ))}
             </div>
-          )}
-          <AppHero
-            listing={app.listing}
-            screenshots={app.screenshots}
-            meta={meta}
-            actions={
-              <>
-                {recommended === undefined ? null : (
-                  <InstallActions feedUrl={recommended.feedUrl} label={words('get')} title={installTitle} tone='tint' />
-                )}
-                <ShareButton
-                  tone='tint'
-                  url={siteUrl(href)}
-                  title={app.listing.app.name}
-                  label={t('share')}
-                  copiedLabel={t('copiedLink')}
-                />
-              </>
-            }
-          />
-        </>
-      }
-    >
-      <AppDetailView
-        listing={app.listing}
+          )
+        }
         description={described === undefined ? undefined : { text: described.text, locale: described.locale }}
         latest={app.latest}
         screenshots={app.screenshots}

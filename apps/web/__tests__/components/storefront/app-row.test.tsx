@@ -78,6 +78,15 @@ describe('app-row', () => {
     expect(view.container.querySelector('[data-slot="app-row-action"]')?.tagName).toBe('SPAN')
   })
 
+  it('clips its words inside a shelf column rather than growing the column, and shows no ground on hover from lg', () => {
+    // A grid track sizes to its item's minimum, and a truncated line's minimum is the whole line: without
+    // `min-w-0` a long subtitle widens the column and runs under the next. apps.apple.com's lockups have no hover
+    // ground on a desktop; the View pill answers the pointer instead.
+    const view = render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />)
+
+    expect(rowIn(view.container)).toHaveClass('min-w-0', 'lg:[a]:hover:bg-transparent')
+  })
+
   it('has no axe violations', async () => {
     const view = render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />)
     const results = await axe(view.container)

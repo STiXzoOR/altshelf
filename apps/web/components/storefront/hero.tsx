@@ -88,7 +88,7 @@ export function Hero(props: HeroProps) {
     >
       {/* The two layers under the words: the artwork, then the shade that keeps white legible over it. */}
       {art === null ? null : props.sensitive === true ? (
-        <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} className='absolute inset-0'>
+        <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} labelled className='absolute inset-0'>
           {art}
         </Sensitive>
       ) : (

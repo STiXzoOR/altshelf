@@ -1,5 +1,4 @@
 import type { Listing } from '@altshelf/constants/catalog'
-import { cn } from '@altshelf/ui/lib/utils'
 import { AppRow } from '@/components/storefront/app-row'
 import { Shelf } from '@/components/storefront/shelf'
 
@@ -7,9 +6,10 @@ import { Shelf } from '@/components/storefront/shelf'
  * The App Store's "Top Free" shelf (§19.6): columns of three small lockups, snapping per column.
  *
  * It is a `shelf` whose children are columns rather than cards, and the column is the unit a reader pages by: a
- * phone shows one with the edge of the next, a desktop three. The rows inside are ordinary `app-row`s, so the
- * store switch, the blur and the Get pill behave exactly as they do in a grid, and a ranked shelf numbers them in
- * reading order across the columns — one, two, three down the first column, four down the second.
+ * phone shows one with the edge of the next, a tablet two, a desktop three and a wide one four, which is what
+ * apps.apple.com fits at 1440. The rows inside are ordinary `app-row`s, so the store switch, the blur and the Get
+ * pill behave exactly as they do in a grid, and a ranked shelf numbers them in reading order across the columns —
+ * one, two, three down the first column, four down the second.
  */
 interface LockupColumnsProps {
   listings: readonly Listing[]
@@ -31,6 +31,9 @@ interface LockupColumnsProps {
 /** How many rows a column holds. The App Store's number, and a phone's screen worth of rows under a title. */
 const ROWS_PER_COLUMN = 3
 
+/** §19.3: one column and the edge of the next on a phone, two on a tablet, three from `lg`, four from `2xl`. */
+const COLUMNS = 'shelf-cols-11/10 sm:shelf-cols-2 lg:shelf-cols-3 2xl:shelf-cols-4'
+
 function columnsOf<T>(items: readonly T[]): T[][] {
   const columns: T[][] = []
   for (let index = 0; index < items.length; index += ROWS_PER_COLUMN) {
@@ -41,12 +44,12 @@ function columnsOf<T>(items: readonly T[]): T[][] {
 
 export function LockupColumns(props: LockupColumnsProps) {
   return (
-    <Shelf label={props.label} className={cn(props.className)}>
+    <Shelf label={props.label} columns={COLUMNS} className={props.className}>
       {columnsOf(props.listings).map((column, columnIndex) => (
         <div
           key={column[0]?.app.bundleId ?? columnIndex}
           data-slot='lockup-column'
-          className='grid w-11/12 shrink-0 snap-start grid-rows-3 gap-y-2 sm:w-80 lg:gap-y-4'
+          className='grid grid-rows-3 gap-y-2 lg:gap-y-4'
         >
           {column.map((listing, rowIndex) => (
             <AppRow

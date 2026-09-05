@@ -71,6 +71,18 @@ describe('news-card', () => {
       expect(body.style.getPropertyValue('--tint')).toBe('')
     })
 
+    it('is the same height with or without artwork, so a shelf of them reads as one row of cards', () => {
+      // Apple's story cards are one shape whatever is in them. The card is 4:5; artwork fills its top at 3:2 and
+      // the words sit at the foot, on the tint alone where the publisher sent no picture.
+      const { imageUrl: _image, ...bare } = WITH_LINK!
+      const withArt = render(<NewsCard item={WITH_LINK!} />)
+      const withoutArt = render(<NewsCard item={bare} />)
+
+      expect(withArt.container.querySelector('[data-slot="news-card-body"]')).toHaveClass('aspect-4/5')
+      expect(withoutArt.container.querySelector('[data-slot="news-card-body"]')).toHaveClass('aspect-4/5')
+      expect(withoutArt.container.querySelector('[data-slot="news-card-image"]')).toBeNull()
+    })
+
     it('puts the artwork at three by two above the words, and the date as the eyebrow', () => {
       const view = render(<NewsCard item={WITH_LINK!} />)
 

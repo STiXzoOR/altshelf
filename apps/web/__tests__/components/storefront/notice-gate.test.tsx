@@ -23,6 +23,17 @@ describe('notice-gate', () => {
     expect(await screen.findByText('This source carries adult content.')).toBeInTheDocument()
   })
 
+  it('leads with a glyph, as the App Store’s own notices under a product hero do', async () => {
+    const view = render(
+      <NoticeGate notice='tweaked'>
+        <p>This source is labelled Tweaked.</p>
+      </NoticeGate>
+    )
+
+    expect(await screen.findByText('This source is labelled Tweaked.')).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="notice-gate-icon"] svg')).not.toBeNull()
+  })
+
   it('shows nothing at all once that class has been dismissed', async () => {
     localStorage.setItem('notices', JSON.stringify(['nsfw']))
 

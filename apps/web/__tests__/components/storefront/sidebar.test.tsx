@@ -1,5 +1,5 @@
-import { Home01Icon, News01Icon, Search01Icon } from '@hugeicons/core-free-icons'
-import { screen } from '@testing-library/react'
+import { Home01Icon, Layers01Icon, News01Icon, Search01Icon, Store01Icon } from '@hugeicons/core-free-icons'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
@@ -17,8 +17,8 @@ const ITEMS = [
 const STORE = {
   label: 'Store',
   options: [
-    { value: 'all', label: 'All stores' },
-    { value: 'pal', label: 'AltStore PAL' }
+    { value: 'all', label: 'All stores', icon: Layers01Icon },
+    { value: 'pal', label: 'AltStore PAL', icon: Store01Icon }
   ]
 } as const
 
@@ -82,6 +82,42 @@ describe('storefront sidebar', () => {
 
     expect(await screen.findByRole('group', { name: 'Store' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument()
+  })
+
+  it('lists the stores as rows with their glyphs under a label, as the App Store lists its devices', async () => {
+    const view = renderSidebar()
+
+    expect(await screen.findByText('Store')).toHaveAttribute('data-slot', 'sidebar-group-label')
+    const row = screen.getByRole('button', { name: 'All stores' })
+    expect(row).toHaveAttribute('aria-pressed', 'true')
+    expect(row.querySelector('svg')).not.toBeNull()
+    expect(row).toHaveClass('rounded-lg')
+    expect(view.container.querySelector('[data-slot="sidebar-store"]')).not.toBeNull()
+  })
+
+  it('rounds a section row as apps.apple.com does, not as a pill', () => {
+    renderSidebar()
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('rounded-lg')
+  })
+
+  it('lists one source’s own sections under the hub’s, named for the source, when the page is inside one', () => {
+    const view = renderSidebar({
+      sections: {
+        label: 'STiX Apps',
+        items: [
+          { href: '/sources/stix', label: 'Overview', icon: Home01Icon, current: true },
+          { href: '/sources/stix/apps', label: 'Apps', icon: Search01Icon, badge: '3 apps' }
+        ]
+      }
+    })
+
+    const group = view.container.querySelector('[data-slot="sidebar-sections"]') as HTMLElement
+    expect(group).not.toBeNull()
+    expect(group).toHaveTextContent('STiX Apps')
+    expect(within(group).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(within(group).getByRole('link', { name: 'Apps' })).toHaveAttribute('href', '/sources/stix/apps')
+    expect(group).toHaveTextContent('3 apps')
   })
 
   it('renders the project link only when there is one, and opens it safely', () => {

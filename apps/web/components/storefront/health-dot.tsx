@@ -30,6 +30,8 @@ export interface HealthLabels {
 interface HealthDotProps {
   health: Health
   labels: HealthLabels
+  /** Show the words at every size. For a hero, which has room; a card keeps them for a reader below `lg`. */
+  labelled?: boolean | undefined
   className?: string | undefined
 }
 
@@ -47,7 +49,9 @@ export function HealthDot(props: HealthDotProps) {
       )}
     >
       <span aria-hidden='true' data-slot='health-dot-mark' className={markVariants({ health: props.health })} />
-      <span className='sr-only lg:not-sr-only'>{label}</span>
+      <span data-slot='health-dot-label' className={props.labelled === true ? undefined : 'sr-only lg:not-sr-only'}>
+        {label}
+      </span>
     </span>
   )
 }

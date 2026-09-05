@@ -78,7 +78,7 @@ export function SourceHeader(props: SourceHeaderProps) {
       meta={
         <>
           <TrustBadge trust={source.trust} labels={trustLabels} />
-          <HealthDot health={source.health} labels={healthLabels} className='text-tint-foreground' />
+          <HealthDot health={source.health} labels={healthLabels} labelled className='text-tint-foreground' />
         </>
       }
       actions={props.actions}

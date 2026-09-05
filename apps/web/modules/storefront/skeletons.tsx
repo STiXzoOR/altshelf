@@ -88,9 +88,9 @@ export function HeroSkeleton(props: HeroSkeletonProps) {
         ) : (
           <>
             <Skeleton className='h-8 w-64 rounded-full' />
-            <div className='flex gap-4 overflow-hidden'>
+            <div className='grid grid-flow-col overflow-hidden shelf-cols-1 shelf-gap-4 sm:shelf-cols-2 sm:shelf-gap-6 lg:shelf-cols-3'>
               {[0, 1, 2].map((card) => (
-                <Skeleton key={card} className='aspect-3/4 w-11/12 shrink-0 rounded-3xl sm:w-1/2 lg:w-1/3' />
+                <Skeleton key={card} className='aspect-3/4 rounded-3xl' />
               ))}
             </div>
             <div className={GRIDS.lockups.className}>

@@ -86,6 +86,17 @@ describe('the sources directory as Top Charts', () => {
     expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/submit')
   })
 
+  it('offers a second way to submit a source at the foot of the directory, where a reader who found nothing lands', async () => {
+    await renderPage(await Directory(params))
+    const results = await screen.findByRole('group', { name: 'Trust' })
+    const links = screen.getAllByRole('link', { name: /Submit a source/ })
+
+    expect(links).toHaveLength(2)
+    expect(links[1]).toHaveAttribute('href', '/submit')
+    expect(links[1]?.closest('[data-slot="submit-source"]')).not.toBeNull()
+    expect(results.compareDocumentPosition(links[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('offers a trust filter with All first', async () => {
     await renderPage(await Directory(params))
     const filter = await screen.findByRole('group', { name: 'Trust' })

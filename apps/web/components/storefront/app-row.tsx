@@ -21,7 +21,7 @@ import { Link } from '@/i18n/navigation'
  * Milestone 4b made it the small lockup (§19.6): the icon at the iOS mask, the name at the row role of §19.2, a
  * `Beta` badge when the listing is a pre-release build — AltStore's own feed lists three apps twice with the same
  * name — and a rank when the shelf is ranked. Below `lg` it is AltStore's grouped card; from `lg` it is
- * `apps.apple.com`'s bare lockup in a grid.
+ * `apps.apple.com`'s bare lockup in a grid, with no hover ground: the pill answers the pointer, as theirs does.
  *
  * `ItemTitle` and `ItemDescription` are deliberately not used: both carry `text-sm`, the row reads at two sizes,
  * and overriding a registry font size on every row is how a component ends up owning a type scale.
@@ -56,7 +56,13 @@ export function AppRow(props: AppRowProps) {
       data-category={app.category}
       data-kinds={props.listing.kinds.join(' ')}
       data-stores={storesFor(props.listing.kinds).join(' ')}
-      className={cn('bg-card lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0', props.className)}
+      // `min-w-0`: a grid track sizes to its item's minimum, and a truncated line's minimum is the whole line —
+      // without it a long subtitle widens a shelf column and runs under the next. From `lg` the row is
+      // apps.apple.com's bare lockup, which has no hover ground; the Get pill answers the pointer.
+      className={cn(
+        'min-w-0 bg-card lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0 lg:[a]:hover:bg-transparent',
+        props.className
+      )}
       render={props.href === undefined ? undefined : <Link href={props.href} />}
     >
       {props.rank === undefined ? null : (

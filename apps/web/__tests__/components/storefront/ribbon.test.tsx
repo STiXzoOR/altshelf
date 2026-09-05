@@ -55,6 +55,13 @@ describe('ribbon', () => {
     expect(view.container.querySelectorAll('dt')).toHaveLength(ITEMS.length)
   })
 
+  it('runs under the gutter to the screen edge on a phone, and snaps back to it', () => {
+    const view = render(<Ribbon items={ITEMS} />)
+    const strip = view.container.querySelector('[data-slot="ribbon"]')
+
+    expect(strip).toHaveClass('-mx-4', 'px-4', 'scroll-px-4', 'lg:mx-0', 'lg:px-0')
+  })
+
   it('has no axe violations', async () => {
     const view = render(<Ribbon items={ITEMS} />)
     const results = await axe(view.container)

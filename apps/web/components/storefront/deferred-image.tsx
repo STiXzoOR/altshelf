@@ -14,6 +14,8 @@ interface DeferredImageProps {
   alt: string
   /** The `data-slot` the caller wants on the image, so a tile's own name survives the deferral. */
   slot?: string | undefined
+  /** The initial a broken image paints in its own `::after`; see `app-icon`. */
+  initial?: string | undefined
   className?: string | undefined
 }
 
@@ -23,6 +25,7 @@ export function DeferredImage(props: DeferredImageProps) {
       <img
         data-slot={props.slot ?? 'deferred-image'}
         data-src={props.src}
+        data-initial={props.initial}
         alt={props.alt}
         decoding='async'
         className={props.className}

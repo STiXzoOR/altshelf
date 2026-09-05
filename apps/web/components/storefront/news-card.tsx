@@ -10,9 +10,11 @@ import { tintStyle } from '@/lib/tint'
  * One item from a source's news feed, as the App Store's story card (§19.6).
  *
  * The ground is the publisher's colour for the item through the tint pair (ADR 0040) — a feed sends a `tintColor`
- * with its news — and the key colour where it sent none. The artwork sits at three by two above the words, the
- * date is the eyebrow, and the app the item is about, when it names one, sits beneath the card as an ordinary
- * `app-row` the page hands in: outside the link, because a card and a row are two destinations.
+ * with its news — and the key colour where it sent none. The card is one shape whatever is in it, as Apple's
+ * story cards are: four by five, the artwork at three by two across its top, the date as the eyebrow and the words
+ * at the foot, on the tint alone where the publisher sent no picture. A shelf of them is then one row of cards
+ * rather than a tall one beside a short one. The app the item is about, when it names one, sits beneath the card
+ * as an ordinary `app-row` the page hands in: outside the link, because a card and a row are two destinations.
  *
  * `dateLabel` arrives formatted. The component has no locale and must not guess one: §18.
  */
@@ -46,7 +48,7 @@ function CardBody(props: CardBodyProps) {
     <Card
       data-slot='news-card-body'
       style={tintStyle(item.tint)}
-      className='h-full gap-0 rounded-3xl bg-tint py-0 text-tint-foreground shadow-sm ring-0 dark:shadow-none'
+      className='aspect-4/5 gap-0 rounded-3xl bg-tint py-0 text-tint-foreground shadow-sm ring-0 dark:shadow-none'
     >
       {item.imageUrl === undefined ? null : (
         <Image
@@ -57,14 +59,14 @@ function CardBody(props: CardBodyProps) {
           height={640}
           sizes={IMAGE_SIZES}
           unoptimized={!isOptimisableImage(item.imageUrl)}
-          className='aspect-3/2 w-full rounded-t-3xl object-cover'
+          className='aspect-3/2 w-full shrink-0 rounded-t-3xl object-cover'
         />
       )}
-      <CardContent className='flex min-h-36 flex-col justify-end px-5 py-5 lg:min-h-44'>
+      <CardContent className='flex min-h-0 flex-1 flex-col justify-end px-5 py-5'>
         <p data-slot='news-card-date' className='text-xs font-semibold tracking-wide uppercase'>
           {item.dateLabel}
         </p>
-        <Heading data-slot='news-card-title' className='mt-1 text-xl font-bold text-balance'>
+        <Heading data-slot='news-card-title' className='mt-1 line-clamp-3 text-xl font-bold text-balance'>
           {item.title}
         </Heading>
         {item.caption === undefined ? null : (

@@ -6,8 +6,9 @@ import { Link } from '@/i18n/navigation'
  * The information strip under an app's header: size, version, requirement, developer, category (§19.6).
  *
  * It is a `dl`, so a reader is told which value belongs to which term instead of hearing eight loose words. On a
- * phone it is a snap strip like every other horizontal run of content; from `lg` it spreads across the column,
- * which is what apps.apple.com does with the same information. The three roles are §19.2's — the label in small
+ * phone it is a snap strip like every other horizontal run of content, running under the gutter to the screen's
+ * edge as a shelf does; from `lg` it spreads across the column, which is what apps.apple.com does with the same
+ * information. The three roles are §19.2's — the label in small
  * capitals, the value at `text-xl`, the sub in a footnote — and `onTint` swaps the muted colour for the tint's
  * foreground when the strip sits inside a hero. Solid, never dimmed: the tint pair guarantees AA for solid white
  * only, and the quiet lines are quiet by size.
@@ -41,7 +42,7 @@ export function Ribbon(props: RibbonProps) {
       data-slot='ribbon'
       data-on-tint={props.onTint === true ? 'true' : undefined}
       className={cn(
-        'scroll-fade-x no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto lg:justify-between lg:gap-4 lg:overflow-visible',
+        'no-scrollbar -mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:mx-0 lg:justify-between lg:gap-4 lg:overflow-visible lg:px-0 lg:scroll-px-0',
         props.className
       )}
     >

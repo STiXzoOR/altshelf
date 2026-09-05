@@ -1,8 +1,10 @@
 'use client'
 
 import * as React from 'react'
+import { ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { useBoolean } from 'usehooks-ts'
 import { Button } from '@altshelf/ui/components/button'
+import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
@@ -14,11 +16,17 @@ import { cn } from '@altshelf/ui/lib/utils'
  *
  * Revealing is per element and per page. It is not stored, because "show me this one" and "show me these always"
  * are different requests and only the second is a preference.
+ *
+ * The control is a glyph with its name read out, because most of these sit over a 56-pixel icon and the words laid
+ * across a tile read as a stray line of text over every flagged row. A hero or a Today card has room, and says so
+ * with `labelled`.
  */
 interface SensitiveProps {
   children: React.ReactNode
   /** What the control will reveal, in the caller's words. */
   revealLabel: string
+  /** Show the words beside the glyph. For a surface with room: a hero, a feature card. */
+  labelled?: boolean | undefined
   className?: string | undefined
 }
 
@@ -42,9 +50,12 @@ export function Sensitive(props: SensitiveProps) {
           data-slot='sensitive-reveal'
           variant='secondary'
           onClick={revealed.setTrue}
-          className='absolute inset-0 hidden size-full in-data-[nsfw=blur]:inline-flex'
+          className='absolute inset-0 hidden size-full rounded-none in-data-[nsfw=blur]:inline-flex'
         >
-          {props.revealLabel}
+          <Icon icon={ViewOffSlashIcon} size={20} strokeWidth={2} />
+          <span data-slot='sensitive-reveal-label' className={props.labelled === true ? undefined : 'sr-only'}>
+            {props.revealLabel}
+          </span>
         </Button>
       )}
     </span>

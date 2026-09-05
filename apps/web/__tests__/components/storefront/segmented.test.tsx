@@ -62,6 +62,31 @@ describe('segmented', () => {
     expect(screen.getByRole('button', { name: 'Light' })).toHaveFocus()
   })
 
+  it('rounds every segment the same, inside a group one step rounder, as the iOS control is', () => {
+    // The toggle group's own zero-spacing style rounds the first and last segment at 3xl, which left "All" a
+    // pill inside a rounded-lg tray. Every segment is rounded-md and the tray rounded-lg.
+    const view = render(<Segmented label='Trust' value='all' onValueChange={() => {}} options={OPTIONS} />)
+    const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
+    const segments = [...view.container.querySelectorAll('[data-slot="segmented-item"]')]
+
+    expect(group).toHaveClass('rounded-lg')
+    expect(group).not.toHaveAttribute('data-spacing', '0')
+    for (const segment of segments) {
+      expect(segment).toHaveClass('rounded-md')
+    }
+  })
+
+  it('scrolls its tray on a phone rather than squeezing five segments into one word', () => {
+    const view = render(<Segmented label='Trust' value='all' onValueChange={() => {}} options={OPTIONS} />)
+    const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
+
+    expect(group).toHaveClass('overflow-x-auto', 'no-scrollbar')
+    // `flex-1` sets a zero basis, so `shrink-0` alone still lets five labels share the tray and overrun each
+    // other: a segment grows from its own width instead.
+    expect(view.container.querySelector('[data-slot="segmented-item"]')).toHaveClass('grow', 'shrink-0')
+    expect(view.container.querySelector('[data-slot="segmented-item"]')).not.toHaveClass('flex-1')
+  })
+
   it('renders the sidebar shape from the same component', () => {
     const view = render(
       <Segmented label='Store' value='system' onValueChange={vi.fn()} options={OPTIONS} variant='rows' />

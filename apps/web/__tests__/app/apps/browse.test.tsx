@@ -126,6 +126,15 @@ describe('the results list', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
+  it('keeps every row inside its column, so a phone never scrolls sideways to reach a Get pill', async () => {
+    // The grid's implicit column sizes to its item's minimum, and a row's minimum is its longest unbroken line;
+    // the wrapper each row sits in has to allow the column to shrink or the rows run past the screen.
+    render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+    const row = (await screen.findAllByRole('listitem'))[0]
+
+    expect(row).toHaveClass('min-w-0')
+  })
+
   it('has no axe violations', async () => {
     const view = render(
       <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />

@@ -1,3 +1,4 @@
+import { GameController01Icon } from '@hugeicons/core-free-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -48,6 +49,32 @@ describe('filter-bar', () => {
 
     expect(status).toHaveAttribute('aria-live', 'polite')
     expect(status).toHaveTextContent('7 apps')
+  })
+
+  it('lays the chips out as separate pills in a scrolling row, as the App Store’s category row is, not a joined bar', () => {
+    const view = render(<FilterBar label='Category' options={CHIPS} value='all' onValueChange={vi.fn()} />)
+    const group = screen.getByRole('group', { name: 'Category' })
+
+    expect(group).toHaveClass('gap-2', 'overflow-x-auto', 'no-scrollbar')
+    expect(group).not.toHaveAttribute('data-slot', 'button-group')
+    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('rounded-full')
+  })
+
+  it('shows a glyph on a chip that has one', () => {
+    render(
+      <FilterBar
+        label='Category'
+        options={[
+          { value: 'all', label: 'All' },
+          { value: 'games', label: 'Games', icon: GameController01Icon }
+        ]}
+        value='all'
+        onValueChange={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Games' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'All' }).querySelector('svg')).toBeNull()
   })
 
   it('has no axe violations', async () => {

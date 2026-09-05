@@ -32,10 +32,16 @@ describe('lockup-columns', () => {
     }
   })
 
-  it('snaps per column, at the widths §19.3 gives a column', () => {
+  it('fits whole columns across the shelf at every width, with the edge of the next on a phone', () => {
     const view = render(<LockupColumns listings={MANY} label='New and updated' getLabel='Get' hrefFor={hrefFor} />)
 
-    expect(columnsIn(view.container)[0]).toHaveClass('snap-start', 'w-11/12', 'sm:w-80', 'shrink-0')
+    expect(view.container.querySelector('[data-slot="shelf-list"]')).toHaveClass(
+      'shelf-cols-11/10',
+      'sm:shelf-cols-2',
+      'lg:shelf-cols-3',
+      '2xl:shelf-cols-4'
+    )
+    expect(columnsIn(view.container)[0]).not.toHaveClass('w-11/12')
   })
 
   it('numbers the rows across the columns when the shelf is ranked', () => {

@@ -1,7 +1,9 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { PlusSignIcon } from '@hugeicons/core-free-icons'
 import { buttonVariants } from '@altshelf/ui/components/button'
+import { Icon } from '@altshelf/ui/components/icon'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { PageTitle } from '@/components/storefront/page-title'
 import { Link } from '@/i18n/navigation'
@@ -56,7 +58,10 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
             title={t('sourcesTitle')}
             lede={t('sourcesLede')}
             trailing={
-              <Link href='/submit' className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              // The page's one action, as a secondary pill beside the title: a plus, as iOS puts on a list that
+              // can be added to. The directory repeats it as a row at its foot for the reader who scrolled looking.
+              <Link href='/submit' className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                <Icon icon={PlusSignIcon} size={16} strokeWidth={2.5} data-icon='inline-start' />
                 {t('submitLink')}
               </Link>
             }

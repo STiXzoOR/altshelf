@@ -827,6 +827,57 @@ The scale doing its job:
       listed in the pull request; the last two were the front’s blocking time (hydration: a tooltip island per health
       dot and the always-mounted settings sheet) and a WebKit runner typing before the search field had hydrated.
 
+### Task 40: the second review pass — 2026-09-05
+
+The maintainer compared the merged layout against `apps.apple.com` and listed eleven things that were not it, with the
+instruction to audit everything else and iterate visually at the three widths until it reads as Apple's own. Every item
+is a test first and a component after, and the pass was checked as captures of every page at 390, 834 and 1440 in both
+schemes against fresh captures of `apps.apple.com` made the same morning.
+
+- [x] **Step 1: the shelf shows whole cards.** `apps.apple.com` fits five chart cards, three Today cards and four lockup
+      columns across its column and clips the next hard at the column's edge; ours faded them under a mask, cut cards at
+      any width, and put the arrows over the first card. `globals.css` gains `shelf-cols-*` and `shelf-gap-*` — the
+      column's width less the gaps, divided by how many fit, a ratio for the phone's one-and-a-bit — and the strip is a
+      grid on them with no mask, clipped at the column from `lg`, bleeding under the gutter to the screen's edge below
+      it as every iOS shelf does, with the gap the gutter's width there so the next card starts at the edge and not a
+      sliver before it. The arrows sit in the gutter. `stylesheet.test.ts` names the two utilities as the only ones
+      allowed.
+- [x] **Step 2: rows stay in their columns.** A grid track sizes to its item's minimum and a truncated line's minimum is
+      the whole line: a long subtitle widened a shelf column and ran under the next, and on the Apps tab the rows ran
+      past a phone's edge on production. `min-w-0` on the row and on the browse list's items. From `lg` the row has no
+      hover ground, as `apps.apple.com`'s lockups have none; the pill answers the pointer.
+- [x] **Step 3: the sidebar.** Rows are `rounded-lg`, as `apps.apple.com`'s are, not the registry's pill. The store
+      switch is a labelled group of rows with a glyph each — every layer, a marketplace, a computer, a phone — the way
+      the App Store lists iPhone, iPad and Mac with a device glyph beside each (`modules/shell/store-icons.ts`).
+- [x] **Step 4: the hub stays the hub inside a source.** A developer page on the App Store never replaces the App
+      Store's sidebar. `StorefrontChrome` keeps AltShelf's lockup and four sections with Sources current, lists the
+      source's own pages as a group named for it, gives the tab bar the hub's destinations, and puts a back control on
+      the phone's nav bar — to the directory from a source's front.
+- [x] **Step 5: notices under the hero.** The app page's notices sat above the hero; they sit under it inside the page
+      as the App Store's own do, with a glyph.
+- [x] **Step 6: one segmented control.** The toggle group's zero spacing rounded the first and last segment at 3xl
+      inside a `rounded-lg` tray; every segment is `rounded-md` now, and the tray scrolls on a phone rather than
+      squeezing five trust levels into one word.
+- [x] **Step 7: the story card is one shape.** A news card with artwork stood twice as tall as one without; the card is
+      4:5 whatever is in it, the artwork across its top and the words at its foot.
+- [x] **Step 8: the category grid.** The home's chips become the App Store's category tiles — `category-tile`, the
+      category's colour through the tint pair, its glyph in the corner, its name at the foot, five across on a desktop —
+      and the browse page's chips become separate pills with a glyph each, as the row across the top of the App Store's
+      Apps page.
+- [x] **Step 9: the flagged-artwork control is a glyph.** "Show this artwork" laid across a 56-pixel icon read as a
+      stray line of text on every flagged row; the control is a glyph with its name read out, and shows the words only
+      where a hero or a feature card has room.
+- [x] **Step 10: no broken-image glyph.** Chrome draws one over a decorative image that fails; the image's own
+      `::before` and `::after`, which render only while it is broken, paint the tile and the initial over it.
+- [x] **Step 11: submitting a source.** A plus pill beside the directory's title at the right edge, and a row at the
+      foot of the directory for the reader who scrolled the whole list looking; `page-title`'s trailing slot sits at the
+      right edge from `lg`.
+- [x] **Step 12: the phone's settings sheet.** Laid out as iOS Settings, each choice under its own small label, and
+      carrying the store switch, which a hub page had no way to reach on a phone.
+- [x] **Step 13: the rest of the audit.** A Today card whose app is filed under Other says Featured, not Other. The
+      source hero says Online in words at every size. The ribbon bleeds under the gutter on a phone as a shelf does.
+      `DESIGN.md`'s Layout and Components sections and spec §19.3 say what the code now does.
+
 ---
 
 ## Milestone acceptance
@@ -844,10 +895,12 @@ From §16 row 4's addition and §19.10. All must hold before the milestone is cl
 
 ## Deferred out of this milestone
 
-| Deferred                                          | Against     | Why                                                                                                                                                                                        |
-| ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ratings, reviews and age ratings                  | —           | Abandoned. No feed carries them and AltShelf collects nothing from visitors. The ribbon carries what a feed does say.                                                                      |
-| "You might also like" across sources              | Milestone 8 | A same-category shelf on the app page is one read and one section; it waits for launch-week numbers on whether readers cross sources from an app page at all.                              |
-| Today stories with editorial copy                 | —           | Abandoned. AltShelf is not an editorial voice (ADR 0001); the feature card is a publisher's screenshot and words.                                                                          |
-| The AltShelf wordmark in the hub's hero and title | Milestone 7 | §14's identity lands there; the home's large title stays the name in the system face until it does.                                                                                        |
-| Visual-regression baselines for the new pages     | Milestone 7 | §15 names Playwright `toHaveScreenshot`; milestone 7 changes the identity everywhere, so a baseline taken now is a baseline replaced in weeks. Task 37's capture is the record until then. |
+| Deferred                                          | Against     | Why                                                                                                                                                                                                                |
+| ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ratings, reviews and age ratings                  | —           | Abandoned. No feed carries them and AltShelf collects nothing from visitors. The ribbon carries what a feed does say.                                                                                              |
+| "You might also like" across sources              | Milestone 8 | A same-category shelf on the app page is one read and one section; it waits for launch-week numbers on whether readers cross sources from an app page at all.                                                      |
+| Today stories with editorial copy                 | —           | Abandoned. AltShelf is not an editorial voice (ADR 0001); the feature card is a publisher's screenshot and words.                                                                                                  |
+| The AltShelf wordmark in the hub's hero and title | Milestone 7 | §14's identity lands there; the home's large title stays the name in the system face until it does.                                                                                                                |
+| Visual-regression baselines for the new pages     | Milestone 7 | §15 names Playwright `toHaveScreenshot`; milestone 7 changes the identity everywhere, so a baseline taken now is a baseline replaced in weeks. Task 37's capture is the record until then.                         |
+| The store switch as the lockup's own menu         | Milestone 7 | `apps.apple.com` chooses a device from a menu on the lockup itself ("App Store for iPhone ▾"); the rows with glyphs are the same choice in the sidebar's list. The menu waits for the wordmark it would hang from. |
+| The feed address as a row in About                | Milestone 7 | The chip under a source's hero is a full-width grey bar carrying a URL; the App Store puts such facts in Information. It moves when the source page's Information section lands with the identity work.            |

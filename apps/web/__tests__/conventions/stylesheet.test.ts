@@ -236,9 +236,14 @@ describe("the token vocabulary is shadcn's", () => {
     expect(inline).toContain('--color-tint-foreground: var(--tint-foreground);')
   })
 
-  it('declares no utility of its own', () => {
+  it('declares no utility of its own, beyond the two the shelf needs', () => {
     // Twenty-one `t-*` utilities used to live here, one per iOS type step. `text-sm` is the same thing with a
-    // name every reader already knows, and it scales with Dynamic Type for the same reason.
-    expect([...declarations.matchAll(/@utility /g)]).toHaveLength(0)
+    // name every reader already knows, and it scales with Dynamic Type for the same reason. The two that remain
+    // are a layout no step can express: a shelf column is the column's width less the gaps, divided by how many
+    // whole cards apps.apple.com fits across it (§19.3), and the gap is the spacing step the column subtracts.
+    expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
+      'shelf-gap-*',
+      'shelf-cols-*'
+    ])
   })
 })

@@ -54,6 +54,8 @@ interface AppHeroProps {
 
 interface AppDetailViewProps {
   listing: Listing
+  /** A source's notices — flagged, unverified — under the hero and above everything else, as the App Store's. */
+  notices?: React.ReactNode
   description?: Description | undefined
   latest?: VersionView | undefined
   screenshots: readonly Screenshot[]
@@ -207,6 +209,8 @@ export function AppDetailView(props: AppDetailViewProps) {
       data-slot='app-detail'
       className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'
     >
+      {props.notices}
+
       {facts.length === 0 ? null : <Ribbon items={facts} className='border-b border-border/60 pb-6' />}
 
       {props.screenshots.length === 0 ? null : (

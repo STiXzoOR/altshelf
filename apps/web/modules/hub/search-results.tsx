@@ -48,7 +48,9 @@ export function SearchResults(props: SearchResultsProps) {
           )}
         >
           {props.results.map((listing) => (
-            <div key={listing.app.bundleId} role='listitem'>
+            // `min-w-0`: the grid's implicit column sizes to this item's minimum, and a row's minimum is its
+            // longest unbroken line — without it the rows run past a phone's edge and the Get pills with them.
+            <div key={listing.app.bundleId} role='listitem' className='min-w-0'>
               <AppRow
                 listing={listing}
                 label={props.getLabel}

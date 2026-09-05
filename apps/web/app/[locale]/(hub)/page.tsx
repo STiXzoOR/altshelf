@@ -3,7 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
-import { CategoryChip } from '@/components/storefront/category-chip'
+import { CategoryTile } from '@/components/storefront/category-tile'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { FeatureCard } from '@/components/storefront/feature-card'
 import type { HealthLabels } from '@/components/storefront/health-dot'
@@ -17,7 +17,7 @@ import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { Link } from '@/i18n/navigation'
-import { categoryKey } from '@/modules/hub/categories'
+import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
 
@@ -35,10 +35,13 @@ const NEWS_ITEMS = 6
  */
 const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
-/** §19.3: a feature card is 11/12 of a phone, half a tablet and a third of a desktop; a chart card is one of five. */
-const FEATURE_COLUMN = 'w-11/12 shrink-0 snap-start sm:w-1/2 lg:w-1/3'
-const CHART_COLUMN = 'w-40 shrink-0 snap-start sm:w-44 lg:w-52'
-const NEWS_COLUMN = 'flex w-11/12 shrink-0 snap-start flex-col gap-1.5 sm:w-1/2 lg:w-1/3'
+/**
+ * §19.3: whole cards across the column, as apps.apple.com fits them — one Today card on a phone, two on a tablet,
+ * three on a desktop; chart cards two and the edge of a third on a phone, five from `xl`.
+ */
+const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
+const CHART_COLUMNS = 'shelf-cols-11/5 sm:shelf-cols-3 lg:shelf-cols-4 xl:shelf-cols-5'
+const NEWS_COLUMNS = FEATURE_COLUMNS
 
 /**
  * Everything on the front that needs the catalogue (§19.7), in the App Store's order: featured cards, what is new,
@@ -96,6 +99,13 @@ async function Front() {
     jailbreak: notices('flagJailbreak')
   }
 
+  // The tab in a Today card's corner is the app's category; an app filed under Other, or under nothing, gets the
+  // shelf's own word, as the App Store's cards say Featured rather than a category nobody chose.
+  const eyebrowFor = (listing: Listing): string =>
+    listing.app.category === undefined || listing.app.category === 'other'
+      ? t('shelfFeatured')
+      : words(categoryKey(listing.app.category))
+
   const columns = {
     getLabel: source('get'),
     betaLabel: words('beta'),
@@ -121,12 +131,12 @@ async function Front() {
       {featured.length === 0 ? null : (
         <section>
           <SectionHeader title={t('shelfFeatured')} href='/apps' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfFeatured')}>
+          <Shelf label={t('shelfFeatured')} columns={FEATURE_COLUMNS}>
             {featured.map((listing) => (
-              <div key={listing.app.bundleId} className={FEATURE_COLUMN}>
+              <div key={listing.app.bundleId}>
                 <FeatureCard
                   listing={listing}
-                  eyebrow={words(categoryKey(listing.app.category ?? 'other'))}
+                  eyebrow={eyebrowFor(listing)}
                   actionLabel={t('view')}
                   href={hrefFor(listing.app.bundleId)}
                   revealLabel={notices('reveal')}
@@ -154,9 +164,9 @@ async function Front() {
       {topSources.length === 0 ? null : (
         <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfTopSources')}>
+          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS}>
             {topSources.map((entry, index) => (
-              <div key={entry.slug} className={CHART_COLUMN}>
+              <div key={entry.slug}>
                 <SourceCard
                   source={entry}
                   href={`/sources/${entry.slug}`}
@@ -188,9 +198,9 @@ async function Front() {
       {news.length === 0 ? null : (
         <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfNews')} href='/news' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfNews')}>
+          <Shelf label={t('shelfNews')} columns={NEWS_COLUMNS}>
             {news.map((item) => (
-              <div key={`${item.sourceSlug}-${item.id}`} className={NEWS_COLUMN}>
+              <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-1.5'>
                 <NewsCard item={toNewsView(format, item)} level={3} />
                 {/* Beside the card rather than inside it: who published an item is the hub's context. */}
                 <Link
@@ -206,14 +216,20 @@ async function Front() {
       )}
 
       {categories.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
+        <section className={BELOW_FOLD} aria-label={t('browseCategories')}>
           <SectionHeader title={t('browseCategories')} level={2} />
-          <div className='flex flex-wrap gap-2'>
-            {categories.map((category) => (
-              <CategoryChip
-                key={category.id}
-                label={words(categoryKey(category.id))}
-                href={`/apps?category=${category.id}`}
+          {/* The App Store's category tiles, five across on a desktop, for the categories the catalogue holds. */}
+          <div
+            data-slot='category-tiles'
+            className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 xl:grid-cols-5'
+          >
+            {CATEGORY_ITEMS.filter((item) => categories.some((category) => category.id === item.id)).map((item) => (
+              <CategoryTile
+                key={item.id}
+                label={words(categoryKey(item.id))}
+                href={`/apps?category=${item.id}`}
+                icon={item.icon}
+                tint={item.tint}
               />
             ))}
           </div>
@@ -234,17 +250,17 @@ function FrontSkeleton() {
     <div data-slot='home-skeleton' className='flex flex-col gap-8 lg:gap-10'>
       <div className='flex flex-col gap-3'>
         <Skeleton className='h-8 w-40' />
-        <div className='flex gap-4 overflow-hidden lg:gap-5'>
+        <div className={`grid grid-flow-col overflow-hidden shelf-gap-4 sm:shelf-gap-6 ${FEATURE_COLUMNS}`}>
           {[0, 1, 2].map((card) => (
-            <Skeleton key={card} className={`aspect-3/4 rounded-3xl ${FEATURE_COLUMN}`} />
+            <Skeleton key={card} className='aspect-3/4 rounded-3xl' />
           ))}
         </div>
       </div>
       <div className='flex flex-col gap-3'>
         <Skeleton className='h-8 w-56' />
-        <div className='flex gap-4 overflow-hidden lg:gap-10'>
+        <div className='grid grid-flow-col overflow-hidden shelf-cols-11/10 shelf-gap-4 sm:shelf-cols-2 sm:shelf-gap-6 lg:shelf-cols-3 2xl:shelf-cols-4'>
           {[0, 1, 2].map((column) => (
-            <div key={column} className='flex w-11/12 shrink-0 flex-col gap-2 sm:w-80 lg:gap-4'>
+            <div key={column} className='flex flex-col gap-2 lg:gap-4'>
               {[0, 1, 2].map((row) => (
                 <Skeleton key={row} className='h-20 rounded-2xl' />
               ))}

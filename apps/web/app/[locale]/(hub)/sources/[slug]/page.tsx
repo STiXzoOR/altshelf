@@ -35,11 +35,11 @@ const FEATURED_FALLBACK = 6
 /** How many news cards the home shelves before See all. */
 const NEWS_ON_HOME = 6
 
-/** A Today card's width on the shelf: nearly the phone, half a tablet, a third of a desktop (§19.3). */
-const FEATURE_COLUMN = 'w-11/12 shrink-0 snap-start sm:w-1/2 lg:w-1/3'
+/** Whole cards across the shelf (§19.3): one Today card on a phone, two on a tablet, three on a desktop. */
+const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
 
-/** A news card's width on the shelf: nearly the phone, then two, then three. */
-const NEWS_COLUMN = 'flex w-11/12 shrink-0 snap-start flex-col gap-2 sm:w-1/2 lg:w-1/3'
+/** News cards fit the same way. */
+const NEWS_COLUMNS = FEATURE_COLUMNS
 
 /**
  * What the Featured shelf holds: the publisher's `featuredApps` in their order, else the first listings that have
@@ -203,12 +203,16 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
             {featured.length === 0 ? null : (
               <section aria-label={t('featured')}>
                 <SectionHeader title={t('featured')} level={2} />
-                <Shelf label={t('featured')}>
+                <Shelf label={t('featured')} columns={FEATURE_COLUMNS}>
                   {featured.map((listing) => (
-                    <div key={listing.app.bundleId} className={FEATURE_COLUMN}>
+                    <div key={listing.app.bundleId}>
                       <FeatureCard
                         listing={listing}
-                        eyebrow={app(categoryKey(listing.app.category ?? 'other'))}
+                        eyebrow={
+                          listing.app.category === undefined || listing.app.category === 'other'
+                            ? t('featured')
+                            : app(categoryKey(listing.app.category))
+                        }
                         actionLabel={hub('view')}
                         href={hrefFor(listing.app.bundleId)}
                         revealLabel={words('reveal')}
@@ -222,9 +226,9 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
             {news.length === 0 ? null : (
               <section aria-label={t('news')}>
                 <SectionHeader title={t('news')} href={`${home}/news`} linkLabel={t('seeAll')} level={2} />
-                <Shelf label={t('news')}>
+                <Shelf label={t('news')} columns={NEWS_COLUMNS}>
                   {news.slice(0, NEWS_ON_HOME).map((item) => (
-                    <div key={item.id} className={NEWS_COLUMN}>
+                    <div key={item.id}>
                       <NewsCard item={toNewsView(format, item)} level={3} />
                     </div>
                   ))}

@@ -17,12 +17,18 @@ import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
  *
  * A toggle group can empty itself when the pressed item is pressed again. A segmented control cannot: something is
  * always chosen, so an empty change is reported as the current value rather than passed on.
+ *
+ * The group's spacing is one step rather than the registry's zero: at zero the primitive rounds the first and last
+ * segment at 3xl, which left "All" a pill inside a tray rounded at lg. iOS rounds every segment the same, one step
+ * inside the tray's corner, and the step of space between segments is invisible because only the chosen one has
+ * a ground.
  */
 const segmentedVariants = cva('', {
   variants: {
     variant: {
-      segmented: 'w-full rounded-lg bg-muted p-0.5',
-      rows: 'w-full items-stretch gap-0'
+      segmented: 'no-scrollbar w-full overflow-x-auto rounded-lg bg-muted p-0.5',
+      /** The sidebar's rows: the same row the primary navigation draws, so the two groups read as one list. */
+      rows: 'w-full items-stretch'
     }
   },
   defaultVariants: { variant: 'segmented' }
@@ -31,8 +37,9 @@ const segmentedVariants = cva('', {
 const segmentVariants = cva('', {
   variants: {
     variant: {
-      segmented: 'h-7 flex-1 rounded-md px-2.5 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm',
-      rows: 'min-h-11 justify-start gap-2.5 rounded-md px-1 text-base text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:font-semibold aria-pressed:text-foreground'
+      segmented:
+        'h-7 grow shrink-0 rounded-md px-2.5 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm',
+      rows: 'h-9 justify-start gap-2 rounded-lg px-3 text-sm font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-pressed:bg-sidebar-accent aria-pressed:font-medium aria-pressed:text-sidebar-accent-foreground'
     }
   },
   defaultVariants: { variant: 'segmented' }
@@ -65,7 +72,7 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
       data-slot='segmented'
       data-variant={variant}
       aria-label={props.label}
-      spacing={0}
+      spacing={variant === 'rows' ? 0.5 : 1}
       orientation={variant === 'rows' ? 'vertical' : 'horizontal'}
       value={[props.value]}
       // The wrapper erases the primitive's value generic, so the chosen option is looked up rather than cast.
@@ -83,7 +90,14 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
           size='sm'
           className={segmentVariants({ variant })}
         >
-          {option.icon === undefined ? null : <Icon icon={option.icon} size={18} />}
+          {option.icon === undefined ? null : (
+            <Icon
+              icon={option.icon}
+              size={18}
+              strokeWidth={1.75}
+              {...(variant === 'rows' ? { className: 'text-primary' } : {})}
+            />
+          )}
           {option.label}
         </ToggleGroupItem>
       ))}

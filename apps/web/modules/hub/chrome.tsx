@@ -12,6 +12,7 @@ import { TabBar } from '@/components/storefront/tab-bar'
 import { useScrollCollapse } from '@/hooks/use-scroll-collapse'
 import { localePath } from '@/i18n/paths'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
+import { STORE_ICONS } from '@/modules/shell/store-icons'
 
 /**
  * The chrome around every page of the hub itself.
@@ -71,10 +72,10 @@ export function HubChrome(props: HubChromeProps) {
   }
 
   const storeOptions = [
-    { value: 'all', label: preferences('storeAll') },
-    { value: 'pal', label: preferences('storePal') },
-    { value: 'classic', label: preferences('storeClassic') },
-    { value: 'sidestore', label: preferences('storeSidestore') }
+    { value: 'all', label: preferences('storeAll'), icon: STORE_ICONS.all },
+    { value: 'pal', label: preferences('storePal'), icon: STORE_ICONS.pal },
+    { value: 'classic', label: preferences('storeClassic'), icon: STORE_ICONS.classic },
+    { value: 'sidestore', label: preferences('storeSidestore'), icon: STORE_ICONS.sidestore }
   ] as const
 
   const appearanceOptions = [
@@ -138,6 +139,7 @@ export function HubChrome(props: HubChromeProps) {
           onOpenChange={settings.setValue}
           title={nav('settings')}
           appearance={{ label: preferences('appearanceLabel'), options: appearanceOptions }}
+          store={{ label: preferences('storeLabel'), options: storeOptions }}
           note={t('footerNote')}
         />
       ) : null}

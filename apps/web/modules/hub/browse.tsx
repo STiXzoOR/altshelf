@@ -6,7 +6,7 @@ import { useQueryStates } from 'nuqs'
 import { FilterBar, type FilterOption } from '@/components/storefront/filter-bar'
 import type { SearchQuery } from '@/data/hub-types'
 import type { SearchResponse } from '@/lib/api/search-schema'
-import { categoryKey } from '@/modules/hub/categories'
+import { categoryIcon, categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
 import { searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
@@ -70,7 +70,11 @@ export function Browse(props: BrowseProps) {
 
   const options: readonly FilterOption<string>[] = [
     { value: ALL, label: t('allCategories') },
-    ...props.categories.map((category) => ({ value: category, label: words(categoryKey(category)) }))
+    ...props.categories.map((category) => ({
+      value: category,
+      label: words(categoryKey(category)),
+      icon: categoryIcon(category)
+    }))
   ]
 
   const listings = (results.data?.results ?? []).map((result) => ({

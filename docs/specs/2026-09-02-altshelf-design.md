@@ -1332,15 +1332,18 @@ every number a reader compares is `tabular-nums`.
 | Row icon               | `size-14 rounded-icon`                 | same                   | `size-16 rounded-icon`                            | AltStore 60; web 64            |
 | Row on phone           | `bg-card rounded-2xl px-4 py-3.5`      | same                   | no ground, `gap-4`                                | AltStore row; web lockup       |
 | Lockup grid            | one column, `gap-2`                    | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps         |
-| Lockup columns (shelf) | column `w-11/12`, three rows           | column `w-80`          | column `w-80`, three rows, `gap-x-10`             | App Store "Top Free" columns   |
-| Feature card           | `w-11/12`, `aspect-3/4`                | `w-1/2`                | `w-1/3`, `aspect-3/4`, `rounded-3xl`              | 393 × 526, radius 18           |
+| Shelf                  | `shelf-gap-4`, bleeds to the edge      | `shelf-gap-6`          | `shelf-gap-6`, clipped at the column              | whole cards, never a cut one   |
+| Lockup columns (shelf) | `shelf-cols-11/10`, three rows         | `shelf-cols-2`         | `shelf-cols-3`, `2xl:shelf-cols-4`                | App Store "Top Free" columns   |
+| Feature card           | `shelf-cols-1`, `aspect-3/4`           | `shelf-cols-2`         | `shelf-cols-3`, `aspect-3/4`, `rounded-3xl`       | 393 × 526, radius 18           |
 | Chart card grid        | `grid-cols-2 gap-3`                    | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440, 200 wide     |
+| Chart card shelf       | `shelf-cols-11/5`                      | `shelf-cols-3`         | `shelf-cols-4`, `xl:shelf-cols-5`                 | 5 across at 1440               |
+| Category tile          | `grid-cols-2 gap-3`, `aspect-video`    | `grid-cols-3`          | `grid-cols-4 gap-4`, `xl:grid-cols-5`             | the Categories grid            |
 | Chart card             | `Card` `p-4`, icon `size-16`           | same                   | same                                              | 61 icon, 16 radius, shadow     |
 | Screenshot             | `w-36 rounded-xl`                      | `w-36 rounded-xl`      | `w-64 rounded-2xl`                                | 144 / 260, radius 12 / 20      |
 | Screenshot gap         | `gap-3`                                | `gap-3`                | `gap-5`                                           | 12 / 20                        |
 | Ribbon                 | snap strip, item `min-w-24`            | snap strip             | spread, `justify-between`                         | scrolls below 1024             |
 | Information            | inset list, `bg-card rounded-2xl px-4` | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `lg:grid-cols-3`   | 1 col / 3 cols at 24 × 20      |
-| News card              | `w-11/12` in a shelf, `aspect-3/2` art | `grid-cols-2`          | `grid-cols-3`                                     | Astro 340 wide; App Story card |
+| News card              | `shelf-cols-1`, `aspect-4/5`, 3:2 art  | `grid-cols-2`          | `grid-cols-3`                                     | Astro 340 wide; App Story card |
 | Nav bar                | `h-11`, material on collapse           | same                   | —                                                 | 44                             |
 | Tab bar                | `h-14`, floating, `inset-x-3 bottom-3` | same                   | —                                                 | 49 + safe area                 |
 

@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
 import { useIsClient, useLocalStorage } from 'usehooks-ts'
 import { Button } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
@@ -17,6 +17,9 @@ import { cn } from '@altshelf/ui/lib/utils'
  * `useLocalStorage` also decides what a corrupted value means. It answers with the fallback rather than throwing,
  * so a reader whose storage is unreadable sees the notice again — which is the safe direction for a content
  * warning to fail in.
+ *
+ * It sits under the hero, inside the page, as the App Store's own notices under a product hero do, and leads with
+ * a glyph so a reader scanning the page sees a notice before reading it.
  */
 interface NoticeGateProps {
   /** The label class this notice covers — one of the registry's flags. */
@@ -42,7 +45,10 @@ export function NoticeGate(props: NoticeGateProps) {
       data-notice={props.notice}
       className={cn('flex items-start gap-3 rounded-2xl bg-card p-4 text-sm', props.className)}
     >
-      <div className='min-w-0 flex-1'>{props.children}</div>
+      <span data-slot='notice-gate-icon' aria-hidden='true' className='mt-px shrink-0 text-muted-foreground'>
+        <Icon icon={InformationCircleIcon} size={18} strokeWidth={2} />
+      </span>
+      <div className='min-w-0 flex-1 self-center'>{props.children}</div>
       <Button
         variant='ghost'
         size='icon-sm'

@@ -39,13 +39,13 @@ export const Sensitive: Story = {
   args: { listing: { ...DELTA, app: { ...DELTA.app, sensitive: true } }, revealLabel: 'Show this artwork' }
 }
 
-/** The featured shelf on the home: 11/12 of a phone, half a tablet, a third of a desktop (§19.3). */
+/** The featured shelf on the home: one card on a phone, two on a tablet, three on a desktop (§19.3). */
 export const OnAShelf: Story = {
   decorators: [(Story) => <Story />],
   render: () => (
-    <Shelf label='Featured'>
+    <Shelf label='Featured' columns='shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'>
       {[DELTA, PROVENANCE, CLIP, DELTA].map((listing, index) => (
-        <div key={`${listing.app.bundleId}-${index}`} className='w-11/12 shrink-0 snap-start sm:w-1/2 lg:w-1/3'>
+        <div key={`${listing.app.bundleId}-${index}`}>
           <FeatureCard
             listing={listing}
             eyebrow={listing.app.category === 'games' ? 'Games' : 'Utilities'}

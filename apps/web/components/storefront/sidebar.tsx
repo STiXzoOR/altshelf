@@ -41,6 +41,12 @@ import { Link } from '@/i18n/navigation'
  * Milestone 4b added what `apps.apple.com`'s sidebar has under its lockup (§19.6): a search form, and a Categories
  * group of links. The form is a plain GET to the caller's destination — a search from the sidebar works before
  * hydration and without JavaScript, and the query lands in the URL where §7.4 keeps every filter.
+ *
+ * The store switch is a group of rows with a glyph each, under its own label, the way `apps.apple.com` lists
+ * iPhone, iPad and Mac with a device glyph beside each: the choice is which client the reader installs with, and
+ * the glyph is what makes four short words scannable. `sections` is one source's own pages, listed under the hub's
+ * when the reader is inside that source — the hub stays the hub, and the source is a group in it, as a developer
+ * page on the App Store never replaces the App Store's own sidebar.
  */
 export interface SidebarNavItem {
   href: string
@@ -64,7 +70,7 @@ interface SidebarSearch {
   action: string
 }
 
-interface SidebarCategories {
+interface SidebarGroupItems {
   label: string
   items: readonly SidebarNavItem[]
 }
@@ -79,7 +85,7 @@ interface StorefrontSidebarProps {
    */
   children: React.ReactNode
   homeHref: string
-  /** The source's name, set as its lockup. */
+  /** The site's name, set as its lockup. */
   name: string
   navLabel: string
   items: readonly SidebarNavItem[]
@@ -87,11 +93,52 @@ interface StorefrontSidebarProps {
   appearance: SidebarChoice<'system' | 'light' | 'dark'>
   /** The search form under the lockup. */
   search?: SidebarSearch | undefined
+  /** One source's own sections, under the primary navigation, when the page is inside that source. */
+  sections?: SidebarGroupItems | undefined
   /** The Categories group under the sections. */
-  categories?: SidebarCategories | undefined
+  categories?: SidebarGroupItems | undefined
   linkHref?: string
   linkLabel?: string
   className?: string
+}
+
+/** apps.apple.com rounds a sidebar row at eight pixels on a thirty-four pixel row; the registry's pill is not it. */
+const ROW = 'rounded-lg'
+
+/**
+ * A list of section links. A `nav` landmark where the group is one of the page's navigations, and a plain group
+ * for a source's own sections: the phone's nav bar is already the landmark named for the source, and two
+ * landmarks with one name is an axe failure and a reader's confusion.
+ */
+interface NavGroupProps {
+  label: string
+  items: readonly SidebarNavItem[]
+  /** `false` for a group that must not be a landmark of its own. */
+  landmark?: boolean
+}
+
+function NavGroup(props: NavGroupProps) {
+  const Group = props.landmark === false ? 'div' : 'nav'
+
+  return (
+    <Group aria-label={props.label}>
+      <SidebarMenu>
+        {props.items.map((item) => (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton
+              render={<Link href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
+              isActive={item.current === true}
+              className={ROW}
+            >
+              <Icon icon={item.icon} size={18} strokeWidth={1.75} className='text-primary' />
+              <span>{item.label}</span>
+            </SidebarMenuButton>
+            {item.badge === undefined ? null : <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </Group>
+  )
 }
 
 export function StorefrontSidebar(props: StorefrontSidebarProps) {
@@ -139,48 +186,31 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
         )}
 
         <SidebarContent className='px-6'>
-          <nav aria-label={props.navLabel}>
-            <SidebarMenu>
-              {props.items.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    render={<Link href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
-                    isActive={item.current === true}
-                  >
-                    <Icon icon={item.icon} size={18} strokeWidth={1.75} className='text-primary' />
-                    <span>{item.label}</span>
-                  </SidebarMenuButton>
-                  {item.badge === undefined ? null : <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </nav>
+          <NavGroup label={props.navLabel} items={props.items} />
+
+          {props.sections === undefined ? null : (
+            <SidebarGroup data-slot='sidebar-sections' className='px-0 pt-2'>
+              <SidebarGroupLabel className='truncate'>{props.sections.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <NavGroup label={props.sections.label} items={props.sections.items} landmark={false} />
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
 
           {props.categories === undefined ? null : (
             <SidebarGroup data-slot='sidebar-categories' className='px-0 pt-2'>
               <SidebarGroupLabel>{props.categories.label}</SidebarGroupLabel>
               <SidebarGroupContent>
-                <nav aria-label={props.categories.label}>
-                  <SidebarMenu>
-                    {props.categories.items.map((item) => (
-                      <SidebarMenuItem key={item.href}>
-                        <SidebarMenuButton
-                          render={<Link href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
-                          isActive={item.current === true}
-                        >
-                          <Icon icon={item.icon} size={18} strokeWidth={1.75} className='text-primary' />
-                          <span>{item.label}</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </nav>
+                <NavGroup label={props.categories.label} items={props.categories.items} />
               </SidebarGroupContent>
             </SidebarGroup>
           )}
 
-          <SidebarGroup className='px-0 pt-4'>
-            <StoreSwitch label={props.store.label} options={props.store.options} variant='rows' />
+          <SidebarGroup data-slot='sidebar-store' className='px-0 pt-2'>
+            <SidebarGroupLabel>{props.store.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <StoreSwitch label={props.store.label} options={props.store.options} variant='rows' />
+            </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
 
