@@ -93,7 +93,8 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       ) : (
         <div
           data-slot='directory-grid'
-          className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6.25 xl:grid-cols-5'
+          // The charts dump: two 160px columns at 20 on the phone, two 252 at 20 on the tablet, five 200.8 at 24 at 1440.
+          className='grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'
         >
           {directory.sources.map((source, index) => (
             <SourceCard

@@ -13,7 +13,7 @@ const meta: Meta<typeof ChartCard> = {
   parameters: { layout: 'padded' },
   args: {
     href: '/apps/com.rileytestut.Delta',
-    icon: <AppIcon app={DELTA.app} size='tile' />,
+    icon: <AppIcon app={DELTA.app} size='chart' />,
     name: DELTA.app.name,
     line: DELTA.app.subtitle,
     actionLabel: 'View'
@@ -52,7 +52,7 @@ export const AGrid: Story = {
         <ChartCard
           key={listing.app.bundleId}
           href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
-          icon={<AppIcon app={listing.app} size='tile' />}
+          icon={<AppIcon app={listing.app} size='chart' />}
           name={listing.app.name}
           line={listing.app.subtitle ?? listing.app.developer}
           actionLabel='View'

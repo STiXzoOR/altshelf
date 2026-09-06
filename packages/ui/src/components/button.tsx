@@ -49,8 +49,8 @@ const buttonVariants = cva(
         lg: 'h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3',
         /** The App Store's pill: 32px at 7 × 16 with 13px bold from `sm`; iOS's 28px with 15px below it. */
         pill: 'h-8 gap-1 px-4 text-headline',
-        /** The chart card's pill: `--subhead-bold` at 4 × 11. */
-        'pill-sm': 'h-6 gap-1 px-3 text-subhead',
+        /** The chart card's pill: `--subhead-bold` (11 / 14) at 7 × 16, 28px tall — the charts dump, 2026-09-06. */
+        'pill-sm': 'h-7 gap-1 px-4 text-subhead',
         icon: 'size-9',
         'icon-xs': "size-6 [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-8',

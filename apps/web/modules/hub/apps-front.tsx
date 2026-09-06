@@ -21,8 +21,10 @@ const NEWS_ITEMS = 6
 /** Every shelf below the hero skips its layout and paint until it comes near the viewport, as on the front. */
 const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
-/** §20.6: chart cards five across from `xl`; event cards three across from `lg`. */
-const CHART_COLUMNS = 'shelf-cols-11/5 sm:shelf-cols-3 lg:shelf-cols-4 xl:shelf-cols-5'
+/** §20.6: chart cards two across below `lg`, four from it and five from `xl`; event cards three across from `lg`. */
+const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'
+/** The charts dump: 20 between chart cards on a phone and a tablet, 24 from `lg` — five 200.8 columns at 1440. */
+const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
 const EVENT_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
 
 /**
@@ -109,7 +111,7 @@ export async function AppsFront() {
       {topSources.length === 0 ? null : (
         <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap='shelf-gap-3 lg:shelf-gap-5'>
+          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap={CHART_GAP}>
             {topSources.map((entry, index) => (
               <div key={entry.slug}>
                 <SourceCard

@@ -47,7 +47,9 @@ const appIconVariants = cva(
         // translucent white over the colour, as a source's mark does there.
         // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
         hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 lg:size-48.5',
-        tile: 'size-16'
+        tile: 'size-16',
+        // The chart card's icon is two fifths of the card's content, so the box is the card's and the tile fills it.
+        chart: 'size-full'
       }
     },
     defaultVariants: { size: 'row' }
@@ -59,7 +61,9 @@ const SIZES = {
   row: '64px',
   card: '48px',
   hero: '(min-width: 1000px) 194px, 128px',
-  tile: '64px'
+  tile: '64px',
+  // 45 on a phone, 82 on a tablet, 61 at 1440: the optimiser's 96 covers the largest.
+  chart: '96px'
 } as const
 
 interface AppIconProps extends VariantProps<typeof appIconVariants> {

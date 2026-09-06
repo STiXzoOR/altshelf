@@ -480,11 +480,24 @@ it crossfades as the reader pages.
 
 ### Task 35: the source card is the Top Charts card
 
-- [ ] Failing tests: rank, the round mark, the name at two lines, one `callout` line with the app count, one `subhead`
-      line with the trust word and the flags, the health dot only when the source is not healthy; no badge pills; the
-      directory grid at Top Charts' five 200px columns with 24 between (`gap: 24px` in the dump).
-- [ ] Rebuild `source-card` and the directory grid; the Top sources shelf follows.
-- [ ] Measured against the charts dump at three widths.
+- [x] Failing tests: rank, the round mark, the name at two lines, one line with the app count, one `subhead` line with
+      the trust word and the flags, the health dot only when the source is not healthy; no badge pills; the directory
+      grid at Top Charts' five 200px columns with 24 between (`gap: 24px` in the dump).
+- [x] Rebuilt `chart-card` to the charts dump at three widths — the ratio on the card, the icon at two fifths, the name
+      at 13 / 1.1, the line and the meta at `subhead`, the pill at 28 with `margin-top: auto`, no ring — then
+      `source-card` on it, the directory grid and the Top sources shelves.
+- [x] Measured against the charts dump at three widths.
+
+**Record, 2026-09-06.** Apple's card is not one size: 201 × 201 in five columns at 24 at 1440, 252 × 280 in two at 20 on
+the tablet, 160 × 178 in two at 20 on the phone — a 1:1 ratio from `lg` and 9:10 below — with 24 of padding, 10 between
+the parts, the ordinal at 12 / 12 at 22 / 26 (15 / 20 on the phone), the icon at two fifths of the content's width (61,
+82, 45) with 4 above, the name at 13 / 14.3 semibold (15 / 20 on the tablet), the line at 11 / 14, the pill at 11 / 14
+bold in 28 (13 / 18 in 32 on the tablet) with `margin-top: auto`; the earlier card had a fixed 64 icon, a 24 pill, the
+rank at 16 and 25 between columns. Measured after on the directory and the Top sources shelf: every number above the
+same at every width; the icon and the words sit 2 higher at 1440 and 9 on the phone where the source card's second line
+overflows the padding, as Apple's own content overflows by 7. The trust word, the flags and the health dot moved into
+that line; the badge pills went. Also read from the Apps dump and left for Task 39: every other strip's column gap below
+`lg` is 10, not the 16 the shelf defaults to.
 
 ### Task 36: the source page is the product page
 

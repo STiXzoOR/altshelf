@@ -31,12 +31,14 @@ describe('the sources directory', () => {
     expect(await screen.findByRole('link', { name: /STiX Apps/ })).toHaveAttribute('href', '/sources/stix')
   })
 
-  it('says what a reviewer decided and what the last run found', async () => {
+  it('says what a reviewer decided, and what the last run found only when it found something wrong', async () => {
     await renderPage(await Directory(params))
     const card = await screen.findByRole('link', { name: /STiX Apps/ })
 
     expect(within(card).getByText('Developer')).toBeInTheDocument()
-    expect(within(card).getByText('Online')).toBeInTheDocument()
+    // A healthy feed is marked with nothing, as the App Store marks nothing that is fine.
+    expect(within(card).queryByText('Online')).toBeNull()
+    expect(card.querySelector('[data-slot="health-dot"]')).toBeNull()
   })
 
   it('words the app count rather than printing a bare number', async () => {
@@ -131,13 +133,14 @@ describe('the sources directory as Top Charts', () => {
     expect(directory).toHaveBeenCalledWith(expect.objectContaining({ trust: 'developer', page: 1 }))
   })
 
-  it('lays the cards out as Top Charts does: two across on a phone, five from xl, 25px apart from lg', async () => {
+  it('lays the cards out as Top Charts does: two across at 20 below lg, five across at 24 from xl', async () => {
+    // The charts dump: 160px columns at 20 on the phone, 252 at 20 on the tablet, five 200.8 columns at 24 at 1440.
     const view = await renderPage(await Directory(params))
     await screen.findByRole('link', { name: /STiX Apps/ })
     const grid = view.container.querySelector('[data-slot="directory-grid"]')
 
-    expect(grid).toHaveClass('grid-cols-2', 'gap-3', 'lg:grid-cols-4', 'lg:gap-6.25', 'xl:grid-cols-5')
-    expect(grid).not.toHaveClass('lg:gap-5')
+    expect(grid).toHaveClass('grid-cols-2', 'gap-5', 'lg:grid-cols-4', 'lg:gap-6', 'xl:grid-cols-5')
+    expect(grid).not.toHaveClass('gap-3', 'sm:grid-cols-3', 'sm:gap-4', 'lg:gap-6.25')
   })
 
   it('counts the sources and ranks the cards in the directory order', async () => {

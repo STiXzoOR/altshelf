@@ -119,7 +119,7 @@ describe('app-icon', () => {
   })
 
   it('wears the iOS mask at every size', () => {
-    for (const size of ['row', 'card', 'hero', 'tile'] as const) {
+    for (const size of ['row', 'card', 'hero', 'tile', 'chart'] as const) {
       const view = render(<AppIcon app={DELTA.app} size={size} />)
 
       expect(iconIn(view.container), size).toHaveClass('rounded-icon')

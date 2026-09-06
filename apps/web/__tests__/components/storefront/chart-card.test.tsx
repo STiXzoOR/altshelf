@@ -18,7 +18,7 @@ function cardIn(container: HTMLElement): HTMLElement {
   return card as HTMLElement
 }
 
-const icon = <AppIcon app={DELTA.app} size='tile' />
+const icon = <AppIcon app={DELTA.app} size='chart' />
 
 describe('chart-card', () => {
   it('is the link itself, with the View label as its own words', () => {
@@ -83,28 +83,57 @@ describe('chart-card', () => {
     expect(card.dataset['health']).toBe('healthy')
   })
 
-  it("keeps the App Store's card anatomy: 24px of padding, the rank at title-1 in the corner, the small pill", () => {
-    // apps.apple.com's Top Charts card at 1440: 200px square, radius 24, padding 24, the rank 22px semibold in the
-    // secondary label at the corner, the name at 13px semibold, the line at 12, a small pill at the foot.
+  it("keeps the App Store's card anatomy, read from the charts dump on 2026-09-06 at three widths", () => {
+    // `.container`: a flex column centred in 24px of padding with 10 between its parts, square from lg and 9:10
+    // below (201 × 201 at 1440, 252 × 280 on the tablet, 160 × 178 on the phone); `.ordinal` absolute at 12 / 12, 22 /
+    // 26 semibold in the secondary label (15 / 20 on the phone); the icon two fifths of the content's width with 4
+    // above (61 at 1440, 82 on the tablet, 45 on the phone); the name 13px semibold at a 1.1 line height clamped at
+    // two (15 / 20 on the tablet); the line 11 / 14 secondary; the pill 11 / 14 bold at 7 × 16 (13 / 18 on the tablet).
     const view = render(<ChartCard href='/apps/delta' icon={<span />} name='Delta' rank={1} actionLabel='View' />)
+    const body = view.container.querySelector('[data-slot="chart-card-body"]')
 
+    expect(body).toHaveClass('flex', 'flex-col', 'items-center', 'justify-center', 'gap-2.5', 'p-6', 'text-center')
+    expect(body).toHaveClass('aspect-[9/10]', 'lg:aspect-square')
     expect(view.container.querySelector('[data-slot="chart-card-rank"]')).toHaveClass(
-      'text-title-1',
+      'text-title-3',
+      'sm:text-title-1',
       'font-semibold',
       'text-muted-foreground',
-      'top-4',
-      'left-4'
+      'top-3',
+      'left-3'
     )
-    expect(view.container.querySelector('[data-slot="chart-card-body"]')).toHaveClass('p-6', 'gap-2')
+    expect(view.container.querySelector('[data-slot="chart-card-icon"]')).toHaveClass('mt-1', 'aspect-square', 'w-2/5')
+    expect(view.container.querySelector('[data-slot="chart-card-name"]')).toHaveClass(
+      'leading-[1.1]',
+      'sm:text-title-3',
+      'sm:leading-5',
+      'lg:text-headline',
+      'lg:leading-[1.1]'
+    )
     expect(view.container.querySelector('[data-slot="chart-card-line"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="chart-card-action"]')).toHaveClass('h-6', 'text-subhead')
+    const action = view.container.querySelector('[data-slot="chart-card-action"]')
+    expect(action).toHaveClass('h-7', 'px-4', 'text-subhead', 'sm:h-8', 'sm:text-headline', 'lg:h-7', 'lg:text-subhead')
+    // `margin-top: auto`: at the foot when the card has room to spare (the tablet), packed with the rest when not.
+    expect(action).toHaveClass('mt-auto')
+    expect(action).not.toHaveClass('h-6')
+  })
+
+  it('sets the line at the subhead in the secondary label, 4 under the name', () => {
+    const view = render(<ChartCard href='/apps/delta' icon={<span />} name='Delta' line='Games' actionLabel='View' />)
+
+    expect(view.container.querySelector('[data-slot="chart-card-words"]')).toHaveClass('flex', 'flex-col', 'gap-1')
+    expect(view.container.querySelector('[data-slot="chart-card-line"]')).toHaveClass(
+      'line-clamp-1',
+      'text-subhead',
+      'text-muted-foreground'
+    )
   })
 
   it("is white on the App Store's small shadow, rounded at 24, in both schemes, and nothing moves under a press", () => {
     const view = render(<ChartCard href='/apps/delta' icon={<span />} name='Delta' actionLabel='View' />)
     const body = view.container.querySelector('[data-slot="chart-card-body"]')
 
-    expect(body).toHaveClass('rounded-2xl', 'bg-card', 'shadow-sm')
+    expect(body).toHaveClass('rounded-2xl', 'bg-card', 'shadow-sm', 'ring-0')
     expect(body).not.toHaveClass('bg-background', 'shadow-md', 'dark:shadow-none', 'rounded-3xl')
     expect(view.container.querySelector('[data-slot="chart-card"]')).toHaveClass('rounded-2xl')
     expect(view.container.querySelector('[data-slot="chart-card"]')).not.toHaveClass('active:scale-95', 'rounded-3xl')

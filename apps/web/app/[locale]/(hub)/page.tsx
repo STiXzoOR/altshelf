@@ -37,10 +37,12 @@ const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem
 
 /**
  * §19.3: whole cards across the column, as apps.apple.com fits them — one Today card on a phone, two on a tablet,
- * three on a desktop; chart cards two and the edge of a third on a phone, five from `xl`.
+ * three on a desktop; chart cards two across on a phone and a tablet, four from `lg`, five from `xl`.
  */
 const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
-const CHART_COLUMNS = 'shelf-cols-11/5 sm:shelf-cols-3 lg:shelf-cols-4 xl:shelf-cols-5'
+const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'
+/** The charts dump: 20 between chart cards on a phone and a tablet, 24 from `lg`. */
+const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
 const NEWS_COLUMNS = FEATURE_COLUMNS
 
 /** A row of Today cards, and the level their titles sit at in the page's outline. */
@@ -196,7 +198,7 @@ async function Front() {
       {topSources.length === 0 ? null : (
         <section className={BELOW_FOLD}>
           <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS}>
+          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap={CHART_GAP}>
             {topSources.map((entry, index) => (
               <div key={entry.slug}>
                 <SourceCard

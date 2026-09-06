@@ -1679,7 +1679,7 @@ are per breakpoint —
 | ------------- | -------------- | --------- | ---------- | ----------- | ------- |
 | small lockup  | 1 col, 16 gap  | 2, 20     | 3, 20      | 4, 20       | 5, 20   |
 | Today card    | 1              | 2, 16     | 2, 16      | 3, 16       | 4, 16   |
-| chart card    | 2, 12          | 4, 20     | 5, 20      | 6, 20       | 8, 20   |
+| chart card    | 2, 20          | 4, 24     | 5, 24      | 6, 24       | 8, 24   |
 | category tile | 2, 12          | 3, 20     | 4, 20      | 5, 20       | 6, 20   |
 | event card    | 1              | 2, 20     | 3, 20      | 4, 20       | 5, 20   |
 | screenshot    | one height, 12 | one, 20   | one, 20    | one, 20     | one, 20 |
@@ -1746,10 +1746,16 @@ top, the **ambient glow**: the artwork blurred 60 px at 1.5 scale, `z-index: -1`
 its colour, and a scroll fades it. The carousel is a one-column shelf with snapping and the paddles; its list is
 full-bleed on a phone and padded by the gutter from `sm`, as every strip.
 
-**Chart card** (Top Charts). 200 px square at 1440 (five across), `rounded-2xl`, `bg-card`, `shadow-sm`, 24 px padding;
-the rank `text-title-1` semibold secondary at the top-left; the icon 64 px centred with the stroke; the name
-`text-headline` semibold centred at two lines; the subtitle `text-callout` secondary at one; the small pill centred at
-the foot. Two across on the phone at 12 px.
+**Chart card** (Top Charts, read from the charts dump at three widths on 2026-09-06). `.container`: a flex column
+centred in 24 px of padding with 10 between its parts, `rounded-2xl`, `bg-card`, `shadow-sm` and no ring; square from
+`lg` and 9:10 below — 201 × 201 at 1440 in five columns at 24, 252 × 280 on a tablet in two at 20, 160 × 178 on a phone
+in two at 20 — the content overflowing the padding a little when it must, as Apple's does. `.ordinal` absolute at 12 /
+12, `text-title-1` semibold secondary (`title-3` on a phone). The icon two fifths of the content's width with 4 above —
+61 at 1440, 82 on a tablet, 45 on a phone. The name 13 px semibold at a 1.1 line height clamped at two (`title-3` at 20
+on a tablet); the line `text-subhead` secondary, 4 under. The small pill `text-subhead` bold at 7 × 16 (28 tall; the
+tablet's 13 / 18 at 32), with `margin-top: auto`, so it sits at the foot when the card has room and packs with the rest
+when not. A source card is this with one more subhead line — the trust word, then the flags — and the health dot before
+it only when the feed is not healthy.
 
 **Category tile** (Categories). 260 × 147 at 1440 (four across at 20), `rounded-lg`, a top-to-bottom gradient of the
 category's tint lightened 10 % to itself, the name `text-title-2` bold in white at the bottom-left inset 16 px, an

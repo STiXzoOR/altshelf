@@ -42,41 +42,50 @@ describe('source-card', () => {
     expect(screen.getByText('1 apps')).toBeInTheDocument()
   })
 
-  it('draws the mark at the chart card’s icon size, as apps.apple.com does', () => {
+  it('fills the chart card’s icon box with the round mark, as the App Store’s icon fills two fifths of the card', () => {
     const view = renderCard()
 
-    // The App Store's chart card icon measures 57px in a 192px card; `size-14` is 56.
-    expect(view.container.querySelector('[data-slot="chart-card-icon"] > span')).toHaveClass('size-14')
+    expect(view.container.querySelector('[data-slot="chart-card-icon"] > [data-slot="source-icon"]')).toHaveClass(
+      'size-full'
+    )
   })
 
-  it('shows the trust level and the health of the feed', () => {
-    renderCard()
-
-    expect(screen.getByText('Developer')).toBeInTheDocument()
-    expect(screen.getByText('Updating normally')).toBeInTheDocument()
-  })
-
-  it('keeps the health to its dot at every size, so the meta stays one line as a chart card’s sub line is', () => {
-    // From `lg` the dot spelt out "Online" beside the trust badge, and with a flag after it the card's meta ran to
-    // two lines; apps.apple.com's chart card carries one line under the name. The words stay for a reader.
+  it("says the trust level as the card's second line, in words rather than a badge", () => {
+    // Top Charts' card carries the name and one line; a directory of publishers needs the trust too, so it sits as
+    // one more subhead line under the count — words in the secondary label, not a pill in a colour.
     const view = renderCard()
-    const label = view.container.querySelector('[data-slot="health-dot-label"]')
+    const meta = view.container.querySelector('[data-slot="chart-card-meta"]')
 
-    expect(label).toHaveClass('sr-only')
-    expect(label).not.toHaveClass('lg:not-sr-only')
+    expect(meta).toHaveTextContent('Developer')
+    expect(meta).toHaveClass('text-subhead', 'text-muted-foreground', 'line-clamp-1')
+    expect(view.container.querySelector('[data-slot="trust-badge"]')).toBeNull()
   })
 
-  it('names every flag a reviewer set', () => {
-    renderCard(FRINGE)
+  it('shows the health only when something is wrong with the feed, as the App Store marks nothing that is fine', () => {
+    const healthy = renderCard()
+    expect(healthy.container.querySelector('[data-slot="health-dot"]')).toBeNull()
+    expect(screen.queryByText('Updating normally')).toBeNull()
+    healthy.unmount()
 
-    expect(screen.getByText('Tweaked')).toBeInTheDocument()
-    expect(screen.getByText('Adult')).toBeInTheDocument()
+    const unreachable = renderCard(FRINGE)
+    expect(unreachable.container.querySelector('[data-slot="chart-card-meta"] [data-slot="health-dot"]')).not.toBeNull()
+    // The dot alone on the line; its words stay for a reader.
+    expect(screen.getByText('Feed unreachable')).toHaveClass('sr-only')
+  })
+
+  it('names every flag a reviewer set after the trust, on the same line', () => {
+    const view = renderCard(FRINGE)
+
+    expect(view.container.querySelector('[data-slot="chart-card-meta"]')).toHaveTextContent(
+      'Unverified · Tweaked · Adult'
+    )
+    expect(view.container.querySelector('[data-slot="badge"]')).toBeNull()
   })
 
   it('shows no flags at all for a source that carries none', () => {
     const view = renderCard()
 
-    expect(view.container.querySelector('[data-slot="source-card-flags"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="chart-card-meta"]')).toHaveTextContent(/^Developer$/)
   })
 
   it('has no axe violations', async () => {
