@@ -54,6 +54,8 @@ interface ShelfProps {
    * tablet's card is 524 wide at 285 in the grouping dump, the 554 at 270 being the item's 15px shadow bleed.
    */
   inset?: 'gutter' | 'hero' | undefined
+  /** Told which card the strip is on whenever that changes, so something outside the strip can follow it. */
+  onPageChange?: ((index: number) => void) | undefined
   className?: string | undefined
 }
 
@@ -107,15 +109,22 @@ export function Shelf(props: ShelfProps) {
   // The current dot and the paddles' states are read off the scroll rather than kept beside it: a swipe, a
   // paddle and a dot all move the strip, and the strip is the one thing that knows where it is. `disabled` when
   // there is nowhere to go is the App Store's own contract, which fades the paddle to nothing.
+  const onPageChange = props.onPageChange
   React.useEffect(() => {
     const list = listRef.current
     if (list === null) {
       return
     }
+    let reported: number | undefined
     const follow = () => {
       const width = Math.max(1, list.clientWidth)
-      setCurrent(Math.round(list.scrollLeft / width))
+      const index = Math.round(list.scrollLeft / width)
+      setCurrent(index)
       setEdges({ start: list.scrollLeft <= 0, end: list.scrollLeft + list.clientWidth >= list.scrollWidth - 1 })
+      if (index !== reported) {
+        reported = index
+        onPageChange?.(index)
+      }
     }
     follow()
     list.addEventListener('scroll', follow, { passive: true })
@@ -125,7 +134,7 @@ export function Shelf(props: ShelfProps) {
       list.removeEventListener('scroll', follow)
       observer?.disconnect()
     }
-  }, [count])
+  }, [count, onPageChange])
 
   return (
     // `flow-root`, so the list's negative margins stay inside this box rather than collapsing through it: the dots

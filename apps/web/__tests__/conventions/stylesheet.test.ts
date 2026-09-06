@@ -326,7 +326,8 @@ describe("the token vocabulary is shadcn's", () => {
     // stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The four materials are the App
     // Store's: the thin one under a glass pill and the dots, the thick one under a shelf paddle, the card's
     // protection layer behind a Today card's words (§20.6), and the hero's wash over an app's artwork (§20.9). The
-    // hero gradient is the expanded-media card's masked blur under its words (§20.6).
+    // hero gradient is the expanded-media card's masked blur under its words, and the four ambient rules are the wash
+    // behind the Apps and grouping pages' top (§20.6).
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
@@ -350,7 +351,11 @@ describe("the token vocabulary is shadcn's", () => {
       'backdrop-material-thick',
       'backdrop-material-card',
       'backdrop-material-hero',
-      'hero-gradient'
+      'hero-gradient',
+      'ambient-layer',
+      'ambient-art',
+      'ambient-veil',
+      'ambient-overlay'
     ])
   })
 })

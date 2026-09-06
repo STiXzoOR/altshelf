@@ -2,11 +2,22 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 
-/** The Apps page's lead: the expanded-media cards as a paged shelf under the first card's ambient glow. */
+/**
+ * The Apps page's lead: the expanded-media cards as a paged shelf, with the ambient background behind the page's
+ * top. The background measures itself against a positioned ancestor, which the decorator supplies as the chrome's
+ * `main` does.
+ */
 const meta: Meta<typeof HeroCarousel> = {
   title: 'Storefront/HeroCarousel',
   component: HeroCarousel,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <main className='relative isolate px-10 pt-16 pb-10'>
+        <Story />
+      </main>
+    )
+  ],
   args: {
     listings: [DELTA, CLIP],
     label: 'Featured',

@@ -169,7 +169,10 @@ describe('an empty query', () => {
     const featured = await screen.findByRole('group', { name: 'Featured' })
     expect(featured.querySelector('[data-slot="hero-card"]')).toHaveClass('rounded-none', 'sm:rounded-xl')
     expect(featured.querySelector('[data-slot="hero-card-ground"]')).toHaveClass('lg:aspect-[1100/540]')
-    expect(view.container.querySelector('[data-slot="ambient-glow"]')).not.toBeNull()
+    // The ambient background sits behind the page's top, outside the strip; the old glow is gone.
+    expect(view.container.querySelector('[data-slot="ambient"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="shelf"] [data-slot="ambient"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="ambient-glow"]')).toBeNull()
     expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
     expect(screen.getByRole('group', { name: 'New and updated' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Top sources' })).toBeInTheDocument()

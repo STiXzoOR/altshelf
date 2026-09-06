@@ -128,7 +128,9 @@ export function HubChrome(props: HubChromeProps) {
             drawer={<StorefrontSidebar {...sidebar} variant='drawer' />}
           />
 
-          <main id='main' className='flex-1'>
+          {/* Positioned and isolated, so the ambient background behind a hero carousel measures itself against the
+              column and its negative z-index stays under the column's content. */}
+          <main id='main' className='relative isolate flex-1'>
             {props.hero}
             {props.children}
           </main>

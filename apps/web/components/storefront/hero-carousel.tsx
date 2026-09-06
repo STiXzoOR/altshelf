@@ -1,18 +1,15 @@
-import Image from 'next/image'
 import type { Listing } from '@altshelf/constants/catalog'
-import { cn } from '@altshelf/ui/lib/utils'
 import { HeroCard } from '@/components/storefront/hero-card'
-import { Shelf } from '@/components/storefront/shelf'
-import { isOptimisableImage } from '@/lib/image-hosts'
+import { HeroStrip } from '@/components/storefront/hero-strip'
 
 /**
- * `apps.apple.com`'s lead on its Apps and category pages (spec §20.6): the expanded-media cards as a one-column
- * shelf paged by its dots, under the ambient glow — the first card's artwork blurred 60px at 1.5 scale behind the
- * page's top, so the ground around the hero takes the artwork's colour. The App Store's glow follows the current
- * card; this follows the first, which is what a reader sees before they page.
+ * `apps.apple.com`'s lead on its Apps and grouping pages (spec §20.6): the expanded-media cards as a one-column
+ * shelf paged by its dots, and the ambient background behind the page's top — one layer per card, the current
+ * card's showing — which `ambient-background` explains.
  *
- * `isolate`, so the glow's negative z-index stays inside this section and paints over the page ground rather than
- * behind it; the glow is clipped to the column, because at 1.5 scale the artwork would otherwise wash the sidebar.
+ * The section is deliberately not positioned: the background measures itself against the chrome's `main`, so it
+ * lands at the column's top and runs the page's height rather than being clipped to this section, which is where
+ * the grey slab under a source's Featured card came from.
  */
 interface HeroCarouselProps {
   listings: readonly Listing[]
@@ -30,34 +27,29 @@ interface HeroCarouselProps {
   className?: string | undefined
 }
 
-export function HeroCarousel(props: HeroCarouselProps) {
-  // The first card's artwork, else its icon — the same picture the card itself falls back to.
-  const first = props.listings[0]?.app
-  const glow = first?.screenshots?.[0]?.url ?? (first?.iconUrl === '' ? undefined : first?.iconUrl)
+/**
+ * The picture a card's layer is painted from: its first screenshot, else its icon — the same picture the card
+ * shows. Nothing for artwork from a flagged source: §9 blurs it wherever it appears, and the overlay layer is not
+ * blurred.
+ */
+function ambientArt(listing: Listing): string | undefined {
+  const app = listing.app
+  if (app.sensitive === true) {
+    return undefined
+  }
 
+  return app.screenshots?.[0]?.url ?? (app.iconUrl === '' ? undefined : app.iconUrl)
+}
+
+export function HeroCarousel(props: HeroCarouselProps) {
   return (
-    <section data-slot='hero-carousel' aria-label={props.label} className={cn('relative isolate', props.className)}>
-      {glow === undefined ? null : (
-        <div
-          data-slot='ambient-glow'
-          aria-hidden='true'
-          className='pointer-events-none absolute inset-0 -z-10 overflow-hidden'
-        >
-          <Image
-            src={glow}
-            alt=''
-            fill
-            sizes='100vw'
-            unoptimized={!isOptimisableImage(glow)}
-            className='scale-150 object-cover opacity-50 blur-3xl'
-          />
-        </div>
-      )}
-      <Shelf label={props.label} columns='shelf-cols-1' gap='shelf-gap-2.5 lg:shelf-gap-5' inset='hero' dots>
-        {props.listings.map((listing) => (
+    <section data-slot='hero-carousel' aria-label={props.label} className={props.className}>
+      <HeroStrip artworks={props.listings.map(ambientArt)} label={props.label}>
+        {props.listings.map((listing, index) => (
           <div key={listing.app.bundleId}>
             <HeroCard
               listing={listing}
+              priority={index === 0}
               level={props.level ?? 2}
               eyebrow={props.eyebrowFor(listing)}
               actionLabel={props.actionLabel}
@@ -66,7 +58,7 @@ export function HeroCarousel(props: HeroCarouselProps) {
             />
           </div>
         ))}
-      </Shelf>
+      </HeroStrip>
     </section>
   )
 }

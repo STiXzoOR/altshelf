@@ -468,3 +468,73 @@ button:not(:disabled),
       linear-gradient(51deg, #000, transparent 55%);
   }
 }
+
+/*
+ * The ambient background behind the Apps and grouping pages' top (§20.6), read from apps.apple.com on 2026-09-06.
+ * `.container.loaded`: the artwork — a 400px thumbnail — under the veil and the page ground, blurred 20 and saturated
+ * 1.3, at 16:9 of the column scaled 1.2, at opacity 0 until it is the current card, which brings its background from
+ * 120 % to 100 % over .66s. Apple paints all of it as one `background-image`; here the artwork is an image under a
+ * veil element, so Apple's `background-size` is the picture's own scale. Its `--veil` is hsl(0 0% 94% / .65) on the
+ * light page and black at .5 on the dark; `--pageBg` is the page ground.
+ */
+@utility ambient-layer {
+  --ambient-speed: 0.66s;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 900px;
+  overflow: hidden;
+  filter: blur(20px) saturate(1.3);
+  transform: scale(1.2);
+  opacity: 0;
+  transition: opacity calc(var(--ambient-speed) * 2) ease-out;
+  &[data-active] {
+    opacity: 1;
+    transition: opacity calc(var(--ambient-speed) / 2) ease-in;
+  }
+}
+
+/* The artwork, covering the layer at 120 % until its card is current. */
+@utility ambient-art {
+  object-fit: cover;
+  transform: scale(1.2);
+  transition: transform var(--ambient-speed) ease-in;
+  [data-active] > & {
+    transform: scale(1);
+  }
+}
+
+/* The veil over the artwork, and the page ground the wash fades into by 80 % of its height. */
+@utility ambient-veil {
+  --ambient-veil: hsl(0 0% 94% / 0.65);
+  &:is(.dark *) {
+    --ambient-veil: rgb(0 0 0 / 0.5);
+  }
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(180deg, transparent 50%, var(--background) 80%),
+    linear-gradient(0deg, var(--ambient-veil) 0, var(--ambient-veil) 80%);
+}
+
+/*
+ * `.overlay` inside the layer: the same artwork at 250 % from the far corner, brightened 1.3 and desaturated, blended
+ * `overlay` at .3 once its layer is current. Apple drifts it over sixty seconds and pauses the drift on a static
+ * page, which is the state every dump showed; the drift is left out.
+ */
+@utility ambient-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  filter: brightness(1.3) saturate(0);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transition: opacity var(--ambient-speed) ease-in;
+  [data-active] > & {
+    opacity: 0.3;
+    transition: opacity calc(var(--ambient-speed) * 2) ease-in calc(var(--ambient-speed) * 2);
+  }
+}

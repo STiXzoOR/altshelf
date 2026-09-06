@@ -136,7 +136,8 @@ describe('the source page as a storefront front', () => {
 
     expect(featured.querySelector('[data-slot="hero-card-ground"]')).toHaveClass('lg:aspect-[1100/540]')
     // One featured app here, so no dots: the shelf draws them for more than one card.
-    expect(view.container.querySelector('[data-slot="ambient-glow"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="ambient"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="ambient-glow"]')).toBeNull()
   })
 
   it('counts what the source carries in the ribbon, leaving out anything at zero', async () => {

@@ -40,6 +40,8 @@ interface HeroCardProps {
   level?: 2 | 3 | 4
   /** What lifts the blur on artwork from a flagged source. An English default lives beside `AppIcon`. */
   revealLabel?: string | undefined
+  /** The strip's first card: its picture is the page's largest paint above the fold, so it loads eagerly. */
+  priority?: boolean | undefined
   className?: string | undefined
 }
 
@@ -51,6 +53,7 @@ const ART_CLASS = 'h-full w-auto max-w-none lg:ms-auto'
 
 interface ArtProps {
   shot: Screenshot
+  priority: boolean
 }
 
 /**
@@ -62,7 +65,17 @@ function Art(props: ArtProps) {
   const shot = props.shot
   if (shot.width === undefined || shot.height === undefined) {
     // eslint-disable-next-line @next/next/no-img-element -- no dimensions to give `next/image`; see above.
-    return <img data-slot='hero-card-art' src={shot.url} alt='' decoding='async' className={ART_CLASS} />
+    return (
+      <img
+        data-slot='hero-card-art'
+        src={shot.url}
+        alt=''
+        decoding='async'
+        loading={props.priority ? 'eager' : 'lazy'}
+        fetchPriority={props.priority ? 'high' : undefined}
+        className={ART_CLASS}
+      />
+    )
   }
 
   return (
@@ -73,6 +86,8 @@ function Art(props: ArtProps) {
       height={shot.height}
       sizes={ART_SIZES}
       alt=''
+      priority={props.priority}
+      fetchPriority={props.priority ? 'high' : undefined}
       unoptimized={!isOptimisableImage(shot.url)}
       className={ART_CLASS}
     />
@@ -114,10 +129,10 @@ export function HeroCard(props: HeroCardProps) {
             <AppIcon app={app} size='hero' {...reveal} />
           ) : app.sensitive === true ? (
             <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} labelled className='h-full'>
-              <Art shot={shot} />
+              <Art shot={shot} priority={props.priority === true} />
             </Sensitive>
           ) : (
-            <Art shot={shot} />
+            <Art shot={shot} priority={props.priority === true} />
           )}
         </div>
 

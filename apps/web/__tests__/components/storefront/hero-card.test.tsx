@@ -117,6 +117,15 @@ describe('hero-card', () => {
     expect(lockup.querySelector('[data-slot="hero-card-action"]')).toHaveTextContent('View')
   })
 
+  it("loads its picture eagerly when it is the page's first card, which is the largest paint above the fold", () => {
+    const view = render(<HeroCard listing={DELTA} eyebrow='New app' actionLabel='View' href='/apps/delta' priority />)
+    const art = view.container.querySelector('[data-slot="hero-card-art"]')
+
+    expect(art).toHaveAttribute('fetchpriority', 'high')
+    expect(art).not.toHaveAttribute('loading', 'lazy')
+    expect(card().container.querySelector('[data-slot="hero-card-art"]')).toHaveAttribute('loading', 'lazy')
+  })
+
   it("carries the stores the switch filters on, so a hidden store's card hides with its rows", () => {
     const view = card()
 

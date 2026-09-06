@@ -147,6 +147,26 @@ describe('shelf', () => {
       expect(scrollTo).toHaveBeenCalledWith({ left: 2000, behavior: 'smooth' })
     })
 
+    it('tells its caller which card is current as the strip scrolls', () => {
+      const onPageChange = vi.fn<(index: number) => void>()
+      const view = render(
+        <Shelf label='Featured' columns='shelf-cols-1' dots onPageChange={onPageChange}>
+          <div>One</div>
+          <div>Two</div>
+          <div>Three</div>
+        </Shelf>
+      )
+      const list = listIn(view.container)
+      Object.defineProperty(list, 'clientWidth', { value: 1000, configurable: true })
+      Object.defineProperty(list, 'scrollLeft', { value: 1000, configurable: true })
+
+      act(() => {
+        list.dispatchEvent(new Event('scroll'))
+      })
+
+      expect(onPageChange).toHaveBeenLastCalledWith(1)
+    })
+
     it('moves the current dot as the strip scrolls', () => {
       const paged = renderPaged()
       const dots = within(paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement)
