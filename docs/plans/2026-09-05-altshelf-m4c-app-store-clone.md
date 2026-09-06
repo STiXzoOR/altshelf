@@ -600,8 +600,17 @@ captures at three widths in both schemes are machine-local, as before.
 
 ### Task 40: the gate
 
-- [ ] `pnpm check`, the unit suites, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
+- [x] `pnpm check`, the unit suites, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
       Lighthouse; `pnpm plan:status`; the pull request's description brought up to date.
+
+**Record, 2026-09-06.** After the fifth pass: `pnpm check` green; 1,202 web unit tests and 114 database tests; 115 story
+tests with axe on every story; a fresh production build — which first failed on the category route, because a page that
+reads a route parameter under `cacheComponents` needs the `loading.tsx` boundary the source and app routes already had —
+and 156 end-to-end tests on it, Chromium and WebKit; `pnpm size-limit` 545 KB gzipped against the 550 KB the milestone
+set (536 before the pass: the hero strip's island, the ambient layers, the category chips and the dots' window);
+Lighthouse on the workflow's four URLs against the built site, performance 91–93 and accessibility 100 on every page,
+the per-page script transfer 318–345 KB against the 420 KB budget, every timing and image budget green. The pull
+request's description carries the fifth pass.
 
 ## Milestone acceptance
 
