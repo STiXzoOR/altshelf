@@ -46,15 +46,17 @@ test('reloading that address renders the same results from the server', async ({
   expect(server).toContain('Delta')
 })
 
-test('a category chip narrows the list and says so', async ({ page }) => {
+test("a category chip opens the category's page, as the App Store's chips open its grouping pages", async ({
+  page
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/apps')
   const chips = page.getByRole('group', { name: 'Browse by category' })
-  await chips.getByRole('button', { name: 'Games' }).click()
+  await chips.getByRole('link', { name: 'Games' }).click()
 
-  await expect(page).toHaveURL(/category=games/)
-  // §7.11: the count is a live region, so a reader who cannot see the list changing is told it did.
-  await expect(page.getByRole('status')).toContainText(/app/)
+  await expect(page).toHaveURL(/\/categories\/games$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'New and updated' })).toBeVisible()
 })
 
 test('the back button restores the previous query', async ({ page }) => {

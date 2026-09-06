@@ -42,7 +42,6 @@
     "footerGithub": "GitHub",
     "about": "About",
     "searchPlaceholder": "Search",
-    "allCategories": "All",
     "resultCount": "{count, plural, =0 {No apps} one {# app} other {# apps}}",
     "searchEmptyTitle": "Nothing matched",
     "searchEmptyBody": "Try fewer words, or a different filter.",

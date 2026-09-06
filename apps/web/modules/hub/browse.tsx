@@ -4,7 +4,7 @@ import type * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
-import { FilterBar, type FilterOption } from '@/components/storefront/filter-bar'
+import { CategoryChip } from '@/components/storefront/category-chip'
 import type { SearchQuery } from '@/data/hub-types'
 import type { SearchResponse } from '@/lib/api/search-schema'
 import { categoryIcon, categoryKey } from '@/modules/hub/categories'
@@ -33,13 +33,10 @@ interface BrowseProps {
   front?: React.ReactNode
 }
 
-/** The chip that means "no category", which is a position of the control rather than a missing value. */
-const ALL = 'all'
-
 export function Browse(props: BrowseProps) {
   // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
   // replaced entry leaves it going back to whatever page the reader arrived from.
-  const [state, setState] = useQueryStates(searchParsers, { history: 'push' })
+  const [state] = useQueryStates(searchParsers, { history: 'push' })
   const t = useTranslations('hub')
   const words = useTranslations('app')
   const notices = useTranslations('notices')
@@ -76,15 +73,6 @@ export function Browse(props: BrowseProps) {
     placeholderData: keepPreviousData
   })
 
-  const options: readonly FilterOption<string>[] = [
-    { value: ALL, label: t('allCategories') },
-    ...props.categories.map((category) => ({
-      value: category,
-      label: words(categoryKey(category)),
-      icon: categoryIcon(category)
-    }))
-  ]
-
   const listings = (results.data?.results ?? []).map((result) => ({
     app: {
       bundleId: result.bundleId,
@@ -103,12 +91,25 @@ export function Browse(props: BrowseProps) {
 
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>
-      <FilterBar
-        label={t('browseCategories')}
-        options={options}
-        value={state.category ?? ALL}
-        onValueChange={(value) => void setState({ category: value === ALL ? null : value })}
-      />
+      {/* The App Store's chips across the top of its Apps page (§20.6): links to the category pages, 4 apart, in
+          one row that scrolls under the gutter below lg; none over a search, as it shows none over its results. */}
+      {showFront ? (
+        <div
+          role='group'
+          aria-label={t('browseCategories')}
+          data-slot='category-chips'
+          className='no-scrollbar -mx-6.25 flex gap-1 overflow-x-auto px-6.25 lg:mx-0 lg:px-0'
+        >
+          {props.categories.map((category) => (
+            <CategoryChip
+              key={category}
+              label={words(categoryKey(category))}
+              icon={categoryIcon(category)}
+              href={`/categories/${encodeURIComponent(category)}`}
+            />
+          ))}
+        </div>
+      ) : null}
 
       {showFront ? (
         props.front

@@ -69,14 +69,39 @@ describe('/apps', () => {
     expect(asked).toBe('games/recent')
   })
 
-  it('offers a chip per category, with an "All" position', async () => {
+  it('offers a chip per category over the front, each a link into its grouping page, with no "All" and nothing pressed', async () => {
+    // apps.apple.com's chips are links to `/grouping/…`; the pressed "All" was a filter state its chips do not have.
     render(await results())
-    // Scoped to the chips: the sidebar's store switch also offers "All", and an unscoped query would pass for
-    // the wrong control.
     const chips = within(await screen.findByRole('group', { name: 'Browse by category' }))
 
-    expect(chips.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
-    expect(chips.getByRole('button', { name: 'Games' })).toBeInTheDocument()
+    expect(chips.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/categories/games')
+    expect(chips.queryByRole('button')).toBeNull()
+    expect(chips.queryByText('All')).toBeNull()
+  })
+
+  it('shows no chips over the results, as the App Store shows none over a search', async () => {
+    render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+    await screen.findByRole('link', { name: /Delta/ })
+
+    expect(screen.queryByRole('group', { name: 'Browse by category' })).toBeNull()
+  })
+
+  it("leaves the Other shelf off the front, which the App Store would never show, and sends a category's See all to its page", async () => {
+    stubHub({
+      shelves: () =>
+        Promise.resolve([
+          { kind: 'featured', listings: [] },
+          { kind: 'recent', listings: [] },
+          { kind: 'popular', listings: [] },
+          { kind: 'category', category: 'games', listings: TWO },
+          { kind: 'category', category: 'other', listings: TWO }
+        ])
+    })
+    render(await results())
+
+    expect(await screen.findByRole('region', { name: 'Games' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/categories/games')
+    expect(screen.queryByRole('region', { name: 'Other' })).toBeNull()
   })
 
   it('shows the empty state when nothing matched', async () => {
@@ -184,14 +209,15 @@ describe('an empty query', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it("spaces the front's sections by the App Store's 30px from sm, and 48 after the hero", async () => {
+  it("spaces the front's sections by the App Store's 30px from sm, and 45 after the hero", async () => {
     const view = render(await results(), { searchParams: '' })
     await screen.findByRole('group', { name: 'Featured' })
 
     const stack = view.container.querySelector('[data-slot="apps-front"]')
     expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'sm:pt-1.5')
     expect(stack).not.toHaveClass('lg:gap-10')
-    expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-4.5')
+    // The Apps and grouping dumps both put the next shelf's title 45 under the card: 15 here and the 30 between.
+    expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-3.75')
     // The carousel's strip is the App Store's: full-bleed on a phone with 10 between cards, 20 from lg.
     const strip = view.container.querySelector('[data-slot="hero-carousel"] [data-slot="shelf-list"]')
     expect(strip).toHaveClass('px-0', 'sm:px-6.25', 'shelf-gap-2.5', 'lg:shelf-gap-5')

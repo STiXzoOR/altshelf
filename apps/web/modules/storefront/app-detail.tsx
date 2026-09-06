@@ -158,7 +158,7 @@ export function AppDetailView(props: AppDetailViewProps) {
     facts.push({
       label: t('category'),
       value: t(categoryKey(app.category)),
-      href: `/apps?category=${encodeURIComponent(app.category)}`
+      href: `/categories/${encodeURIComponent(app.category)}`
     })
   }
 
@@ -171,7 +171,7 @@ export function AppDetailView(props: AppDetailViewProps) {
           {
             term: t('category'),
             value: t(categoryKey(app.category)),
-            href: `/apps?category=${encodeURIComponent(app.category)}`
+            href: `/categories/${encodeURIComponent(app.category)}`
           }
         ]),
     ...(latest?.minOs === undefined

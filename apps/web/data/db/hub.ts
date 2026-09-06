@@ -19,6 +19,7 @@ import { handle } from '../database.ts'
 import {
   type CanonicalApp,
   type CategoryCount,
+  type CategoryFront,
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
@@ -111,6 +112,42 @@ export async function shelvesOf(): Promise<readonly Shelf[]> {
       listings: (byCategory[index] ?? []).map(toCatalogListing)
     }))
   ]
+}
+
+/** How many lockups each of a category page's shelves holds: four columns of three at 1440, as the front's. */
+const CATEGORY_FRONT_SIZE = 12
+
+/** How many chart cards a category page's Top sources shelf holds. */
+const CATEGORY_SOURCES = 10
+
+/**
+ * One category's page, cached with the rest of the catalogue. `null` when the category has nothing in it at all,
+ * which is what a wrong address looks like; a category with apps but no screenshots still has a page, without a
+ * hero.
+ */
+export async function categoryFrontOf(category: string): Promise<CategoryFront | null> {
+  'use cache'
+  cacheTag('catalog')
+  cacheLife('hours')
+
+  const db = handle()
+  const [featured, recent, popular, top] = await Promise.all([
+    catalog.featured(db, FEATURED_SIZE, category),
+    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE),
+    catalog.shelf(db, { category, by: 'popular' }, CATEGORY_FRONT_SIZE),
+    sources.top(db, CATEGORY_SOURCES, category)
+  ])
+  if (recent.length === 0) {
+    return null
+  }
+
+  return {
+    category,
+    featured: featured.map(toCatalogListing),
+    recent: recent.map(toCatalogListing),
+    popular: popular.map(toCatalogListing),
+    sources: top.map(toSourceView)
+  }
 }
 
 export async function topSourcesOf(limit: number): Promise<readonly SourceView[]> {

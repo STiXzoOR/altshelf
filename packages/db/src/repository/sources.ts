@@ -8,6 +8,7 @@
  */
 import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
+import { appsTable } from '../schema/apps.ts'
 import type { trustEnum } from '../schema/enums.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 
@@ -90,13 +91,31 @@ export const sources = {
   },
 
   /** The home page's top sources: the directory's order, over the sources that have something to show. */
-  async top(db: Db, limit: number): Promise<SourceRow[]> {
-    return db
-      .select()
+  /**
+   * The sources that carry the most: by their app count, in the directory's order; or, for a category page, by how
+   * many apps each carries in that category — counted from the listings, since the row's count is the whole feed's
+   * — and only those that carry any there.
+   */
+  async top(db: Db, limit: number, category?: string): Promise<SourceRow[]> {
+    if (category === undefined) {
+      return db
+        .select()
+        .from(sourcesTable)
+        .where(and(visible, sql`${sourcesTable.appCount} > 0`))
+        .orderBy(...ranked)
+        .limit(limit)
+    }
+
+    const rows = await db
+      .select({ row: sourcesTable })
       .from(sourcesTable)
-      .where(and(visible, sql`${sourcesTable.appCount} > 0`))
-      .orderBy(...ranked)
+      .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
+      .where(and(visible, eq(appsTable.category, category)))
+      .groupBy(sourcesTable.id)
+      .orderBy(sql`count(*) desc`, ...ranked)
       .limit(limit)
+
+    return rows.map((entry) => entry.row)
   },
 
   /**

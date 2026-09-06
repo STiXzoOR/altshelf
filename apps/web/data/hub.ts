@@ -12,6 +12,7 @@ import {
   bundleIdsOf,
   canonicalAppOf,
   categoriesOf,
+  categoryFrontOf,
   directoryOf,
   lastIndexedAtOf,
   newsOf,
@@ -32,6 +33,7 @@ import type { HubRepository } from './hub-types.ts'
 export function hub(): HubRepository {
   return {
     shelves: shelvesOf,
+    categoryFront: categoryFrontOf,
     categories: categoriesOf,
     directory: directoryOf,
     canonicalApp: canonicalAppOf,

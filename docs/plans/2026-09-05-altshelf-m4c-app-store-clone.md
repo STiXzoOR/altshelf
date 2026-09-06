@@ -542,14 +542,25 @@ that reason and no other. The dev console on the four pages carries only Next's 
 
 ### Task 38: a category is a grouping page
 
-- [ ] Failing tests: `/categories/[category]` — the title, the category's featured apps as the hero carousel under the
-      ambient background, "New and updated", "Carried by the most sources", one lockup shelf per top source in the
-      category with See all to the results list, then the category's top sources as chart cards; not found for an
-      unknown category; a static shell under the catalogue tag; on the phone the title overlaid on the hero as
-      `with-overlaid-title` places it.
-- [ ] The chips and the sidebar's rows link there; the `All` chip, the pressed state and the results view's chip row go;
-      the `Other` shelf leaves the Apps front.
-- [ ] Measured against the grouping dumps at three widths.
+- [x] Failing tests: `/categories/[category]` — the title, the category's featured apps as the hero carousel under the
+      ambient background, "New and updated", "Carried by the most sources" and the category's top sources as chart
+      cards, each with See all; not found for an unknown or empty category; the phone's title overlaid on the hero as
+      `with-overlaid-title` places it; the category's sidebar row lit and nothing else.
+- [x] The catalogue learnt three questions under test in `packages/db` — a category's featured apps, a category's
+      most-carried shelf, the sources carrying most of a category — and the hub seam a `categoryFront`. The chips are
+      links into the pages, over the front only, with no `All` and nothing pressed; `filter-bar` went; the `Other` shelf
+      left the Apps front; every category link on the site leads to the page.
+- [x] Measured against the grouping dumps at three widths.
+
+**Record, 2026-09-06.** Measured on `/categories/other`, the one category the review copy can feature, against the
+grouping dump: the title in its 54px box at 11; the card at (300, 67) 1100 × 540 (Apple the same), 524 × 699 at 285 on
+the tablet (the same), 390 × 520 at 0 / 44 on the phone (the same) with the title at (25, 56) in white .92 over it
+(Apple's text at 56); the first shelf's title 652 at 1440 and 811 on the tablet (Apple 652 and 811); the ambient at 1416
+× 797 from (142, −66). The hero-to-title gap is 45 on both of Apple's pages, not the 48 the third pass had from the
+Today row, so the hero carousel's foot padding is 15 on the Apps front too. A finding for the indexer, not this
+milestone: in the review copy of production every catalogue row in a named category carries no screenshots while its
+canonical listing does — Delta's `apps.altstore.io` listing has six — so only `other` has a hero; the recompute copies
+the winner's screenshots, and the rows predate it. Production should be checked before a category page is judged empty.
 
 ### Task 39: the fifth side by side
 

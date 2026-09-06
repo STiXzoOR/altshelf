@@ -19,6 +19,18 @@ export type Shelf =
   | { kind: 'featured' | 'recent' | 'popular'; listings: readonly Listing[] }
   | { kind: 'category'; category: string; listings: readonly Listing[] }
 
+/**
+ * One category's page (§20.8, the grouping page): its featured apps for the hero carousel, what is new in it, what
+ * the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
+ */
+export interface CategoryFront {
+  category: string
+  featured: readonly Listing[]
+  recent: readonly Listing[]
+  popular: readonly Listing[]
+  sources: readonly SourceView[]
+}
+
 /** The numbers strip on the home page: how much the catalogue holds, and how fresh it is. */
 export interface Stats {
   sources: number
@@ -111,6 +123,7 @@ export interface DirectoryQuery {
  */
 export interface HubRepository {
   shelves(): Promise<readonly Shelf[]>
+  categoryFront(category: string): Promise<CategoryFront | null>
   categories(): Promise<readonly CategoryCount[]>
   directory(query: DirectoryQuery): Promise<DirectoryPage>
   /** `null` when no source visible to this deployment carries the bundle id. */

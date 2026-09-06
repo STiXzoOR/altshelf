@@ -103,6 +103,93 @@ describe('catalog.search', () => {
   })
 })
 
+describe('catalog.shelf for one category', () => {
+  // `com.old` is carried by two sources and dated first; `com.new` by one and dated last — so the two orders
+  // disagree, and a test can tell which one it got.
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await givenSource(db, 'community.example', 'community')
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.old', name: 'Old', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'community.example', bundleId: 'com.old', name: 'Old', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.new', name: 'New', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.tool', name: 'Tool', category: 'utilities' })
+    await recomputeCatalog(db, ['com.old', 'com.new', 'com.tool'])
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-01-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.old'))
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.new'))
+  }
+
+  it('orders the category by release date unless asked otherwise, as the home shelves do', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.shelf(db, { category: 'games' }, 10)).map((row) => row.bundleId)).toEqual([
+        'com.new',
+        'com.old'
+      ])
+    })
+  })
+
+  it('orders the category by how many sources carry the app when asked for the popular shelf', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.shelf(db, { category: 'games', by: 'popular' }, 10)).map((row) => row.bundleId)).toEqual([
+        'com.old',
+        'com.new'
+      ])
+      expect(await catalog.shelf(db, { category: 'lifestyle', by: 'popular' }, 10)).toEqual([])
+    })
+  })
+})
+
+describe('catalog.featured', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.game',
+      name: 'Game',
+      category: 'games',
+      screenshots: [{ url: 'https://icons.example/game.png' }]
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.tool',
+      name: 'Tool',
+      category: 'utilities',
+      screenshots: [{ url: 'https://icons.example/tool.png' }]
+    })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.bare', name: 'Bare', category: 'games' })
+    await recomputeCatalog(db, ['com.game', 'com.tool', 'com.bare'])
+  }
+
+  it('takes only the apps with a screenshot, and only from the category when one is named', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).toEqual(['com.game', 'com.tool'])
+      expect((await catalog.featured(db, 10, 'games')).map((row) => row.bundleId)).toEqual(['com.game'])
+      expect(await catalog.featured(db, 10, 'lifestyle')).toEqual([])
+    })
+  })
+})
+
 describe('catalog.shelf', () => {
   const given = async (db: TestDatabase) => {
     await givenSource(db, 'official.example', 'official')

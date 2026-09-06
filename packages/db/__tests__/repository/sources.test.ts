@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
+import { appsTable } from '../../src/schema/apps.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
 
@@ -270,6 +271,30 @@ describe('sources.top and the directory’s order', () => {
         'down.example',
         'empty.example'
       ])
+    })
+  })
+})
+
+describe('sources.top for one category', () => {
+  it('ranks sources by how many apps they carry in that category, and lists none that carry none there', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await seed(db, { id: 'b.example', slug: 'bravo' })
+      await seed(db, { id: 'x.example', slug: 'blocked', blocked: true })
+      const app = (sourceId: string, bundleId: string, category: string) =>
+        db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, category })
+      await app('a.example', 'com.g1', 'games')
+      await app('a.example', 'com.g2', 'games')
+      await app('b.example', 'com.g1', 'games')
+      await app('b.example', 'com.u1', 'utilities')
+      await app('b.example', 'com.u2', 'utilities')
+      await app('x.example', 'com.g1', 'games')
+      await app('x.example', 'com.g2', 'games')
+      await app('x.example', 'com.g3', 'games')
+
+      expect((await sources.top(db, 10, 'games')).map((row) => row.slug)).toEqual(['alpha', 'bravo'])
+      expect((await sources.top(db, 10, 'utilities')).map((row) => row.slug)).toEqual(['bravo'])
+      expect((await sources.top(db, 1, 'games')).map((row) => row.slug)).toEqual(['alpha'])
     })
   })
 })

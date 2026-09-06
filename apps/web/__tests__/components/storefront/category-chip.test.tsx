@@ -1,7 +1,6 @@
 import { GameController01Icon } from '@hugeicons/core-free-icons'
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import { render } from '../../helpers/render'
@@ -11,18 +10,12 @@ import { render } from '../../helpers/render'
  * shadow on the page ground, with a glyph before the word, and on the secondary fill in dark — never with a border.
  */
 describe('category-chip', () => {
-  it('is a link when given somewhere to go, and a pressable button when it filters', async () => {
-    const onPress = vi.fn()
-    render(
-      <>
-        <CategoryChip label='Games' href='/apps?category=games' icon={GameController01Icon} />
-        <CategoryChip label='Utilities' pressed={false} onPress={onPress} />
-      </>
-    )
+  it("is a link into the category's page, as the App Store's chips are, and never a button", () => {
+    const view = render(<CategoryChip label='Games' href='/categories/games' icon={GameController01Icon} />)
 
-    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
-    await userEvent.click(screen.getByRole('button', { name: 'Utilities' }))
-    expect(onPress).toHaveBeenCalledOnce()
+    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/categories/games')
+    expect(view.container.querySelector('button')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Games' })).not.toHaveAttribute('aria-pressed')
   })
 
   it('lifts off the page with a shadow rather than a border, as apps.apple.com’s chips do', () => {
@@ -41,13 +34,6 @@ describe('category-chip', () => {
     expect(chip).toHaveClass('h-7.25', 'rounded-md', 'px-2.5', 'text-headline', 'font-semibold')
     expect(chip).not.toHaveClass('h-8', 'rounded-full', 'text-sm')
     expect(chip.querySelector('svg')).toHaveAttribute('width', '16')
-  })
-
-  it('keeps the pressed chip on the key colour, so the chosen filter is the one thing coloured in the row', () => {
-    render(<CategoryChip label='Games' pressed onPress={vi.fn()} />)
-
-    expect(screen.getByRole('button', { name: 'Games' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Games' })).toHaveClass('bg-primary')
   })
 
   it('has no axe violations', async () => {

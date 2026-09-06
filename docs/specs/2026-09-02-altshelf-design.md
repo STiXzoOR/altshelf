@@ -1451,9 +1451,10 @@ of `news-card` from `news(6)`. Browse by category: the chips. Numbers: a `ribbon
 from `stats`. Empty catalogue: one `empty-state` in place of everything below the title.
 
 **`/apps` Browse.** `page-title` "Apps" with the search field as its trailing control from `lg` and under it below. The
-category chips. The result count as a live region. Results as a lockup grid, newest first when the query is empty,
-relevance when it is not, infinite scroll as today. Empty query never shows an empty state; a query that matches nothing
-shows "Nothing matched" with the chips as the way out.
+category chips — links into the category pages, as `apps.apple.com`'s are into its grouping pages, over the front only
+and never over a search (2026-09-06). The result count as a live region. Results as a lockup grid, newest first when the
+query is empty, relevance when it is not, infinite scroll as today. Empty query never shows an empty state; a query that
+matches nothing shows "Nothing matched" with the chips as the way out.
 
 **`/apps/[bundleId]`.** `hero` from the canonical listing: subtitle, meta "Free · _clients_ · _n_ sources", Get opening
 the install sheet for the recommended source, Share. `ribbon`: version, size, requires, updated, developer, category.
@@ -1465,6 +1466,16 @@ Report link.
 **`/apps/[bundleId]/versions` and the source's.** `page-title` "Version history" with the app's row as the lede, then
 the versions as grouped rows: version and date on one line, kind, size and requirement on the next as a footnote, the
 notes clamped at three lines. Empty: "No version history".
+
+**`/categories/[category]` — the grouping page (2026-09-06).** `apps.apple.com/…/grouping/<id>`, read from its DOM at
+three widths: the category's name as the title in the 54 px box; the category's featured apps — those with a screenshot
+— as the hero carousel 13 under it (the card at 67 at 1440, 524 × 699 at 285 on a tablet, 390 × 520 at 44 on a phone)
+under the ambient background; then the shelves, each with a title and See all, the first title 45 under the card — "New
+and updated" in the category, "Carried by the most sources" in it, and the sources that carry the most of it as chart
+cards — with See all leading to the results list narrowed to the category. On a phone the title is overlaid on the hero,
+as `with-overlaid-title` places it: absolute at 25 / 12 in white .92 with `plus-lighter` over the card's top-left; a
+category with nothing to feature keeps the ordinary title box. The sidebar lights the category's row and nothing else. A
+category the catalogue documents but holds nothing of is not found.
 
 **`/sources` Directory.** `page-title` "Sources" with the lede and the Submit link. A `segmented` trust filter bound to
 `?trust=`, All first. The count. A `chart-card` grid ranked by apps carried, healthy sources first, unreachable last.

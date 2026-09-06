@@ -221,7 +221,7 @@ async function Front() {
         <section key={shelf.category} className={BELOW_FOLD}>
           <SectionHeader
             title={words(categoryKey(shelf.category))}
-            href={`/apps?category=${shelf.category}`}
+            href={`/categories/${encodeURIComponent(shelf.category)}`}
             linkLabel={t('seeAll')}
             level={2}
           />
@@ -261,7 +261,7 @@ async function Front() {
               <CategoryTile
                 key={item.id}
                 label={words(categoryKey(item.id))}
-                href={`/apps?category=${item.id}`}
+                href={`/categories/${item.id}`}
                 icon={item.icon}
                 tint={item.tint}
               />

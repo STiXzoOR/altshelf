@@ -52,8 +52,9 @@ export async function AppsFront() {
     shelves.find((shelf) => shelf.kind === kind)?.listings ?? []
   const featured = listingsOf('featured')
   const recent = listingsOf('recent')
+  // Never an "Other" shelf: the App Store would not shelve what it could not name. Other stays a chip and a row.
   const byCategory = shelves.flatMap((shelf) =>
-    shelf.kind === 'category' && shelf.listings.length > 0
+    shelf.kind === 'category' && shelf.category !== 'other' && shelf.listings.length > 0
       ? [{ category: shelf.category, listings: shelf.listings }]
       : []
   )
@@ -97,19 +98,21 @@ export async function AppsFront() {
           hrefFor={hrefFor}
           actionLabel={t('view')}
           revealLabel={notices('reveal')}
-          className='sm:pb-4.5'
+          // 45 under the card to the next shelf's title, as the Apps and grouping dumps both have: 15 here and the 30
+          // between sections.
+          className='sm:pb-3.75'
         />
       )}
 
       {recent.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
+        <section aria-label={t('shelfRecent')} className={BELOW_FOLD}>
           <SectionHeader title={t('shelfRecent')} href='/apps?sort=recent' linkLabel={t('seeAll')} level={2} />
           <LockupColumns listings={recent} label={t('shelfRecent')} {...columns} />
         </section>
       )}
 
       {topSources.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
+        <section aria-label={t('shelfTopSources')} className={BELOW_FOLD}>
           <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
           <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap={CHART_GAP}>
             {topSources.map((entry, index) => (
@@ -131,10 +134,10 @@ export async function AppsFront() {
       )}
 
       {byCategory.map((shelf) => (
-        <section key={shelf.category} className={BELOW_FOLD}>
+        <section key={shelf.category} aria-label={words(categoryKey(shelf.category))} className={BELOW_FOLD}>
           <SectionHeader
             title={words(categoryKey(shelf.category))}
-            href={`/apps?category=${shelf.category}`}
+            href={`/categories/${encodeURIComponent(shelf.category)}`}
             linkLabel={t('seeAll')}
             level={2}
           />
@@ -143,7 +146,7 @@ export async function AppsFront() {
       ))}
 
       {news.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
+        <section aria-label={t('shelfHappening')} className={BELOW_FOLD}>
           <SectionHeader title={t('shelfHappening')} href='/news' linkLabel={t('seeAll')} level={2} />
           <Shelf label={t('shelfHappening')} columns={EVENT_COLUMNS}>
             {news.map((item) => (

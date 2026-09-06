@@ -81,15 +81,15 @@ describe('the hub chrome’s sidebar', () => {
     expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
   })
 
-  it('lists the eight categories as links into browse, in the reader’s words', () => {
+  it('lists the eight categories as links into their pages, in the reader’s words', () => {
     render(<HubChrome section='home'>x</HubChrome>)
     const sidebar = screen.getByRole('navigation', { name: 'Categories' })
 
     expect(within(sidebar).getAllByRole('link')).toHaveLength(8)
-    expect(within(sidebar).getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+    expect(within(sidebar).getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/categories/games')
     expect(within(sidebar).getByRole('link', { name: 'Photo & Video' })).toHaveAttribute(
       'href',
-      '/apps?category=photo-video'
+      '/categories/photo-video'
     )
   })
 })

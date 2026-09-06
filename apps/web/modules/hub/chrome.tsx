@@ -30,6 +30,8 @@ interface HubChromeProps {
   /** Which of the four destinations the page is inside. Omitted on a page outside every one — About — where
    *  nothing is lit, as apps.apple.com lights nothing on a page that is not one of its sections. */
   section?: Section
+  /** Which category the page is, when it is one: its row in the sidebar's Categories is lit, and nothing else. */
+  category?: string | undefined
   /** The large title block, above the fold. */
   hero?: React.ReactNode
   /**
@@ -65,9 +67,10 @@ export function HubChrome(props: HubChromeProps) {
   const categories = {
     label: nav('categories'),
     items: CATEGORY_ITEMS.map((category) => ({
-      href: `/apps?category=${category.id}`,
+      href: `/categories/${category.id}`,
       label: words(categoryKey(category.id)),
-      icon: category.icon
+      icon: category.icon,
+      current: props.category === category.id
     }))
   }
 

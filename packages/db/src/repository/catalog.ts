@@ -23,8 +23,11 @@ export interface Stats {
   lastIndexedAt: Date | null
 }
 
-/** Which shelf the home page is asking for: the two §7.1 names, or one category of §19.7's category shelves. */
-export type ShelfKind = 'recent' | 'popular' | { category: string }
+/**
+ * Which shelf the home page is asking for: the two §7.1 names, or one category of §19.7's category shelves — by
+ * release date, or `by: 'popular'` for a category page's most-carried shelf.
+ */
+export type ShelfKind = 'recent' | 'popular' | { category: string; by?: 'recent' | 'popular' }
 
 /** One page of search results, and how many matched in total. */
 export interface SearchPage {
@@ -171,14 +174,14 @@ export const catalog = {
    * the catalogue actually holds, and trust breaks the tie.
    */
   async shelf(db: Db, kind: ShelfKind, limit: number): Promise<CatalogRow[]> {
-    const order =
-      kind === 'popular'
-        ? [
-            desc(catalogTable.sourceCount),
-            sql`${catalogTable.minTrustRank} asc`,
-            sql`${catalogTable.latestDate} desc nulls last`
-          ]
-        : [sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId]
+    const popular = kind === 'popular' || (typeof kind === 'object' && kind.by === 'popular')
+    const order = popular
+      ? [
+          desc(catalogTable.sourceCount),
+          sql`${catalogTable.minTrustRank} asc`,
+          sql`${catalogTable.latestDate} desc nulls last`
+        ]
+      : [sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId]
 
     const query = db.select().from(catalogTable)
 
@@ -192,9 +195,10 @@ export const catalog = {
    *
    * An app whose canonical listing carries at least one screenshot, most trusted first and then newest. The
    * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
-   * source is what keeps a blocked source's app off the front page, which is the rule every read holds.
+   * source is what keeps a blocked source's app off the front page, which is the rule every read holds. A
+   * category page asks for its own, by naming the category.
    */
-  async featured(db: Db, limit: number): Promise<CatalogRow[]> {
+  async featured(db: Db, limit: number, category?: string): Promise<CatalogRow[]> {
     const rows = await db
       .select({ row: catalogTable })
       .from(catalogTable)
@@ -203,7 +207,10 @@ export const catalog = {
         and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
       )
       .where(
-        sql`jsonb_typeof(${catalogTable.screenshots}) = 'array' and jsonb_array_length(${catalogTable.screenshots}) > 0`
+        and(
+          sql`jsonb_typeof(${catalogTable.screenshots}) = 'array' and jsonb_array_length(${catalogTable.screenshots}) > 0`,
+          category === undefined ? undefined : eq(catalogTable.category, category)
+        )
       )
       .orderBy(
         sql`${catalogTable.minTrustRank} asc`,
