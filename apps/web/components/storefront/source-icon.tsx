@@ -28,9 +28,11 @@ const fallbackVariants = cva('font-semibold', {
   defaultVariants: { size: 'tile' }
 })
 
-/** The broken-image cover `app-icon` explains: the ground and the initial, drawn only while the image is broken. */
-const BROKEN_IMAGE =
-  'before:absolute before:inset-0 before:bg-muted after:absolute after:inset-0 after:grid after:place-items-center after:text-base after:font-semibold after:text-muted-foreground after:content-[attr(data-initial)]'
+/** Hidden once `deferred-images` has marked it failed, as `app-icon` explains, so the initial under it shows. */
+const BROKEN_IMAGE = 'data-broken:invisible'
+
+/** What each size is painted at: a chart card's box is up to 82, the hero's disc 128 and 194. */
+const SIZES = { tile: '96px', hero: '(min-width: 1000px) 194px, 128px' } as const
 
 /**
  * A source's mark: round, where an app's icon is a squircle. The shape is the difference between a publisher and
@@ -59,12 +61,13 @@ export function SourceIcon(props: SourceIconProps) {
       {artwork === undefined ? null : (
         <Image
           data-slot='source-icon-image'
-          data-initial={initial}
           src={artwork}
           alt=''
           fill
-          sizes='48px'
+          sizes={SIZES[size]}
           unoptimized={!isOptimisableImage(artwork)}
+          // As on `app-icon`: a retry before hydration is an address React did not render.
+          suppressHydrationWarning
           className={cn('object-cover', BROKEN_IMAGE)}
         />
       )}

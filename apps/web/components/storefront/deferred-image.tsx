@@ -8,14 +8,16 @@
  * a short margin of the viewport. A reader without scripts gets the plain image through `noscript`.
  *
  * A server component on purpose: it costs nothing to hydrate, however many there are on a page.
+ *
+ * The observer mounts in the layout and may give an image its source before the streamed tree around it has
+ * hydrated; React then finds a `src` the server did not render and warns. That difference is the whole point of
+ * the element, so the warning is suppressed here and nowhere else.
  */
 interface DeferredImageProps {
   src: string
   alt: string
   /** The `data-slot` the caller wants on the image, so a tile's own name survives the deferral. */
   slot?: string | undefined
-  /** The initial a broken image paints in its own `::after`; see `app-icon`. */
-  initial?: string | undefined
   className?: string | undefined
 }
 
@@ -25,9 +27,9 @@ export function DeferredImage(props: DeferredImageProps) {
       <img
         data-slot={props.slot ?? 'deferred-image'}
         data-src={props.src}
-        data-initial={props.initial}
         alt={props.alt}
         decoding='async'
+        suppressHydrationWarning
         className={props.className}
       />
       <noscript>

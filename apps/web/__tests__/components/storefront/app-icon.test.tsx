@@ -85,19 +85,15 @@ describe('app-icon', () => {
     expect(view.container.textContent).not.toContain(DELTA.app.bundleId)
   })
 
-  it('paints the tile and the initial over an image that fails, so Chrome draws no broken-image glyph', () => {
-    // Chrome renders a broken-image icon even for a decorative image, and a pseudo-element on an `img` renders
-    // only while it is broken: the tile's ground and the initial are drawn there, and disappear when it loads.
+  it('hides itself once it has failed to load, so the tile and the initial under it show in every browser', () => {
+    // Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and neither
+    // shows a pseudo-element reliably; `deferred-images` marks a failed image `data-broken`, and this hides it.
     const view = render(<AppIcon app={DELTA.app} />)
     const image = view.container.querySelector('[data-slot="app-icon-image"]')
 
-    expect(image).toHaveAttribute('data-initial', 'D')
-    expect(image).toHaveClass(
-      'before:absolute',
-      'before:inset-0',
-      'before:bg-muted',
-      'after:content-[attr(data-initial)]'
-    )
+    expect(image).toHaveClass('data-broken:invisible')
+    expect(image).not.toHaveAttribute('data-initial')
+    expect(image).not.toHaveClass('before:bg-muted', 'after:content-[attr(data-initial)]')
   })
 
   it('has no axe violations', async () => {

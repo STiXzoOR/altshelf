@@ -48,6 +48,8 @@ export function AmbientBackground(props: AmbientBackgroundProps) {
               alt=''
               fill
               sizes={SIZES}
+              // The first layer is the page's largest paint above the fold, so it loads eagerly.
+              priority={index === 0}
               unoptimized={!isOptimisableImage(art)}
               className='ambient-art'
             />
@@ -61,6 +63,7 @@ export function AmbientBackground(props: AmbientBackgroundProps) {
                 alt=''
                 fill
                 sizes={SIZES}
+                priority={index === 0}
                 unoptimized={!isOptimisableImage(art)}
                 className='origin-bottom-right scale-250 object-cover'
               />

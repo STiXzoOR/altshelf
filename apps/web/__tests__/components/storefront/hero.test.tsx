@@ -207,6 +207,21 @@ describe('hero', () => {
     expect(icon.style.viewTransitionName).toBe('icon-com-rileytestut-Delta')
   })
 
+  it("loads its art eagerly, since it is the page's largest paint above the fold", () => {
+    const view = render(
+      <Hero
+        variant='app'
+        title='Delta'
+        art='https://raw.githubusercontent.com/example/altsource/main/delta-1.png'
+        icon={<span />}
+      />
+    )
+    const art = view.container.querySelector('[data-slot="hero-art-image"]')
+
+    expect(art).not.toBeNull()
+    expect(art).not.toHaveAttribute('loading', 'lazy')
+  })
+
   it('has no axe violations in either scheme', async () => {
     for (const scheme of ['light', 'dark'] as const) {
       const view = render(

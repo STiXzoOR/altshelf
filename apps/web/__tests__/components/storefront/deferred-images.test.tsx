@@ -59,4 +59,85 @@ describe('deferred-images', () => {
 
     expect(view.container).toBeEmptyDOMElement()
   })
+
+  /**
+   * The one listener behind every icon that fails: an `error` does not bubble, so it is caught in the capture
+   * phase at the document, and the image is marked `data-broken` for the stylesheet to hide, which is what lets
+   * the tile and the initial under it show in Chrome and WebKit alike.
+   */
+  describe('when an image fails to load', () => {
+    const fail = (image: HTMLElement) => {
+      act(() => {
+        image.dispatchEvent(new Event('error'))
+      })
+    }
+
+    it('marks it broken, so the tile under it shows', () => {
+      render(
+        <>
+          <DeferredImages />
+          <img src='https://icons.example.invalid/gone.png' alt='gone' />
+        </>
+      )
+      const image = screen.getByAltText('gone')
+
+      fail(image)
+
+      expect(image).toHaveAttribute('data-broken')
+    })
+
+    it('retries an image the optimiser could not serve with the file as published, once, and then marks it', () => {
+      render(
+        <>
+          <DeferredImages />
+          <img
+            src='/_next/image?url=https%3A%2F%2Fcdn.example.invalid%2Fa.png&w=64&q=75'
+            srcSet='/_next/image?url=https%3A%2F%2Fcdn.example.invalid%2Fa.png&w=64&q=75 1x, /_next/image?url=https%3A%2F%2Fcdn.example.invalid%2Fa.png&w=128&q=75 2x'
+            alt='optimised'
+          />
+        </>
+      )
+      const image = screen.getByAltText('optimised')
+
+      fail(image)
+      expect(image).toHaveAttribute('src', 'https://cdn.example.invalid/a.png')
+      expect(image).not.toHaveAttribute('srcset')
+      expect(image).not.toHaveAttribute('data-broken')
+
+      fail(image)
+      expect(image).toHaveAttribute('data-broken')
+    })
+
+    it('marks an image that had already failed before it mounted', () => {
+      const view = render(<img src='https://icons.example.invalid/early.png' alt='early' />)
+      const image = screen.getByAltText('early')
+      Object.defineProperty(image, 'complete', { value: true, configurable: true })
+      Object.defineProperty(image, 'naturalWidth', { value: 0, configurable: true })
+
+      view.rerender(
+        <>
+          <img src='https://icons.example.invalid/early.png' alt='early' />
+          <DeferredImages />
+        </>
+      )
+
+      expect(image).toHaveAttribute('data-broken')
+    })
+
+    it('leaves an error from anything that is not an image alone', () => {
+      render(
+        <>
+          <DeferredImages />
+          <video data-testid='clip' />
+        </>
+      )
+      const clip = screen.getByTestId('clip')
+
+      act(() => {
+        clip.dispatchEvent(new Event('error'))
+      })
+
+      expect(clip).not.toHaveAttribute('data-broken')
+    })
+  })
 })

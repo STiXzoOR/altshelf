@@ -71,10 +71,13 @@ export function Hero(props: HeroProps) {
     props.art === undefined ? null : (
       <div data-slot='hero-art' aria-hidden='true' className='absolute inset-0'>
         <Image
+          data-slot='hero-art-image'
           src={props.art}
           alt=''
           fill
           sizes={ART_SIZES}
+          // The hero is the top of every product page, and its art the page's largest paint: never lazy.
+          priority
           unoptimized={!isOptimisableImage(props.art)}
           // At 80 % so the publisher's colour shows through a dark icon; the wash does the rest.
           className='object-cover opacity-80'

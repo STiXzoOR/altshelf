@@ -28,16 +28,24 @@ describe('source-icon', () => {
     expect(view.container.querySelector('[data-slot="source-icon-fallback"]')?.textContent).toBe('S')
   })
 
-  it('paints the tile and the initial over an image that fails, so Chrome draws no broken-image glyph', () => {
+  it('hides itself once it has failed to load, so the disc and the initial under it show in every browser', () => {
     const view = render(<SourceIcon source={STIX} />)
     const image = view.container.querySelector('[data-slot="source-icon-image"]')
 
-    expect(image).toHaveAttribute('data-initial', 'S')
-    expect(image).toHaveClass(
-      'before:absolute',
-      'before:inset-0',
-      'before:bg-muted',
-      'after:content-[attr(data-initial)]'
+    expect(image).toHaveClass('data-broken:invisible')
+    expect(image).not.toHaveAttribute('data-initial')
+    expect(image).not.toHaveClass('before:bg-muted', 'after:content-[attr(data-initial)]')
+  })
+
+  it('asks the optimiser for the size it is painted at: the chart card box for a tile, 194 for the hero', () => {
+    const tile = render(<SourceIcon source={STIX} />)
+    expect(tile.container.querySelector('[data-slot="source-icon-image"]')).toHaveAttribute('sizes', '96px')
+    tile.unmount()
+
+    const hero = render(<SourceIcon source={STIX} size='hero' />)
+    expect(hero.container.querySelector('[data-slot="source-icon-image"]')).toHaveAttribute(
+      'sizes',
+      '(min-width: 1000px) 194px, 128px'
     )
   })
 

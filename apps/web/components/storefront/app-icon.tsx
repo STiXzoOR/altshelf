@@ -25,14 +25,12 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * scale is the right corner at one size and the wrong one at every other. The sizes are §19.3's: the row's icon,
  * the feature card's lockup, the hero tile at 128 and 192, and the 64 px tile a chart card and a lockup share.
  *
- * Chrome draws a broken-image glyph over a decorative image that fails, and a pseudo-element on an `img` renders
- * only while it is broken. So the image carries the tile's ground and the initial in its own `::before` and
- * `::after`, which cover the glyph when a URL the indexer thought healthy turns out not to be, and vanish when
- * the artwork arrives. Safari and Firefox draw nothing for such an image and render no pseudo-elements on it, so
- * they see the initial underneath, as before.
+ * Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and the tile
+ * under it has to show through both. `deferred-images` marks such an image `data-broken` — after one retry with
+ * the file as published, for one the optimiser refused — and this hides it, so the initial is what a reader sees.
+ * Hidden by `visibility`, not `display`: `next/image` warns in development about a `fill` image with no height.
  */
-const BROKEN_IMAGE =
-  'before:absolute before:inset-0 before:bg-muted after:absolute after:inset-0 after:grid after:place-items-center after:text-xl after:font-semibold after:text-muted-foreground after:content-[attr(data-initial)] group-data-[size=hero]/icon:after:text-4xl'
+const BROKEN_IMAGE = 'data-broken:invisible'
 
 // `.app-icon`: the iOS mask, and apps.apple.com's 0.5px inset stroke so a white icon has an edge on a white card.
 const appIconVariants = cva(
@@ -116,12 +114,14 @@ export function AppIcon(props: AppIconProps) {
       {artwork === undefined ? null : isOptimisableImage(artwork) ? (
         <Image
           data-slot='app-icon-image'
-          data-initial={initial}
           src={artwork}
           alt=''
           fill
           sizes={SIZES[size]}
           {...placeholder}
+          // `deferred-images` may retry a failed icon with the file as published before the streamed tree around
+          // it has hydrated, and React would then find an address it did not render.
+          suppressHydrationWarning
           className={cn('object-cover', BROKEN_IMAGE)}
         />
       ) : (
@@ -131,7 +131,6 @@ export function AppIcon(props: AppIconProps) {
           slot='app-icon-image'
           src={artwork}
           alt=''
-          initial={initial}
           className={cn('absolute inset-0 size-full object-cover', BROKEN_IMAGE)}
         />
       )}

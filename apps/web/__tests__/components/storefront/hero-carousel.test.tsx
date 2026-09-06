@@ -68,6 +68,9 @@ describe('hero-carousel', () => {
     expect(art).toHaveClass('ambient-art')
     expect(art?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
     expect(art).toHaveAttribute('sizes', '256px')
+    // The first layer is above the fold, so it is not lazy; the second is.
+    expect(art).not.toHaveAttribute('loading', 'lazy')
+    expect(layers[1]?.querySelector('[data-slot="ambient-art"]')).toHaveAttribute('loading', 'lazy')
     expect(layers[0]?.querySelector('[data-slot="ambient-veil"]')).toHaveClass('ambient-veil')
     // `.overlay`: the same artwork at 250 % from the far corner, desaturated and brightened, blended at .3 when active.
     const overlay = layers[0]?.querySelector('[data-slot="ambient-overlay"]')

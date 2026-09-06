@@ -523,11 +523,22 @@ nothing at 2 above it failed axe's heading order.
 
 ### Task 37: an icon always shows something
 
-- [ ] Failing tests: an image that fails to load is hidden and the tile's initial shows, in Chromium and WebKit; a
+- [x] Failing tests: an image that fails to load is hidden and the tile's initial shows, in Chromium and WebKit; a
       failure through the optimiser is retried once with the file as published; an image broken before hydration is
       caught at mount; the `noscript` fallback is unchanged.
-- [ ] One capturing `error` listener in `deferred-images`; the pseudo-element cover leaves `app-icon` and `source-icon`.
-- [ ] Verified on the live pages with the tile probe in both engines.
+- [x] One capturing `error` listener in `deferred-images`, with a scan on mount for what failed before it listened; the
+      pseudo-element cover left `app-icon` and `source-icon`, which hide a marked image by `visibility` so the initial
+      under it shows; the source mark asks the optimiser for the size it is painted at (96, and 128 / 194 on the hero)
+      where it had asked for 48 everywhere.
+- [x] Verified on the live pages with the tile probe in both engines.
+
+**Record, 2026-09-06.** The tile probe on the home, the directory and a source page, in Chromium and WebKit: every
+broken image carried `data-broken` and painted nothing, and the tile behind it showed its letter — where before Chromium
+had drawn its broken-image glyph over the cover and WebKit a question mark or a blank square. The three icons served
+through the optimiser that failed were retried as published first; two hosts do not resolve at all and were marked on
+the second failure. Two hydration warnings went with it: the deferred image's `src`, and a retried icon's address, are
+both set by the page's listener before the streamed tree around them hydrates, and are `suppressHydrationWarning` for
+that reason and no other. The dev console on the four pages carries only Next's resource errors for the dead hosts.
 
 ### Task 38: a category is a grouping page
 
