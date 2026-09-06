@@ -113,12 +113,13 @@ describe('/apps', () => {
 })
 
 describe('the browse page shell', () => {
-  it("starts its body 12px under the title from lg, so the chips sit where the App Store's Apps page puts them", async () => {
+  it("starts its body 11px under the title from lg and 3 below it, so the chips sit where the App Store's Apps page puts them", async () => {
     const view = render(await BrowsePage(page()))
 
     const body = view.container.querySelector('[data-slot="browse-body"]')
     // apps.apple.com: the chips 3px under the title box on a phone, 12 from lg.
-    expect(body).toHaveClass('pt-0.75', 'sm:pt-6', 'lg:pt-3', 'px-6.25', 'lg:px-10')
+    expect(body).toHaveClass('pt-0.75', 'lg:pt-2.75', 'px-6.25', 'lg:px-10')
+    expect(body).not.toHaveClass('sm:pt-6', 'lg:pt-3')
     expect(body).not.toHaveClass('lg:pt-4')
   })
 

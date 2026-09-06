@@ -55,7 +55,8 @@ export default async function BrowsePage(props: PageProps<'/[locale]/apps'>) {
     >
       <div
         data-slot='browse-body'
-        className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-0.75 pb-6 sm:pt-6 lg:px-10 lg:pt-3 lg:pb-8'
+        // The Apps dump: the chips 3 under the title box on a phone and a tablet, 11 from lg.
+        className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-0.75 pb-6 lg:px-10 lg:pt-2.75 lg:pb-8'
       >
         <Suspense fallback={<ResultsSkeleton />}>
           <BrowseResults searchParams={props.searchParams} />

@@ -36,7 +36,9 @@ export function AmbientBackground(props: AmbientBackgroundProps) {
     >
       {props.artworks.map((art, index) => (
         <div
-          key={`${index}-${art ?? ''}`}
+          // Layers are positional: the strip's cards never reorder, and two cards may share a picture.
+          // eslint-disable-next-line react/no-array-index-key -- see above
+          key={index}
           data-slot='ambient-layer'
           data-active={index === props.current ? '' : undefined}
           className='ambient-layer'

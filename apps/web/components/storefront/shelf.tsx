@@ -77,8 +77,12 @@ const PADDLE =
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 
-/** `--grid-column-gap-*`: 16px between columns, 20 from `lg`, unless a shelf names its own. */
-const GAP = 'shelf-gap-4 lg:shelf-gap-5'
+/** `--grid-column-gap-*`: 10px between columns below `lg` and 20 from it (the Apps dump at 390, 834 and 1440). */
+const GAP = 'shelf-gap-2.5 lg:shelf-gap-5'
+
+/** `.pagination-dots__list`: at most seven 20px dots in view, the list 160 wide and scrolled to keep the current one in. */
+const DOTS_IN_VIEW = 7
+const DOT = 20
 
 const defaultPageLabel = (page: number): string => `Page ${page}`
 
@@ -89,6 +93,24 @@ export function Shelf(props: ShelfProps) {
   const [edges, setEdges] = React.useState({ start: true, end: true })
   const count = React.Children.count(props.children)
   const dots = props.dots === true && count > 1
+  const dotsRef = React.useRef<HTMLDivElement>(null)
+  // Which dot the 160px window starts on: the current dot kept in the middle where it can be, as the App Store's
+  // list scrolls, so the dots at the window's edges are the ones that shrink.
+  const window = Math.max(0, Math.min(current - Math.floor(DOTS_IN_VIEW / 2), count - DOTS_IN_VIEW))
+
+  // Assigned rather than `scrollTo`, which jsdom lacks; the list's `scroll-smooth` makes the assignment glide.
+  React.useEffect(() => {
+    if (dotsRef.current !== null) {
+      dotsRef.current.scrollLeft = window * DOT
+    }
+  }, [window])
+
+  /** The disc's scale: .45, and .3 at the window's edge when more dots lie beyond it, as iOS's page control. */
+  const scaleOf = (index: number): string => {
+    const beyondStart = window > 0 && index === window
+    const beyondEnd = window + DOTS_IN_VIEW < count && index === window + DOTS_IN_VIEW - 1
+    return beyondStart || beyondEnd ? 'scale-30' : 'scale-45'
+  }
 
   function page(direction: 1 | -1): void {
     const list = listRef.current
@@ -179,27 +201,34 @@ export function Shelf(props: ShelfProps) {
           // foot 13px above the card's (the grouping dump: 26 tall at 501 in a card of 540).
           className='absolute bottom-3.25 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-white/25 px-1.5 py-0.75 backdrop-material xl:flex'
         >
-          {Array.from({ length: count }, (_, index) => (
-            <button
-              key={index}
-              type='button'
-              data-slot='shelf-dot'
-              aria-label={(props.pageLabel ?? defaultPageLabel)(index + 1)}
-              aria-current={index === current ? 'true' : undefined}
-              onClick={() => pageTo(index)}
-              // `.pagination-dots__dot`: a 20px target whose 20px disc is scaled to 0.45 — the App Store's 9px dot
-              // with the finger's target around it.
-              className='group/dot grid size-5 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/60'
-            >
-              <span
-                aria-hidden='true'
-                className={cn(
-                  'size-5 scale-45 rounded-full transition-[transform,background-color] duration-100 motion-reduce:transition-none',
-                  index === current ? 'bg-white' : 'bg-white/30 group-hover/dot:bg-white/40'
-                )}
-              />
-            </button>
-          ))}
+          <div
+            ref={dotsRef}
+            data-slot='shelf-dots-list'
+            className='no-scrollbar flex max-w-40 overflow-hidden scroll-smooth motion-reduce:scroll-auto'
+          >
+            {Array.from({ length: count }, (_, index) => (
+              <button
+                key={index}
+                type='button'
+                data-slot='shelf-dot'
+                aria-label={(props.pageLabel ?? defaultPageLabel)(index + 1)}
+                aria-current={index === current ? 'true' : undefined}
+                onClick={() => pageTo(index)}
+                // `.pagination-dots__dot`: a 20px target whose 20px disc is scaled to 0.45 — the App Store's 9px dot
+                // with the finger's target around it.
+                className='group/dot grid size-5 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/60'
+              >
+                <span
+                  aria-hidden='true'
+                  className={cn(
+                    'size-5 rounded-full transition-[transform,background-color] duration-100 motion-reduce:transition-none',
+                    scaleOf(index),
+                    index === current ? 'bg-white' : 'bg-white/30 group-hover/dot:bg-white/40'
+                  )}
+                />
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
       <button

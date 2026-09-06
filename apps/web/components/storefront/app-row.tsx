@@ -108,7 +108,8 @@ export function AppRow(props: AppRowProps) {
           </p>
         </ItemContent>
         <ItemActions>
-          <span data-slot='app-row-action' className={buttonVariants({ variant: 'pill', size: 'pill' })}>
+          {/* `.button-container`: 16px of margin after the pill, so it ends 16 in from the row's end (the Apps dump). */}
+          <span data-slot='app-row-action' className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'me-4')}>
             {props.label}
           </span>
         </ItemActions>

@@ -100,7 +100,7 @@ describe('hero', () => {
     expect(view.container.querySelector('[data-slot="hero-title"]')).toHaveClass(
       'text-header',
       'font-bold',
-      'tracking-tight'
+      'tracking-[-0.02em]'
     )
     expect(view.container.querySelector('[data-slot="hero-title"]')).not.toHaveClass('text-xl', 'lg:text-4xl')
     expect(view.container.querySelector('[data-slot="hero-subtitle"]')).toHaveClass('text-title-2', 'font-bold')

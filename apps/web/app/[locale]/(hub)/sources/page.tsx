@@ -28,7 +28,7 @@ function DirectorySkeleton() {
         <Skeleton className='h-9 w-full max-w-md rounded-lg' />
         <Skeleton className='h-4 w-20' />
       </div>
-      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6.25 xl:grid-cols-5'>
+      <div className='mt-5.25 grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((card) => (
           <Skeleton key={card} className='aspect-square w-full rounded-2xl' />
         ))}
@@ -68,7 +68,8 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
+      {/* The control row 8 under the title box below lg and 16 from it, as the charts dump pads its section. */}
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-2 pb-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <Suspense fallback={<DirectorySkeleton />}>
           <DirectoryResults searchParams={props.searchParams} />
         </Suspense>

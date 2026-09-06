@@ -25,7 +25,8 @@ const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem
 const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'
 /** The charts dump: 20 between chart cards on a phone and a tablet, 24 from `lg` — five 200.8 columns at 1440. */
 const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
-const EVENT_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
+/** The Apps dump's event cards: a fixed 298 below `lg`, as the lockups, then three across. */
+const EVENT_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
 /**
  * `apps.apple.com`'s Apps page (spec §20.8), which is what `/apps` shows until the reader asks for something: the
@@ -89,7 +90,8 @@ export async function AppsFront() {
   }
 
   return (
-    <div data-slot='apps-front' className='flex flex-col gap-8 sm:gap-7.5 sm:pt-1.5'>
+    // The card 21 under the chips on a phone and 22 from lg (the Apps dump): the chips row's 16 and this.
+    <div data-slot='apps-front' className='flex flex-col gap-8 pt-1.25 sm:gap-7.5 sm:pt-1.5'>
       {featured.length === 0 ? null : (
         <HeroCarousel
           listings={featured}

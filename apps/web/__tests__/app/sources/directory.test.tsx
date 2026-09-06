@@ -139,7 +139,7 @@ describe('the sources directory as Top Charts', () => {
     await screen.findByRole('link', { name: /STiX Apps/ })
     const grid = view.container.querySelector('[data-slot="directory-grid"]')
 
-    expect(grid).toHaveClass('grid-cols-2', 'gap-5', 'lg:grid-cols-4', 'lg:gap-6', 'xl:grid-cols-5')
+    expect(grid).toHaveClass('mt-5.25', 'grid-cols-2', 'gap-5', 'lg:grid-cols-4', 'lg:gap-6', 'xl:grid-cols-5')
     expect(grid).not.toHaveClass('gap-3', 'sm:grid-cols-3', 'sm:gap-4', 'lg:gap-6.25')
   })
 

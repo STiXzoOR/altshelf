@@ -1686,14 +1686,19 @@ at `text-body` on the trailing side.
 **Shelf** (`.shelf-grid`). A `grid-auto-flow: column` grid. Columns: `(100% − (n − 1) × gap) / n` where _n_ and the gap
 are per breakpoint —
 
-| Shelf         | `sm`–`lg`      | `lg`–`xl` | `xl`–`2xl` | `2xl`–`3xl` | `3xl`   |
-| ------------- | -------------- | --------- | ---------- | ----------- | ------- |
-| small lockup  | 1 col, 16 gap  | 2, 20     | 3, 20      | 4, 20       | 5, 20   |
-| Today card    | 1              | 2, 16     | 2, 16      | 3, 16       | 4, 16   |
-| chart card    | 2, 20          | 4, 24     | 5, 24      | 6, 24       | 8, 24   |
-| category tile | 2, 12          | 3, 20     | 4, 20      | 5, 20       | 6, 20   |
-| event card    | 1              | 2, 20     | 3, 20      | 4, 20       | 5, 20   |
-| screenshot    | one height, 12 | one, 20   | one, 20    | one, 20     | one, 20 |
+| Shelf         | below `lg` (phone and tablet) | `lg`–`xl` | `xl`–`2xl` | `2xl`–`3xl` | `3xl`   |
+| ------------- | ----------------------------- | --------- | ---------- | ----------- | ------- |
+| small lockup  | a fixed 298 px column, 10 gap | 3, 20     | 3, 20      | 4, 20       | 5, 20   |
+| Today card    | 1                             | 2, 16     | 2, 16      | 3, 16       | 4, 16   |
+| chart card    | 2, 20                         | 4, 24     | 5, 24      | 6, 24       | 8, 24   |
+| category tile | a fixed 200 px column, 10 gap | 3, 20     | 4, 20      | 5, 20       | 6, 20   |
+| event card    | a fixed 298 px column, 10 gap | 3, 20     | 3, 20      | 4, 20       | 5, 20   |
+| screenshot    | one height, 12                | one, 20   | one, 20    | one, 20     | one, 20 |
+
+Below `lg` the App Store does not share the column out: its lockup, event and category strips set a fixed
+`grid-auto-columns` (298, 298 and 200 px in the Apps dump at 390 and 834) at 10 between, so a phone shows one lockup
+column and 32 px of the next, and a tablet one and 216. From `lg` a column is its share of the row, as the formula above
+says.
 
 — with `grid-template-rows: repeat(var(--grid-rows), max-content)` and a 24 px row gap, so a lockup shelf is three rows
 deep. The list scrolls on the inline axis with no scrollbar, `scroll-snap-type: x mandatory` and each item `snap-start`.
@@ -1707,14 +1712,16 @@ screen's edge with the gutter as its inline padding and `scroll-padding` of 10 p
 scroll off.
 
 **Dots** (`.pagination-dots.on-dark-background`). From `xl` only, centred with the pill's foot 13 px above the card's
-(26 tall at 501 in a card of 540, in the grouping dump): white at 25 % with `saturate(180%) blur(10px)`, 3 × 6 padding,
-the list capped at 160 px; each dot a 20 px hit target whose 20 px disc is scaled to 0.45 in white at 0.3 (0.4 under the
-pointer), the current one solid white; near the ends the outermost shrink to 0.3 and 0.2, as iOS's page control does
-with more than seven pages.
+(26 tall at 501 in a card of 540, in the grouping dump): white at 25 % with `saturate(180%) blur(10px)`, 3 × 6 padding;
+the list (`.pagination-dots__list`) `max-width: 160px; overflow: hidden; scroll-behavior: smooth` — seven 20 px dots in
+view, scrolled to keep the current one in the middle where it can be — each dot a 20 px hit target whose 20 px disc is
+scaled to 0.45 in white at 0.3 (0.4 under the pointer), the current one solid white, and the dot at an edge of the
+window with more beyond it scaled to 0.3, as iOS's page control does.
 
 **Small lockup** (`.small-lockup-item`, the App Store's app row). 64 px icon at `rounded-icon` with the artwork stroke;
 16 px to the words; the name `text-title-3` semibold clamped at two lines; the subtitle `text-callout` secondary at one;
-the View pill at the inline end. 353 px wide in a shelf column at 1440, 298 on a phone at the 25 px gutter — the same
+the View pill at the inline end with `.button-container`'s 16 px margin after it, so it ends 16 in from the row's end
+(at 574 in a row of 300 to 653 at 1440). 353 px wide in a shelf column at 1440, 298 on a phone and a tablet — the same
 parts at the same roles at every width. A **medium lockup** (a room page) sets an 80 px icon with the pill under the
 words.
 
@@ -1781,9 +1788,12 @@ the card `rounded-xl`, `shadow-sm`, `bg-card`; 16:9 artwork with a gradient and,
 chin with the app's lockup — 48 px icon, `text-title-3` semibold, `text-callout` — and the pill. AltShelf's news card is
 this, with the date as the eyebrow and the source's tint where there is no artwork.
 
-**Segmented control** (Top Charts' Free / Paid). 30 px, `rounded-full`, the ground `rgba(118,118,128,.12)`, the selected
-segment white (`#2b2b2b` dark) on `0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)`, `text-body` semibold. The
-trust filter and the appearance control are this.
+**Segmented control** (Top Charts' Free / Paid, `.segment-selector`). 34 px with 2 of padding around 30 px segments at
+`text-body` semibold and 6 × 16, `rounded-full`, the ground `rgba(118,118,128,.12)`, the selected segment white
+(`#2b2b2b` dark) on `0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)`. The trust filter and the appearance control
+are this. On Top Charts the control row sits 16 under the title box from `lg` and 8 below it, and the grid 45 under the
+row (the charts dump: the control at 70 and the grid at 149 at 1440, at 62 and 141 on a tablet, at 106 and 185 on a
+phone).
 
 **Menu chip** ("All Apps ⌄" on Top Charts). 29 px, `rounded-md`, `bg-card`, `shadow-sm`, `text-body` semibold with a 10
 px chevron; it opens a Base UI menu.

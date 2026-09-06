@@ -40,7 +40,6 @@ export function Browse(props: BrowseProps) {
   const t = useTranslations('hub')
   const words = useTranslations('app')
   const notices = useTranslations('notices')
-  const source = useTranslations('source')
 
   const query: SearchQuery = {
     q: state.q,

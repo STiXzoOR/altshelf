@@ -147,6 +147,34 @@ describe('shelf', () => {
       expect(scrollTo).toHaveBeenCalledWith({ left: 2000, behavior: 'smooth' })
     })
 
+    it("caps the dots at seven in the App Store's 160px list, and shrinks the one at an edge with more beyond it", () => {
+      const view = render(
+        <Shelf label='Featured' columns='shelf-cols-1' dots>
+          {Array.from({ length: 12 }, (_, index) => (
+            <div key={index}>Card {index + 1}</div>
+          ))}
+        </Shelf>
+      )
+      const list = view.container.querySelector('[data-slot="shelf-dots-list"]') as HTMLElement
+      const discs = () => [...view.container.querySelectorAll('[data-slot="shelf-dot"] > span')]
+
+      expect(list).toHaveClass('max-w-40', 'overflow-hidden')
+      expect(within(list).getAllByRole('button')).toHaveLength(12)
+      // On the first card the window is dots one to seven: the seventh shrinks, the first does not.
+      expect(discs()[0]).toHaveClass('scale-45')
+      expect(discs()[6]).toHaveClass('scale-30')
+
+      const strip = listIn(view.container)
+      Object.defineProperty(strip, 'clientWidth', { value: 1000, configurable: true })
+      Object.defineProperty(strip, 'scrollLeft', { value: 9000, configurable: true })
+      act(() => {
+        strip.dispatchEvent(new Event('scroll'))
+      })
+      // On the tenth card the window ends at the last dot: the sixth shrinks at its start, the twelfth does not.
+      expect(discs()[5]).toHaveClass('scale-30')
+      expect(discs()[11]).toHaveClass('scale-45')
+    })
+
     it('tells its caller which card is current as the strip scrolls', () => {
       const onPageChange = vi.fn<(index: number) => void>()
       const view = render(
@@ -371,7 +399,8 @@ describe('shelf', () => {
           <div>Delta</div>
         </Shelf>
       )
-      expect(listIn(view.container)).toHaveClass('shelf-gap-4', 'lg:shelf-gap-5')
+      // The Apps dump: 10 between columns on a phone and a tablet, 20 from lg.
+      expect(listIn(view.container)).toHaveClass('shelf-gap-2.5', 'lg:shelf-gap-5')
 
       const named = render(
         <Shelf label='Today' columns='shelf-cols-2' gap='shelf-gap-4'>

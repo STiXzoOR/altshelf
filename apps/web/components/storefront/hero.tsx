@@ -124,7 +124,8 @@ export function Hero(props: HeroProps) {
 
         <div data-slot='hero-words' className='flex min-w-0 flex-1 flex-col'>
           <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
-            <h1 data-slot='hero-title' className='text-header font-bold tracking-tight text-balance'>
+            {/* `letter-spacing: -0.68px` at 34 on apps.apple.com's product header: two hundredths of an em. */}
+            <h1 data-slot='hero-title' className='text-header font-bold tracking-[-0.02em] text-balance'>
               {props.title}
             </h1>
             {props.badge === undefined ? null : (

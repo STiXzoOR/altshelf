@@ -40,7 +40,8 @@ const segmentVariants = cva('', {
   variants: {
     variant: {
       segmented:
-        'h-6.5 grow shrink-0 rounded-full px-3 text-body font-semibold aria-pressed:bg-card aria-pressed:shadow-sm',
+        // `.segment`: 13 / 18 semibold at 6 × 16, 30 tall in the 34px selector (the charts dump).
+        'h-7.5 grow shrink-0 rounded-full px-4 text-body font-semibold aria-pressed:bg-card aria-pressed:shadow-sm',
       rows: 'h-8 justify-start gap-2 rounded-md px-3 text-sm font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-pressed:bg-sidebar-accent aria-pressed:font-medium aria-pressed:text-sidebar-accent-foreground'
     }
   },

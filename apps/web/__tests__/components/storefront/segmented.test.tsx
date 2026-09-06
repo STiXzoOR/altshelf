@@ -77,7 +77,7 @@ describe('segmented', () => {
     for (const segment of segments) {
       expect(segment).toHaveClass(
         'rounded-full',
-        'h-6.5',
+        'h-7.5',
         'text-body',
         'font-semibold',
         'aria-pressed:bg-card',

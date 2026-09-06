@@ -132,7 +132,9 @@ describe('app-row', () => {
       expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveClass(
         'rounded-full',
         'font-bold',
-        'h-8'
+        'h-8',
+        // `.button-container`'s 16px margin: the pill ends 16 in from the row's end, at 574 in a row of 300 to 653.
+        'me-4'
       )
     })
 

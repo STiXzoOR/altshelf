@@ -31,8 +31,11 @@ interface LockupColumnsProps {
 /** How many rows a column holds. The App Store's number, and a phone's screen worth of rows under a title. */
 const ROWS_PER_COLUMN = 3
 
-/** §19.3: one column and the edge of the next on a phone, two on a tablet, three from `lg`, four from `2xl`. */
-const COLUMNS = 'shelf-cols-11/10 sm:shelf-cols-2 lg:shelf-cols-3 2xl:shelf-cols-4'
+/**
+ * The Apps dump: a 298px column on a phone and a tablet — a fixed width, so a phone shows one and 32 of the next
+ * and a tablet one and 216 — then the column's share from `lg`: three at 1440, four from `2xl`.
+ */
+const COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3 2xl:shelf-cols-4'
 
 function columnsOf<T>(items: readonly T[]): T[][] {
   const columns: T[][] = []

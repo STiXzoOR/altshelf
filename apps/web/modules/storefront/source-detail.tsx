@@ -62,8 +62,8 @@ const NEWS_ON_HOME = 6
 /** Whole cards across the shelf (§19.3): one Today card on a phone, two on a tablet, three on a desktop. */
 const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
 
-/** News cards fit the same way. */
-const NEWS_COLUMNS = FEATURE_COLUMNS
+/** Event cards: a fixed 298 below `lg`, as the Apps dump lays them, then three across. */
+const NEWS_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
 /** The artwork behind the hero: the publisher's header, else the first featured screenshot, else the mark. */
 function heroArt(source: SourceDetail, listings: readonly Listing[]): string | undefined {

@@ -39,11 +39,11 @@ const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem
  * §19.3: whole cards across the column, as apps.apple.com fits them — one Today card on a phone, two on a tablet,
  * three on a desktop; chart cards two across on a phone and a tablet, four from `lg`, five from `xl`.
  */
-const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
 const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'
 /** The charts dump: 20 between chart cards on a phone and a tablet, 24 from `lg`. */
 const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
-const NEWS_COLUMNS = FEATURE_COLUMNS
+/** Event cards: a fixed 298 below `lg`, as the Apps dump lays them, then three across. */
+const NEWS_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
 /** A row of Today cards, and the level their titles sit at in the page's outline. */
 interface TodayRowProps {
@@ -290,7 +290,7 @@ function FrontSkeleton() {
       </div>
       <div className='flex flex-col gap-3'>
         <Skeleton className='h-8 w-56' />
-        <div className='grid grid-flow-col overflow-hidden shelf-cols-11/10 shelf-gap-4 sm:shelf-cols-2 sm:shelf-gap-6 lg:shelf-cols-3 2xl:shelf-cols-4'>
+        <div className='grid grid-flow-col overflow-hidden [grid-auto-columns:298px] shelf-gap-2.5 lg:shelf-cols-3 lg:shelf-gap-5 2xl:shelf-cols-4'>
           {[0, 1, 2].map((column) => (
             <div key={column} className='flex flex-col gap-2 lg:gap-4'>
               {[0, 1, 2].map((row) => (

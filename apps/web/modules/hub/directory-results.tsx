@@ -74,15 +74,17 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
 
   return (
     <>
-      {/* Top Charts's control row (§20.9): the segmented control centred over the grid, the count where its category
-          menu's opposite number would sit. Stacked on a phone. */}
-      <div data-slot='directory-toolbar' className='grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center'>
+      {/* Top Charts's control row (§20.9), one row at every width as the charts dump has it: the segmented control
+          centred over the grid from sm, the count where its category menu's opposite number would sit; on a phone
+          and a tablet the control alone, scrolling, because five trust levels do not fit beside a count in 340 or
+          beside it in 524. */}
+      <div data-slot='directory-toolbar' className='grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]'>
         <div data-slot='directory-filter' className='sm:col-start-2 sm:justify-self-center'>
           <DirectoryFilter value={state.trust} className='sm:w-auto' />
         </div>
         <p
           data-slot='directory-count'
-          className='text-sm text-muted-foreground tabular-nums sm:col-start-3 sm:justify-self-end'
+          className='hidden text-sm text-muted-foreground tabular-nums sm:col-start-3 sm:justify-self-end lg:block'
         >
           {t('sourcesCount', { count: directory.total })}
         </p>
@@ -93,8 +95,9 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       ) : (
         <div
           data-slot='directory-grid'
-          // The charts dump: two 160px columns at 20 on the phone, two 252 at 20 on the tablet, five 200.8 at 24 at 1440.
-          className='grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'
+          // The charts dump: two 160px columns at 20 on the phone, two 252 at 20 on the tablet, five 200.8 at 24 at
+          // 1440; the grid 45 under the control row, which is the page's 24 and this.
+          className='mt-5.25 grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'
         >
           {directory.sources.map((source, index) => (
             <SourceCard

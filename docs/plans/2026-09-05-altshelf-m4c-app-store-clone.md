@@ -564,9 +564,39 @@ the winner's screenshots, and the rows predate it. Production should be checked 
 
 ### Task 39: the fifth side by side
 
-- [ ] Every page at 390, 834 and 1440 in both schemes beside the App Store's page it mirrors, the DOM compared element
+- [x] Every page at 390, 834 and 1440 in both schemes beside the App Store's page it mirrors, the DOM compared element
       by element for the title, the strips, the cards and the hero; every difference listed here and closed under test,
       or left with the reason.
+
+**Record, 2026-09-06.** A script measured the same slots on both sides — the `h1`, the chips, the first strip's padding,
+gap and columns, the first lockup with its icon and pill, the hero card, the chart card, the dots — on the home, Apps, a
+category, the directory, a source and an app at the three widths, against the Today, Apps, grouping, charts and product
+dumps. Found and closed:
+
+- The Apps page's chips sat 21px low on the tablet and 1px low at 1440 (the body had 24 of padding from `sm` where the
+  dump has 3, and 12 from `lg` where it has 11), so the hero card sat 22 low on the tablet; the card is 21 under the
+  chips on a phone and 22 from `lg`, as the dump has it.
+- Below `lg` every lockup, event and category strip on `apps.apple.com` sets a fixed column — 298, 298 and 200 — at 10
+  between, where the shelf shared the row out (a phone's 308 at 16); `lockup-columns` and the event shelves take the
+  fixed 298, the shelf's default gap is 10 below `lg`, and the skeletons follow.
+- The row's View pill ended flush with the row where the App Store's `.button-container` carries 16 of margin after it,
+  so it ends at 574 in a row of 300 to 653; `app-row` gained `me-4`. The pill's end now matches to the pixel; its width
+  is 66 to Apple's 64, the system face for the word.
+- Top Charts' control row is one row at every width with the grid 45 under it (the chart at 149 at 1440, 141 on a
+  tablet, 185 on a phone); the directory had the grid 24 under a row that stacked on a phone, and a count that wrapped
+  to two lines on a tablet. The row is one row, the count shows from `lg` only, the segmented control is Apple's 34
+  around 30px segments at 6 × 16 (it was 30 around 26), and the grid lands at 149, 141 and 185.
+- The dots list showed every dot where the App Store's `.pagination-dots__list` is 160 wide with `overflow: hidden` and
+  scrolls to keep the current dot in view; twelve cards made a 252px pill against Apple's 172. The list is capped at
+  seven, scrolled by assignment so jsdom can follow, and the dot at a window's edge with more beyond it is scaled to .3.
+  Measured after: 172 wide at 764, as the dump.
+- The hero title's tracking was Tailwind's `tracking-tight` (−0.025em) where the product header sets −0.68px at 34
+  (−0.02em).
+
+Measured and left, with the reason: the product hero's words start at 74 where Apple's start at 98, because ours carry
+the Get and Share row the App Store's web page does not have, and the block is centred as theirs is; the directory's
+count and Submit pill are ours (Task 28); the Today page's cards were matched in Task 28 and were not re-measured. The
+captures at three widths in both schemes are machine-local, as before.
 
 ### Task 40: the gate
 
