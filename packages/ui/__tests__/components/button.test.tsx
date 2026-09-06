@@ -62,7 +62,8 @@ describe('the pill', () => {
   it('has a small size for the chart card', () => {
     const small = classes({ variant: 'pill', size: 'pill-sm' })
 
-    for (const expected of ['h-6', 'px-3', 'text-subhead', 'font-bold']) {
+    // The charts dump, 2026-09-06: 11 / 14 bold at 7 × 16, 28 tall.
+    for (const expected of ['h-7', 'px-4', 'text-subhead', 'font-bold']) {
       expect(small).toContain(expected)
     }
   })

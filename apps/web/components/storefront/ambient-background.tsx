@@ -24,8 +24,14 @@ interface AmbientBackgroundProps {
   current: number
 }
 
-/** Apple's thumbnail is 400 wide; the optimiser's nearest step under it is plenty for a blurred wash. */
-const SIZES = '256px'
+/**
+ * Apple's thumbnail is 400 × 239; a portrait screenshot at 128 wide holds as many pixels as a wash blurred by 20 needs,
+ * and paints too few bits per pixel to count as the page's largest paint, which the 256 it was did.
+ */
+const SIZES = '128px'
+
+/** How many layers either side of the current one carry their picture: the next page's is ready before it is asked for. */
+const AROUND = 1
 
 export function AmbientBackground(props: AmbientBackgroundProps) {
   return (
@@ -34,45 +40,50 @@ export function AmbientBackground(props: AmbientBackgroundProps) {
       aria-hidden='true'
       className='pointer-events-none absolute inset-x-0 top-0 -z-10 h-full overflow-hidden'
     >
-      {props.artworks.map((art, index) => (
-        <div
-          // Layers are positional: the strip's cards never reorder, and two cards may share a picture.
-          // eslint-disable-next-line react/no-array-index-key -- see above
-          key={index}
-          data-slot='ambient-layer'
-          data-active={index === props.current ? '' : undefined}
-          className='ambient-layer'
-        >
-          {art === undefined ? null : (
-            <Image
-              data-slot='ambient-art'
-              src={art}
-              alt=''
-              fill
-              sizes={SIZES}
-              // The first layer is the page's largest paint above the fold, so it loads eagerly.
-              priority={index === 0}
-              unoptimized={!isOptimisableImage(art)}
-              className='ambient-art'
-            />
-          )}
-          <div data-slot='ambient-veil' className='ambient-veil' />
-          <div data-slot='ambient-overlay' className='ambient-overlay'>
+      {props.artworks.map((art0, index) => {
+        // Twelve pictures loaded at once for a wash a reader sees one of; Apple fetches all of its thumbnails, but
+        // the Apps page's image budget on a real catalogue said not to.
+        const art = Math.abs(index - props.current) <= AROUND ? art0 : undefined
+        return (
+          <div
+            // Layers are positional: the strip's cards never reorder, and two cards may share a picture.
+            // eslint-disable-next-line react/no-array-index-key -- see above
+            key={index}
+            data-slot='ambient-layer'
+            data-active={index === props.current ? '' : undefined}
+            className='ambient-layer'
+          >
             {art === undefined ? null : (
               <Image
-                data-slot='ambient-overlay-art'
+                data-slot='ambient-art'
                 src={art}
                 alt=''
                 fill
                 sizes={SIZES}
+                // The first layer is the page's largest paint above the fold, so it loads eagerly.
                 priority={index === 0}
                 unoptimized={!isOptimisableImage(art)}
-                className='origin-bottom-right scale-250 object-cover'
+                className='ambient-art'
               />
             )}
+            <div data-slot='ambient-veil' className='ambient-veil' />
+            <div data-slot='ambient-overlay' className='ambient-overlay'>
+              {art === undefined ? null : (
+                <Image
+                  data-slot='ambient-overlay-art'
+                  src={art}
+                  alt=''
+                  fill
+                  sizes={SIZES}
+                  priority={index === 0}
+                  unoptimized={!isOptimisableImage(art)}
+                  className='origin-bottom-right scale-250 object-cover'
+                />
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

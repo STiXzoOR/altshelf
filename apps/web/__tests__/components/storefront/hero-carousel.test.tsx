@@ -67,7 +67,7 @@ describe('hero-carousel', () => {
     const art = layers[0]?.querySelector('[data-slot="ambient-art"]')
     expect(art).toHaveClass('ambient-art')
     expect(art?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
-    expect(art).toHaveAttribute('sizes', '256px')
+    expect(art).toHaveAttribute('sizes', '128px')
     // The first layer is above the fold, so it is not lazy; the second is.
     expect(art).not.toHaveAttribute('loading', 'lazy')
     expect(layers[1]?.querySelector('[data-slot="ambient-art"]')).toHaveAttribute('loading', 'lazy')
@@ -84,6 +84,29 @@ describe('hero-carousel', () => {
 
     // A host the optimiser does not know is served as published, so the address is the icon's own.
     expect(layers[0]?.querySelector('[data-slot="ambient-art"]')?.getAttribute('src')).toBe(CLIP.app.iconUrl)
+  })
+
+  it('carries a picture only on the current layer and its neighbours, so a twelve-card strip does not load twelve', () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => ({
+      ...DELTA,
+      app: { ...DELTA.app, bundleId: `com.example.app${index}` }
+    }))
+    const view = render(<HeroCarousel {...props} listings={twelve} />)
+    const pictured = () =>
+      [...view.container.querySelectorAll('[data-slot="ambient-layer"]')].map((layer) =>
+        layer.querySelector('[data-slot="ambient-art"]') === null ? '.' : 'x'
+      )
+
+    expect(pictured().join('')).toBe('xx..........')
+
+    const list = listOf(view.container)
+    Object.defineProperty(list, 'clientWidth', { value: 1000, configurable: true })
+    Object.defineProperty(list, 'scrollLeft', { value: 5000, configurable: true })
+    act(() => {
+      list.dispatchEvent(new Event('scroll'))
+    })
+
+    expect(pictured().join('')).toBe('....xxx.....')
   })
 
   it('moves the active layer to the card the strip is on', () => {

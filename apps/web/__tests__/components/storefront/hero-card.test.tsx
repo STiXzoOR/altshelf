@@ -42,7 +42,9 @@ describe('hero-card', () => {
     expect(art).toHaveClass('h-full', 'w-auto', 'max-w-none', 'lg:ms-auto')
     expect(art).not.toHaveClass('object-cover', 'object-top', 'lg:object-center')
     expect(art?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
-    expect(art).toHaveAttribute('sizes')
+    // The width the picture renders at, from the shot's own ratio at each card height: 1170 × 2532 at 538, 699 and
+    // 520 tall — not the column's 1100, which fetched a 1200px file for a 249px picture.
+    expect(art).toHaveAttribute('sizes', '(min-width: 1000px) 249px, (min-width: 484px) 323px, 241px')
   })
 
   it("paints the App Store's `.gradient` under the words and nothing else over the picture", () => {

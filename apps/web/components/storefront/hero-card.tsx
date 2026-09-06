@@ -45,8 +45,24 @@ interface HeroCardProps {
   className?: string | undefined
 }
 
-/** The picture stands at the card's height — a landscape shot can be wider than the column, a portrait one is narrow. */
-const ART_SIZES = '(min-width: 1000px) 1100px, 100vw'
+/** The card's height at each width (§20.6): 390 × 520, 554 × 729's card at 699, 1100 × 540's picture at 538. */
+const CARD_HEIGHT = { phone: 520, tablet: 699, desktop: 538 } as const
+
+/**
+ * The picture stands at the card's height at its own ratio, so its width is the height times the ratio — 248 at
+ * 1440 for a phone screenshot — and that is what the optimiser is asked for. Asking for the column's 1100 fetched a
+ * 1200px file for a 248px picture, four times over on the strip, which is most of what pushed the Apps page past
+ * its image budget on 2026-09-06. A shot with no dimensions falls back to the column.
+ */
+function artSizes(shot: Screenshot): string {
+  if (shot.width === undefined || shot.height === undefined) {
+    return '(min-width: 1000px) 1100px, 100vw'
+  }
+  const ratio = shot.width / shot.height
+  const at = (height: number) => Math.ceil(height * ratio)
+
+  return `(min-width: 1000px) ${at(CARD_HEIGHT.desktop)}px, (min-width: 484px) ${at(CARD_HEIGHT.tablet)}px, ${at(CARD_HEIGHT.phone)}px`
+}
 
 /** `.artwork-component img`: the card's height, its own width, never covering. */
 const ART_CLASS = 'h-full w-auto max-w-none lg:ms-auto'
@@ -84,7 +100,7 @@ function Art(props: ArtProps) {
       src={shot.url}
       width={shot.width}
       height={shot.height}
-      sizes={ART_SIZES}
+      sizes={artSizes(shot)}
       alt=''
       priority={props.priority}
       fetchPriority={props.priority ? 'high' : undefined}

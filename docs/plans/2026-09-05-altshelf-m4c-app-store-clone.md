@@ -612,6 +612,15 @@ Lighthouse on the workflow's four URLs against the built site, performance 91–
 the per-page script transfer 318–345 KB against the 420 KB budget, every timing and image budget green. The pull
 request's description carries the fifth pass.
 
+Then CI on the push, 2026-09-06: the `ui` package's pill test still expected the 24px small pill, which Task 35 had made
+28, and Lighthouse on the Vercel preview — which runs against the production catalogue, not the e2e seed — put the Apps
+page 3 % past its image budget (3.59 MB against 3.4) and its largest paint at 21.2 s against 20 under mobile throttling,
+the paint being the ambient layer. Two causes, both this pass's: the hero card asked the optimiser for the column's 1100
+px when a portrait screenshot renders at 248, four times over on the strip, and twelve ambient layers each fetched a 256
+px picture. The art's `sizes` is now the shot's own ratio at each card height; the ambient pictures are 128 wide — too
+few bits per pixel to be the largest paint — and only the current layer and its neighbours carry one, as the tests now
+say. On the production copy the Apps page's mobile pass fell to 127 KB of images.
+
 ## Milestone acceptance
 
 Every page at 390, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors, differs only in the
