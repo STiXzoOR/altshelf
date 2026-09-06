@@ -501,14 +501,25 @@ that line; the badge pills went. Also read from the Apps dump and left for Task 
 
 ### Task 36: the source page is the product page
 
-- [ ] Failing tests: the product `Hero` for a source — the round mark at 194 (128 on a phone), the name at `header`, the
-      subtitle at `title-2` white .6, the meta line (trust, health, the count), Add and Share on the tint, the ribbon
-      inside the hero as the product page carries it; then, at the product page's rhythm, the Featured strip as Today
-      cards where the screenshots sit, About clamped at five lines as the description, Apps as the three-row shelf with
-      See all, News as event cards with See all, Information as the grid (feed, website, trust, health, last indexed),
-      the report link.
-- [ ] Rebuild `sources/[slug]/page.tsx` on `Hero` and `app-detail`'s parts; `source-header.tsx` goes with its tests.
-- [ ] Measured against the product page dump at three widths.
+- [x] Failing tests: the product `Hero` for a source — the round mark at 194 (128 on a phone), the name at `header`, the
+      subtitle at `title-2` white .6, the meta line (trust, health, the count), Add and Share on the tint; then, at the
+      product page's rhythm, the ribbon 13 under the hero, the Featured strip as Today cards where the screenshots sit,
+      the description clamped at five lines, News as event cards with See all, Apps as the three-row shelf with See all,
+      Information as the grid (feed, website, trust, status, updated, apps), the report link.
+- [x] `modules/storefront/source-detail.tsx` — `SourceHero` and `SourceDetailView`, the shape of `app-detail` — and the
+      page on it; `source-header.tsx` went with its tests; the hero's source tile took the app icon's 128 on a phone (it
+      was 96); `infoTrust`, `infoHealth` and `information` joined the `source` catalogue in both languages.
+- [x] Measured beside the app page at 390, 834 and 1440.
+
+**Record, 2026-09-06.** Measured slot for slot against the app page, which the third pass had already measured against
+the product dump: the hero 1180 × 286 with the mark 194 at (300, 46), the title 34 / 40 at (520, 74), the subtitle 17 /
+22 at white .6 at 118, the meta 13 / 16 at 148, the actions at 180 — the same numbers on both pages; on the phone the
+hero 390 × 236 with the mark 128 at (16, 114) and the title at (160, 100), the same on both; the ribbon 13 under the
+hero on both pages (12 measured, the hero's bottom at a half pixel), the strip 13 under the ribbon (32 on the phone,
+where the ribbon wraps) on both. What differs is content: the source's ribbon is 93 tall to the app's 101 because its
+Updated fact carries the year under the date, and its subtitle wraps to two lines on the tablet where the app's does
+not. A featured card's name is an `h2`, at the level News and Apps sit at, because an `h3` under the hero's `h1` with
+nothing at 2 above it failed axe's heading order.
 
 ### Task 37: an icon always shows something
 

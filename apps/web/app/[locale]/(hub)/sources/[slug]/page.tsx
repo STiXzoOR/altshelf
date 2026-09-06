@@ -1,46 +1,22 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import { Globe02Icon } from '@hugeicons/core-free-icons'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Listing } from '@altshelf/constants/catalog'
-import { Icon } from '@altshelf/ui/components/icon'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { HeroCarousel } from '@/components/storefront/hero-carousel'
-import { LockupColumns } from '@/components/storefront/lockup-columns'
-import { NewsCard } from '@/components/storefront/news-card'
 import { NoticeGate } from '@/components/storefront/notice-gate'
-import { PAGE_TITLE_INSET } from '@/components/storefront/page-title'
-import { ReportLink } from '@/components/storefront/report-link'
-import { SectionHeader } from '@/components/storefront/section-header'
 import { ShareButton } from '@/components/storefront/share-button'
-import { Shelf } from '@/components/storefront/shelf'
-import { SourceUrlChip } from '@/components/storefront/source-url-chip'
 import { StoreSwitch } from '@/components/storefront/store-switch'
-import { Text } from '@/components/storefront/text'
 import { repository } from '@/data/repository'
 import { siteUrl } from '@/lib/site'
-import { categoryKey } from '@/modules/hub/categories'
-import { toNewsView } from '@/modules/hub/news-view'
+import { tintStyle } from '@/lib/tint'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { InstallActions } from '@/modules/storefront/install-actions'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
-import { SourceHeader } from '@/modules/storefront/source-header'
-
-/** How many lockups the home shows before See all. Four rows of three on a desktop, as apps.apple.com's grids. */
-const APPS_ON_HOME = 12
+import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail'
 
 /** How many Today cards a source's Featured shelf holds when the publisher chose none. */
 const FEATURED_FALLBACK = 6
-
-/** How many news cards the home shelves before See all. */
-const NEWS_ON_HOME = 6
-
-/** Whole cards across the shelf (§19.3): one Today card on a phone, two on a tablet, three on a desktop. */
-const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
-
-/** News cards fit the same way. */
-const NEWS_COLUMNS = FEATURE_COLUMNS
 
 /**
  * What the Featured shelf holds: the publisher's `featuredApps` in their order, else the first listings that have
@@ -81,8 +57,9 @@ export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug
 }
 
 /**
- * The source's front (§19.7): the hero, the store switch on a phone, the feed chip, the notices, Featured, News,
- * Apps, About, and the report link. A source with nothing in it shows the hero and one empty state.
+ * The source's front as the product page (§20.9): the tinted hero, the store switch on a phone, then the body at
+ * the product page's rhythm — the notices, the ribbon, Featured, the description, News, Apps, Information, the
+ * report link. A source with nothing in it shows the hero and one empty state.
  */
 export default async function SourcePage(props: PageProps<'/[locale]/sources/[slug]'>) {
   const params = await props.params
@@ -99,11 +76,8 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
   const [listings, news] = await Promise.all([catalog.listings(source.slug), catalog.news(source.slug)])
   const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
   const t = await getTranslations('source')
-  const hub = await getTranslations('hub')
-  const app = await getTranslations('app')
   const words = await getTranslations('notices')
   const preferences = await getTranslations('settings')
-  const format = await getFormatter()
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
   const flagKeys: Record<string, string> = {
@@ -121,8 +95,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
 
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
-  const featured = featuredOf(source.featuredApps, listings)
-  const website = source.website === undefined ? undefined : new URL(source.website)
+  const installTitle = t('addToClientTitle', { name: source.name })
 
   return (
     <StorefrontChrome
@@ -130,150 +103,63 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
       sourceName={source.name}
       appCount={source.appCount}
       section='home'
+      tintStyle={tintStyle(source.tint)}
       hero={
-        <div className={PAGE_TITLE_INSET}>
-          <SourceHeader
-            source={source}
-            listings={listings}
-            newsCount={news.length}
-            actions={
-              <>
-                <InstallActions
-                  feedUrl={source.feedUrl}
-                  label={t('addToClient')}
-                  title={t('addToClientTitle', { name: source.name })}
-                  tone='filled'
-                />
-                <ShareButton
-                  tone='outline'
-                  url={siteUrl(home)}
-                  title={source.name}
-                  label={t('share')}
-                  copiedLabel={t('copiedLink')}
-                />
-              </>
-            }
-          />
-        </div>
+        <SourceHero
+          source={source}
+          listings={listings}
+          actions={
+            <>
+              <InstallActions feedUrl={source.feedUrl} label={t('addToClient')} title={installTitle} tone='tint' />
+              <ShareButton
+                tone='tint'
+                url={siteUrl(home)}
+                title={source.name}
+                label={t('share')}
+                copiedLabel={t('copiedLink')}
+              />
+            </>
+          }
+        />
       }
     >
       {/* The store filter lives in the sidebar's lockup from `sm`; a phone has no sidebar, so it sits under the
-          title where the App Store puts its own segmented controls. */}
+          hero where the App Store puts its own segmented controls. */}
       <div data-slot='source-store-switch' className='px-4 pt-4 sm:hidden'>
         <StoreSwitch label={preferences('storeLabel')} options={storeOptions} />
       </div>
 
-      <div data-slot='source-stack' className='flex flex-col gap-8 px-6.25 py-6 sm:gap-7.5 lg:px-10 lg:py-8'>
-        {notices.length === 0 ? null : (
-          <div className='flex flex-col gap-3'>
-            {notices.map((notice) => (
-              <NoticeGate key={notice} notice={notice}>
-                <p>
-                  {notice === 'unverified'
-                    ? words('unverified')
-                    : words('flagged', { label: words(flagKeys[notice] ?? notice) })}
-                </p>
-              </NoticeGate>
-            ))}
-          </div>
-        )}
-
-        {listings.length === 0 ? (
+      <SourceDetailView
+        source={source}
+        listings={listings}
+        featured={featuredOf(source.featuredApps, listings)}
+        news={news}
+        hrefFor={hrefFor}
+        home={home}
+        reportHref={reportHref(source.slug, source.feedUrl)}
+        notices={
+          notices.length === 0 ? undefined : (
+            <div className='flex flex-col gap-3'>
+              {notices.map((notice) => (
+                <NoticeGate key={notice} notice={notice}>
+                  <p>
+                    {notice === 'unverified'
+                      ? words('unverified')
+                      : words('flagged', { label: words(flagKeys[notice] ?? notice) })}
+                  </p>
+                </NoticeGate>
+              ))}
+            </div>
+          )
+        }
+        empty={
           <EmptyState
             title={t('appsEmptyTitle')}
             body={t('appsEmptyBody')}
-            action={
-              <InstallActions
-                feedUrl={source.feedUrl}
-                label={t('addAnyway')}
-                title={t('addToClientTitle', { name: source.name })}
-                size='sm'
-              />
-            }
+            action={<InstallActions feedUrl={source.feedUrl} label={t('addAnyway')} title={installTitle} size='sm' />}
           />
-        ) : (
-          <>
-            {/* A category page's lead: the publisher's featured apps as the carousel under the ambient glow. */}
-            {featured.length === 0 ? null : (
-              <HeroCarousel
-                listings={featured}
-                label={t('featured')}
-                eyebrowFor={(listing) =>
-                  listing.app.category === undefined || listing.app.category === 'other'
-                    ? t('featured')
-                    : app(categoryKey(listing.app.category))
-                }
-                hrefFor={hrefFor}
-                actionLabel={hub('view')}
-                revealLabel={words('reveal')}
-                className='sm:pb-4.5'
-              />
-            )}
-
-            <section aria-label={t('apps')}>
-              <SectionHeader title={t('apps')} href={`${home}/apps`} linkLabel={t('seeAll')} level={2} />
-              <LockupColumns
-                listings={listings.slice(0, APPS_ON_HOME)}
-                label={t('apps')}
-                getLabel={hub('view')}
-                betaLabel={app('beta')}
-                revealLabel={words('reveal')}
-                hrefFor={hrefFor}
-              />
-            </section>
-
-            {news.length === 0 ? null : (
-              <section aria-label={t('news')}>
-                <SectionHeader title={t('news')} href={`${home}/news`} linkLabel={t('seeAll')} level={2} />
-                <Shelf label={t('news')} columns={NEWS_COLUMNS}>
-                  {news.slice(0, NEWS_ON_HOME).map((item) => (
-                    <div key={item.id}>
-                      <NewsCard item={toNewsView(format, item)} level={3} />
-                    </div>
-                  ))}
-                </Shelf>
-              </section>
-            )}
-          </>
-        )}
-
-        <section aria-label={t('about')}>
-          <SectionHeader title={t('about')} level={2} />
-          <div className='mb-6 flex flex-wrap items-center gap-3'>
-            <SourceUrlChip
-              label={t('feedLabel')}
-              url={source.feedUrl}
-              copyLabel={t('copyAddress')}
-              copiedLabel={t('copied')}
-            />
-          </div>
-          <div className='grid gap-6 lg:grid-cols-2 lg:gap-10'>
-            {source.description === undefined ? null : (
-              <Text clamp={5} moreLabel={t('more')}>
-                {source.description}
-              </Text>
-            )}
-            {website === undefined ? null : (
-              <dl className='self-start'>
-                <dt className='text-sm text-muted-foreground'>{t('website')}</dt>
-                <dd>
-                  <a
-                    href={source.website}
-                    rel='noopener noreferrer'
-                    className='inline-flex items-center gap-1.5 text-base font-medium text-primary hover:underline'
-                  >
-                    <Icon icon={Globe02Icon} size={16} strokeWidth={2} />
-                    <span className='sr-only'>{t('website')} </span>
-                    {website.hostname}
-                  </a>
-                </dd>
-              </dl>
-            )}
-          </div>
-        </section>
-
-        <ReportLink href={reportHref(source.slug, source.feedUrl)} label={t('report')} />
-      </div>
+        }
+      />
     </StorefrontChrome>
   )
 }

@@ -60,7 +60,8 @@ const tileVariants = cva('relative shrink-0 shadow-lg', {
   variants: {
     variant: {
       app: 'rounded-icon',
-      source: 'size-24 rounded-full ring-2 ring-white/30 sm:size-32 lg:size-48.5'
+      // The same 128 and 194 an app's icon has, so the two pages measure the same at every width.
+      source: 'size-32 rounded-full ring-2 ring-white/30 lg:size-48.5'
     }
   }
 })

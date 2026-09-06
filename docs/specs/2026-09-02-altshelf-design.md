@@ -1810,11 +1810,15 @@ query, the results grid of lockups replaces everything under the chips, the coun
 **`/sources` — Top Charts.** The title "Sources". A menu chip for the category and the trust segmented control on one
 row. The chart-card grid ranked by apps carried, five across at 1440. Pagination. Empty: "No sources yet".
 
-**`/sources/[slug]` — a developer page with a category's hero.** The title is the source's name with its round icon at
-40 px before it and the trust badge and health after; a lede. The hero carousel of the source's `featuredApps` (else its
-first six with screenshots), with the glow. The Add pill (`filled`) and Share in the title's trailing slot. Then "Apps"
-as a three-row lockup shelf with See all, "News" as event cards, "About" with the description and the feed chip,
-Information. Notices, then the report link.
+**`/sources/[slug]` — the product page, for a publisher (2026-09-06).** Everything §20.9 says of an app's page, with the
+source's data in it, so the two measure the same at every width: the tinted hero with the round mark at 128 and 194, the
+name at the header role, the subtitle, the meta line "Developer · Online · 42 apps", Add and Share on the tint; then the
+body at the product page's rhythm — the notices, the fact ribbon (apps, PAL, sideload, news, updated) 13 under the hero,
+the publisher's featured apps as Today cards 13 under the ribbon where the screenshots sit, the description clamped at
+five lines, News as event cards with See all where What's New sits, Apps as the three-row lockup shelf with See all,
+Information as the grid — the feed address with its copy control, then website, trust, status, updated, apps — and the
+report link. The store switch sits under the hero on a phone. Nothing of the developer page's title row or the category
+page's carousel remains.
 
 **`/sources/[slug]/apps` — a room.** The title, the search field trailing, the medium-lockup grid four across at 1440,
 sixty a page.
