@@ -50,7 +50,8 @@ interface ShelfProps {
   pageLabel?: (page: number) => string
   /**
    * `gutter`, the default: the strip runs under the gutter and its cards start at it. `hero`: the App Store's
-   * hero carousel, full-bleed on a phone and 10px in from the column on a tablet; from `lg` both bleed 15.
+   * hero carousel, full-bleed on a phone; from `sm` its list is padded by the gutter like every other strip — the
+   * tablet's card is 524 wide at 285 in the grouping dump, the 554 at 270 being the item's 15px shadow bleed.
    */
   inset?: 'gutter' | 'hero' | undefined
   className?: string | undefined
@@ -127,7 +128,9 @@ export function Shelf(props: ShelfProps) {
   }, [count])
 
   return (
-    <div data-slot='shelf' className={cn('group/shelf relative', props.className)}>
+    // `flow-root`, so the list's negative margins stay inside this box rather than collapsing through it: the dots
+    // and the paddles are placed against the cards' own edges, not 15px outside them.
+    <div data-slot='shelf' className={cn('group/shelf relative flow-root', props.className)}>
       <button
         type='button'
         data-slot='shelf-arrow'
@@ -150,7 +153,7 @@ export function Shelf(props: ShelfProps) {
         aria-label={props.label}
         className={cn(
           STRIP,
-          props.inset === 'hero' && 'px-0 scroll-px-0 sm:px-2.5 sm:scroll-px-2.5',
+          props.inset === 'hero' && 'px-0 scroll-px-0 sm:px-6.25 sm:scroll-px-6.25',
           props.columns === undefined
             ? 'flex gap-3 lg:gap-5'
             : cn('grid grid-flow-col gap-y-6 *:min-w-0', props.gap ?? GAP, ROWS[props.rows ?? 1], props.columns)
@@ -163,8 +166,9 @@ export function Shelf(props: ShelfProps) {
           data-slot='shelf-dots'
           role='group'
           aria-label={props.pagesLabel ?? 'Pages'}
-          // `.pagination-dots`: from `xl` only, the material pill centred 16px above the foot.
-          className='absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-black/30 px-1.5 py-0.75 backdrop-material xl:flex'
+          // `.pagination-dots.on-dark-background`: from `xl` only, white .25 on the material, 3 × 6, centred with its
+          // foot 13px above the card's (the grouping dump: 26 tall at 501 in a card of 540).
+          className='absolute bottom-3.25 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-white/25 px-1.5 py-0.75 backdrop-material xl:flex'
         >
           {Array.from({ length: count }, (_, index) => (
             <button

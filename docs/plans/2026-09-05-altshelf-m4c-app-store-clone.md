@@ -415,6 +415,118 @@ source's app list carried the search a second time in its title from `sm`, as th
 that page's search too, live on its route, and it clears the page as it types, so page three of the old search is never
 page three of the new one.
 
+### Task 33: the expanded-media card, as `apps.apple.com` paints it
+
+The fifth pass, 2026-09-06, began from the user's list: the hero card was cropping its screenshot to a band and painting
+the Today card's frosted layer over its lower half, which read as a seam; the `apps.apple.com` card is nothing like
+that. Read from the grouping page's DOM and stylesheet: `.container` at radius 17 with a 1px `rgba(0,0,0,.1)` border and
+`overflow: hidden`; `.image-container` painted in the artwork's colour (`--color`) with the `img` at the card's height
+at its own ratio, `position: absolute; inset-inline-end: 0; width: auto` (`pinned-to-horizontal-end`), and below `lg`
+`pinned-to-vertical-middle` — the picture the column's width, centred; `.gradient` — a `backdrop-filter: blur(40px)`
+layer under `saturate(1.5) brightness(.9)`, painted
+`linear-gradient(55deg, rgb(from var(--color) r g b / .25), transparent 50%)` and masked to the words' corner by
+`radial-gradient(ellipse 127% 130% at 5% 100%, #000 18%, #000 24%, rgba(0,0,0,.66) 32%, transparent 40%), linear-gradient(51deg, #000, transparent 55%)`;
+below `lg` the rotation is 0 and the mask `linear-gradient(0deg, #000 28%, transparent 56%)`; `.metadata-container`
+absolute at the foot, 40 % wide, padding-inline-start 40 and padding-bottom 40 (50 % and 20 / 20 between `lg` and `xl`;
+100 %, centred, 20 / 20 below `lg`), `text-wrap: pretty`; eyebrow 12 / 17 semibold at white .64 with 8 under (4 below
+`lg`); title 34 / 40 bold at white .92 (`title-1` below `lg`); subtitle 13 / 18 at white .64, 8 above;
+`.lockup-container` 20 above, a 1px `--systemQuaternary-onDark` top border, 20 of padding above, max-width 350 (unset
+below `lg`, where it is 20 / 0 / 10 and left-aligned): the 64px icon, 16, the words (15 / 20 semibold at two lines, 13 /
+16 at white .64), the `transparent` pill at 15 / 20 bold on white .25, 7 × 16. No protection layer and no chin at any
+width.
+
+- [x] Failing tests: the hero's ground is the tint; the screenshot is never `object-cover` — at the card's height and
+      its own width, pinned to the inline end from `lg`, centred below; the `gradient` layer with the mask; the words
+      block at 40 % / 40px; the hairline lockup at every width; no `feature-card-protection` and no chin on the hero.
+- [x] The card is its own component, `hero-card`, because its layers share nothing with the Today card's any more;
+      `feature-card` loses its `hero` layout, `hero-carousel` renders `hero-card`, and the mask is a `hero-gradient`
+      utility in `globals.css`.
+- [x] Measured at 390, 834 and 1440 against the grouping dumps, and captured beside them.
+
+**Record, 2026-09-06.** Measured after, relative to the card's own origin, against the grouping dump: the card 1100 ×
+540 at 1440 (Apple 1100 × 540), 524 × 699 at 285 on the tablet (Apple 524 × 699 at 285 — the strip's `hero` inset had
+been 10, which put a 554 card at 270; the 554 the third pass matched was Apple's list item with its 15px bleed) and 390
+× 520 on the phone (Apple 390 × 520); the picture 248 wide at the card's height with its end at 1099 (Apple's img
+`inset-inline-end: 0`); the lockup at (41, 414) 350 × 85, the icon at (41, 435), the words at 121, the pill at 450 and
+34 tall (Apple 41 / 414 / 350 × 85, 435, 121, 450, 34) on the desktop, (21, 583) 482 × 95 on the tablet and (20, 405)
+350 × 95 on the phone (Apple the same); the eyebrow 12 / 17 600 at white .64, the title 34 / 40 (22 / 26 below `lg`),
+the name 15 / 20 600, the line 13 / 16 at .64, the pill 15 / 20 700; radius 17, the border 1px black .1 (white .1 in
+dark), no shadow; the gradient's computed `backdrop-filter: blur(40px)`, its
+`linear-gradient(55deg, oklch(… / 0.25) 0px, transparent 50%)` and its mask, so the relative colour syntax survives the
+pipeline. The dots' foot 13 above the card's, as Apple's (501 for a 26px pill in 540), which needed `flow-root` on the
+shelf: the list's negative margins had collapsed through the box and the dots sat 15 low on every shelf. The words block
+differs only where an app has no subtitle. Not this task's: the dots list is not yet capped at seven (Task 39).
+
+### Task 34: the ambient background, as `apps.apple.com` paints it
+
+The previous passes built a "glow" from a `.glow` rule that belongs to the product page's icon (`.app-icon-glow`), and
+clipped it to the carousel's section, which is the grey slab the user saw under the source page's Featured card. The App
+Store's page-top wash is something else, read from the Apps and grouping DOM on 2026-09-06: under the page, in an
+absolute column-wide box with `overflow: hidden`, one `.container` per hero card —
+`position: absolute; width: 100%; aspect-ratio: 16 / 9; transform: scale(1.2); filter: blur(20px) saturate(1.3)`, its
+`background-image` three layers — `linear-gradient(180deg, transparent 50%, var(--pageBg) 80%)`,
+`linear-gradient(0deg, var(--veil), var(--veil) 80%)` and the card's artwork at a 400-wide thumbnail — at opacity 0, the
+`.active` card's at 1; inside it `.overlay`, the same artwork at `background-size: 250%` under
+`brightness(1.3) saturate(0)` in `mix-blend-mode: overlay`, at .3 when active. So the box lands at 1416 × 797 from (142,
+−66) at 1440: behind the title, past the column's edges, unclipped by any section. The current card is the strip's, so
+it crossfades as the reader pages.
+
+- [ ] Failing tests: one `ambient` per card in the page's ground layer, the active one following the strip's current
+      page, the three layers and the overlay as above; nothing of it inside the carousel's section; no glow on the
+      source page.
+- [ ] `hero-carousel` renders the ambient layer through a portal-free slot the page places under its title: the Apps
+      front and the category page; the source page loses it (Task 36).
+- [ ] Verified in the DOM at 1440 against the dump: rect, layers, opacities before and after paging.
+
+### Task 35: the source card is the Top Charts card
+
+- [ ] Failing tests: rank, the round mark, the name at two lines, one `callout` line with the app count, one `subhead`
+      line with the trust word and the flags, the health dot only when the source is not healthy; no badge pills; the
+      directory grid at Top Charts' five 200px columns with 24 between (`gap: 24px` in the dump).
+- [ ] Rebuild `source-card` and the directory grid; the Top sources shelf follows.
+- [ ] Measured against the charts dump at three widths.
+
+### Task 36: the source page is the product page
+
+- [ ] Failing tests: the product `Hero` for a source — the round mark at 194 (128 on a phone), the name at `header`, the
+      subtitle at `title-2` white .6, the meta line (trust, health, the count), Add and Share on the tint, the ribbon
+      inside the hero as the product page carries it; then, at the product page's rhythm, the Featured strip as Today
+      cards where the screenshots sit, About clamped at five lines as the description, Apps as the three-row shelf with
+      See all, News as event cards with See all, Information as the grid (feed, website, trust, health, last indexed),
+      the report link.
+- [ ] Rebuild `sources/[slug]/page.tsx` on `Hero` and `app-detail`'s parts; `source-header.tsx` goes with its tests.
+- [ ] Measured against the product page dump at three widths.
+
+### Task 37: an icon always shows something
+
+- [ ] Failing tests: an image that fails to load is hidden and the tile's initial shows, in Chromium and WebKit; a
+      failure through the optimiser is retried once with the file as published; an image broken before hydration is
+      caught at mount; the `noscript` fallback is unchanged.
+- [ ] One capturing `error` listener in `deferred-images`; the pseudo-element cover leaves `app-icon` and `source-icon`.
+- [ ] Verified on the live pages with the tile probe in both engines.
+
+### Task 38: a category is a grouping page
+
+- [ ] Failing tests: `/categories/[category]` — the title, the category's featured apps as the hero carousel under the
+      ambient background, "New and updated", "Carried by the most sources", one lockup shelf per top source in the
+      category with See all to the results list, then the category's top sources as chart cards; not found for an
+      unknown category; a static shell under the catalogue tag; on the phone the title overlaid on the hero as
+      `with-overlaid-title` places it.
+- [ ] The chips and the sidebar's rows link there; the `All` chip, the pressed state and the results view's chip row go;
+      the `Other` shelf leaves the Apps front.
+- [ ] Measured against the grouping dumps at three widths.
+
+### Task 39: the fifth side by side
+
+- [ ] Every page at 390, 834 and 1440 in both schemes beside the App Store's page it mirrors, the DOM compared element
+      by element for the title, the strips, the cards and the hero; every difference listed here and closed under test,
+      or left with the reason.
+
+### Task 40: the gate
+
+- [ ] `pnpm check`, the unit suites, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
+      Lighthouse; `pnpm plan:status`; the pull request's description brought up to date.
+
 ## Milestone acceptance
 
 Every page at 390, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors, differs only in the

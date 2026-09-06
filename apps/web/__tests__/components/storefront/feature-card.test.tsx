@@ -144,50 +144,6 @@ describe('feature-card', () => {
       expect(row?.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full')
     })
 
-    it("lays out as the Apps tab's hero when asked: the column's width and 538px tall from lg, the lockup at 64px", () => {
-      // apps.apple.com's expanded-media card: 1100 × 538 at 1440, radius 17 on the medium shadow, the eyebrow over
-      // the 34px title, and the lockup at the row's 64px icon.
-      const view = render(
-        <FeatureCard listing={DELTA} eyebrow='Now available' actionLabel='View' href='/apps/delta' layout='hero' />
-      )
-      const ground = view.container.querySelector('[data-slot="feature-card-ground"]')
-      const eyebrow = view.container.querySelector('[data-slot="feature-card-eyebrow"]')
-
-      // apps.apple.com: 390 × 520 full-bleed and square-cornered on a phone, 554 × 729 on a tablet, 1100 × 538 from lg.
-      expect(ground).toHaveClass('aspect-3/4', 'lg:aspect-[1100/538]', 'rounded-none', 'sm:rounded-xl', 'lg:shadow-md')
-      // No height cap: the tablet's hero is 554 × 729, taller than a card's 600.
-      expect(ground).toHaveClass('max-h-none')
-      expect(ground).not.toHaveClass('sm:aspect-4/3', 'rounded-xl', 'lg:max-h-none')
-      const words = view.container.querySelector('[data-slot="feature-card-words"]')
-      expect(words).toHaveClass('px-5', 'text-center', 'sm:px-9', 'lg:px-10', 'lg:text-start')
-      expect(view.container.querySelector('[data-slot="feature-card-action"]')).toHaveClass('h-8.5')
-      expect(eyebrow).not.toHaveClass('absolute', 'bg-tint')
-      expect(eyebrow).toHaveClass('uppercase', 'text-callout')
-      expect(view.container.querySelector('[data-slot="feature-card-title"]')).toHaveClass(
-        'text-title-1',
-        'lg:text-header'
-      )
-      expect(view.container.querySelector('[data-slot="feature-card-row"] [data-slot="app-icon"]')).toHaveClass(
-        'lg:size-16'
-      )
-    })
-
-    it('keeps the hero’s pill beside the words and leaves the corner to the dots, and centres the art from lg', () => {
-      // apps.apple.com's hero lockup runs icon, words, View from the left and the paging dots sit in the far
-      // corner; a pill pushed to the right edge lands under them. A phone screenshot cropped to the hero's shape
-      // shows its top third, which is a status bar; the middle is the picture.
-      const view = render(
-        <FeatureCard listing={DELTA} eyebrow='Now available' actionLabel='View' href='/apps/delta' layout='hero' />
-      )
-
-      // A phone keeps the pill at the row's end, where iOS's hero puts it and where there are no dots to meet.
-      expect(view.container.querySelector('[data-slot="feature-card-row-words"]')).toHaveClass(
-        'flex-1',
-        'lg:flex-initial'
-      )
-      expect(view.container.querySelector('[data-slot="feature-card-art"]')).toHaveClass('lg:object-center')
-    })
-
     it('keeps a flagged source’s screenshot behind the blur a reader lifts', () => {
       const flagged = { ...DELTA, app: { ...DELTA.app, sensitive: true } }
       const view = render(<FeatureCard listing={flagged} eyebrow='Games' actionLabel='View' href='/apps/delta' />)

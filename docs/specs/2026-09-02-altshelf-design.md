@@ -1695,10 +1695,11 @@ an 8.5 × 30.5 chevron in the secondary label; `bg-muted` under the pointer, `bg
 screen's edge with the gutter as its inline padding and `scroll-padding` of 10 px. Reduced motion turns the smooth
 scroll off.
 
-**Dots** (`.pagination-dots`). From `xl` only, 16 px above the card's foot, centred: a pill of `rgba(0,0,0,.3)` with
-`saturate(180%) blur(10px)`, 3 × 6 padding; each dot a 20 px hit target whose 20 px disc is scaled to 0.45 in white at
-0.3 (0.4 under the pointer), the current one solid white; near the ends the outermost shrink to 0.3 and 0.2, as iOS's
-page control does with more than seven pages.
+**Dots** (`.pagination-dots.on-dark-background`). From `xl` only, centred with the pill's foot 13 px above the card's
+(26 tall at 501 in a card of 540, in the grouping dump): white at 25 % with `saturate(180%) blur(10px)`, 3 × 6 padding,
+the list capped at 160 px; each dot a 20 px hit target whose 20 px disc is scaled to 0.45 in white at 0.3 (0.4 under the
+pointer), the current one solid white; near the ends the outermost shrink to 0.3 and 0.2, as iOS's page control does
+with more than seven pages.
 
 **Small lockup** (`.small-lockup-item`, the App Store's app row). 64 px icon at `rounded-icon` with the artwork stroke;
 16 px to the words; the name `text-title-3` semibold clamped at two lines; the subtitle `text-callout` secondary at one;
@@ -1723,13 +1724,27 @@ semibold, the line `text-callout` at 56 %, and the glass View pill. A 3-card row
 Under a `hover:hover` pointer an `::after` scrim of `rgba(51,51,51,.3)` in `mix-blend-mode: soft-light` fades in over
 210 ms ease-out and out over 100 ms. Nothing scales, nothing lifts.
 
-**Hero carousel** (`.expanded-media`). One card the column's width, `rounded-xl`, `shadow-md`, 538 px tall at 1440, the
-artwork covering it with a gradient rising from the foot; the words at the bottom-left inset 40 px (20 below `lg`,
-centred on the phone): eyebrow `text-callout` semibold, title `text-large-title` bold at 34 / 40 (`title-1` below `lg`),
-lede `text-body`; a hairline of white at 0.10; then the lockup — 64 px icon, `text-title-3` semibold name,
-`text-callout` subtitle, the glass pill — 16 px under it. The dots pill at the foot's centre. Behind the page's top, the
-**ambient glow**: the artwork blurred 60 px at 1.5 scale, `z-index: -1`, so the ground around the hero takes its colour,
-and a scroll fades it. The carousel is a one-column shelf with snapping and the paddles.
+**Hero carousel** (`.expanded-media`, read from the grouping page's DOM and stylesheet on 2026-09-06). One card the
+column's width: `.container` at `rounded-xl` on a 1 px border of black at 10 % (white at 10 % in dark), no shadow,
+`overflow: hidden`, 3:4 on the border box — 390 × 520 full-bleed and square on a phone, 524 × 699 on a tablet at the
+gutter — and 1100 × 540 from `lg`. `.image-container` is painted in the artwork's colour (the publisher's tint through
+the pair) and holds the picture at the card's height at its own ratio,
+`position: absolute; inset-inline-end: 0; width: auto` from `lg` and centred below — never covering, so a portrait
+screenshot stands whole on the tint. `.gradient` is the only layer over it: a `backdrop-filter: blur(40px)` painted
+`linear-gradient(55deg, rgb(from --color r g b / .25), transparent 50%)` under `saturate(1.5) brightness(.9)`, masked to
+the words' corner by
+`radial-gradient(ellipse 127% 130% at 5% 100%, #000 18%, #000 24%, rgba(0,0,0,.66) 32%, transparent 40%), linear-gradient(51deg, #000, transparent 55%)`;
+below `lg` the rotation is 0 and the mask `linear-gradient(0deg, #000 28%, transparent 56%)`. `.metadata-container` sits
+absolute at the foot, 40 % wide with 40 px of start and bottom padding from `xl`, 50 % at 20 / 20 from `lg`, the column
+and centred below, `text-wrap: pretty`: the eyebrow at the tall callout (12 / 17 semibold) at white .64 with 8 under (4
+below `lg`), the title `text-header` bold at white .92 (`title-1` below `lg`), the subtitle 13 / 18 at white .64 with 8
+above; then `.lockup-container` — 20 above, a 1 px hairline of white at .1, 20 of padding, 350 wide from `lg` (the
+column below, 20 / 0 / 10, left-aligned) — the 64 px icon, 16, the name `text-title-3` semibold at two lines over the
+line `text-headline` at white .64, and the `transparent` pill: 15 / 20 bold on white .25, 7 × 16. The eyebrow and the
+paragraphs blend `plus-lighter`. No protection layer and no chin. The dots pill at the foot's centre. Behind the page's
+top, the **ambient glow**: the artwork blurred 60 px at 1.5 scale, `z-index: -1`, so the ground around the hero takes
+its colour, and a scroll fades it. The carousel is a one-column shelf with snapping and the paddles; its list is
+full-bleed on a phone and padded by the gutter from `sm`, as every strip.
 
 **Chart card** (Top Charts). 200 px square at 1440 (five across), `rounded-2xl`, `bg-card`, `shadow-sm`, 24 px padding;
 the rank `text-title-1` semibold secondary at the top-left; the icon 64 px centred with the stroke; the name

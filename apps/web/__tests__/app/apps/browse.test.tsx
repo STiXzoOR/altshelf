@@ -167,8 +167,8 @@ describe('an empty query', () => {
     const view = render(await results(), { searchParams: '' })
 
     const featured = await screen.findByRole('group', { name: 'Featured' })
-    expect(featured.querySelector('[data-slot="feature-card"]')).toHaveClass('rounded-none', 'sm:rounded-xl')
-    expect(featured.querySelector('[data-slot="feature-card-ground"]')).toHaveClass('lg:aspect-[1100/538]')
+    expect(featured.querySelector('[data-slot="hero-card"]')).toHaveClass('rounded-none', 'sm:rounded-xl')
+    expect(featured.querySelector('[data-slot="hero-card-ground"]')).toHaveClass('lg:aspect-[1100/540]')
     expect(view.container.querySelector('[data-slot="ambient-glow"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
     expect(screen.getByRole('group', { name: 'New and updated' })).toBeInTheDocument()
@@ -191,7 +191,7 @@ describe('an empty query', () => {
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-4.5')
     // The carousel's strip is the App Store's: full-bleed on a phone with 10 between cards, 20 from lg.
     const strip = view.container.querySelector('[data-slot="hero-carousel"] [data-slot="shelf-list"]')
-    expect(strip).toHaveClass('px-0', 'sm:px-2.5', 'shelf-gap-2.5', 'lg:shelf-gap-5')
+    expect(strip).toHaveClass('px-0', 'sm:px-6.25', 'shelf-gap-2.5', 'lg:shelf-gap-5')
   })
 
   it('shows the list instead the moment the reader asks for a sort, a category or a word', async () => {

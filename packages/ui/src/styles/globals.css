@@ -448,3 +448,23 @@ button:not(:disabled),
 @utility backdrop-material-hero {
   backdrop-filter: blur(100px) saturate(1.5);
 }
+
+/*
+ * The expanded-media card's `.gradient` (§20.6), read from apps.apple.com on 2026-09-06: a 40px backdrop blur
+ * painted with the artwork's colour at a quarter from the words' corner, under `saturate(1.5) brightness(.9)`, and
+ * masked to that corner — an ellipse at the bottom-left and a 51° fade — so it protects the words and nothing else.
+ * Below `lg` the words are centred at the foot, and the gradient rises straight from it.
+ */
+@utility hero-gradient {
+  --hero-rotation: 0deg;
+  backdrop-filter: blur(40px);
+  background: linear-gradient(var(--hero-rotation), oklch(from var(--tint) l c h / 0.25) 0, transparent 50%);
+  filter: saturate(1.5) brightness(0.9);
+  mask-image: linear-gradient(var(--hero-rotation), #000 28%, transparent 56%);
+  @media (width >= theme(--breakpoint-lg)) {
+    --hero-rotation: 55deg;
+    mask-image:
+      radial-gradient(ellipse 127% 130% at 5% 100%, #000 18%, #000 24%, rgb(0 0 0 / 0.66) 32%, transparent 40%),
+      linear-gradient(51deg, #000, transparent 55%);
+  }
+}

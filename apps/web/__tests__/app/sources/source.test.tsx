@@ -134,7 +134,7 @@ describe('the source page as a storefront front', () => {
     const view = render(await SourcePage(params()))
     const featured = screen.getByRole('region', { name: 'Featured' })
 
-    expect(featured.querySelector('[data-slot="feature-card-ground"]')).toHaveClass('lg:aspect-[1100/538]')
+    expect(featured.querySelector('[data-slot="hero-card-ground"]')).toHaveClass('lg:aspect-[1100/540]')
     // One featured app here, so no dots: the shelf draws them for more than one card.
     expect(view.container.querySelector('[data-slot="ambient-glow"]')).not.toBeNull()
   })

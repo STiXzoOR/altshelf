@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import type { Listing } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
-import { FeatureCard } from '@/components/storefront/feature-card'
+import { HeroCard } from '@/components/storefront/hero-card'
 import { Shelf } from '@/components/storefront/shelf'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
@@ -56,9 +56,8 @@ export function HeroCarousel(props: HeroCarouselProps) {
       <Shelf label={props.label} columns='shelf-cols-1' gap='shelf-gap-2.5 lg:shelf-gap-5' inset='hero' dots>
         {props.listings.map((listing) => (
           <div key={listing.app.bundleId}>
-            <FeatureCard
+            <HeroCard
               listing={listing}
-              layout='hero'
               level={props.level ?? 2}
               eyebrow={props.eyebrowFor(listing)}
               actionLabel={props.actionLabel}

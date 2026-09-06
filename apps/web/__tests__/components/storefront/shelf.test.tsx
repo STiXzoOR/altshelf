@@ -115,16 +115,17 @@ describe('shelf', () => {
       const paged = renderPaged()
       const dots = paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement
 
-      // From xl only, as apps.apple.com's `.pagination-dots`: the material pill, centred 16px above the foot.
+      // From xl only, as apps.apple.com's `.pagination-dots.on-dark-background`: white .25 on the material, its foot
+      // 13px above the card's.
       expect(dots).toHaveClass(
         'absolute',
         'hidden',
         'xl:flex',
-        'bottom-4',
+        'bottom-3.25',
         'left-1/2',
         '-translate-x-1/2',
         'rounded-full',
-        'bg-black/30',
+        'bg-white/25',
         'backdrop-material'
       )
       expect(within(dots).getAllByRole('button')).toHaveLength(3)
@@ -306,7 +307,9 @@ describe('shelf', () => {
       }
     })
 
-    it("runs full-bleed on a phone and 10px in from the column on a tablet when it holds the hero, as the App Store's does", () => {
+    it("runs full-bleed on a phone and under the gutter from sm when it holds the hero, as the App Store's does", () => {
+      // The grouping dump: the tablet's card is 524 wide at 285 — the gutter's 25 from the column — and the 554 at 270
+      // an earlier pass matched was the list item with its 15px shadow bleed.
       const view = render(
         <Shelf label='Featured' columns='shelf-cols-1' inset='hero'>
           <div>Delta</div>
@@ -314,7 +317,7 @@ describe('shelf', () => {
       )
       const strip = listIn(view.container)
 
-      expect(strip).toHaveClass('-mx-6.25', 'px-0', 'scroll-px-0', 'sm:px-2.5', 'sm:scroll-px-2.5', 'lg:shelf-bleed')
+      expect(strip).toHaveClass('-mx-6.25', 'px-0', 'scroll-px-0', 'sm:px-6.25', 'sm:scroll-px-6.25', 'lg:shelf-bleed')
       expect(strip).not.toHaveClass('px-6.25', 'scroll-px-6.25')
     })
 
