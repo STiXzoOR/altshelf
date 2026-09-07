@@ -25,10 +25,26 @@ for (const size of WIDTHS) {
       test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height })
         await page.emulateMedia({ colorScheme: scheme })
-        await page.goto('/submit')
+        // The form is a dialog on the directory (spec §20.8), open when the address says so.
+        await page.goto('/sources?submit=true')
         // Typing into a field before React has taken it over is typing into a field react-hook-form is about to
         // reset; the form marks itself once it is the client's, and WebKit gets there later than Chromium.
         await page.locator('form[data-slot="submit-form"][data-hydrated]').waitFor()
+      })
+
+      test(`is a ${size.name === 'phone' ? 'sheet' : 'centred dialog'} over the directory, and the back button closes it`, async ({
+        page
+      }) => {
+        await expect(page.getByRole('dialog', { name: 'Submit a source' })).toBeVisible()
+        await expect(
+          page.locator(size.name === 'phone' ? '[data-slot="drawer-content"]' : '[data-slot="dialog-content"]')
+        ).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1, name: 'Sources' })).toBeAttached()
+
+        await page.goBack()
+
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await expect(page).toHaveURL(/\/sources$/)
       })
 
       test('an invalid URL gets a field error, and focus moves to the field', async ({ page }) => {
@@ -72,3 +88,15 @@ for (const size of WIDTHS) {
     })
   }
 }
+
+test('the directory’s pill opens the dialog through the address, and /submit lands there too', async ({ page }) => {
+  await page.goto('/sources')
+  await page.getByRole('link', { name: 'Submit a source' }).first().click()
+
+  await expect(page).toHaveURL(/\/sources\?submit=true$/)
+  await expect(page.getByRole('dialog', { name: 'Submit a source' })).toBeVisible()
+
+  await page.goto('/submit')
+  await expect(page).toHaveURL(/\/sources\?submit=true$/)
+  await expect(page.getByRole('dialog', { name: 'Submit a source' })).toBeVisible()
+})

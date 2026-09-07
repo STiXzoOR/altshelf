@@ -17,3 +17,5 @@ export const Link = navigation.Link
 export const usePathname = navigation.usePathname
 /** The router, for a refresh after a preference the server reads has changed (ADR 0043). */
 export const useRouter = navigation.useRouter
+/** Sends the reader to a page in their locale. `/submit` (2026-09-07). */
+export const redirect = navigation.redirect

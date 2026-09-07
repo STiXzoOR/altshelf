@@ -22,17 +22,17 @@ directory in a committed file is a leak.
 
 ## The ledger
 
-| Component      | Diverges in                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `alert-dialog` | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                 |
-| `button`       | the App Store's pill: five variants, two sizes, no press translate                                                                               |
-| `dialog`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                 |
-| `drawer`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; the popup at `rounded-2xl`, because the theme's `4xl` is the pill (2026-09-07) |
-| `sheet`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                 |
-| `sidebar`      | no cookie, `usePreference` instead, and a 260px width                                                                                            |
-| `sonner`       | the `theme` cast, for `exactOptionalPropertyTypes`                                                                                               |
-| `spinner`      | the props type, for `exactOptionalPropertyTypes` and Hugeicons                                                                                   |
-| `tabs`         | the inactive trigger keeps the primary label colour, for AA                                                                                      |
+| Component      | Diverges in                                                                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alert-dialog` | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
+| `button`       | the App Store's pill: five variants, two sizes, no press translate                                                                                                                 |
+| `dialog`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
+| `drawer`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; the popup at `rounded-2xl`, full-bleed (`--drawer-inset` 0) and square at the foot, as an iOS sheet (2026-09-07) |
+| `sheet`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
+| `sidebar`      | no cookie, `usePreference` instead, and a 260px width                                                                                                                              |
+| `sonner`       | the `theme` cast, for `exactOptionalPropertyTypes`                                                                                                                                 |
+| `spinner`      | the props type, for `exactOptionalPropertyTypes` and Hugeicons                                                                                                                     |
+| `tabs`         | the inactive trigger keeps the primary label colour, for AA                                                                                                                        |
 
 ## Four registry items deliberately not used
 

@@ -134,7 +134,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       <Item
         data-slot='submit-source'
         variant='muted'
-        render={<Link href='/submit' />}
+        render={<Link href='/sources?submit=true' />}
         className='transition-colors hover:bg-muted'
       >
         <ItemMedia variant='icon' className='text-primary'>

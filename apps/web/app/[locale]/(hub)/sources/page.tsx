@@ -6,11 +6,13 @@ import { buttonVariants } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
+import { submitSource } from '@/actions/submit-source'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
 import { DirectoryResults } from '@/modules/hub/directory-results'
 import { pageMetadata } from '@/modules/storefront/metadata'
+import { SubmitDialog } from '@/modules/submit/submit-dialog'
 
 export async function generateMetadata(props: PageProps<'/[locale]/sources'>): Promise<Metadata> {
   const params = await props.params
@@ -59,7 +61,8 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
             trailing={
               // The page's one action, as a secondary pill beside the title: a plus, as iOS puts on a list that
               // can be added to. The directory repeats it as a row at its foot for the reader who scrolled looking.
-              <Link href='/submit' className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              // The address opens the dialog mounted below (2026-09-07), so the directory stays behind the form.
+              <Link href='/sources?submit=true' className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                 <Icon icon={PlusSignIcon} size={16} strokeWidth={2.5} data-icon='inline-start' />
                 {t('submitLink')}
               </Link>
@@ -74,6 +77,8 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
           <DirectoryResults searchParams={props.searchParams} />
         </Suspense>
       </div>
+      {/* Submitting a source (§10) is a dialog over this page, open when the address says `?submit=true`. */}
+      <SubmitDialog action={submitSource} />
     </HubChrome>
   )
 }

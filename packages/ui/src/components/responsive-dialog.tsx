@@ -206,11 +206,14 @@ export function ResponsiveDialogDescription(props: React.ComponentProps<'p'>) {
 
 /** The scrolling middle. The drawer's own content already contains the scroll; this only bounds it. */
 export function ResponsiveDialogBody(props: React.ComponentProps<'div'>) {
+  const isDrawer = useDialogContext().isDrawer
+
   return (
     <div
       data-slot='responsive-dialog-body'
       {...props}
-      className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', props.className)}
+      // The dialog's content pads itself; the drawer's header and footer leave the body's 16 to the body.
+      className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', isDrawer && 'p-4', props.className)}
     />
   )
 }

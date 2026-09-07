@@ -86,7 +86,24 @@ describe('the sources directory as Top Charts', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sources' })).toBeInTheDocument()
     expect(screen.queryByText(/what a reviewer decided/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/submit')
+    expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/sources?submit=true')
+  })
+
+  it('mounts the submit dialog, closed until the address opens it (2026-09-07)', async () => {
+    await renderPage(await Directory(params))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens the submit dialog on the page when the address says submit=true', async () => {
+    await renderPage(await Directory({ ...params, searchParams: Promise.resolve({ submit: 'true' }) }), {
+      searchParams: 'submit=true',
+      pathname: '/sources'
+    })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Submit a source' })
+    expect(within(dialog).getByLabelText('Source URL')).toBeInTheDocument()
+    // The directory is still behind it — hidden from assistive technology while the dialog is modal, as it should be.
+    expect(screen.getByRole('heading', { level: 1, name: 'Sources', hidden: true })).toBeInTheDocument()
   })
 
   it('offers a second way to submit a source at the foot of the directory, where a reader who found nothing lands', async () => {
@@ -95,7 +112,7 @@ describe('the sources directory as Top Charts', () => {
     const links = screen.getAllByRole('link', { name: /Submit a source/ })
 
     expect(links).toHaveLength(2)
-    expect(links[1]).toHaveAttribute('href', '/submit')
+    expect(links[1]).toHaveAttribute('href', '/sources?submit=true')
     expect(links[1]?.closest('[data-slot="submit-source"]')).not.toBeNull()
     expect(results.compareDocumentPosition(links[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

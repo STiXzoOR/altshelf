@@ -75,7 +75,7 @@ export default async function About(props: PageProps<'/[locale]/about'>) {
         <section className='flex flex-col gap-3'>
           <SectionHeader title={t('submitHeading')} level={2} />
           <p>{t('submitBody')}</p>
-          <Link href='/submit' className='self-start font-medium text-primary hover:underline'>
+          <Link href='/sources?submit=true' className='self-start font-medium text-primary hover:underline'>
             {t('submitLink')}
           </Link>
         </section>

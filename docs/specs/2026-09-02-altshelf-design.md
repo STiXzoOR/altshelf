@@ -1057,9 +1057,10 @@ prefilled. `/about` states the policy, the trust levels, the flags, the takedown
 
 ## 10. Submissions
 
-`/submit` is a react-hook-form with a zod schema: `url` (HTTPS, required), `handle` (GitHub username, optional),
-`relationship` (`developer`, `community`, `found`), `notes` (500 characters, optional). shadcn `Field` components render
-labels, descriptions and errors.
+The submit form — a dialog on `/sources` opened by `?submit=true`, which `/submit` redirects to (2026-09-07) — is a
+react-hook-form with a zod schema: `url` (HTTPS, required), `handle` (GitHub username, optional), `relationship`
+(`developer`, `community`, `found`), `notes` (500 characters, optional). shadcn `Field` components render labels,
+descriptions and errors.
 
 The server action `submitSource` in `actions/submit-source.ts`:
 
@@ -1615,19 +1616,20 @@ phone is gone: the App Store's page ground is one value per scheme at every widt
 
 ### 20.3 Radii, shadows, strokes
 
-| Token          | Value                        | App Store                                                       |
-| -------------- | ---------------------------- | --------------------------------------------------------------- |
-| `rounded-xs`   | 4 px                         | the search field                                                |
-| `rounded-sm`   | 6 px                         | the sidebar row, the shelf paddle                               |
-| `rounded-md`   | 9 px                         | `--global-border-radius-small`; a chip                          |
-| `rounded-lg`   | 12 px                        | `--global-border-radius-medium`; a category tile                |
-| `rounded-xl`   | 17 px                        | `--global-border-radius-large`; every card, the hero, the strip |
-| `rounded-2xl`  | 24 px                        | `--global-border-radius-xlarge`; the chart card, a sheet's top  |
-| `rounded-3xl`  | 28 px                        | the search card (2026-09-07)                                    |
-| `rounded-full` | 1000 px                      | the pill, the dots, the segmented control                       |
-| `rounded-icon` | 23 %                         | `.app-icon.rounded-rect`; 25 % when Apple pre-renders           |
-| `shadow-sm`    | `0 3px 9px rgba(0,0,0,.08)`  | `--shadow-small`; cards, lockup artwork                         |
-| `shadow-md`    | `0 3px 20px rgba(0,0,0,.08)` | `--shadow-medium`; the hero                                     |
+| Token          | Value                        | App Store                                                                                                                                |
+| -------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `rounded-xs`   | 4 px                         | the search field                                                                                                                         |
+| `rounded-sm`   | 6 px                         | the sidebar row, the shelf paddle                                                                                                        |
+| `rounded-md`   | 9 px                         | `--global-border-radius-small`; a chip                                                                                                   |
+| `rounded-lg`   | 12 px                        | `--global-border-radius-medium`; a category tile                                                                                         |
+| `rounded-xl`   | 17 px                        | `--global-border-radius-large`; every card, the hero, the strip                                                                          |
+| `rounded-2xl`  | 24 px                        | `--global-border-radius-xlarge`; the chart card, a sheet's top                                                                           |
+| `rounded-3xl`  | 28 px                        | the search card (2026-09-07)                                                                                                             |
+| `rounded-4xl`  | 32 px                        | Tailwind's own: Luma's pill base, the dialog, the card, the input group — infinite, it drew the submit dialog as an ellipse (2026-09-07) |
+| `rounded-full` | 1000 px                      | the pill, the dots, the segmented control                                                                                                |
+| `rounded-icon` | 23 %                         | `.app-icon.rounded-rect`; 25 % when Apple pre-renders                                                                                    |
+| `shadow-sm`    | `0 3px 9px rgba(0,0,0,.08)`  | `--shadow-small`; cards, lockup artwork                                                                                                  |
+| `shadow-md`    | `0 3px 20px rgba(0,0,0,.08)` | `--shadow-medium`; the hero                                                                                                              |
 
 The radii are no longer derived from one `--radius`; the seven are declared, and `4xl` is the pill so a registry
 component keeps its shape — which is why the drawer's popup names `rounded-t-2xl` itself (2026-09-07: on the theme's

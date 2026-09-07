@@ -56,7 +56,8 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
       <head>
         <PreferenceScript />
         {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.
-            Both spellings of the route, because the default locale hides its prefix and every other one shows it.
+            The action posts from the directory, where the form is a dialog (2026-09-07). Both spellings of the
+            route, because the default locale hides its prefix and every other one shows it.
             Only on Vercel: the client holds every protected request until its challenge script has loaded, and
             that script is served by Vercel's edge — anywhere else it is a 404 and a submission that never leaves
             the page. The server half bypasses itself off Vercel for the same reason (`actions/submit-source.ts`).
@@ -64,8 +65,8 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
         {process.env.VERCEL === '1' ? (
           <BotIdClient
             protect={[
-              { path: '/submit', method: 'POST' },
-              { path: '/*/submit', method: 'POST' }
+              { path: '/sources', method: 'POST' },
+              { path: '/*/sources', method: 'POST' }
             ]}
           />
         ) : null}

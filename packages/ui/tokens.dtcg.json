@@ -306,6 +306,12 @@
         "value": 28,
         "unit": "px"
       }
+    },
+    "4xl": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
     }
   },
   "typography": {

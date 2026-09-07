@@ -949,8 +949,20 @@ Tests: `submit-dialog.test.tsx` (opens on the address, the form inside, success 
 page test, `__e2e-tests__/submit.spec.ts` (open from `/sources`, submit against the mocked GitHub, the sheet on a
 phone).
 
-- [ ] Failing tests as above; then measured: a centred dialog from `sm` and a sheet with 24 px top corners below it.
-- [ ] Commit: `feat(web): submitting a source is a responsive dialog on the directory`.
+- [x] Failing tests as above; then measured: a centred dialog from `sm` and a sheet with 24 px top corners below it.
+- [x] Commit: `feat(web): submitting a source is a responsive dialog on the directory`.
+
+**Record, 2026-09-07.** `submit-dialog.tsx` holds the form in a `ResponsiveDialog` under its own `Suspense`, open while
+the address says `submit=true` (nuqs, pushed, so back closes it); the directory mounts it once, its pill and the call to
+action under the grid link to `/sources?submit=true`, the About page's link too, and `/submit` redirects there in the
+reader's locale (`navigation.ts` now exports `redirect`); BotID protects `/sources` and `/*/sources` POST, where the
+action posts from. Found on the way: the theme's `--radius-4xl` was infinite for the pill, and Luma's dialog, alert
+dialog, card, command, button group and input group share that step — the dialog rendered as an ellipse — so `4xl` is
+Tailwind's own 32 (spec §20.3, the stylesheet test); and the registry drawer sat 8 in from the sides with four round
+corners, so the sheet is full-bleed and square at the foot (`docs/ui-drift`), and a body in a drawer pads itself 16.
+Measured on the dev server: at 1440 a centred 576 × 725 dialog at radius 32 with 24 inside; at 390 a sheet from (0, 68)
+the full 390 wide, corners 24 24 0 0, the form 356 wide; overflow 0 at both. Unit: dialog 6, directory 19, submit page
+1, layout 10, responsive dialog 18.
 
 ### Task 52: notices are badges and one line
 

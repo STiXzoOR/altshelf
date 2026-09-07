@@ -178,6 +178,49 @@ describe('what each shell adds', () => {
     expect(source).not.toMatch(/max-h-\[92dvh]/)
   })
 
+  it('the sheet is full-bleed with its top corners at 24 and square at the foot, as an iOS sheet is (2026-09-07)', () => {
+    stubWidth(PHONE)
+    render(
+      <ResponsiveDialog open>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogBody>Body</ResponsiveDialogBody>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+
+    const popup = document.querySelector('[data-slot="drawer-popup"]')
+    expect(popup).toHaveClass('[--drawer-inset:0px]', 'rounded-2xl', 'data-[swipe-direction=down]:rounded-b-none')
+    expect(popup).not.toHaveClass('[--drawer-inset:--spacing(2)]')
+  })
+
+  it("the drawer's body pads itself 16 around, which the header and footer leave to it; the dialog's content already does", () => {
+    stubWidth(PHONE)
+    const phone = render(
+      <ResponsiveDialog open>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
+          <ResponsiveDialogBody>Body</ResponsiveDialogBody>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+    expect(document.querySelector('[data-slot="responsive-dialog-body"]')).toHaveClass('p-4')
+    phone.unmount()
+
+    stubWidth(DESKTOP)
+    render(
+      <ResponsiveDialog open>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
+          <ResponsiveDialogBody>Body</ResponsiveDialogBody>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+    expect(document.querySelector('[data-slot="responsive-dialog-body"]')).not.toHaveClass('p-4')
+  })
+
   it('Content sets no width of its own', () => {
     // The prose above `ResponsiveDialogContent` names `sm:max-w-*` as the caller's escape hatch, so comments come
     // out before matching; otherwise the documentation fails its own assertion.

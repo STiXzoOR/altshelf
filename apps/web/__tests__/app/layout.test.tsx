@@ -35,6 +35,14 @@ describe('the root shell', () => {
     expect(source).toMatch(/process\.env\.VERCEL === '1' \? \(\s*<BotIdClient/)
   })
 
+  it('protects the directory, where the submit action posts from now that the form is a dialog there (2026-09-07)', () => {
+    const source = readFileSync(join(import.meta.dirname, '../../app/[locale]/layout.tsx'), 'utf8')
+
+    expect(source).toMatch(/path: '\/sources', method: 'POST'/)
+    expect(source).toMatch(/path: '\/\*\/sources', method: 'POST'/)
+    expect(source).not.toMatch(/path: '\/submit'/)
+  })
+
   it('carries the preference script in the head', async () => {
     await shell()
     expect(document.head.querySelector(`script#${PREFERENCE_SCRIPT_ID}`)).not.toBeNull()
