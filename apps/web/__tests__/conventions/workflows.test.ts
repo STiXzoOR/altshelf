@@ -14,8 +14,15 @@ import { parse } from 'yaml'
 const root = join(import.meta.dirname, '../../../..')
 const workflowsDir = join(root, '.github/workflows')
 
-/** Named in §3.6, owed by milestone 7. Remove each one the day its file lands. */
-const PENDING_UNTIL_MILESTONE_7 = ['stix-sync.yml', 'stix-links.yml', 'stix-release.yml', 'mirror-feeds.yml']
+/** Named in §3.6, owed by a milestone that has not written it yet. Remove each one the day its file lands. */
+const PENDING = [
+  'stix-sync.yml',
+  'stix-links.yml',
+  'stix-release.yml',
+  'mirror-feeds.yml',
+  // Milestone 4d, Task 12: the indexer moves off the Vercel cron onto a schedule here (ADR 0044).
+  'index.yml'
+]
 
 interface Workflow {
   name: string
@@ -40,10 +47,10 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
     expect(specWorkflowNames().length).toBeGreaterThan(5)
   })
 
-  it('has a file for every workflow the spec names, less the ones milestone 7 still owes', () => {
+  it('has a file for every workflow the spec names, less the ones a milestone still owes', () => {
     const present = workflowFiles()
     const missing = specWorkflowNames().filter((name) => !present.includes(name))
-    expect(missing.toSorted()).toEqual(PENDING_UNTIL_MILESTONE_7.toSorted())
+    expect(missing.toSorted()).toEqual(PENDING.toSorted())
   })
 
   it('has no workflow the spec does not name', () => {
