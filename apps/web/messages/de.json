@@ -35,6 +35,12 @@
     "errorBody": "Auf unserer Seite ist etwas schiefgelaufen. Bitte erneut versuchen."
   },
   "notices": {
+    "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",
+    "summaryFlagged": "Ein Prüfer hat diese Quelle als {labels} gekennzeichnet.",
+    "summaryBoth": "Niemand hat geprüft, wer diese Quelle veröffentlicht, und ein Prüfer hat sie als {labels} gekennzeichnet.",
+    "summaryApp": "Ein Prüfer hat die Quellen dieser App als {labels} gekennzeichnet.",
+    "dismiss": "Verstanden",
+    "ribbonContent": "Inhalt",
     "flagNsfw": "Sensibel",
     "flagTweaked": "Modifiziert",
     "flagJailbreak": "Jailbreak",
@@ -54,6 +60,7 @@
     "storeSidestore": "SideStore"
   },
   "source": {
+    "ribbonTrust": "Vertrauen",
     "get": "Laden",
     "share": "Teilen",
     "copiedLink": "Link kopiert",

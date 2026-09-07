@@ -64,6 +64,7 @@
     "retry": "Try again"
   },
   "source": {
+    "ribbonTrust": "Trust",
     "get": "Get",
     "installApp": "Install {name}",
     "openInPal": "Open in AltStore PAL",
@@ -176,8 +177,12 @@
     "appearanceDark": "Dark"
   },
   "notices": {
-    "unverified": "Nobody has reviewed who publishes this source.",
-    "flagged": "This source is labelled {label}.",
+    "summaryUnverified": "Nobody has reviewed who publishes this source.",
+    "summaryFlagged": "A reviewer labelled this source {labels}.",
+    "summaryBoth": "Nobody has reviewed who publishes this source, and a reviewer labelled it {labels}.",
+    "summaryApp": "A reviewer labelled the sources carrying this app {labels}.",
+    "dismiss": "Got it",
+    "ribbonContent": "Content",
     "privacy": "Privacy and permissions",
     "privacyOk": "Understood",
     "privacyCard": "Privacy",

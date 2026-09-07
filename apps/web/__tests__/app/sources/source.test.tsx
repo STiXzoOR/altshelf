@@ -23,6 +23,8 @@ vi.mock('@/data/repository', async () => {
 
 const LOCALE = 'en-GB'
 
+const TRUST_WORDS = { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' }
+
 const params = (slug = SLUG) => ({
   params: Promise.resolve({ locale: LOCALE, slug }),
   searchParams: Promise.resolve({})
@@ -144,7 +146,8 @@ describe('the source page as the product page', () => {
 
     expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'pt-3', 'pb-6', 'lg:px-10', 'lg:pb-8')
     expect(view.container.querySelector('[data-slot="hero"] [data-slot="ribbon"]')).toBeNull()
-    expect(ribbonOf(view)).toHaveClass('pt-3.75', 'pb-4')
+    // The ribbon and the line under it share the box, so the strip keeps its 16 whether the line shows or not.
+    expect(ribbonOf(view).parentElement).toHaveClass('pt-3.75', 'pb-4', 'gap-4')
     expect(screen.getByRole('region', { name: 'Featured' })).toHaveClass('sm:-mt-4.25')
     // The product page's order: the strip, the description, what is new, the rest, Information, the report link.
     // A featured card's name is a heading at the sections' level, as News and Apps are.
@@ -172,10 +175,12 @@ describe('the source page as the product page', () => {
       .getAllByRole('term')
       .map((term) => term.textContent)
 
-    expect(labels).toEqual(['Apps', 'PAL', 'Sideload', 'News', 'Updated'])
+    // Trust leads, as age does on the product page (spec §9, 2026-09-07); Content only when a reviewer flagged it.
+    expect(labels).toEqual(['Trust', 'Apps', 'PAL', 'Sideload', 'News', 'Updated'])
     const facts = [...ribbon.querySelectorAll('[data-slot="ribbon-item"]')].map(
       (item) => `${item.querySelector('dt')?.textContent} ${item.querySelector('dd')?.textContent}`
     )
+    expect(facts).toContain(`Trust ${TRUST_WORDS[SOURCE.trust]}`)
     expect(facts).toContain('Apps 42')
     expect(facts).toContain('News 2')
     expect(facts).toContain('Updated 3 Sept')
@@ -194,7 +199,52 @@ describe('the source page as the product page', () => {
       .getAllByRole('term')
       .map((term) => term.textContent)
 
-    expect(labels).toEqual(['Apps', 'PAL', 'Sideload'])
+    expect(labels).toEqual(['Trust', 'Apps', 'PAL', 'Sideload'])
+  })
+
+  it("shows what a reviewer flagged as Content in the ribbon, the words joined by ·, at the product page's badge geometry", async () => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust: 'unverified', flags: ['nsfw', 'tweaked'] }) })
+    const view = render(await SourcePage(params()))
+    const ribbon = ribbonOf(view)
+    const facts = [...ribbon.querySelectorAll('[data-slot="ribbon-item"]')].map(
+      (item) => `${item.querySelector('dt')?.textContent} ${item.querySelector('dd')?.textContent}`
+    )
+
+    expect(facts.slice(0, 2)).toEqual(['Trust Unverified', 'Content Sensitive · Tweaked'])
+  })
+
+  it('explains the trust and the labels in one line under the ribbon, dismissed with Got it (2026-09-07)', async () => {
+    localStorage.clear()
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust: 'unverified', flags: ['nsfw', 'tweaked'] }) })
+    const view = render(await SourcePage(params()))
+
+    const line = await screen.findByText(
+      'Nobody has reviewed who publishes this source, and a reviewer labelled it Sensitive and Tweaked.'
+    )
+    const gate = line.closest('[data-slot="notice-gate"]') as HTMLElement
+    expect(view.container.querySelectorAll('[data-slot="notice-gate"]')).toHaveLength(1)
+    expect(ribbonOf(view).compareDocumentPosition(gate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(gate).getByRole('button', { name: 'Got it' })).toBeInTheDocument()
+  })
+
+  it('explains an unverified publisher alone, and a label alone, in the words for each', async () => {
+    localStorage.clear()
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust: 'unverified', flags: [] }) })
+    const first = render(await SourcePage(params()))
+    expect(await screen.findByText('Nobody has reviewed who publishes this source.')).toBeInTheDocument()
+    first.unmount()
+
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, flags: ['jailbreak'] }) })
+    render(await SourcePage(params()))
+    expect(await screen.findByText('A reviewer labelled this source Jailbreak.')).toBeInTheDocument()
+  })
+
+  it('shows no line for a reviewed, unflagged source', async () => {
+    localStorage.clear()
+    const view = render(await SourcePage(params()))
+    await screen.findByRole('heading', { level: 1, name: SOURCE.name })
+
+    expect(view.container.querySelector('[data-slot="notice-gate"]')).toBeNull()
   })
 
   it('puts no store control on the page: the store is the sidebar’s, a cookie the server reads (ADR 0043)', async () => {

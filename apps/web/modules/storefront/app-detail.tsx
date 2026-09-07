@@ -54,8 +54,12 @@ interface AppHeroProps {
 
 interface AppDetailViewProps {
   listing: Listing
-  /** A source's notices — flagged, unverified — under the hero and above everything else, as the App Store's. */
+  /** The one line under the ribbon explaining its Trust and Content (§9), built by the page; none when nothing needs saying. */
   notices?: React.ReactNode
+  /** The recommended source's trust, in words, as the ribbon's first badge. */
+  trustLabel?: string | undefined
+  /** The carriers' flags, in words joined by ·, as the ribbon's Content badge. */
+  contentLabel?: string | undefined
   description?: Description | undefined
   latest?: VersionView | undefined
   screenshots: readonly Screenshot[]
@@ -107,6 +111,7 @@ export function AppDetailView(props: AppDetailViewProps) {
   const t = useTranslations('app')
   const storefront = useTranslations('source')
   const notices = useTranslations('notices')
+  const source = useTranslations('source')
   const format = useFormatter()
 
   const app = props.listing.app
@@ -136,7 +141,11 @@ export function AppDetailView(props: AppDetailViewProps) {
     })
   }
 
-  const facts: RibbonItem[] = []
+  // Trust and Content lead, as age and rating do on the product page: badges for what the feed cannot say (§9).
+  const facts: RibbonItem[] = [
+    ...(props.trustLabel === undefined ? [] : [{ label: source('ribbonTrust'), value: props.trustLabel }]),
+    ...(props.contentLabel === undefined ? [] : [{ label: notices('ribbonContent'), value: props.contentLabel }])
+  ]
   if (latest?.version !== undefined) {
     facts.push({ label: t('version'), value: latest.version })
   }
@@ -206,11 +215,15 @@ export function AppDetailView(props: AppDetailViewProps) {
 
   return (
     <div data-slot='app-detail' className='flex flex-col gap-8 px-6.25 pt-3 pb-6 sm:gap-7.5 lg:px-10 lg:pb-8'>
-      {props.notices}
-
       {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the screenshots, no line — the device line
-          under the strip carries the hairline (§20.9). */}
-      {facts.length === 0 ? null : <Ribbon items={facts} className='pt-3.75 pb-4' />}
+          under the strip carries the hairline (§20.9) — and under the ribbon, the one line that explains its Trust
+          and Content (§9), 16 below it. */}
+      {facts.length === 0 && props.notices === undefined ? null : (
+        <div data-slot='app-facts' className='flex flex-col gap-4 pt-3.75 pb-4'>
+          {facts.length === 0 ? null : <Ribbon items={facts} />}
+          {props.notices}
+        </div>
+      )}
 
       {props.screenshots.length === 0 ? null : (
         <Screenshots

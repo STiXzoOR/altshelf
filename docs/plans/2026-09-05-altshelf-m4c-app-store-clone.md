@@ -976,9 +976,23 @@ class shown; nothing renders when all are dismissed), `(hub)/sources/[slug]/page
 `notices.ribbonContent`). Tests: `notice-gate.test.tsx` (one row, the dismissal covers every class, the reload check),
 `source-detail.test.tsx`, `app-detail.test.tsx`, the page tests; `__e2e-tests__/storefront.spec.ts`'s notice dismissal.
 
-- [ ] Failing tests as above; then measured on `/sources/sidelix-app-store` and Delta's page at 390 and 1440 in both
+- [x] Failing tests as above; then measured on `/sources/sidelix-app-store` and Delta's page at 390 and 1440 in both
       schemes: the ribbon's items at the product page's badge geometry, the line at the callout role, no white cards.
-- [ ] Commit: `feat(web): notices are badges in the ribbon and one line under it`.
+- [x] Commit: `feat(web): notices are badges in the ribbon and one line under it`.
+
+**Record, 2026-09-07.** The ribbon leads with "Trust" over the trust word and, when a reviewer flagged the source,
+"Content" over the flag words joined by `·` — on a source page from its own row, on an app page from the recommended
+source's trust and the carriers' union; `NoticeGate` is one row — the glyph at 16, the sentence at the callout role in
+the secondary colour, "Got it" as words — covering every class it is handed and recording them all, nothing once all are
+dismissed, and no card; each page builds one sentence (`summaryUnverified`, `summaryFlagged`, `summaryBoth`,
+`summaryApp`, the labels through `format.list`) and mounts one gate under the ribbon in the ribbon's box, so the strip
+keeps its 16 either way. The two sentences the stack of cards used are gone from the catalogue. Measured on the dev
+server on `/sources/sidelix-app-store` and Delta's page at 1440 and 390 in both schemes: the badges in the ribbon's own
+geometry (Trust Unverified · Content Tweaked; Trust Official · Content Tweaked · Jailbreak), the line 16 under the
+ribbon at 12/15 in the secondary colour with Got it at 12 semibold in the key colour, no ground behind it, overflow 0,
+and the contrast probe lists nothing below AA on either page at either width. No end-to-end dismissal: the seed carries
+one developer-trust, unflagged source, so no page shows the line there; the unit tests cover the dismissal and the
+reload. Unit: gate 7, source page 31, app page 19, hub sensitive 5.
 
 ### Task 53: the sixth side by side
 

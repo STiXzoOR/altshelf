@@ -50,7 +50,7 @@ interface SourceDetailViewProps {
   /** What the Featured strip holds, chosen by the page. */
   featured: readonly Listing[]
   news: readonly NewsItem[]
-  /** The source's notices — unverified, flagged — under the hero and above everything else, as the App Store's. */
+  /** The one line under the ribbon explaining its Trust and Content (§9), built by the page; none when nothing needs saying. */
   notices?: React.ReactNode
   /** The page for an app of this source. */
   hrefFor: (bundleId: string) => string
@@ -135,7 +135,13 @@ export function SourceDetailView(props: SourceDetailViewProps) {
   const sideload = props.listings.filter((listing) => listing.kinds.includes('ipa')).length
   const read = source.lastIndexedAt === undefined ? undefined : new Date(source.lastIndexedAt)
 
-  const facts: RibbonItem[] = []
+  // Trust leads, as age does on the product page, and Content follows when a reviewer flagged the source: the facts
+  // a reader cannot learn from the feed, as badges in the ribbon (spec §9, 2026-09-07).
+  const flagWords = { nsfw: notices('flagNsfw'), tweaked: notices('flagTweaked'), jailbreak: notices('flagJailbreak') }
+  const facts: RibbonItem[] = [{ label: t('ribbonTrust'), value: trust[source.trust] }]
+  if (source.flags.length > 0) {
+    facts.push({ label: notices('ribbonContent'), value: source.flags.map((flag) => flagWords[flag]).join(' · ') })
+  }
   if (props.appCount > 0) {
     facts.push({ label: t('ribbonApps'), value: format.number(props.appCount) })
   }
@@ -177,10 +183,12 @@ export function SourceDetailView(props: SourceDetailViewProps) {
 
   return (
     <div data-slot='source-detail' className='flex flex-col gap-8 px-6.25 pt-3 pb-6 sm:gap-7.5 lg:px-10 lg:pb-8'>
-      {props.notices}
-
-      {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the strip, no line (§20.9). */}
-      {facts.length === 0 ? null : <Ribbon items={facts} className='pt-3.75 pb-4' />}
+      {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the strip, no line (§20.9) — and under the
+          ribbon, the one line that explains its Trust and Content (§9), 16 below it. */}
+      <div data-slot='source-facts' className='flex flex-col gap-4 pt-3.75 pb-4'>
+        <Ribbon items={facts} />
+        {props.notices}
+      </div>
 
       {props.listings.length === 0 ? (
         props.empty

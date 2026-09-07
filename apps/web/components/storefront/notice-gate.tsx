@@ -1,32 +1,26 @@
 'use client'
 
-import * as React from 'react'
-import { Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
+import type * as React from 'react'
+import { InformationCircleIcon } from '@hugeicons/core-free-icons'
 import { useIsClient, useLocalStorage } from 'usehooks-ts'
-import { Button } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
- * Shows a notice once per label class, and never again once it has been dismissed.
+ * One quiet line under the ribbon (spec §9, rewritten 2026-09-07): the info glyph, one sentence in the callout role
+ * and the secondary label, and a "Got it" control.
  *
- * Nothing renders during the server pass or before the stored value has been read. That costs the notice one
- * frame and buys the absence of the opposite failure: a reader who dismissed it last week seeing it flash on
- * every page load while localStorage is consulted.
- *
- * `useLocalStorage` also decides what a corrupted value means. It answers with the fallback rather than throwing,
- * so a reader whose storage is unreadable sees the notice again — which is the safe direction for a content
- * warning to fail in.
- *
- * It sits under the hero, inside the page, as the App Store's own notices under a product hero do, and leads with
- * a glyph so a reader scanning the page sees a notice before reading it.
+ * The sentence explains every label class the page carries — that nobody reviewed the publisher, what a flag means
+ * — so one line covers them all, and dismissing it records them all in `localStorage.notices`: a reader sees each
+ * explanation once. It renders on the client alone; a crawler sees the page and not the line. A stored value that
+ * cannot be read is nothing dismissed, so a corrupted store shows the line rather than throwing on mount.
  */
 interface NoticeGateProps {
-  /** The label class this notice covers — one of the registry's flags. */
-  notice: string
+  /** The label classes the sentence explains — `unverified`, `nsfw`, `tweaked`, `jailbreak` — all recorded on Got it. */
+  notices: readonly string[]
+  /** The one sentence. */
   children: React.ReactNode
-  /** What the dismiss control is called. */
-  dismissLabel?: string
+  dismissLabel: string
   onDismiss?: () => void
   className?: string | undefined
 }
@@ -34,32 +28,35 @@ interface NoticeGateProps {
 export function NoticeGate(props: NoticeGateProps) {
   const isClient = useIsClient()
   const [dismissed, setDismissed] = useLocalStorage<string[]>('notices', [], { initializeWithValue: false })
+  const pending = props.notices.filter((notice) => !dismissed.includes(notice))
 
-  if (!isClient || dismissed.includes(props.notice)) {
+  if (!isClient || pending.length === 0) {
     return null
   }
 
   return (
     <div
       data-slot='notice-gate'
-      data-notice={props.notice}
-      className={cn('flex items-start gap-3 rounded-2xl bg-card p-4 text-sm', props.className)}
+      data-notices={props.notices.join(' ')}
+      className={cn('flex items-start gap-2', props.className)}
     >
       <span data-slot='notice-gate-icon' aria-hidden='true' className='mt-px shrink-0 text-muted-foreground'>
-        <Icon icon={InformationCircleIcon} size={18} strokeWidth={2} />
+        <Icon icon={InformationCircleIcon} size={16} strokeWidth={2} />
       </span>
-      <div className='min-w-0 flex-1 self-center'>{props.children}</div>
-      <Button
-        variant='ghost'
-        size='icon-sm'
-        aria-label={props.dismissLabel ?? 'Dismiss'}
+      <p data-slot='notice-gate-text' className='min-w-0 flex-1 text-callout text-muted-foreground'>
+        {props.children}
+      </p>
+      <button
+        type='button'
+        data-slot='notice-gate-dismiss'
+        className='shrink-0 rounded-xs text-callout font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
         onClick={() => {
-          setDismissed([...dismissed, props.notice])
+          setDismissed([...dismissed, ...pending])
           props.onDismiss?.()
         }}
       >
-        <Icon icon={Cancel01Icon} size={16} />
-      </Button>
+        {props.dismissLabel}
+      </button>
     </div>
   )
 }

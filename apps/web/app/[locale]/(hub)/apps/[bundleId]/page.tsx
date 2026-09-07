@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { storesFor } from '@altshelf/constants/stores'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import type { HealthLabels } from '@/components/storefront/health-dot'
@@ -26,6 +26,14 @@ const CLIENT_KEYS = { pal: 'clientPal', classic: 'clientClassic', sidestore: 'cl
 
 /** The three stores, in the `settings` namespace's short words, for "Not available on PAL". */
 const STORE_KEYS = { pal: 'storePal', classic: 'storeClassic', sidestore: 'storeSidestore' } as const
+
+/** The `source` namespace's words for a trust level, for the ribbon's first badge. */
+const TRUST_KEYS = {
+  official: 'trustOfficial',
+  developer: 'trustDeveloper',
+  community: 'trustCommunity',
+  unverified: 'trustUnverified'
+} as const
 
 export async function generateMetadata(props: PageProps<'/[locale]/apps/[bundleId]'>): Promise<Metadata> {
   const params = await props.params
@@ -77,6 +85,8 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
   const flagKeys: Record<string, string> = { nsfw: 'flagNsfw', tweaked: 'flagTweaked', jailbreak: 'flagJailbreak' }
+  const flagWords = app.flags.map((flag) => notices(flagKeys[flag] ?? flag))
+  const format = await getFormatter()
 
   const healthLabels: HealthLabels = {
     healthy: words('healthHealthy'),
@@ -139,18 +149,17 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
     >
       <AppDetailView
         listing={app.listing}
+        // §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
+        // what the catalogue row already stores: an app is as flagged as the most flagged source offering it. They
+        // are the ribbon's Content badge, with the recommended source's trust before it, and one line under the
+        // ribbon explains them (2026-09-07).
+        trustLabel={recommended === undefined ? undefined : words(TRUST_KEYS[recommended.source.trust])}
+        contentLabel={app.flags.length === 0 ? undefined : flagWords.join(' · ')}
         notices={
-          // §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
-          // what the catalogue row already stores: an app is as flagged as the most flagged source offering it.
-          // They sit under the hero, inside the page, where the App Store puts its own notices.
           app.flags.length === 0 ? undefined : (
-            <div className='flex flex-col gap-3'>
-              {app.flags.map((flag) => (
-                <NoticeGate key={flag} notice={flag}>
-                  <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
-                </NoticeGate>
-              ))}
-            </div>
+            <NoticeGate notices={app.flags} dismissLabel={notices('dismiss')}>
+              {notices('summaryApp', { labels: format.list(flagWords) })}
+            </NoticeGate>
           )
         }
         description={described === undefined ? undefined : { text: described.text, locale: described.locale }}

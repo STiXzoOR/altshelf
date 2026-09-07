@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Listing } from '@altshelf/constants/catalog'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NoticeGate } from '@/components/storefront/notice-gate'
@@ -79,6 +79,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
   const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
   const t = await getTranslations('source')
   const words = await getTranslations('notices')
+  const format = await getFormatter()
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
   const flagKeys: Record<string, string> = {
@@ -86,6 +87,16 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
     tweaked: 'flagTweaked',
     jailbreak: 'flagJailbreak'
   }
+  // One sentence for everything the ribbon's Trust and Content badges need explaining (§9, 2026-09-07).
+  const labels = format.list(source.flags.map((flag) => words(flagKeys[flag] ?? flag)))
+  const sentence =
+    source.trust === 'unverified' && source.flags.length > 0
+      ? words('summaryBoth', { labels })
+      : source.trust === 'unverified'
+        ? words('summaryUnverified')
+        : source.flags.length > 0
+          ? words('summaryFlagged', { labels })
+          : undefined
 
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
@@ -135,18 +146,10 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
         home={home}
         reportHref={reportHref(source.slug, source.feedUrl)}
         notices={
-          notices.length === 0 ? undefined : (
-            <div className='flex flex-col gap-3'>
-              {notices.map((notice) => (
-                <NoticeGate key={notice} notice={notice}>
-                  <p>
-                    {notice === 'unverified'
-                      ? words('unverified')
-                      : words('flagged', { label: words(flagKeys[notice] ?? notice) })}
-                  </p>
-                </NoticeGate>
-              ))}
-            </div>
+          sentence === undefined ? undefined : (
+            <NoticeGate notices={notices} dismissLabel={words('dismiss')}>
+              {sentence}
+            </NoticeGate>
           )
         }
         empty={

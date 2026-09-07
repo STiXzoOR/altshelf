@@ -104,17 +104,25 @@ describe('the canonical app page', () => {
 
 /** Milestone 4b (§19.7): the product page, in the App Store's order. */
 describe('the canonical app page as the product page', () => {
-  it('puts a source’s notice under the hero, inside the page, as the App Store puts its own', async () => {
-    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked'] }) })
+  it('puts the carriers’ labels in the ribbon as Content, and one line under the ribbon, as the App Store puts its own', async () => {
+    localStorage.clear()
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked', 'nsfw'] }) })
     const view = render(await AppPage(paramsFor(BUNDLE_ID)))
     const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
-    const notice = (await screen.findByText('This source is labelled Tweaked.')).closest(
-      '[data-slot="notice-gate"]'
-    ) as HTMLElement
+    const notice = (
+      await screen.findByText('A reviewer labelled the sources carrying this app Tweaked and Sensitive.')
+    ).closest('[data-slot="notice-gate"]') as HTMLElement
+    const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
+    const facts = [...ribbon.querySelectorAll('[data-slot="ribbon-item"]')].map(
+      (item) => `${item.querySelector('dt')?.textContent} ${item.querySelector('dd')?.textContent}`
+    )
 
     expect(screen.getByRole('main')).toContainElement(notice)
     expect(hero.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ribbon.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(notice.closest('[data-slot="app-detail"]')).not.toBeNull()
+    // Trust is the recommended source's; Content the union of the carriers' flags.
+    expect(facts.slice(0, 2)).toEqual(['Trust Developer', 'Content Tweaked · Sensitive'])
   })
 
   it('opens with the hero: the name, the subtitle, the meta line, Get and Share', async () => {
@@ -228,18 +236,19 @@ describe('the canonical app page’s ribbon', () => {
     await screen.findByRole('heading', { name: 'More from STiX Apps' })
     const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
 
-    expect(ribbon).toHaveClass('pt-3.75', 'pb-4')
+    expect(ribbon.parentElement).toHaveClass('pt-3.75', 'pb-4', 'gap-4')
     expect(ribbon).not.toHaveClass('border-b', 'pb-6')
     expect(view.container.querySelector('[data-slot="screenshots"]')).toHaveClass('sm:-mt-4.25')
   })
 
-  it('holds the six facts §19.7 fixes, and nothing else', async () => {
+  it('holds the trust badge (§9) and the six facts §19.7 fixes, and nothing else', async () => {
     // Review pass, 2026-09-04: the ribbon also carried one "Installs with" fact per client, which Information
     // already says under Available on, and eight facts read as a table rather than a ribbon.
     const view = await renderPage(await AppPage(paramsFor(DELTA.app.bundleId)))
     const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
 
     expect([...ribbon.querySelectorAll('dt')].map((term) => term.textContent)).toEqual([
+      'Trust',
       'Version',
       'Size',
       'Requires',
