@@ -82,7 +82,7 @@ let onUrlUpdate: OnUrlUpdateFunction | undefined
  * The router the framework would have mounted. The store menu asks it for the page again after writing the cookie
  * (ADR 0043), and `useRouter` throws without one; every method is a no-op a test can spy on.
  */
-export const router: AppRouterInstance = {
+const router: AppRouterInstance = {
   back: () => {},
   forward: () => {},
   refresh: () => {},
