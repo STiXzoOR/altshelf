@@ -19,7 +19,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
-| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 40 | 39 | 🔨 in progress |
+| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 39 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -45,7 +45,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4c | B — the chrome | 4 | 4 | ✅ |
 | 4c | C — the furniture | 11 | 11 | ✅ |
 | 4c | D — the pages | 7 | 7 | ✅ |
-| 4c | E — the review loop | 13 | 12 | 🔨 |
+| 4c | E — the review loop | 27 | 12 | 🔨 |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
 | 5 | C — home, the sources directory, news and about | 6 | 6 | ✅ |
@@ -74,6 +74,20 @@ Every task not yet settled, in the order it is meant to be done.
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
 | 4c | E | 34. the ambient background, as `apps.apple.com` paints it | 0/3 |
+| 4c | E | 41. the store is a cookie, and every read takes it | 0/3 |
+| 4c | E | 42. every hub page reflows to the store | 0/3 |
+| 4c | E | 43. a source and an app under the store | 0/2 |
+| 4c | E | 44. the record of the store | 0/2 |
+| 4c | E | 45. a shelf clips nothing | 0/2 |
+| 4c | E | 46. the phone chrome, the chip and the sheet | 0/2 |
+| 4c | E | 47. the hero card edge to edge, and every word on a tint at AA | 0/2 |
+| 4c | E | 48. every category has a hero on the whole wash, from a complete catalogue | 0/3 |
+| 4c | E | 49. news that reads right | 0/2 |
+| 4c | E | 50. search is the App Store's search page | 0/2 |
+| 4c | E | 51. submitting a source is a dialog | 0/2 |
+| 4c | E | 52. notices are badges and one line | 0/2 |
+| 4c | E | 53. the sixth side by side | 0/1 |
+| 4c | E | 54. the gate | 0/1 |
 | 5 | F | 36. close the milestone | 4/6 |
 | 6 | A | 4. Phase A gate | 3/4 |
 | 6 | B | 9. Phase B gate | 4/5 |
@@ -118,4 +132,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**195 of 241 tasks settled** across 11 plan documents.
+**195 of 255 tasks settled** across 11 plan documents.

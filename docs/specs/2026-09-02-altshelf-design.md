@@ -639,14 +639,17 @@ Transitions API that today's Astro site uses as the fallback; `prefers-reduced-m
 
 Unchanged from M8 §4 and M9, plus sensitive content and notices:
 
-| Preference                                                            | Storage                                                 | Applied by                                              | Markup                                   |
-| --------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------- |
-| Store: `all`, `pal`, `classic`, `sidestore`                           | `localStorage.store`                                    | inline head script before paint sets `html[data-store]` | `data-stores`, `data-store-only`         |
-| Appearance: system, light, dark                                       | next-themes (`attribute="class"`, `storageKey="theme"`) | next-themes' inline script                              | `.dark`, `.light`, `color-scheme`        |
-| Sensitive content: blur, show                                         | `localStorage.nsfw`                                     | inline head script sets `html[data-nsfw]`               | `data-nsfw` on cards, icons, screenshots |
-| Notices: per label class `unverified`, `tweaked`, `jailbreak`, `nsfw` | `localStorage.notices` (JSON of dismissed classes)      | `NoticeGate` client component after mount               | none                                     |
+| Preference                                                            | Storage                                                                    | Applied by                                                                                         | Markup                                                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Store: `all`, `pal`, `classic`, `sidestore`                           | the `altshelf-store` cookie, a year, `SameSite=Lax` (ADR 0043, 2026-09-07) | every catalogue read inside a page's boundary takes it; the sidebar's menu writes it and refreshes | none: a shelf, a chin or a count with nothing in it for the store is not rendered |
+| Appearance: system, light, dark                                       | next-themes (`attribute="class"`, `storageKey="theme"`)                    | next-themes' inline script                                                                         | `.dark`, `.light`, `color-scheme`                                                 |
+| Sensitive content: blur, show                                         | `localStorage.nsfw`                                                        | inline head script sets `html[data-nsfw]`                                                          | `data-nsfw` on cards, icons, screenshots                                          |
+| Notices: per label class `unverified`, `tweaked`, `jailbreak`, `nsfw` | `localStorage.notices` (JSON of dismissed classes)                         | `NoticeGate` client component after mount                                                          | none                                                                              |
 
-The inline script is one `<script>` with an `id` in the root layout, twenty lines, no dependencies.
+The inline script is one `<script>` with an `id` in the root layout, twenty lines, no dependencies. The store left it on
+2026-09-07: a preference that decides what a page contains is read on the server, where Cache Components let a cookie be
+read inside the boundary the catalogue is already read in, so the shell stays static and the page reflows rather than
+hiding rows in CSS.
 
 ### 7.4 Search and browse
 
@@ -1030,11 +1033,14 @@ reading the code.
 
 ## 9. Notices, sensitive content, settings, reporting
 
-**Notice dialog.** `NoticeGate` wraps source and app pages. When the entity has a flag or is `unverified` and the class
-is not dismissed, it opens a `ResponsiveAlertDialog` on mount: title per class ("Unverified source", "Modified apps",
-"Jailbreak tools", "Sensitive content"), two sentences explaining what the label means and that AltShelf does not host
-files, a link to `/about`, a "Don't show this again" switch, Continue and Go back. Continue records nothing unless the
-switch is on; Go back is `router.back()` or home. Crawlers see the page content; the dialog is client-only.
+**Notices** (rewritten 2026-09-07; the dialog this paragraph once described was never the App Store's and was retired
+with the stack of cards that replaced it). A source's trust and content flags are facts, and the product page shows its
+facts in the ribbon under the hero — where `apps.apple.com` now shows age and rating as badges: "Trust" over the trust
+word, and "Content" over the flag words joined by `·`, on a source page and on an app page (the flags being the union of
+the carrying sources'). Under the ribbon, one quiet line — the info glyph, one sentence in the callout role and the
+secondary label saying that nobody has reviewed the publisher and what the labels mean, and a "Got it" control — which
+`NoticeGate` shows until it is dismissed, recording every label class the line covered in `localStorage.notices`, so a
+reader sees each explanation once. Crawlers see the page content; the line is client-only. Nothing else interrupts.
 
 **Sensitive content.** Apps in a source flagged `nsfw` render icons, screenshots, cards and the hero artwork inside
 `Sensitive`, which applies `filter: blur(24px)` with an overlay label and a tap to reveal for that element.
@@ -1580,24 +1586,26 @@ sidebar is present at 834 px, as it is on `apps.apple.com` at that width.
 Measured from `:root` and its `prefers-color-scheme: dark` block, stored in oklch (ADR 0033), mapped onto shadcn's names
 so every primitive picks them up unchanged.
 
-| Token                          | Light                | Dark                    | App Store variable                    |
-| ------------------------------ | -------------------- | ----------------------- | ------------------------------------- |
-| `--background`                 | `#f5f5f7`            | `#151515`               | `--pageBg`                            |
-| `--foreground`                 | black at 0.88        | white at 0.92           | `--systemPrimary`                     |
-| `--muted-foreground`           | black at 0.56        | white at 0.64           | `--systemSecondary`                   |
-| tertiary label (via `/48`)     | black at 0.48        | white at 0.40           | `--systemTertiary`                    |
-| `--card`                       | `#ffffff`            | `#2b2b2b`               | the chart card; `--opaqueShelfBG`     |
-| `--muted`                      | black at 0.05        | white at 0.05           | `--shelfBG`, `--systemQuinary`        |
-| `--secondary`                  | black at 0.10        | white at 0.10           | `--systemQuaternary`                  |
-| `--border`                     | black at 0.15        | white at 0.10           | `--labelDivider`                      |
-| `--input`                      | black at 0.15        | white at 0.15           | `--searchBarBorderColor`              |
-| `--sidebar`                    | `rgba(60,60,67,.03)` | `rgba(235,235,245,.03)` | `--navSidebarBG`                      |
-| `--sidebar-accent`             | `rgba(31,31,31,.07)` | white at 0.08           | `--navSidebarSelectedState`           |
-| `--sidebar-border`             | black at 0.15        | white at 0.10           | `--labelDivider`                      |
-| `--popover`                    | `#ffffff`            | `#2b2b2b`               | menus and sheets                      |
-| `--footer`                     | `#f2f2f2`            | `#323232`               | `--footerBg`                          |
-| `--primary`                    | ADR 0031's teal      | ADR 0031's mint         | `--keyColor` — the one AltStore value |
-| `--tint` / `--tint-foreground` | ADR 0040             | ADR 0040                | `--today-card-accent-color`           |
+| Token                          | Light                | Dark                    | App Store variable                                   |
+| ------------------------------ | -------------------- | ----------------------- | ---------------------------------------------------- |
+| `--background`                 | `#f5f5f7`            | `#151515`               | `--pageBg`                                           |
+| `--foreground`                 | black at 0.88        | white at 0.92           | `--systemPrimary`                                    |
+| `--muted-foreground`           | black at 0.56        | white at 0.64           | `--systemSecondary`                                  |
+| tertiary label (via `/48`)     | black at 0.48        | white at 0.40           | `--systemTertiary`                                   |
+| `--card`                       | `#ffffff`            | white at 0.10           | the chart card, the search card                      |
+| `--bar`                        | `#ffffff`            | `rgb(46,46,46)`         | the phone bar, the drawer (2026-09-07)               |
+| `--chip`                       | `#ffffff`            | `#363638`               | the category chip, opaque over the wash (2026-09-07) |
+| `--muted`                      | black at 0.05        | white at 0.05           | `--shelfBG`, `--systemQuinary`                       |
+| `--secondary`                  | black at 0.10        | white at 0.10           | `--systemQuaternary`                                 |
+| `--border`                     | black at 0.15        | white at 0.10           | `--labelDivider`                                     |
+| `--input`                      | black at 0.15        | white at 0.15           | `--searchBarBorderColor`                             |
+| `--sidebar`                    | `rgba(60,60,67,.03)` | `rgba(235,235,245,.03)` | `--navSidebarBG`                                     |
+| `--sidebar-accent`             | `rgba(31,31,31,.07)` | white at 0.08           | `--navSidebarSelectedState`                          |
+| `--sidebar-border`             | black at 0.15        | white at 0.10           | `--labelDivider`                                     |
+| `--popover`                    | `#ffffff`            | `#2b2b2b`               | menus and sheets                                     |
+| `--footer`                     | `#f2f2f2`            | `#323232`               | `--footerBg`                                         |
+| `--primary`                    | ADR 0031's teal      | ADR 0031's mint         | `--keyColor` — the one AltStore value                |
+| `--tint` / `--tint-foreground` | ADR 0040             | ADR 0040                | `--today-card-accent-color`                          |
 
 Text on artwork is white at 0.92 with its secondary at 0.56, composited `plus-lighter`; on a pale tint the card switches
 to `on-light` and uses the light-scheme labels. The `lg` media block that gave the desktop a different ground from the
@@ -1612,16 +1620,18 @@ phone is gone: the App Store's page ground is one value per scheme at every widt
 | `rounded-md`   | 9 px                         | `--global-border-radius-small`; a chip                          |
 | `rounded-lg`   | 12 px                        | `--global-border-radius-medium`; a category tile                |
 | `rounded-xl`   | 17 px                        | `--global-border-radius-large`; every card, the hero, the strip |
-| `rounded-2xl`  | 24 px                        | `--global-border-radius-xlarge`; the chart card                 |
+| `rounded-2xl`  | 24 px                        | `--global-border-radius-xlarge`; the chart card, a sheet's top  |
+| `rounded-3xl`  | 28 px                        | the search card (2026-09-07)                                    |
 | `rounded-full` | 1000 px                      | the pill, the dots, the segmented control                       |
 | `rounded-icon` | 23 %                         | `.app-icon.rounded-rect`; 25 % when Apple pre-renders           |
 | `shadow-sm`    | `0 3px 9px rgba(0,0,0,.08)`  | `--shadow-small`; cards, lockup artwork                         |
 | `shadow-md`    | `0 3px 20px rgba(0,0,0,.08)` | `--shadow-medium`; the hero                                     |
 
-The radii are no longer derived from one `--radius`; the six are declared, and `3xl` is `2xl` and `4xl` the pill so a
-registry component keeps its shape. Artwork carries a 0.5 px inset stroke of `--foreground` at 0.10 (0.25 in dark) so a
-white icon has an edge on a white card — an `@utility artwork-stroke`. Shadows are the same in both schemes; the App
-Store does not switch them off in dark.
+The radii are no longer derived from one `--radius`; the seven are declared, and `4xl` is the pill so a registry
+component keeps its shape — which is why the drawer's popup names `rounded-t-2xl` itself (2026-09-07: on the theme's
+`4xl` a phone sheet's corners were half its height). Artwork carries a 0.5 px inset stroke of `--foreground` at 0.10
+(0.25 in dark) so a white icon has an edge on a white card — an `@utility artwork-stroke`. Shadows are the same in both
+schemes; the App Store does not switch them off in dark.
 
 ### 20.4 Type roles
 
@@ -1658,11 +1668,16 @@ colour, no icon swap. A group label is `text-footnote` semibold secondary with 1
 the appearance control in the App Store's segmented control: ground `rgba(118,118,128,.12)`, the selected segment white
 with `0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)` and a hairline, `rounded-full`.
 
-**Phone chrome** (below `sm`). `apps.apple.com`'s: a sticky 44 px bar on `bg-card` under `shadow-xs` (0 1px 2px at .1),
-a three-column grid 12 px from the start and 11 from the end — the hamburger, a 44 × 44 button holding two 20 × 2 bars
-in the key colour 6 px apart; the wordmark centred as the way home. The sidebar opens as a drawer from the inline start,
-260 px on `bg-background`, a dialog that closes on Escape, the scrim and any navigation. No tab bar, no nav bar and no
-settings sheet: the store menu, the search and the appearance control are the sidebar's on every width.
+**Phone chrome** (below `sm`; the bar and the drawer re-measured live on 2026-09-07). `apps.apple.com`'s: a sticky 44 px
+bar under `shadow-xs` (0 1px 2px at .1), a three-column grid 12 px from the start and 11 from the end — the hamburger, a
+44 × 44 button holding two 20 × 2 bars in the key colour 6 px apart; the wordmark centred as the way home. The App
+Store's web bar is opaque on `--bar` — white, and `rgb(46,46,46)` dark — with no blur; AltShelf's is that colour at 80 %
+over `saturate(1.8) blur(20px)`, the iOS App Store's material, by the user's choice of 2026-09-07 and the one recorded
+divergence from the web. The drawer is the App Store's: the whole navigation sliding in under the bar, full width and to
+the viewport's foot on `--bar`, with no scrim, while the hamburger's two bars turn into the X that closes it; a dialog
+that also closes on Escape and any navigation. No tab bar, no nav bar and no settings sheet: the store menu, the search
+and the appearance control are the sidebar's on every width, and a page carries no segmented control of its own for the
+store.
 
 **Footer.** `bg-footer`, `text-callout` secondary; the locale row first with each entry separated by a 1 px
 `border-secondary` at 10 px either side; then the copyright line; then the links row. Above `md` the two slots sit side
@@ -1748,9 +1763,13 @@ column's width: `.container` at `rounded-xl` on a 1 px border of black at 10 % (
 gutter — and 1100 × 540 from `lg`. `.image-container` is painted in the artwork's colour (the publisher's tint through
 the pair) and holds the picture at the card's height at its own ratio,
 `position: absolute; inset-inline-end: 0; width: auto` from `lg` and centred below — never covering, so a portrait
-screenshot stands whole on the tint. `.gradient` is the only layer over it: a `backdrop-filter: blur(40px)` painted
-`linear-gradient(55deg, rgb(from --color r g b / .25), transparent 50%)` under `saturate(1.5) brightness(.9)`, masked to
-the words' corner by
+screenshot stands whole. Apple's editorial art fills its card; a feed's screenshot is portrait and left 78 % of the card
+flat tint at 1440 (2026-09-07), so under the picture AltShelf paints the card's own wash — the same screenshot as
+`hero-fill`, `blur(40px) saturate(1.3)` at 1.2 scale covering the card, over the tint that shows while it loads — and
+from `lg` a second screenshot stands beside the first at 20 px when the app has one. A card with no screenshot stands
+the icon centred over a `hero-fill` of the icon, the App Store's product-icon glow. `.gradient` is the only layer over
+it: a `backdrop-filter: blur(40px)` painted `linear-gradient(55deg, rgb(from --color r g b / .25), transparent 50%)`
+under `saturate(1.5) brightness(.9)`, masked to the words' corner by
 `radial-gradient(ellipse 127% 130% at 5% 100%, #000 18%, #000 24%, rgba(0,0,0,.66) 32%, transparent 40%), linear-gradient(51deg, #000, transparent 55%)`;
 below `lg` the rotation is 0 and the mask `linear-gradient(0deg, #000 28%, transparent 56%)`. `.metadata-container` sits
 absolute at the foot, 40 % wide with 40 px of start and bottom padding from `xl`, 50 % at 20 / 20 from `lg`, the column
@@ -1758,11 +1777,15 @@ and centred below, `text-wrap: pretty`: the eyebrow at the tall callout (12 / 17
 below `lg`), the title `text-header` bold at white .92 (`title-1` below `lg`), the subtitle 13 / 18 at white .64 with 8
 above; then `.lockup-container` — 20 above, a 1 px hairline of white at .1, 20 of padding, 350 wide from `lg` (the
 column below, 20 / 0 / 10, left-aligned) — the 64 px icon, 16, the name `text-title-3` semibold at two lines over the
-line `text-headline` at white .64, and the `transparent` pill: 15 / 20 bold on white .25, 7 × 16. The eyebrow and the
+line `text-headline` at white .64, and the `transparent` pill: 15 / 20 bold on white .25, 7 × 16, the words' corner of
+the gradient carrying a fifth of black under the tint's quarter so white on the pill reaches AA on any art (2026-09-07;
+`tintPair` darkens the tint by the same rule, white on the ground blended with white at .25). The eyebrow and the
 paragraphs blend `plus-lighter`. No protection layer and no chin. The dots pill at the foot's centre. Behind the page's
-top, the **ambient glow**: the artwork blurred 60 px at 1.5 scale, `z-index: -1`, so the ground around the hero takes
-its colour, and a scroll fades it. The carousel is a one-column shelf with snapping and the paddles; its list is
-full-bleed on a phone and padded by the gutter from `sm`, as every strip.
+top, the **ambient background** (Task 34, re-measured at 2000 wide on 2026-09-07): one layer per card in an absolute box
+that is the whole content area right of the sidebar — `main`, never the centred column, which clipped it to hard edges
+on a wide screen — the layer 16:9 of that box at 1.2 scale, 2088 × 1080 from (86, −90) at 2000 on both sites. The
+carousel is a one-column shelf with snapping and the paddles; its list is full-bleed on a phone and padded by the gutter
+from `sm`, as every strip.
 
 **Chart card** (Top Charts, read from the charts dump at three widths on 2026-09-06). `.container`: a flex column
 centred in 24 px of padding with 10 between its parts, `rounded-2xl`, `bg-card`, `shadow-sm` and no ring; square from
@@ -1786,7 +1809,19 @@ category's tint and the label `text-body` semibold; one row that scrolls with no
 the card `rounded-xl`, `shadow-sm`, `bg-card`; 16:9 artwork with a gradient and, over it at the bottom-left, a
 `text-subhead` semibold kicker at 56 %, `text-title-3` semibold title and a `text-callout` line clamped at one; a white
 chin with the app's lockup — 48 px icon, `text-title-3` semibold, `text-callout` — and the pill. AltShelf's news card is
-this, with the date as the eyebrow and the source's tint where there is no artwork.
+this, with the date as the eyebrow and the item's tint — the key colour when the feed sent none — where there is no
+artwork, the named app's icon, else the source's, centred large on it (2026-09-07: 78 of 599 items carry no picture),
+the shade from a quarter of the way down to black at .75 so a title on a light picture reads, and the chin only when the
+named app is installable on the reader's store. An item the feed dates after now is **pinned** (CONTEXT.md): its eyebrow
+is the word "Pinned" rather than a date, it leads its own source's news, and it is left out of the cross-source feeds
+where a date in 2050 would sit first forever.
+
+**Search card** (`.search-result`, read live on 2026-09-07 at 1440, 834 and 390). On the search page the results are
+cards, not rows: `bg-card` (white at a tenth in dark), `rounded-3xl` (28, the theme's seventh App Store radius),
+`shadow-md` (`0 3px 20px` at .08), 16 of padding; the 48 px icon, the name `text-body` bold, the line under it, the 64 ×
+32 View pill at the end; then up to three screenshots at the card's thirds, 8 apart — 102 × 221 at 1440, 159 × 344 on a
+tablet, 97 × 211 on a phone. Three columns of 353 at 24 × 20 at 1440, one column of 524 on a tablet and of 340 on a
+phone. The page is titled "Results for “_word_”".
 
 **Segmented control** (Top Charts' Free / Paid, `.segment-selector`). 34 px with 2 of padding around 30 px segments at
 `text-body` semibold and 6 × 16, `rounded-full`, the ground `rgba(118,118,128,.12)`, the selected segment white
@@ -1826,20 +1861,26 @@ sources (ranked). Numbers as the ribbon. Empty catalogue: one empty state under 
 **`/apps` — Apps.** The title "Apps" with the category chips under it. The hero carousel from `featured`, with the
 ambient glow. "New and updated" as a three-row lockup shelf. "Top sources" as a chart-card shelf, ranked. One three-row
 lockup shelf per category among the three largest. "What's happening" as an event-card shelf from `news(6)`. With a
-query, the results grid of lockups replaces everything under the chips, the count as a live region.
+word, the page is the App Store's search page (2026-09-07): the title "Results for “_word_”", the search cards in place
+of everything under the title, the count as a visually hidden live region, a "Show more" pill below the cards while the
+endpoint has a next page; clearing the field asks the server for the front again rather than an empty query. Every
+shelf, chip and result is the reader's store's.
 
-**`/sources` — Top Charts.** The title "Sources". A menu chip for the category and the trust segmented control on one
-row. The chart-card grid ranked by apps carried, five across at 1440. Pagination. Empty: "No sources yet".
+**`/sources` — Top Charts.** The title "Sources", with the Submit pill at its end. A menu chip for the category and the
+trust segmented control on one row. The chart-card grid ranked by apps carried on the reader's store, five across
+at 1440. Pagination. Empty: "No sources yet". Submitting a source (§10) is a responsive dialog on this page — a centred
+dialog from `sm`, a sheet below — opened by the pill, by the call to action under the grid, or by the address
+`?submit=true`, which is what `/submit` now redirects to (2026-09-07).
 
 **`/sources/[slug]` — the product page, for a publisher (2026-09-06).** Everything §20.9 says of an app's page, with the
 source's data in it, so the two measure the same at every width: the tinted hero with the round mark at 128 and 194, the
 name at the header role, the subtitle, the meta line "Developer · Online · 42 apps", Add and Share on the tint; then the
-body at the product page's rhythm — the notices, the fact ribbon (apps, PAL, sideload, news, updated) 13 under the hero,
-the publisher's featured apps as Today cards 13 under the ribbon where the screenshots sit, the description clamped at
-five lines, News as event cards with See all where What's New sits, Apps as the three-row lockup shelf with See all,
-Information as the grid — the feed address with its copy control, then website, trust, status, updated, apps — and the
-report link. The store switch sits under the hero on a phone. Nothing of the developer page's title row or the category
-page's carousel remains.
+body at the product page's rhythm — the fact ribbon (apps, PAL, sideload, news, updated, trust, content) 13 under the
+hero with the notice line under it (§9), the publisher's featured apps as Today cards 13 under the ribbon where the
+screenshots sit, the description clamped at five lines, News as event cards with See all where What's New sits, Apps as
+the three-row lockup shelf with See all, Information as the grid — the feed address with its copy control, then website,
+trust, status, updated, apps — and the report link. Every count and shelf is the reader's store's, and no store control
+sits on the page (2026-09-07). Nothing of the developer page's title row or the category page's carousel remains.
 
 **`/sources/[slug]/apps` — a room.** The title, the search field trailing, the medium-lockup grid four across at 1440,
 sixty a page.
@@ -1847,7 +1888,11 @@ sixty a page.
 **`/apps/[bundleId]` and the source's — the product page.** §20.9.
 
 **`/news` and the source's — What's Happening.** The title; the event-card grid three across at 1440, the source's name
-as the byline on the hub.
+as the byline on the hub. The hub's feed holds the items of sources with something installable on the reader's store and
+no pinned item; a source's own leads with its pinned items (2026-09-07).
+
+**`/apps/[bundleId]` under a store the app cannot install.** The hero's Get gives way to "Not available on _store_" in
+the meta's role, Available from says the same for that carrier, and More from is the store's (2026-09-07).
 
 **`/apps/[bundleId]/versions` — Version History.** The title with the app's lockup as the lede; each version a
 `bg-card rounded-xl` block with the version `text-title-3` semibold and the date `text-callout` secondary on one line,
@@ -1876,9 +1921,11 @@ term `text-body` secondary and value `text-body`; **More from _source_** as a th
 
 ### 20.10 The review contract
 
-The pass that closes the milestone captures every page at 390, 834 and 1440 px in both schemes and places each beside
-the `apps.apple.com` page §20.8 names for it. What may differ is the key colour, the content and the wordmark;
-everything else is a defect with a task. `layout.spec.ts`'s matrix moves its sidebar assertion to `sm`.
+The pass that closes the milestone captures every page at 320, 360, 375, 390, 430, 834 and 1440 px in both schemes and
+places each beside the `apps.apple.com` page §20.8 names for it. What may differ is the key colour, the content and the
+wordmark; everything else is a defect with a task. Two probes run with the captures (2026-09-07): every line of text is
+measured against what is painted under it in the capture and must reach AA, and no page may overflow its width or clip a
+strip's bleed. `layout.spec.ts`'s matrix moves its sidebar assertion to `sm`.
 
 ## Appendix A: what moves from `altsource`
 

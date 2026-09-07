@@ -33,13 +33,14 @@ carries every number they contributed.
 
 ## Phases
 
-| Phase | Delivers                                                                                          | Branch                     |
-| ----- | ------------------------------------------------------------------------------------------------- | -------------------------- |
-| A     | The record — §20, ADR 0042 — and the design system: breakpoints, grounds, type roles, radii, pill | `feat/m4c-app-store-clone` |
-| B     | The chrome: the sidebar as `apps.apple.com`'s navigation, the phone bars, the footer              | same                       |
-| C     | The furniture: header, section header, shelf, lockup, cards, hero, ribbon, screenshots            | same                       |
-| D     | Every page recomposed to its App Store counterpart, every state                                   | same                       |
-| E     | The review loop: capture beside the App Store at three sizes, fix, repeat; the gate               | same                       |
+| Phase | Delivers                                                                                                                              | Branch                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| A     | The record — §20, ADR 0042 — and the design system: breakpoints, grounds, type roles, radii, pill                                     | `feat/m4c-app-store-clone` |
+| B     | The chrome: the sidebar as `apps.apple.com`'s navigation, the phone bars, the footer                                                  | same                       |
+| C     | The furniture: header, section header, shelf, lockup, cards, hero, ribbon, screenshots                                                | same                       |
+| D     | Every page recomposed to its App Store counterpart, every state                                                                       | same                       |
+| E     | The review loop: capture beside the App Store at three sizes, fix, repeat; the gate                                                   | same                       |
+| F     | The sixth pass (2026-09-07): the store as a real filter, the shell, the hero, search, submit, notices, news; the gate at seven widths | `feat/m4b-review-pass`     |
 
 ---
 
@@ -73,6 +74,23 @@ carries every number they contributed.
    Charts; a source is a developer page with a category page's hero; an app is the product page.
 9. **Milestone 4c, not a new milestone.** Milestone 4's row in §16 gains a third document; `plan-status` reads `4c` as
    it reads `4b`.
+10. **The store is a cookie the server reads, and every catalogue read takes it** (2026-09-07, ADR 0043). §7.3 put the
+    store in `localStorage` and hid rows in CSS so the shell could stay static; under Cache Components the cookie is
+    read where the database already is, inside every page's boundary, so the shell stays static and the page reflows: a
+    shelf, a chin or a count with nothing in it for that store is not there. The `data-stores` attributes, the
+    `html[data-store]` rules and a source page's own segmented control go with the hiding.
+11. **The hero card is art edge to edge.** `apps.apple.com`'s editorial art covers its expanded-media card; a feed has
+    portrait screenshots. The card's ground is the first screenshot blurred and saturated to cover, over the tint, with
+    the sharp screenshot at the end and a second beside it from `lg`; a card with no screenshot stands its icon on a
+    blurred copy of the icon, the App Store's own product-icon glow.
+12. **A news item dated after now is pinned.** SideStore's feed dates two notices 2050 to hold them at the top. Such an
+    item leads its own source's news with "Pinned" as its eyebrow and stays out of the cross-source feeds.
+13. **Notices are badges in the ribbon and one line, not a stack of cards, and not §9's dialog.** The product page's
+    badge row is where `apps.apple.com` now shows age and rating; trust and content flags sit there as facts, and one
+    quiet line under the ribbon says what they mean, dismissed once per label class as before.
+14. **The phone bar is the iOS material, by the user's choice.** `apps.apple.com`'s bar measured opaque — white, and
+    `rgb(46,46,46)` dark — under `0 1px 2px` at .1 and no blur; the user asked for the blurred bar of the iOS App Store,
+    so the bar is that colour at 80 % over a saturated 20 px backdrop blur. The one recorded divergence from the web.
 
 ## Global Constraints
 
@@ -621,11 +639,259 @@ px picture. The art's `sizes` is now the shot's own ratio at each card height; t
 few bits per pixel to be the largest paint — and only the current layer and its neighbours carry one, as the tests now
 say. On the production copy the Apps page's mobile pass fell to 127 KB of images.
 
+### Phase F: the sixth pass (2026-09-07)
+
+The user's list of 2026-09-07, in their words, and what the audit behind it measured (the captures, probes and Apple's
+fresh Today and Search dumps are machine-local; §20 carries the numbers): the phone bar transparent when scrolled; dark
+mode contrast; carousels without the fade; carousels clipping shadows; spacing on the phone; the search field leaving
+the page broken when cleared; submitting a source as a responsive dialog; news with wrong dates and no imagery; news,
+categories and sources not reflecting the chosen store; notices; the hero's empty tint; the capped ambient wash; every
+category with a hero. Decisions 10–14 above. Every task below measures against `apps.apple.com` (the rule of 2026-09-06)
+and records its numbers here.
+
+### Task 41: the store is a cookie, and every read takes it
+
+**Files.** Create `apps/web/modules/shell/store-cookie.ts` (no `'use client'`: `STORE_COOKIE = 'altshelf-store'`,
+`storeOf(value: string | undefined): StoreFilter` falling back to `all`, `MAX_AGE` one year) and
+`apps/web/data/store.ts` (`currentStore(): Promise<StoreFilter>` over `cookies()` from `next/headers`, called only
+inside a page's boundary). Modify `packages/constants/src/stores.ts` (export `kindsFor(store: StoreId): readonly Kind[]`
+beside `storesFor`), `packages/db/src/repository/catalog.ts`, `sources.ts`, `news.ts`, `apps.ts` (every read gains an
+optional `scope?: StoreScope` — `{ kinds: readonly string[] }` — as its last parameter), `apps/web/data/db/hub.ts`,
+`app.ts`, `hub-types.ts`, `repository.ts` (`shelves(store)`, `categoryFront(category, store)`, `categories(store)`,
+`directory(query, store)`, `news(limit, store)`, `topSources(limit, store)`, `listings(slug, store)`; `stats`,
+`canonicalApp`, `versions`, `source`, `app` unchanged), `apps/web/hooks/use-store.ts` (the value from `document.cookie`
+through `useSyncExternalStore`, the setter writing the cookie with `path=/; max-age; samesite=lax` and calling
+`router.refresh()`), `apps/web/modules/shell/preference-script.tsx` (no store line), `apps/web/app/[locale]/layout.tsx`
+(no `data-store`), `apps/web/styles/globals.css` (the `html[data-store]` rules go). Delete
+`apps/web/components/storefront/store-switch.tsx` and its test and story. Tests:
+`packages/db/__tests__/repository/ {catalog,sources,news}.test.ts` on PGlite,
+`apps/web/__tests__/hooks/use-store.test.tsx`,
+`apps/web/__tests__/modules/shell/{store-cookie,preference-script}.test.ts(x)`.
+
+**The filter, in SQL.** A catalogue or source-listing row is in a store when `kinds && $kinds::text[]`. A source is in a
+store when it has such a listing, and its count under that store is
+`(select count(*)::int from apps where apps.source_id = sources.id and apps.kinds && $kinds)`, selected in place of
+`app_count` and ordered by, so `top` and `directory` rank by what the store can install. `news.recent` keeps an item
+whose source has such a listing, and joins the named app only when that app has the kinds, so the chin is honest.
+`catalog.categories` counts rows in the store.
+
+- [ ] Failing tests first: `kindsFor('classic')` is `['ipa']`; `storeOf('nonsense')` is `all`; `currentStore()` reads
+      the cookie and falls back; each repository read under `{ kinds: ['pal'] }` returns only PAL rows, a source's
+      scoped count, a directory that omits a source with nothing installable, news without an uninstallable app's chin;
+      the hook reads the cookie and its setter writes it and refreshes; the boot script no longer writes `data-store`.
+- [ ] The hub seam and the source seam take the store; every `use cache` read carries it as an argument, so `pal` and
+      `all` are two cache entries under one tag.
+- [ ] Commit: `feat(web): the store is a cookie the server reads, and every catalogue read takes it`.
+
+### Task 42: every hub page reflows to the store
+
+**Files.** Modify `apps/web/app/[locale]/(hub)/page.tsx` (`Front()` reads `currentStore()`),
+`modules/hub/apps-front.tsx`, `modules/hub/browse-results.tsx`, `modules/hub/browse.tsx` (the store from `useStore()`
+into the query; the `store` key leaves `search-params.ts` and `search-key.ts` keeps it for the endpoint),
+`modules/hub/category-front.tsx`, `app/[locale]/(hub)/categories/[category]/page.tsx` (a known category with nothing for
+the store shows the title and one empty state, not 404: `categoryFront` answers `null` only for a category with nothing
+at all), `(hub)/news/page.tsx`, `(hub)/sources/page.tsx` and `modules/hub/directory-results.tsx` (the count is the
+store's), `components/storefront/ {app-row,feature-card,hero-card,ribbon,action-sheet}.tsx` (`data-stores` goes; the
+ribbon's `stores` items are filtered by the caller). Tests under `apps/web/__tests__/app/` and `__tests__/modules/hub/`
+with the seam mocked per store.
+
+- [ ] Failing tests: under `pal` the home renders no section whose shelf is empty and no Today row without a card; the
+      Apps front the same, with chips for the store's categories only; a category page under a store with nothing in it
+      renders the empty state under its title; the News page renders a chin only for an installable app; the directory's
+      count and cards are the store's; the browse island sends the cookie's store to the endpoint and no `store` key to
+      the address.
+- [ ] The e2e `preferences.spec.ts` rewritten: choosing Classic on `/sources/stix/apps` re-renders without Clip and with
+      Delta, the cookie survives a reload and the page opens on Classic; `browse.spec.ts` gains the store's search.
+- [ ] Commit: `feat(web): every hub page reflows to the reader's store`.
+
+### Task 43: a source and an app under the store
+
+**Files.** Modify `app/[locale]/(hub)/sources/[slug]/page.tsx` (the segmented control and `StoreSwitch` go; listings,
+featured, the sidebar's badge and the hero's meta count are the store's), `sources/[slug]/apps/page.tsx`,
+`sources/[slug]/news/page.tsx` (the chin rule), `sources/[slug]/apps/[bundleId]/page.tsx`,
+`(hub)/apps/[bundleId]/ page.tsx`, `modules/storefront/install-actions.tsx` (takes `store: StoreFilter`; under a store
+it renders one `filled` pill that is that client's deep link, no sheet; under `all` the sheet as today),
+`modules/storefront/app-detail.tsx` and `components/storefront/available-from.tsx` (a carrier that cannot install on the
+store carries the note instead of Get), `modules/storefront/chrome.tsx` (the sidebar's app count is the store's). New
+strings in both catalogues: `app.unavailableOn` ("Not available on {store}"),
+`settings.storeName{Pal,Classic,Sidestore}` where the existing labels do not read in a sentence. Tests in
+`__tests__/app/sources` and `__tests__/modules/storefront/`.
+
+- [ ] Failing tests: the source page under `pal` lists only PAL listings, says "n apps" for them and renders no store
+      segmented control at any width; the app page under `classic` for a PAL-only app shows "Not available on AltStore
+      Classic" where Get was and no Get in Available from for that carrier; under `all` the Get sheet has three rows;
+      the More from shelf is the store's.
+- [ ] Commit: `feat(web): a source page and an app page under the reader's store`.
+
+### Task 44: the record of the store
+
+- [ ] ADR 0043 `the-store-is-a-cookie-the-server-reads.md` (context: §7.3's reason, Cache Components' boundary; the
+      decision; consequences: four cache entries per read, `router.refresh` on change, the e2e contract); §7.3's Store
+      row rewritten; CONTEXT.md gains **Store** and its `_Avoid_`; `docs/patterns/data.md`'s preference paragraph if it
+      names localStorage for the store. Written before Task 41's code, because the ADR is what the code implements.
+- [ ] Commit: `docs: the store is a cookie the server reads (ADR 0043)`.
+
+### Task 45: a shelf clips nothing
+
+**Files.** Modify `packages/ui/src/styles/globals.css` (`@utility below-fold`:
+`content-visibility: auto; contain-intrinsic-size: auto 40rem; padding-block-end: 15px; margin-block-end: -15px;` and
+from `lg` `padding-inline: 15px; margin-inline: -15px` — the strip's bleed, so paint containment's clip lies outside
+it), `apps/web/app/[locale]/ (hub)/page.tsx`, `modules/hub/apps-front.tsx`, `modules/hub/category-front.tsx`,
+`modules/storefront/source-detail.tsx`, `app-detail.tsx` (every `[content-visibility:auto]` literal becomes
+`below-fold`), `components/storefront/shelf.tsx`'s doc comment. Tests:
+`apps/web/__tests__/conventions/stylesheet.test.ts` (the utility exists with those declarations and no component spells
+`content-visibility` itself), the page tests' class assertions.
+
+- [ ] Failing tests as above; then the measurement: the side-by-side script's `listBelowClipper` is 0 on every shelf of
+      every page, and the Top sources shelf fades at both edges at 1440 as the lockup shelves do.
+- [ ] Commit: `fix(web): a below-fold section carries the shelf's bleed, so nothing clips a shadow or a fade`.
+
+### Task 46: the phone chrome, the chip and the sheet
+
+**Files.** Modify `packages/ui/src/styles/globals.css` (tokens `--bar` — white, and `rgb(46,46,46)` dark — and `--chip`
+— white, and `#363638` dark — with `--color-bar`, `--color-chip` in `@theme`, both from the App Store measured
+2026-09-07; `pnpm design:sync` regenerates `DESIGN.md`), `components/storefront/menu-bar.tsx`
+(`bg-bar/80 backdrop-saturate-180 backdrop-blur-xl shadow-xs`; the hamburger's two bars become the X while the drawer is
+open, as `apps.apple.com`'s do; the drawer is `SheetContent side='top'` offset under the bar —
+`top-11 h-[calc(100dvh-2.75rem)]` through a `--menu-bar` height token rather than a literal — full width, on `bg-bar`,
+no border, a transparent backdrop, so the bar stays and its X closes it), `components/storefront/category-chip.tsx`
+(`bg-chip`), `packages/ui/src/components/drawer.tsx` (the y-axis popup at `rounded-t-2xl`, because the theme's
+`rounded-4xl` is the pill's infinity; ledger row in `docs/ui-drift/README.md`), `packages/ui/src/components/sheet.tsx`
+if `side='top'` needs the height variable. Tests: `menu-bar.test.tsx` (the material classes, the X state, the full-width
+drawer), `category- chip.test.tsx`, `conventions/token-contrast.test.ts` (the chip's label on `--chip` in both schemes),
+`__e2e-tests__/ sheets.spec.ts` (the Get sheet's top corners compute to 24px on a phone).
+
+- [ ] Failing tests as above; then measured: the bar under a scrolled page at 390 in both schemes is the material with
+      nothing showing through at full strength, the drawer at 390 beside Apple's phone-drawer capture, the chips' labels
+      over the wash at 1440 dark at 4.5 or better.
+- [ ] Commit:
+      `feat(web): the phone bar is the material, the drawer is apps.apple.com's, the chip and the sheet are opaque and 24`.
+
+### Task 47: the hero card edge to edge, and every word on a tint at AA
+
+**Files.** Modify `components/storefront/hero-card.tsx` (a `hero-card-fill` layer: the first screenshot as `next/image`
+`fill object-cover` under `@utility hero-fill` — `filter: blur(40px) saturate(1.3); transform: scale(1.2)` — over the
+tint; the sharp `Art` at the end and, from `lg`, `screenshots[1]` beside it at `gap-5` when there is one; no screenshot:
+the icon centred over `hero-fill` of the icon), `apps/web/lib/tint.ts` (`tintPair` darkens until white on the ground
+blended with white at .25 — the transparent pill — reaches 4.5, not only white on the ground),
+`packages/ui/src/styles/ globals.css` (`hero-fill`; `hero-gradient` gains `rgb(0 0 0 / .2)` under the tint quarter in
+the words' corner), `components/storefront/feature-card.tsx` (`feature-card-row` on `bg-black/35`),
+`components/storefront/hero.tsx` (a `hero-veil` of `bg-black/35` between the wash and the words). Tests:
+`hero-card.test.tsx` (the fill layer, the second picture only from `lg`, the icon fill), `lib/tint.test.ts` (the pill
+rule: a teal that passed before darkens now), `feature-card.test.tsx`, `hero.test.tsx`, `hero-card.stories`.
+
+- [ ] Failing tests as above; then the contrast probe on `/apps`, `/`, `/sources/altstore-apps` and
+      `/sources/sidelix-     app-store` at 1440 and 390 in both schemes reports no pill, title or Share below 4.5, and
+      the hero's empty fraction at 1440 is 0.
+- [ ] Commit: `feat(web): the hero card is art edge to edge, and every word on a tint reaches AA`.
+
+### Task 48: every category has a hero on the whole wash, from a complete catalogue
+
+**Files.** Modify `packages/db/src/repository/catalog.ts` (`featured(db, limit, category?, scope?)` fills from the
+category's most-carried rows with screenshots after the featured ones, deduplicated, so a category with any pictured app
+has a carousel), `apps/web/data/db/hub.ts`, `app/[locale]/(hub)/categories/[category]/page.tsx` (`category-body` loses
+`relative`: the overlaid title positions against the chrome's `main`, and so does the ambient box, which is then the
+whole area right of the sidebar as `apps.apple.com`'s is — 2088 × 1080 from (86, −90) at 2000 wide on both sites),
+`packages/indexer/src/run.ts` (`recompute: 'touched' | 'all'`; `all` recomputes every bundle id in batches of 500),
+`packages/db/src/write/recompute-catalog.ts` (one multi-row upsert per batch), `apps/web/app/api/cron/index/route.ts`
+(`?recompute=all` under the same secret). Tests: `catalog.test.ts` (the fill and the dedupe), the category page test (no
+`relative` on the body; the hero for a category with popular pictured apps and no featured),
+`packages/indexer/ __tests__/run.test.ts`, the cron route test.
+
+- [ ] Failing tests as above; then measured at 2000 wide: the wash box on `/categories/social` equals the box on
+      `/apps`.
+- [ ] After the merge, with the user's go: one `recompute=all` run against production, and the count of catalogue rows
+      without screenshots whose canonical listing has them recorded before and after.
+- [ ] Commit: `feat(web): every category has a hero on the whole wash, and the catalogue can be recomputed whole`.
+
+### Task 49: news that reads right
+
+**Files.** Modify `packages/db/src/repository/news.ts` (`recent` excludes `date > now()`), `apps/web/data/types.ts`
+(`NewsItem.pinned`), `modules/hub/news-view.ts` (`toNewsView(format, item, labels: { pinned: string })` — the eyebrow is
+the pinned word for a pinned item, else the date), `components/storefront/news-card.tsx` (`icon?: ReactNode` rendered
+centred on the media when there is no picture; the shade `from-25% to-black/75`; the media's ground the key colour when
+the feed sent no tint, under test), `modules/storefront/news-list.tsx` and `(hub)/news/page.tsx`, `(hub)/page.tsx`,
+`modules/hub/apps-front.tsx`, `modules/storefront/source-detail.tsx` (pass the app's icon, else the source's, as
+`icon`). New string `source.newsPinned` ("Pinned") in both catalogues. Tests: `news.test.ts`, `news-view.test.ts`,
+`news-card.test.tsx`, the news page tests.
+
+- [ ] Failing tests as above; then measured: the hub's `/news` and the front's shelf show no 2050 item; SideStore's own
+      news page leads with two "Pinned" cards; a card without a picture shows the icon on the tint; the contrast probe
+      on `/news` reports no title or caption below 4.5 in either scheme.
+- [ ] Commit:
+      `feat(web): a future-dated item is pinned, a card without a picture shows the icon, and news words pass AA`.
+
+### Task 50: search is the App Store's search page
+
+**Files.** Create `components/storefront/search-card.tsx` (`.search-result`: `bg-card rounded-3xl shadow-md p-4` —
+`--radius-3xl: 28px` and `--shadow-md: 0 3px 20px rgb(0 0 0 / .08)` are the App Store's search card measured 2026-09-07,
+added to the theme; the lockup row of the 48 px icon, the name `text-body` bold, the line, the 64 × 32 View pill; then
+up to three screenshots at the card's thirds, 8 apart, `rounded-md`, portrait, inside `Sensitive` when flagged) and its
+test and story. Modify `lib/api/schemas.ts` (`listingSchema.screenshots`, at most three), `lib/api/ views.ts`,
+`modules/hub/search-results.tsx` (the cards in one column below `lg` and three from it at 24 × 20, the count as a
+visually hidden live region), `modules/hub/browse.tsx` (`useInfiniteQuery` keyed as before, the first page dehydrated as
+its first page; a "Show more" `pill` while `nextOffset` is not null), `modules/hub/browse-results.tsx`,
+`components/storefront/sidebar.tsx`'s `LiveSearchForm` (clearing the field sets the address with `shallow: false`, so
+the server renders the front again), `(hub)/apps/page.tsx` (the title is `hub.resultsFor` — "Results for “{query}”" —
+when the address carries a word, "Apps" otherwise). New strings `hub.resultsFor`, `hub.showMore` in both catalogues.
+Tests: `search-card.test.tsx`, `browse.test.tsx` (show more appends; clearing asks the server),
+`search-results.test.tsx`, `__e2e-tests__/browse.spec.ts` (clear the field and see the shelves; show more).
+
+- [ ] Failing tests as above; then measured beside the search dump at 1440, 834 and 390: the title box, the grid's
+      columns and gaps, the card's radius, padding and shadow, the icon, the pill, the three pictures' size and gap.
+- [ ] Commit: `feat(web): search is apps.apple.com's search page, with more to show and a way back to the front`.
+
+### Task 51: submitting a source is a dialog
+
+**Files.** Create `modules/submit/submit-dialog.tsx` (`'use client'`: `ResponsiveDialog` from `@altshelf/ui` holding
+`SubmitForm`, open when the address carries `submit=true` through nuqs, `history: 'push'`, so back closes it and a link
+opens it; the title and lede from the `submit` namespace). Modify `(hub)/sources/page.tsx` (the title's pill is a link
+to `?submit=true`; the dialog mounted once in the page), `modules/hub/directory-results.tsx` (the call to action links
+the same way), `(hub)/submit/page.tsx` (a locale-aware `redirect` to `/sources?submit=true`), `app/[locale]/layout.tsx`
+(BotID protects `/sources` and `/*/sources` POST, where the action now posts from), `modules/submit/form.tsx` unchanged.
+Tests: `submit-dialog.test.tsx` (opens on the address, the form inside, success and duplicate stay inside), the sources
+page test, `__e2e-tests__/submit.spec.ts` (open from `/sources`, submit against the mocked GitHub, the sheet on a
+phone).
+
+- [ ] Failing tests as above; then measured: a centred dialog from `sm` and a sheet with 24 px top corners below it.
+- [ ] Commit: `feat(web): submitting a source is a responsive dialog on the directory`.
+
+### Task 52: notices are badges and one line
+
+**Files.** Modify `modules/storefront/source-detail.tsx` and `app-detail.tsx` (ribbon items `Trust` with the trust word
+and, when flags exist, `Content` with the flag words joined by `·`; the `notices` slot renders under the ribbon),
+`components/storefront/notice-gate.tsx` (one row: the info glyph at 16, the sentence at
+`text-callout text-muted-foreground`, a "Got it" text control; `notices: readonly string[]` — dismissing records every
+class shown; nothing renders when all are dismissed), `(hub)/sources/[slug]/page.tsx` and
+`(hub)/apps/[bundleId]/page.tsx` (one gate with the merged sentence), both catalogues (`notices.summaryUnverified`,
+`notices.summaryFlagged` with `{labels}`, `notices.summaryBoth`, `notices.dismiss`, `source.ribbonTrust`,
+`notices.ribbonContent`). Tests: `notice-gate.test.tsx` (one row, the dismissal covers every class, the reload check),
+`source-detail.test.tsx`, `app-detail.test.tsx`, the page tests; `__e2e-tests__/storefront.spec.ts`'s notice dismissal.
+
+- [ ] Failing tests as above; then measured on `/sources/sidelix-app-store` and Delta's page at 390 and 1440 in both
+      schemes: the ribbon's items at the product page's badge geometry, the line at the callout role, no white cards.
+- [ ] Commit: `feat(web): notices are badges in the ribbon and one line under it`.
+
+### Task 53: the sixth side by side
+
+- [ ] Every page at 320, 360, 375, 390, 430, 834 and 1440 in both schemes beside the App Store's page it mirrors — the
+      Today, Apps, grouping, charts, search and product dumps — the DOM compared slot by slot with the fifth pass's
+      script extended by the strip's bottom against its section, the bar's material, the search card, the wash box; the
+      contrast probe on every line of text and the overflow probe on every page at every width; every difference listed
+      here and closed under test, or left with the reason.
+
+### Task 54: the gate
+
+- [ ] `pnpm check`, the unit suites, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
+      Lighthouse on the review copy (the hero's fill and second picture and the search cards' pictures against the image
+      budget); `pnpm plan:status`; the pull request's description brought up to date; the memory notes.
+
 ## Milestone acceptance
 
-Every page at 390, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors, differs only in the
-key colour, the content and the wordmark. The App Store's hover, paddles, dots, pill, sidebar and type behave as theirs
-do. `pnpm check`, `pnpm test`, `pnpm e2e` green.
+Every page at 320, 360, 375, 390, 430, 834 and 1440 in both schemes, placed beside the `apps.apple.com` page it mirrors,
+differs only in the key colour, the content and the wordmark; every line of text reaches AA on what is painted under it.
+The App Store's hover, paddles, dots, pill, sidebar and type behave as theirs do. `pnpm check`, `pnpm test`, `pnpm e2e`
+green.
 
 ## Deferred out of this milestone
 
