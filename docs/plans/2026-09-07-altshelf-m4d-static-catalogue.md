@@ -282,9 +282,24 @@ and the documentation. CI and the end-to-end job no longer start a Postgres serv
 
 ### Task 14: the gate, and the navigation measured
 
-- [ ] `pnpm check`, every unit suite, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
+- [x] `pnpm check`, every unit suite, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
       Lighthouse; the snapshot's size and build time recorded; a navigation probe on the built site against Apple's 137
       ms and its one request, with the numbers written here; `pnpm plan:status`; the pull request opened.
+
+**Record, 2026-09-07.** A full run over all 285 registry sources took 32 seconds — 188 answered, 97 failed, which is the
+quarter that is always offline — and produced a 15.8 MB snapshot, 3.8 MB gzipped: 8,035 apps, 3,642 catalogue rows,
+10,894 versions, 1,175 news items. Of those catalogue rows 3,221 carry kinds and 2,047 carry screenshots, where the copy
+of production taken four days earlier had none and 361. Reads on it: the recent shelf in 0.03 ms.
+
+The gate: `pnpm check` green; 136 database, 1,265 web, 188 indexer, 486 core, 201 CLI, 82 registry, 17 lint and 6
+constants unit tests; 172 end-to-end on a fresh build against a seeded snapshot, Chromium and WebKit; `pnpm size-limit`
+548.55 KB of 550. Served from the full snapshot on the built site: the home in 61 ms, Apps in 42, the directory in 73,
+News in 64, a search in 20, an app page in 32, a source page in 40 — and zero skeleton markers in any page's HTML. A
+click paints the destination's heading in 130 ms with no intermediate state, against `apps.apple.com`'s measured 137 ms.
+
+Left for the user, because neither is ours to do: the first `index.yml` run has to publish the snapshot release before a
+deployment can build (the pull refuses cleanly until then), and `VERCEL_DEPLOY_HOOK` has to be set for a run to ask for
+the deployment that serves what it published.
 
 ## Milestone acceptance
 
