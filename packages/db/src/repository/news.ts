@@ -4,7 +4,7 @@ import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
-import { arrayOf, inScope, type StoreScope } from './scope.ts'
+import { inScope, overlaps, type StoreScope } from './scope.ts'
 
 /** A news item and the source that published it, which is what the hub's `/news` shows beside every card. */
 export interface NewsWithSource extends NewsRow {
@@ -21,7 +21,7 @@ export const news = {
   /**
    * A source's news, newest first.
    *
-   * `nulls last` rather than Drizzle's `desc`, which takes the Postgres default of nulls first: an item the feed
+   * An undated item sorts last rather than first, which SQLite would do in a descending order: an item the feed
    * gave no date would otherwise sit above today's announcement, which reads as the newest thing there is.
    */
   async forSource(db: Db, sourceId: string): Promise<NewsRow[]> {
@@ -29,7 +29,7 @@ export const news = {
       .select()
       .from(newsTable)
       .where(eq(newsTable.sourceId, sourceId))
-      .orderBy(sql`${newsTable.date} desc nulls last`)
+      .orderBy(sql`${newsTable.date} is null, ${newsTable.date} desc`)
   },
 
   /**
@@ -46,11 +46,12 @@ export const news = {
     const installable =
       scope === undefined
         ? undefined
-        : sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.kinds} && ${arrayOf(scope.kinds)}::text[])`
+        : sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${overlaps(appsTable.kinds, scope.kinds)})`
 
     // An item the feed dates after now is pinned (CONTEXT.md): it leads its own source's news and stays out of
     // this feed, where a date in 2050 would sit first forever.
-    const notPinned = sql`(${newsTable.date} is null or ${newsTable.date} <= now())`
+    // Dates are epoch milliseconds in the snapshot (ADR 0044), so now is `unixepoch()` in the same unit.
+    const notPinned = sql`(${newsTable.date} is null or ${newsTable.date} <= unixepoch() * 1000)`
 
     const rows = await db
       .select({ item: newsTable, source: sourcesTable, app: appsTable })
@@ -65,7 +66,7 @@ export const news = {
         )
       )
       .where(and(notPinned, installable))
-      .orderBy(sql`${newsTable.date} desc nulls last`)
+      .orderBy(sql`${newsTable.date} is null, ${newsTable.date} desc`)
       .limit(limit)
 
     return rows.map((row) => ({

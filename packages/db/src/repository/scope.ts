@@ -13,18 +13,31 @@ export interface StoreScope {
 }
 
 /**
- * A Postgres array literal with one bound parameter per element.
+ * A comma-separated list with one bound parameter per element.
  *
- * Drizzle's template spreads a JavaScript array into separate parameters rather than sending one array, so
- * `${values}::text[]` binds the first element and Postgres rejects it. Building `array[$1, $2]` keeps every value
- * parameterised, which is the part that matters.
+ * Drizzle's template spreads a JavaScript array into separate parameters rather than sending one value, so a bare
+ * `${values}` binds only the first. Building the list keeps every value parameterised, which is the part that
+ * matters.
  */
-export const arrayOf = (values: readonly string[]) =>
-  sql`array[${sql.join(
+export const listOf = (values: readonly string[]) =>
+  sql.join(
     values.map((value) => sql`${value}`),
     sql`, `
-  )}]`
+  )
+
+/**
+ * Whether a JSON array column holds any of these values (ADR 0044).
+ *
+ * Postgres said `kinds && array[…]`. SQLite reads the array back with `json_each`, which yields a row per element,
+ * so overlap is an `exists` over that: the same question, and it uses no index either way at this size.
+ */
+export const overlaps = (column: AnyColumn, values: readonly string[]): SQL =>
+  sql`exists (select 1 from json_each(${column}) where value in (${listOf(values)}))`
+
+/** Whether a JSON array column holds one value. */
+export const holds = (column: AnyColumn, value: string): SQL =>
+  sql`exists (select 1 from json_each(${column}) where value = ${value})`
 
 /** The condition a kinds column meets inside the scope, or nothing at all when there is no scope. */
 export const inScope = (kinds: AnyColumn, scope: StoreScope | undefined): SQL | undefined =>
-  scope === undefined ? undefined : sql`${kinds} && ${arrayOf(scope.kinds)}::text[]`
+  scope === undefined || scope.kinds.length === 0 ? undefined : overlaps(kinds, scope.kinds)

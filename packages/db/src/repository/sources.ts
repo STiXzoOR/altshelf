@@ -9,14 +9,14 @@
 import { and, asc, desc, eq, getTableColumns, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
-import type { trustEnum } from '../schema/enums.ts'
+import type { Trust as TrustValue } from '../schema/enums.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
-import { arrayOf, inScope, type StoreScope } from './scope.ts'
+import { inScope, overlaps, type StoreScope } from './scope.ts'
 
 const visible = eq(sourcesTable.blocked, false)
 
 /** What a reviewer decided about who publishes a source, as the column's own closed set. */
-export type Trust = (typeof trustEnum.enumValues)[number]
+export type Trust = TrustValue
 
 /**
  * What the directory is asked for: one page of it, optionally narrowed to one trust level, and to the sources with
@@ -37,7 +37,7 @@ export type DirectoryFilter = Omit<DirectoryOptions, 'limit' | 'offset'>
  * A correlated subquery rather than a join and a group, so the row keeps every column a page reads.
  */
 const scopedCount = (scope: StoreScope) =>
-  sql<number>`(select count(*)::int from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.kinds} && ${arrayOf(scope.kinds)}::text[])`
+  sql<number>`(select count(*) from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${overlaps(appsTable.kinds, scope.kinds)})`
 
 const scopeOf = (filter: DirectoryFilter): StoreScope | undefined =>
   filter.kinds === undefined ? undefined : { kinds: filter.kinds }
@@ -195,7 +195,7 @@ export const sources = {
       .select({ at: sourcesTable.lastFetchedAt })
       .from(sourcesTable)
       .where(and(visible, eq(sourcesTable.status, 'ok')))
-      .orderBy(sql`${sourcesTable.lastFetchedAt} desc nulls last`)
+      .orderBy(sql`${sourcesTable.lastFetchedAt} is null, ${sourcesTable.lastFetchedAt} desc`)
       .limit(1)
 
     return rows[0]?.at ?? null
@@ -204,7 +204,7 @@ export const sources = {
   /** How many rows `directory` would list in total. A count is a different query from a page of rows. */
   async directoryTotal(db: Db, filter: DirectoryFilter): Promise<number> {
     const rows = await db
-      .select({ count: sql<number>`count(*)::int` })
+      .select({ count: sql<number>`count(*)` })
       .from(sourcesTable)
       .where(directoryWhere(filter))
 

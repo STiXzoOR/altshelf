@@ -1,21 +1,23 @@
 /**
  * The hub's own view of an app, and the search over it.
  *
- * Search is spec §6's: `websearch_to_tsquery` over the generated `search` column ranked by the name — the app named
- * by the words, then the ones whose name begins with them — and then by `ts_rank_cd` with a trust boost, unioned
- * with a trigram similarity match for typos. The union is the part that matters — a visitor
- * who mistypes one letter otherwise gets an empty page, which reads as "this app is not here" rather than "try
- * again", and the catalogue is full of names nobody spells right the first time.
+ * Search is spec §6's, on the snapshot's FTS5 index since 2026-09-07 (ADR 0044): a match over the catalogue's names,
+ * subtitles, developers and bundle ids, ranked by the name — the app named by the words, then the ones whose name
+ * begins with them — then by `bm25` with a trust boost, with a similarity pass over the catalogue's names when the
+ * match found nothing. That fallback is the part that matters: a visitor who mistypes one letter otherwise gets an
+ * empty page, which reads as "this app is not here" rather than "try again", and the catalogue is full of names
+ * nobody spells right the first time.
  *
- * `simple` rather than `english`: the catalogue is written in many languages and an English stemmer mangles most
- * of them.
+ * `unicode61` folding rather than a stemmer: the catalogue is written in many languages and an English stemmer
+ * mangles most of them.
  */
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
-import { arrayOf, inScope, type StoreScope } from './scope.ts'
+import { inScope, overlaps, type StoreScope } from './scope.ts'
+import { matches, similarBundleIds } from './similar.ts'
 import { sources } from './sources.ts'
 
 /** The numbers strip: listed sources, catalogue rows, and when a run last read any feed (`null` before the first). */
@@ -78,24 +80,27 @@ export interface SearchFilters {
   sort?: SearchSort
   limit?: number
   offset?: number
+  /**
+   * The bundle ids the typo pass offered, when `match` is `fuzzy`. The pass runs in TypeScript over the catalogue's
+   * names (`similar.ts`), so the query filters by what it found rather than scoring rows itself.
+   */
+  bundleIds?: readonly string[]
 }
 
-/**
- * Below this a trigram match is noise rather than a near miss. Spec §6 fixes it at 0.3.
- *
- * `word_similarity` rather than `similarity`, which spec §6 names loosely: `similarity` compares the query to the
- * whole name, so `delda` against `Delta Emulator` scores below any useful floor purely because the name is longer.
- * `word_similarity` scores the best-matching run of words, which is what a visitor mistyping one word means.
- */
-const SIMILARITY_FLOOR = 0.3
+/** Newest first, with an undated app last rather than first: SQLite sorts nulls high in a descending order. */
+const NEWEST_FIRST = sql`${catalogTable.latestDate} is null, ${catalogTable.latestDate} desc`
 
 function searchConditions(query: string, filters: SearchFilters) {
-  const text = sql`${catalogTable.search} @@ websearch_to_tsquery('simple', ${query})`
-  const fuzzy = sql`word_similarity(${query}, ${catalogTable.name}) > ${SIMILARITY_FLOOR}`
   const match = filters.match ?? 'both'
+  const fuzzy = () =>
+    filters.bundleIds === undefined || filters.bundleIds.length === 0
+      ? sql`1 = 0`
+      : inArray(catalogTable.bundleId, [...filters.bundleIds])
 
   const conditions =
-    match === 'all' ? [] : [match === 'text' ? text : match === 'fuzzy' ? fuzzy : sql`(${text} or ${fuzzy})`]
+    match === 'all'
+      ? []
+      : [match === 'text' ? matches(query) : match === 'fuzzy' ? fuzzy() : sql`(${matches(query)} or ${fuzzy()})`]
   if (filters.category !== undefined) {
     conditions.push(eq(catalogTable.category, filters.category))
   }
@@ -105,13 +110,13 @@ function searchConditions(query: string, filters: SearchFilters) {
   if (filters.kinds !== undefined && filters.kinds.length > 0) {
     // Overlap rather than containment: an app offering an `.ipa` and a PAL directory matches a reader filtered to
     // either client, because either one can install it.
-    conditions.push(sql`${catalogTable.kinds} && ${arrayOf(filters.kinds)}::text[]`)
+    conditions.push(overlaps(catalogTable.kinds, filters.kinds))
   }
   if (filters.sourceId !== undefined) {
-    conditions.push(sql`${filters.sourceId} = any(${catalogTable.sourceIds})`)
+    conditions.push(sql`exists (select 1 from json_each(${catalogTable.sourceIds}) where value = ${filters.sourceId})`)
   }
   if (filters.flags !== undefined && filters.flags.length > 0) {
-    conditions.push(sql`${catalogTable.flags} && ${arrayOf(filters.flags)}::flag[]`)
+    conditions.push(overlaps(catalogTable.flags, filters.flags))
   }
 
   return conditions
@@ -129,24 +134,24 @@ function searchOrder(query: string, sort: SearchSort, match: SearchMatch) {
   // the name breaks the tie so two apps released the same day come back in a stable order.
   if (match === 'all') {
     return sort === 'name'
-      ? [sql`${catalogTable.name} asc`, sql`${catalogTable.latestDate} desc nulls last`]
-      : [sql`${catalogTable.latestDate} desc nulls last`, sql`${catalogTable.name} asc`]
+      ? [sql`${catalogTable.name} asc`, NEWEST_FIRST]
+      : [NEWEST_FIRST, sql`${catalogTable.name} asc`]
   }
 
   const relevance = [
     // The app named by the words first, then the ones whose name begins with them, and only then the rank by how
     // often the words occur: an edition that names the app in its name, its subtitle and its bundle id outranked
-    // the app itself, which the App Store never does (2026-09-07). `starts_with` rather than `like`, so a `%` a
-    // reader typed is a character and not a wildcard.
+    // the app itself, which the App Store never does (2026-09-07). `substr` rather than `like`, so a `%` a reader
+    // typed is a character and not a wildcard.
     sql`(lower(${catalogTable.name}) = lower(${query})) desc`,
-    sql`starts_with(lower(${catalogTable.name}), lower(${query})) desc`,
-    sql`ts_rank_cd(${catalogTable.search}, websearch_to_tsquery('simple', ${query})) desc`,
+    sql`(substr(lower(${catalogTable.name}), 1, length(${query})) = lower(${query})) desc`,
     sql`${catalogTable.minTrustRank} asc`,
-    sql`word_similarity(${query}, ${catalogTable.name}) desc`
+    sql`length(${catalogTable.name}) asc`,
+    catalogTable.bundleId
   ]
 
   if (sort === 'recent') {
-    return [sql`${catalogTable.latestDate} desc nulls last`, ...relevance]
+    return [NEWEST_FIRST, ...relevance]
   }
   if (sort === 'name') {
     return [sql`${catalogTable.name} asc`, ...relevance]
@@ -171,12 +176,8 @@ export const catalog = {
   async shelf(db: Db, kind: ShelfKind, limit: number, scope?: StoreScope): Promise<CatalogRow[]> {
     const popular = kind === 'popular' || (typeof kind === 'object' && kind.by === 'popular')
     const order = popular
-      ? [
-          desc(catalogTable.sourceCount),
-          sql`${catalogTable.minTrustRank} asc`,
-          sql`${catalogTable.latestDate} desc nulls last`
-        ]
-      : [sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId]
+      ? [desc(catalogTable.sourceCount), sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST]
+      : [NEWEST_FIRST, catalogTable.bundleId]
 
     return db
       .select()
@@ -209,16 +210,12 @@ export const catalog = {
       )
       .where(
         and(
-          sql`jsonb_typeof(${catalogTable.screenshots}) = 'array' and jsonb_array_length(${catalogTable.screenshots}) > 0`,
+          sql`json_type(${catalogTable.screenshots}) = 'array' and json_array_length(${catalogTable.screenshots}) > 0`,
           category === undefined ? undefined : eq(catalogTable.category, category),
           inScope(catalogTable.kinds, scope)
         )
       )
-      .orderBy(
-        sql`${catalogTable.minTrustRank} asc`,
-        sql`${catalogTable.latestDate} desc nulls last`,
-        catalogTable.bundleId
-      )
+      .orderBy(sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST, catalogTable.bundleId)
       .limit(limit)
 
     return rows.map((entry) => entry.row)
@@ -234,10 +231,10 @@ export const catalog = {
   async stats(db: Db): Promise<Stats> {
     const [sourceRows, appRows, lastIndexedAt] = await Promise.all([
       db
-        .select({ count: sql<number>`count(*)::int` })
+        .select({ count: sql<number>`count(*)` })
         .from(sourcesTable)
         .where(eq(sourcesTable.blocked, false)),
-      db.select({ count: sql<number>`count(*)::int` }).from(catalogTable),
+      db.select({ count: sql<number>`count(*)` }).from(catalogTable),
       sources.lastIndexedAt(db)
     ])
 
@@ -254,7 +251,7 @@ export const catalog = {
     const rows = await db
       .select({ bundleId: catalogTable.bundleId })
       .from(catalogTable)
-      .orderBy(sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId)
+      .orderBy(NEWEST_FIRST, catalogTable.bundleId)
       .limit(limit)
 
     return rows.map((row) => row.bundleId)
@@ -266,7 +263,7 @@ export const catalog = {
    */
   async categories(db: Db, scope?: StoreScope): Promise<CategoryCount[]> {
     const rows = await db
-      .select({ category: catalogTable.category, count: sql<number>`count(*)::int` })
+      .select({ category: catalogTable.category, count: sql<number>`count(*)` })
       .from(catalogTable)
       .where(and(sql`${catalogTable.category} is not null`, inScope(catalogTable.kinds, scope)))
       .groupBy(catalogTable.category)
@@ -309,13 +306,20 @@ export const catalog = {
       return []
     }
 
+    // A caller asking for the typo half without having run the pass gets it run here, so `search` on its own means
+    // what it always did: the indexed match or a near miss. `searchPage` supplies its own and pays for it once.
+    const resolved =
+      (match === 'both' || match === 'fuzzy') && filters.bundleIds === undefined
+        ? { ...filters, bundleIds: await similarBundleIds(db, trimmed) }
+        : filters
+
     return db
       .select()
       .from(catalogTable)
-      .where(and(...searchConditions(trimmed, filters)))
-      .orderBy(...searchOrder(trimmed, filters.sort ?? 'relevance', match))
-      .limit(filters.limit ?? 50)
-      .offset(filters.offset ?? 0)
+      .where(and(...searchConditions(trimmed, resolved)))
+      .orderBy(...searchOrder(trimmed, resolved.sort ?? 'relevance', match))
+      .limit(resolved.limit ?? 50)
+      .offset(resolved.offset ?? 0)
   },
 
   /**
@@ -336,10 +340,16 @@ export const catalog = {
     }
 
     const textTotal = await this.searchTotal(db, query, { ...filters, match: 'text' })
-    const match: SearchMatch = textTotal > 0 ? 'text' : 'fuzzy'
-    const total = textTotal > 0 ? textTotal : await this.searchTotal(db, query, { ...filters, match })
+    if (textTotal > 0) {
+      return { rows: await this.search(db, query, { ...filters, match: 'text' }), total: textTotal }
+    }
 
-    return { rows: total === 0 ? [] : await this.search(db, query, { ...filters, match }), total }
+    // Nothing matched the index, which is what a typo looks like: the similarity pass reads the catalogue's names
+    // and offers what the reader probably meant (§6, `similar.ts`).
+    const fuzzy: SearchFilters = { ...filters, match: 'fuzzy', bundleIds: await similarBundleIds(db, query) }
+    const total = await this.searchTotal(db, query, fuzzy)
+
+    return { rows: total === 0 ? [] : await this.search(db, query, fuzzy), total }
   },
 
   /**
@@ -354,10 +364,15 @@ export const catalog = {
       return 0
     }
 
+    const resolved =
+      ((filters.match ?? 'both') === 'both' || filters.match === 'fuzzy') && filters.bundleIds === undefined
+        ? { ...filters, bundleIds: await similarBundleIds(db, trimmed) }
+        : filters
+
     const rows = await db
-      .select({ count: sql<number>`count(*)::int` })
+      .select({ count: sql<number>`count(*)` })
       .from(catalogTable)
-      .where(and(...searchConditions(trimmed, filters)))
+      .where(and(...searchConditions(trimmed, resolved)))
 
     return rows[0]?.count ?? 0
   }

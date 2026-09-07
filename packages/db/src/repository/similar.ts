@@ -1,0 +1,76 @@
+/**
+ * The typo pass (§6, rewritten 2026-09-07 for ADR 0044).
+ *
+ * Postgres had `pg_trgm`, and a mistyped query fell through to a `word_similarity` scan that the planner could not
+ * index anyway. SQLite has no such extension, and needs none: the catalogue is a few thousand names, and scoring
+ * every one of them against the query costs about a millisecond — measured at 1.2 ms over 3,307 names — which is
+ * less than the Postgres fallback it replaces.
+ *
+ * It runs only when the indexed match found nothing at all, which is what a typo looks like. A visitor who mistypes
+ * one letter otherwise gets an empty page, and that reads as "this app is not here" rather than "try again".
+ */
+import { sql } from 'drizzle-orm'
+import type { Db } from '../database.ts'
+import { catalogTable } from '../schema/catalog.ts'
+
+/** Below this a match is noise rather than a near miss. Spec §6 fixes it at 0.3. */
+const FLOOR = 0.3
+
+/** How many candidates the fallback offers the query that filters and orders them. */
+const CANDIDATES = 200
+
+/**
+ * How much of the query's three-letter runs appear in the name, which is what `word_similarity` measured: a name
+ * containing the query outright scores 1, and one sharing most of its trigrams scores near it.
+ */
+export function similarity(query: string, name: string): number {
+  const left = query.toLowerCase()
+  const right = name.toLowerCase()
+  if (left === '' || right.includes(left)) {
+    return right.includes(left) ? 1 : 0
+  }
+  if (left.length < 3) {
+    return right.includes(left) ? 1 : 0
+  }
+
+  let hits = 0
+  const runs = left.length - 2
+  for (let index = 0; index < runs; index++) {
+    if (right.includes(left.slice(index, index + 3))) {
+      hits++
+    }
+  }
+
+  return hits / runs
+}
+
+/** The bundle ids whose names are near enough to the query to be what the reader meant, best first. */
+export async function similarBundleIds(db: Db, query: string): Promise<string[]> {
+  const trimmed = query.trim()
+  if (trimmed === '') {
+    return []
+  }
+
+  const rows = await db.select({ bundleId: catalogTable.bundleId, name: catalogTable.name }).from(catalogTable)
+
+  return rows
+    .map((row) => ({ bundleId: row.bundleId, score: similarity(trimmed, row.name) }))
+    .filter((row) => row.score > FLOOR)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, CANDIDATES)
+    .map((row) => row.bundleId)
+}
+
+/** The FTS5 query for what a reader typed, with every term quoted so their punctuation is not syntax. */
+export function ftsQuery(query: string): string {
+  return query
+    .split(/\s+/u)
+    .map((word) => word.replace(/["*]/gu, '').trim())
+    .filter((word) => word !== '')
+    .map((word) => `"${word}"`)
+    .join(' AND ')
+}
+
+/** Rows the FTS5 index matched, as a condition on the catalogue's own rowid. */
+export const matches = (query: string) =>
+  sql`${catalogTable}.rowid in (select rowid from catalog_fts where catalog_fts match ${ftsQuery(query)})`
