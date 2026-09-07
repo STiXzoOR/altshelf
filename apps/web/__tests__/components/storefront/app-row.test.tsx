@@ -64,6 +64,17 @@ describe('app-row', () => {
     expect(row.dataset.name).toContain('dolphinios')
   })
 
+  it('breaks a name that is one long word across its lines rather than cutting it at the column (2026-09-07)', () => {
+    // At 320 a name beside a Beta badge had 36px, and "AltStore" was cut to "AltSt" with no ellipsis: a webkit box
+    // clips a word it cannot break. `break-words` lets the clamp break it and end the last line with the ellipsis,
+    // as apps.apple.com's truncation does.
+    const view = render(<AppRow listing={DELTA} label='Get' href='/apps/delta' />)
+    const compact = render(<AppRow listing={DELTA} label='Get' href='/apps/delta' compact />)
+
+    expect(view.container.querySelector('[data-slot="app-row-name"]')).toHaveClass('break-words', 'line-clamp-2')
+    expect(compact.container.querySelector('[data-slot="app-row-name"]')).toHaveClass('break-words', 'line-clamp-1')
+  })
+
   it('takes the Get label as a prop rather than owning a string', () => {
     render(<AppRow listing={DELTA} label='Obtenir' />)
 

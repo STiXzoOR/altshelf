@@ -996,11 +996,35 @@ reload. Unit: gate 7, source page 31, app page 19, hub sensitive 5.
 
 ### Task 53: the sixth side by side
 
-- [ ] Every page at 320, 360, 375, 390, 430, 834 and 1440 in both schemes beside the App Store's page it mirrors — the
+- [x] Every page at 320, 360, 375, 390, 430, 834 and 1440 in both schemes beside the App Store's page it mirrors — the
       Today, Apps, grouping, charts, search and product dumps — the DOM compared slot by slot with the fifth pass's
       script extended by the strip's bottom against its section, the bar's material, the search card, the wash box; the
       contrast probe on every line of text and the overflow probe on every page at every width; every difference listed
       here and closed under test, or left with the reason.
+
+**Record, 2026-09-07.** The audit script ran every page — sixteen addresses — at 390, 834 and 1440 in both schemes
+against the review copy, probing the document's overflow, every strip's mask, clipper and card shadow, the hero cards'
+art, the ambient box against `main`, the news cards' pictures and chins, the notice line, the phone bar after a scroll
+and the scheme's colours; the contrast probe sampled every line of text on the ten storefront pages at 1440 and 390 in
+both schemes; the overflow probe walked the twelve pages at 320, 360, 375, 390 and 430; the search page, the submit
+dialog and the notice line were measured against the search and product dumps in their own tasks. Found and closed:
+
+- A name that is one long word was cut at the column with no ellipsis — "AltSt" beside a Beta badge in a 36px column at
+  320, a chart card's name at 360 — because a webkit box clips a word it cannot break; `app-row` and `chart-card` names
+  carry `break-words`, so the clamp breaks the word and ends its last line in the ellipsis, as `apps.apple.com`'s
+  truncation does.
+- The contrast probe read a clamped caption's range past the words a reader sees and called it white on white; it clips
+  the text's box to the element's own now, and every page reads clean in both schemes.
+- The overflow probe called a visually hidden live region clipped and a truncated address wrapped; it skips a one-pixel
+  absolute box and `nowrap` text now.
+
+Measured and left, with the reason: the ambient box is `main`'s at every width (260 to 1440 at 1440, the full 390 on a
+phone), the phone bar keeps its material at .8 over the page after a scroll in both schemes, every strip's list runs 15
+past its section's box for the shadow bleed the fifth pass verified paints (Task 45), and a hero card past the strip's
+edge reports no art because its picture is deferred until it scrolls in. One chart-card name at 360 —
+"Omni-Development…" — ends its clamped line 5px past the column, Chrome appending the ellipsis after a word that fit
+exactly; `wrap-anywhere` would break a fitting word instead, so the quirk stays. The captures at three widths in both
+schemes are machine-local, as before.
 
 ### Task 54: the gate
 

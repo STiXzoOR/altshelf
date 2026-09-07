@@ -49,6 +49,12 @@ describe('chart-card', () => {
     expect(view.container.querySelector('[data-slot="chart-card-icon"] [data-slot="app-icon"]')).not.toBeNull()
   })
 
+  it('breaks a name that is one long word across its two lines rather than cutting it at the column (2026-09-07)', () => {
+    const view = render(<ChartCard href='/sources/x' icon={icon} name='swaggyP36000IPALibrary' actionLabel='View' />)
+
+    expect(view.container.querySelector('[data-slot="chart-card-name"]')).toHaveClass('break-words', 'line-clamp-2')
+  })
+
   it('renders the line and the meta under the name when given', () => {
     render(
       <ChartCard

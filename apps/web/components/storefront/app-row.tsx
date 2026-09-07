@@ -88,7 +88,9 @@ export function AppRow(props: AppRowProps) {
             <NameTag
               data-slot='app-row-name'
               className={cn(
-                'min-w-0 flex-1 text-title-3 font-semibold',
+                // `break-words`: a name that is one long word breaks across the clamp's lines and ends in its
+                // ellipsis, where a webkit box would cut it at the column with none (320, 2026-09-07).
+                'min-w-0 flex-1 text-title-3 font-semibold break-words',
                 props.compact === true ? 'line-clamp-1' : 'line-clamp-2'
               )}
             >

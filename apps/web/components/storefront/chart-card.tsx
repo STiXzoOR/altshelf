@@ -48,7 +48,7 @@ const BODY =
 
 /** `.multiline-clamp h3`: 13px semibold at a 1.1 line height, two lines; the tablet's 15 / 20. */
 const NAME =
-  'line-clamp-2 text-center text-headline leading-[1.1] font-semibold sm:text-title-3 sm:leading-5 lg:text-headline lg:leading-[1.1]'
+  'line-clamp-2 text-center text-headline leading-[1.1] font-semibold break-words sm:text-title-3 sm:leading-5 lg:text-headline lg:leading-[1.1]'
 
 /**
  * `.get-button.gray` on a chart card: 11 / 14 bold at 7 × 16, and the tablet's 13 / 18 at the same padding. Its
