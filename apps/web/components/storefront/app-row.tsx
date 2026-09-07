@@ -1,5 +1,4 @@
 import type { Listing } from '@altshelf/constants/catalog'
-import { storesFor } from '@altshelf/constants/stores'
 import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemActions, ItemContent } from '@altshelf/ui/components/item'
@@ -60,7 +59,6 @@ export function AppRow(props: AppRowProps) {
       data-name={[app.name, app.subtitle, app.developer].filter(Boolean).join(' ').toLowerCase()}
       data-category={app.category}
       data-kinds={props.listing.kinds.join(' ')}
-      data-stores={storesFor(props.listing.kinds).join(' ')}
       // `min-w-0`: a grid track sizes to its item's minimum, and a truncated line's minimum is the whole line —
       // without it a long subtitle widens a shelf column and runs under the next. The row is apps.apple.com's bare
       // lockup at every width: no line, no hover ground; the pill answers the pointer. The grouped grey card was

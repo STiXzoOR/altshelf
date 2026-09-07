@@ -25,7 +25,7 @@ describe('listingsOf', () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
 
-      expect(await tagsUsedBy(() => listingsOf(SLUG))).toEqual([`source:${SLUG}`])
+      expect(await tagsUsedBy(() => listingsOf(SLUG, 'all'))).toEqual([`source:${SLUG}`])
     })
   })
 
@@ -34,7 +34,7 @@ describe('listingsOf', () => {
       await seedSource(db)
       await seedApp(db)
 
-      const [listing] = await listingsOf(SLUG)
+      const [listing] = await listingsOf(SLUG, 'all')
       expect(listing?.app.name).toBe('Delta')
       expect(listing?.app.bundleId).toBe(BUNDLE_ID)
       // The column is `text[]`, so it can hold whatever a past schema wrote. `pal` and `ipa` are the whole set.
@@ -47,7 +47,7 @@ describe('listingsOf', () => {
       await seedSource(db)
       await seedApp(db)
 
-      const [listing] = await listingsOf(SLUG)
+      const [listing] = await listingsOf(SLUG, 'all')
       // `beta` and `tint` joined in milestone 4b: a row says which build it is, and a hero paints the colour.
       expect(Object.keys(listing?.app ?? {}).toSorted()).toEqual([
         'beta',
@@ -69,7 +69,7 @@ describe('listingsOf', () => {
       await seedSource(db, { blocked: true })
       await seedApp(db)
 
-      expect(await listingsOf(SLUG)).toEqual([])
+      expect(await listingsOf(SLUG, 'all')).toEqual([])
     })
   })
 })
@@ -159,6 +159,19 @@ describe('versionsOf', () => {
       await seedVersion(db, { version: '1.0', position: 0, kind: 'adp' })
 
       expect((await versionsOf(SLUG, BUNDLE_ID))[0]).not.toHaveProperty('kind')
+    })
+  })
+})
+
+describe('listingsOf under a reader’s store (ADR 0043)', () => {
+  it('reads only the listings the store can install', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { kinds: ['ipa'] })
+      await seedApp(db, { bundleId: 'com.example.market', name: 'Market', kinds: ['pal'] })
+
+      expect((await listingsOf(SLUG, 'pal')).map((listing) => listing.app.name)).toEqual(['Market'])
+      expect((await listingsOf(SLUG, 'all')).map((listing) => listing.app.name)).toEqual(['Delta', 'Market'])
     })
   })
 })

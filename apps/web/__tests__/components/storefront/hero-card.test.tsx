@@ -128,10 +128,10 @@ describe('hero-card', () => {
     expect(card().container.querySelector('[data-slot="hero-card-art"]')).toHaveAttribute('loading', 'lazy')
   })
 
-  it("carries the stores the switch filters on, so a hidden store's card hides with its rows", () => {
+  it('carries no store attribute, because the store is applied by the server (ADR 0043)', () => {
     const view = card()
 
-    expect(view.container.querySelector('[data-slot="hero-card"]')).toHaveAttribute('data-stores', 'classic sidestore')
+    expect(view.container.querySelector('[data-slot="hero-card"]')).not.toHaveAttribute('data-stores')
   })
 
   it('puts the icon where the picture would be when the publisher published no screenshots', () => {

@@ -195,12 +195,11 @@ describe('the source page as the product page', () => {
     expect(labels).toEqual(['Apps', 'PAL', 'Sideload'])
   })
 
-  it('puts the store switch under the hero for a phone', async () => {
+  it('puts no store control on the page: the store is the sidebar’s, a cookie the server reads (ADR 0043)', async () => {
     const view = render(await SourcePage(params()))
-    const under = view.container.querySelector('[data-slot="source-store-switch"]')
 
-    expect(under).toHaveClass('sm:hidden')
-    expect(within(under as HTMLElement).getByRole('group', { name: 'Store' })).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="source-store-switch"]')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Store' })).toBeNull()
   })
 
   it('features what the publisher chose, in their order', async () => {

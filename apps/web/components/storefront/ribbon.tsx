@@ -1,4 +1,3 @@
-import type { StoreId } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
 import { Link } from '@/i18n/navigation'
 
@@ -23,8 +22,6 @@ export interface RibbonItem {
   /** The smaller line under the value — "Years Old" under "4+". */
   sub?: string
   href?: string
-  /** Which clients this item is true for. The store switch hides the rest. */
-  stores?: readonly StoreId[]
 }
 
 interface RibbonProps {
@@ -52,7 +49,6 @@ export function Ribbon(props: RibbonProps) {
         <div
           key={item.label}
           data-slot='ribbon-item'
-          data-stores={item.stores === undefined ? undefined : item.stores.join(' ')}
           className='flex min-w-24 shrink-0 snap-start flex-col items-center gap-1 text-center lg:min-w-0 lg:flex-1'
         >
           <dt data-slot='ribbon-label' className={cn('text-subhead font-semibold uppercase', quiet)}>

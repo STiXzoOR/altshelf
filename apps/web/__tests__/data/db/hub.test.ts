@@ -4,6 +4,7 @@ import { sourcesTable } from '@altshelf/db/schema/sources'
 import {
   canonicalAppOf,
   categoriesOf,
+  categoryFrontOf,
   directoryOf,
   newsOf,
   searchOf,
@@ -50,11 +51,11 @@ const seedSecondSource = async (db: Parameters<Parameters<typeof withCatalogDb>[
 
 describe('the hub queries carry the tags the indexer invalidates', () => {
   it.each([
-    ['shelves', () => shelvesOf()],
-    ['categories', () => categoriesOf()],
-    ['directory', () => directoryOf({ page: 1 })],
-    ['news', () => newsOf(10)],
-    ['top sources', () => topSourcesOf(12)],
+    ['shelves', () => shelvesOf('all')],
+    ['categories', () => categoriesOf('all')],
+    ['directory', () => directoryOf({ page: 1 }, 'all')],
+    ['news', () => newsOf(10, 'all')],
+    ['top sources', () => topSourcesOf(12, 'all')],
     ['stats', () => statsOf()]
   ])('%s is tagged for the catalogue', async (_name, run) => {
     await withCatalogDb(async () => {
@@ -114,7 +115,7 @@ describe('the hub reads the catalogue', () => {
         latestDate: new Date('2026-09-01T00:00:00.000Z')
       })
 
-      const shelves = await shelvesOf()
+      const shelves = await shelvesOf('all')
 
       // The catalogue row carries a screenshot, which is what puts it on the featured shelf (CONTEXT.md).
       expect(shelves.map((shelf) => shelf.kind)).toEqual(['featured', 'recent', 'popular'])
@@ -151,7 +152,7 @@ describe('the hub reads the catalogue', () => {
         category: 'utilities'
       })
 
-      const shelves = await shelvesOf()
+      const shelves = await shelvesOf('all')
       const categories = shelves.flatMap((shelf) => (shelf.kind === 'category' ? [shelf.category] : []))
 
       expect(categories).toEqual(['games'])
@@ -169,8 +170,8 @@ describe('the hub reads the catalogue', () => {
       await seedSource(db, { appCount: 3 })
       await seedSecondSource(db)
 
-      expect((await topSourcesOf(12)).map((source) => source.slug)).toEqual([SLUG, SECOND_SLUG])
-      expect((await topSourcesOf(1)).map((source) => source.slug)).toEqual([SLUG])
+      expect((await topSourcesOf(12, 'all')).map((source) => source.slug)).toEqual([SLUG, SECOND_SLUG])
+      expect((await topSourcesOf(1, 'all')).map((source) => source.slug)).toEqual([SLUG])
     })
   })
 
@@ -220,7 +221,7 @@ describe('the hub reads the catalogue', () => {
       await seedSource(db)
       await seedNews(db, { identifier: 'one' })
 
-      expect((await newsOf(10))[0]?.tint).toBe('oklch(0.55 0.18 290)')
+      expect((await newsOf(10, 'all'))[0]?.tint).toBe('oklch(0.55 0.18 290)')
     })
   })
 
@@ -258,7 +259,7 @@ describe('the hub reads the catalogue', () => {
       await seedSource(db)
       await seedSecondSource(db)
 
-      const page = await directoryOf({ page: 1 })
+      const page = await directoryOf({ page: 1 }, 'all')
 
       expect(page.total).toBe(2)
       expect(page.sources.map((source) => source.slug)).toEqual([SLUG, SECOND_SLUG])
@@ -269,7 +270,7 @@ describe('the hub reads the catalogue', () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { blocked: true })
 
-      expect(await directoryOf({ page: 1 })).toEqual({ sources: [], total: 0 })
+      expect(await directoryOf({ page: 1 }, 'all')).toEqual({ sources: [], total: 0 })
     })
   })
 
@@ -328,7 +329,7 @@ describe('the hub reads the catalogue', () => {
       await seedSource(db)
       await seedNews(db, { identifier: 'one' })
 
-      const items = await newsOf(10)
+      const items = await newsOf(10, 'all')
 
       expect(items[0]?.sourceSlug).toBe(SLUG)
       expect(items[0]?.sourceName).toBe('STiX Apps')
@@ -365,7 +366,7 @@ describe('the news and the apps they name', () => {
       await seedApp(db)
       await seedNews(db, { identifier: 'one' })
 
-      const items = await newsOf(10)
+      const items = await newsOf(10, 'all')
 
       expect(items[0]?.listing?.app.bundleId).toBe(BUNDLE_ID)
     })
@@ -376,7 +377,7 @@ describe('the news and the apps they name', () => {
       await seedSource(db)
       await seedNews(db, { identifier: 'one' })
 
-      expect((await newsOf(10))[0]?.listing).toBeUndefined()
+      expect((await newsOf(10, 'all'))[0]?.listing).toBeUndefined()
     })
   })
 })
@@ -401,6 +402,92 @@ describe('the Apps tab’s first page', () => {
 
       expect(first.listings).toHaveLength(24)
       expect(first.nextOffset).toBe(24)
+    })
+  })
+})
+
+describe('the hub reads under a reader’s store (ADR 0043)', () => {
+  const givenTwoRows = async (db: Parameters<Parameters<typeof withCatalogDb>[0]>[0]) => {
+    await seedSource(db, { appCount: 2 })
+    await seedApp(db, { kinds: ['ipa'] })
+    await seedApp(db, { bundleId: 'com.example.market', name: 'Market', kinds: ['pal'] })
+    await db.insert(catalogTable).values({
+      bundleId: BUNDLE_ID,
+      canonicalSourceId: 'stix.example',
+      sourceIds: ['stix.example'],
+      sourceCount: 1,
+      name: 'Delta',
+      screenshots: [{ device: 'iphone', url: 'https://cdn.example.invalid/1.png', width: 100, height: 200 }],
+      kinds: ['ipa'],
+      category: 'games',
+      latestDate: new Date('2026-09-01T00:00:00.000Z')
+    })
+    await db.insert(catalogTable).values({
+      bundleId: 'com.example.market',
+      canonicalSourceId: 'stix.example',
+      sourceIds: ['stix.example'],
+      sourceCount: 1,
+      name: 'Market',
+      screenshots: [{ device: 'iphone', url: 'https://cdn.example.invalid/2.png', width: 100, height: 200 }],
+      kinds: ['pal'],
+      category: 'utilities',
+      latestDate: new Date('2026-08-01T00:00:00.000Z')
+    })
+  }
+
+  it('shelves only what the store can install', async () => {
+    await withCatalogDb(async (db) => {
+      await givenTwoRows(db)
+
+      const names = (shelf: Awaited<ReturnType<typeof shelvesOf>>, kind: string) =>
+        shelf.find((entry) => entry.kind === kind)?.listings.map((listing) => listing.app.name)
+
+      expect(names(await shelvesOf('pal'), 'featured')).toEqual(['Market'])
+      expect(names(await shelvesOf('pal'), 'recent')).toEqual(['Market'])
+      expect(names(await shelvesOf('all'), 'recent')).toEqual(['Delta', 'Market'])
+    })
+  })
+
+  it('offers only the categories with something the store can install', async () => {
+    await withCatalogDb(async (db) => {
+      await givenTwoRows(db)
+
+      expect((await categoriesOf('pal')).map((category) => category.id)).toEqual(['utilities'])
+      expect((await categoriesOf('all')).map((category) => category.id)).toEqual(['games', 'utilities'])
+    })
+  })
+
+  it('answers a category page for the store, and nothing for a category with nothing in it at all', async () => {
+    await withCatalogDb(async (db) => {
+      await givenTwoRows(db)
+
+      const games = await categoryFrontOf('games', 'pal')
+      expect(games?.recent).toEqual([])
+      expect((await categoryFrontOf('games', 'all'))?.recent.map((listing) => listing.app.name)).toEqual(['Delta'])
+      expect(await categoryFrontOf('lifestyle', 'all')).toBeNull()
+    })
+  })
+
+  it('counts a source’s apps for the store in the top sources and the directory', async () => {
+    await withCatalogDb(async (db) => {
+      await givenTwoRows(db)
+      await seedSecondSource(db)
+
+      expect((await topSourcesOf(12, 'pal')).map((source) => [source.slug, source.appCount])).toEqual([[SLUG, 1]])
+      const page = await directoryOf({ page: 1 }, 'pal')
+      expect(page.total).toBe(1)
+      expect(page.sources.map((source) => source.appCount)).toEqual([1])
+      expect((await directoryOf({ page: 1 }, 'all')).total).toBe(2)
+    })
+  })
+
+  it('names the app under a news item only when the store can install it', async () => {
+    await withCatalogDb(async (db) => {
+      await givenTwoRows(db)
+      await seedNews(db, { identifier: 'about-delta' })
+
+      expect((await newsOf(10, 'pal'))[0]?.listing).toBeUndefined()
+      expect((await newsOf(10, 'all'))[0]?.listing?.app.name).toBe('Delta')
     })
   })
 })

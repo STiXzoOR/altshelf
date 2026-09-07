@@ -14,6 +14,7 @@ import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { arrayOf, inScope, type StoreScope } from './scope.ts'
 import { sources } from './sources.ts'
 
 /** The numbers strip: listed sources, catalogue rows, and when a run last read any feed (`null` before the first). */
@@ -86,19 +87,6 @@ export interface SearchFilters {
  * `word_similarity` scores the best-matching run of words, which is what a visitor mistyping one word means.
  */
 const SIMILARITY_FLOOR = 0.3
-
-/**
- * A Postgres array literal with one bound parameter per element.
- *
- * Drizzle's template spreads a JavaScript array into separate parameters rather than sending one array, so
- * `${values}::text[]` binds the first element and Postgres rejects it. Building `array[$1, $2]` keeps every value
- * parameterised, which is the part that matters.
- */
-const arrayOf = (values: readonly string[]) =>
-  sql`array[${sql.join(
-    values.map((value) => sql`${value}`),
-    sql`, `
-  )}]`
 
 function searchConditions(query: string, filters: SearchFilters) {
   const text = sql`${catalogTable.search} @@ websearch_to_tsquery('simple', ${query})`
@@ -173,7 +161,7 @@ export const catalog = {
    * no download figures to read, because no feed publishes any: how many sources carry an app is the only signal
    * the catalogue actually holds, and trust breaks the tie.
    */
-  async shelf(db: Db, kind: ShelfKind, limit: number): Promise<CatalogRow[]> {
+  async shelf(db: Db, kind: ShelfKind, limit: number, scope?: StoreScope): Promise<CatalogRow[]> {
     const popular = kind === 'popular' || (typeof kind === 'object' && kind.by === 'popular')
     const order = popular
       ? [
@@ -183,9 +171,15 @@ export const catalog = {
         ]
       : [sql`${catalogTable.latestDate} desc nulls last`, catalogTable.bundleId]
 
-    const query = db.select().from(catalogTable)
-
-    return (typeof kind === 'object' ? query.where(eq(catalogTable.category, kind.category)) : query)
+    return db
+      .select()
+      .from(catalogTable)
+      .where(
+        and(
+          typeof kind === 'object' ? eq(catalogTable.category, kind.category) : undefined,
+          inScope(catalogTable.kinds, scope)
+        )
+      )
       .orderBy(...order)
       .limit(limit)
   },
@@ -196,9 +190,9 @@ export const catalog = {
    * An app whose canonical listing carries at least one screenshot, most trusted first and then newest. The
    * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
    * source is what keeps a blocked source's app off the front page, which is the rule every read holds. A
-   * category page asks for its own, by naming the category.
+   * category page asks for its own, by naming the category; a reader's store narrows it to what it can install.
    */
-  async featured(db: Db, limit: number, category?: string): Promise<CatalogRow[]> {
+  async featured(db: Db, limit: number, category?: string, scope?: StoreScope): Promise<CatalogRow[]> {
     const rows = await db
       .select({ row: catalogTable })
       .from(catalogTable)
@@ -209,7 +203,8 @@ export const catalog = {
       .where(
         and(
           sql`jsonb_typeof(${catalogTable.screenshots}) = 'array' and jsonb_array_length(${catalogTable.screenshots}) > 0`,
-          category === undefined ? undefined : eq(catalogTable.category, category)
+          category === undefined ? undefined : eq(catalogTable.category, category),
+          inScope(catalogTable.kinds, scope)
         )
       )
       .orderBy(
@@ -258,12 +253,15 @@ export const catalog = {
     return rows.map((row) => row.bundleId)
   },
 
-  /** Every category with something in it, largest first. A category with no apps is not a chip worth offering. */
-  async categories(db: Db): Promise<CategoryCount[]> {
+  /**
+   * Every category with something in it, largest first. A category with no apps is not a chip worth offering, and
+   * under a reader's store the something has to be installable there.
+   */
+  async categories(db: Db, scope?: StoreScope): Promise<CategoryCount[]> {
     const rows = await db
       .select({ category: catalogTable.category, count: sql<number>`count(*)::int` })
       .from(catalogTable)
-      .where(sql`${catalogTable.category} is not null`)
+      .where(and(sql`${catalogTable.category} is not null`, inScope(catalogTable.kinds, scope)))
       .groupBy(catalogTable.category)
       .orderBy(sql`count(*) desc`, catalogTable.category)
 

@@ -1,5 +1,6 @@
 import { configure } from '@testing-library/react'
-import { vi } from 'vitest'
+import { afterEach, vi } from 'vitest'
+import { clearCookies, nextHeaders } from './helpers/cookies.ts'
 import { serverIntl } from './helpers/intl.ts'
 import { stubSecrets } from './helpers/secrets.ts'
 
@@ -28,6 +29,18 @@ stubSecrets()
  * not the translation.
  */
 vi.mock('next-intl/server', () => serverIntl())
+
+/**
+ * `next/headers`, whose `cookies()` needs a request scope a rendered page has not got.
+ *
+ * The store is the one cookie a page reads (ADR 0043). The jar in `__tests__/helpers/cookies.ts` is what a test
+ * puts a store in, and it is emptied after every test so one page's store never reaches the next.
+ */
+vi.mock('next/headers', () => nextHeaders())
+
+afterEach(() => {
+  clearCookies()
+})
 
 /**
  * What jsdom does not implement and a component legitimately depends on.

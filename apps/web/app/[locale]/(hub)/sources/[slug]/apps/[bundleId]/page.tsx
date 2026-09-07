@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { storesFor } from '@altshelf/constants/stores'
 import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
+import { currentStore } from '@/data/store'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
@@ -55,7 +56,7 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
   const [source, detail, listings] = await Promise.all([
     catalog.source(params.slug),
     catalog.app(params.slug, bundleId),
-    catalog.listings(params.slug)
+    catalog.listings(params.slug, await currentStore())
   ])
   if (source === null || detail === null) {
     notFound()

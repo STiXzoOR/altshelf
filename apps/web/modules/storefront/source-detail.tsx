@@ -132,10 +132,10 @@ export function SourceDetailView(props: SourceDetailViewProps) {
     facts.push({ label: t('ribbonApps'), value: format.number(source.appCount) })
   }
   if (pal > 0) {
-    facts.push({ label: t('ribbonPal'), value: format.number(pal), stores: ['pal'] })
+    facts.push({ label: t('ribbonPal'), value: format.number(pal) })
   }
   if (sideload > 0) {
-    facts.push({ label: t('ribbonSideload'), value: format.number(sideload), stores: ['classic', 'sidestore'] })
+    facts.push({ label: t('ribbonSideload'), value: format.number(sideload) })
   }
   if (props.news.length > 0) {
     facts.push({ label: t('ribbonNews'), value: format.number(props.news.length) })

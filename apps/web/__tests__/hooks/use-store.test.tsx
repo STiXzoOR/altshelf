@@ -1,15 +1,27 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '@/hooks/use-store'
 
 /**
- * Which client's apps a reader wants to see. It is `usePreference` underneath, so the hydration guarantee is
- * tested there; what matters here is the default and the key, because both are read by the boot script in the
- * root shell before React runs.
+ * Which client's apps a reader wants to see, as the browser's half of ADR 0043: the value is the cookie's, and
+ * choosing one writes the cookie and asks the server for the page again, because the page's contents are the
+ * server's answer for that store.
  */
 
+const refresh = vi.fn()
+
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
+  useRouter: () => ({ refresh })
+}))
+
+const clearCookie = () => {
+  document.cookie = 'altshelf-store=; path=/; max-age=0'
+}
+
 afterEach(() => {
-  localStorage.clear()
+  clearCookie()
+  refresh.mockClear()
 })
 
 describe('useStore', () => {
@@ -17,13 +29,20 @@ describe('useStore', () => {
     expect(renderHook(() => useStore()).result.current[0]).toBe('all')
   })
 
-  it('persists under the store key', () => {
+  it('reads the store the cookie names', () => {
+    document.cookie = 'altshelf-store=classic; path=/'
+    expect(renderHook(() => useStore()).result.current[0]).toBe('classic')
+  })
+
+  it('writes the cookie and refreshes the page when a store is chosen', () => {
     const hook = renderHook(() => useStore())
 
     act(() => {
       hook.result.current[1]('sidestore')
     })
 
-    expect(localStorage.getItem('store')).toBe(JSON.stringify('sidestore'))
+    expect(document.cookie).toContain('altshelf-store=sidestore')
+    expect(hook.result.current[0]).toBe('sidestore')
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 })

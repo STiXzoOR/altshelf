@@ -13,7 +13,7 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { routing } from '@/i18n/routing'
 import { QueryProvider } from '@/modules/hub/query-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
-import { SENSITIVE_MODES, STORE_FILTERS } from '@/modules/shell/preferences'
+import { SENSITIVE_MODES } from '@/modules/shell/preferences'
 import '../../styles/globals.css'
 
 export const metadata: Metadata = {
@@ -52,13 +52,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
     //
     // `suppressHydrationWarning` because that script and next-themes both write to this element before React sees
     // it. It covers this element's own attributes and nothing below it.
-    <html
-      lang={params.locale}
-      suppressHydrationWarning
-      className='antialiased'
-      data-store={STORE_FILTERS[0]}
-      data-nsfw={SENSITIVE_MODES[0]}
-    >
+    <html lang={params.locale} suppressHydrationWarning className='antialiased' data-nsfw={SENSITIVE_MODES[0]}>
       <head>
         <PreferenceScript />
         {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.

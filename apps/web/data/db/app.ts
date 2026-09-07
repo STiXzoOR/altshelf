@@ -10,10 +10,13 @@ import type { Listing } from '@altshelf/constants/catalog'
 import { apps } from '@altshelf/db/repository/apps'
 import { sources } from '@altshelf/db/repository/sources'
 import { versions } from '@altshelf/db/repository/versions'
+import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import { type AppDetail, toAppDetail, toListing, toVersionView, type VersionView } from '../types.ts'
+import { scopeOf } from './store-scope.ts'
 
-export async function listingsOf(slug: string): Promise<readonly Listing[]> {
+/** A source's listings — the ones the reader's store can install (ADR 0043) — by name. */
+export async function listingsOf(slug: string, store: StoreFilter): Promise<readonly Listing[]> {
   'use cache'
   cacheTag(`source:${slug}`)
   cacheLife('hours')
@@ -25,7 +28,7 @@ export async function listingsOf(slug: string): Promise<readonly Listing[]> {
   }
   // A source a reviewer flagged `nsfw` blurs the artwork of everything it carries. The flag is the source's, so
   // it is applied here rather than repeated on every row in the database. §9.
-  const listings = (await apps.forSource(db, source.id)).map(toListing)
+  const listings = (await apps.forSource(db, source.id, scopeOf(store))).map(toListing)
   return source.flags.includes('nsfw')
     ? listings.map((listing) => ({ ...listing, app: { ...listing.app, sensitive: true } }))
     : listings

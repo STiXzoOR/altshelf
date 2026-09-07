@@ -649,3 +649,79 @@ describe('catalog.stats', () => {
     })
   })
 })
+
+describe('the reads under a store’s scope', () => {
+  const PAL = { kinds: ['pal'] } as const
+  const SHOT = [{ url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.market',
+      name: 'Market',
+      category: 'games',
+      kinds: ['pal'],
+      screenshots: SHOT
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.archive',
+      name: 'Archive',
+      category: 'games',
+      kinds: ['ipa'],
+      screenshots: SHOT
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.both',
+      name: 'Both',
+      category: 'utilities',
+      kinds: ['pal', 'ipa']
+    })
+    await recomputeCatalog(db, ['com.market', 'com.archive', 'com.both'])
+  }
+
+  it('a source’s listings are the ones the store can install', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const ids = (await apps.forSource(db, 'official.example', PAL)).map((row) => row.bundleId)
+
+      expect(ids).toEqual(['com.both', 'com.market'])
+    })
+  })
+
+  it('a shelf holds only what the store can install, and everything without a scope', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.shelf(db, 'recent', 10, PAL)).map((row) => row.bundleId).toSorted()).toEqual([
+        'com.both',
+        'com.market'
+      ])
+      expect(await catalog.shelf(db, { category: 'games' }, 10, PAL)).toHaveLength(1)
+      expect(await catalog.shelf(db, 'recent', 10)).toHaveLength(3)
+    })
+  })
+
+  it('the featured shelf never features what the store cannot install', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const ids = (await catalog.featured(db, 10, undefined, PAL)).map((row) => row.bundleId)
+
+      expect(ids).toEqual(['com.market'])
+    })
+  })
+
+  it('the categories count only what the store can install, and drop one with nothing', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await catalog.categories(db, { kinds: ['ipa'] })).toEqual([
+        { category: 'games', count: 1 },
+        { category: 'utilities', count: 1 }
+      ])
+      expect(await catalog.categories(db, { kinds: ['nonsense'] })).toEqual([])
+    })
+  })
+})

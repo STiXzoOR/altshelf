@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/storefront/empty-state'
 import { NewsCard } from '@/components/storefront/news-card'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
+import { currentStore } from '@/data/store'
 import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
@@ -34,7 +35,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/news'>): Prom
  * catalogue above the boundary makes the whole route build-time work, and a build has no database.
  */
 async function Items() {
-  const items = await hub().news(PAGE_SIZE)
+  const items = await hub().news(PAGE_SIZE, await currentStore())
   const t = await getTranslations('hub')
   const words = await getTranslations('source')
   const app = await getTranslations('app')

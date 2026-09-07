@@ -9,6 +9,7 @@ import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
+import { currentStore } from '@/data/store'
 import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
 
@@ -38,10 +39,11 @@ const EVENT_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
  */
 export async function AppsFront() {
   const catalogue = hub()
+  const store = await currentStore()
   const [shelves, topSources, news] = await Promise.all([
-    catalogue.shelves(),
-    catalogue.topSources(TOP_SOURCES),
-    catalogue.news(NEWS_ITEMS)
+    catalogue.shelves(store),
+    catalogue.topSources(TOP_SOURCES, store),
+    catalogue.news(NEWS_ITEMS, store)
   ])
   const t = await getTranslations('hub')
   const words = await getTranslations('app')

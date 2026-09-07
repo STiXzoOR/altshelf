@@ -20,7 +20,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
     return apiError('not_found', 'No source is published under that slug.', 404)
   }
 
-  const listings = await catalogue.listings(source.slug)
+  const listings = await catalogue.listings(source.slug, 'all')
   const body = {
     source: sourceDetailSchema.parse({
       ...toApiSource(source),

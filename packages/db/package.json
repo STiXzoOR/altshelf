@@ -10,6 +10,7 @@
     "./repository/apps": "./src/repository/apps.ts",
     "./repository/catalog": "./src/repository/catalog.ts",
     "./repository/news": "./src/repository/news.ts",
+    "./repository/scope": "./src/repository/scope.ts",
     "./repository/sources": "./src/repository/sources.ts",
     "./repository/versions": "./src/repository/versions.ts",
     "./schema/apps": "./src/schema/apps.ts",

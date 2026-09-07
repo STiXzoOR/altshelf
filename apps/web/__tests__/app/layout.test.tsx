@@ -46,7 +46,8 @@ describe('the root shell', () => {
     // `Sensitive` blurs on the attribute being present, so an absent one is unblurred artwork. A reader with
     // JavaScript off must still get the blur; the script narrows a stored preference, it does not establish this.
     expect(document.documentElement).toHaveAttribute('data-nsfw', 'blur')
-    expect(document.documentElement).toHaveAttribute('data-store', 'all')
+    // The store is a cookie the server reads (ADR 0043), so the document carries nothing about it.
+    expect(document.documentElement).not.toHaveAttribute('data-store')
   })
 
   it('sets lang from the request locale rather than a literal', async () => {

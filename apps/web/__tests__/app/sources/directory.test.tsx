@@ -130,7 +130,7 @@ describe('the sources directory as Top Charts', () => {
     const filter = await screen.findByRole('group', { name: 'Trust' })
 
     expect(within(filter).getByRole('button', { name: 'Developer' })).toHaveAttribute('aria-pressed', 'true')
-    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ trust: 'developer', page: 1 }))
+    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ trust: 'developer', page: 1 }), 'all')
   })
 
   it('lays the cards out as Top Charts does: two across at 20 below lg, five across at 24 from xl', async () => {
@@ -177,7 +177,7 @@ describe('the sources directory as Top Charts', () => {
     })
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
 
-    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }))
+    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), 'all')
     expect(within(pages).getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/sources')
     // The second page's ranks continue from the first.
     expect(screen.getAllByText(/^2[56]$/).length).toBeGreaterThan(0)

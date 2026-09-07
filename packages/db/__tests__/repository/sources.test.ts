@@ -298,3 +298,54 @@ describe('sources.top for one category', () => {
     })
   })
 })
+
+describe('sources under a store’s scope', () => {
+  const PAL = { kinds: ['pal'] } as const
+
+  const given = async (db: TestDatabase) => {
+    await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
+    await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
+    await seed(db, { id: 'c.example', slug: 'charlie', trust: 'developer' })
+    await db.update(sourcesTable).set({ appCount: 3, status: 'ok' })
+    const app = (sourceId: string, bundleId: string, kinds: string[]) =>
+      db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, category: 'games', kinds })
+    await app('a.example', 'com.a1', ['pal'])
+    await app('a.example', 'com.a2', ['ipa'])
+    await app('a.example', 'com.a3', ['ipa'])
+    await app('b.example', 'com.b1', ['pal'])
+    await app('b.example', 'com.b2', ['pal', 'ipa'])
+    await app('b.example', 'com.b3', ['pal'])
+    await app('c.example', 'com.c1', ['ipa'])
+    await app('c.example', 'com.c2', ['ipa'])
+    await app('c.example', 'com.c3', ['ipa'])
+  }
+
+  it('the top sources are ranked by what the store can install, and one with nothing is not there', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await sources.top(db, 10, undefined, PAL)
+
+      expect(rows.map((row) => row.slug)).toEqual(['bravo', 'alpha'])
+      expect(rows.map((row) => row.appCount)).toEqual([3, 1])
+    })
+  })
+
+  it('a category’s top sources honour the scope too', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await sources.top(db, 10, 'games', PAL)).map((row) => row.slug)).toEqual(['bravo', 'alpha'])
+    })
+  })
+
+  it('the directory lists and counts the sources with something for the store', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await sources.directory(db, { limit: 10, offset: 0, kinds: ['pal'] })
+
+      expect(rows.map((row) => row.slug)).toEqual(['bravo', 'alpha'])
+      expect(rows[0]?.appCount).toBe(3)
+      expect(await sources.directoryTotal(db, { kinds: ['pal'] })).toBe(2)
+      expect(await sources.directoryTotal(db, { trust: 'official', kinds: ['pal'] })).toBe(1)
+    })
+  })
+})

@@ -11,7 +11,7 @@ beforeEach(() => stubMatchMediaAtWidth(1280))
 afterEach(() => vi.unstubAllGlobals())
 
 const ACTIONS = [
-  { id: 'pal', label: 'Install with AltStore PAL', href: 'altstore://install?url=x', stores: ['pal'] as const },
+  { id: 'pal', label: 'Install with AltStore PAL', href: 'altstore://install?url=x' },
   { id: 'classic', label: 'Install with AltStore Classic', href: 'altstore://source?url=y' },
   { id: 'copy', label: 'Copy source URL', copyValue: 'https://example.invalid/source.json' }
 ]
@@ -49,12 +49,11 @@ describe('action-sheet', () => {
     expect(await screen.findByText('Copied')).toBeInTheDocument()
   })
 
-  it('carries the stores an action belongs to, so the switch can hide it', () => {
+  it('carries no store attribute: a caller offers the actions the reader’s store can use (ADR 0043)', () => {
     const view = renderSheet()
 
-    expect(view.container.ownerDocument.querySelector('[data-slot="action-sheet-action"]')).toHaveAttribute(
-      'data-stores',
-      'pal'
+    expect(view.container.ownerDocument.querySelector('[data-slot="action-sheet-action"]')).not.toHaveAttribute(
+      'data-stores'
     )
   })
 

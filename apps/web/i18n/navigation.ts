@@ -15,3 +15,5 @@ const navigation = createNavigation(routing)
 export const Link = navigation.Link
 /** The locale-less path of the current page, for a link to the same page in another language. */
 export const usePathname = navigation.usePathname
+/** The router, for a refresh after a preference the server reads has changed (ADR 0043). */
+export const useRouter = navigation.useRouter

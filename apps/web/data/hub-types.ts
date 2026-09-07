@@ -7,6 +7,7 @@
  * has no answer to any of these (ADR 0038).
  */
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type { StoreFilter } from '@/modules/shell/preferences'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
 /**
@@ -122,21 +123,22 @@ export interface DirectoryQuery {
  * beside `CatalogRepository` rather than five more methods on it.
  */
 export interface HubRepository {
-  shelves(): Promise<readonly Shelf[]>
-  categoryFront(category: string): Promise<CategoryFront | null>
-  categories(): Promise<readonly CategoryCount[]>
-  directory(query: DirectoryQuery): Promise<DirectoryPage>
+  /** Every read that answers with listings, sources, news or counts takes the reader's store (ADR 0043). */
+  shelves(store: StoreFilter): Promise<readonly Shelf[]>
+  categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
+  categories(store: StoreFilter): Promise<readonly CategoryCount[]>
+  directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>
   /** `null` when no source visible to this deployment carries the bundle id. */
   canonicalApp(bundleId: string): Promise<CanonicalApp | null>
   versions(bundleId: string): Promise<readonly VersionView[]>
-  news(limit: number): Promise<readonly HubNewsItem[]>
+  news(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]>
   search(query: SearchQuery): Promise<SearchResult>
   /** When a run last read any feed successfully, as an ISO instant. `null` on a deployment nothing has indexed. */
   lastIndexedAt(): Promise<string | null>
   /** Every bundle id the catalogue holds, capped. The sitemap's read, and nothing else's. */
   bundleIds(limit: number): Promise<readonly string[]>
   /** The home page's top sources, in the directory's order (§19.7). */
-  topSources(limit: number): Promise<readonly SourceView[]>
+  topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>
   /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */
   stats(): Promise<Stats>
 }

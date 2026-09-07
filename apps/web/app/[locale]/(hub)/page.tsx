@@ -16,6 +16,7 @@ import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
+import { currentStore } from '@/data/store'
 import { Link } from '@/i18n/navigation'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
@@ -62,11 +63,13 @@ interface TodayRowProps {
  */
 async function Front() {
   const catalogue = hub()
+  // The reader's store, read inside the boundary so the shell stays static (ADR 0043).
+  const store = await currentStore()
   const [shelves, categories, topSources, news, stats] = await Promise.all([
-    catalogue.shelves(),
-    catalogue.categories(),
-    catalogue.topSources(TOP_SOURCES),
-    catalogue.news(NEWS_ITEMS),
+    catalogue.shelves(store),
+    catalogue.categories(store),
+    catalogue.topSources(TOP_SOURCES, store),
+    catalogue.news(NEWS_ITEMS, store),
     catalogue.stats()
   ])
   const t = await getTranslations('hub')

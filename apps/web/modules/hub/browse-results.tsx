@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { createSearchParamsCache } from 'nuqs/server'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
+import { currentStore } from '@/data/store'
 import { toApiListing } from '@/lib/api/views'
 import { AppsFront } from '@/modules/hub/apps-front'
 import { Browse } from '@/modules/hub/browse'
@@ -31,7 +32,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
   if (isFront(state)) {
     // Awaited rather than rendered: the front is a server component, and the island it is handed to is a client
     // one, so it arrives as a tree already rendered here rather than as a component the client cannot render.
-    const [categories, front] = await Promise.all([hub().categories(), AppsFront()])
+    const [categories, front] = await Promise.all([hub().categories(await currentStore()), AppsFront()])
     return <Browse categories={categories.map((category) => category.id)} front={front} />
   }
 
@@ -46,7 +47,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
   }
 
   const catalogue = hub()
-  const [result, categories] = await Promise.all([catalogue.search(query), catalogue.categories()])
+  const [result, categories] = await Promise.all([catalogue.search(query), catalogue.categories(await currentStore())])
 
   const queryClient = getQueryClient()
   queryClient.setQueryData(searchKey(query), {

@@ -5,6 +5,7 @@ import { CATEGORIES } from '@altshelf/core/categories'
 import { cn } from '@altshelf/ui/lib/utils'
 import { PAGE_TITLE_INSET } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
+import { currentStore } from '@/data/store'
 import { categoryKey } from '@/modules/hub/categories'
 import { CategoryFrontView } from '@/modules/hub/category-front'
 import { HubChrome } from '@/modules/hub/chrome'
@@ -45,7 +46,7 @@ export default async function CategoryPage(props: PageProps<'/[locale]/categorie
   if (category === undefined) {
     notFound()
   }
-  const front = await hub().categoryFront(category)
+  const front = await hub().categoryFront(category, await currentStore())
   if (front === null) {
     notFound()
   }

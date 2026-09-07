@@ -675,13 +675,26 @@ store when it has such a listing, and its count under that store is
 whose source has such a listing, and joins the named app only when that app has the kinds, so the chin is honest.
 `catalog.categories` counts rows in the store.
 
-- [ ] Failing tests first: `kindsFor('classic')` is `['ipa']`; `storeOf('nonsense')` is `all`; `currentStore()` reads
+- [x] Failing tests first: `kindsFor('classic')` is `['ipa']`; `storeOf('nonsense')` is `all`; `currentStore()` reads
       the cookie and falls back; each repository read under `{ kinds: ['pal'] }` returns only PAL rows, a source's
       scoped count, a directory that omits a source with nothing installable, news without an uninstallable app's chin;
       the hook reads the cookie and its setter writes it and refreshes; the boot script no longer writes `data-store`.
-- [ ] The hub seam and the source seam take the store; every `use cache` read carries it as an argument, so `pal` and
+- [x] The hub seam and the source seam take the store; every `use cache` read carries it as an argument, so `pal` and
       `all` are two cache entries under one tag.
-- [ ] Commit: `feat(web): the store is a cookie the server reads, and every catalogue read takes it`.
+- [x] Commit: `feat(web): the store is a cookie the server reads, and every catalogue read takes it`.
+
+**Record, 2026-09-07.** Nine PGlite tests in `packages/db` for the scope — a listing, a shelf, the featured shelf, the
+categories, the top sources with and without a category, the directory with its total, the news and the app it names —
+and the reads take it as their last argument through `repository/scope.ts`; a source's count under a store is a
+correlated count of its installable listings, selected in place of `app_count` and ranked by. `kindsFor` beside
+`storesFor`. The cookie is `altshelf-store`, a year, `SameSite=Lax`, read on the server by `data/store.ts` inside a
+page's boundary and in the browser by `useStore` through `useSyncExternalStore`, whose setter writes it and refreshes;
+`i18n/navigation` exports `useRouter` for it. Every hub read and a source's listings carry the store, so `pal` and `all`
+are two cache entries under one tag; the API routes and the sitemap read `all`. The document's `data-store`, the boot
+script's store line, the stylesheet's hiding rules, the `data-stores` attributes on rows, cards, the ribbon and the
+sheet, the `stores` props and the source page's own segmented control are gone, with `store-switch` and its story. The
+page tests render under a stubbed app router and a cookie jar in the test providers. `pnpm check` green; 1,157 web, 123
+database and 6 constants tests.
 
 ### Task 42: every hub page reflows to the store
 

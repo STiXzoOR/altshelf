@@ -1,7 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import type { StoreId } from '@altshelf/constants/catalog'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemContent } from '@altshelf/ui/components/item'
 import {
@@ -34,8 +33,6 @@ export interface SheetAction {
   href?: string
   /** What it copies instead of going anywhere. */
   copyValue?: string
-  /** Which clients this action is for. The store switch hides the rest. */
-  stores?: readonly StoreId[]
 }
 
 interface ActionSheetProps {
@@ -82,7 +79,6 @@ export function ActionSheet(props: ActionSheetProps) {
               <Item
                 key={action.id}
                 data-slot='action-sheet-action'
-                data-stores={action.stores === undefined ? undefined : action.stores.join(' ')}
                 variant='muted'
                 size='sm'
                 render={

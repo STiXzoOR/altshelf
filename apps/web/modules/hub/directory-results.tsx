@@ -11,6 +11,7 @@ import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
+import { currentStore } from '@/data/store'
 import { Link } from '@/i18n/navigation'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
@@ -46,7 +47,10 @@ function directoryHref(trust: TrustFilter, page: number): string {
 export async function DirectoryResults(props: DirectoryResultsProps) {
   const state = params.parse(await props.searchParams)
   const page = Math.max(1, state.page)
-  const directory = await hub().directory({ ...(state.trust === 'all' ? {} : { trust: state.trust }), page })
+  const directory = await hub().directory(
+    { ...(state.trust === 'all' ? {} : { trust: state.trust }), page },
+    await currentStore()
+  )
 
   const t = await getTranslations('hub')
   const words = await getTranslations('source')

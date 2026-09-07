@@ -4,6 +4,7 @@ import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { sourcesTable } from '../schema/sources.ts'
+import { arrayOf, inScope, type StoreScope } from './scope.ts'
 
 /** A news item and the source that published it, which is what the hub's `/news` shows beside every card. */
 export interface NewsWithSource extends NewsRow {
@@ -35,17 +36,29 @@ export const news = {
    * The join to `sources` is the rule rather than a convenience: it carries the slug the card links to, and it
    * filters `blocked`, so a source that asked to be removed cannot keep publishing onto the hub's front page.
    * The join to `apps` is the lockup under the card (§19.7): the item names a bundle id, and only the same
-   * source's listing of it is the app the item is about.
+   * source's listing of it is the app the item is about. Under a reader's store (ADR 0043) an item is kept when its
+   * source has something the store can install, and the app is named only when the store can install it — the
+   * scope sits in the join, so an uninstallable app leaves the chin empty rather than filling it with a lie.
    */
-  async recent(db: Db, limit: number): Promise<NewsWithSource[]> {
+  async recent(db: Db, limit: number, scope?: StoreScope): Promise<NewsWithSource[]> {
+    const installable =
+      scope === undefined
+        ? undefined
+        : sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.kinds} && ${arrayOf(scope.kinds)}::text[])`
+
     const rows = await db
       .select({ item: newsTable, sourceSlug: sourcesTable.slug, sourceName: sourcesTable.name, app: appsTable })
       .from(newsTable)
       .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
       .leftJoin(
         appsTable,
-        and(eq(appsTable.sourceId, newsTable.sourceId), eq(appsTable.bundleId, newsTable.appBundleId))
+        and(
+          eq(appsTable.sourceId, newsTable.sourceId),
+          eq(appsTable.bundleId, newsTable.appBundleId),
+          inScope(appsTable.kinds, scope)
+        )
       )
+      .where(installable)
       .orderBy(sql`${newsTable.date} desc nulls last`)
       .limit(limit)
 

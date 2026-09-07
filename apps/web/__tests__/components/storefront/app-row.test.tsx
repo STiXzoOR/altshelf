@@ -58,7 +58,8 @@ describe('app-row', () => {
     const view = render(<AppRow listing={DOLPHIN} label='Get' />)
     const row = rowIn(view.container)
 
-    expect(row.dataset.stores).toBe('pal classic sidestore')
+    // No `data-stores`: the store is the server's to apply, and a row that reaches the page is in the store.
+    expect(row.dataset.stores).toBeUndefined()
     expect(row.dataset.category).toBe('games')
     expect(row.dataset.name).toContain('dolphinios')
   })

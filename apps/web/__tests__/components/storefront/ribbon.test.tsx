@@ -13,7 +13,7 @@ const ITEMS = [
   { label: 'Size', value: '184.2 MB' },
   { label: 'Age', value: '4+', sub: 'Years Old' },
   { label: 'Category', value: 'Games', href: '/apps?category=games' },
-  { label: 'Store', value: 'PAL', stores: ['pal'] as const }
+  { label: 'Store', value: 'PAL' }
 ]
 
 describe('ribbon', () => {
@@ -48,12 +48,12 @@ describe('ribbon', () => {
     }
   })
 
-  it('carries the stores an item belongs to, so the switch can hide it', () => {
+  it('carries no store attribute: a caller passes the items the reader’s store is true for (ADR 0043)', () => {
     const view = render(<Ribbon items={ITEMS} />)
-    const items = [...view.container.querySelectorAll('[data-slot="ribbon-item"]')]
 
-    expect(items.at(-1)).toHaveAttribute('data-stores', 'pal')
-    expect(items[0]).not.toHaveAttribute('data-stores')
+    for (const item of view.container.querySelectorAll('[data-slot="ribbon-item"]')) {
+      expect(item).not.toHaveAttribute('data-stores')
+    }
   })
 
   it('is a description list, so a reader is told which value belongs to which term', () => {

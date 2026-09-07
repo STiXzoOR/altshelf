@@ -9,6 +9,13 @@ import { StorefrontSidebar } from '@/components/storefront/sidebar'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
+const refresh = vi.fn()
+
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
+  useRouter: () => ({ refresh })
+}))
+
 /**
  * The sidebar is `apps.apple.com`'s navigation (spec §20.5): the lockup with the store menu where the App Store
  * has its platform switcher, the bordered search field, the rows at the App Store's geometry, the groups, and the
@@ -126,7 +133,7 @@ describe('the lockup', () => {
     expect(trigger.querySelector('svg')).not.toBeNull()
   })
 
-  it('opens a menu of the stores with the current one checked, and choosing one applies it to the document', async () => {
+  it('opens a menu of the stores with the current one checked, and choosing one writes the cookie and refreshes', async () => {
     renderSidebar()
     fireEvent.click(screen.getByRole('button', { name: /every store/ }))
 
@@ -135,7 +142,11 @@ describe('the lockup', () => {
     expect(items[0]).toHaveAttribute('aria-checked', 'true')
 
     fireEvent.click(items[1] as HTMLElement)
-    expect(document.documentElement.dataset.store).toBe('pal')
+    // The store is a cookie the server reads (ADR 0043): the menu writes it and asks for the page again, and the
+    // document carries no attribute for it.
+    expect(document.cookie).toContain('altshelf-store=pal')
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.dataset.store).toBeUndefined()
     expect(await screen.findByRole('button', { name: /AltStore PAL/ })).toBeInTheDocument()
   })
 

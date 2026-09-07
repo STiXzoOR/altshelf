@@ -30,8 +30,8 @@ export const FilteredByStore: Story = {
   args: {
     items: [
       { label: 'Size', value: '184.2 MB' },
-      { label: 'Marketplace', value: 'AltStore PAL', stores: ['pal'] },
-      { label: 'Sideload', value: 'SideStore', stores: ['sidestore', 'classic'] }
+      { label: 'Marketplace', value: 'AltStore PAL' },
+      { label: 'Sideload', value: 'SideStore' }
     ]
   }
 }

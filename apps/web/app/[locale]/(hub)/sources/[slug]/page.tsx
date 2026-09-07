@@ -5,8 +5,8 @@ import type { Listing } from '@altshelf/constants/catalog'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NoticeGate } from '@/components/storefront/notice-gate'
 import { ShareButton } from '@/components/storefront/share-button'
-import { StoreSwitch } from '@/components/storefront/store-switch'
 import { repository } from '@/data/repository'
+import { currentStore } from '@/data/store'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
@@ -57,8 +57,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/sources/[slug
 }
 
 /**
- * The source's front as the product page (§20.9): the tinted hero, the store switch on a phone, then the body at
- * the product page's rhythm — the notices, the ribbon, Featured, the description, News, Apps, Information, the
+ * The source's front as the product page (§20.9): the tinted hero, then the body at the product page's rhythm — the notices, the ribbon, Featured, the description, News, Apps, Information, the
  * report link. A source with nothing in it shows the hero and one empty state.
  */
 export default async function SourcePage(props: PageProps<'/[locale]/sources/[slug]'>) {
@@ -73,11 +72,13 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
     notFound()
   }
 
-  const [listings, news] = await Promise.all([catalog.listings(source.slug), catalog.news(source.slug)])
+  const [listings, news] = await Promise.all([
+    catalog.listings(source.slug, await currentStore()),
+    catalog.news(source.slug)
+  ])
   const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
   const t = await getTranslations('source')
   const words = await getTranslations('notices')
-  const preferences = await getTranslations('settings')
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
   const flagKeys: Record<string, string> = {
@@ -85,13 +86,6 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
     tweaked: 'flagTweaked',
     jailbreak: 'flagJailbreak'
   }
-
-  const storeOptions = [
-    { value: 'all', label: preferences('storeAll') },
-    { value: 'pal', label: preferences('storePal') },
-    { value: 'classic', label: preferences('storeClassic') },
-    { value: 'sidestore', label: preferences('storeSidestore') }
-  ] as const
 
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
@@ -123,12 +117,6 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
         />
       }
     >
-      {/* The store filter lives in the sidebar's lockup from `sm`; a phone has no sidebar, so it sits under the
-          hero where the App Store puts its own segmented controls. */}
-      <div data-slot='source-store-switch' className='px-4 pt-4 sm:hidden'>
-        <StoreSwitch label={preferences('storeLabel')} options={storeOptions} />
-      </div>
-
       <SourceDetailView
         source={source}
         listings={listings}

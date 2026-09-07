@@ -8,6 +8,7 @@ import { NoticeGate } from '@/components/storefront/notice-gate'
 import { ShareButton } from '@/components/storefront/share-button'
 import { hub } from '@/data/hub'
 import { repository } from '@/data/repository'
+import { currentStore } from '@/data/store'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
@@ -73,7 +74,8 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   // The recommended source is the canonical carrier, and its feed is what Get installs from. Every carrier is
   // listed under Available from with its own Get, because the same app from two sources is two downloads.
   const recommended = app.carriers.find((carrier) => carrier.canonical) ?? app.carriers[0]
-  const moreFrom = recommended === undefined ? [] : await repository().listings(recommended.source.slug)
+  const moreFrom =
+    recommended === undefined ? [] : await repository().listings(recommended.source.slug, await currentStore())
 
   // The publisher's own words, in the reader's language where the feed carries them, tagged with the language
   // they are actually in. §18.4.

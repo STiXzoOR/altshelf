@@ -46,39 +46,45 @@ describe('the preference script', () => {
     expect(source()).not.toMatch(/document\.write|import |require\(|fetch\(/)
   })
 
-  it('applies the defaults when nothing is stored', () => {
+  it('applies the default when nothing is stored', () => {
     boot()
 
     // Blur by default, because the reader who has expressed no preference is the one who must not be shown it.
-    expect(document.documentElement.dataset['store']).toBe('all')
     expect(document.documentElement.dataset['nsfw']).toBe('blur')
   })
 
   it('applies what the reader chose', () => {
-    localStorage.setItem('store', JSON.stringify('pal'))
     localStorage.setItem('nsfw', JSON.stringify('show'))
 
     boot()
 
-    expect(document.documentElement.dataset['store']).toBe('pal')
     expect(document.documentElement.dataset['nsfw']).toBe('show')
+  })
+
+  it('leaves the store alone, because the store is a cookie the server reads (ADR 0043)', () => {
+    localStorage.setItem('store', JSON.stringify('pal'))
+
+    boot()
+
+    expect(source()).not.toMatch(/dataset\.store|'store'/)
+    expect(document.documentElement.dataset['store']).toBeUndefined()
   })
 
   it('falls back rather than trusting a value it does not recognise', () => {
     // localStorage is the reader's to edit, and an unrecognised value would become a selector matching nothing —
-    // which looks like every row disappearing.
-    localStorage.setItem('store', JSON.stringify('nintendo'))
+    // which looks like every piece of artwork shown plainly.
+    localStorage.setItem('nsfw', JSON.stringify('maybe'))
 
     boot()
 
-    expect(document.documentElement.dataset['store']).toBe('all')
+    expect(document.documentElement.dataset['nsfw']).toBe('blur')
   })
 
   it('falls back rather than throwing on a value that is not JSON at all', () => {
-    localStorage.setItem('store', '{')
+    localStorage.setItem('nsfw', '{')
 
     expect(boot).not.toThrow()
-    expect(document.documentElement.dataset['store']).toBe('all')
+    expect(document.documentElement.dataset['nsfw']).toBe('blur')
   })
 
   it('still paints for a browser with site data blocked', () => {
@@ -89,6 +95,6 @@ describe('the preference script', () => {
     })
 
     expect(boot).not.toThrow()
-    expect(document.documentElement.dataset['store']).toBe('all')
+    expect(document.documentElement.dataset['nsfw']).toBe('blur')
   })
 })

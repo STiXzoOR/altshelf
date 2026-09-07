@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
+import { currentStore } from '@/data/store'
 import { AppList } from '@/modules/storefront/app-list'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -40,7 +41,7 @@ export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug
     notFound()
   }
 
-  const listings = await catalog.listings(source.slug)
+  const listings = await catalog.listings(source.slug, await currentStore())
   const nav = await getTranslations('hub')
 
   return (

@@ -42,13 +42,10 @@ describe('feature-card', () => {
     expect(screen.queryByRole('heading', { name: 'Games' })).toBeNull()
   })
 
-  it('carries the stores the switch filters on', () => {
+  it('carries no store attribute, because the store is applied by the server (ADR 0043)', () => {
     const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
 
-    expect(view.container.querySelector('[data-slot="feature-card"]')).toHaveAttribute(
-      'data-stores',
-      'classic sidestore'
-    )
+    expect(view.container.querySelector('[data-slot="feature-card"]')).not.toHaveAttribute('data-stores')
   })
 
   it('has no axe violations', async () => {

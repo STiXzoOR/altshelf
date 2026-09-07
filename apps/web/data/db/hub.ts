@@ -15,6 +15,7 @@ import { sources } from '@altshelf/db/repository/sources'
 import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
+import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
@@ -38,6 +39,7 @@ import {
   toVersionView,
   type VersionView
 } from '../types.ts'
+import { scopeOf } from './store-scope.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
 const SHELF_SIZE = 15
@@ -82,24 +84,25 @@ const toCatalogListing = (row: CatalogRow): Listing => ({
   kinds: asKinds(row.kinds)
 })
 
-export async function shelvesOf(): Promise<readonly Shelf[]> {
+export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
   'use cache'
   cacheTag('catalog')
   cacheLife('hours')
 
   const db = handle()
+  const scope = scopeOf(store)
   const [featured, recent, popular, categories] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE),
-    catalog.shelf(db, 'recent', SHELF_SIZE),
-    catalog.shelf(db, 'popular', SHELF_SIZE),
-    catalog.categories(db)
+    catalog.featured(db, FEATURED_SIZE, undefined, scope),
+    catalog.shelf(db, 'recent', SHELF_SIZE, scope),
+    catalog.shelf(db, 'popular', SHELF_SIZE, scope),
+    catalog.categories(db, scope)
   ])
 
   // The largest categories, each with enough in it for a column of three; `categories` already answers largest
   // first. Read after the counts rather than beside them, because the counts say which shelves exist at all.
   const largest = categories.filter((entry) => entry.count >= CATEGORY_SHELF_MIN).slice(0, CATEGORY_SHELVES)
   const byCategory = await Promise.all(
-    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE))
+    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE, scope))
   )
 
   return [
@@ -123,21 +126,23 @@ const CATEGORY_SOURCES = 10
 /**
  * One category's page, cached with the rest of the catalogue. `null` when the category has nothing in it at all,
  * which is what a wrong address looks like; a category with apps but no screenshots still has a page, without a
- * hero.
+ * hero, and a category with nothing the reader's store can install has a page with empty shelves — the page says
+ * so, rather than answering a 404 to a preference (ADR 0043).
  */
-export async function categoryFrontOf(category: string): Promise<CategoryFront | null> {
+export async function categoryFrontOf(category: string, store: StoreFilter): Promise<CategoryFront | null> {
   'use cache'
   cacheTag('catalog')
   cacheLife('hours')
 
   const db = handle()
+  const scope = scopeOf(store)
   const [featured, recent, popular, top] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE, category),
-    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE),
-    catalog.shelf(db, { category, by: 'popular' }, CATEGORY_FRONT_SIZE),
-    sources.top(db, CATEGORY_SOURCES, category)
+    catalog.featured(db, FEATURED_SIZE, category, scope),
+    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE, scope),
+    catalog.shelf(db, { category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
+    sources.top(db, CATEGORY_SOURCES, category, scope)
   ])
-  if (recent.length === 0) {
+  if (recent.length === 0 && (scope === undefined || (await catalog.shelf(db, { category }, 1)).length === 0)) {
     return null
   }
 
@@ -150,12 +155,12 @@ export async function categoryFrontOf(category: string): Promise<CategoryFront |
   }
 }
 
-export async function topSourcesOf(limit: number): Promise<readonly SourceView[]> {
+export async function topSourcesOf(limit: number, store: StoreFilter): Promise<readonly SourceView[]> {
   'use cache'
   cacheTag('catalog')
   cacheLife('hours')
 
-  return (await sources.top(handle(), limit)).map(toSourceView)
+  return (await sources.top(handle(), limit, undefined, scopeOf(store))).map(toSourceView)
 }
 
 /**
@@ -180,21 +185,25 @@ export async function statsOf(): Promise<Stats> {
   }
 }
 
-export async function categoriesOf(): Promise<readonly CategoryCount[]> {
+export async function categoriesOf(store: StoreFilter): Promise<readonly CategoryCount[]> {
   'use cache'
   cacheTag('catalog')
   cacheLife('hours')
 
-  return (await catalog.categories(handle())).map((row) => ({ id: row.category, count: row.count }))
+  return (await catalog.categories(handle(), scopeOf(store))).map((row) => ({ id: row.category, count: row.count }))
 }
 
-export async function directoryOf(query: DirectoryQuery): Promise<DirectoryPage> {
+export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage> {
   'use cache'
   cacheTag('catalog')
   cacheLife('hours')
 
   const db = handle()
-  const filter = query.trust === undefined ? {} : { trust: query.trust }
+  const scope = scopeOf(store)
+  const filter = {
+    ...(query.trust === undefined ? {} : { trust: query.trust }),
+    ...(scope === undefined ? {} : { kinds: scope.kinds })
+  }
   const [rows, total] = await Promise.all([
     sources.directory(db, {
       ...filter,
@@ -296,12 +305,12 @@ export async function versionsOf(bundleId: string): Promise<readonly VersionView
   return (await versions.forApp(db, source.id, bundleId)).map(toVersionView)
 }
 
-export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
+export async function newsOf(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]> {
   'use cache'
   cacheTag('catalog')
   cacheLife('hours')
 
-  const rows = await news.recent(handle(), limit)
+  const rows = await news.recent(handle(), limit, scopeOf(store))
 
   return rows.flatMap((row) => {
     const item = toNewsItem(row)

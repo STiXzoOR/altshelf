@@ -39,7 +39,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const catalogue = hub()
-    const [directory, bundleIds] = await Promise.all([catalogue.directory({ page: 1 }), catalogue.bundleIds(LIMIT)])
+    const [directory, bundleIds] = await Promise.all([
+      catalogue.directory({ page: 1 }, 'all'),
+      catalogue.bundleIds(LIMIT)
+    ])
 
     const sources = directory.sources.map((source) => entry(`/sources/${source.slug}`, 0.8))
     const apps = bundleIds.map((bundleId) => entry(`/apps/${encodeURIComponent(bundleId)}`, 0.6))

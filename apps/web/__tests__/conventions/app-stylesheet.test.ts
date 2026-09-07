@@ -33,11 +33,8 @@ describe('the app stylesheet', () => {
     expect(layer).toBeLessThan(declarations.indexOf('@import'))
   })
 
-  it('hides a row the chosen store cannot install, in the document rather than in JavaScript', () => {
-    // §7.3's other half. The attributes have been on the rows since Part B; without this they said nothing.
-    for (const store of ['pal', 'classic', 'sidestore']) {
-      expect(declarations).toContain(`html[data-store='${store}'] [data-stores]:not([data-stores~='${store}'])`)
-    }
+  it('hides nothing by store: the store is a cookie the server reads, and a page reflows to it (ADR 0043)', () => {
+    expect(declarations).not.toContain('data-store')
   })
 
   it('tells Tailwind where every tree of classes is, including the package it imports', () => {

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
+import { currentStore } from '@/data/store'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { NewsList } from '@/modules/storefront/news-list'
@@ -37,7 +38,10 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
     notFound()
   }
 
-  const [items, listings] = await Promise.all([catalog.news(source.slug), catalog.listings(source.slug)])
+  const [items, listings] = await Promise.all([
+    catalog.news(source.slug),
+    catalog.listings(source.slug, await currentStore())
+  ])
   const nav = await getTranslations('hub')
   const t = await getTranslations('source')
 

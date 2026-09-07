@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
@@ -74,19 +75,35 @@ let searchParams = ''
 const HOME = '/'
 let pathname = HOME
 
+/**
+ * The router the framework would have mounted. The store menu asks it for the page again after writing the cookie
+ * (ADR 0043), and `useRouter` throws without one; every method is a no-op a test can spy on.
+ */
+export const router: AppRouterInstance = {
+  back: () => {},
+  forward: () => {},
+  refresh: () => {},
+  push: () => {},
+  replace: () => {},
+  prefetch: () => {},
+  bfcacheId: 'test'
+}
+
 function Providers(props: ProvidersProps) {
   return (
-    <PathnameContext.Provider value={pathname}>
-      <ImageConfigContext.Provider value={IMAGE_CONFIG}>
-        <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
-          {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
+    <AppRouterContext.Provider value={router}>
+      <PathnameContext.Provider value={pathname}>
+        <ImageConfigContext.Provider value={IMAGE_CONFIG}>
+          <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
+            {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
               same key agree after one of them writes it. Without it the adapter forgets the write on the next sync. */}
-          <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-            <QueryProvider>{props.children}</QueryProvider>
-          </NuqsTestingAdapter>
-        </NextIntlClientProvider>
-      </ImageConfigContext.Provider>
-    </PathnameContext.Provider>
+            <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+              <QueryProvider>{props.children}</QueryProvider>
+            </NuqsTestingAdapter>
+          </NextIntlClientProvider>
+        </ImageConfigContext.Provider>
+      </PathnameContext.Provider>
+    </AppRouterContext.Provider>
   )
 }
 

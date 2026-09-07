@@ -13,8 +13,8 @@ import { ActionSheet, type SheetAction } from '@/components/storefront/action-sh
  * altstore.io page always offers the PAL scheme even for a Classic-only source — so the per-client links are built
  * here rather than delegated to it (spec §2). `@altshelf/core/deep-links` owns the shapes.
  *
- * The actions carry `stores`, so the store switch hides the ones the reader's client cannot use rather than
- * offering an install that fails inside the client.
+ * Every client's action is offered under every store for now; Task 43 hands the reader's store in, so the sheet
+ * never offers an install that would fail inside the client.
  */
 interface InstallActionsProps {
   feedUrl: string
@@ -31,13 +31,12 @@ export function InstallActions(props: InstallActionsProps) {
   const t = useTranslations('source')
 
   const actions: readonly SheetAction[] = [
-    { id: 'pal', label: t('openInPal'), href: addSourceLink('altstore-pal', props.feedUrl), stores: ['pal'] },
-    { id: 'classic', label: t('openInClassic'), href: addSourceLink('altstore', props.feedUrl), stores: ['classic'] },
+    { id: 'pal', label: t('openInPal'), href: addSourceLink('altstore-pal', props.feedUrl) },
+    { id: 'classic', label: t('openInClassic'), href: addSourceLink('altstore', props.feedUrl) },
     {
       id: 'sidestore',
       label: t('openInSidestore'),
-      href: addSourceLink('sidestore', props.feedUrl),
-      stores: ['sidestore']
+      href: addSourceLink('sidestore', props.feedUrl)
     },
     { id: 'copy', label: t('copyAddress'), copyValue: props.feedUrl }
   ]

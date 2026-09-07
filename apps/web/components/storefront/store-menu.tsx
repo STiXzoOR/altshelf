@@ -1,6 +1,5 @@
 'use client'
 
-import * as React from 'react'
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import {
   DropdownMenu,
@@ -18,9 +17,8 @@ import { type StoreFilter, useStore } from '@/hooks/use-store'
  * The store filter as the sidebar's lockup menu — `apps.apple.com`'s platform switcher (spec §20.5).
  *
  * The App Store's sidebar header reads "App Store for iPhone ⌄" and drops a menu of platforms. AltShelf has one
- * platform and three stores, so the lockup reads "AltShelf for AltStore PAL ⌄" and the menu is the store filter.
- * It writes the same two things `StoreSwitch` writes and nothing else: the preference, so the next page opens on
- * the same choice, and `html[data-store]`, so a row can hide itself in CSS (§7.3).
+ * platform and three stores, so the lockup reads "AltShelf for AltStore PAL ⌄" and the menu chooses the reader's
+ * store. Choosing writes the cookie the server reads and asks for the page again (ADR 0043); nothing is hidden here.
  *
  * The menu is Base UI's, through the registry's dropdown-menu: roving focus, typeahead, the arrow keys and
  * `menuitemradio` come from the primitive. The trigger's visible words are the connective and the current store;
@@ -37,10 +35,6 @@ interface StoreMenuProps {
 
 export function StoreMenu(props: StoreMenuProps) {
   const [store, setStore] = useStore()
-
-  React.useEffect(() => {
-    document.documentElement.dataset.store = store
-  }, [store])
 
   const current = props.options.find((option) => option.value === store) ?? props.options[0]
 

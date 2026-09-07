@@ -1,6 +1,5 @@
 import Image from 'next/image'
 import type { Listing } from '@altshelf/constants/catalog'
-import { storesFor } from '@altshelf/constants/stores'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
@@ -77,7 +76,6 @@ export function FeatureCard(props: FeatureCardProps) {
   return (
     <Link
       data-slot='feature-card'
-      data-stores={storesFor(props.listing.kinds).join(' ')}
       href={props.href}
       className={cn(
         'group/feature block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
