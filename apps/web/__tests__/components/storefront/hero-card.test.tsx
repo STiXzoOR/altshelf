@@ -115,7 +115,10 @@ describe('hero-card', () => {
     )
     expect(lockup.querySelector('[data-slot="hero-card-lockup-line"]')).toHaveClass('text-headline', 'text-white/64')
     // `.get-button.transparent`: 15 / 20 bold on white .25, 7 × 16.
-    expect(lockup.querySelector('[data-slot="hero-card-action"]')).toHaveClass('rounded-full', 'bg-white/25', 'h-8.5')
+    // `.get-button.transparent-on-light`, black at a quarter (2026-09-07): a feed's art is light as often as not, and
+    // white at a quarter over light art put the View at 2.25.
+    expect(lockup.querySelector('[data-slot="hero-card-action"]')).toHaveClass('rounded-full', 'bg-black/25', 'h-8.5')
+    expect(lockup.querySelector('[data-slot="hero-card-action"]')).not.toHaveClass('bg-white/25')
     expect(lockup.querySelector('[data-slot="hero-card-action"]')).toHaveTextContent('View')
   })
 
@@ -164,5 +167,59 @@ describe('hero-card', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+describe('the hero card edge to edge (2026-09-07)', () => {
+  const SHOTS = [
+    {
+      device: 'iphone',
+      url: 'https://raw.githubusercontent.com/example/altsource/main/delta-1.png',
+      width: 1170,
+      height: 2532
+    },
+    {
+      device: 'iphone',
+      url: 'https://raw.githubusercontent.com/example/altsource/main/delta-2.png',
+      width: 1170,
+      height: 2532
+    }
+  ] as const
+  const twoShots = { ...DELTA, app: { ...DELTA.app, screenshots: SHOTS } }
+
+  it('paints the first screenshot blurred to cover the card as its own wash, over the tint, so no flat colour is left', () => {
+    const view = card()
+    const fill = view.container.querySelector('[data-slot="hero-card-fill"]')
+
+    // Apple's editorial art covers its card; a feed's screenshot left 78 % of ours flat tint at 1440.
+    expect(fill).toHaveClass('hero-fill', 'object-cover')
+    expect(fill?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
+    expect(fill).toHaveAttribute('alt', '')
+  })
+
+  it('stands a second screenshot beside the first from lg when the app has one, and never below', () => {
+    const view = render(<HeroCard listing={twoShots} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
+    const arts = [...view.container.querySelectorAll('[data-slot="hero-card-art"]')]
+
+    expect(arts).toHaveLength(2)
+    expect(arts[1]?.getAttribute('src')).toContain(encodeURIComponent(SHOTS[1].url))
+    expect(arts[1]).toHaveClass('hidden', 'lg:block')
+    expect(arts[0]).not.toHaveClass('hidden')
+  })
+
+  it('shows one screenshot when the app has one', () => {
+    const oneShot = { ...DELTA, app: { ...DELTA.app, screenshots: [SHOTS[0]] } }
+    const view = render(<HeroCard listing={oneShot} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
+
+    expect(view.container.querySelectorAll('[data-slot="hero-card-art"]')).toHaveLength(1)
+  })
+
+  it('fills with the icon blurred when the publisher published no screenshots, as the product icon glows', () => {
+    const view = render(<HeroCard listing={PROVENANCE} eyebrow='Games' actionLabel='View' href='/apps/provenance' />)
+    const fill = view.container.querySelector('[data-slot="hero-card-fill"]')
+
+    expect(fill).toHaveClass('hero-fill')
+    expect(fill?.getAttribute('src')).toContain(encodeURIComponent(PROVENANCE.app.iconUrl ?? ''))
+    expect(view.container.querySelector('[data-slot="hero-card-art"]')).toBeNull()
   })
 })

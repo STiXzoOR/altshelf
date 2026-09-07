@@ -1778,15 +1778,16 @@ and centred below, `text-wrap: pretty`: the eyebrow at the tall callout (12 / 17
 below `lg`), the title `text-header` bold at white .92 (`title-1` below `lg`), the subtitle 13 / 18 at white .64 with 8
 above; then `.lockup-container` — 20 above, a 1 px hairline of white at .1, 20 of padding, 350 wide from `lg` (the
 column below, 20 / 0 / 10, left-aligned) — the 64 px icon, 16, the name `text-title-3` semibold at two lines over the
-line `text-headline` at white .64, and the `transparent` pill: 15 / 20 bold on white .25, 7 × 16, the words' corner of
-the gradient carrying a fifth of black under the tint's quarter so white on the pill reaches AA on any art (2026-09-07;
-`tintPair` darkens the tint by the same rule, white on the ground blended with white at .25). The eyebrow and the
-paragraphs blend `plus-lighter`. No protection layer and no chin. The dots pill at the foot's centre. Behind the page's
-top, the **ambient background** (Task 34, re-measured at 2000 wide on 2026-09-07): one layer per card in an absolute box
-that is the whole content area right of the sidebar — `main`, never the centred column, which clipped it to hard edges
-on a wide screen — the layer 16:9 of that box at 1.2 scale, 2088 × 1080 from (86, −90) at 2000 on both sites. The
-carousel is a one-column shelf with snapping and the paddles; its list is full-bleed on a phone and padded by the gutter
-from `sm`, as every strip.
+line `text-headline` at white .64, and the pill: 15 / 20 bold, 7 × 16 — the App Store's `transparent-on-light`, black at
+.25, rather than its `transparent` white at .25, because a feed's art is light as often as not and white on the glass
+scored 2.25 over it (2026-09-07); the words' corner of the gradient carries black at .65 fading across the card under
+the tint's quarter, so white on that pill reaches AA on white art. `tintPair` darkens the tint by the pill's rule, white
+on the ground blended with white at .25. The eyebrow and the paragraphs blend `plus-lighter`. No protection layer and no
+chin. The dots pill at the foot's centre. Behind the page's top, the **ambient background** (Task 34, re-measured at
+2000 wide on 2026-09-07): one layer per card in an absolute box that is the whole content area right of the sidebar —
+`main`, never the centred column, which clipped it to hard edges on a wide screen — the layer 16:9 of that box at 1.2
+scale, 2088 × 1080 from (86, −90) at 2000 on both sites. The carousel is a one-column shelf with snapping and the
+paddles; its list is full-bleed on a phone and padded by the gutter from `sm`, as every strip.
 
 **Chart card** (Top Charts, read from the charts dump at three widths on 2026-09-06). `.container`: a flex column
 centred in 24 px of padding with 10 between its parts, `rounded-2xl`, `bg-card`, `shadow-sm` and no ring; square from

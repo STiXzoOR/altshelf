@@ -107,11 +107,16 @@ export function Hero(props: HeroProps) {
         art
       )}
       {art === null ? null : (
-        <div
-          data-slot='hero-shade'
-          aria-hidden='true'
-          className='absolute inset-0 bg-linear-to-b from-transparent from-20% to-black/60'
-        />
+        <>
+          {/* A veil over the wash: a light icon washes light, and on AltStore's own page the title scored 2.7 and
+              Share 2.7 on it (2026-09-07); the shade below only reaches the foot. */}
+          <div data-slot='hero-veil' aria-hidden='true' className='absolute inset-0 bg-black/35' />
+          <div
+            data-slot='hero-shade'
+            aria-hidden='true'
+            className='absolute inset-0 bg-linear-to-b from-transparent from-20% to-black/60'
+          />
+        </>
       )}
 
       <div

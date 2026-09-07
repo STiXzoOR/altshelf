@@ -66,3 +66,14 @@ describe('share-button', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
+
+describe('the share pill on a publisher’s artwork (2026-09-07)', () => {
+  it("is the App Store's black-quarter pill on a hero, because a feed's art is light as often as not", () => {
+    const view = render(
+      <ShareButton tone='tint' url='https://altshelf.app/x' title='Delta' label='Share' copiedLabel='Copied' />
+    )
+
+    expect(screen.getByRole('button', { name: 'Share' })).toHaveClass('bg-black/25')
+    expect(screen.getByRole('button', { name: 'Share' })).not.toHaveClass('bg-white/25')
+  })
+})

@@ -124,6 +124,9 @@ describe('hero', () => {
     )
 
     expect(view.container.querySelector('[data-slot="hero-wash"]')).toHaveClass('backdrop-material-hero')
+    // A veil of .35 black over the wash: a light icon washed light left the title at 2.7 on AltStore's own page
+    // (2026-09-07), and the shade below only covers the foot.
+    expect(view.container.querySelector('[data-slot="hero-veil"]')).toHaveClass('bg-black/35', 'absolute', 'inset-0')
     expect(view.container.querySelector('[data-slot="hero-shade"]')).toHaveClass(
       'from-transparent',
       'from-20%',

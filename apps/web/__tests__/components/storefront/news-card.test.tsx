@@ -61,7 +61,9 @@ describe('news-card', () => {
       const media = view.container.querySelector('[data-slot="news-card-media"]') as HTMLElement
 
       expect(media).toHaveClass('bg-tint', 'text-white')
-      expect(media.style.getPropertyValue('--tint')).toBe('oklch(0.55 0.18 290)')
+      // Through `tintPair`, which since 2026-09-07 darkens until white reads on the transparent pill over it, so the
+      // published purple leaves here a step darker than it arrived.
+      expect(media.style.getPropertyValue('--tint')).toMatch(/^oklch\(0\.[0-4]\d* 0\.18 290\)$/)
     })
 
     it('sets no colour when the publisher gave none, so the key colour is the ground', () => {

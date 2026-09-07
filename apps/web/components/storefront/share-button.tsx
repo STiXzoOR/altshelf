@@ -16,7 +16,7 @@ import { useShare } from '@/hooks/use-share'
  *
  * The word is `sr-only` below `lg`: a phone's hero has room for an icon beside Get and not for a second pill of
  * text, and `apps.apple.com` shows the word from its desktop layout. The accessible name is the same at every
- * width. On a tinted ground it is the App Store's glass pill — white at a quarter on the material (§20.6), the
+ * width. On a tinted ground it is the App Store's `transparent-on-light` pill — black at a quarter (2026-09-07), the
  * secondary control every expanded-media card carries — and on the page it is the outline.
  */
 interface ShareButtonProps {
@@ -48,7 +48,7 @@ export function ShareButton(props: ShareButtonProps) {
     <>
       <Button
         data-slot='share-button'
-        variant={props.tone === 'tint' ? 'glass' : 'outline'}
+        variant={props.tone === 'tint' ? 'dark' : 'outline'}
         size='sm'
         onClick={() => void share()}
         className={cn(props.className)}

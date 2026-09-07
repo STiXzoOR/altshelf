@@ -826,10 +826,21 @@ the words' corner), `components/storefront/feature-card.tsx` (`feature-card-row`
 `hero-card.test.tsx` (the fill layer, the second picture only from `lg`, the icon fill), `lib/tint.test.ts` (the pill
 rule: a teal that passed before darkens now), `feature-card.test.tsx`, `hero.test.tsx`, `hero-card.stories`.
 
-- [ ] Failing tests as above; then the contrast probe on `/apps`, `/`, `/sources/altstore-apps` and
+- [x] Failing tests as above; then the contrast probe on `/apps`, `/`, `/sources/altstore-apps` and
       `/sources/sidelix-     app-store` at 1440 and 390 in both schemes reports no pill, title or Share below 4.5, and
       the hero's empty fraction at 1440 is 0.
-- [ ] Commit: `feat(web): the hero card is art edge to edge, and every word on a tint reaches AA`.
+- [x] Commit: `feat(web): the hero card is art edge to edge, and every word on a tint reaches AA`.
+
+**Record, 2026-09-07.** `hero-fill` (`blur(40px) saturate(1.3)` at 1.2) under the picture: measured on `/apps` at 1440
+the fill is 1318 wide over the 1100 card, the two screenshots at 884 and 1151 at 248 each, and on the phone one at 75 in
+a 390 card with the second `hidden`; a card with no screenshot fills with its icon, a flagged source's card fills with
+nothing. The first pass put white on the glass pill at 2.25 over light art, worse than the 2.98 on the flat tint it
+replaced, so the pills that sit on arbitrary art — the hero card's View, the Today card's View, Share on a hero — are
+the App Store's own `transparent-on-light`, black at a quarter, the gradient's corner carries black at .65 fading across
+the card, the Today chin is half of black, the source hero a veil of .35 over its wash, and `tintPair` darkens until
+white reads on the pill over the tint. The contrast probe on the home, Apps, category, directory, two source pages, an
+app page and the news pages at 1440 and 390 in both schemes lists no pill, title or Share below 4.5; what remains is the
+news card's words on light pictures and on a tintless ground, which Task 49 owns. `pnpm check` green; 1,190 web tests.
 
 ### Task 48: every category has a hero on the whole wash, from a complete catalogue
 

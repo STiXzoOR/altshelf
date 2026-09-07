@@ -98,12 +98,14 @@ describe('feature-card', () => {
       const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
       const row = view.container.querySelector('[data-slot="feature-card-row"]') as HTMLElement
 
-      expect(row).toHaveClass('h-20', 'bg-black/20', 'px-4', 'gap-4')
-      expect(row).not.toHaveClass('backdrop-blur-xl', 'bg-black/15')
+      // A fifth of black let white on the View pill score 2.0 on yellow art (2026-09-07); half holds AA on white art
+      // under the black-quarter pill.
+      expect(row).toHaveClass('h-20', 'bg-black/50', 'px-4', 'gap-4')
+      expect(row).not.toHaveClass('backdrop-blur-xl', 'bg-black/15', 'bg-black/20', 'bg-black/35')
       expect(row.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
       expect(row.querySelector('[data-slot="feature-card-row-name"]')).toHaveClass('text-title-3', 'font-semibold')
       expect(row.querySelector('[data-slot="feature-card-row-line"]')).toHaveClass('text-callout', 'text-white/56')
-      expect(row.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full', 'bg-white/25', 'h-8')
+      expect(row.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full', 'bg-black/25', 'h-8')
     })
 
     it('paints the publisher’s colour as the ground when there is no screenshot, with the icon large on it', () => {
@@ -136,7 +138,7 @@ describe('feature-card', () => {
       const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
       const row = view.container.querySelector('[data-slot="feature-card-row"]')
 
-      expect(row).toHaveClass('bg-black/20')
+      expect(row).toHaveClass('bg-black/50')
       expect(row?.querySelector('[data-slot="app-icon"]')).toHaveAttribute('data-size', 'tile')
       expect(row?.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full')
     })

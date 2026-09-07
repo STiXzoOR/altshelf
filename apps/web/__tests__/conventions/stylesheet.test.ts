@@ -263,6 +263,20 @@ describe("the token vocabulary is shadcn's", () => {
     expect(declarations).toMatch(/@utility backdrop-material-bar \{\s*backdrop-filter: saturate\(180%\) blur\(20px\);/)
   })
 
+  it("paints the hero card's fill and a fifth of black in its gradient's corner (2026-09-07)", () => {
+    // `hero-fill`: the screenshot blurred and saturated to cover the card, at 1.2 so the blur's edges never show.
+    expect(declarations).toMatch(
+      /@utility hero-fill \{\s*filter: blur\(40px\) saturate\(1\.3\);\s*transform: scale\(1\.2\);/
+    )
+    // The words' corner: the tint's quarter over black at .65 fading across the card, so white on the black-quarter
+    // pill reaches AA on white art.
+    const gradient = declarations.slice(
+      declarations.indexOf('@utility hero-gradient'),
+      declarations.indexOf('@utility hero-fill')
+    )
+    expect(gradient).toContain('rgb(0 0 0 / 0.65) 0, transparent 100%')
+  })
+
   it('declares no colour or shape token shadcn does not name, beyond the tint pair', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
@@ -368,6 +382,7 @@ describe("the token vocabulary is shadcn's", () => {
       'backdrop-material-card',
       'backdrop-material-hero',
       'hero-gradient',
+      'hero-fill',
       'ambient-layer',
       'ambient-art',
       'ambient-veil',

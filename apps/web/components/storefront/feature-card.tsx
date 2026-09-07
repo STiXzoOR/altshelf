@@ -131,9 +131,10 @@ export function FeatureCard(props: FeatureCardProps) {
             )}
           </div>
 
-          {/* `.overlay.dark`: the 80px chin on a fifth of black, holding the small lockup at 48px with the glass
-              pill at its end. */}
-          <div data-slot='feature-card-row' className='relative flex h-20 items-center gap-4 bg-black/20 px-4'>
+          {/* `.overlay.dark`: the 80px chin holding the small lockup at 48px with the pill at its end — on half of
+              black rather than Apple's fifth, and the pill black at a quarter rather than white, because a feed's
+              art is light as often as not and white on the glass scored 2.0 over yellow (2026-09-07). */}
+          <div data-slot='feature-card-row' className='relative flex h-20 items-center gap-4 bg-black/50 px-4'>
             <AppIcon
               app={app}
               size='tile'
@@ -148,7 +149,7 @@ export function FeatureCard(props: FeatureCardProps) {
                 {app.developer ?? app.subtitle}
               </span>
             </span>
-            <span data-slot='feature-card-action' className={buttonVariants({ variant: 'glass', size: 'pill' })}>
+            <span data-slot='feature-card-action' className={buttonVariants({ variant: 'dark', size: 'pill' })}>
               {props.actionLabel}
             </span>
           </div>

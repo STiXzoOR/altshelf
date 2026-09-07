@@ -66,9 +66,13 @@ function artSizes(shot: Screenshot): string {
 /** `.artwork-component img`: the card's height, its own width, never covering. */
 const ART_CLASS = 'h-full w-auto max-w-none lg:ms-auto'
 
+/** The fill wants no detail: a 256px picture holds every pixel a 40px blur can show. */
+const FILL_SIZES = '256px'
+
 interface ArtProps {
   shot: Screenshot
   priority: boolean
+  className?: string | undefined
 }
 
 /**
@@ -88,7 +92,7 @@ function Art(props: ArtProps) {
         decoding='async'
         loading={props.priority ? 'eager' : 'lazy'}
         fetchPriority={props.priority ? 'high' : undefined}
-        className={ART_CLASS}
+        className={cn(ART_CLASS, props.className)}
       />
     )
   }
@@ -104,7 +108,29 @@ function Art(props: ArtProps) {
       priority={props.priority}
       fetchPriority={props.priority ? 'high' : undefined}
       unoptimized={!isOptimisableImage(shot.url)}
-      className={ART_CLASS}
+      className={cn(ART_CLASS, props.className)}
+    />
+  )
+}
+
+interface FillProps {
+  src: string
+}
+
+/**
+ * The card's own wash (2026-09-07): the first screenshot — or the icon, when there is none — blurred and saturated
+ * to cover the card under the sharp picture, so no flat tint is left. Apple's editorial art covers its card.
+ */
+function Fill(props: FillProps) {
+  return (
+    <Image
+      data-slot='hero-card-fill'
+      src={props.src}
+      alt=''
+      fill
+      sizes={FILL_SIZES}
+      unoptimized={!isOptimisableImage(props.src)}
+      className='hero-fill object-cover'
     />
   )
 }
@@ -112,8 +138,11 @@ function Art(props: ArtProps) {
 export function HeroCard(props: HeroCardProps) {
   const app = props.listing.app
   const shot = app.screenshots?.[0]
+  const second = app.screenshots?.[1]
   const Heading = `h${props.level ?? 3}` as const
   const reveal = props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel }
+  // Nothing of a flagged source's artwork is painted outside the blur a reader lifts (§9), the fill included.
+  const fillSrc = app.sensitive === true ? undefined : (shot?.url ?? (app.iconUrl === '' ? undefined : app.iconUrl))
 
   return (
     <Link
@@ -132,12 +161,15 @@ export function HeroCard(props: HeroCardProps) {
         // 3:4 on the border box, as the App Store's phone and tablet cards are; 1100 × 540 with the border from lg.
         className='relative isolate aspect-3/4 overflow-hidden rounded-none border-0 border-black/10 bg-tint text-white/92 sm:rounded-xl sm:border lg:aspect-[1100/540] dark:border-white/10'
       >
-        {/* `.image-container`: the picture centred, and pinned to the inline end from lg. Without a screenshot the
-            icon stands centred, large on the tint. */}
+        {/* The wash under everything: the screenshot or the icon, blurred to cover. */}
+        {fillSrc === undefined ? null : <Fill src={fillSrc} />}
+
+        {/* `.image-container`: the picture centred, and pinned to the inline end from lg, with the second one beside
+            it there. Without a screenshot the icon stands centred, large on the wash. */}
         <div
           data-slot='hero-card-picture'
           aria-hidden='true'
-          className='absolute inset-0 flex items-center justify-center'
+          className='absolute inset-0 flex items-center justify-center lg:gap-5'
         >
           {shot === undefined ? (
             <AppIcon app={app} size='hero' {...reveal} />
@@ -146,7 +178,10 @@ export function HeroCard(props: HeroCardProps) {
               <Art shot={shot} priority={props.priority === true} />
             </Sensitive>
           ) : (
-            <Art shot={shot} priority={props.priority === true} />
+            <>
+              <Art shot={shot} priority={props.priority === true} />
+              {second === undefined ? null : <Art shot={second} priority={false} className='hidden lg:ms-0 lg:block' />}
+            </>
           )}
         </div>
 
@@ -192,8 +227,9 @@ export function HeroCard(props: HeroCardProps) {
             </span>
             <span
               data-slot='hero-card-action'
-              // `.get-button.transparent`: the App Store's 34px at 15 bold, where a row's pill is 32 at 13.
-              className={cn(buttonVariants({ variant: 'glass', size: 'pill' }), 'h-8.5 px-4 text-title-3')}
+              // `.get-button.transparent-on-light`: the App Store's 34px at 15 bold, black at a quarter — a feed's art
+              // is light as often as not (2026-09-07) — where a row's pill is 32 at 13.
+              className={cn(buttonVariants({ variant: 'dark', size: 'pill' }), 'h-8.5 px-4 text-title-3')}
             >
               {props.actionLabel}
             </span>

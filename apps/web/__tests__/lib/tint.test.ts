@@ -12,6 +12,15 @@ import { tintPair, tintStyle } from '@/lib/tint'
 const WHITE = 'oklch(1 0 0)'
 const BLACK = 'oklch(0 0 0)'
 
+/** The App Store's transparent pill: white at a quarter over the tint, mixed in oklch as the browser's `/25` is. */
+function pillGround(tint: string): string {
+  const parts = toOklchParts(tint)
+  if (parts === null) {
+    throw new Error(`not a tint: ${tint}`)
+  }
+  return `oklch(${parts.l + (1 - parts.l) * 0.25} ${parts.c * 0.75} ${parts.h})`
+}
+
 describe('tintPair', () => {
   it('keeps a dark tint and puts white on it', () => {
     expect(tintPair('oklch(0.4 0.15 260)')).toEqual({ tint: 'oklch(0.4 0.15 260)', foreground: WHITE })
@@ -33,12 +42,25 @@ describe('tintPair', () => {
     expect(toOklchParts(pair?.tint ?? '')?.l).toBeLessThan(0.72)
   })
 
-  it('stops as soon as white reads, so the tint is darkened no more than it has to be', () => {
+  it('stops as soon as white reads on the pill, so the tint is darkened no more than it has to be', () => {
     const pair = tintPair('oklch(0.72 0.19 60)')
     const parts = toOklchParts(pair?.tint ?? '')
     const lighter = `oklch(${(parts?.l ?? 0) + 0.02} ${parts?.c ?? 0} ${parts?.h ?? 0})`
 
-    expect(contrast(lighter, WHITE)).toBeLessThan(4.5)
+    expect(contrast(pillGround(pair?.tint ?? ''), WHITE)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(pillGround(lighter), WHITE)).toBeLessThan(4.5)
+  })
+
+  it('darkens a tint white reads on until white on the transparent pill reads too (2026-09-07)', () => {
+    // The key colour's own lightness: white on it scores 5.26, but the hero's pill is white at a quarter over it
+    // and white on that scored 2.98 in the audit. The rule is the pill's.
+    const teal = 'oklch(0.5 0.0888 198.88)'
+    expect(contrast(teal, WHITE)).toBeGreaterThanOrEqual(4.5)
+
+    const pair = tintPair(teal)
+
+    expect(toOklchParts(pair?.tint ?? '')?.l).toBeLessThan(0.5)
+    expect(contrast(pillGround(pair?.tint ?? ''), WHITE)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('accepts the hex a feed publishes and answers oklch', () => {
