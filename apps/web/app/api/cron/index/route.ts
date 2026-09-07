@@ -43,6 +43,9 @@ export async function GET(request: Request): Promise<Response> {
   // There is no unconfigured case to answer with a 500: `env.ts` refuses to boot without a connection string, so
   // a deployment that reached this line has one.
   const db = createDb({ url: env.DATABASE_URL, mode: 'indexer' })
+  // `?recompute=all`: every catalogue row rebuilt from its listings, for a row older than a column it copies. Run
+  // by hand under the same secret; a tick never asks for it (2026-09-07).
+  const recompute = new URL(request.url).searchParams.get('recompute') === 'all' ? 'all' : 'touched'
 
   // Only what is due, most overdue first, and only as many as a tick can finish. Measured against production: a
   // cold pass over all 285 takes 557 seconds and a steady-state pass 74, so a tick that asked for everything would
@@ -63,6 +66,7 @@ export async function GET(request: Request): Promise<Response> {
     entries,
     fetchFeed,
     now: () => new Date(),
+    recompute,
     invalidate: (tag: string) => {
       // `updateTag` would be the immediate one, but Next restricts it to Server Actions and this is a route
       // handler. `{ expire: 0 }` is the equivalent here: the indexer has just replaced the data these pages were
@@ -75,7 +79,7 @@ export async function GET(request: Request): Promise<Response> {
   // news are all reads across sources, and none of them can name which source changed. One invalidation for the
   // whole run rather than one per source, and none at all when nothing changed: a run that found nothing new must
   // not throw away a cache that is still correct.
-  if (report.changed.length > 0) {
+  if (report.changed.length > 0 || recompute === 'all') {
     revalidateTag('catalog', { expire: 0 })
   }
 

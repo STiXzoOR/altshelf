@@ -29,6 +29,20 @@ describe('apps.forSource', () => {
   })
 })
 
+describe('apps.bundleIds', () => {
+  it('answers every bundle id any source carries, once, for a recompute of the whole catalogue', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenSource(db, 'b.example')
+      await givenApp(db, 'a.example', 'com.a', 'Mine')
+      await givenApp(db, 'a.example', 'com.shared', 'Shared')
+      await givenApp(db, 'b.example', 'com.shared', 'Shared')
+
+      expect((await apps.bundleIds(db)).toSorted()).toEqual(['com.a', 'com.shared'])
+    })
+  })
+})
+
 describe('catalog.byBundleId', () => {
   it('returns the collapsed listing', async () => {
     await withTestDb(async (db) => {

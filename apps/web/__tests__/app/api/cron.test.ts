@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const revalidated: string[] = []
 const changed: string[] = []
+let recomputeAsked: string | undefined
 
 vi.mock('next/cache', () => ({
   revalidateTag: (tag: string) => {
@@ -22,14 +23,16 @@ vi.mock('@altshelf/indexer/fetcher', () => ({ fetchFeed: async () => ({ status: 
 /** The half of `IndexDeps` this test drives. */
 interface Invalidating {
   invalidate: (tag: string) => void
+  recompute?: string
 }
 
 vi.mock('@altshelf/indexer/run', () => ({
   indexAll: async (deps: Invalidating) => {
+    recomputeAsked = deps.recompute
     for (const tag of changed) {
       deps.invalidate(tag)
     }
-    return { attempted: changed.length, ok: 0, unchanged: 0, failed: 0, durationMs: 1, changed }
+    return { attempted: changed.length, ok: 0, unchanged: 0, failed: 0, durationMs: 1, changed, recomputed: 0 }
   }
 }))
 
@@ -43,6 +46,27 @@ const runCron = async (tags: readonly string[]): Promise<string[]> => {
   await route.GET(new Request('https://altshelf.app/api/cron/index', { headers: { authorization: 'Bearer secret' } }))
   return [...revalidated]
 }
+
+describe('a recompute of the whole catalogue (2026-09-07)', () => {
+  it('passes the ask on to the run and invalidates the catalogue even when no feed changed', async () => {
+    revalidated.length = 0
+    changed.length = 0
+    recomputeAsked = undefined
+    await route.GET(
+      new Request('https://altshelf.app/api/cron/index?recompute=all', { headers: { authorization: 'Bearer secret' } })
+    )
+
+    expect(recomputeAsked).toBe('all')
+    expect(revalidated).toContain('catalog')
+  })
+
+  it('recomputes only what a run touched by default', async () => {
+    recomputeAsked = undefined
+    await runCron([])
+
+    expect(recomputeAsked).toBe('touched')
+  })
+})
 
 describe('the index run invalidates what the pages read', () => {
   it('invalidates the catalogue tag once when any source changed', async () => {

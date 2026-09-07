@@ -20,6 +20,7 @@ import { eq } from 'drizzle-orm'
 import { FeedError } from '@altshelf/core/feed-error'
 import { parseFeed } from '@altshelf/core/parse'
 import type { Db } from '@altshelf/db/database'
+import { apps } from '@altshelf/db/repository/apps'
 import { appsTable } from '@altshelf/db/schema/apps'
 import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourcesTable } from '@altshelf/db/schema/sources'
@@ -62,6 +63,11 @@ export interface IndexDeps {
    */
   concurrency?: number
   version?: string
+  /**
+   * `touched`, the default: recompute the bundle ids the run's changed feeds carried. `all`: every bundle id any
+   * source carries, which is how a catalogue row older than a column it copies is brought up to date (2026-09-07).
+   */
+  recompute?: 'touched' | 'all'
 }
 
 export const DEFAULT_CONCURRENCY = 8
@@ -73,6 +79,8 @@ export interface IndexReport {
   failed: number
   durationMs: number
   changed: string[]
+  /** How many catalogue rows the run recomputed. */
+  recomputed: number
 }
 
 interface StoredValidators {
@@ -121,7 +129,8 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
     unchanged: 0,
     failed: 0,
     durationMs: 0,
-    changed: []
+    changed: [],
+    recomputed: 0
   }
 
   const touchedBundleIds = new Set<string>()
@@ -276,8 +285,12 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
   await Promise.all(workers)
 
   // One recompute for everything the run touched, rather than one per source: a bundle carried by six sources
-  // would otherwise be recomputed six times and reach the same answer.
-  await recomputeCatalog(deps.db, [...touchedBundleIds])
+  // would otherwise be recomputed six times and reach the same answer. Asked for the whole catalogue, every
+  // bundle id any source carries.
+  report.recomputed = await recomputeCatalog(
+    deps.db,
+    deps.recompute === 'all' ? await apps.bundleIds(deps.db) : [...touchedBundleIds]
+  )
 
   // Only what changed. Invalidating every tag on every run would defeat the cache the tags exist to protect.
   const slugOf = new Map(deps.entries.map((entry) => [entry.id, entry.slug]))

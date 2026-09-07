@@ -214,3 +214,19 @@ describe('recomputeCatalog and the canonical listing’s words and artwork', () 
     })
   })
 })
+
+describe('recomputeCatalog over the whole catalogue', () => {
+  it('recomputes more bundle ids than one batch holds in one call, so a full run stays one call', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'big.example' })
+      const bundleIds = Array.from({ length: 620 }, (_, index) => `com.big.app${index}`)
+      await db
+        .insert(appsTable)
+        .values(bundleIds.map((bundleId) => ({ sourceId: 'big.example', bundleId, name: bundleId, category: 'games' })))
+
+      expect(await recomputeCatalog(db, bundleIds)).toBe(620)
+      const count = await db.select({ count: sql<number>`count(*)::int` }).from(catalogTable)
+      expect(count[0]?.count).toBe(620)
+    })
+  })
+})

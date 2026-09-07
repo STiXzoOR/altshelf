@@ -114,6 +114,17 @@ describe('/categories/[category]', () => {
   })
 })
 
+describe('the category page’s wash (2026-09-07)', () => {
+  it("measures its ambient background against the chrome's main, so the wash is the whole area right of the sidebar", async () => {
+    const view = render(await CategoryPage(page()))
+
+    // The Apps page's wash is 2088 × 1080 at 2000 wide, apps.apple.com's to the pixel; the category page's was
+    // clipped to the centred column with hard edges because its body was positioned.
+    expect(view.container.querySelector('[data-slot="category-body"]')).not.toHaveClass('relative')
+    expect(view.container.querySelector('[data-slot="category-title"]')).toHaveClass('absolute')
+  })
+})
+
 describe('/categories/[category] under a reader’s store (ADR 0043)', () => {
   it('asks for the category under the cookie’s store', async () => {
     givenStore('classic')

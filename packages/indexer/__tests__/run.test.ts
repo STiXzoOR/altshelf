@@ -1,5 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
+import { appsTable } from '@altshelf/db/schema/apps'
+import { catalogTable } from '@altshelf/db/schema/catalog'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { type TestDatabase, withTestDb } from '@altshelf/db/test'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
@@ -260,6 +262,32 @@ describe('indexAll concurrency', () => {
       expect(report.failed).toBe(1)
       expect(report.ok).toBe(1)
       expect(report.attempted).toBe(2)
+    })
+  })
+})
+
+describe('indexAll and the whole catalogue (2026-09-07)', () => {
+  const SHOT = [{ url: 'https://x.example/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+
+  it('recomputes every bundle id when asked, not only what the run touched, and says how many', async () => {
+    await withTestDb(async (db) => {
+      const first = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])
+      await indexAll(first.deps)
+      // A listing that gained screenshots under a schema the catalogue row predates: the row lacks what the listing
+      // has, and a run in which the feed is unchanged never touches the bundle id.
+      await db.update(appsTable).set({ screenshots: SHOT }).where(eq(appsTable.bundleId, 'com.a'))
+
+      const unchanged = { status: 'unchanged' as const, httpStatus: 304, durationMs: 1 }
+      const touched = await harness(db, [entry('alpha')], [unchanged])
+      const before = await indexAll(touched.deps)
+      expect(before.recomputed).toBe(0)
+      expect((await db.select().from(catalogTable))[0]?.screenshots).toEqual([])
+
+      const whole = await harness(db, [entry('alpha')], [unchanged])
+      const report = await indexAll({ ...whole.deps, recompute: 'all' })
+
+      expect(report.recomputed).toBe(1)
+      expect((await db.select().from(catalogTable))[0]?.screenshots).toEqual(SHOT)
     })
   })
 })

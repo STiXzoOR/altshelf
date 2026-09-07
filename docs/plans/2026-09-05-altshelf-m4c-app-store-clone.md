@@ -855,11 +855,21 @@ whole area right of the sidebar as `apps.apple.com`'s is — 2088 × 1080 from (
 `relative` on the body; the hero for a category with popular pictured apps and no featured),
 `packages/indexer/ __tests__/run.test.ts`, the cron route test.
 
-- [ ] Failing tests as above; then measured at 2000 wide: the wash box on `/categories/social` equals the box on
+- [x] Failing tests as above; then measured at 2000 wide: the wash box on `/categories/social` equals the box on
       `/apps`.
 - [ ] After the merge, with the user's go: one `recompute=all` run against production, and the count of catalogue rows
       without screenshots whose canonical listing has them recorded before and after.
-- [ ] Commit: `feat(web): every category has a hero on the whole wash, and the catalogue can be recomputed whole`.
+- [x] Commit: `feat(web): every category has a hero on the whole wash, and the catalogue can be recomputed whole`.
+
+**Record, 2026-09-07.** `featured` already answers every pictured app in a category in trust-then-recency order, so the
+fill the plan named would add nothing: what left categories without a hero is the catalogue rows without the screenshots
+their listings have, and that is the recompute's. `apps.bundleIds` answers every bundle id once; `recomputeCatalog`
+writes one upsert per five hundred rows through `excluded`, under a test of 620; `indexAll` takes `recompute: 'all'` and
+reports `recomputed`, under a test in which an unchanged feed's row gains the screenshots its listing had; the cron
+route reads `?recompute=all` and invalidates the catalogue tag even when no feed changed. The category page's body is no
+longer positioned: measured at 2000 wide, its wash box is (260, 0) 1740 wide with the layer 2088 × 1080 from (86, −90),
+the Apps page's numbers and `apps.apple.com`'s. The production run waits for the merge and the user's go. `pnpm check`
+green; 125 database and 188 indexer tests.
 
 ### Task 49: news that reads right
 

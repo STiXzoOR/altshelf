@@ -74,7 +74,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4 | D | 40. account for the design in the pull request | 1/2 |
 | 4 | D | 43. close the milestone | 4/5 |
 | 4c | E | 34. the ambient background, as `apps.apple.com` paints it | 0/3 |
-| 4c | E | 48. every category has a hero on the whole wash, from a complete catalogue | 0/3 |
+| 4c | E | 48. every category has a hero on the whole wash, from a complete catalogue | 2/3 |
 | 4c | E | 49. news that reads right | 0/2 |
 | 4c | E | 50. search is the App Store's search page | 0/2 |
 | 4c | E | 51. submitting a source is a dialog | 0/2 |

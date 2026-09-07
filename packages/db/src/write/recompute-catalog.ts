@@ -9,7 +9,7 @@
  * offering it. Taking only the winner's would let a clean developer listing hide that the same binary is also
  * served by a piracy source, which is exactly what the notice dialog exists to prevent.
  */
-import { eq, inArray } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -22,6 +22,27 @@ interface Carrier {
 }
 
 const rankOf = (source: SourceRow): number => TRUST_RANK[source.trust] ?? 3
+
+/** How many rows one upsert carries. */
+const BATCH = 500
+
+/** Every column a recompute writes, taken from the row that conflicted, so a batch upsert updates as an insert would. */
+const EXCLUDED = {
+  canonicalSourceId: sql`excluded.canonical_source_id`,
+  sourceIds: sql`excluded.source_ids`,
+  sourceCount: sql`excluded.source_count`,
+  name: sql`excluded.name`,
+  subtitle: sql`excluded.subtitle`,
+  developer: sql`excluded.developer`,
+  screenshots: sql`excluded.screenshots`,
+  iconUrl: sql`excluded.icon_url`,
+  tint: sql`excluded.tint`,
+  category: sql`excluded.category`,
+  kinds: sql`excluded.kinds`,
+  latestDate: sql`excluded.latest_date`,
+  flags: sql`excluded.flags`,
+  minTrustRank: sql`excluded.min_trust_rank`
+}
 
 /** Spec §6, in order. Returns negative when `left` should be canonical. */
 function betterCarrier(left: Carrier, right: Carrier): number {
@@ -65,6 +86,7 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
     await db.delete(catalogTable).where(inArray(catalogTable.bundleId, orphaned))
   }
 
+  const rows: (typeof catalogTable.$inferInsert)[] = []
   for (const [bundleId, group] of byBundle) {
     const ordered = group.toSorted(betterCarrier)
     const winner = ordered[0]
@@ -79,7 +101,7 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
       .filter((date) => date !== null)
       .toSorted((left, right) => right.getTime() - left.getTime())[0]
 
-    const values = {
+    rows.push({
       bundleId,
       canonicalSourceId: winner.source.id,
       sourceIds: group.map((carrier) => carrier.source.id).toSorted(),
@@ -95,9 +117,16 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
       latestDate: latestDate ?? null,
       flags: [...flags],
       minTrustRank: Math.min(...group.map((carrier) => rankOf(carrier.source)))
-    }
+    })
+  }
 
-    await db.insert(catalogTable).values(values).onConflictDoUpdate({ target: catalogTable.bundleId, set: values })
+  // One statement per batch rather than one per row: a recompute of the whole catalogue is six thousand rows, and
+  // six thousand round trips to a pooled Postgres is minutes where a few hundred multi-row upserts are seconds.
+  for (let start = 0; start < rows.length; start += BATCH) {
+    await db
+      .insert(catalogTable)
+      .values(rows.slice(start, start + BATCH))
+      .onConflictDoUpdate({ target: catalogTable.bundleId, set: EXCLUDED })
   }
 
   return byBundle.size

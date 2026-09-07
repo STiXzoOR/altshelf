@@ -14,6 +14,12 @@ export const apps = {
       .orderBy(asc(appsTable.name))
   },
 
+  /** Every bundle id any source carries, once: what a recompute of the whole catalogue is asked for (2026-09-07). */
+  async bundleIds(db: Db): Promise<string[]> {
+    const rows = await db.selectDistinct({ bundleId: appsTable.bundleId }).from(appsTable)
+    return rows.map((row) => row.bundleId)
+  },
+
   async byBundleId(db: Db, sourceId: string, bundleId: string): Promise<AppRow | undefined> {
     const rows = await db
       .select()
