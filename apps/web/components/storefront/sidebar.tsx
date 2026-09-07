@@ -279,7 +279,9 @@ function SearchForm(props: SearchFormProps) {
 
 export function StorefrontSidebar(props: StorefrontSidebarProps) {
   return (
-    <SidebarProvider>
+    // The registry's provider is the viewport's height; inside a drawer that starts under the 44px bar it is the
+    // drawer's, or the appearance control at its foot sits below the screen's edge (2026-09-07).
+    <SidebarProvider className={props.variant === 'drawer' ? 'h-full min-h-0' : undefined}>
       <Sidebar
         collapsible='none'
         data-slot='storefront-sidebar'

@@ -30,6 +30,9 @@ test('the install sheet opens and closes on a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Add this source' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
+  // 24, the App Store's largest radius: the theme's `rounded-4xl` is the pill and gave the sheet corners half its
+  // height (2026-09-07).
+  expect(await sheet.evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe('24px')
 
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()

@@ -22,7 +22,9 @@ describe('category-chip', () => {
     render(<CategoryChip label='Games' href='/apps?category=games' icon={GameController01Icon} />)
     const chip = screen.getByRole('link', { name: 'Games' })
 
-    expect(chip).toHaveClass('shadow-sm', 'border-transparent', 'bg-card')
+    // `--chip`: white, and the App Store's #363638 dark — opaque, so the chip reads over the ambient wash (2026-09-07).
+    expect(chip).toHaveClass('shadow-sm', 'border-transparent', 'bg-chip')
+    expect(chip).not.toHaveClass('bg-card')
     expect(chip).not.toHaveClass('bg-background', 'dark:bg-muted')
     expect(chip.querySelector('svg')).not.toBeNull()
   })

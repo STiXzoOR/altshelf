@@ -39,6 +39,10 @@
   --card-foreground: oklch(0 0 0 / 0.88);
   --popover: oklch(1 0 0); /* #ffffff — menus and sheets */
   --popover-foreground: oklch(0 0 0 / 0.88);
+  /* The phone bar and the drawer under it, and the category chip: opaque grounds apps.apple.com paints where the
+     card's dark tenth would show the page through — measured live on 2026-09-07. */
+  --bar: oklch(1 0 0); /* #ffffff — nav.navigation on a phone */
+  --chip: oklch(1 0 0); /* #ffffff — the chip over the wash */
   --muted: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) — --shelfBG, --systemQuinary */
   --muted-foreground: oklch(0 0 0 / 0.56); /* rgba(0, 0, 0, 0.56) — the secondary label; 4.83 on the page */
 
@@ -104,6 +108,8 @@
   --card-foreground: oklch(1 0 0 / 0.92);
   --popover: oklch(0.2891 0 0); /* #2b2b2b — --opaqueShelfBG */
   --popover-foreground: oklch(1 0 0 / 0.92);
+  --bar: oklch(0.3012 0 0); /* rgb(46, 46, 46) — nav.navigation on a phone, dark */
+  --chip: oklch(0.3336 0.0035 286.21); /* #363638 — the chip over the wash, dark */
   --muted: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
   --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.93 on the page */
 
@@ -216,6 +222,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-bar: var(--bar);
+  --color-chip: var(--chip);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -437,6 +445,12 @@ button:not(:disabled),
 
 @utility backdrop-material-thick {
   backdrop-filter: saturate(190%) blur(60px);
+}
+
+/* The phone bar: the iOS App Store's saturated 20px blur under the bar's ground at 80 %, by the user's choice of
+   2026-09-07 — apps.apple.com's own bar is opaque and unblurred, which §20.5 records. */
+@utility backdrop-material-bar {
+  backdrop-filter: saturate(180%) blur(20px);
 }
 
 /* `.today-card .protection-layer`: the frost behind a Today card's words and chin, over the artwork's foot. */

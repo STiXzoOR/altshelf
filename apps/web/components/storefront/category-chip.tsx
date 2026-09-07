@@ -27,8 +27,9 @@ interface CategoryChipProps {
 
 export function CategoryChip(props: CategoryChipProps) {
   const chipClassName = cn('h-7.25 shrink-0 gap-1.5 rounded-md px-2.5 text-headline font-semibold', props.className)
-  // `bg-card` is white on the light page and the App Store's `#363638` chip ground in dark, on the small shadow.
-  const restingClassName = cn(chipClassName, 'border-transparent bg-card text-foreground shadow-sm')
+  // `bg-chip`: white on the light page and the App Store's `#363638` in dark, opaque either way so the chip reads
+  // over the ambient wash, on the small shadow.
+  const restingClassName = cn(chipClassName, 'border-transparent bg-chip text-foreground shadow-sm')
   const glyph =
     props.icon === undefined ? null : <Icon icon={props.icon} size={16} strokeWidth={2} className='text-primary' />
 

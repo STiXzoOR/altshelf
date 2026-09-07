@@ -796,11 +796,22 @@ if `side='top'` needs the height variable. Tests: `menu-bar.test.tsx` (the mater
 drawer), `category- chip.test.tsx`, `conventions/token-contrast.test.ts` (the chip's label on `--chip` in both schemes),
 `__e2e-tests__/ sheets.spec.ts` (the Get sheet's top corners compute to 24px on a phone).
 
-- [ ] Failing tests as above; then measured: the bar under a scrolled page at 390 in both schemes is the material with
+- [x] Failing tests as above; then measured: the bar under a scrolled page at 390 in both schemes is the material with
       nothing showing through at full strength, the drawer at 390 beside Apple's phone-drawer capture, the chips' labels
       over the wash at 1440 dark at 4.5 or better.
-- [ ] Commit:
+- [x] Commit:
       `feat(web): the phone bar is the material, the drawer is apps.apple.com's, the chip and the sheet are opaque and 24`.
+
+**Record, 2026-09-07.** Tokens `--bar` (white; `oklch(0.3012 0 0)`, rgb(46,46,46), dark) and `--chip` (white;
+`oklch(0.3336 0.0035 286.21)`, #363638, dark) under `--color-bar` and `--color-chip`, both in the stylesheet's own list
+and in the contrast pairs; `backdrop-material-bar` is `saturate(180%) blur(20px)`. Measured on the dev server at 390
+while scrolled: the bar's ground at .8 with the material under it in both schemes, 44 tall, the 1px shadow; the drawer
+at (0, 44) 390 × 800 on `--bar` — white, and lab 18.9 dark — with a transparent backdrop and no blur over the bar, the
+two bars rotated ±45° and moved 4px into the X, and a press on the X closing it; the registry's provider is
+`h-full min-h-0` inside the drawer, or the appearance control at its foot sat under the screen's edge. The Get sheet's
+popup at `rounded-2xl` computes to 24px at 8 from the edges; `docs/ui-drift` records the drawer's radius and the sheet's
+`overlayProps`. The contrast probe on `/apps` at 1440 dark no longer lists a chip. `pnpm check` green; 1,182 web and 126
+ui tests.
 
 ### Task 47: the hero card edge to edge, and every word on a tint at AA
 

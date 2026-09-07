@@ -31,6 +31,18 @@ function renderSheet(props: Record<string, unknown> = {}) {
 }
 
 describe('action-sheet', () => {
+  it("rises from the foot on a phone with corners at 24, the App Store's largest radius, not the theme's pill", () => {
+    // The drawer's popup carried `rounded-4xl`, which the theme makes the pill's infinity: on a phone the sheet's
+    // corners were half its height (2026-09-07).
+    stubMatchMediaAtWidth(390)
+    const view = renderSheet()
+    const popup = view.container.ownerDocument.querySelector('[data-slot="drawer-popup"]')
+
+    expect(popup).not.toBeNull()
+    expect(popup).toHaveClass('rounded-2xl')
+    expect(popup).not.toHaveClass('rounded-4xl')
+  })
+
   it('renders an action with a destination as a link and one without as a button', () => {
     renderSheet()
 

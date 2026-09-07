@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { stripComments } from './helpers/css'
+import { stripComments, tokenOf, tokensOf } from './helpers/css'
 
 /**
  * The shape of `packages/ui/src/styles/globals.css`, as fixed by spec §8.3.
@@ -246,7 +246,22 @@ describe("the token vocabulary is shadcn's", () => {
    * than the secondary label, a step quieter than the primary, and no shadcn name is either. A fifth name here is a
    * decision with a record behind it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar', 'chip']
+
+  it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
+    // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
+    // dark card — white at a tenth — is what made the bar see-through and the chips unreadable over the wash.
+    const light = tokensOf(css, 'light')
+    const dark = tokensOf(css, 'dark')
+    expect(tokenOf(light, '--bar')).toBe('oklch(1 0 0)')
+    expect(tokenOf(dark, '--bar')).toBe('oklch(0.3012 0 0)')
+    expect(tokenOf(light, '--chip')).toBe('oklch(1 0 0)')
+    expect(tokenOf(dark, '--chip')).toBe('oklch(0.3336 0.0035 286.21)')
+    expect(declarations).toContain('--color-bar: var(--bar);')
+    expect(declarations).toContain('--color-chip: var(--chip);')
+    // The bar's material: the iOS App Store's saturated 20px blur, by the user's choice.
+    expect(declarations).toMatch(/@utility backdrop-material-bar \{\s*backdrop-filter: saturate\(180%\) blur\(20px\);/)
+  })
 
   it('declares no colour or shape token shadcn does not name, beyond the tint pair', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
@@ -349,6 +364,7 @@ describe("the token vocabulary is shadcn's", () => {
       'artwork-stroke',
       'backdrop-material',
       'backdrop-material-thick',
+      'backdrop-material-bar',
       'backdrop-material-card',
       'backdrop-material-hero',
       'hero-gradient',
