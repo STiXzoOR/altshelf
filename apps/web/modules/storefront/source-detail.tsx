@@ -1,6 +1,7 @@
 import type * as React from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { Listing } from '@altshelf/constants/catalog'
+import { AppIcon } from '@/components/storefront/app-icon'
 import { FeatureCard } from '@/components/storefront/feature-card'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
@@ -221,11 +222,24 @@ export function SourceDetailView(props: SourceDetailViewProps) {
             <section aria-label={t('news')}>
               <SectionHeader title={t('news')} href={`${props.home}/news`} linkLabel={t('seeAll')} level={2} />
               <Shelf label={t('news')} columns={NEWS_COLUMNS}>
-                {props.news.slice(0, NEWS_ON_HOME).map((item) => (
-                  <div key={item.id}>
-                    <NewsCard item={toNewsView(format, item)} level={3} />
-                  </div>
-                ))}
+                {props.news.slice(0, NEWS_ON_HOME).map((item) => {
+                  const named = props.listings.find((listing) => listing.app.bundleId === item.bundleId)
+                  return (
+                    <div key={item.id}>
+                      <NewsCard
+                        item={toNewsView(format, item, { pinned: t('newsPinned') })}
+                        level={3}
+                        icon={
+                          item.imageUrl !== undefined ? undefined : named === undefined ? (
+                            <SourceIcon source={source} size='hero' />
+                          ) : (
+                            <AppIcon app={named.app} size='hero' revealLabel={notices('reveal')} />
+                          )
+                        }
+                      />
+                    </div>
+                  )
+                })}
               </Shelf>
             </section>
           )}

@@ -882,11 +882,22 @@ the feed sent no tint, under test), `modules/storefront/news-list.tsx` and `(hub
 `icon`). New string `source.newsPinned` ("Pinned") in both catalogues. Tests: `news.test.ts`, `news-view.test.ts`,
 `news-card.test.tsx`, the news page tests.
 
-- [ ] Failing tests as above; then measured: the hub's `/news` and the front's shelf show no 2050 item; SideStore's own
+- [x] Failing tests as above; then measured: the hub's `/news` and the front's shelf show no 2050 item; SideStore's own
       news page leads with two "Pinned" cards; a card without a picture shows the icon on the tint; the contrast probe
       on `/news` reports no title or caption below 4.5 in either scheme.
-- [ ] Commit:
+- [x] Commit:
       `feat(web): a future-dated item is pinned, a card without a picture shows the icon, and news words pass AA`.
+
+**Record, 2026-09-07.** `news.recent` leaves out an item dated after now and carries the source row; `toNewsView` takes
+the pinned word and the instant, and a pinned item's eyebrow is that word; `NewsItemView.pinned`; the card takes an
+`icon` and stands it centred on the tint when the feed sent no picture, and its shade is three stops to .8; every render
+site — the hub's news page, the home, the Apps front, a source's news list and its front — hands the named app's icon,
+else the source's, and the pinned word (`source.newsPinned`, both catalogues). The audit's "tintless ground" was the
+probe sampling a strip's columns scrolled past the edge, fixed in the probe; `--tint` defaults to the key colour and a
+card without a tint paints it, under the test that already said so. Measured on the dev server: SideStore's own news
+leads with two "Pinned" cards and the hub's feeds show neither; the contrast probe on `/news`, a source's page and
+SideStore's news page at 1440 lists no title or caption below 4.5 in either scheme, the one entry left being a clamped
+caption whose range box the probe reads past its words. `pnpm check` green; 1,202 web tests.
 
 ### Task 50: search is the App Store's search page
 

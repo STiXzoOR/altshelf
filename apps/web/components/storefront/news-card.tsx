@@ -28,6 +28,11 @@ interface NewsCardProps {
   level?: 2 | 3
   /** The app the item is about, as an `app-row` the page has already built. Rendered in the chin. */
   app?: React.ReactNode
+  /**
+   * What stands on the tint when the publisher sent no picture: the named app's icon, else the source's, built by
+   * the page (2026-09-07 — 78 of 599 items carried none, and a flat colour block was all a reader saw).
+   */
+  icon?: React.ReactNode
   className?: string | undefined
 }
 
@@ -37,6 +42,7 @@ const IMAGE_SIZES = '(min-width: 1000px) 420px, (min-width: 484px) 50vw, 92vw'
 interface MediaProps {
   item: NewsItemView
   level?: 2 | 3
+  icon?: React.ReactNode
 }
 
 function Media(props: MediaProps) {
@@ -60,10 +66,20 @@ function Media(props: MediaProps) {
           className='object-cover'
         />
       )}
+      {item.imageUrl !== undefined || props.icon === undefined ? null : (
+        <div
+          data-slot='news-card-icon'
+          aria-hidden='true'
+          className='absolute inset-0 flex items-center justify-center pb-10'
+        >
+          {props.icon}
+        </div>
+      )}
+      {/* Three stops rather than a line to .6: a title on a light picture scored 4.24 and a caption 1.0 (2026-09-07). */}
       <span
         aria-hidden='true'
         data-slot='news-card-shade'
-        className='absolute inset-0 bg-linear-to-b from-transparent from-30% to-black/60'
+        className='absolute inset-0 bg-linear-to-b from-transparent from-20% via-black/50 via-60% to-black/80'
       />
       <div className='relative p-4'>
         <Heading data-slot='news-card-title' className='line-clamp-2 text-title-2 font-normal text-balance'>
@@ -83,9 +99,10 @@ export function NewsCard(props: NewsCardProps) {
   const item = props.item
   const level = props.level === undefined ? {} : { level: props.level }
 
+  const icon = props.icon === undefined ? {} : { icon: props.icon }
   const media =
     item.url === undefined ? (
-      <Media item={item} {...level} />
+      <Media item={item} {...level} {...icon} />
     ) : (
       <a
         href={item.url}
@@ -95,7 +112,7 @@ export function NewsCard(props: NewsCardProps) {
         data-slot='news-card-link'
         className='block rounded-t-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
       >
-        <Media item={item} {...level} />
+        <Media item={item} {...level} {...icon} />
       </a>
     )
 

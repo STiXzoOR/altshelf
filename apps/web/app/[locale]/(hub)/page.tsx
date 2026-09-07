@@ -3,6 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
+import { AppIcon } from '@/components/storefront/app-icon'
 import { CategoryTile } from '@/components/storefront/category-tile'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { FeatureCard } from '@/components/storefront/feature-card'
@@ -14,6 +15,7 @@ import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
+import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { currentStore } from '@/data/store'
@@ -238,7 +240,17 @@ async function Front() {
           <Shelf label={t('shelfNews')} columns={NEWS_COLUMNS}>
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-1.5'>
-                <NewsCard item={toNewsView(format, item)} level={3} />
+                <NewsCard
+                  item={toNewsView(format, item, { pinned: source('newsPinned') })}
+                  level={3}
+                  icon={
+                    item.imageUrl !== undefined ? undefined : item.listing === undefined ? (
+                      <SourceIcon source={item.source} size='hero' />
+                    ) : (
+                      <AppIcon app={item.listing.app} size='hero' revealLabel={notices('reveal')} />
+                    )
+                  }
+                />
                 {/* Beside the card rather than inside it: who published an item is the hub's context. */}
                 <Link
                   href={`/sources/${item.sourceSlug}`}

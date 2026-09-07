@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
+import { AppIcon } from '@/components/storefront/app-icon'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
@@ -7,6 +8,7 @@ import { NewsCard } from '@/components/storefront/news-card'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
+import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { currentStore } from '@/data/store'
@@ -155,7 +157,17 @@ export async function AppsFront() {
           <Shelf label={t('shelfHappening')} columns={EVENT_COLUMNS}>
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`}>
-                <NewsCard item={toNewsView(format, item)} level={3} />
+                <NewsCard
+                  item={toNewsView(format, item, { pinned: source('newsPinned') })}
+                  level={3}
+                  icon={
+                    item.imageUrl !== undefined ? undefined : item.listing === undefined ? (
+                      <SourceIcon source={item.source} size='hero' />
+                    ) : (
+                      <AppIcon app={item.listing.app} size='hero' revealLabel={notices('reveal')} />
+                    )
+                  }
+                />
               </div>
             ))}
           </Shelf>

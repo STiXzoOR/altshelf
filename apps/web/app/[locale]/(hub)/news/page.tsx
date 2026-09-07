@@ -3,10 +3,12 @@ import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
+import { AppIcon } from '@/components/storefront/app-icon'
 import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NewsCard } from '@/components/storefront/news-card'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
+import { SourceIcon } from '@/components/storefront/source-icon'
 import { hub } from '@/data/hub'
 import { currentStore } from '@/data/store'
 import { Link } from '@/i18n/navigation'
@@ -52,7 +54,15 @@ async function Items() {
         // `min-w-0`: a clamped line's minimum width is the whole line, and the column would grow to it.
         <div key={`${item.sourceSlug}-${item.id}`} className='flex min-w-0 flex-col gap-2'>
           <NewsCard
-            item={toNewsView(format, item)}
+            item={toNewsView(format, item, { pinned: words('newsPinned') })}
+            // A card without a picture stands the named app's icon on the tint, else the source's (2026-09-07).
+            icon={
+              item.imageUrl !== undefined ? undefined : item.listing === undefined ? (
+                <SourceIcon source={item.source} size='hero' />
+              ) : (
+                <AppIcon app={item.listing.app} size='hero' revealLabel={notices('reveal')} />
+              )
+            }
             app={
               item.listing === undefined ? undefined : (
                 <AppRow

@@ -3,7 +3,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
-import { sourcesTable } from '../schema/sources.ts'
+import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { arrayOf, inScope, type StoreScope } from './scope.ts'
 
 /** A news item and the source that published it, which is what the hub's `/news` shows beside every card. */
@@ -11,6 +11,8 @@ export interface NewsWithSource extends NewsRow {
   sourceSlug: string
   /** Null until a run has read the feed; the page falls back to the slug, which is permanent and readable. */
   sourceName: string | null
+  /** The source itself, so a card without a picture can stand the source's icon on the tint (2026-09-07). */
+  source: SourceRow
   /** The app the item names, as the same source lists it; null when it names none or one the source lacks. */
   app: AppRow | null
 }
@@ -46,8 +48,12 @@ export const news = {
         ? undefined
         : sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.kinds} && ${arrayOf(scope.kinds)}::text[])`
 
+    // An item the feed dates after now is pinned (CONTEXT.md): it leads its own source's news and stays out of
+    // this feed, where a date in 2050 would sit first forever.
+    const notPinned = sql`(${newsTable.date} is null or ${newsTable.date} <= now())`
+
     const rows = await db
-      .select({ item: newsTable, sourceSlug: sourcesTable.slug, sourceName: sourcesTable.name, app: appsTable })
+      .select({ item: newsTable, source: sourcesTable, app: appsTable })
       .from(newsTable)
       .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
       .leftJoin(
@@ -58,10 +64,16 @@ export const news = {
           inScope(appsTable.kinds, scope)
         )
       )
-      .where(installable)
+      .where(and(notPinned, installable))
       .orderBy(sql`${newsTable.date} desc nulls last`)
       .limit(limit)
 
-    return rows.map((row) => ({ ...row.item, sourceSlug: row.sourceSlug, sourceName: row.sourceName, app: row.app }))
+    return rows.map((row) => ({
+      ...row.item,
+      sourceSlug: row.source.slug,
+      sourceName: row.source.name,
+      source: row.source,
+      app: row.app
+    }))
   }
 }

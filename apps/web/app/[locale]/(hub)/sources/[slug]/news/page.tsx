@@ -56,7 +56,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
       }
     >
       <div className='mx-auto max-w-7xl px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
-        <NewsList items={items} listings={listings} hrefBase={`/sources/${source.slug}/apps`} />
+        <NewsList items={items} listings={listings} source={source} hrefBase={`/sources/${source.slug}/apps`} />
       </div>
     </StorefrontChrome>
   )

@@ -80,7 +80,8 @@
     "healthHealthy": "Online",
     "healthDegraded": "Probleme",
     "healthUnreachable": "Offline",
-    "errorTitle": "Dieser Store ist nicht verfügbar"
+    "errorTitle": "Dieser Store ist nicht verfügbar",
+    "newsPinned": "Angepinnt"
   },
   "app": {
     "beta": "Beta",

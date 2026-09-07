@@ -115,6 +115,7 @@ export const NEWS: readonly NewsItemView[] = [
     title: 'Delta 1.7 brings Nintendo DS support',
     caption: 'Two screens, one app, and a control layout you can move where you like.',
     dateLabel: '2 September 2026',
+    pinned: false,
     url: 'https://example.invalid/news/delta-1-7',
     imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png',
     bundleId: 'com.rileytestut.Delta',
@@ -123,7 +124,8 @@ export const NEWS: readonly NewsItemView[] = [
   {
     id: 'pal-open',
     title: 'AltStore PAL is open in France',
-    dateLabel: '28 August 2026'
+    dateLabel: '28 August 2026',
+    pinned: false
   }
 ]
 

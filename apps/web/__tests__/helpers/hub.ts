@@ -67,7 +67,8 @@ export const NEWS: readonly HubNewsItem[] = [
     tint: 'oklch(0.5 0.15 250)',
     listing: DELTA,
     sourceSlug: STIX.slug,
-    sourceName: STIX.name
+    sourceName: STIX.name,
+    source: STIX
   }
 ]
 

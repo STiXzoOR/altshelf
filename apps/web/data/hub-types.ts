@@ -81,6 +81,8 @@ export interface CanonicalApp {
 export interface HubNewsItem extends NewsItem {
   sourceSlug: string
   sourceName: string
+  /** The source as a view, so a card without a picture can stand its icon on the tint (2026-09-07). */
+  source: SourceView
   /** The app the item names, as its source lists it — the lockup under the card (§19.7). */
   listing?: Listing
 }

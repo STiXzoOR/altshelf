@@ -334,6 +334,9 @@ describe('the hub reads the catalogue', () => {
       expect(items[0]?.sourceSlug).toBe(SLUG)
       expect(items[0]?.sourceName).toBe('STiX Apps')
       expect(items[0]?.title).toBe('one')
+      // The source as a view, so a card without a picture can stand the source's icon on the tint (2026-09-07).
+      expect(items[0]?.source.slug).toBe(SLUG)
+      expect(items[0]?.source.iconUrl).toBe('https://cdn.example.invalid/icon.png')
     })
   })
 

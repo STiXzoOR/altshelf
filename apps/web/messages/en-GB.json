@@ -115,7 +115,8 @@
     "metaApps": "Every app {name} publishes.",
     "metaNews": "Announcements from {name}.",
     "metaVersions": "Every version of {app} {name} has published.",
-    "metaVersionsTitle": "Version history — {app}"
+    "metaVersionsTitle": "Version history — {app}",
+    "newsPinned": "Pinned"
   },
   "app": {
     "version": "Version",

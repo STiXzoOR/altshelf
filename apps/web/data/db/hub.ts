@@ -323,6 +323,7 @@ export async function newsOf(limit: number, store: StoreFilter): Promise<readonl
             ...item,
             sourceSlug: row.sourceSlug,
             sourceName: row.sourceName ?? row.sourceSlug,
+            source: toSourceView(row.source),
             ...(row.app === null ? {} : { listing: toListing(row.app) })
           }
         ]

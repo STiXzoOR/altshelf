@@ -1,8 +1,10 @@
 import { useFormatter, useTranslations } from 'next-intl'
-import type { Listing } from '@altshelf/constants/catalog'
+import type { Listing, SourceView } from '@altshelf/constants/catalog'
+import { AppIcon } from '@/components/storefront/app-icon'
 import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { NewsCard } from '@/components/storefront/news-card'
+import { SourceIcon } from '@/components/storefront/source-icon'
 import type { NewsItem } from '@/data/types'
 import { toNewsView } from '@/modules/hub/news-view'
 
@@ -18,6 +20,8 @@ interface NewsListProps {
   items: readonly NewsItem[]
   /** The source's listings, so an item naming an app gets its lockup. */
   listings: readonly Listing[]
+  /** The source, whose icon stands on a card without a picture that names no app (2026-09-07). */
+  source: SourceView
   /** Where a lockup goes: the bundle id is encoded and appended. */
   hrefBase: string
 }
@@ -39,7 +43,14 @@ export function NewsList(props: NewsListProps) {
         return (
           <NewsCard
             key={item.id}
-            item={toNewsView(format, item)}
+            item={toNewsView(format, item, { pinned: t('newsPinned') })}
+            icon={
+              item.imageUrl !== undefined ? undefined : listing === undefined ? (
+                <SourceIcon source={props.source} size='hero' />
+              ) : (
+                <AppIcon app={listing.app} size='hero' revealLabel={notices('reveal')} />
+              )
+            }
             app={
               listing === undefined ? undefined : (
                 <AppRow

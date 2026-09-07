@@ -105,7 +105,7 @@ describe('news-card', () => {
       )
       expect(view.container.querySelector('[data-slot="news-card-shade"]')).toHaveClass(
         'from-transparent',
-        'to-black/60'
+        'to-black/80'
       )
     })
 
@@ -147,5 +147,35 @@ describe('news-card', () => {
 
       expect(view.container.querySelector('[data-slot="news-card-app"]')).toBeNull()
     })
+  })
+})
+
+describe('a card without a picture, and the words on one (2026-09-07)', () => {
+  it('shows the icon it is handed, centred on the tint, where the picture would be', () => {
+    const view = render(<NewsCard item={WITHOUT_LINK!} icon={<span data-testid='icon'>icon</span>} />)
+    const icon = view.container.querySelector('[data-slot="news-card-icon"]')
+
+    expect(icon).not.toBeNull()
+    expect(icon).toHaveClass('absolute', 'inset-0', 'flex', 'items-center', 'justify-center')
+    expect(screen.getByTestId('icon')).toBeInTheDocument()
+  })
+
+  it('shows no icon over a picture', () => {
+    const view = render(<NewsCard item={WITH_LINK!} icon={<span data-testid='icon'>icon</span>} />)
+
+    expect(view.container.querySelector('[data-slot="news-card-icon"]')).toBeNull()
+  })
+
+  it('shades the foot deeply enough for a title on a light picture', () => {
+    const view = render(<NewsCard item={WITH_LINK!} />)
+
+    // A linear shade to .6 left a title at 4.24 and a caption at 1.0 on a white picture; three stops, to .8.
+    expect(view.container.querySelector('[data-slot="news-card-shade"]')).toHaveClass(
+      'from-20%',
+      'via-black/50',
+      'via-60%',
+      'to-black/80'
+    )
+    expect(view.container.querySelector('[data-slot="news-card-shade"]')).not.toHaveClass('to-black/60', 'from-30%')
   })
 })

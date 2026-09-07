@@ -148,3 +148,38 @@ describe('news.recent under a store’s scope', () => {
     })
   })
 })
+
+describe('a pinned item (2026-09-07)', () => {
+  const FUTURE = new Date('2050-01-02T00:00:00.000Z')
+
+  it('leads its own source’s news', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await seed(db, 'today', new Date('2026-09-01T00:00:00.000Z'))
+      await seed(db, 'pinned', FUTURE)
+
+      expect((await news.forSource(db, SOURCE)).map((row) => row.identifier)).toEqual(['pinned', 'today'])
+    })
+  })
+
+  it('stays out of the feed that runs across sources, where a date in 2050 would sit first forever', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await seed(db, 'today', new Date('2026-09-01T00:00:00.000Z'))
+      await seed(db, 'pinned', FUTURE)
+
+      expect((await news.recent(db, 20)).map((row) => row.identifier)).toEqual(['today'])
+    })
+  })
+})
+
+describe('news.recent and the source that published each item', () => {
+  it('carries the source row, so a card without a picture can show its icon', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await seed(db, 'one', new Date('2026-09-01T00:00:00.000Z'))
+
+      expect((await news.recent(db, 20))[0]?.source.slug).toBe('alpha')
+    })
+  })
+})

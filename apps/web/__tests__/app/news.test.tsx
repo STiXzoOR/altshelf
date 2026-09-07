@@ -138,3 +138,20 @@ describe('the hub news page under a reader’s store (ADR 0043)', () => {
     expect(news).toHaveBeenCalledWith(50, 'sidestore')
   })
 })
+
+describe('a card without a picture on the hub (2026-09-07)', () => {
+  it('stands the named app’s icon on the tint, and the source’s when it names none', async () => {
+    // Left off rather than set to `undefined`: `exactOptionalPropertyTypes` tells the two apart.
+    const { imageUrl: _image, listing: _listing, bundleId: _bundleId, ...rest } = NEWS[0]!
+    const bare = { ...rest, id: 'bare', title: 'Bare' }
+    stubHub({ news: () => Promise.resolve([NEWS[0]!, bare]) })
+
+    const view = await renderPage(await News(params))
+    await screen.findByRole('heading', { level: 2, name: 'Delta 1.7 adds Nintendo DS' })
+    const icons = [...view.container.querySelectorAll('[data-slot="news-card-icon"]')]
+
+    expect(icons).toHaveLength(2)
+    expect(icons[0]?.querySelector('[data-slot="app-icon"]')).not.toBeNull()
+    expect(icons[1]?.querySelector('[data-slot="source-icon"]')).not.toBeNull()
+  })
+})
