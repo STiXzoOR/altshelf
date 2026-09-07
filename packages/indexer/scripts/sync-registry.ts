@@ -8,15 +8,9 @@
  * rows before the next run.
  */
 import { normalizeSourceId } from '@altshelf/core/source-id'
-import { createDb } from '@altshelf/db/client'
+import { openForWriting, requirePath } from '@altshelf/db/snapshot/locate'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
 import { loadRegistry } from '@altshelf/registry/load'
-
-const url = process.env['DATABASE_URL']
-if (url === undefined || url === '') {
-  process.stderr.write('DATABASE_URL is not set\n')
-  process.exit(1)
-}
 
 const entries = (await loadRegistry()).map((entry) => ({
   id: normalizeSourceId(entry.url),
@@ -29,5 +23,5 @@ const entries = (await loadRegistry()).map((entry) => ({
   ...(entry.group === undefined ? {} : { group: entry.group })
 }))
 
-const written = await syncRegistry(createDb({ url, mode: 'indexer' }), entries)
+const written = await syncRegistry(openForWriting(requirePath()), entries)
 process.stdout.write(`synced ${written} registry entries\n`)

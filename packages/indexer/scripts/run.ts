@@ -7,8 +7,10 @@
  *
  * The same run is what the cron route calls; this is the way to trigger it by hand.
  */
+import { rmSync } from 'node:fs'
 import { normalizeSourceId } from '@altshelf/core/source-id'
-import { createDb } from '@altshelf/db/client'
+import { openForWriting, requirePath } from '@altshelf/db/snapshot/locate'
+import { rebuildSearchIndex, vacuumInto } from '@altshelf/db/snapshot/publish'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
 import { loadRegistry } from '@altshelf/registry/load'
 import { fetchFeed } from '../src/fetcher.ts'
@@ -20,11 +22,7 @@ const valueOf = (name: string): string | undefined => {
   return index === -1 ? undefined : argv[index + 1]
 }
 
-const url = process.env['DATABASE_URL']
-if (url === undefined || url === '') {
-  process.stderr.write('DATABASE_URL is not set\n')
-  process.exit(1)
-}
+const path = requirePath()
 
 const only = valueOf('only')
 const limit = valueOf('limit')
@@ -42,7 +40,7 @@ const entries = (await loadRegistry())
     ...(entry.group === undefined ? {} : { group: entry.group })
   }))
 
-const db = createDb({ url, mode: 'indexer' })
+const db = openForWriting(path)
 
 // The registry folder is present here, so this is where a merged entry becomes rows.
 await syncRegistry(db, entries)
@@ -52,10 +50,20 @@ const report = await indexAll({
   entries,
   fetchFeed,
   now: () => new Date(),
-  // Nothing to invalidate from a shell: the cache lives in the deployment, and the cron route is what holds it.
+  // Nothing to invalidate: a deployment replaces every cached page at once (ADR 0044), and the deployment is what
+  // this run asks for when it has finished writing.
   invalidate: () => {},
   ...(limit === undefined ? {} : { limit: Number(limit) })
 })
+
+// The index the site searches through, rebuilt once rather than per row, and then the packed copy the deployment
+// carries. `--publish` names where that copy goes; without it the run leaves the working file it opened.
+await rebuildSearchIndex(db)
+const publish = valueOf('publish')
+if (publish !== undefined) {
+  rmSync(publish, { force: true })
+  await vacuumInto(db, publish)
+}
 
 process.stdout.write(
   `attempted ${report.attempted}, ok ${report.ok}, unchanged ${report.unchanged}, ` +

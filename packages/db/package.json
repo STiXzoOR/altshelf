@@ -23,6 +23,7 @@
     "./schema/sources": "./src/schema/sources.ts",
     "./schema/versions": "./src/schema/versions.ts",
     "./snapshot/create": "./src/snapshot/create.ts",
+    "./snapshot/locate": "./src/snapshot/locate.ts",
     "./snapshot/open": "./src/snapshot/open.ts",
     "./snapshot/publish": "./src/snapshot/publish.ts",
     "./test": "./src/test.ts",
@@ -31,7 +32,6 @@
     "./write/upsert-source": "./src/write/upsert-source.ts"
   },
   "scripts": {
-    "db:generate": "drizzle-kit generate",
     "db:seed-e2e": "node --experimental-strip-types scripts/seed-e2e.ts",
     "test": "vitest run",
     "typecheck": "tsc --pretty --noEmit"
