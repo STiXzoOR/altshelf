@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import type { SearchQuery } from '@/data/hub-types'
+import { useStore } from '@/hooks/use-store'
 import type { SearchResponse } from '@/lib/api/search-schema'
 import { categoryIcon, categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
@@ -37,13 +38,16 @@ export function Browse(props: BrowseProps) {
   // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
   // replaced entry leaves it going back to whatever page the reader arrived from.
   const [state] = useQueryStates(searchParsers, { history: 'push' })
+  // The reader's store, from the cookie the server also reads (ADR 0043): the same key the server dehydrated the
+  // first page under, so the first view fetches nothing.
+  const [store] = useStore()
   const t = useTranslations('hub')
   const words = useTranslations('app')
   const notices = useTranslations('notices')
 
   const query: SearchQuery = {
     q: state.q,
-    ...(state.store === 'all' ? {} : { store: state.store }),
+    ...(store === 'all' ? {} : { store }),
     ...(state.category === null ? {} : { category: state.category }),
     ...(state.source === null ? {} : { source: state.source }),
     ...(state.trust === null ? {} : { trust: state.trust }),

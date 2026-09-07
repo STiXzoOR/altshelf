@@ -26,19 +26,21 @@ export interface BrowseResultsProps {
  */
 export async function BrowseResults(props: BrowseResultsProps) {
   const state = params.parse(await props.searchParams)
+  // The reader's store (ADR 0043), read here inside the boundary: the shelves, the chips and the list are all its.
+  const store = await currentStore()
 
   // Nothing asked for: the Apps page is `apps.apple.com`'s Apps page (§20.8), and no search runs at all. The
   // shelves are rendered here and handed to the island, which shows them until the address says otherwise.
   if (isFront(state)) {
     // Awaited rather than rendered: the front is a server component, and the island it is handed to is a client
     // one, so it arrives as a tree already rendered here rather than as a component the client cannot render.
-    const [categories, front] = await Promise.all([hub().categories(await currentStore()), AppsFront()])
+    const [categories, front] = await Promise.all([hub().categories(store), AppsFront()])
     return <Browse categories={categories.map((category) => category.id)} front={front} />
   }
 
   const query: SearchQuery = {
     q: state.q,
-    ...(state.store === 'all' ? {} : { store: state.store }),
+    ...(store === 'all' ? {} : { store }),
     ...(state.category === null ? {} : { category: state.category }),
     ...(state.source === null ? {} : { source: state.source }),
     ...(state.trust === null ? {} : { trust: state.trust }),
@@ -47,7 +49,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
   }
 
   const catalogue = hub()
-  const [result, categories] = await Promise.all([catalogue.search(query), catalogue.categories(await currentStore())])
+  const [result, categories] = await Promise.all([catalogue.search(query), catalogue.categories(store)])
 
   const queryClient = getQueryClient()
   queryClient.setQueryData(searchKey(query), {

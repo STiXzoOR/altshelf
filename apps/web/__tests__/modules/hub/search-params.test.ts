@@ -21,7 +21,6 @@ describe('the browse URL state', () => {
 
     expect(state).toEqual({
       q: '',
-      store: 'all',
       category: null,
       source: null,
       flags: [],
@@ -34,8 +33,11 @@ describe('the browse URL state', () => {
     // A hand-edited address must render the page rather than throw. §7.4's filters are closed sets, and an
     // unknown value means the same as no value.
     expect(parse('sort=sideways').sort).toBe('relevance')
-    expect(parse('store=nonsense').store).toBe('all')
     expect(parse('trust=vibes').trust).toBeNull()
+  })
+
+  it('carries no store: the store is a cookie the server reads, never the address (ADR 0043)', () => {
+    expect(parse('store=pal')).not.toHaveProperty('store')
   })
 
   it('reads several flags at once', () => {

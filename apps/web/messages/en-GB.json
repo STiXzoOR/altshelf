@@ -24,6 +24,8 @@
     "seeAll": "See all",
     "emptyTitle": "Nothing here yet",
     "emptyBody": "No source has published anything the last index run could read.",
+    "categoryEmptyTitle": "Nothing here yet",
+    "categoryEmptyBody": "No app in {category} can be installed with the store you chose. Choose every store to see all of them.",
     "sourcesTitle": "Sources",
     "sourcesLede": "Every source AltShelf indexes, and what a reviewer decided about who publishes it.",
     "sourcesEmptyTitle": "No sources yet",

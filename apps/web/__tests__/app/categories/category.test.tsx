@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
 import CategoryPage, { generateMetadata } from '@/app/[locale]/(hub)/categories/[category]/page'
+import type { HubRepository } from '@/data/hub-types'
+import { givenStore } from '../../helpers/cookies.ts'
 import { GAMES_FRONT, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -109,5 +111,31 @@ describe('/categories/[category]', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+describe('/categories/[category] under a reader’s store (ADR 0043)', () => {
+  it('asks for the category under the cookie’s store', async () => {
+    givenStore('classic')
+    const categoryFront = vi.fn<HubRepository['categoryFront']>(() => Promise.resolve(GAMES_FRONT))
+    stubHub({ categoryFront })
+
+    render(await CategoryPage(page()))
+
+    expect(categoryFront).toHaveBeenCalledWith('games', 'classic')
+  })
+
+  it('shows the title and one empty state when the store has nothing in the category, rather than a 404', async () => {
+    givenStore('pal')
+    stubHub({
+      categoryFront: () => Promise.resolve({ category: 'games', featured: [], recent: [], popular: [], sources: [] })
+    })
+
+    const view = render(await CategoryPage(page()))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
+    expect(screen.queryByRole('region', { name: 'New and updated' })).toBeNull()
+    expect(view.container.querySelector('[data-slot="hero-card"]')).toBeNull()
   })
 })

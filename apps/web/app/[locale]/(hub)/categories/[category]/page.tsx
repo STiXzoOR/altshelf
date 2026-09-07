@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CATEGORIES } from '@altshelf/core/categories'
 import { cn } from '@altshelf/ui/lib/utils'
+import { EmptyState } from '@/components/storefront/empty-state'
 import { PAGE_TITLE_INSET } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { currentStore } from '@/data/store'
@@ -51,10 +52,17 @@ export default async function CategoryPage(props: PageProps<'/[locale]/categorie
     notFound()
   }
   const t = await getTranslations('app')
+  const nav = await getTranslations('hub')
   const title = t(categoryKey(category))
-  // Awaited rather than rendered, as the Apps front is: the view is a server component and the chrome's children
-  // reach a client tree, so it arrives as a tree already rendered here.
-  const view = await CategoryFrontView({ front, title })
+  // A category with nothing the reader's store can install has the page and one empty state under its title
+  // (ADR 0043): the address is right, the store is the reason. Awaited rather than rendered, as the Apps front is:
+  // the view is a server component and the chrome's children reach a client tree.
+  const view =
+    front.recent.length === 0 ? (
+      <EmptyState title={nav('categoryEmptyTitle')} body={nav('categoryEmptyBody', { category: title })} />
+    ) : (
+      await CategoryFrontView({ front, title })
+    )
 
   // The title lies over the hero only where there is one to lie over; a category with nothing to feature keeps
   // the ordinary title box at every width.

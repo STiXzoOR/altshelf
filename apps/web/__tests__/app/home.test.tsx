@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
 import Home from '@/app/[locale]/(hub)/page'
+import type { HubRepository } from '@/data/hub-types'
+import { givenStore } from '../helpers/cookies.ts'
 import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { renderPage } from '../helpers/render'
@@ -171,5 +173,48 @@ describe('the front’s cost', () => {
       expect(section.className).toContain('[content-visibility:auto]')
     }
     expect(sections[0]?.className).not.toContain('[content-visibility:auto]')
+  })
+})
+
+describe('the home page under a reader’s store (ADR 0043)', () => {
+  it('reads the store from the cookie and asks every read for it', async () => {
+    givenStore('pal')
+    const shelves = vi.fn<HubRepository['shelves']>(() => Promise.resolve([]))
+    const categories = vi.fn<HubRepository['categories']>(() => Promise.resolve([]))
+    const topSources = vi.fn<HubRepository['topSources']>(() => Promise.resolve([]))
+    const news = vi.fn<HubRepository['news']>(() => Promise.resolve([]))
+    stubHub({ shelves, categories, topSources, news })
+
+    await renderPage(await Home(params))
+    await screen.findByText('Nothing here yet')
+
+    expect(shelves).toHaveBeenCalledWith('pal')
+    expect(categories).toHaveBeenCalledWith('pal')
+    expect(topSources).toHaveBeenCalledWith(12, 'pal')
+    expect(news).toHaveBeenCalledWith(6, 'pal')
+  })
+
+  it('renders no section for a shelf the store has nothing in, and keeps the ones it has', async () => {
+    givenStore('pal')
+    stubHub({
+      shelves: () =>
+        Promise.resolve([
+          { kind: 'featured', listings: [] },
+          { kind: 'recent', listings: [] },
+          { kind: 'popular', listings: [DELTA] },
+          { kind: 'category', category: 'games', listings: [] }
+        ]),
+      topSources: () => Promise.resolve([]),
+      news: () => Promise.resolve([])
+    })
+
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'Carried by the most sources' })
+
+    expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Top sources' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Games' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Latest news' })).toBeNull()
+    expect(view.container.querySelector('[data-slot="today-row"]')).toBeNull()
   })
 })

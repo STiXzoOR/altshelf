@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe'
 import { STIX } from '@altshelf/constants/test-support/catalog'
 import Directory from '@/app/[locale]/(hub)/sources/page'
 import type { HubRepository } from '@/data/hub-types'
+import { givenStore } from '../../helpers/cookies.ts'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { renderPage } from '../../helpers/render'
@@ -119,6 +120,16 @@ describe('the sources directory as Top Charts', () => {
         .map((option) => option.textContent)
     ).toEqual(['All', 'Official', 'Developer', 'Community', 'Unverified'])
     expect(within(filter).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('reads the directory for the reader’s store, from the cookie (ADR 0043)', async () => {
+    givenStore('classic')
+    const directory = vi.fn<HubRepository['directory']>(() => Promise.resolve(TWO_PAGES))
+    stubHub({ directory })
+    await renderPage(await Directory(params))
+    await screen.findByRole('group', { name: 'Trust' })
+
+    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }), 'classic')
   })
 
   it('reads the trust filter from the address', async () => {

@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe'
 import BrowsePage from '@/app/[locale]/(hub)/apps/page'
 import { BrowseResults } from '@/modules/hub/browse-results'
 import { SearchResults } from '@/modules/hub/search-results'
+import { givenStore } from '../../helpers/cookies.ts'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -264,5 +265,44 @@ describe('the rows as lockups', () => {
     render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
 
     expect(screen.getByText('Classic games, one app')).toBeInTheDocument()
+  })
+})
+
+describe('/apps under a reader’s store (ADR 0043)', () => {
+  afterEach(() => {
+    document.cookie = 'altshelf-store=; path=/; max-age=0'
+  })
+
+  it('asks the endpoint for the cookie’s store, and the first page from the server is the same key', async () => {
+    givenStore('classic')
+    document.cookie = 'altshelf-store=classic; path=/'
+    let asked: string | undefined = 'unset'
+    stubHub({
+      search: async (query) => {
+        asked = query.store
+        return { listings: TWO, total: 2, nextOffset: null }
+      }
+    })
+
+    render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+
+    expect(await screen.findByRole('link', { name: /Alpha/ })).toBeInTheDocument()
+    expect(asked).toBe('classic')
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('ignores a store in the address', async () => {
+    let asked: string | undefined = 'unset'
+    stubHub({
+      search: async (query) => {
+        asked = query.store
+        return { listings: TWO, total: 2, nextOffset: null }
+      }
+    })
+
+    render(await results({ q: 'delta', store: 'pal' }), { searchParams: 'q=delta&store=pal' })
+    await screen.findByRole('link', { name: /Alpha/ })
+
+    expect(asked).toBeUndefined()
   })
 })

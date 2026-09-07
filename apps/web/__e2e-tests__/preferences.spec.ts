@@ -1,11 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
 
 /**
- * The three preferences §7.3 puts in localStorage, seen from the outside.
+ * The reader's preferences, seen from the outside.
  *
- * Each of them fails in a way a unit test cannot see: the store filter is applied by the stylesheet rather than by
- * a re-render, the appearance is a class the boot script and next-themes both write, and a dismissed notice has to
- * survive a reload or it is not a preference at all.
+ * Each of them fails in a way a unit test cannot see: the store is a cookie the server reads and the page is
+ * re-rendered for it (ADR 0043), the appearance is a class the boot script and next-themes both write, and a
+ * dismissed notice has to survive a reload or it is not a preference at all.
  */
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -17,7 +17,7 @@ async function chooseStore(page: Page, store: string): Promise<void> {
   await page.getByRole('menuitemradio', { name: store, exact: true }).click()
 }
 
-test('the store switch hides the rows that store cannot install', async ({ page }) => {
+test('choosing a store asks the server for the page again, with only what that store can install', async ({ page }) => {
   await page.goto('/sources/stix/apps')
 
   // By address rather than by name: the seed also lists Delta's pre-release build, whose name contains Delta.
@@ -26,24 +26,30 @@ test('the store switch hides the rows that store cannot install', async ({ page 
   await expect(clip).toBeVisible()
   await expect(delta).toBeVisible()
 
-  // Clip is PAL only and Delta is an `.ipa`, so choosing Classic must leave one of them and hide the other. The
-  // store is chosen from the sidebar's lockup menu, where apps.apple.com has its platform switcher (§20.5).
+  // Clip is PAL only and Delta is an `.ipa`, so choosing Classic must leave one of them and drop the other — drop,
+  // not hide: the page is re-rendered by the server for the store (ADR 0043). The store is chosen from the
+  // sidebar's lockup menu, where apps.apple.com has its platform switcher (§20.5).
   await chooseStore(page, 'Classic')
 
   await expect(delta).toBeVisible()
-  await expect(clip).toBeHidden()
+  await expect(clip).toHaveCount(0)
+  const cookies = await page.context().cookies()
+  expect(cookies.find((cookie) => cookie.name === 'altshelf-store')?.value).toBe('classic')
+  // Nothing about the store is written into the document any more.
+  await expect(page.locator('html')).not.toHaveAttribute('data-store')
 })
 
-test('the store choice survives a reload, because it is a preference', async ({ page }) => {
+test('the store choice survives a reload, because it is a cookie the server reads', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await chooseStore(page, 'Classic')
-  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toBeHidden()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
 
   await page.reload()
 
-  // Applied before first paint by the boot script, so the row is never briefly visible.
-  await expect(page.locator('html')).toHaveAttribute('data-store', 'classic')
-  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toBeHidden()
+  // The server read the cookie, so the first paint is already the store's: the row is never briefly there.
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]')).toBeVisible()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Classic')
 })
 
 test('the appearance choice writes the class the tokens key off', async ({ page }) => {

@@ -31,6 +31,25 @@ async function search(page: Page, query: string): Promise<void> {
   }).toPass({ timeout: 20_000 })
 }
 
+/** Opens the sidebar's "AltShelf for <store>" menu and picks a store. */
+async function chooseStore(page: Page, store: string): Promise<void> {
+  await page.locator('[data-slot="store-menu-trigger"]').click()
+  await page.getByRole('menuitemradio', { name: store, exact: true }).click()
+}
+
+test("a search is the reader's store's, and the store never enters the address", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/apps?q=clip')
+  await expect(page.getByRole('link', { name: /Clip/ }).first()).toBeVisible()
+
+  // Clip is PAL only: under Classic the same search matches nothing, on the server and in the island alike,
+  // and the address still says only what was asked (ADR 0043).
+  await chooseStore(page, 'Classic')
+
+  await expect(page.getByText('Nothing matched')).toBeVisible()
+  await expect(page).toHaveURL(/\?q=clip$/)
+})
+
 test('typing a query puts it in the address', async ({ page }) => {
   await page.goto('/apps')
 

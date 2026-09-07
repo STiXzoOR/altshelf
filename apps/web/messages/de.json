@@ -18,6 +18,8 @@
     "trustFilter": "Vertrauen",
     "trustAll": "Alle",
     "categories": "Kategorien",
+    "categoryEmptyTitle": "Noch nichts hier",
+    "categoryEmptyBody": "Keine App in {category} lässt sich mit dem gewählten Store installieren. Wähle jeden Store, um alle zu sehen.",
     "searchLabel": "Apps suchen",
     "shelfHappening": "Aktuell",
     "featuredLede": "Ausgewählt aus allen Quellen, die AltShelf indexiert",

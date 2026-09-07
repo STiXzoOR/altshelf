@@ -708,14 +708,22 @@ store's), `components/storefront/ {app-row,feature-card,hero-card,ribbon,action-
 ribbon's `stores` items are filtered by the caller). Tests under `apps/web/__tests__/app/` and `__tests__/modules/hub/`
 with the seam mocked per store.
 
-- [ ] Failing tests: under `pal` the home renders no section whose shelf is empty and no Today row without a card; the
+- [x] Failing tests: under `pal` the home renders no section whose shelf is empty and no Today row without a card; the
       Apps front the same, with chips for the store's categories only; a category page under a store with nothing in it
       renders the empty state under its title; the News page renders a chin only for an installable app; the directory's
       count and cards are the store's; the browse island sends the cookie's store to the endpoint and no `store` key to
       the address.
-- [ ] The e2e `preferences.spec.ts` rewritten: choosing Classic on `/sources/stix/apps` re-renders without Clip and with
+- [x] The e2e `preferences.spec.ts` rewritten: choosing Classic on `/sources/stix/apps` re-renders without Clip and with
       Delta, the cookie survives a reload and the page opens on Classic; `browse.spec.ts` gains the store's search.
-- [ ] Commit: `feat(web): every hub page reflows to the reader's store`.
+- [x] Commit: `feat(web): every hub page reflows to the reader's store`.
+
+**Record, 2026-09-07.** The home, the Apps front, the category page, the News page and the directory read the cookie's
+store inside their boundaries and pass it down; under a store a section whose shelf is empty is not rendered, a Today
+row without a card is not there, a category page with nothing the store can install shows its title over one empty state
+(`hub.categoryEmptyTitle`/`Body`, both catalogues) rather than a 404, and the directory's count is the store's. The
+browse island reads the store from the cookie and sends it to the endpoint under the same key the server dehydrated, so
+the first view fetches nothing; `store` left `search-params.ts` and the address. Page tests render with the store in the
+test cookie jar; `preferences.spec.ts` and `browse.spec.ts` carry the new contract for the gate.
 
 ### Task 43: a source and an app under the store
 
@@ -738,11 +746,14 @@ strings in both catalogues: `app.unavailableOn` ("Not available on {store}"),
 
 ### Task 44: the record of the store
 
-- [ ] ADR 0043 `the-store-is-a-cookie-the-server-reads.md` (context: §7.3's reason, Cache Components' boundary; the
+- [x] ADR 0043 `the-store-is-a-cookie-the-server-reads.md` (context: §7.3's reason, Cache Components' boundary; the
       decision; consequences: four cache entries per read, `router.refresh` on change, the e2e contract); §7.3's Store
       row rewritten; CONTEXT.md gains **Store** and its `_Avoid_`; `docs/patterns/data.md`'s preference paragraph if it
       names localStorage for the store. Written before Task 41's code, because the ADR is what the code implements.
-- [ ] Commit: `docs: the store is a cookie the server reads (ADR 0043)`.
+- [x] Commit: `docs: the store is a cookie the server reads (ADR 0043)`.
+
+**Record, 2026-09-07.** Written first, in the docs commit that opened the pass: ADR 0043, spec §0's row and §7.3's,
+CONTEXT.md's Store and Pinned, the plan's decisions 10–14.
 
 ### Task 45: a shelf clips nothing
 
