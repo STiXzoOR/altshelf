@@ -20,6 +20,9 @@ const idOf = (raw: string): string => decodeURIComponent(raw)
 /** The three clients, in the `app` namespace's words. */
 const CLIENT_KEYS = { pal: 'clientPal', classic: 'clientClassic', sidestore: 'clientSidestore' } as const
 
+/** The three stores, in the `settings` namespace's short words, for "Not available on PAL". */
+const STORE_KEYS = { pal: 'storePal', classic: 'storeClassic', sidestore: 'storeSidestore' } as const
+
 export async function generateMetadata(
   props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]'>
 ): Promise<Metadata> {
@@ -53,10 +56,11 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
   setRequestLocale(params.locale)
   const catalog = repository()
   const bundleId = idOf(params.bundleId)
+  const store = await currentStore()
   const [source, detail, listings] = await Promise.all([
     catalog.source(params.slug),
     catalog.app(params.slug, bundleId),
-    catalog.listings(params.slug, await currentStore())
+    catalog.listings(params.slug, store)
   ])
   if (source === null || detail === null) {
     notFound()
@@ -64,7 +68,10 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
 
   const t = await getTranslations('app')
   const words = await getTranslations('source')
+  const preferences = await getTranslations('settings')
   const described = publisherText(detail.description, detail.localized, 'description', params.locale)
+  // Get is the reader's store's own link, or the note where that store cannot install this listing (ADR 0043).
+  const installable = store === 'all' || storesFor(detail.listing.kinds).includes(store)
   const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(CLIENT_KEYS[store]))].join(' · ')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
@@ -72,7 +79,7 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={source.appCount}
+      appCount={store === 'all' ? source.appCount : listings.length}
       section='apps'
       tintStyle={tintStyle(detail.listing.app.tint)}
       hero={
@@ -82,12 +89,19 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
           meta={meta}
           actions={
             <>
-              <InstallActions
-                feedUrl={source.feedUrl}
-                label={words('get')}
-                title={words('installApp', { name: detail.listing.app.name })}
-                tone='tint'
-              />
+              {installable ? (
+                <InstallActions
+                  feedUrl={source.feedUrl}
+                  label={words('get')}
+                  title={words('installApp', { name: detail.listing.app.name })}
+                  tone='tint'
+                  store={store}
+                />
+              ) : (
+                <span data-slot='unavailable' className='text-body'>
+                  {t('unavailableOn', { store: preferences(STORE_KEYS[store]) })}
+                </span>
+              )}
               <ShareButton
                 tone='tint'
                 url={siteUrl(href)}

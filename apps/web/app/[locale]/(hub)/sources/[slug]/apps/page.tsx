@@ -41,14 +41,15 @@ export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug
     notFound()
   }
 
-  const listings = await catalog.listings(source.slug, await currentStore())
+  const store = await currentStore()
+  const listings = await catalog.listings(source.slug, store)
   const nav = await getTranslations('hub')
 
   return (
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={source.appCount}
+      appCount={store === 'all' ? source.appCount : listings.length}
       section='apps'
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>

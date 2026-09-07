@@ -38,10 +38,8 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
     notFound()
   }
 
-  const [items, listings] = await Promise.all([
-    catalog.news(source.slug),
-    catalog.listings(source.slug, await currentStore())
-  ])
+  const store = await currentStore()
+  const [items, listings] = await Promise.all([catalog.news(source.slug), catalog.listings(source.slug, store)])
   const nav = await getTranslations('hub')
   const t = await getTranslations('source')
 
@@ -49,7 +47,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/sources/[slug
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={source.appCount}
+      appCount={store === 'all' ? source.appCount : listings.length}
       section='news'
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>

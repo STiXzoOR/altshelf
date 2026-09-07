@@ -738,11 +738,19 @@ strings in both catalogues: `app.unavailableOn` ("Not available on {store}"),
 `settings.storeName{Pal,Classic,Sidestore}` where the existing labels do not read in a sentence. Tests in
 `__tests__/app/sources` and `__tests__/modules/storefront/`.
 
-- [ ] Failing tests: the source page under `pal` lists only PAL listings, says "n apps" for them and renders no store
+- [x] Failing tests: the source page under `pal` lists only PAL listings, says "n apps" for them and renders no store
       segmented control at any width; the app page under `classic` for a PAL-only app shows "Not available on AltStore
       Classic" where Get was and no Get in Available from for that carrier; under `all` the Get sheet has three rows;
       the More from shelf is the store's.
-- [ ] Commit: `feat(web): a source page and an app page under the reader's store`.
+- [x] Commit: `feat(web): a source page and an app page under the reader's store`.
+
+**Record, 2026-09-07.** `InstallActions` takes the store: under one store it is that client's own deep link as a pill
+(`altstore-pal://`, `altstore://`, `sidestore://`), under every store the sheet as before; three tests of its own. The
+hub's app page and a source's app page read the store, and where the store cannot install the app the hero carries "Not
+available on {store}" (`app.unavailableOn`, both catalogues, the store's short word from `settings`) where Get was, and
+every carrier under Available from says the same. A source's page, apps page and news page count the store's listings in
+the sidebar's badge, the hero's meta line and the ribbon, whose PAL and Sideload counts show under every store only; the
+segmented control went with Task 41. `pnpm check` green; 1,172 web tests.
 
 ### Task 44: the record of the store
 

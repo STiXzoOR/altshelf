@@ -24,6 +24,9 @@ const idOf = (raw: string): string => decodeURIComponent(raw)
 /** The three clients, in the `app` namespace's words. */
 const CLIENT_KEYS = { pal: 'clientPal', classic: 'clientClassic', sidestore: 'clientSidestore' } as const
 
+/** The three stores, in the `settings` namespace's short words, for "Not available on PAL". */
+const STORE_KEYS = { pal: 'storePal', classic: 'storeClassic', sidestore: 'storeSidestore' } as const
+
 export async function generateMetadata(props: PageProps<'/[locale]/apps/[bundleId]'>): Promise<Metadata> {
   const params = await props.params
   setRequestLocale(params.locale)
@@ -61,6 +64,16 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   const t = await getTranslations('app')
   const words = await getTranslations('source')
   const notices = await getTranslations('notices')
+  const preferences = await getTranslations('settings')
+  // The reader's store (ADR 0043): Get is that store's own link, or the note where the store cannot install the app.
+  const store = await currentStore()
+  const installable = store === 'all' || storesFor(app.listing.kinds).includes(store)
+  const unavailable =
+    store === 'all' ? null : (
+      <span data-slot='unavailable' className='text-body'>
+        {t('unavailableOn', { store: preferences(STORE_KEYS[store]) })}
+      </span>
+    )
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
   const flagKeys: Record<string, string> = { nsfw: 'flagNsfw', tweaked: 'flagTweaked', jailbreak: 'flagJailbreak' }
@@ -101,8 +114,16 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
           meta={meta}
           actions={
             <>
-              {recommended === undefined ? null : (
-                <InstallActions feedUrl={recommended.feedUrl} label={words('get')} title={installTitle} tone='tint' />
+              {recommended === undefined ? null : installable ? (
+                <InstallActions
+                  feedUrl={recommended.feedUrl}
+                  label={words('get')}
+                  title={installTitle}
+                  tone='tint'
+                  store={store}
+                />
+              ) : (
+                unavailable
               )}
               <ShareButton
                 tone='tint'
@@ -154,9 +175,19 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
             installLabel={words('get')}
             canonicalLabel={t('recommended')}
             healthLabels={healthLabels}
-            installFor={(carrier) => (
-              <InstallActions feedUrl={carrier.feedUrl} label={words('get')} title={installTitle} size='sm' />
-            )}
+            installFor={(carrier) =>
+              installable ? (
+                <InstallActions
+                  feedUrl={carrier.feedUrl}
+                  label={words('get')}
+                  title={installTitle}
+                  size='sm'
+                  store={store}
+                />
+              ) : (
+                unavailable
+              )
+            }
           />
         }
         moreFrom={

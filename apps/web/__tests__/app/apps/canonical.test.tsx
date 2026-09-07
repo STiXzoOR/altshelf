@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA, DELTA_BETA } from '@altshelf/constants/test-support/catalog'
 import AppPage from '@/app/[locale]/(hub)/apps/[bundleId]/page'
+import { givenStore } from '../../helpers/cookies.ts'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render, renderPage } from '../../helpers/render'
@@ -246,5 +247,36 @@ describe('the canonical app page’s ribbon', () => {
       'Developer',
       'Category'
     ])
+  })
+})
+
+describe('the canonical app page under a reader’s store (ADR 0043)', () => {
+  it('says the app is not available on a store that cannot install it, where Get was', async () => {
+    givenStore('classic')
+    // Clip is PAL only.
+    stubHub({
+      canonicalApp: () => Promise.resolve({ ...CANONICAL, listing: { ...CANONICAL.listing, kinds: ['pal'] as const } })
+    })
+
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+
+    expect(within(hero).queryByRole('button', { name: 'Get' })).toBeNull()
+    expect(within(hero).queryByRole('link', { name: 'Get' })).toBeNull()
+    expect(within(hero).getByText('Not available on Classic')).toBeInTheDocument()
+    const available = screen.getByRole('region', { name: 'Available from' })
+    expect(within(available).queryByRole('link', { name: /^Get/ })).toBeNull()
+    expect(within(available).getByText('Not available on Classic')).toBeInTheDocument()
+  })
+
+  it("gets from the reader's store directly when it can install the app", async () => {
+    givenStore('sidestore')
+
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+    const get = within(hero).getByRole('link', { name: 'Get' })
+
+    expect(get).toHaveAttribute('href', expect.stringMatching(/^sidestore:\/\/source\?url=/))
+    expect(within(hero).queryByRole('button', { name: 'Get' })).toBeNull()
   })
 })

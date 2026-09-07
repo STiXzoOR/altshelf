@@ -16,6 +16,7 @@ import { Text } from '@/components/storefront/text'
 import type { NewsItem, SourceDetail } from '@/data/types'
 import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
+import type { StoreFilter } from '@/modules/shell/preferences'
 
 /**
  * A source's page as the product page (§20.9), in the two halves `app-detail` has: the hero, which is the
@@ -32,6 +33,8 @@ interface SourceHeroProps {
   source: SourceDetail
   /** The listings, for the artwork behind the hero when the publisher shipped no header image. */
   listings: readonly Listing[]
+  /** How many apps the source has for the reader: the feed's count, or what their store can install (ADR 0043). */
+  appCount: number
   /** Add and Share, built by the page. */
   actions: React.ReactNode
 }
@@ -39,6 +42,10 @@ interface SourceHeroProps {
 interface SourceDetailViewProps {
   source: SourceDetail
   listings: readonly Listing[]
+  /** The same count the hero says, for the ribbon. */
+  appCount: number
+  /** The reader's store: under one store the ribbon's PAL and Sideload counts say nothing the Apps count does not. */
+  store: StoreFilter
   /** What the Featured strip holds, chosen by the page. */
   featured: readonly Listing[]
   news: readonly NewsItem[]
@@ -96,7 +103,7 @@ export function SourceHero(props: SourceHeroProps) {
       title={source.name}
       subtitle={source.subtitle}
       // "Developer · Online · 42 apps", as the product page's "Free · AltStore PAL · Carried by 3 sources".
-      meta={[trust[source.trust], health[source.health], t('appCount', { count: source.appCount })].join(' · ')}
+      meta={[trust[source.trust], health[source.health], t('appCount', { count: props.appCount })].join(' · ')}
       tint={source.tint}
       art={heroArt(source, props.listings)}
       sensitive={source.flags.includes('nsfw')}
@@ -128,13 +135,13 @@ export function SourceDetailView(props: SourceDetailViewProps) {
   const read = source.lastIndexedAt === undefined ? undefined : new Date(source.lastIndexedAt)
 
   const facts: RibbonItem[] = []
-  if (source.appCount > 0) {
-    facts.push({ label: t('ribbonApps'), value: format.number(source.appCount) })
+  if (props.appCount > 0) {
+    facts.push({ label: t('ribbonApps'), value: format.number(props.appCount) })
   }
-  if (pal > 0) {
+  if (props.store === 'all' && pal > 0) {
     facts.push({ label: t('ribbonPal'), value: format.number(pal) })
   }
-  if (sideload > 0) {
+  if (props.store === 'all' && sideload > 0) {
     facts.push({ label: t('ribbonSideload'), value: format.number(sideload) })
   }
   if (props.news.length > 0) {

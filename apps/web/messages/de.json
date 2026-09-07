@@ -45,7 +45,11 @@
     "appearanceLabel": "Darstellung",
     "appearanceSystem": "System",
     "appearanceLight": "Hell",
-    "appearanceDark": "Dunkel"
+    "appearanceDark": "Dunkel",
+    "storeAll": "Alle",
+    "storePal": "PAL",
+    "storeClassic": "Classic",
+    "storeSidestore": "SideStore"
   },
   "source": {
     "get": "Laden",
@@ -91,6 +95,7 @@
     "size": "Größe",
     "developer": "Entwickler",
     "category": "Kategorie",
-    "updated": "Aktualisiert"
+    "updated": "Aktualisiert",
+    "unavailableOn": "Nicht verfügbar für {store}"
   }
 }

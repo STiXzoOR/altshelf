@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import SourcePage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/page'
+import type { CatalogRepository } from '@/data/repository'
 import { BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, SOURCE, stubCatalog } from '../../helpers/catalog'
+import { givenStore } from '../../helpers/cookies.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -308,5 +310,27 @@ describe('the source page as the product page', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+describe('the source storefront under a reader’s store (ADR 0043)', () => {
+  it('reads the listings for the cookie’s store and counts them, in the hero, the ribbon and the sidebar', async () => {
+    givenStore('pal')
+    const listings = vi.fn<CatalogRepository['listings']>(() => Promise.resolve([DELTA, CLIP, DOLPHIN]))
+    stubCatalog({ listings })
+
+    const view = render(await SourcePage(params()))
+
+    expect(listings).toHaveBeenCalledWith(SLUG, 'pal')
+    // The feed says 42; under a store the count is what the store can install, and the three are what it answered.
+    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('3 apps')
+    const terms = within(view.container.querySelector('[data-slot="ribbon"]') as HTMLElement)
+      .getAllByRole('term')
+      .map((term) => term.textContent)
+    expect(terms).toContain('Apps')
+    expect(terms).not.toContain('PAL')
+    expect(terms).not.toContain('Sideload')
+    // The hero's meta line is one string; the sidebar's badge on the source's Apps row is the count alone.
+    expect(screen.getByText('3 apps')).toBeInTheDocument()
   })
 })

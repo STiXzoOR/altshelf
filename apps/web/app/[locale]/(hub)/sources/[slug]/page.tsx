@@ -72,10 +72,10 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
     notFound()
   }
 
-  const [listings, news] = await Promise.all([
-    catalog.listings(source.slug, await currentStore()),
-    catalog.news(source.slug)
-  ])
+  const store = await currentStore()
+  const [listings, news] = await Promise.all([catalog.listings(source.slug, store), catalog.news(source.slug)])
+  // The feed's count under every store; what the store can install under one (ADR 0043).
+  const appCount = store === 'all' ? source.appCount : listings.length
   const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
   const t = await getTranslations('source')
   const words = await getTranslations('notices')
@@ -95,16 +95,23 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={source.appCount}
+      appCount={appCount}
       section='home'
       tintStyle={tintStyle(source.tint)}
       hero={
         <SourceHero
           source={source}
           listings={listings}
+          appCount={appCount}
           actions={
             <>
-              <InstallActions feedUrl={source.feedUrl} label={t('addToClient')} title={installTitle} tone='tint' />
+              <InstallActions
+                feedUrl={source.feedUrl}
+                label={t('addToClient')}
+                title={installTitle}
+                tone='tint'
+                store={store}
+              />
               <ShareButton
                 tone='tint'
                 url={siteUrl(home)}
@@ -120,6 +127,8 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
       <SourceDetailView
         source={source}
         listings={listings}
+        appCount={appCount}
+        store={store}
         featured={featuredOf(source.featuredApps, listings)}
         news={news}
         hrefFor={hrefFor}
@@ -144,7 +153,15 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
           <EmptyState
             title={t('appsEmptyTitle')}
             body={t('appsEmptyBody')}
-            action={<InstallActions feedUrl={source.feedUrl} label={t('addAnyway')} title={installTitle} size='sm' />}
+            action={
+              <InstallActions
+                feedUrl={source.feedUrl}
+                label={t('addAnyway')}
+                title={installTitle}
+                size='sm'
+                store={store}
+              />
+            }
           />
         }
       />
