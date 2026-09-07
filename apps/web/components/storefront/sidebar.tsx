@@ -239,7 +239,10 @@ function LiveSearchForm(props: SearchFormProps) {
     { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1) },
     { history: 'push' }
   )
-  const setQuery = (value: string | null) => setState({ q: value, page: null })
+  // A keystroke is shallow: the island reads the address and fetches. Clearing is not: a reader who arrived at
+  // `?q=…` was never handed the shelves, and only the server can render them (2026-09-07).
+  const setQuery = (value: string | null) =>
+    setState({ q: value, page: null }, value === null ? { shallow: false } : {})
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
 
   return (

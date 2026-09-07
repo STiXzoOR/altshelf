@@ -3,6 +3,7 @@ import { Home01Icon, Layers01Icon, News01Icon, Search01Icon, Store01Icon } from 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
+import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
@@ -48,6 +49,7 @@ const APPEARANCE = {
 interface RenderSidebarOptions {
   searchParams?: string
   pathname?: string
+  onUrlUpdate?: (event: UrlUpdateEvent) => void
 }
 
 function renderSidebar(
@@ -367,6 +369,33 @@ describe('the search field on the Apps page', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Search apps' }), 'delta')
 
     await waitFor(() => expect(screen.getByTestId('query')).toHaveTextContent('delta|1'))
+  })
+
+  it('types shallowly: a keystroke changes the address without asking the server for the page', async () => {
+    const user = userEvent.setup()
+    const updates: UrlUpdateEvent[] = []
+    renderSidebar({ search: SEARCH_FIELD }, { pathname: '/apps', onUrlUpdate: (event) => updates.push(event) })
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search apps' }), 'd')
+
+    await waitFor(() => expect(updates.length).toBeGreaterThan(0))
+    expect(updates.at(-1)?.options.shallow).toBe(true)
+  })
+
+  it('clears with a full navigation, so the server brings the Apps page back with its shelves (2026-09-07)', async () => {
+    // A reader who arrived at `?q=delta` was never handed the shelves; a shallow clear left them a list of the whole
+    // catalogue with no way through it. Leaving the address to the server renders the front as a fresh visit does.
+    const user = userEvent.setup()
+    const updates: UrlUpdateEvent[] = []
+    renderSidebar(
+      { search: SEARCH_FIELD },
+      { pathname: '/apps', searchParams: 'q=delta', onUrlUpdate: (event) => updates.push(event) }
+    )
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Search apps' }))
+
+    await waitFor(() => expect(updates.at(-1)?.options.shallow).toBe(false))
+    expect(updates.at(-1)?.searchParams.get('q')).toBeNull()
   })
 
   it('is a plain GET to the Apps page from anywhere else, so it works before hydration', async () => {

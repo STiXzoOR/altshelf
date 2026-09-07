@@ -567,7 +567,8 @@ trust rank (`official` > `developer` > `community` > `unverified`); ties go to t
 the source with more apps. The app page shows the canonical listing's text and artwork and lists every carrying source
 with its own version, kind and install link.
 
-**Search.** `websearch_to_tsquery('simple', q)` over `catalog.search` ranked by `ts_rank_cd` with a trust boost, unioned
+**Search.** `websearch_to_tsquery('simple', q)` over `catalog.search` ranked by the name first — the app named by the
+words, then the ones whose name begins with them (2026-09-07) — and then by `ts_rank_cd` with a trust boost, unioned
 with a trigram similarity match on `name` above 0.3 for typos. Filters: kind, category, source, flags, trust. Results
 are catalog rows, so one row per app.
 
@@ -1865,8 +1866,9 @@ ambient glow. "New and updated" as a three-row lockup shelf. "Top sources" as a 
 lockup shelf per category among the three largest. "What's happening" as an event-card shelf from `news(6)`. With a
 word, the page is the App Store's search page (2026-09-07): the title "Results for “_word_”", the search cards in place
 of everything under the title, the count as a visually hidden live region, a "Show more" pill below the cards while the
-endpoint has a next page; clearing the field asks the server for the front again rather than an empty query. Every
-shelf, chip and result is the reader's store's.
+endpoint has a next page; clearing the field asks the server for the front again rather than an empty query. The results
+rank the app named by the words first (§6); a card's picture that fails to load leaves no frame. Every shelf, chip and
+result is the reader's store's.
 
 **`/sources` — Top Charts.** The title "Sources", with the Submit pill at its end. A menu chip for the category and the
 trust segmented control on one row. The chart-card grid ranked by apps carried on the reader's store, five across

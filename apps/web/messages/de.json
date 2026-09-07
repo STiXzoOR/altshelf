@@ -10,6 +10,8 @@
     "sections": "Bereiche",
     "skip": "Zum Inhalt springen",
     "view": "Ansehen",
+    "resultsFor": "Ergebnisse für „{query}“",
+    "showMore": "Mehr anzeigen",
     "seeAll": "Alle anzeigen",
     "previous": "Zurück",
     "next": "Weiter",

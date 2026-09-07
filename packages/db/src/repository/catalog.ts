@@ -1,8 +1,9 @@
 /**
  * The hub's own view of an app, and the search over it.
  *
- * Search is spec §6's: `websearch_to_tsquery` over the generated `search` column ranked by `ts_rank_cd` with a
- * trust boost, unioned with a trigram similarity match for typos. The union is the part that matters — a visitor
+ * Search is spec §6's: `websearch_to_tsquery` over the generated `search` column ranked by the name — the app named
+ * by the words, then the ones whose name begins with them — and then by `ts_rank_cd` with a trust boost, unioned
+ * with a trigram similarity match for typos. The union is the part that matters — a visitor
  * who mistypes one letter otherwise gets an empty page, which reads as "this app is not here" rather than "try
  * again", and the catalogue is full of names nobody spells right the first time.
  *
@@ -133,6 +134,12 @@ function searchOrder(query: string, sort: SearchSort, match: SearchMatch) {
   }
 
   const relevance = [
+    // The app named by the words first, then the ones whose name begins with them, and only then the rank by how
+    // often the words occur: an edition that names the app in its name, its subtitle and its bundle id outranked
+    // the app itself, which the App Store never does (2026-09-07). `starts_with` rather than `like`, so a `%` a
+    // reader typed is a character and not a wildcard.
+    sql`(lower(${catalogTable.name}) = lower(${query})) desc`,
+    sql`starts_with(lower(${catalogTable.name}), lower(${query})) desc`,
     sql`ts_rank_cd(${catalogTable.search}, websearch_to_tsquery('simple', ${query})) desc`,
     sql`${catalogTable.minTrustRank} asc`,
     sql`word_similarity(${query}, ${catalogTable.name}) desc`

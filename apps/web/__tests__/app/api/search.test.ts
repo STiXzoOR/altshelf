@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { searchQueryFrom, searchResponseSchema } from '@/lib/api/search-schema'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 
@@ -124,5 +125,57 @@ describe('the line under the name', () => {
     expect(first?.['developer']).toBe('Riley Testut')
     expect(first?.['beta']).toBe(false)
     expect(typeof first?.['tint']).toBe('string')
+  })
+})
+
+describe("a listing's screenshots", () => {
+  interface Body {
+    results: { bundleId: string; screenshots: { url: string; device?: string }[] }[]
+  }
+
+  it("carries the phone's, so a search card can show them, and leaves the tablet's out when the phone has any", async () => {
+    const body = (await json(await route.GET(request('/api/v1/search?q=delta')))) as Body
+
+    const delta = body.results.find((result) => result.bundleId === DELTA.app.bundleId)
+    expect(delta?.screenshots.map((shot) => shot.url)).toEqual([
+      'https://raw.githubusercontent.com/example/altsource/main/delta-1.png',
+      'https://raw.githubusercontent.com/example/altsource/main/delta-2.png'
+    ])
+  })
+
+  it('carries at most three, because a card shows three', async () => {
+    const shot = { url: 'https://example.invalid/s.png', device: 'iphone' as const }
+    stubHub({
+      search: () =>
+        Promise.resolve({
+          listings: [{ ...DELTA, app: { ...DELTA.app, screenshots: [shot, shot, shot, shot, shot] } }],
+          total: 1,
+          nextOffset: null
+        })
+    })
+
+    const body = (await json(await route.GET(request('/api/v1/search?q=delta')))) as Body
+
+    expect(body.results[0]?.screenshots).toHaveLength(3)
+  })
+
+  it("carries the tablet's when those are all the publisher sent", async () => {
+    stubHub({
+      search: () =>
+        Promise.resolve({
+          listings: [
+            {
+              ...DELTA,
+              app: { ...DELTA.app, screenshots: [{ url: 'https://example.invalid/pad.png', device: 'ipad' as const }] }
+            }
+          ],
+          total: 1,
+          nextOffset: null
+        })
+    })
+
+    const body = (await json(await route.GET(request('/api/v1/search?q=delta')))) as Body
+
+    expect(body.results[0]?.screenshots).toEqual([{ url: 'https://example.invalid/pad.png', device: 'ipad' }])
   })
 })

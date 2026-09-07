@@ -4,7 +4,7 @@ import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.share
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
 import { act, render as renderWithoutProviders, type RenderOptions, type RenderResult } from '@testing-library/react'
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
+import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
 import { QueryProvider } from '../../modules/hub/query-provider.tsx'
 import { formats, locale, messages, timeZone } from './intl.ts'
@@ -75,6 +75,9 @@ let searchParams = ''
 const HOME = '/'
 let pathname = HOME
 
+/** Told of every write to the address, with the options it was written under, for a test of how a page navigates. */
+let onUrlUpdate: OnUrlUpdateFunction | undefined
+
 /**
  * The router the framework would have mounted. The store menu asks it for the page again after writing the cookie
  * (ADR 0043), and `useRouter` throws without one; every method is a no-op a test can spy on.
@@ -97,7 +100,11 @@ function Providers(props: ProvidersProps) {
           <NextIntlClientProvider locale={locale} messages={messages} formats={formats} timeZone={timeZone}>
             {/* `hasMemory`: an update to the address persists, as it does in a browser, so two islands bound to the
               same key agree after one of them writes it. Without it the adapter forgets the write on the next sync. */}
-            <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+            <NuqsTestingAdapter
+              searchParams={searchParams}
+              hasMemory
+              {...(onUrlUpdate === undefined ? {} : { onUrlUpdate })}
+            >
               <QueryProvider>{props.children}</QueryProvider>
             </NuqsTestingAdapter>
           </NextIntlClientProvider>
@@ -112,11 +119,14 @@ interface AltshelfRenderOptions extends RenderOptions {
   searchParams?: string
   /** The path the page was reached on, for the components that behave differently on one route. Home by default. */
   pathname?: string
+  /** Told of every write to the address and the options it was written under: whether it was shallow, above all. */
+  onUrlUpdate?: OnUrlUpdateFunction
 }
 
 export function render(ui: React.ReactNode, options?: AltshelfRenderOptions): RenderResult {
   searchParams = options?.searchParams ?? ''
   pathname = options?.pathname ?? HOME
+  onUrlUpdate = options?.onUrlUpdate
   return renderWithoutProviders(ui, { wrapper: Providers, ...options })
 }
 

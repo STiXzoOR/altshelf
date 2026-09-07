@@ -117,3 +117,34 @@ test("the Apps tab is the App Store's Apps page with no query at all, and a list
   await expect(page.locator('[data-slot="search-results-list"]')).toBeVisible()
   await expect(page.getByRole('status')).toContainText(/app/)
 })
+
+test("a search is apps.apple.com's search page: the title names the query, the results are cards, and no count shows", async ({
+  page
+}) => {
+  await page.goto('/apps?q=delta')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Results for “delta”' })).toBeVisible()
+  await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
+  await expect(page.locator('[data-slot="app-row"]')).toHaveCount(0)
+  // The count is for a screen reader alone.
+  await expect(page.getByRole('status')).not.toBeVisible()
+  await expect(page.getByRole('status')).toContainText(/app/)
+  // Three apps are the whole answer: nothing more to show.
+  await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0)
+})
+
+test('clearing the field brings the Apps page back with its shelves, from an address that carried a query', async ({
+  page
+}) => {
+  // The reader arrived at a search, so the shelves were never rendered; clearing leaves the address to the server.
+  await page.goto('/apps?q=delta')
+  const field = page.locator('[data-slot="sidebar-search"]')
+  await expect(field).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+  await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
+
+  await field.getByRole('searchbox', { name: 'Search apps' }).fill('')
+
+  await expect(page).toHaveURL(/\/apps$/, { timeout: 15_000 })
+  await expect(page.locator('[data-slot="apps-front"]')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+})

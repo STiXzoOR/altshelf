@@ -116,11 +116,11 @@ describe('what the stylesheet must not contain', () => {
   })
 
   /**
-   * The radius scale is the App Store's (ADR 0042, spec §20.3): the six corners `apps.apple.com` draws — the search
-   * field, the sidebar row, a chip, a category tile, a card, a chart card — declared as literals under Tailwind's
+   * The radius scale is the App Store's (ADR 0042, spec §20.3): the seven corners `apps.apple.com` draws — the search
+   * field, the sidebar row, a chip, a category tile, a card, a chart card, a search card — declared as literals under Tailwind's
    * names, so `rounded-xl` means its 17px here and a component still reads as Tailwind. The shadcn names above
-   * `2xl` are kept so a registry component keeps its shape: `3xl` is `2xl`, and `4xl` — Luma's button base — is
-   * the pill. The icon mask is the ratio `apps.apple.com` uses.
+   * `2xl` are kept so a registry component keeps its shape: `3xl` is the search card's 28 (the search dump,
+   * 2026-09-07), and `4xl` — Luma's button base — is the pill. The icon mask is the ratio `apps.apple.com` uses.
    */
   it("declares the App Store's radii as literals under Tailwind's names", () => {
     const theme = declarations.slice(declarations.indexOf('@theme {'), declarations.indexOf('@theme inline {'))
@@ -135,7 +135,7 @@ describe('what the stylesheet must not contain', () => {
       lg: '12px',
       xl: '17px',
       '2xl': '24px',
-      '3xl': 'var(--radius-2xl)',
+      '3xl': '28px',
       '4xl': 'calc(infinity * 1px)',
       icon: '23%'
     })

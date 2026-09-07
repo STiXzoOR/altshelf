@@ -52,12 +52,19 @@ export async function BrowseResults(props: BrowseResultsProps) {
   const [result, categories] = await Promise.all([catalogue.search(query), catalogue.categories(store)])
 
   const queryClient = getQueryClient()
+  // The island reads an infinite query — the rest arrives page by page under a Show more — so the first page is
+  // set in that shape: one page, fetched at offset 0.
   queryClient.setQueryData(searchKey(query), {
-    // The same mapper the endpoint publishes through, so the first page in the cache and the pages the island
-    // fetches are one shape — including the line under the name and the sensitive flag.
-    results: result.listings.map(toApiListing),
-    total: result.total,
-    nextOffset: result.nextOffset
+    pages: [
+      {
+        // The same mapper the endpoint publishes through, so the first page in the cache and the pages the island
+        // fetches are one shape — including the line under the name, the sensitive flag and the screenshots.
+        results: result.listings.map(toApiListing),
+        total: result.total,
+        nextOffset: result.nextOffset
+      }
+    ],
+    pageParams: [0]
   })
 
   return (

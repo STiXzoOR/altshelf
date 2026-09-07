@@ -915,9 +915,27 @@ when the address carries a word, "Apps" otherwise). New strings `hub.resultsFor`
 Tests: `search-card.test.tsx`, `browse.test.tsx` (show more appends; clearing asks the server),
 `search-results.test.tsx`, `__e2e-tests__/browse.spec.ts` (clear the field and see the shelves; show more).
 
-- [ ] Failing tests as above; then measured beside the search dump at 1440, 834 and 390: the title box, the grid's
+- [x] Failing tests as above; then measured beside the search dump at 1440, 834 and 390: the title box, the grid's
       columns and gaps, the card's radius, padding and shadow, the icon, the pill, the three pictures' size and gap.
-- [ ] Commit: `feat(web): search is apps.apple.com's search page, with more to show and a way back to the front`.
+- [x] Commit: `feat(web): search is apps.apple.com's search page, with more to show and a way back to the front`.
+
+**Record, 2026-09-07.** `search-card.tsx` is the search dump's card and `search-results.tsx` its grid; the title is
+`browse-title.tsx` under its own `Suspense` in the hero, so the shell stays static; the endpoint's listing carries
+`screenshots` (at most three, the phone's first — `card-screenshots.ts`, one choice for the endpoint and the card); the
+island is an `useInfiniteQuery` whose first page the server dehydrates in the infinite shape, with a Show more pill
+while the endpoint says there is more; the count is a visually hidden live region; clearing the sidebar's field writes
+the address without `shallow`, so the server renders the shelves again; `--radius-3xl` is 28. Found on the way: the
+review copy's catalogue had never been recomputed for the whole feed set (2,779 rows, 361 with screenshots, Delta with
+none while its source rows carried six) — recomputed from `apps` to 3,307 rows, 1,906 with screenshots; and the rank by
+occurrence put "Roblox - Delta" and "Delta iPac Edition" above "Delta", so the name now ranks first (an exact match,
+then a prefix — `starts_with`, so a `%` is a character) and spec §6 says so. A picture that fails hides its frame
+through `deferred-images`' `data-broken`. Measured on the dev server against the search dump: at 1440 the grid is 24 ×
+20 in three 353.33 columns from (300, 70), the card 353 × 317, white / white .10, radius 28, `0 3px 20px .08`, padding
+16, the icon 48 at (316, 86), the name 13/16 bold at x 372, the pill 66 × 32 at 13 bold ending at 638 (Apple's 637), the
+shots 102 × 220 at 8 apart from y 150 (Apple's 102 × 221); at 834 one 524 column from (285, 62), the card 441 tall; at
+390 one 340 column from (25, 106), the card 307 (Apple's 308), the shots 97 × 211. Overflow 0 at 320/360/375/390/430;
+the contrast probe lists nothing below AA on the page in either scheme at 1440 or 390. Unit: card 8, browse 28, sidebar
+32, route 14, db catalog 49.
 
 ### Task 51: submitting a source is a dialog
 

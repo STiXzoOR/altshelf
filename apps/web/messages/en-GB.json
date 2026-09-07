@@ -19,6 +19,8 @@
     "numbersApps": "Apps",
     "numbersUpdated": "Updated",
     "view": "View",
+    "resultsFor": "Results for “{query}”",
+    "showMore": "Show more",
     "browseCategories": "Browse by category",
     "categories": "Categories",
     "seeAll": "See all",

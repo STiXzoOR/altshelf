@@ -200,7 +200,7 @@
   --radius-lg: 12px;
   --radius-xl: 17px;
   --radius-2xl: 24px;
-  --radius-3xl: var(--radius-2xl);
+  --radius-3xl: 28px;
   --radius-4xl: calc(infinity * 1px);
 
   /* The icon mask apps.apple.com applies to an app icon: a ratio of the element, so `rounded-icon` is the corner

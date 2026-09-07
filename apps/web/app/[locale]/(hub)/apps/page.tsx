@@ -5,6 +5,7 @@ import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { BrowseResults } from '@/modules/hub/browse-results'
+import { BrowseTitle } from '@/modules/hub/browse-title'
 import { HubChrome } from '@/modules/hub/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -49,7 +50,11 @@ export default async function BrowsePage(props: PageProps<'/[locale]/apps'>) {
       section='apps'
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
-          <PageTitle title={t('browseTitle')} />
+          {/* "Results for “…”" over a search, as apps.apple.com names its search page; the plain title is the
+              shell's, so the word arrives with the results rather than making the route dynamic (§7.2). */}
+          <Suspense fallback={<PageTitle title={t('browseTitle')} />}>
+            <BrowseTitle searchParams={props.searchParams} />
+          </Suspense>
         </div>
       }
     >

@@ -2,8 +2,9 @@
 
 import type * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
+import type { Screenshot } from '@altshelf/constants/catalog'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import type { SearchQuery } from '@/data/hub-types'
 import { useStore } from '@/hooks/use-store'
@@ -34,6 +35,16 @@ interface BrowseProps {
   front?: React.ReactNode
 }
 
+/** The endpoint's optional fields may be `undefined`; the view's may only be absent (`exactOptionalPropertyTypes`). */
+function toScreenshot(shot: SearchResponse['results'][number]['screenshots'][number]): Screenshot {
+  return {
+    url: shot.url,
+    ...(shot.width === undefined ? {} : { width: shot.width }),
+    ...(shot.height === undefined ? {} : { height: shot.height }),
+    ...(shot.device === undefined ? {} : { device: shot.device })
+  }
+}
+
 export function Browse(props: BrowseProps) {
   // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
   // replaced entry leaves it going back to whatever page the reader arrived from.
@@ -55,14 +66,17 @@ export function Browse(props: BrowseProps) {
     sort: state.sort
   }
 
-  // An address that asks for nothing shows the shelves the server rendered, and fetches nothing; a reader who
-  // reaches that address by clearing the box, with no shelves in hand, gets the whole catalogue newest first.
-  const showFront = props.front !== undefined && isFront(state)
-  const results = useQuery({
+  // An address that asks for nothing shows the shelves the server rendered, and fetches nothing. A reader who
+  // reaches that address by clearing the box was sent to the server for the shelves (`sidebar.tsx`), so with none
+  // in hand this shows nothing rather than the whole catalogue for the moment the page takes to arrive.
+  const front = isFront(state)
+  const showFront = props.front !== undefined && front
+  const results = useInfiniteQuery({
     queryKey: searchKey(query),
-    enabled: !showFront,
-    queryFn: async () => {
-      const response = await fetch(searchPath(query))
+    enabled: !front,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const response = await fetch(searchPath(pageParam > 0 ? { ...query, offset: pageParam } : query))
       if (!response.ok) {
         throw new Error(`search failed with ${response.status}`)
       }
@@ -72,25 +86,30 @@ export function Browse(props: BrowseProps) {
       const body: SearchResponse = await response.json()
       return body
     },
+    // The rest, page by page under a Show more: the endpoint says where the next page starts, or that there is none.
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
     // Without this every keystroke empties the list and the page jumps. §7.4.
     placeholderData: keepPreviousData
   })
 
-  const listings = (results.data?.results ?? []).map((result) => ({
-    app: {
-      bundleId: result.bundleId,
-      name: result.name,
-      ...(result.subtitle === undefined ? {} : { subtitle: result.subtitle }),
-      ...(result.developer === undefined ? {} : { developer: result.developer }),
-      ...(result.beta === undefined ? {} : { beta: result.beta }),
-      ...(result.tint === undefined ? {} : { tint: result.tint }),
-      ...(result.iconUrl === undefined ? {} : { iconUrl: result.iconUrl }),
-      ...(result.category === undefined ? {} : { category: result.category }),
-      ...(result.sensitive === true ? { sensitive: true } : {}),
-      screenshots: []
-    },
-    kinds: result.kinds
-  }))
+  const pages = results.data?.pages ?? []
+  const listings = pages
+    .flatMap((page) => page.results)
+    .map((result) => ({
+      app: {
+        bundleId: result.bundleId,
+        name: result.name,
+        ...(result.subtitle === undefined ? {} : { subtitle: result.subtitle }),
+        ...(result.developer === undefined ? {} : { developer: result.developer }),
+        ...(result.beta === undefined ? {} : { beta: result.beta }),
+        ...(result.tint === undefined ? {} : { tint: result.tint }),
+        ...(result.iconUrl === undefined ? {} : { iconUrl: result.iconUrl }),
+        ...(result.category === undefined ? {} : { category: result.category }),
+        ...(result.sensitive === true ? { sensitive: true } : {}),
+        screenshots: result.screenshots.map(toScreenshot)
+      },
+      kinds: result.kinds
+    }))
 
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>
@@ -118,15 +137,24 @@ export function Browse(props: BrowseProps) {
 
       {showFront ? (
         props.front
-      ) : (
+      ) : front ? null : (
         <SearchResults
           results={listings}
-          countLabel={t('resultCount', { count: results.data?.total ?? 0 })}
+          countLabel={t('resultCount', { count: pages[0]?.total ?? 0 })}
           getLabel={t('view')}
           emptyTitle={t('searchEmptyTitle')}
           emptyBody={t('searchEmptyBody')}
           revealLabel={notices('reveal')}
           pending={results.isPlaceholderData}
+          {...(results.hasNextPage
+            ? {
+                more: {
+                  label: t('showMore'),
+                  pending: results.isFetchingNextPage,
+                  onMore: () => void results.fetchNextPage()
+                }
+              }
+            : {})}
         />
       )}
     </div>

@@ -300,6 +300,12 @@
         "value": 24,
         "unit": "px"
       }
+    },
+    "3xl": {
+      "$value": {
+        "value": 28,
+        "unit": "px"
+      }
     }
   },
   "typography": {

@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import BrowsePage from '@/app/[locale]/(hub)/apps/page'
@@ -239,9 +240,10 @@ describe('the App Store anatomy', () => {
     const view = render(await results({ sort: 'recent' }), { searchParams: 'sort=recent' })
     await screen.findByRole('link', { name: /Delta/ })
 
+    // The search dump: 24 × 20 at 1440, one column at 24 below lg.
     const grid = view.container.querySelector('[data-slot="search-results-list"]')
-    expect(grid).toHaveClass('lg:grid-cols-3', 'lg:gap-x-5', 'lg:gap-y-6')
-    expect(grid).not.toHaveClass('lg:gap-x-10')
+    expect(grid).toHaveClass('grid-cols-1', 'gap-y-6', 'lg:grid-cols-3', 'lg:gap-x-5')
+    expect(grid).not.toHaveClass('lg:gap-x-10', 'sm:grid-cols-2', 'sm:gap-x-6', '2xl:grid-cols-4', 'lg:gap-y-6')
   })
 
   it("puts no search field in the title: the sidebar's is the search on every width, as on apps.apple.com", async () => {
@@ -251,12 +253,40 @@ describe('the App Store anatomy', () => {
     expect(view.container.querySelector('[data-slot="browse-body"] input[type="search"]')).toBeNull()
   })
 
-  it('lays the results out as a lockup grid, and its rows say View, because a row opens a page', async () => {
+  it("lays the results out as apps.apple.com's search cards, three across from lg, each saying View (2026-09-07)", async () => {
     const view = render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
     await screen.findByRole('link', { name: /Delta/ })
 
     expect(view.container.querySelector('[data-slot="search-results-list"]')).toHaveClass('lg:grid-cols-3')
-    expect(view.container.querySelector('[data-slot="app-row-action"]')).toHaveTextContent('View')
+    expect(view.container.querySelector('[data-slot="search-card"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="app-row"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="search-card-action"]')).toHaveTextContent('View')
+  })
+
+  it("carries a listing's screenshots from the server's first page into its card", async () => {
+    const view = render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+    await screen.findByRole('link', { name: /Delta/ })
+
+    expect(view.container.querySelectorAll('[data-slot="search-card-shot"]')).toHaveLength(2)
+  })
+
+  it('keeps the count for a screen reader alone, as the App Store shows none', async () => {
+    const view = render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+    await screen.findByRole('link', { name: /Delta/ })
+
+    expect(screen.getByRole('status')).toHaveClass('sr-only')
+    // The search dump: the grid 16 under the title box from lg and 8 below it, which is the body's 11 and 3 and this.
+    expect(view.container.querySelector('[data-slot="search-results"]')).toHaveClass('pt-1.25')
+  })
+
+  it("names the page for the query, as apps.apple.com's search does, and Apps when there is none", async () => {
+    render(await BrowsePage(page({ q: 'delta' })), { searchParams: 'q=delta' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Results for “delta”' })).toBeInTheDocument()
+  })
+
+  it('keeps the name Apps for a sort or a category alone', async () => {
+    render(await BrowsePage(page({ sort: 'recent' })), { searchParams: 'sort=recent' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
   })
 })
 
@@ -325,5 +355,37 @@ describe('the chips row and the shadows in it', () => {
     )
     expect(row).not.toHaveClass('lg:mx-0', 'lg:px-0')
     expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('shadow-sm')
+  })
+})
+
+describe('the rest of the results', () => {
+  const MORE = {
+    results: [{ bundleId: 'com.c', name: 'Charlie', beta: false, kinds: ['ipa'], screenshots: [] }],
+    total: 3,
+    nextOffset: null
+  }
+
+  it('offers Show more when the catalogue has more, and appends the next page under the first', async () => {
+    const user = userEvent.setup()
+    stubHub({ search: () => Promise.resolve({ listings: TWO, total: 3, nextOffset: 2 }) })
+    fetchSpy.mockResolvedValueOnce(Response.json(MORE))
+    render(await results({ q: 'a' }), { searchParams: 'q=a' })
+    await screen.findByRole('link', { name: /Alpha/ })
+
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+
+    expect(await screen.findByRole('link', { name: /Charlie/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Alpha/ })).toBeInTheDocument()
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('offset=2')
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
+  it('offers none when the first page is the whole answer', async () => {
+    stubHub({ search: () => Promise.resolve({ listings: TWO, total: 2, nextOffset: null }) })
+    render(await results({ q: 'a' }), { searchParams: 'q=a' })
+    await screen.findByRole('link', { name: /Alpha/ })
+
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
