@@ -1028,9 +1028,27 @@ schemes are machine-local, as before.
 
 ### Task 54: the gate
 
-- [ ] `pnpm check`, the unit suites, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
+- [x] `pnpm check`, the unit suites, the story suite, the end-to-end suite on a fresh build, `pnpm size-limit`,
       Lighthouse on the review copy (the hero's fill and second picture and the search cards' pictures against the image
       budget); `pnpm plan:status`; the pull request's description brought up to date; the memory notes.
+
+**Record, 2026-09-07.** After the sixth pass: `pnpm check` green; 1,238 web unit tests and 130 database tests; 118 story
+tests with axe on every story, after `.storybook/preview.tsx` gained the app router the store menu asks for (the sidebar
+and store-menu stories had thrown "expected app router to be mounted" since Task 41); a fresh production build against
+the seeded end-to-end database (52 static pages) and 172 end-to-end tests on it, Chromium and WebKit — the first run
+failed sixteen on the test side alone (the width tests still expected "Apps" over a search, Playwright counts a visually
+hidden count as visible, a heading behind a modal is left out of a role query, and a dialog opened by address has no
+entry to go back to), and the whole suite passed on the rerun after those expectations were corrected; `pnpm size-limit`
+548.93 KB gzipped against the 550 KB the milestone set (545 after the fifth pass: the infinite query, the search card
+and the submit dialog on the directory); Lighthouse against the built site on the review copy, the workflow's four URLs
+and the search page: accessibility 100 on every page; performance 81–86 on the home, 72–83 on the Apps page (its full
+shelves on the review copy, where the fifth pass had measured the seed's three apps), 86–91 on the search page, 86–88 on
+a source and 88–90 on Delta's page; largest paint 3.6–7.3 s under mobile throttling against the 20 s assertion, layout
+shift at most .039, blocking time at most 269 ms; images 146–564 KB on the front pages and 3,118 KB on Delta's page —
+its screenshots at 563 — against the 3,400 KB budget; scripts 310–395 KB against 420; every assertion passed. The pull
+request's description carries the sixth pass; the memory and vault notes carry the lessons (the stale review catalogue
+and its recompute, the painted-pixel contrast probe, the overflow probe, the `4xl` radius, the story router). Left for
+after the merge, with the user's go: one `GET /api/cron/index?recompute=all` on production.
 
 ## Milestone acceptance
 

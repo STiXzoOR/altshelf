@@ -32,16 +32,18 @@ for (const size of WIDTHS) {
         await page.locator('form[data-slot="submit-form"][data-hydrated]').waitFor()
       })
 
-      test(`is a ${size.name === 'phone' ? 'sheet' : 'centred dialog'} over the directory, and the back button closes it`, async ({
+      test(`is a ${size.name === 'phone' ? 'sheet' : 'centred dialog'} over the directory, and Escape closes it`, async ({
         page
       }) => {
         await expect(page.getByRole('dialog', { name: 'Submit a source' })).toBeVisible()
         await expect(
           page.locator(size.name === 'phone' ? '[data-slot="drawer-content"]' : '[data-slot="dialog-content"]')
         ).toBeVisible()
-        await expect(page.getByRole('heading', { level: 1, name: 'Sources' })).toBeAttached()
+        // The directory is still there behind the modal, hidden from assistive technology while it is open.
+        await expect(page.getByRole('heading', { level: 1, name: 'Sources', includeHidden: true })).toBeAttached()
 
-        await page.goBack()
+        // Opened by address there is nothing to go back to; closing takes `submit` out of the address instead.
+        await page.keyboard.press('Escape')
 
         await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(page).toHaveURL(/\/sources$/)
@@ -89,12 +91,19 @@ for (const size of WIDTHS) {
   }
 }
 
-test('the directory’s pill opens the dialog through the address, and /submit lands there too', async ({ page }) => {
+test('the directory’s pill opens the dialog through the address, the back button closes it, and /submit lands there too', async ({
+  page
+}) => {
   await page.goto('/sources')
   await page.getByRole('link', { name: 'Submit a source' }).first().click()
 
   await expect(page).toHaveURL(/\/sources\?submit=true$/)
   await expect(page.getByRole('dialog', { name: 'Submit a source' })).toBeVisible()
+
+  // The entry was pushed, so back is the directory without the dialog.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/sources$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await page.goto('/submit')
   await expect(page).toHaveURL(/\/sources\?submit=true$/)

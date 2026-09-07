@@ -1,3 +1,4 @@
+import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
 import { withThemeByClassName } from '@storybook/addon-themes'
 import type { Preview } from '@storybook/nextjs-vite'
@@ -8,6 +9,20 @@ import messages from '../messages/en-GB.json' with { type: 'json' }
 // The app's stylesheet rather than the package's: it names every source the stories render, and it is what the
 // app itself loads, so a story is painted with exactly the utilities a page is.
 import '../styles/globals.css'
+
+/**
+ * The router the framework would have mounted. The store menu asks it for the page again after writing the cookie
+ * (ADR 0043), and `useRouter` throws without one; every method is a no-op, as in the unit tests' render helper.
+ */
+const router: AppRouterInstance = {
+  back: () => {},
+  forward: () => {},
+  refresh: () => {},
+  push: () => {},
+  replace: () => {},
+  prefetch: () => {},
+  bfcacheId: 'storybook'
+}
 
 const preview: Preview = {
   parameters: {
@@ -45,6 +60,11 @@ const preview: Preview = {
       <NuqsTestingAdapter>
         <Story />
       </NuqsTestingAdapter>
+    ),
+    (Story) => (
+      <AppRouterContext.Provider value={router}>
+        <Story />
+      </AppRouterContext.Provider>
     )
   ]
 }

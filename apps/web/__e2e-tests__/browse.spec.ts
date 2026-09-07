@@ -96,7 +96,8 @@ for (const width of WIDTHS) {
   test(`browse fits ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/apps?q=delta')
-    await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+    // The search page names the query (spec §20.8, 2026-09-07).
+    await expect(page.getByRole('heading', { level: 1, name: 'Results for “delta”' })).toBeVisible()
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, `overflows at ${width}px`).toBeLessThanOrEqual(0)
@@ -126,8 +127,8 @@ test("a search is apps.apple.com's search page: the title names the query, the r
   await expect(page.getByRole('heading', { level: 1, name: 'Results for “delta”' })).toBeVisible()
   await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
   await expect(page.locator('[data-slot="app-row"]')).toHaveCount(0)
-  // The count is for a screen reader alone.
-  await expect(page.getByRole('status')).not.toBeVisible()
+  // The count is for a screen reader alone: visually hidden, not gone.
+  await expect(page.getByRole('status')).toHaveClass(/sr-only/)
   await expect(page.getByRole('status')).toContainText(/app/)
   // Three apps are the whole answer: nothing more to show.
   await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0)
