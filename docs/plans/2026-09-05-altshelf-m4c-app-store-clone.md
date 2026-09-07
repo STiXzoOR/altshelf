@@ -765,18 +765,21 @@ CONTEXT.md's Store and Pinned, the plan's decisions 10–14.
 
 ### Task 45: a shelf clips nothing
 
-**Files.** Modify `packages/ui/src/styles/globals.css` (`@utility below-fold`:
-`content-visibility: auto; contain-intrinsic-size: auto 40rem; padding-block-end: 15px; margin-block-end: -15px;` and
-from `lg` `padding-inline: 15px; margin-inline: -15px` — the strip's bleed, so paint containment's clip lies outside
-it), `apps/web/app/[locale]/ (hub)/page.tsx`, `modules/hub/apps-front.tsx`, `modules/hub/category-front.tsx`,
-`modules/storefront/source-detail.tsx`, `app-detail.tsx` (every `[content-visibility:auto]` literal becomes
-`below-fold`), `components/storefront/shelf.tsx`'s doc comment. Tests:
-`apps/web/__tests__/conventions/stylesheet.test.ts` (the utility exists with those declarations and no component spells
-`content-visibility` itself), the page tests' class assertions.
-
-- [ ] Failing tests as above; then the measurement: the side-by-side script's `listBelowClipper` is 0 on every shelf of
-      every page, and the Top sources shelf fades at both edges at 1440 as the lockup shelves do.
-- [ ] Commit: `fix(web): a below-fold section carries the shelf's bleed, so nothing clips a shadow or a fade`.
+- [x] The audit's reading was that the below-fold sections' paint containment clipped the strips' bleed; measured again
+      on 2026-09-07 without the capture's override, it does not: Chromium paints a `content-visibility: auto` section's
+      overflow, and the strip runs under the gutter to the screen's edge at 390 with its shadows whole. A probe of every
+      shadowed box against the nearest ancestor that clips found the two that do: the category chips' row, a scroller
+      with no bleed, cut every chip's small shadow 12 below and 6 above and the first chip's 9 at the start from `lg`;
+      and the segmented control, itself the scroller, cut the chosen segment's shadow 10 below, 4 above and 7 at the
+      start. Failing tests, then: the chips' row bleeds 15 above and below at every width, by the gutter below `lg` and
+      by the strip's 15 from it; the control scrolls in a `segmented-tray` bled 12 above and below, by the gutter on a
+      phone and by 10 at the sides from `sm`, and the control itself clips nothing. The `content-visibility` sections
+      stay as they were.
+- [x] Measured after: the probe reports nothing cut on any page at 390, 834 or 1440; the chips' first row sits where it
+      did — the hero card 22 under the chips at 1440 and 834, 21 on the phone — and the directory's grid at 149, 141 and
+      233 as before. Every shelf's list carries the mask from `lg`; the fade is invisible on a white chart card against
+      the light page, which is what the App Store's own looks like, and shows on the dark one.
+- [x] Commit: `fix(web): the chips' row and the segmented control's tray bleed, so no scroller clips a shadow`.
 
 ### Task 46: the phone chrome, the chip and the sheet
 

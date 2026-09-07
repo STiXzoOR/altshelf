@@ -28,7 +28,7 @@ const segmentedVariants = cva('', {
     variant: {
       // apps.apple.com's `.segmented-control`: a 30px pill on the secondary fill, the chosen segment white on the
       // small shadow.
-      segmented: 'no-scrollbar w-full overflow-x-auto rounded-full bg-secondary p-0.5',
+      segmented: 'w-full rounded-full bg-secondary p-0.5',
       /** The sidebar's rows: the same row the primary navigation draws, so the two groups read as one list. */
       rows: 'w-full items-stretch'
     }
@@ -67,10 +67,18 @@ interface SegmentedProps<Value extends string> extends VariantProps<typeof segme
   className?: string | undefined
 }
 
+/**
+ * The scroller around the control, bled by what it would otherwise clip: the chosen segment's shadow — 12px, for the
+ * small shadow's 3px 9px — above and below at every width, the gutter on a phone so the tray runs to the screen's
+ * edge as every strip does, and 10px from `sm` for the shadow's sides. A scroller clips at its own box, and the
+ * control's 2px of padding cannot hold a shadow (2026-09-07).
+ */
+const TRAY = 'no-scrollbar -mx-6.25 -my-3 overflow-x-auto px-6.25 py-3 sm:-mx-2.5 sm:px-2.5'
+
 export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
   const variant = props.variant ?? 'segmented'
 
-  return (
+  const group = (
     <ToggleGroup
       data-slot='segmented'
       data-variant={variant}
@@ -106,5 +114,15 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
+  )
+
+  if (variant !== 'segmented') {
+    return group
+  }
+
+  return (
+    <div data-slot='segmented-tray' className={TRAY}>
+      {group}
+    </div>
   )
 }

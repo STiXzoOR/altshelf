@@ -306,3 +306,24 @@ describe('/apps under a reader’s store (ADR 0043)', () => {
     expect(asked).toBeUndefined()
   })
 })
+
+describe('the chips row and the shadows in it', () => {
+  it('bleeds by the chips’ shadow and the gutter, so a scrolling row clips nothing (2026-09-07)', async () => {
+    const view = render(await results(), { searchParams: '' })
+    const row = await screen.findByRole('group', { name: 'Browse by category' })
+
+    // 15px above and below for the small shadow at every width; under the gutter below lg, and the strip's 15px
+    // bleed from lg, as every other strip on the page.
+    expect(row).toHaveClass(
+      'overflow-x-auto',
+      '-my-3.75',
+      'py-3.75',
+      '-mx-6.25',
+      'px-6.25',
+      'lg:-mx-3.75',
+      'lg:px-3.75'
+    )
+    expect(row).not.toHaveClass('lg:mx-0', 'lg:px-0')
+    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('shadow-sm')
+  })
+})

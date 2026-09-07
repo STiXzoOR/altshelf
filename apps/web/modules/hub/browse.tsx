@@ -95,13 +95,15 @@ export function Browse(props: BrowseProps) {
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>
       {/* The App Store's chips across the top of its Apps page (§20.6): links to the category pages, 4 apart, in
-          one row that scrolls under the gutter below lg; none over a search, as it shows none over its results. */}
+          one row that scrolls under the gutter below lg; none over a search, as it shows none over its results.
+          The row is bled like every strip — 15 above and below for the chips' small shadow, the gutter below lg
+          and 15 from it — because a scroller clips at its own box (2026-09-07). */}
       {showFront ? (
         <div
           role='group'
           aria-label={t('browseCategories')}
           data-slot='category-chips'
-          className='no-scrollbar -mx-6.25 flex gap-1 overflow-x-auto px-6.25 lg:mx-0 lg:px-0'
+          className='no-scrollbar -mx-6.25 -my-3.75 flex gap-1 overflow-x-auto px-6.25 py-3.75 lg:-mx-3.75 lg:px-3.75'
         >
           {props.categories.map((category) => (
             <CategoryChip

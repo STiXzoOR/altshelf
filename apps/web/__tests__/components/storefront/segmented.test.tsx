@@ -87,11 +87,26 @@ describe('segmented', () => {
     }
   })
 
-  it('scrolls its tray on a phone rather than squeezing five segments into one word', () => {
+  it('scrolls in a tray on a phone rather than squeezing five segments into one word, and the tray clips no shadow', () => {
     const view = render(<Segmented label='Trust' value='all' onValueChange={() => {}} options={OPTIONS} />)
     const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
+    const tray = view.container.querySelector('[data-slot="segmented-tray"]') as HTMLElement
 
-    expect(group).toHaveClass('overflow-x-auto', 'no-scrollbar')
+    // The scroller is a tray around the control, bled by the chosen segment's shadow — 12 below, and by the
+    // gutter on a phone so the control runs to the screen's edge — because a scroller clips at its own box and
+    // the control's 2px of padding cannot hold a 3px 9px shadow (2026-09-07).
+    expect(tray).toHaveClass(
+      'overflow-x-auto',
+      'no-scrollbar',
+      '-my-3',
+      'py-3',
+      '-mx-6.25',
+      'px-6.25',
+      'sm:-mx-2.5',
+      'sm:px-2.5'
+    )
+    expect(tray.contains(group)).toBe(true)
+    expect(group).not.toHaveClass('overflow-x-auto')
     // `flex-1` sets a zero basis, so `shrink-0` alone still lets five labels share the tray and overrun each
     // other: a segment grows from its own width instead.
     expect(view.container.querySelector('[data-slot="segmented-item"]')).toHaveClass('grow', 'shrink-0')
