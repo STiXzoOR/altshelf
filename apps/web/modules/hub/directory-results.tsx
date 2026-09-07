@@ -39,8 +39,8 @@ function directoryHref(trust: TrustFilter, page: number): string {
 /**
  * The directory as Top Charts (§19.7): the filter, the count, a ranked grid of chart cards, the pages.
  *
- * Its own component inside `<Suspense>` because reading `searchParams` anywhere above it would stop the whole
- * route prerendering (§7.2): the title is the static shell, and this streams in under it. A blocked source never
+ * Its own component because the address is what it answers to, awaited by the page rather than streamed behind a
+ * boundary: the catalogue is a local file, so there is nothing slow enough to stream around. A blocked source never
  * reaches it, because the seam it reads through filters them — the rule lives in `packages/db` rather than here,
  * so a second page cannot forget it.
  */

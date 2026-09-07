@@ -20,9 +20,8 @@ export interface BrowseResultsProps {
 /**
  * The results, which are the only part of this page that depends on the query string.
  *
- * Its own component inside `<Suspense>` because reading `searchParams` anywhere above it would stop the whole
- * route prerendering: with Cache Components on, a page that reads the query string at the top is a page that
- * cannot be a static shell (§7.2). The chrome and the heading are prerendered; this streams in.
+ * Its own component because the address is what it answers to, awaited by the page rather than streamed behind a
+ * boundary: the catalogue is a local file, so there is nothing slow enough to stream around (ADR 0044).
  */
 export async function BrowseResults(props: BrowseResultsProps) {
   const state = params.parse(await props.searchParams)

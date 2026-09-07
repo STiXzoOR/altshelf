@@ -622,29 +622,30 @@ Route groups pick the shell: `(hub)` renders the sidebar and tab bar with Home, 
 Rewritten 2026-09-07 (ADR 0044). The catalogue is a SQLite file the deployment carries, opened read-only and
 memory-mapped at module scope, so a page's data costs under three milliseconds and is never a reason to wait.
 
-`cacheComponents: true` stays, and so does the static shell, but nothing about the catalogue sits behind a Suspense
-boundary any more: a page renders whole. There is no `use cache` around a catalogue read — a file already in the page
-cache is faster than the cache that wrapped it — and no `loading.tsx` for data. The boundaries that remain are the ones
-that exist for a genuinely slow thing: none today.
+`cacheComponents` is off. It exists to let a page start streaming before its data answers and to cache what is slow;
+with the catalogue in a local file there is nothing slow, and the only thing its boundaries still bought was the
+skeleton a reader saw for a quarter of a second. So a page that reads the store's cookie is simply dynamic, renders
+whole, and the CDN caches the response. There is no `use cache` around a catalogue read, no `loading.tsx`, and no
+Suspense boundary over data anywhere: a page awaits its own body rather than streaming it.
 
-| Route                                      | Rendered                                                                                                    |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Home, Apps, Sources, News, a category      | prerendered per store and locale at build, from the snapshot                                                |
-| A source, an app, their lists and versions | on first request, from the snapshot, then cached until the next deployment                                  |
-| Search                                     | the route handler reads the snapshot's FTS5 index; `Cache-Control: s-maxage=60, stale-while-revalidate=300` |
+| Route                                         | Rendered                                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/about`, `/submit` and the other static ones | prerendered at build                                                                                        |
+| Every page that reads the catalogue           | per request from the snapshot, in about three milliseconds, then cached until the next deployment           |
+| Search                                        | the route handler reads the snapshot's FTS5 index; `Cache-Control: s-maxage=60, stale-while-revalidate=300` |
 
 Freshness is a deployment. The indexer writes a new snapshot on its schedule and asks Vercel for a build, so a source
 that updates shows when that build finishes; `revalidateTag` is gone with the database it invalidated, because a
 deployment replaces every cached page at once.
 
-The reader's store (ADR 0043) is still a cookie and still a server-side filter, but a cookie read at render time would
-make every page uncacheable. Middleware reads it once and rewrites the request onto an internal path carrying the store,
-so each of the four stores is its own prerendered page and its own CDN entry, and the address the reader sees and shares
-stays clean.
+The reader's store (ADR 0043) is still a cookie and still a server-side filter. Reading it is what makes a page dynamic,
+which costs a local render rather than a round trip; a middleware rewrite that gives each store its own CDN entry is the
+next step, and until it lands the response varies on the cookie.
 
-App and source pages are not enumerated in `generateStaticParams` beyond the hot set the sitemap already ranks; the rest
-render on first request and are cached under the deployment. The first request after a deploy is the only cold render,
-and it reads a local file.
+No page is enumerated in `generateStaticParams`: a render is a local read, so the first request after a deployment costs
+what every other one does. Measured on 2026-09-07 against the built site — a click paints the destination's heading in
+111 ms with no intermediate state, where `apps.apple.com` takes 137 ms and the same page took 391 ms behind seventeen
+skeletons the day before.
 
 Navigation: `<Link>` prefetch is on for shells; React's `ViewTransition`, enabled through Next's
 `experimental.viewTransition` flag while it is experimental and reached through the `view-transition` wrapper in §8.2,

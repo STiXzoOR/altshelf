@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { PlusSignIcon } from '@hugeicons/core-free-icons'
@@ -23,27 +22,12 @@ export async function generateMetadata(props: PageProps<'/[locale]/sources'>): P
 }
 
 /** What the shell shows while the directory is on its way: the filter, the count, then a grid of cards (§19.3). */
-function DirectorySkeleton() {
-  return (
-    <div data-slot='sources-skeleton' className='flex flex-col gap-6'>
-      <div className='flex items-center justify-between gap-3'>
-        <Skeleton className='h-9 w-full max-w-md rounded-lg' />
-        <Skeleton className='h-4 w-20' />
-      </div>
-      <div className='mt-5.25 grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'>
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((card) => (
-          <Skeleton key={card} className='aspect-square w-full rounded-2xl' />
-        ))}
-      </div>
-    </div>
-  )
-}
 
 /**
  * The directory, as Top Charts (§19.7).
  *
  * The title, the lede and the Submit link are the static shell; the filter and the cards read the address and
- * stream in under `Suspense`, so the page prerenders and a visitor arriving on `?trust=developer&page=2` still
+ * awaited by the page, so a visitor arriving on `?trust=developer&page=2` still
  * sees that page in the HTML.
  */
 export default async function Directory(props: PageProps<'/[locale]/sources'>) {
@@ -73,9 +57,7 @@ export default async function Directory(props: PageProps<'/[locale]/sources'>) {
     >
       {/* The control row 8 under the title box below lg and 16 from it, as the charts dump pads its section. */}
       <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-2 pb-6 lg:px-10 lg:pt-4 lg:pb-8'>
-        <Suspense fallback={<DirectorySkeleton />}>
-          <DirectoryResults searchParams={props.searchParams} />
-        </Suspense>
+        {await DirectoryResults({ searchParams: props.searchParams })}
       </div>
       {/* Submitting a source (§10) is a dialog over this page, open when the address says `?submit=true`. */}
       <SubmitDialog action={submitSource} />

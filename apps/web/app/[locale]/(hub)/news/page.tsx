@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
@@ -33,8 +32,9 @@ export async function generateMetadata(props: PageProps<'/[locale]/news'>): Prom
 /**
  * The items, which are the only part of this page that needs the catalogue.
  *
- * Its own component inside `<Suspense>` so the page is a static shell that streams its data (§7.2). Reading the
- * catalogue above the boundary makes the whole route build-time work, and a build has no database.
+ * Its own component still, so the page reads as a shell and a body — but awaited rather than streamed: the
+ * catalogue is a local file now, and a boundary over a three-millisecond read only costs the reader a skeleton
+ * (ADR 0044).
  */
 async function Items() {
   const items = await hub().news(PAGE_SIZE, await currentStore())
@@ -91,15 +91,6 @@ async function Items() {
 }
 
 /** What the shell shows while the news is on its way: cards in the grid's own geometry. */
-function ItemsSkeleton() {
-  return (
-    <div data-slot='news-skeleton' className={GRID}>
-      {[0, 1, 2, 3, 4, 5].map((card) => (
-        <Skeleton key={card} className='aspect-video w-full rounded-xl' />
-      ))}
-    </div>
-  )
-}
 
 /**
  * The catalogue's news, across every source (§19.7).
@@ -122,11 +113,7 @@ export default async function News(props: PageProps<'/[locale]/news'>) {
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
-        <Suspense fallback={<ItemsSkeleton />}>
-          <Items />
-        </Suspense>
-      </div>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>{await Items()}</div>
     </HubChrome>
   )
 }

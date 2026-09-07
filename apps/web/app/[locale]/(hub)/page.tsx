@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
@@ -59,7 +58,7 @@ interface TodayRowProps {
  * what the most sources carry, the top sources, a shelf per large category, the latest news, the categories and
  * the numbers.
  *
- * Its own component inside `<Suspense>` so the page is a static shell that streams its data, which is §7.2's
+ * Its own component, awaited by the page: the shell and the body read as two things, which is §20.6's
  * model. Reading the catalogue above the boundary makes the whole route build-time work, and a build has no
  * database: CI found that rather than a reviewer, because a local build had one in the environment.
  */
@@ -293,32 +292,6 @@ async function Front() {
   )
 }
 
-/** What the shell shows while the front is on its way: the featured cards, then a shelf of columns (§19.3). */
-function FrontSkeleton() {
-  return (
-    <div data-slot='home-skeleton' className='flex flex-col gap-8 sm:gap-7.5'>
-      <div className='flex flex-col gap-3'>
-        <div className='today-row'>
-          <Skeleton className='aspect-3/4 max-h-150 rounded-xl xl:aspect-auto xl:h-full xl:max-h-none' />
-          <Skeleton className='hidden aspect-3/4 rounded-xl xl:block' />
-        </div>
-      </div>
-      <div className='flex flex-col gap-3'>
-        <Skeleton className='h-8 w-56' />
-        <div className='grid grid-flow-col overflow-hidden [grid-auto-columns:298px] shelf-gap-2.5 lg:shelf-cols-3 lg:shelf-gap-5 2xl:shelf-cols-4'>
-          {[0, 1, 2].map((column) => (
-            <div key={column} className='flex flex-col gap-2 lg:gap-4'>
-              {[0, 1, 2].map((row) => (
-                <Skeleton key={row} className='h-16 rounded-xl' />
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /**
  * The front page of the hub (§19.7).
  *
@@ -347,9 +320,7 @@ export default async function Home(props: PageProps<'/[locale]'>) {
         data-slot='front-stack'
         className='mx-auto flex max-w-7xl flex-col gap-8 px-6.25 pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:px-10 lg:pt-4 lg:pb-8'
       >
-        <Suspense fallback={<FrontSkeleton />}>
-          <Front />
-        </Suspense>
+        {await Front()}
       </div>
     </HubChrome>
   )

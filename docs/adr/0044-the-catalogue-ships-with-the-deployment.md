@@ -53,6 +53,12 @@ The web application opens that file read-only and memory-mapped at module scope 
 wrapped it. There are no Suspense boundaries around data and no `loading.tsx` for it, because nothing is slow enough to
 need one: a page renders whole or not at all.
 
+Cache Components goes with them. It is the feature those boundaries existed for — stream early, cache what is slow — and
+with the catalogue in a local file it has nothing left to do; it also forbids the plain dynamic rendering a page that
+reads a cookie now wants. Turning it off is what actually removes the skeleton: measured after, a click paints the
+destination's heading in 111 ms with no intermediate state, against Apple's 137 ms and our own 391 ms behind seventeen
+skeletons the day before.
+
 The reader's store stays a cookie (ADR 0043) and stays a server-side filter, but middleware rewrites the request to an
 internal path carrying the store, so each of the four stores is its own cache entry rather than a reason the page cannot
 be cached at all.
