@@ -430,6 +430,9 @@ and the workflows in §3.6.
 | `mirror-feeds.yml` | Vercel production deployment succeeded                | pushes `apps/web/public/feeds/stix/` to the old repository's Pages branch (§13.4)                                                                                                                                                                                             |
 
 Deploys are Vercel's Git integration: every pull request gets a preview, main is production. No deploy step in Actions.
+The build migrates on a production deployment alone (`VERCEL_ENV`, 2026-09-07): every deployment shares one database, so
+a preview was migrating production — a branch carrying a destructive migration would have applied it before anyone
+reviewed the pull request. The build itself reads no database; every page's data is read when a request arrives.
 
 ## 4. Feed format package: `@altshelf/core`
 

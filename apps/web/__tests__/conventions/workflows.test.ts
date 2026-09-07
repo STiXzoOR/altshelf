@@ -80,3 +80,17 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
     }
   })
 })
+
+describe('the deployment', () => {
+  const vercel = JSON.parse(readFileSync(join(root, 'apps/web/vercel.json'), 'utf8')) as { buildCommand: string }
+
+  it('migrates on a production deployment alone, never from a preview (2026-09-07)', () => {
+    // Every deployment shares one database, so a preview's build was migrating production — a branch carrying a
+    // destructive migration would have applied it before anyone reviewed the pull request, and every preview spent
+    // a connection on a database it does not own. The build itself needs no database: it reads none until a
+    // request arrives.
+    expect(vercel.buildCommand).toMatch(/VERCEL_ENV/)
+    expect(vercel.buildCommand).toMatch(/db:migrate/)
+    expect(vercel.buildCommand).toMatch(/&& pnpm turbo run build/)
+  })
+})
