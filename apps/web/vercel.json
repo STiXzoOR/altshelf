@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm --filter @altshelf/db db:migrate; fi && pnpm turbo run build --filter=@altshelf/web"
+  "buildCommand": "ALTSHELF_SNAPSHOT=apps/web/catalogue.db pnpm snapshot:pull && pnpm turbo run build --filter=@altshelf/web"
 }

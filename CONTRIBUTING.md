@@ -26,13 +26,13 @@ pnpm check       # the gate: lint, format and typecheck across every workspace
 
 ## Environment
 
-The site checks five variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
+The site checks four variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
 breaking the one page that needed it. They go in `apps/web/.env.local`, which is never committed.
 
-- `DATABASE_URL` — the catalogue. `vercel env pull apps/web/.env.local` writes it if you have access to the project.
-  Otherwise point it at any Postgres and add `ALTSHELF_DB_DRIVER=local`, which is the driver for a database that speaks
-  the wire protocol.
-- `CRON_SECRET` — the bearer token the indexing route demands. Thirty-two characters or more: `openssl rand -hex 32`.
+- The catalogue is a file, not a connection (ADR 0044). `pnpm snapshot:pull` downloads the one the indexer published and
+  writes it to `ALTSHELF_SNAPSHOT`, which defaults to `apps/web/catalogue.db`; `pnpm snapshot:build` makes your own from
+  the feeds, and `--limit 20` keeps that to a minute. Nothing else is needed to see the site with real data.
+- `ALTSHELF_SNAPSHOT` — where that file is, if you want it somewhere other than beside the app.
 - `GITHUB_APP_ID` — the submit form opens its pull request as a GitHub App. The App's settings page gives the id.
 - `GITHUB_APP_INSTALLATION_ID` — from that App's installation on the repository, the last part of the installation's
   settings address.

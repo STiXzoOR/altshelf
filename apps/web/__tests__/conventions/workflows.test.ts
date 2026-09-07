@@ -15,14 +15,7 @@ const root = join(import.meta.dirname, '../../../..')
 const workflowsDir = join(root, '.github/workflows')
 
 /** Named in §3.6, owed by a milestone that has not written it yet. Remove each one the day its file lands. */
-const PENDING = [
-  'stix-sync.yml',
-  'stix-links.yml',
-  'stix-release.yml',
-  'mirror-feeds.yml',
-  // Milestone 4d, Task 12: the indexer moves off the Vercel cron onto a schedule here (ADR 0044).
-  'index.yml'
-]
+const PENDING = ['stix-sync.yml', 'stix-links.yml', 'stix-release.yml', 'mirror-feeds.yml']
 
 interface Workflow {
   name: string
@@ -60,7 +53,7 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
 
   it('gives every scheduled workflow a valid cron and a manual trigger', () => {
     const scheduled = workflowFiles().map(workflow).filter(isScheduled)
-    expect(scheduled.map((entry) => entry.name).toSorted()).toEqual(['Discover', 'Health'])
+    expect(scheduled.map((entry) => entry.name).toSorted()).toEqual(['Discover', 'Health', 'Index'])
     for (const entry of scheduled) {
       const on = entry.on as { schedule: { cron: string }[]; workflow_dispatch?: unknown }
       expect(on.schedule[0]?.cron, entry.name).toMatch(/^(\S+\s+){4}\S+$/)
@@ -91,13 +84,12 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
 describe('the deployment', () => {
   const vercel = JSON.parse(readFileSync(join(root, 'apps/web/vercel.json'), 'utf8')) as { buildCommand: string }
 
-  it('migrates on a production deployment alone, never from a preview (2026-09-07)', () => {
-    // Every deployment shares one database, so a preview's build was migrating production — a branch carrying a
-    // destructive migration would have applied it before anyone reviewed the pull request, and every preview spent
-    // a connection on a database it does not own. The build itself needs no database: it reads none until a
-    // request arrives.
-    expect(vercel.buildCommand).toMatch(/VERCEL_ENV/)
-    expect(vercel.buildCommand).toMatch(/db:migrate/)
+  it('downloads the catalogue rather than reaching for a database (ADR 0044)', () => {
+    // The build carries the snapshot the indexer published; there is no database to migrate and none to read. A
+    // build that cannot fetch it fails rather than shipping an empty site, and the previous deployment keeps
+    // serving.
+    expect(vercel.buildCommand).toMatch(/snapshot:pull/)
     expect(vercel.buildCommand).toMatch(/&& pnpm turbo run build/)
+    expect(vercel.buildCommand).not.toMatch(/migrate/)
   })
 })

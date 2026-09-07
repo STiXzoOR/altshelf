@@ -17,6 +17,11 @@ import './env.ts'
  */
 const nextConfig: NextConfig = {
   /**
+   * The catalogue travels with the function that reads it (ADR 0044). Next traces what a module imports; the
+   * snapshot is opened by path rather than imported, so it is named here or the deployment ships without it.
+   */
+  outputFileTracingIncludes: { '/**': ['./catalogue.db'] },
+  /**
    * Cache Components is off since 2026-09-07 (ADR 0044).
    *
    * It exists to let a page start streaming before its data answers, and to cache what is slow. The catalogue is a

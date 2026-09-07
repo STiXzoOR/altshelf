@@ -20,7 +20,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 52 | 🔨 in progress |
-| 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 14 | 1 | 🔨 in progress |
+| 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 14 | 12 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -48,12 +48,12 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4c | D — the pages | 7 | 7 | ✅ |
 | 4c | E — the review loop | 27 | 25 | 🔨 |
 | 4d | A — the record | 1 | 1 | ✅ |
-| 4d | B — the snapshot | 2 | 0 | ⬜ |
-| 4d | C — the repository on SQLite | 3 | 0 | ⬜ |
-| 4d | D — the indexer writes the snapshot | 2 | 0 | ⬜ |
-| 4d | E — the web application reads the snapshot | 2 | 0 | ⬜ |
+| 4d | B — the snapshot | 2 | 2 | ✅ |
+| 4d | C — the repository on SQLite | 3 | 3 | ✅ |
+| 4d | D — the indexer writes the snapshot | 2 | 2 | ✅ |
+| 4d | E — the web application reads the snapshot | 2 | 2 | ✅ |
 | 4d | F — the store as a rewrite | 1 | 0 | ⬜ |
-| 4d | G — delivery | 2 | 0 | ⬜ |
+| 4d | G — delivery | 2 | 2 | ✅ |
 | 4d | H — the gate | 1 | 0 | ⬜ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
@@ -84,18 +84,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4 | D | 43. close the milestone | 4/5 |
 | 4c | E | 34. the ambient background, as `apps.apple.com` paints it | 0/3 |
 | 4c | E | 48. every category has a hero on the whole wash, from a complete catalogue | 2/3 |
-| 4d | B | 2. the SQLite schema | 0/2 |
-| 4d | B | 3. the snapshot file — open, create, read | 0/2 |
-| 4d | C | 4. `catalog` — the shelves, the categories, the store scope | 0/2 |
-| 4d | C | 5. `catalog.searchPage` — FTS5 with the name first, and typos | 0/2 |
-| 4d | C | 6. `sources`, `news`, `apps`, `versions` | 0/2 |
-| 4d | D | 7. the writes | 0/2 |
-| 4d | D | 8. the run, against a snapshot | 0/2 |
-| 4d | E | 9. the read path | 0/2 |
-| 4d | E | 10. the boundaries and the skeletons | 0/2 |
 | 4d | F | 11. middleware, and a page per store | 0/2 |
-| 4d | G | 12. the workflow, the published snapshot, the deploy | 0/2 |
-| 4d | G | 13. Neon and Postgres leave | 0/2 |
 | 4d | H | 14. the gate, and the navigation measured | 0/1 |
 | 5 | F | 36. close the milestone | 4/6 |
 | 6 | A | 4. Phase A gate | 3/4 |
@@ -141,4 +130,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**209 of 269 tasks settled** across 12 plan documents.
+**220 of 269 tasks settled** across 12 plan documents.

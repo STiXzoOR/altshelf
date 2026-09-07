@@ -72,8 +72,15 @@ table and the statements that build it. Modify `packages/db/package.json` (`expo
 Postgres table has a SQLite counterpart with the same columns, JSON columns round-trip an array and an object, a boolean
 round-trips.
 
-- [ ] Failing tests as above; then the schema; then green.
-- [ ] Commit: `feat(db): the catalogue's tables as SQLite, arrays and documents as JSON text`.
+- [x] Failing tests as above; then the schema; then green.
+- [x] Commit: `feat(db): the catalogue's tables as SQLite, arrays and documents as JSON text`.
+
+**Record, 2026-09-07.** Rewritten in place rather than beside the Postgres schema: every consumer deep-imports
+`@altshelf/db/schema/*`, so porting the files keeps each import path and the whole repository, indexer and web app
+compile against the new dialect without a rename. Arrays and documents are `text({ mode: 'json' })`, an instant is
+`integer({ mode: 'timestamp_ms' })` so it arrives as a `Date` and sorts numerically, a boolean is an integer, and the
+enums are unions the columns carry as their `$type`. A test holds the Drizzle tables and the SQL that creates them
+together — a column in one and not the other is a query that fails only in production.
 
 ### Task 3: the snapshot file — open, create, read
 
@@ -86,10 +93,16 @@ Modify `packages/db/src/test.ts`: `withTestDb` opens `:memory:` and creates the 
 a write, `vacuumInto` produces a file that opens and answers, and a second `openSnapshot` on the same path shares the
 page cache rather than re-reading.
 
-- [ ] Failing tests as above; then the module; then green, and the whole database suite green on the new harness.
-- [ ] Commit: `feat(db): a snapshot is opened read-only and created from the schema`.
+- [x] Failing tests as above; then the module; then green, and the whole database suite green on the new harness.
+- [x] Commit: `feat(db): a snapshot is opened read-only and created from the schema`.
 
 ---
+
+**Record, 2026-09-07.** `openSnapshot` runs Drizzle's `sqlite-proxy` over `node:sqlite`, so nothing native ships. Two
+things the driver taught us, both now in its comments: `undefined` cannot be bound and means SQL NULL, and rows must be
+read positionally through `setReturnArrays` — read as objects, a join that selects `apps.name` and `sources.name` keeps
+only the last of them, which silently emptied every joined read. The harness is an in-memory snapshot per test rather
+than one shared database rolled back, which is simpler and removes the shared state.
 
 # Phase C — the repository on SQLite
 
@@ -100,8 +113,12 @@ becomes `exists (select 1 from json_each(kinds) where value in (…))`; `latest_
 `latest_date is null, latest_date desc`. Tests: the existing `catalog.test.ts` cases, unchanged in meaning, on the new
 harness.
 
-- [ ] The existing tests pass against SQLite, the store scope included.
-- [ ] Commit: `feat(db): the catalogue's shelves and its store scope on SQLite`.
+- [x] The existing tests pass against SQLite, the store scope included.
+- [x] Commit: `feat(db): the catalogue's shelves and its store scope on SQLite`.
+
+**Record, 2026-09-07.** `kinds && array[…]` became `exists (select 1 from json_each(kinds) where value in (…))`, and
+`desc nulls last` became `is null, desc` — SQLite sorts nulls high in a descending order, which would have filled the
+"recent" shelf with undated apps. The existing cases carried the port: 49 of them, unchanged in meaning.
 
 ### Task 5: `catalog.searchPage` — FTS5 with the name first, and typos
 
@@ -111,18 +128,28 @@ trust. Create `packages/db/src/repository/similar.ts`: the typo pass, a trigram 
 only when the match returns nothing. Tests: every existing search case, plus the ranking case from 2026-09-07 and a typo
 case that names the app.
 
-- [ ] Failing tests as above; then the query; then green.
-- [ ] Commit: `feat(db): search is FTS5, ranked by the name, with a typo pass that needs no extension`.
+- [x] Failing tests as above; then the query; then green.
+- [x] Commit: `feat(db): search is FTS5, ranked by the name, with a typo pass that needs no extension`.
+
+**Record, 2026-09-07.** An FTS5 match over the catalogue's names, subtitles, developers and bundle ids, kept true by the
+table's own triggers — the external-content index has no other way to be told, and a stale one is invisible until a
+search misses. Every term is quoted, so a reader's punctuation is not syntax. The ranking is 2026-09-07's: an exact
+name, then a name that begins with the words, then trust, then the shorter name. The typo pass is TypeScript over the
+catalogue's three thousand names, 1.2 ms measured, and runs only when the index found nothing.
 
 ### Task 6: `sources`, `news`, `apps`, `versions`
 
 **Files.** Modify the remaining repository modules for SQLite: the correlated count in `sources.scopedCount`, the
 `exists` subquery in `news.recent`, `apps.forSource`, `versions`. Tests: the existing cases on the new harness.
 
-- [ ] The existing tests pass against SQLite.
-- [ ] Commit: `feat(db): the directory, the news and a source's apps on SQLite`.
+- [x] The existing tests pass against SQLite.
+- [x] Commit: `feat(db): the directory, the news and a source's apps on SQLite`.
 
 ---
+
+**Record, 2026-09-07.** The directory's correlated count, the news feed's installable subquery and a source's apps
+carried over unchanged apart from the array overlap. `now()` is `unixepoch() * 1000`, because an instant is milliseconds
+here.
 
 # Phase D — the indexer writes the snapshot
 
@@ -132,8 +159,11 @@ case that names the app.
 `excluded` is SQLite's too, so the shape survives; arrays become JSON. Tests: the existing write tests on the new
 harness, the 2026-09-07 kinds case included.
 
-- [ ] The existing tests pass against SQLite.
-- [ ] Commit: `feat(db): the indexer's writes on SQLite`.
+- [x] The existing tests pass against SQLite.
+- [x] Commit: `feat(db): the indexer's writes on SQLite`.
+
+**Record, 2026-09-07.** `onConflictDoUpdate` with `excluded` is SQLite's too, so the writes needed no reshaping. 136
+database tests green.
 
 ### Task 8: the run, against a snapshot
 
@@ -144,10 +174,17 @@ next one with `vacuumInto`. Modify `packages/db/scripts/seed-e2e.ts` to seed a s
 `packages/indexer/__tests__/snapshot-run.test.ts` — a run over MSW-served feeds produces a file whose catalogue answers,
 and a second run over a 304 leaves the previous copy in place.
 
-- [ ] Failing tests as above; then the entry; then green.
-- [ ] Commit: `feat(indexer): a run reads the published snapshot and writes the next one`.
+- [x] Failing tests as above; then the entry; then green.
+- [x] Commit: `feat(indexer): a run reads the published snapshot and writes the next one`.
 
 ---
+
+**Record, 2026-09-07.** The entry points open a snapshot instead of a connection; `openForWriting` creates one when
+there is none, which is a first run or a fresh clone. A run ends by rebuilding the search index and, when `--publish`
+names a path, writing the packed copy with `vacuum into`. The migrations, the drizzle config and the migrate script are
+deleted: a snapshot is built whole, never altered in place. Verified against twelve live feeds — 8 ok, 4 failed, 15 s —
+producing 147 apps, 134 catalogue rows, 366 versions and 58 news items, with search answering and 131 of the 134
+carrying kinds.
 
 # Phase E — the web application reads the snapshot
 
@@ -160,8 +197,13 @@ and the single handle). Modify `apps/web/next.config.ts` (`outputFileTracingIncl
 `apps/web/__tests__/conventions/no-request-database.test.ts` — no module under `app/` or `data/` imports a Postgres
 driver, and no catalogue read is wrapped in `'use cache'`.
 
-- [ ] Failing tests as above; then the read path; then green.
-- [ ] Commit: `feat(web): every page reads the snapshot the deployment carries`.
+- [x] Failing tests as above; then the read path; then green.
+- [x] Commit: `feat(web): every page reads the snapshot the deployment carries`.
+
+**Record, 2026-09-07.** `data/database.ts` opens the file read-only at module scope; the path is `ALTSHELF_SNAPSHOT`,
+else `catalogue.db` beside the working directory, which is where the build traces it. Every `use cache`, `cacheTag` and
+`cacheLife` is gone from the data layer, the cron route with them, and the convention test that allowed one importer
+outside the data layer now allows none.
 
 ### Task 10: the boundaries and the skeletons
 
@@ -170,10 +212,18 @@ the hub and storefront pages; keep the skeleton components only where a genuinel
 tests that assert a boundary. Tests: `apps/web/__tests__/conventions/no-data-skeletons.test.ts` — no route has a
 `loading.tsx` whose fallback is a catalogue skeleton; a page test renders each page with content present in one pass.
 
-- [ ] Failing tests as above; then the deletions; then green.
-- [ ] Commit: `feat(web): a page renders whole, because nothing it reads is slow`.
+- [x] Failing tests as above; then the deletions; then green.
+- [x] Commit: `feat(web): a page renders whole, because nothing it reads is slow`.
 
 ---
+
+**Record, 2026-09-07.** Eleven `loading.tsx` files, every Suspense boundary over a catalogue read, and
+`modules/storefront/skeletons.tsx` are deleted. Cache Components went with them: it is the feature those boundaries
+exist for, it had nothing left to cache, and it forbids the plain dynamic rendering a page that reads a cookie now wants
+— the build says so outright. The pages await their own bodies rather than rendering async components as elements, which
+is also what lets a test render them. Measured on the built site: zero skeletons in the HTML of every page, and a click
+paints the destination's heading in 111 ms with no intermediate state, against `apps.apple.com`'s 137 ms and our own 391
+ms behind seventeen skeletons the day before. Pages serve in 11–143 ms from the indexer's own snapshot.
 
 # Phase F — the store as a rewrite
 
@@ -201,8 +251,15 @@ build downloads the snapshot; the cron is gone; the migrate step is gone). Creat
 Tests: `apps/web/__tests__/conventions/workflows.test.ts` — `index.yml` is in the spec's table, has the schedule and the
 permissions it needs, and `vercel.json` has no cron and no migrate.
 
-- [ ] Failing tests as above; then the workflow; then green.
-- [ ] Commit: `ci: the indexer runs in Actions, publishes the snapshot and asks for a deployment`.
+- [x] Failing tests as above; then the workflow; then green.
+- [x] Commit: `ci: the indexer runs in Actions, publishes the snapshot and asks for a deployment`.
+
+**Record, 2026-09-07.** `index.yml` runs every six hours: it downloads the published snapshot, indexes, publishes the
+next one to the `snapshot` release and asks Vercel for a deployment. The build is
+`ALTSHELF_SNAPSHOT=apps/web/catalogue.db pnpm snapshot:pull && …`, and `outputFileTracingIncludes` carries the file into
+the function, because a path is not an import and Next traces imports. `pnpm snapshot:pull` and `pnpm snapshot:build`
+are what a clone needs; the pull refuses cleanly when nothing is published yet, which is what a build should do rather
+than ship an empty site.
 
 ### Task 13: Neon and Postgres leave
 
@@ -212,10 +269,14 @@ the env schema, the workflows and the documentation; update `README.md`, `CONTRI
 `AGENTS.md` files that name Postgres. Tests: the env schema's test, and a convention test that no manifest depends on
 `pg`, `@neondatabase/serverless` or `@electric-sql/pglite`.
 
-- [ ] Failing tests as above; then the deletions; then green.
-- [ ] Commit: `chore: Neon and Postgres leave the project`.
+- [x] Failing tests as above; then the deletions; then green.
+- [x] Commit: `chore: Neon and Postgres leave the project`.
 
 ---
+
+**Record, 2026-09-07.** `pg`, `@neondatabase/serverless`, `@electric-sql/pglite`, `@types/pg` and `drizzle-kit` are out
+of the catalog and every manifest; `DATABASE_URL` is out of the env schema, the three workflows, the Playwright config
+and the documentation. CI and the end-to-end job no longer start a Postgres service.
 
 # Phase H — the gate
 
