@@ -5,28 +5,31 @@
  * mapping and the page. It is deliberately the same three apps the stories and the unit tests use, so a failure at
  * one level is recognisable at the others.
  *
- * Idempotent: it deletes the source first, and the foreign keys cascade.
+ * It writes a whole file rather than clearing rows out of a shared database, because that is what a run does now
+ * (ADR 0044): a snapshot is built, not migrated. `ALTSHELF_SNAPSHOT` says where, so the run and the server that
+ * reads it agree.
  */
-import { eq } from 'drizzle-orm'
-import { createDb } from '../src/client.ts'
+import { rmSync } from 'node:fs'
 import { appsTable } from '../src/schema/apps.ts'
 import { newsTable } from '../src/schema/news.ts'
 import { sourcesTable } from '../src/schema/sources.ts'
 import { versionsTable } from '../src/schema/versions.ts'
+import { createSnapshot } from '../src/snapshot/create.ts'
+import { rebuildSearchIndex } from '../src/snapshot/publish.ts'
 import { recomputeCatalog } from '../src/write/recompute-catalog.ts'
 
-const url = process.env['DATABASE_URL']
-if (url === undefined || url === '') {
-  throw new Error('DATABASE_URL is not set')
+const path = process.env['ALTSHELF_SNAPSHOT']
+if (path === undefined || path === '') {
+  throw new Error('ALTSHELF_SNAPSHOT is not set')
 }
 
 /** The host, and the id the registry would derive from the feed's URL — the two must agree or the submit flow's
  * duplicate check, which matches on the normalised id, misses this source. */
 const HOST = 'stix.example'
 const SOURCE_ID = `${HOST}/apps.json`
-const db = createDb({ url, mode: 'local' })
 
-await db.delete(sourcesTable).where(eq(sourcesTable.id, SOURCE_ID))
+rmSync(path, { force: true })
+const db = createSnapshot(path)
 
 await db.insert(sourcesTable).values({
   id: SOURCE_ID,
@@ -151,5 +154,7 @@ await recomputeCatalog(db, [
   'com.rileytestut.Delta.Beta'
 ])
 
-console.log('seeded')
+await rebuildSearchIndex(db)
+
+console.log(`seeded ${path}`)
 process.exit(0)

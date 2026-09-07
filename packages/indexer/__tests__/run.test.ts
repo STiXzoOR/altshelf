@@ -182,8 +182,8 @@ describe('indexAll', () => {
   it('records a row in the fetch log whether or not anything changed', async () => {
     await withTestDb(async (db) => {
       await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])).deps)
-      const log = await db.execute<{ count: number }>(sql`select count(*)::int as count from fetch_log`)
-      expect(Number(log.rows[0]?.count)).toBe(1)
+      const log = await db.all<[number]>(sql`select count(*) from fetch_log`)
+      expect(log[0]?.[0]).toBe(1)
     })
   })
 

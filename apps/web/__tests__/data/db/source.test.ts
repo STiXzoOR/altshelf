@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sourceOf } from '@/data/db/source'
-import { seedSource, SLUG, tagsUsedBy, withCatalogDb } from '../../helpers/catalog-db.ts'
-
-vi.mock('next/cache', async () => {
-  const helpers = await import('../../helpers/catalog-db.ts')
-  return { cacheTag: helpers.record, cacheLife: () => {} }
-})
+import { seedSource, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
@@ -13,16 +8,6 @@ vi.mock('@/data/database', async (importOriginal) => {
 })
 
 describe('sourceOf', () => {
-  it('is tagged for the source it read', async () => {
-    await withCatalogDb(async (db) => {
-      await seedSource(db)
-
-      // The indexer calls `revalidateTag('source:<slug>')` for every source it changed. A tag that does not match
-      // is invisible: the source updates, the page keeps serving what it had, and nothing fails.
-      expect(await tagsUsedBy(() => sourceOf(SLUG))).toEqual([`source:${SLUG}`])
-    })
-  })
-
   it('reads a row as what a storefront header needs', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)

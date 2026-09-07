@@ -5,7 +5,6 @@
  * source, and search, which is not cached at all — §7.2's table. A query string is not a tag, and a cached search
  * goes stale for one visitor and never for anyone else.
  */
-import { cacheLife, cacheTag } from 'next/cache'
 import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
@@ -85,10 +84,6 @@ const toCatalogListing = (row: CatalogRow): Listing => ({
 })
 
 export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   const db = handle()
   const scope = scopeOf(store)
   const [featured, recent, popular, categories] = await Promise.all([
@@ -130,10 +125,6 @@ const CATEGORY_SOURCES = 10
  * so, rather than answering a 404 to a preference (ADR 0043).
  */
 export async function categoryFrontOf(category: string, store: StoreFilter): Promise<CategoryFront | null> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   const db = handle()
   const scope = scopeOf(store)
   const [featured, recent, popular, top] = await Promise.all([
@@ -156,10 +147,6 @@ export async function categoryFrontOf(category: string, store: StoreFilter): Pro
 }
 
 export async function topSourcesOf(limit: number, store: StoreFilter): Promise<readonly SourceView[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   return (await sources.top(handle(), limit, undefined, scopeOf(store))).map(toSourceView)
 }
 
@@ -170,12 +157,6 @@ export async function topSourcesOf(limit: number, store: StoreFilter): Promise<r
  * an hour, and the indexer invalidates the tag on every run anyway.
  */
 export async function statsOf(): Promise<Stats> {
-  'use cache'
-  cacheTag('catalog')
-  // Minutes rather than hours: the front says how long ago the catalogue was updated, and that is read against
-  // the instant these were counted.
-  cacheLife('minutes')
-
   const stats = await catalog.stats(handle())
   return {
     sources: stats.sources,
@@ -186,18 +167,10 @@ export async function statsOf(): Promise<Stats> {
 }
 
 export async function categoriesOf(store: StoreFilter): Promise<readonly CategoryCount[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   return (await catalog.categories(handle(), scopeOf(store))).map((row) => ({ id: row.category, count: row.count }))
 }
 
 export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   const db = handle()
   const scope = scopeOf(store)
   const filter = {
@@ -217,10 +190,6 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
 }
 
 export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | null> {
-  'use cache'
-  cacheTag(`app:${bundleId}`)
-  cacheLife('hours')
-
   const db = handle()
   const entry = await catalog.byBundleId(db, bundleId)
   if (entry === undefined) {
@@ -228,12 +197,6 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
   }
 
   const carriers = await catalog.carriers(db, bundleId)
-  // One tag per carrying source, so a feed that replaced everything rebuilds this page too. Declared after the
-  // read because the carriers are what say which sources they are.
-  for (const carrier of carriers) {
-    cacheTag(`source:${carrier.source.slug}`)
-  }
-
   const canonical = carriers.find((carrier) => carrier.canonical) ?? carriers[0]
   if (canonical === undefined) {
     // Every source carrying it is blocked, which makes the app invisible rather than partly visible.
@@ -286,10 +249,6 @@ const toCarrierView = (
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {
-  'use cache'
-  cacheTag(`app:${bundleId}`)
-  cacheLife('hours')
-
   const db = handle()
   const entry = await catalog.byBundleId(db, bundleId)
   if (entry === undefined) {
@@ -300,16 +259,11 @@ export async function versionsOf(bundleId: string): Promise<readonly VersionView
   if (source === undefined) {
     return []
   }
-  cacheTag(`source:${source.slug}`)
 
   return (await versions.forApp(db, source.id, bundleId)).map(toVersionView)
 }
 
 export async function newsOf(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   const rows = await news.recent(handle(), limit, scopeOf(store))
 
   return rows.flatMap((row) => {
@@ -337,10 +291,6 @@ export async function newsOf(limit: number, store: StoreFilter): Promise<readonl
  * indexed it rather than an hour later.
  */
 export async function bundleIdsOf(limit: number): Promise<readonly string[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   return catalog.bundleIds(handle(), limit)
 }
 
@@ -358,10 +308,10 @@ export async function lastIndexedAtOf(): Promise<string | null> {
 const KINDS_PER_STORE: Record<string, readonly Kind[]> = { pal: ['pal'], classic: ['ipa'], sidestore: ['ipa'] }
 
 /**
- * A search, uncached.
+ * A search.
  *
- * No `use cache` and no tag: §7.2's table makes this the one uncached read on the site, because a query string is
- * not a tag. The route handler in front of it sets the edge cache header instead.
+ * The route handler in front of it sets the edge cache header; the read itself is the snapshot's FTS5 index, which
+ * answers in a tenth of a millisecond (ADR 0044).
  */
 export async function searchOf(query: SearchQuery): Promise<SearchResult> {
   const db = handle()

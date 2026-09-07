@@ -30,8 +30,7 @@ const APP: AppRow = {
   minOs: null,
   size: null,
   iconBlur: null,
-  localized: null,
-  search: ''
+  localized: null
 }
 
 const NEWS: NewsRow = {

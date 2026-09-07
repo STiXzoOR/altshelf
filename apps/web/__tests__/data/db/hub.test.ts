@@ -13,21 +13,7 @@ import {
   topSourcesOf,
   versionsOf
 } from '@/data/db/hub'
-import {
-  BUNDLE_ID,
-  seedApp,
-  seedNews,
-  seedSource,
-  seedVersion,
-  SLUG,
-  tagsUsedBy,
-  withCatalogDb
-} from '../../helpers/catalog-db.ts'
-
-vi.mock('next/cache', async () => {
-  const helpers = await import('../../helpers/catalog-db.ts')
-  return { cacheTag: helpers.record, cacheLife: () => {} }
-})
+import { BUNDLE_ID, seedApp, seedNews, seedSource, seedVersion, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
@@ -48,53 +34,6 @@ const seedSecondSource = async (db: Parameters<Parameters<typeof withCatalogDb>[
     status: 'ok'
   })
 }
-
-describe('the hub queries carry the tags the indexer invalidates', () => {
-  it.each([
-    ['shelves', () => shelvesOf('all')],
-    ['categories', () => categoriesOf('all')],
-    ['directory', () => directoryOf({ page: 1 }, 'all')],
-    ['news', () => newsOf(10, 'all')],
-    ['top sources', () => topSourcesOf(12, 'all')],
-    ['stats', () => statsOf()]
-  ])('%s is tagged for the catalogue', async (_name, run) => {
-    await withCatalogDb(async () => {
-      // The indexer calls `revalidateTag('catalog')` whenever anything changed. A tag that does not match is
-      // invisible: the catalogue updates, the page keeps serving what it had, and nothing fails.
-      expect(await tagsUsedBy(run)).toEqual(['catalog'])
-    })
-  })
-
-  it('a canonical app carries its own tag and one per carrying source', async () => {
-    await withCatalogDb(async (db) => {
-      await seedSource(db)
-      await seedSecondSource(db)
-      await seedApp(db)
-      await seedApp(db, { sourceId: SECOND_ID })
-      await db.insert(catalogTable).values({
-        bundleId: BUNDLE_ID,
-        canonicalSourceId: 'stix.example',
-        sourceIds: ['stix.example', SECOND_ID],
-        sourceCount: 2,
-        name: 'Delta'
-      })
-
-      expect(await tagsUsedBy(() => canonicalAppOf(BUNDLE_ID))).toEqual([
-        `app:${BUNDLE_ID}`,
-        `source:${SLUG}`,
-        `source:${SECOND_SLUG}`
-      ])
-    })
-  })
-
-  it('search is not cached at all', async () => {
-    await withCatalogDb(async () => {
-      // §7.2's table: a query string is not a tag, and a cached search is a search that goes stale for one
-      // visitor and never for anyone else.
-      expect(await tagsUsedBy(() => searchOf({ q: 'delta' }))).toEqual([])
-    })
-  })
-})
 
 describe('the hub reads the catalogue', () => {
   it('answers the featured shelf first, then what is new, then what the most carry', async () => {

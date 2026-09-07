@@ -5,7 +5,6 @@
  * source's, so a feed that replaced everything rebuilds all of them. Missing the second is the failure that looks
  * like a working site right up until a publisher renames something.
  */
-import { cacheLife, cacheTag } from 'next/cache'
 import type { Listing } from '@altshelf/constants/catalog'
 import { apps } from '@altshelf/db/repository/apps'
 import { sources } from '@altshelf/db/repository/sources'
@@ -17,10 +16,6 @@ import { scopeOf } from './store-scope.ts'
 
 /** A source's listings — the ones the reader's store can install (ADR 0043) — by name. */
 export async function listingsOf(slug: string, store: StoreFilter): Promise<readonly Listing[]> {
-  'use cache'
-  cacheTag(`source:${slug}`)
-  cacheLife('hours')
-
   const db = handle()
   const source = await sources.bySlug(db, slug)
   if (source === undefined) {
@@ -35,10 +30,6 @@ export async function listingsOf(slug: string, store: StoreFilter): Promise<read
 }
 
 export async function appOf(slug: string, bundleId: string): Promise<AppDetail | null> {
-  'use cache'
-  cacheTag(`app:${bundleId}`, `source:${slug}`)
-  cacheLife('hours')
-
   const db = handle()
   const source = await sources.bySlug(db, slug)
   if (source === undefined) {
@@ -53,10 +44,6 @@ export async function appOf(slug: string, bundleId: string): Promise<AppDetail |
 }
 
 export async function versionsOf(slug: string, bundleId: string): Promise<readonly VersionView[]> {
-  'use cache'
-  cacheTag(`app:${bundleId}`, `source:${slug}`)
-  cacheLife('hours')
-
   const db = handle()
   const source = await sources.bySlug(db, slug)
   if (source === undefined) {

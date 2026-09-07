@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newsOf } from '@/data/db/news'
-import { BUNDLE_ID, seedNews, seedSource, SLUG, tagsUsedBy, withCatalogDb } from '../../helpers/catalog-db.ts'
-
-vi.mock('next/cache', async () => {
-  const helpers = await import('../../helpers/catalog-db.ts')
-  return { cacheTag: helpers.record, cacheLife: () => {} }
-})
+import { BUNDLE_ID, seedNews, seedSource, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
@@ -13,14 +8,6 @@ vi.mock('@/data/database', async (importOriginal) => {
 })
 
 describe('newsOf', () => {
-  it('is tagged for the source it read', async () => {
-    await withCatalogDb(async (db) => {
-      await seedSource(db)
-
-      expect(await tagsUsedBy(() => newsOf(SLUG))).toEqual([`source:${SLUG}`])
-    })
-  })
-
   it('reads a row as an item, newest first, with the date left as an instant', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)

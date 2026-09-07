@@ -11,7 +11,6 @@
  * how a test starts passing against something other than what the developer thought they were running.
  */
 export function stubSecrets(): void {
-  process.env.DATABASE_URL ??= 'postgres://reader:secret@db.example.invalid/altshelf'
   process.env.CRON_SECRET ??= 'test-cron-secret-'.padEnd(32, 'x')
   process.env.GITHUB_APP_ID ??= '1'
   process.env.GITHUB_APP_INSTALLATION_ID ??= '2'

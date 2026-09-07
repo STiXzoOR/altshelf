@@ -32,7 +32,6 @@
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
     "db:seed-e2e": "node --experimental-strip-types scripts/seed-e2e.ts",
     "test": "vitest run",
     "typecheck": "tsc --pretty --noEmit"

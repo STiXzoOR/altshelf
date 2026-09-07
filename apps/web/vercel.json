@@ -2,11 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm --filter @altshelf/db db:migrate; fi && pnpm turbo run build --filter=@altshelf/web",
-  "crons": [
-    {
-      "path": "/api/cron/index",
-      "schedule": "0 */6 * * *"
-    }
-  ]
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm --filter @altshelf/db db:migrate; fi && pnpm turbo run build --filter=@altshelf/web"
 }

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { parseEnv } from '../env.ts'
 
 const complete = {
-  DATABASE_URL: 'postgres://user:pw@host/db',
   CRON_SECRET: 'x'.repeat(32),
   GITHUB_APP_ID: '123456',
   GITHUB_APP_PRIVATE_KEY: '-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----',

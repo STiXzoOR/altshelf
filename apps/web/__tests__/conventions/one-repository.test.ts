@@ -18,15 +18,6 @@ const web = join(import.meta.dirname, '../../')
 /** Where the database may be reached from. */
 const THE_DATA_LAYER = 'data'
 
-/**
- * The one file outside the data layer that may hold a database handle.
- *
- * It is the cron entry point, which writes rather than renders: it creates the pooled driver, hands it to
- * `indexAll` and invalidates tags. Nothing it does is a read on behalf of a page, so the seam has nothing to offer
- * it — and routing a write through a read interface would be the worse shape.
- */
-const THE_WRITER = 'app/api/cron/index/route.ts'
-
 const files = globSync(
   [
     'app/**/*.{ts,tsx}',
@@ -52,11 +43,13 @@ describe('only the data layer knows the database', () => {
     expect(files.length).toBeGreaterThan(0)
   })
 
-  it('has no importer of @altshelf/db outside the data layer and the cron route', () => {
+  // The cron entry point was the one exception until 2026-09-07; the indexer runs in Actions now (ADR 0044) and
+  // nothing in the application writes at all, so the data layer is the whole of what may reach the catalogue.
+  it('has no importer of @altshelf/db outside the data layer', () => {
     const offenders = files
       .filter((file) => importsDatabase(file))
       .map((file) => relative('.', file))
-      .filter((file) => !file.startsWith(`${THE_DATA_LAYER}/`) && file !== THE_WRITER)
+      .filter((file) => !file.startsWith(`${THE_DATA_LAYER}/`))
 
     expect(offenders).toEqual([])
   })

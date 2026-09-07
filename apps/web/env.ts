@@ -40,7 +40,8 @@ const DECIMAL_ID = /^\d+$/
  * anyone who guesses the path, so a short secret is a guessable one.
  */
 const secrets = {
-  DATABASE_URL: z.string().min(1),
+  /** Where the catalogue's snapshot sits, when it is not beside the deployment's root (ADR 0044). */
+  ALTSHELF_SNAPSHOT: z.string().optional(),
   CRON_SECRET: z.string().min(32),
   GITHUB_APP_ID: z.string().regex(DECIMAL_ID),
   GITHUB_APP_PRIVATE_KEY: z.string().regex(PEM_PRIVATE_KEY),
