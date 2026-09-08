@@ -1,28 +1,23 @@
-/**
- * One row per fetch attempt, successful or not.
- *
- * Kept separate from `sources` because `sources` holds the current state and this holds the history: a source that
- * fails intermittently looks healthy in one and obviously broken in the other, and the health issue of spec §11.3
- * needs the second view.
- */
-import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { instant, jsonDoc } from './columns.ts'
 import { sourcesTable } from './sources.ts'
 
-export const fetchLogTable = pgTable(
+export const fetchLogTable = sqliteTable(
   'fetch_log',
   {
-    id: serial('id').primaryKey(),
+    id: integer('id').primaryKey({ autoIncrement: true }),
     sourceId: text('source_id')
       .notNull()
       .references(() => sourcesTable.id, { onDelete: 'cascade' }),
-    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    at: instant('at')
+      .notNull()
+      .$defaultFn(() => new Date()),
     status: text('status').notNull(),
     httpStatus: integer('http_status'),
     bytes: integer('bytes'),
     durationMs: integer('duration_ms'),
-    warnings: jsonb('warnings'),
-    /** Whether the body differed from the last one. A run is mostly unchanged, and that is the useful signal. */
-    changed: boolean('changed').notNull().default(false)
+    warnings: jsonDoc<unknown>('warnings'),
+    changed: integer('changed', { mode: 'boolean' }).notNull().default(false)
   },
   (table) => [index('fetch_log_source_at_idx').on(table.sourceId, table.at)]
 )

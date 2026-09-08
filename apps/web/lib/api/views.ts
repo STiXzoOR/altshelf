@@ -4,7 +4,8 @@
  * A separate shape from the one the pages read: a page's view carries things a client has no use for — a blur
  * placeholder, an icon-health flag — and adding a field to a page's type should not change what the API publishes.
  */
-import type { Listing, SourceView } from '@altshelf/constants/catalog'
+import type { Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
+import { cardScreenshots } from '@/lib/card-screenshots'
 
 export function toApiSource(source: SourceView) {
   return {
@@ -30,6 +31,16 @@ export function toApiListing(listing: Listing) {
     ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
     ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
     ...(listing.app.sensitive === true ? { sensitive: true } : {}),
-    kinds: [...listing.kinds]
+    kinds: [...listing.kinds],
+    screenshots: cardScreenshots(listing.app.screenshots).map(toApiScreenshot)
+  }
+}
+
+function toApiScreenshot(shot: Screenshot) {
+  return {
+    url: shot.url,
+    ...(shot.width === undefined ? {} : { width: shot.width }),
+    ...(shot.height === undefined ? {} : { height: shot.height }),
+    ...(shot.device === undefined ? {} : { device: shot.device })
   }
 }

@@ -4,16 +4,17 @@ Extends the root `AGENTS.md`. Rules stated there are not repeated here.
 
 ## Identity
 
-The Drizzle schema, the migrations, and the repository interface every reader goes through. Postgres on Neon holds
-sources, apps, listings, versions and news in the canonical shape, because a quarter of feeds are offline at any
-moment and pages must render anyway.
+The Drizzle schema, the snapshot it lives in, and the repository interface every reader goes through. A SQLite file
+holds sources, apps, listings, versions and news in the canonical shape, because a quarter of feeds are offline at any
+moment and pages must render anyway; the indexer writes that file and the deployment carries it (ADR 0044), so no
+page reaches a network database and nothing waits on one.
 
 This package is **not** a place for business rules or for HTTP. It stores and returns; deciding what a feed means is
 `@altshelf/core`'s job and deciding what to fetch is the indexer's.
 
 ## Public surface
 
-The `exports` map: the schema, the migrations, and the repository functions. Pages and route handlers import the
+The `exports` map: the schema, the snapshot's open, create and publish, and the repository functions. Pages and route handlers import the
 repository, never the tables — that seam is what keeps the interface testable without a database and free to change
 schema underneath.
 

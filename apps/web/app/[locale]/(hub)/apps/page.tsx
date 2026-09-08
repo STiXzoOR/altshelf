@@ -1,10 +1,10 @@
-import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
-import { PageTitle } from '@/components/storefront/page-title'
+import { cn } from '@altshelf/ui/lib/utils'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { BrowseResults } from '@/modules/hub/browse-results'
-import { BrowseSearch } from '@/modules/hub/browse-search'
+import { BrowseTitle } from '@/modules/hub/browse-title'
 import { HubChrome } from '@/modules/hub/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -17,19 +17,6 @@ export async function generateMetadata(props: PageProps<'/[locale]/apps'>): Prom
 }
 
 /** What the shell shows while the results are on their way: the chips, then a lockup grid (§19.3). */
-function ResultsSkeleton() {
-  return (
-    <div data-slot='browse-skeleton' className='flex flex-col gap-4'>
-      <Skeleton className='h-8 w-64 rounded-full' />
-      <Skeleton className='h-4 w-20' />
-      <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6 2xl:grid-cols-4'>
-        {[0, 1, 2, 3, 4, 5].map((row) => (
-          <Skeleton key={row} className='h-20 rounded-2xl' />
-        ))}
-      </div>
-    </div>
-  )
-}
 
 /**
  * Browse and search (§19.7): the Apps tab, which is never empty.
@@ -42,22 +29,24 @@ function ResultsSkeleton() {
 export default async function BrowsePage(props: PageProps<'/[locale]/apps'>) {
   const routeParams = await props.params
   setRequestLocale(routeParams.locale)
-  const t = await getTranslations('hub')
 
   return (
     <HubChrome
       section='apps'
-      title={t('browseTitle')}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
-          <PageTitle title={t('browseTitle')} lede={t('browseLede')} trailing={<BrowseSearch />} />
+        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+          {/* "Results for “…”" over a search, as apps.apple.com names its search page. Awaited rather than
+              streamed: reading the address makes the route dynamic, and it renders in a millisecond (ADR 0044). */}
+          {await BrowseTitle({ searchParams: props.searchParams })}
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
-        <Suspense fallback={<ResultsSkeleton />}>
-          <BrowseResults searchParams={props.searchParams} />
-        </Suspense>
+      <div
+        data-slot='browse-body'
+        // The Apps dump: the chips 3 under the title box on a phone and a tablet, 11 from lg.
+        className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-0.75 pb-6 lg:px-10 lg:pt-2.75 lg:pb-8'
+      >
+        {await BrowseResults({ searchParams: props.searchParams })}
       </div>
     </HubChrome>
   )

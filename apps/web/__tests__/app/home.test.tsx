@@ -1,7 +1,10 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import Home from '@/app/[locale]/(hub)/page'
+import type { HubRepository } from '@/data/hub-types'
+import { givenStore } from '../helpers/cookies.ts'
 import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { renderPage } from '../helpers/render'
@@ -27,11 +30,29 @@ afterEach(() => {
  * static shell.
  */
 describe('the home page', () => {
-  it('leads with the featured shelf, as feature cards to canonical pages', async () => {
-    await renderPage(await Home(params))
-    const featured = await screen.findByRole('group', { name: 'Featured' })
+  it("leads with a Today row — two cards, the first stretched — to canonical pages, as the App Store's Today does", async () => {
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'New and updated' })
+    const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
-    expect(featured.querySelector('[data-slot="feature-card"]')).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(row).toHaveClass('today-row')
+    const cards = row.querySelectorAll('[data-slot="feature-card"]')
+    expect(cards.length).toBeGreaterThan(0)
+    expect(cards.length).toBeLessThanOrEqual(2)
+    expect(cards[0]).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(cards[0]).toHaveClass('xl:h-full')
+    expect(view.container.querySelector('[data-slot="today-row"] [data-slot="feature-card-row"]')).not.toBeNull()
+  })
+
+  it("spaces its sections by the App Store's 30px from sm, and 48 after the Today row", async () => {
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'New and updated' })
+
+    const stack = view.container.querySelector('[data-slot="front-stack"]')
+    // apps.apple.com: the Today row 8px under the title box on a phone, 16 from lg.
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'lg:px-10', 'pt-2', 'sm:pt-6', 'lg:pt-4')
+    expect(stack).not.toHaveClass('lg:gap-10', 'px-4', 'sm:px-6')
+    expect(view.container.querySelector('[data-slot="today-row"]')).toHaveClass('sm:pb-4.5')
   })
 
   it('lays new and updated out as lockup columns, and ranks the most carried', async () => {
@@ -57,7 +78,7 @@ describe('the home page', () => {
     await renderPage(await Home(params))
 
     expect(await screen.findByRole('group', { name: 'Games' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/apps?category=games')
+    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/categories/games')
   })
 
   it('shows the latest news with the source as a byline', async () => {
@@ -79,17 +100,32 @@ describe('the home page', () => {
     }
   })
 
-  it('offers a chip per category, into the browse page', async () => {
+  it('offers a tile per category the catalogue holds, into the browse page, as the App Store’s category grid', async () => {
     await renderPage(await Home(params))
 
     // Scoped to the page: the sidebar's Categories group links to the same place under the same name.
     const main = screen.getByRole('main')
-    expect(await within(main).findByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+    const games = await within(main).findByRole('link', { name: 'Games' })
+    expect(games).toHaveAttribute('href', '/categories/games')
+    expect(games).toHaveAttribute('data-slot', 'category-tile')
+    expect(main.querySelector('[data-slot="category-tiles"]')).not.toBeNull()
+  })
+
+  it('says Featured on a card whose app has no category worth a tab, rather than Other', async () => {
+    stubHub({
+      shelves: async () => [{ kind: 'featured', listings: [{ ...DELTA, app: { ...DELTA.app, category: 'other' } }] }]
+    })
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('main')
+    const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
+
+    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).toHaveTextContent('Featured')
+    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).not.toHaveTextContent('Other')
   })
 
   it('counts the catalogue in a numbers strip, with how fresh it is', async () => {
     await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'Featured' })
+    await screen.findByRole('group', { name: 'New and updated' })
     const numbers = screen.getByRole('region', { name: 'The catalogue' })
 
     expect(within(numbers).getByText('Sources')).toBeInTheDocument()
@@ -106,13 +142,6 @@ describe('the home page', () => {
     expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'The catalogue' })).toBeNull()
-  })
-
-  it('gives the nav bar its title, so the phone knows the page once the large title has gone', async () => {
-    const view = await renderPage(await Home(params))
-
-    expect(view.container.querySelector('[data-slot="nav-bar-title"]')).toHaveTextContent('AltShelf')
-    expect(screen.getByRole('heading', { level: 1, name: 'AltShelf' })).toBeInTheDocument()
   })
 
   it('puts the shelves inside the main landmark', async () => {
@@ -144,5 +173,48 @@ describe('the front’s cost', () => {
       expect(section.className).toContain('[content-visibility:auto]')
     }
     expect(sections[0]?.className).not.toContain('[content-visibility:auto]')
+  })
+})
+
+describe('the home page under a reader’s store (ADR 0043)', () => {
+  it('reads the store from the cookie and asks every read for it', async () => {
+    givenStore('pal')
+    const shelves = vi.fn<HubRepository['shelves']>(() => Promise.resolve([]))
+    const categories = vi.fn<HubRepository['categories']>(() => Promise.resolve([]))
+    const topSources = vi.fn<HubRepository['topSources']>(() => Promise.resolve([]))
+    const news = vi.fn<HubRepository['news']>(() => Promise.resolve([]))
+    stubHub({ shelves, categories, topSources, news })
+
+    await renderPage(await Home(params))
+    await screen.findByText('Nothing here yet')
+
+    expect(shelves).toHaveBeenCalledWith('pal')
+    expect(categories).toHaveBeenCalledWith('pal')
+    expect(topSources).toHaveBeenCalledWith(12, 'pal')
+    expect(news).toHaveBeenCalledWith(6, 'pal')
+  })
+
+  it('renders no section for a shelf the store has nothing in, and keeps the ones it has', async () => {
+    givenStore('pal')
+    stubHub({
+      shelves: () =>
+        Promise.resolve([
+          { kind: 'featured', listings: [] },
+          { kind: 'recent', listings: [] },
+          { kind: 'popular', listings: [DELTA] },
+          { kind: 'category', category: 'games', listings: [] }
+        ]),
+      topSources: () => Promise.resolve([]),
+      news: () => Promise.resolve([])
+    })
+
+    const view = await renderPage(await Home(params))
+    await screen.findByRole('group', { name: 'Carried by the most sources' })
+
+    expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Top sources' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Games' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Latest news' })).toBeNull()
+    expect(view.container.querySelector('[data-slot="today-row"]')).toBeNull()
   })
 })

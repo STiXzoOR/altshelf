@@ -35,6 +35,14 @@ describe('the root shell', () => {
     expect(source).toMatch(/process\.env\.VERCEL === '1' \? \(\s*<BotIdClient/)
   })
 
+  it('protects the directory, where the submit action posts from now that the form is a dialog there (2026-09-07)', () => {
+    const source = readFileSync(join(import.meta.dirname, '../../app/[locale]/layout.tsx'), 'utf8')
+
+    expect(source).toMatch(/path: '\/sources', method: 'POST'/)
+    expect(source).toMatch(/path: '\/\*\/sources', method: 'POST'/)
+    expect(source).not.toMatch(/path: '\/submit'/)
+  })
+
   it('carries the preference script in the head', async () => {
     await shell()
     expect(document.head.querySelector(`script#${PREFERENCE_SCRIPT_ID}`)).not.toBeNull()
@@ -46,7 +54,8 @@ describe('the root shell', () => {
     // `Sensitive` blurs on the attribute being present, so an absent one is unblurred artwork. A reader with
     // JavaScript off must still get the blur; the script narrows a stored preference, it does not establish this.
     expect(document.documentElement).toHaveAttribute('data-nsfw', 'blur')
-    expect(document.documentElement).toHaveAttribute('data-store', 'all')
+    // The store is a cookie the server reads (ADR 0043), so the document carries nothing about it.
+    expect(document.documentElement).not.toHaveAttribute('data-store')
   })
 
   it('sets lang from the request locale rather than a literal', async () => {

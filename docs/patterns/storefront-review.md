@@ -6,10 +6,12 @@ component is reviewed in Storybook, in both schemes, at the sizes it actually re
 
 ## The rule
 
-**Reach for a shadcn value before inventing one.** A radius is `rounded-*`. A control height is a `size` the button
-already has. A gap is a spacing step. A colour is a token. When the App Store's own value and a shadcn step disagree,
-the step wins and the difference goes unremarked, because a scale with one exception per component is a lookup table
-wearing a scale's name.
+**Reach for the token, and the token is the App Store's value.** Since ADR 0042 (spec §20) the theme _is_
+`apps.apple.com`'s scale: `rounded-lg` is its 17 px, `shadow-sm` its `0 3px 9px`, `lg:` its 1000 px, `text-title-3` its
+15 on 20. So a radius is `rounded-*`, a control height is a `size` the button already has, a gap is a spacing step, a
+type size is a role utility, a colour is a token — and reaching for the step and reaching for the measurement are the
+same act. A literal pixel in a component is still a defect, because it means a value the theme should carry does not;
+add the token, then use it. A scale with one exception per component is a lookup table wearing a scale's name.
 
 The exception is colour. Token values are measured, because the brand is the one thing a framework default cannot
 supply. A publisher's colour is the second half of that exception: it reaches a page through the `--tint` and
@@ -30,9 +32,9 @@ The App Store is three interfaces, not one that shrinks. A component is reviewed
 
 | Size    | Range         | What the App Store does there                                                      |
 | ------- | ------------- | ---------------------------------------------------------------------------------- |
-| Phone   | below 640px   | Tinted full-bleed rows, a tab bar, sheets that come up from the bottom             |
-| Tablet  | 640–1023px    | The phone's anatomy in a wider column; sheets become centred dialogs               |
-| Desktop | 1024px and up | The apps.apple.com lockup: a sidebar, small rows in a grid, no chrome at the edges |
+| Phone   | below 484px   | `apps.apple.com`'s phone: the 44px bar with the hamburger, the sidebar as a drawer |
+| Tablet  | 484–999px     | The sidebar beside the page at 25px gutters; the hero 10px in from the column      |
+| Desktop | 1000px and up | The apps.apple.com lockup: a sidebar, small rows in a grid, no chrome at the edges |
 
 ## The checklist
 

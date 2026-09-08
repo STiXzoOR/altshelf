@@ -5,7 +5,7 @@
  * not have to describe which source they mean. GitHub falls back to the template chooser if the form is renamed,
  * so a stale name here degrades rather than 404s.
  */
-const REPOSITORY = 'https://github.com/STiXzoOR/altshelf'
+export const REPOSITORY = 'https://github.com/STiXzoOR/altshelf'
 
 export function reportHref(slug: string, feedUrl: string): string {
   const url = new URL(`${REPOSITORY}/issues/new`)

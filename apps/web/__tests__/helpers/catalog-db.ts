@@ -19,20 +19,6 @@ const SOURCE_ID = 'stix.example'
 export const SLUG = 'stix'
 export const BUNDLE_ID = 'com.rileytestut.Delta'
 
-const recorded: string[] = []
-
-/** Stands in for `cacheTag`. Exported so a test file's `vi.mock` factory can hand it over. */
-export function record(...tags: string[]): void {
-  recorded.push(...tags)
-}
-
-/** The tags one read declares. */
-export async function tagsUsedBy(run: () => Promise<unknown>): Promise<string[]> {
-  recorded.length = 0
-  await run()
-  return [...recorded]
-}
-
 let current: Db | undefined
 
 /**

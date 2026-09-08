@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
+import { appsTable } from '../../src/schema/apps.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
 
@@ -270,6 +271,81 @@ describe('sources.top and the directory’s order', () => {
         'down.example',
         'empty.example'
       ])
+    })
+  })
+})
+
+describe('sources.top for one category', () => {
+  it('ranks sources by how many apps they carry in that category, and lists none that carry none there', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await seed(db, { id: 'b.example', slug: 'bravo' })
+      await seed(db, { id: 'x.example', slug: 'blocked', blocked: true })
+      const app = (sourceId: string, bundleId: string, category: string) =>
+        db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, category })
+      await app('a.example', 'com.g1', 'games')
+      await app('a.example', 'com.g2', 'games')
+      await app('b.example', 'com.g1', 'games')
+      await app('b.example', 'com.u1', 'utilities')
+      await app('b.example', 'com.u2', 'utilities')
+      await app('x.example', 'com.g1', 'games')
+      await app('x.example', 'com.g2', 'games')
+      await app('x.example', 'com.g3', 'games')
+
+      expect((await sources.top(db, 10, 'games')).map((row) => row.slug)).toEqual(['alpha', 'bravo'])
+      expect((await sources.top(db, 10, 'utilities')).map((row) => row.slug)).toEqual(['bravo'])
+      expect((await sources.top(db, 1, 'games')).map((row) => row.slug)).toEqual(['alpha'])
+    })
+  })
+})
+
+describe('sources under a store’s scope', () => {
+  const PAL = { kinds: ['pal'] } as const
+
+  const given = async (db: TestDatabase) => {
+    await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
+    await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
+    await seed(db, { id: 'c.example', slug: 'charlie', trust: 'developer' })
+    await db.update(sourcesTable).set({ appCount: 3, status: 'ok' })
+    const app = (sourceId: string, bundleId: string, kinds: string[]) =>
+      db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, category: 'games', kinds })
+    await app('a.example', 'com.a1', ['pal'])
+    await app('a.example', 'com.a2', ['ipa'])
+    await app('a.example', 'com.a3', ['ipa'])
+    await app('b.example', 'com.b1', ['pal'])
+    await app('b.example', 'com.b2', ['pal', 'ipa'])
+    await app('b.example', 'com.b3', ['pal'])
+    await app('c.example', 'com.c1', ['ipa'])
+    await app('c.example', 'com.c2', ['ipa'])
+    await app('c.example', 'com.c3', ['ipa'])
+  }
+
+  it('the top sources are ranked by what the store can install, and one with nothing is not there', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await sources.top(db, 10, undefined, PAL)
+
+      expect(rows.map((row) => row.slug)).toEqual(['bravo', 'alpha'])
+      expect(rows.map((row) => row.appCount)).toEqual([3, 1])
+    })
+  })
+
+  it('a category’s top sources honour the scope too', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect((await sources.top(db, 10, 'games', PAL)).map((row) => row.slug)).toEqual(['bravo', 'alpha'])
+    })
+  })
+
+  it('the directory lists and counts the sources with something for the store', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const rows = await sources.directory(db, { limit: 10, offset: 0, kinds: ['pal'] })
+
+      expect(rows.map((row) => row.slug)).toEqual(['bravo', 'alpha'])
+      expect(rows[0]?.appCount).toBe(3)
+      expect(await sources.directoryTotal(db, { kinds: ['pal'] })).toBe(2)
+      expect(await sources.directoryTotal(db, { trust: 'official', kinds: ['pal'] })).toBe(1)
     })
   })
 })

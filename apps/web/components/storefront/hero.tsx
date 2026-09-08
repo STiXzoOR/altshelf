@@ -7,17 +7,17 @@ import { isOptimisableImage } from '@/lib/image-hosts'
 import { tintStyle } from '@/lib/tint'
 
 /**
- * The product hero (§19.6): a source's or an app's own colour as the ground, its artwork blurred over it, the icon
- * tile, the name as the page heading, the subtitle, a meta line, the actions and, on a source, the fact ribbon.
+ * `apps.apple.com`'s product header (spec §20.9): a source's or an app's own colour as the ground, its artwork
+ * washed over it on the hero material and shaded to the foot, the icon at 194px, the name as the page heading at
+ * the header role, the subtitle, a meta line, the actions and, on a source, the fact ribbon.
  *
- * `apps.apple.com` paints the app's colour full-bleed with white words; AltStore's phone header does the same; the
- * Astro site blurred the first screenshot. This is all three. The colour arrives through the `--tint` pair set as
- * an inline style by `tintStyle` (ADR 0040) — never a literal — and the artwork is `next/image` at `blur-3xl`, so
- * whatever a publisher shipped becomes a wash of its own colours rather than a picture competing with the words.
- * A shade to black at the foot is what keeps white legible over any artwork; over the bare tint, `tintPair` has
- * already darkened the ground until white reads. Nothing on the tint is dimmed with opacity: the pair guarantees
- * AA for solid white only, and browsers composite in gamma space, so white at 80 % over a ground that just passes
- * lands near 3:1. The quieter lines are quieter by size and weight.
+ * The band is 286px from `lg` with the lockup centred in it, 46px above and below, the icon 26px from the words,
+ * all inset by the 40px gutter. The colour arrives through the `--tint` pair set as an inline style by `tintStyle`
+ * (ADR 0040) — never a literal — and the artwork is `next/image` under a layer of `blur(100px) saturate(1.5)`, so
+ * whatever a publisher shipped becomes a wash of its own colours rather than a picture competing with the words;
+ * the gradient from a fifth of the way down to 60 % black at the foot is the App Store's own shade. Nothing on the
+ * tint is dimmed with opacity, where the App Store sets its subtitle at 60 %: the pair guarantees AA for solid
+ * white only (§19.5), so the quieter lines are quieter by size and weight.
  *
  * The icon is the caller's: an `app-icon` at `hero` size, morphing from the row it was opened from, or a
  * `source-icon`. The hero does not know which; the `variant` only decides the tile's corner and where the ribbon
@@ -49,14 +49,19 @@ interface HeroProps {
   className?: string | undefined
 }
 
-/** §19.3: the sizes the hero paints its art at. It is a background, so the viewport is the size. */
-const ART_SIZES = '(min-width: 64rem) 1280px, 100vw'
+/** The sizes the hero paints its art at. It is a background, so the viewport is the size. */
+const ART_SIZES = '(min-width: 1000px) 1280px, 100vw'
 
-const tileVariants = cva('relative shrink-0 shadow-lg ring-2 ring-white/30', {
+/**
+ * The tile under the icon. An app's icon has its own edge and a shadow, as apps.apple.com draws it, and no ring; a
+ * source's round mark sits on the tint with no edge of its own, so the ring is what separates it from the ground.
+ */
+const tileVariants = cva('relative shrink-0 shadow-lg', {
   variants: {
     variant: {
       app: 'rounded-icon',
-      source: 'size-24 rounded-full sm:size-32 lg:size-48'
+      // The same 128 and 194 an app's icon has, so the two pages measure the same at every width.
+      source: 'size-32 rounded-full ring-2 ring-white/30 lg:size-48.5'
     }
   }
 })
@@ -66,13 +71,19 @@ export function Hero(props: HeroProps) {
     props.art === undefined ? null : (
       <div data-slot='hero-art' aria-hidden='true' className='absolute inset-0'>
         <Image
+          data-slot='hero-art-image'
           src={props.art}
           alt=''
           fill
           sizes={ART_SIZES}
+          // The hero is the top of every product page, and its art the page's largest paint: never lazy.
+          priority
           unoptimized={!isOptimisableImage(props.art)}
-          className='scale-110 object-cover opacity-60 blur-3xl saturate-150'
+          // At 80 % so the publisher's colour shows through a dark icon; the wash does the rest.
+          className='object-cover opacity-80'
         />
+        {/* `.blur`: the wash that turns the artwork into its own colours. */}
+        <div data-slot='hero-wash' className='absolute inset-0 backdrop-material-hero' />
       </div>
     )
 
@@ -81,30 +92,36 @@ export function Hero(props: HeroProps) {
       data-slot='hero'
       data-variant={props.variant}
       style={tintStyle(props.tint)}
+      // From `lg` the band is the App Store's 286px and the words sit in its vertical middle.
       className={cn(
-        'relative isolate overflow-hidden bg-tint text-tint-foreground sm:min-h-52 lg:min-h-72',
+        'relative isolate overflow-hidden bg-tint text-tint-foreground sm:min-h-52 lg:flex lg:min-h-71.5 lg:flex-col lg:justify-center',
         props.className
       )}
     >
-      {/* The two layers under the words: the artwork, then the shade that keeps white legible over it. */}
+      {/* The two layers under the words: the artwork with its wash, then the shade that keeps white legible. */}
       {art === null ? null : props.sensitive === true ? (
-        <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} className='absolute inset-0'>
+        <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} labelled className='absolute inset-0'>
           {art}
         </Sensitive>
       ) : (
         art
       )}
       {art === null ? null : (
-        <div
-          data-slot='hero-shade'
-          aria-hidden='true'
-          className='absolute inset-0 bg-linear-to-b from-transparent via-black/20 to-black/60'
-        />
+        <>
+          {/* A veil over the wash: a light icon washes light, and on AltStore's own page the title scored 2.7 and
+              Share 2.7 on it (2026-09-07); the shade below only reaches the foot. */}
+          <div data-slot='hero-veil' aria-hidden='true' className='absolute inset-0 bg-black/35' />
+          <div
+            data-slot='hero-shade'
+            aria-hidden='true'
+            className='absolute inset-0 bg-linear-to-b from-transparent from-20% to-black/60'
+          />
+        </>
       )}
 
       <div
         data-slot='hero-content'
-        className='relative mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-5 px-4 pt-14 pb-6 sm:gap-x-6 sm:p-6 lg:gap-x-8 lg:px-10 lg:py-10'
+        className='relative flex flex-wrap items-center gap-x-4 gap-y-5 px-4 pt-14 pb-6 sm:gap-x-6 sm:p-6 lg:gap-x-6.5 lg:px-10 lg:py-11.5'
       >
         <div data-slot='hero-icon' className={tileVariants({ variant: props.variant })}>
           {props.icon}
@@ -112,10 +129,8 @@ export function Hero(props: HeroProps) {
 
         <div data-slot='hero-words' className='flex min-w-0 flex-1 flex-col'>
           <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
-            <h1
-              data-slot='hero-title'
-              className='text-xl font-bold text-balance sm:text-2xl lg:text-4xl lg:tracking-tight'
-            >
+            {/* `letter-spacing: -0.68px` at 34 on apps.apple.com's product header: two hundredths of an em. */}
+            <h1 data-slot='hero-title' className='text-header font-bold tracking-[-0.02em] text-balance'>
               {props.title}
             </h1>
             {props.badge === undefined ? null : (
@@ -129,15 +144,12 @@ export function Hero(props: HeroProps) {
             )}
           </div>
           {props.subtitle === undefined ? null : (
-            <p
-              data-slot='hero-subtitle'
-              className='mt-0.5 text-sm font-medium sm:text-base lg:mt-1 lg:text-lg lg:font-semibold'
-            >
+            <p data-slot='hero-subtitle' className='mt-1 text-title-2 font-bold text-white/60'>
               {props.subtitle}
             </p>
           )}
           {props.meta === undefined ? null : (
-            <div data-slot='hero-meta' className='mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm'>
+            <div data-slot='hero-meta' className='mt-2 flex flex-wrap items-center gap-2 text-body text-white/60'>
               {props.meta}
             </div>
           )}

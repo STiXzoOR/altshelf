@@ -16,6 +16,7 @@
  * effect on the next run, not whenever the publisher happens to edit their feed.
  */
 import { eq } from 'drizzle-orm'
+import { appKinds } from '@altshelf/core/kinds'
 import type { ParseResult } from '@altshelf/core/parse'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
@@ -147,7 +148,10 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
       permissions: app.appPermissions ?? null,
       beta: app.beta ?? false,
       patreon: app.patreonURL === undefined ? null : { url: app.patreonURL },
-      kinds: [...new Set(app.versions.map((version) => version.kind).filter((kind) => kind !== undefined))],
+      // Derived from each version's own address, not read from a `kind` field: that field is the AltShelf format's
+      // own, and a third-party feed does not send it, so every app carried no kind at all and the reader's store
+      // (ADR 0043) filtered the catalogue down to nothing (2026-09-07).
+      kinds: [...appKinds(app)],
       latestVersion: latest?.version ?? null,
       latestDate: toDate(latest?.date),
       minOs: latest?.minOSVersion ?? null,

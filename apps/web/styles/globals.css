@@ -34,23 +34,3 @@
 @source '../modules/**/*.{ts,tsx}';
 @source '../.storybook/**/*.{ts,tsx}';
 @source '../../../packages/ui/src/components/**/*.{ts,tsx}';
-
-/**
- * The store filter, applied by the document rather than by JavaScript.
- *
- * §7.3 puts the reader's choice on `html[data-store]` before first paint, and every row that knows which clients
- * can install it carries `data-stores`. Hiding in CSS is what keeps the filtering off the main thread: a list of
- * two hundred rows filtered by re-rendering stutters on a phone, and this does the same job with no work per row.
- *
- * `~=` rather than `*=`, because a row offering `sidestore` must not match a filter for `store`.
- *
- * Unlayered on purpose. A row carries `flex` from the primitive, which lives in Tailwind's utilities layer and
- * would win against anything declared in `components` no matter how specific — layer order decides before
- * specificity does. Unlayered rules outrank every layer, which is the honest place for a rule about the document
- * rather than about a component.
- */
-html[data-store='pal'] [data-stores]:not([data-stores~='pal']),
-html[data-store='classic'] [data-stores]:not([data-stores~='classic']),
-html[data-store='sidestore'] [data-stores]:not([data-stores~='sidestore']) {
-  display: none;
-}

@@ -10,19 +10,39 @@
  */
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from 'nuqs/server'
 
-const STORES = ['all', 'pal', 'classic', 'sidestore'] as const
 const FLAGS = ['nsfw', 'tweaked', 'jailbreak'] as const
 const TRUSTS = ['official', 'developer', 'community', 'unverified'] as const
 const SORTS = ['relevance', 'recent', 'name'] as const
 
 export const searchParsers = {
   q: parseAsString.withDefault(''),
-  // `all` rather than absent: the store switch is a segmented control with a chosen option at all times, and the
-  // absence of a filter is one of its four positions rather than a missing value.
-  store: parseAsStringLiteral(STORES).withDefault('all'),
+  // No store here: the store is a cookie the server reads (ADR 0043), so a shared link never carries the sharer's.
   category: parseAsString,
   source: parseAsString,
   flags: parseAsArrayOf(parseAsStringLiteral(FLAGS)).withDefault([]),
   trust: parseAsStringLiteral(TRUSTS),
   sort: parseAsStringLiteral(SORTS).withDefault('relevance')
 }
+
+/** The address the browse page reads. */
+export type SearchState = {
+  q: string
+  category: string | null
+  source: string | null
+  flags: readonly (typeof FLAGS)[number][]
+  trust: (typeof TRUSTS)[number] | null
+  sort: (typeof SORTS)[number]
+}
+
+/**
+ * Whether the address asks for nothing at all — no word, no category, no source, no trust, no flag, no sort — which
+ * is when `/apps` is the App Store's Apps page of shelves rather than a list (§20.8). The store is not a question
+ * the address asks: every page, the shelves and the list alike, is the reader's store's.
+ */
+export const isFront = (state: SearchState): boolean =>
+  state.q === '' &&
+  state.category === null &&
+  state.source === null &&
+  state.trust === null &&
+  state.flags.length === 0 &&
+  state.sort === 'relevance'

@@ -68,7 +68,7 @@ const open = () =>
 const source = readFileSync(join(import.meta.dirname, '../../src/components/responsive-dialog.tsx'), 'utf8')
 
 describe('the shell', () => {
-  it('is a drawer below 640px', () => {
+  it('is a drawer below 484px', () => {
     stubWidth(PHONE)
     open()
 
@@ -76,7 +76,7 @@ describe('the shell', () => {
     expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeInTheDocument()
   })
 
-  it('is a centred dialog at 640px and above', () => {
+  it('is a centred dialog at 484px and above', () => {
     stubWidth(DESKTOP)
     open()
 
@@ -176,6 +176,49 @@ describe('what each shell adds', () => {
     expect(source).toContain('--drawer-content-max-height')
     expect(source).toContain('92dvh')
     expect(source).not.toMatch(/max-h-\[92dvh]/)
+  })
+
+  it('the sheet is full-bleed with its top corners at 24 and square at the foot, as an iOS sheet is (2026-09-07)', () => {
+    stubWidth(PHONE)
+    render(
+      <ResponsiveDialog open>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogBody>Body</ResponsiveDialogBody>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+
+    const popup = document.querySelector('[data-slot="drawer-popup"]')
+    expect(popup).toHaveClass('[--drawer-inset:0px]', 'rounded-2xl', 'data-[swipe-direction=down]:rounded-b-none')
+    expect(popup).not.toHaveClass('[--drawer-inset:--spacing(2)]')
+  })
+
+  it("the drawer's body pads itself 16 around, which the header and footer leave to it; the dialog's content already does", () => {
+    stubWidth(PHONE)
+    const phone = render(
+      <ResponsiveDialog open>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
+          <ResponsiveDialogBody>Body</ResponsiveDialogBody>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+    expect(document.querySelector('[data-slot="responsive-dialog-body"]')).toHaveClass('p-4')
+    phone.unmount()
+
+    stubWidth(DESKTOP)
+    render(
+      <ResponsiveDialog open>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
+          <ResponsiveDialogBody>Body</ResponsiveDialogBody>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+    expect(document.querySelector('[data-slot="responsive-dialog-body"]')).not.toHaveClass('p-4')
   })
 
   it('Content sets no width of its own', () => {

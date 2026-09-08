@@ -62,6 +62,57 @@ describe('segmented', () => {
     expect(screen.getByRole('button', { name: 'Light' })).toHaveFocus()
   })
 
+  it('rounds every segment the same, inside a group one step rounder, as the iOS control is', () => {
+    // The toggle group's own zero-spacing style rounds the first and last segment at 3xl, which left "All" a
+    // pill inside a rounded-lg tray. Every segment is rounded-md and the tray rounded-lg.
+    const view = render(<Segmented label='Trust' value='all' onValueChange={() => {}} options={OPTIONS} />)
+    const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
+    const segments = [...view.container.querySelectorAll('[data-slot="segmented-item"]')]
+
+    // apps.apple.com's segmented control (§20.6): a 30px pill on the secondary fill, the chosen segment a white pill
+    // on the small shadow, the words at body semibold.
+    expect(group).toHaveClass('rounded-full', 'bg-secondary', 'p-0.5')
+    expect(group).not.toHaveClass('rounded-lg', 'bg-muted')
+    expect(group).not.toHaveAttribute('data-spacing', '0')
+    for (const segment of segments) {
+      expect(segment).toHaveClass(
+        'rounded-full',
+        'h-7.5',
+        'text-body',
+        'font-semibold',
+        'aria-pressed:bg-card',
+        'aria-pressed:shadow-sm'
+      )
+      expect(segment).not.toHaveClass('rounded-md', 'h-7', 'text-sm', 'aria-pressed:bg-background')
+    }
+  })
+
+  it('scrolls in a tray on a phone rather than squeezing five segments into one word, and the tray clips no shadow', () => {
+    const view = render(<Segmented label='Trust' value='all' onValueChange={() => {}} options={OPTIONS} />)
+    const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
+    const tray = view.container.querySelector('[data-slot="segmented-tray"]') as HTMLElement
+
+    // The scroller is a tray around the control, bled by the chosen segment's shadow — 12 below, and by the
+    // gutter on a phone so the control runs to the screen's edge — because a scroller clips at its own box and
+    // the control's 2px of padding cannot hold a 3px 9px shadow (2026-09-07).
+    expect(tray).toHaveClass(
+      'overflow-x-auto',
+      'no-scrollbar',
+      '-my-3',
+      'py-3',
+      '-mx-6.25',
+      'px-6.25',
+      'sm:-mx-2.5',
+      'sm:px-2.5'
+    )
+    expect(tray.contains(group)).toBe(true)
+    expect(group).not.toHaveClass('overflow-x-auto')
+    // `flex-1` sets a zero basis, so `shrink-0` alone still lets five labels share the tray and overrun each
+    // other: a segment grows from its own width instead.
+    expect(view.container.querySelector('[data-slot="segmented-item"]')).toHaveClass('grow', 'shrink-0')
+    expect(view.container.querySelector('[data-slot="segmented-item"]')).not.toHaveClass('flex-1')
+  })
+
   it('renders the sidebar shape from the same component', () => {
     const view = render(
       <Segmented label='Store' value='system' onValueChange={vi.fn()} options={OPTIONS} variant='rows' />

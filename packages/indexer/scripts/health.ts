@@ -5,7 +5,7 @@
  * App — which is what `health.yml` runs. Without the flag it only reads, so a maintainer can look before anything
  * is written.
  */
-import { createDb } from '@altshelf/db/client'
+import { openSnapshot } from '@altshelf/db/snapshot/open'
 import { appClient } from '../src/github-app.ts'
 import { healthReport } from '../src/health.ts'
 import { syncHealthIssue } from '../src/health-issue.ts'
@@ -20,7 +20,7 @@ function required(name: string): string {
 }
 
 const now = new Date()
-const rows = await healthReport(createDb({ url: required('DATABASE_URL'), mode: 'indexer' }), now)
+const rows = await healthReport(openSnapshot(required('ALTSHELF_SNAPSHOT'), { readOnly: true }), now)
 
 if (process.argv.includes('--json')) {
   process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`)

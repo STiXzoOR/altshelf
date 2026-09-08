@@ -45,8 +45,8 @@ export default async function About(props: PageProps<'/[locale]/about'>) {
   const t = await getTranslations('about')
 
   return (
-    <HubChrome section='home'>
-      <div className='mx-auto flex max-w-3xl flex-col gap-10 px-4 py-6 lg:px-10 lg:py-10'>
+    <HubChrome>
+      <div className='mx-auto flex max-w-3xl flex-col gap-10 px-6.25 py-6 lg:px-10 lg:py-10'>
         <PageTitle title={t('title')} lede={t('lede')} />
 
         <section className='flex flex-col gap-3'>
@@ -75,7 +75,7 @@ export default async function About(props: PageProps<'/[locale]/about'>) {
         <section className='flex flex-col gap-3'>
           <SectionHeader title={t('submitHeading')} level={2} />
           <p>{t('submitBody')}</p>
-          <Link href='/submit' className='self-start font-medium text-primary hover:underline'>
+          <Link href='/sources?submit=true' className='self-start font-medium text-primary hover:underline'>
             {t('submitLink')}
           </Link>
         </section>

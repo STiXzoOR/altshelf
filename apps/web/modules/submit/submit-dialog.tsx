@@ -1,0 +1,58 @@
+'use client'
+
+import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
+import { parseAsBoolean, useQueryState } from 'nuqs'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle
+} from '@altshelf/ui/components/responsive-dialog'
+import { SubmitForm } from './form.tsx'
+import type { SubmitResult } from './result.ts'
+import type { SubmitInput } from './schema.ts'
+
+/**
+ * Submitting a source, as a dialog on the directory (spec §20.8, 2026-09-07): a centred dialog from `sm` and a
+ * sheet on a phone, holding the form and everything the form becomes.
+ *
+ * The address is the state: `?submit=true` opens it, so a link opens it and the back button closes it — the entry
+ * is pushed for that. A page that was the form is a page a reader lost their place on the directory to reach; a
+ * dialog keeps the directory behind it.
+ */
+interface SubmitDialogProps {
+  action: (input: SubmitInput) => Promise<SubmitResult>
+}
+
+const OPEN = parseAsBoolean.withDefault(false).withOptions({ history: 'push' })
+
+function Island(props: SubmitDialogProps) {
+  const [open, setOpen] = useQueryState('submit', OPEN)
+  const t = useTranslations('submit')
+
+  return (
+    <ResponsiveDialog open={open} onOpenChange={(next) => void setOpen(next ? true : null)}>
+      <ResponsiveDialogContent className='sm:max-w-xl'>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('lede')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
+        <ResponsiveDialogBody>
+          <SubmitForm action={props.action} />
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+}
+
+export function SubmitDialog(props: SubmitDialogProps) {
+  // The address is read on the client, which a static shell has to wait for (§7.2); closed, there is nothing to show.
+  return (
+    <Suspense fallback={null}>
+      <Island action={props.action} />
+    </Suspense>
+  )
+}

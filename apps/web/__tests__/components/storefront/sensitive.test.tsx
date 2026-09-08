@@ -75,6 +75,26 @@ describe('sensitive', () => {
     expect(second.container.querySelector('[data-slot="sensitive"]')).not.toHaveAttribute('data-revealed')
   })
 
+  it('shows a glyph alone in a tile, and the words only where the caller says there is room', () => {
+    // A row's icon is 56 pixels wide, and "Show this artwork" laid across it read as a stray line of text over
+    // every flagged icon. The control keeps its name for a reader either way.
+    const tile = render(
+      <Sensitive revealLabel='Show this artwork'>
+        <img alt='' src='https://example.com/a.png' />
+      </Sensitive>
+    )
+    expect(tile.container.querySelector('[data-slot="sensitive-reveal"] svg')).not.toBeNull()
+    expect(tile.container.querySelector('[data-slot="sensitive-reveal-label"]')).toHaveClass('sr-only')
+    expect(screen.getByRole('button', { name: 'Show this artwork' })).toBeInTheDocument()
+
+    const hero = render(
+      <Sensitive revealLabel='Show this artwork' labelled>
+        <img alt='' src='https://example.com/a.png' />
+      </Sensitive>
+    )
+    expect(hero.container.querySelector('[data-slot="sensitive-reveal-label"]')).not.toHaveClass('sr-only')
+  })
+
   it('has no axe violations', async () => {
     const view = render(
       <Sensitive revealLabel='Show artwork'>

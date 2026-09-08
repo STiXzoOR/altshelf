@@ -10,20 +10,29 @@ beforeEach(() => {
   stubMatchMediaAtWidth(1280)
 })
 
+describe("the phone chrome, which is the website's", () => {
+  it('shows the menu bar with the wordmark and a drawer holding the sidebar, and no tab bar or nav bar', async () => {
+    const user = userEvent.setup()
+    const view = render(<HubChrome section='home'>x</HubChrome>)
+
+    expect(view.container.querySelector('[data-slot="menu-bar"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="tab-bar"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="nav-bar"]')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.querySelector('[data-slot="storefront-sidebar"]')).not.toBeNull()
+    expect(dialog.querySelector('[data-slot="sidebar-search"]')).not.toBeNull()
+  })
+})
+
 describe('the hub chrome', () => {
   it('names the four destinations §7.1 fixes', () => {
     render(<HubChrome section='home'>x</HubChrome>)
 
-    for (const label of ['Home', 'Apps', 'Sources', 'News']) {
+    for (const label of ['Today', 'Apps', 'Sources', 'News']) {
       expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThan(0)
     }
-  })
-
-  it('offers settings as a sheet rather than a page, because there is no settings page', () => {
-    render(<HubChrome section='home'>x</HubChrome>)
-
-    // A link would promise a route that does not exist. `aria-haspopup` is what tells a reader which it is.
-    expect(screen.getAllByRole('button', { name: 'Settings' })[0]).toHaveAttribute('aria-haspopup', 'dialog')
   })
 
   it('marks the current section for a screen reader', () => {
@@ -38,6 +47,15 @@ describe('the hub chrome', () => {
     const sidebar = screen.getByRole('navigation', { name: 'Sections' })
 
     expect(within(sidebar).getByRole('link', { name: 'News' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('marks nothing current at all on a page outside every section', () => {
+    render(<HubChrome>x</HubChrome>)
+    const sidebar = screen.getByRole('navigation', { name: 'Sections' })
+
+    for (const name of ['Today', 'Apps', 'Sources', 'News']) {
+      expect(within(sidebar).getByRole('link', { name })).not.toHaveAttribute('aria-current')
+    }
   })
 
   it('puts the page inside the main landmark the skip link points at', () => {
@@ -63,41 +81,27 @@ describe('the hub chrome’s sidebar', () => {
     expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
   })
 
-  it('lists the eight categories as links into browse, in the reader’s words', () => {
+  it('lists the eight categories as links into their pages, in the reader’s words', () => {
     render(<HubChrome section='home'>x</HubChrome>)
     const sidebar = screen.getByRole('navigation', { name: 'Categories' })
 
     expect(within(sidebar).getAllByRole('link')).toHaveLength(8)
-    expect(within(sidebar).getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+    expect(within(sidebar).getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/categories/games')
     expect(within(sidebar).getByRole('link', { name: 'Photo & Video' })).toHaveAttribute(
       'href',
-      '/apps?category=photo-video'
+      '/categories/photo-video'
     )
   })
 })
 
 /**
  * The phone's nav bar, on the hub as well as on a storefront (§19.6): the page hands its large title in as `hero`,
- * the chrome puts the sentinel under it, and the bar takes the title over once it has scrolled away — one
- * mechanism, two chromes.
+ * the chrome renders it first inside `main`, under the phone's menu bar and beside the sidebar from `sm`.
  */
-describe('the hub chrome’s nav bar', () => {
-  it('renders the bar with the page’s title, kept from a reader until the large title has gone', () => {
-    const view = render(
-      <HubChrome section='apps' title='Apps' hero={<h1>Apps</h1>}>
-        the page
-      </HubChrome>
-    )
-    const bar = view.container.querySelector('[data-slot="nav-bar"]')
-
-    expect(bar).not.toBeNull()
-    expect(bar?.querySelector('[data-slot="nav-bar-title"]')).toHaveAttribute('aria-hidden', 'true')
-    expect(bar?.querySelector('[data-slot="nav-bar-title"]')).toHaveTextContent('Apps')
-  })
-
+describe('the hub chrome’s hero', () => {
   it('offers no back control, because a hub section is the top of something', () => {
     render(
-      <HubChrome section='apps' title='Apps' hero={<h1>Apps</h1>}>
+      <HubChrome section='apps' hero={<h1>Apps</h1>}>
         x
       </HubChrome>
     )
@@ -105,34 +109,19 @@ describe('the hub chrome’s nav bar', () => {
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
   })
 
-  it('puts the hero above the page, inside the main landmark, with the bar’s clearance below lg', () => {
-    render(
-      <HubChrome section='apps' title='Apps' hero={<p>the hero</p>}>
+  it('puts the hero above the page, inside the main landmark, after the menu bar, with no clearance to pay', () => {
+    const view = render(
+      <HubChrome section='apps' hero={<p>the hero</p>}>
         <p>the page</p>
       </HubChrome>
     )
     const main = screen.getByRole('main')
 
-    expect(main).toHaveClass('pt-11', 'lg:pt-0')
+    expect(main).not.toHaveClass('pt-11', 'pb-24')
+    const bar = view.container.querySelector('[data-slot="menu-bar"]') as Element
+    expect(bar.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0)
     const hero = within(main).getByText('the hero')
     const page = within(main).getByText('the page')
     expect(hero.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0)
-  })
-
-  it('renders no bar for a page that has not given it a title, so nothing is announced twice', () => {
-    const view = render(<HubChrome section='home'>x</HubChrome>)
-
-    expect(view.container.querySelector('[data-slot="nav-bar"]')).toBeNull()
-    expect(screen.getByRole('main')).not.toHaveClass('pt-11')
-  })
-})
-
-describe('the settings sheet’s cost', () => {
-  it('mounts the sheet only once a reader opens it, so a page that never does hydrates none of it', async () => {
-    render(<HubChrome section='home'>content</HubChrome>)
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await userEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0] as HTMLElement)
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 })

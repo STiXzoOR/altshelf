@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe'
 import { STIX } from '@altshelf/constants/test-support/catalog'
 import Directory from '@/app/[locale]/(hub)/sources/page'
 import type { HubRepository } from '@/data/hub-types'
+import { givenStore } from '../../helpers/cookies.ts'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { renderPage } from '../../helpers/render'
@@ -31,12 +32,14 @@ describe('the sources directory', () => {
     expect(await screen.findByRole('link', { name: /STiX Apps/ })).toHaveAttribute('href', '/sources/stix')
   })
 
-  it('says what a reviewer decided and what the last run found', async () => {
+  it('says what a reviewer decided, and what the last run found only when it found something wrong', async () => {
     await renderPage(await Directory(params))
     const card = await screen.findByRole('link', { name: /STiX Apps/ })
 
     expect(within(card).getByText('Developer')).toBeInTheDocument()
-    expect(within(card).getByText('Online')).toBeInTheDocument()
+    // A healthy feed is marked with nothing, as the App Store marks nothing that is fine.
+    expect(within(card).queryByText('Online')).toBeNull()
+    expect(card.querySelector('[data-slot="health-dot"]')).toBeNull()
   })
 
   it('words the app count rather than printing a bare number', async () => {
@@ -78,12 +81,50 @@ const TWO_PAGES = {
 }
 
 describe('the sources directory as Top Charts', () => {
-  it('opens with the title, the lede and the way to submit a source', async () => {
+  it('opens with the title and the way to submit a source, and no lede, as Top Charts does', async () => {
     await renderPage(await Directory(params))
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sources' })).toBeInTheDocument()
-    expect(screen.getByText(/what a reviewer decided/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/submit')
+    expect(screen.queryByText(/what a reviewer decided/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/sources?submit=true')
+  })
+
+  it('mounts the submit dialog, closed until the address opens it (2026-09-07)', async () => {
+    await renderPage(await Directory(params))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens the submit dialog on the page when the address says submit=true', async () => {
+    await renderPage(await Directory({ ...params, searchParams: Promise.resolve({ submit: 'true' }) }), {
+      searchParams: 'submit=true',
+      pathname: '/sources'
+    })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Submit a source' })
+    expect(within(dialog).getByLabelText('Source URL')).toBeInTheDocument()
+    // The directory is still behind it — hidden from assistive technology while the dialog is modal, as it should be.
+    expect(screen.getByRole('heading', { level: 1, name: 'Sources', hidden: true })).toBeInTheDocument()
+  })
+
+  it('offers a second way to submit a source at the foot of the directory, where a reader who found nothing lands', async () => {
+    await renderPage(await Directory(params))
+    const results = await screen.findByRole('group', { name: 'Trust' })
+    const links = screen.getAllByRole('link', { name: /Submit a source/ })
+
+    expect(links).toHaveLength(2)
+    expect(links[1]).toHaveAttribute('href', '/sources?submit=true')
+    expect(links[1]?.closest('[data-slot="submit-source"]')).not.toBeNull()
+    expect(results.compareDocumentPosition(links[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('centres the trust filter over the grid and keeps the count at the end, as Top Charts lays its controls out', async () => {
+    const view = await renderPage(await Directory(params))
+    await screen.findByRole('group', { name: 'Trust' })
+
+    const toolbar = view.container.querySelector('[data-slot="directory-toolbar"]')
+    expect(toolbar).toHaveClass('sm:grid-cols-[1fr_auto_1fr]')
+    expect(view.container.querySelector('[data-slot="directory-filter"]')).toHaveClass('sm:col-start-2')
+    expect(view.container.querySelector('[data-slot="directory-count"]')).toHaveClass('sm:justify-self-end')
   })
 
   it('offers a trust filter with All first', async () => {
@@ -98,6 +139,16 @@ describe('the sources directory as Top Charts', () => {
     expect(within(filter).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('reads the directory for the reader’s store, from the cookie (ADR 0043)', async () => {
+    givenStore('classic')
+    const directory = vi.fn<HubRepository['directory']>(() => Promise.resolve(TWO_PAGES))
+    stubHub({ directory })
+    await renderPage(await Directory(params))
+    await screen.findByRole('group', { name: 'Trust' })
+
+    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }), 'classic')
+  })
+
   it('reads the trust filter from the address', async () => {
     const directory = vi.fn<HubRepository['directory']>(() => Promise.resolve(TWO_PAGES))
     stubHub({ directory })
@@ -107,7 +158,17 @@ describe('the sources directory as Top Charts', () => {
     const filter = await screen.findByRole('group', { name: 'Trust' })
 
     expect(within(filter).getByRole('button', { name: 'Developer' })).toHaveAttribute('aria-pressed', 'true')
-    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ trust: 'developer', page: 1 }))
+    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ trust: 'developer', page: 1 }), 'all')
+  })
+
+  it('lays the cards out as Top Charts does: two across at 20 below lg, five across at 24 from xl', async () => {
+    // The charts dump: 160px columns at 20 on the phone, 252 at 20 on the tablet, five 200.8 columns at 24 at 1440.
+    const view = await renderPage(await Directory(params))
+    await screen.findByRole('link', { name: /STiX Apps/ })
+    const grid = view.container.querySelector('[data-slot="directory-grid"]')
+
+    expect(grid).toHaveClass('mt-5.25', 'grid-cols-2', 'gap-5', 'lg:grid-cols-4', 'lg:gap-6', 'xl:grid-cols-5')
+    expect(grid).not.toHaveClass('gap-3', 'sm:grid-cols-3', 'sm:gap-4', 'lg:gap-6.25')
   })
 
   it('counts the sources and ranks the cards in the directory order', async () => {
@@ -144,7 +205,7 @@ describe('the sources directory as Top Charts', () => {
     })
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
 
-    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }))
+    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), 'all')
     expect(within(pages).getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/sources')
     // The second page's ranks continue from the first.
     expect(screen.getAllByText(/^2[56]$/).length).toBeGreaterThan(0)

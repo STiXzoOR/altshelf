@@ -42,24 +42,50 @@ describe('source-card', () => {
     expect(screen.getByText('1 apps')).toBeInTheDocument()
   })
 
-  it('shows the trust level and the health of the feed', () => {
-    renderCard()
+  it('fills the chart card’s icon box with the round mark, as the App Store’s icon fills two fifths of the card', () => {
+    const view = renderCard()
 
-    expect(screen.getByText('Developer')).toBeInTheDocument()
-    expect(screen.getByText('Updating normally')).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="chart-card-icon"] > [data-slot="source-icon"]')).toHaveClass(
+      'size-full'
+    )
   })
 
-  it('names every flag a reviewer set', () => {
-    renderCard(FRINGE)
+  it("says the trust level as the card's second line, in words rather than a badge", () => {
+    // Top Charts' card carries the name and one line; a directory of publishers needs the trust too, so it sits as
+    // one more subhead line under the count — words in the secondary label, not a pill in a colour.
+    const view = renderCard()
+    const meta = view.container.querySelector('[data-slot="chart-card-meta"]')
 
-    expect(screen.getByText('Tweaked')).toBeInTheDocument()
-    expect(screen.getByText('Adult')).toBeInTheDocument()
+    expect(meta).toHaveTextContent('Developer')
+    expect(meta).toHaveClass('text-subhead', 'text-muted-foreground', 'line-clamp-1')
+    expect(view.container.querySelector('[data-slot="trust-badge"]')).toBeNull()
+  })
+
+  it('shows the health only when something is wrong with the feed, as the App Store marks nothing that is fine', () => {
+    const healthy = renderCard()
+    expect(healthy.container.querySelector('[data-slot="health-dot"]')).toBeNull()
+    expect(screen.queryByText('Updating normally')).toBeNull()
+    healthy.unmount()
+
+    const unreachable = renderCard(FRINGE)
+    expect(unreachable.container.querySelector('[data-slot="chart-card-meta"] [data-slot="health-dot"]')).not.toBeNull()
+    // The dot alone on the line; its words stay for a reader.
+    expect(screen.getByText('Feed unreachable')).toHaveClass('sr-only')
+  })
+
+  it('names every flag a reviewer set after the trust, on the same line', () => {
+    const view = renderCard(FRINGE)
+
+    expect(view.container.querySelector('[data-slot="chart-card-meta"]')).toHaveTextContent(
+      'Unverified · Tweaked · Adult'
+    )
+    expect(view.container.querySelector('[data-slot="badge"]')).toBeNull()
   })
 
   it('shows no flags at all for a source that carries none', () => {
     const view = renderCard()
 
-    expect(view.container.querySelector('[data-slot="source-card-flags"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="chart-card-meta"]')).toHaveTextContent(/^Developer$/)
   })
 
   it('has no axe violations', async () => {

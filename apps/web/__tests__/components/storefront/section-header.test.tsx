@@ -43,7 +43,7 @@ describe('section-header', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 
-  /** Milestone 4b (§19.6): iOS's title with See all on a phone, `apps.apple.com`'s title-with-chevron from `lg`. */
+  /** §20.6: `apps.apple.com`'s title-with-chevron at every width. */
   describe('with the chevron', () => {
     it('is one link at every width, with the title inside it', () => {
       const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
@@ -51,25 +51,49 @@ describe('section-header', () => {
 
       expect(links).toHaveLength(1)
       expect(links[0]).toContainElement(screen.getByRole('heading', { level: 2 }))
-      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).toHaveClass('hidden', 'lg:inline')
-      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('lg:sr-only')
+      // apps.apple.com puts the chevron after the title at every width; the words are for a screen reader.
+      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).toHaveClass('inline')
+      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).not.toHaveClass('hidden')
+      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('sr-only')
+    })
+
+    it("draws the App Store's chevron: 12px, 6px after the title, moving a pixel along under the pointer", () => {
+      const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
+      const chevron = view.container.querySelector('[data-slot="section-header-chevron"]')
+
+      expect(chevron?.querySelector('svg')).toHaveAttribute('width', '12')
+      expect(chevron).toHaveClass(
+        'ms-1.5',
+        'transition-transform',
+        'duration-200',
+        'ease-out',
+        'group-hover/link:translate-x-px'
+      )
     })
 
     it('sets the title at the section role', () => {
       render(<SectionHeader title='New and updated' />)
 
-      expect(screen.getByRole('heading', { level: 2 })).toHaveClass(
-        'text-2xl',
-        'font-bold',
-        'lg:text-lg',
-        'lg:leading-6'
+      // §20.6: title-2 at 700 — iOS's 22 on a phone, apps.apple.com's 17 on 22 from `sm`.
+      expect(screen.getByRole('heading', { level: 2 })).toHaveClass('text-title-2', 'font-bold')
+      expect(screen.getByRole('heading', { level: 2 })).not.toHaveClass('text-2xl', 'lg:text-lg')
+    })
+
+    it('renders a lede under the title when there is one, at body size, 3px beneath', () => {
+      render(<SectionHeader title='Top sources' lede='The publishers carrying the most.' />)
+
+      expect(screen.getByText('The publishers carrying the most.')).toHaveClass(
+        'text-body',
+        'text-muted-foreground',
+        'mt-0.75'
       )
     })
 
-    it('renders a lede under the title when there is one', () => {
-      render(<SectionHeader title='Top sources' lede='The publishers carrying the most.' />)
+    it('leaves 13px between itself and its shelf, as the App Store does', () => {
+      const view = render(<SectionHeader title='Top sources' />)
 
-      expect(screen.getByText('The publishers carrying the most.')).toBeInTheDocument()
+      expect(view.container.querySelector('[data-slot="section-header"]')).toHaveClass('mb-3.25')
+      expect(view.container.querySelector('[data-slot="section-header"]')).not.toHaveClass('mb-3', 'lg:mb-4')
     })
   })
 })

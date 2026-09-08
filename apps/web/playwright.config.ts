@@ -25,9 +25,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: '../../test-artifacts/web', open: 'never' }]],
   outputDir: '../../test-results/web',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
-  // The suite renders real storefronts, so the server it starts needs a database. `e2e.yml` provides one in a
-  // container and seeds it; locally, point `DATABASE_URL` at any Postgres and run `pnpm --filter @altshelf/web
-  // e2e:seed` first. The driver is named rather than guessed — Neon's drivers cannot speak the wire protocol.
+  // The suite renders real storefronts, so the server it starts needs a catalogue: `ALTSHELF_SNAPSHOT` names the
+  // snapshot file and `pnpm --filter @altshelf/db db:seed-e2e` writes it (ADR 0044). `e2e.yml` does both.
   webServer: {
     // Preloaded with the MSW server that answers as GitHub and serves one feed, so the submit flow runs end to
     // end without a socket leaving the machine.
@@ -41,8 +40,7 @@ export default defineConfig({
     // The build validates secrets a deployment has; CI has none of the GitHub App's and must not carry a dummy
     // private key.
     env: {
-      ALTSHELF_DB_DRIVER: 'local',
-      DATABASE_URL: process.env.DATABASE_URL ?? '',
+      ALTSHELF_SNAPSHOT: process.env.ALTSHELF_SNAPSHOT ?? '',
       SKIP_ENV_VALIDATION: '1',
       // Not Vercel: BotID's client would otherwise hold every submission for a challenge script that is a 404 here.
       // The build that produced `.next` must have run without `VERCEL` too — it is what renders the shell.

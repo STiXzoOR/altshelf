@@ -114,7 +114,10 @@ export interface NewsItemView {
   id: string
   title: string
   caption?: string
+  /** The eyebrow: the date in words, or the word for a pinned item. */
   dateLabel: string
+  /** Dated after now by its feed, which is how a publisher holds a notice at the top (CONTEXT.md). */
+  pinned: boolean
   url?: string
   imageUrl?: string
   /** The app this item is about, when it is about one. */

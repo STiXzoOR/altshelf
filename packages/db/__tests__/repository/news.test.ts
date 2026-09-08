@@ -107,3 +107,79 @@ describe('news.recent and the apps items name', () => {
     })
   })
 })
+
+describe('news.recent under a store’s scope', () => {
+  const PAL = { kinds: ['pal'] } as const
+
+  it('keeps an item whose source has something the store can install, and drops one whose source has not', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'b.example', slug: 'bravo', url: 'https://b.example', trust: 'official' })
+      await db.insert(appsTable).values({ sourceId: SOURCE, bundleId: 'com.market', name: 'Market', kinds: ['pal'] })
+      await db
+        .insert(appsTable)
+        .values({ sourceId: 'b.example', bundleId: 'com.archive', name: 'Archive', kinds: ['ipa'] })
+      await seed(db, 'ours', new Date('2026-09-01T00:00:00.000Z'))
+      await db.insert(newsTable).values({
+        sourceId: 'b.example',
+        identifier: 'theirs',
+        title: 'theirs',
+        date: new Date('2026-09-02T00:00:00.000Z')
+      })
+
+      expect((await news.recent(db, 20, PAL)).map((row) => row.identifier)).toEqual(['ours'])
+      expect((await news.recent(db, 20)).map((row) => row.identifier)).toEqual(['theirs', 'ours'])
+    })
+  })
+
+  it('names the app only when the store can install it', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await db.insert(appsTable).values({ sourceId: SOURCE, bundleId: 'com.market', name: 'Market', kinds: ['pal'] })
+      await db.insert(appsTable).values({ sourceId: SOURCE, bundleId: 'com.archive', name: 'Archive', kinds: ['ipa'] })
+      await db
+        .insert(newsTable)
+        .values({ sourceId: SOURCE, identifier: 'about-archive', title: 'About', appBundleId: 'com.archive' })
+
+      expect((await news.recent(db, 20, PAL))[0]?.app).toBeNull()
+      expect((await news.recent(db, 20))[0]?.app?.name).toBe('Archive')
+    })
+  })
+})
+
+describe('a pinned item (2026-09-07)', () => {
+  const FUTURE = new Date('2050-01-02T00:00:00.000Z')
+
+  it('leads its own source’s news', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await seed(db, 'today', new Date('2026-09-01T00:00:00.000Z'))
+      await seed(db, 'pinned', FUTURE)
+
+      expect((await news.forSource(db, SOURCE)).map((row) => row.identifier)).toEqual(['pinned', 'today'])
+    })
+  })
+
+  it('stays out of the feed that runs across sources, where a date in 2050 would sit first forever', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await seed(db, 'today', new Date('2026-09-01T00:00:00.000Z'))
+      await seed(db, 'pinned', FUTURE)
+
+      expect((await news.recent(db, 20)).map((row) => row.identifier)).toEqual(['today'])
+    })
+  })
+})
+
+describe('news.recent and the source that published each item', () => {
+  it('carries the source row, so a card without a picture can show its icon', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await seed(db, 'one', new Date('2026-09-01T00:00:00.000Z'))
+
+      expect((await news.recent(db, 20))[0]?.source.slug).toBe('alpha')
+    })
+  })
+})

@@ -44,11 +44,17 @@ export function AvailableFrom(props: AvailableFromProps) {
       <h2 id={HEADING_ID} className='mb-3 text-xl font-bold'>
         {props.heading}
       </h2>
-      <ItemGroup className='gap-2'>
+      {/* Flat rows with a hairline each, as the iOS App Store lists them; the grouped card was AltStore's. */}
+      <ItemGroup className='gap-0'>
         {props.carriers.map((carrier) => (
           // `ItemGroup` is `role="list"`, and a list's children must be list items — the registry sets the
           // group's role and leaves this to the caller, so axe fails `aria-required-children` without it.
-          <Item key={carrier.source.slug} role='listitem' data-slot='available-from-row' className='bg-card'>
+          <Item
+            key={carrier.source.slug}
+            role='listitem'
+            data-slot='available-from-row'
+            className='rounded-none border-0 border-b border-border/60 px-0'
+          >
             <ItemMedia variant='image' className='size-10 self-center rounded-full'>
               <SourceIcon source={carrier.source} />
             </ItemMedia>

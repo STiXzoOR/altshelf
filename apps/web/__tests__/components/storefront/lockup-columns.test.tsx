@@ -32,10 +32,25 @@ describe('lockup-columns', () => {
     }
   })
 
-  it('snaps per column, at the widths §19.3 gives a column', () => {
+  it("lays the App Store's fixed 298px column below lg — one and the edge of the next on a phone — and whole columns from it", () => {
     const view = render(<LockupColumns listings={MANY} label='New and updated' getLabel='Get' hrefFor={hrefFor} />)
 
-    expect(columnsIn(view.container)[0]).toHaveClass('snap-start', 'w-11/12', 'sm:w-80', 'shrink-0')
+    expect(view.container.querySelector('[data-slot="shelf-list"]')).toHaveClass(
+      '[grid-auto-columns:298px]',
+      'lg:shelf-cols-3',
+      '2xl:shelf-cols-4'
+    )
+    expect(view.container.querySelector('[data-slot="shelf-list"]')).not.toHaveClass(
+      'shelf-cols-11/10',
+      'sm:shelf-cols-2'
+    )
+    expect(columnsIn(view.container)[0]).not.toHaveClass('w-11/12')
+  })
+
+  it('spaces the rows of a column at 24px from lg, as apps.apple.com’s lockup grid does', () => {
+    const view = render(<LockupColumns listings={MANY} label='New and updated' getLabel='View' hrefFor={hrefFor} />)
+
+    expect(columnsIn(view.container)[0]).toHaveClass('gap-y-2', 'lg:gap-y-6')
   })
 
   it('numbers the rows across the columns when the shelf is ranked', () => {

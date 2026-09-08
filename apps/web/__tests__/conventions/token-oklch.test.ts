@@ -4,83 +4,93 @@ import { describe, expect, it } from 'vitest'
 import { alphaOf, colourTokensOf, srgb, tokenOf, tokensOf } from './helpers/css'
 
 /**
- * The tokens are the M8 measurements, stored in OKLCH (ADR 0033).
+ * The tokens are the App Store's measurements, stored in OKLCH (ADR 0033, ADR 0042).
  *
- * Milestone 4's gate compares the React site against the Astro site at 0.5 % of rendered pixels, so what matters is
- * not how a colour is written but what it paints. This file holds every measured sRGB value and asserts the stylesheet
- * still paints it, which is what makes the OKLCH notation safe to rely on rather than hope for.
+ * What matters is not how a colour is written but what it paints. This file holds every measured sRGB value and
+ * asserts the stylesheet still paints it, which is what makes the OKLCH notation safe to rely on rather than hope for.
  *
- * The table below is the record of what was measured from `site/src/styles/global.css`. If a value here and the
- * stylesheet disagree, one of them is wrong and this test does not say which — read the Astro sheet.
+ * The table below is the record of what was read from `apps.apple.com`'s stylesheet on 2026-09-05 (spec §20.2). If a
+ * value here and the stylesheet disagree, one of them is wrong and this test does not say which — read §20.2.
  */
 
 const root = join(import.meta.dirname, '../../../..')
 const css = readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8')
 
-/** Measured from the Astro stylesheet. Names are shadcn's, per §8.3; values are unchanged. */
+/**
+ * Measured from `apps.apple.com`'s `:root` and its `prefers-color-scheme: dark` block on 2026-09-05 (spec §20.2),
+ * under shadcn's names. The two exceptions are AltStore's: the key colour (ADR 0031, one step darker in L than the
+ * site's own so its pill reaches AA on the App Store's page ground) and the publisher pair (ADR 0040).
+ */
 const MEASURED = {
   light: {
-    '--background': '#ffffff',
-    '--foreground': '#000000',
-    '--card': 'rgba(0, 0, 0, 0.05)',
-    '--card-foreground': '#000000',
+    '--background': '#f5f5f7', // --pageBg
+    '--foreground': 'rgba(0, 0, 0, 0.88)', // --systemPrimary
+    '--card': '#ffffff', // the chart card, the chip, the search field
+    '--card-foreground': 'rgba(0, 0, 0, 0.88)',
     '--popover': '#ffffff',
-    '--popover-foreground': '#000000',
-    '--primary': '#0f7e82',
+    '--popover-foreground': 'rgba(0, 0, 0, 0.88)',
+    '--primary': '#007276', // AltStore teal at L 0.50: 4.84 on its 6 % pill over the page, 5.72 under white
     '--primary-foreground': '#ffffff',
-    '--secondary': 'rgba(120, 120, 128, 0.2)',
-    '--secondary-foreground': '#000000',
-    '--muted': '#f2f2f7',
-    '--muted-foreground': 'rgba(60, 60, 67, 0.75)',
-    '--accent': 'rgba(120, 120, 128, 0.16)',
-    '--accent-foreground': '#000000',
-    '--destructive': '#ff383c',
-    '--border': 'rgba(60, 60, 67, 0.29)',
-    '--input': 'rgba(0, 0, 0, 0.15)',
-    '--ring': '#0f7e82',
-    '--sidebar': 'rgba(60, 60, 67, 0.03)',
-    '--sidebar-foreground': '#000000',
-    '--sidebar-primary': '#0f7e82',
+    '--secondary': 'rgba(0, 0, 0, 0.1)', // --systemQuaternary
+    '--secondary-foreground': 'rgba(0, 0, 0, 0.88)',
+    '--muted': 'rgba(0, 0, 0, 0.05)', // --systemQuinary, --shelfBG
+    '--muted-foreground': 'rgba(0, 0, 0, 0.56)', // --systemSecondary
+    '--accent': 'rgba(0, 0, 0, 0.05)', // the paddle under the pointer
+    '--accent-foreground': 'rgba(0, 0, 0, 0.88)',
+    '--destructive': '#ff3b30', // --systemRed
+    '--border': 'rgba(0, 0, 0, 0.15)', // --labelDivider
+    '--input': 'rgba(0, 0, 0, 0.15)', // --searchBarBorderColor
+    '--ring': '#007276',
+    '--sidebar': 'rgba(60, 60, 67, 0.03)', // --navSidebarBG
+    '--sidebar-foreground': 'rgba(0, 0, 0, 0.88)',
+    '--sidebar-primary': '#007276',
     '--sidebar-primary-foreground': '#ffffff',
-    '--sidebar-accent': 'rgba(31, 31, 31, 0.07)',
-    '--sidebar-accent-foreground': '#000000',
-    '--sidebar-border': 'rgba(0, 0, 0, 0.15)',
-    '--sidebar-ring': '#0f7e82',
+    '--sidebar-accent': 'rgba(31, 31, 31, 0.07)', // --navSidebarSelectedState, light theme
+    '--sidebar-accent-foreground': 'rgba(0, 0, 0, 0.88)',
+    '--sidebar-border': 'rgba(0, 0, 0, 0.15)', // --labelDivider
+    '--sidebar-ring': '#007276',
+    '--footer': '#f2f2f2', // --footerBg
+    '--ribbon-foreground': '#48484a', // --systemGray3-onDark: the figures in the product page's ribbon
     // ADR 0040: the publisher-colour pair defaults to the key colour pair, so a page with no tint is AltShelf's own.
-    '--tint': '#0f7e82',
+    '--tint': '#007276',
     '--tint-foreground': '#ffffff'
   },
   dark: {
-    '--background': '#000000',
-    '--foreground': '#ffffff',
-    '--card': '#1c1c1e',
-    '--card-foreground': '#ffffff',
-    '--popover': '#1c1c1e',
-    '--popover-foreground': '#ffffff',
-    '--primary': '#6fb49f',
+    '--background': '#151515', // --pageBg
+    '--foreground': 'rgba(255, 255, 255, 0.92)', // --systemPrimary
+    '--card': 'rgba(255, 255, 255, 0.1)', // the chart card on #151515
+    '--card-foreground': 'rgba(255, 255, 255, 0.92)',
+    '--popover': '#2b2b2b', // --opaqueShelfBG
+    '--popover-foreground': 'rgba(255, 255, 255, 0.92)',
+    '--primary': '#6fb49f', // AltStore GradientTop
     // Not a measured value: the dark key colour is a light sea green, so the pill inverts. White on it scores 2.41
     // and black 8.71; AltStore's own deep teal #025267 reaches only 3.62 and is therefore not used.
     '--primary-foreground': '#000000',
-    '--secondary': 'rgba(120, 120, 128, 0.36)',
-    '--secondary-foreground': '#ffffff',
-    '--muted': '#2c2c2e',
-    '--muted-foreground': 'rgba(235, 235, 245, 0.6)',
-    '--accent': 'rgba(120, 120, 128, 0.32)',
-    '--accent-foreground': '#ffffff',
-    '--destructive': '#ff4245',
-    '--border': 'rgba(84, 84, 88, 0.6)',
-    '--input': 'rgba(255, 255, 255, 0.1)',
+    '--secondary': 'rgba(255, 255, 255, 0.1)', // --systemQuaternary
+    '--secondary-foreground': 'rgba(255, 255, 255, 0.92)',
+    '--muted': 'rgba(255, 255, 255, 0.05)', // --systemQuinary, --shelfBG
+    '--muted-foreground': 'rgba(255, 255, 255, 0.64)', // --systemSecondary
+    '--accent': 'rgba(255, 255, 255, 0.05)',
+    '--accent-foreground': 'rgba(255, 255, 255, 0.92)',
+    '--destructive': '#ff453a', // --systemRed, dark
+    '--border': 'rgba(255, 255, 255, 0.1)', // --labelDivider
+    '--input': 'rgba(255, 255, 255, 0.15)', // --searchBarBorderColor
     '--ring': '#6fb49f',
-    '--sidebar': 'rgba(235, 235, 245, 0.03)',
-    '--sidebar-foreground': '#ffffff',
+    '--sidebar': 'rgba(235, 235, 245, 0.03)', // --navSidebarBG
+    '--sidebar-foreground': 'rgba(255, 255, 255, 0.92)',
     '--sidebar-primary': '#6fb49f',
     '--sidebar-primary-foreground': '#000000', // inverts with --primary-foreground, for the same reason
-    '--sidebar-accent': 'rgba(255, 255, 255, 0.08)',
-    '--sidebar-accent-foreground': '#ffffff',
+    '--sidebar-accent': 'rgba(255, 255, 255, 0.08)', // --navSidebarSelectedState, dark theme
+    '--sidebar-accent-foreground': 'rgba(255, 255, 255, 0.92)',
     '--sidebar-border': 'rgba(255, 255, 255, 0.1)',
     '--sidebar-ring': '#6fb49f',
-    '--tint': '#6fb49f',
-    '--tint-foreground': '#000000'
+    '--footer': '#323232', // --footerBg
+    '--ribbon-foreground': '#c7c7cc', // --systemGray3-onLight: the same figures, in dark
+    // The tint pair does not follow the inverted key pill in dark: a hero, a story card or a category tile without a
+    // publisher colour is a large ground, and the App Store never paints one mint with black words. Deep teal under
+    // white reaches 5.72, so the light pair is the dark pair too.
+    '--tint': '#007276',
+    '--tint-foreground': '#ffffff'
   }
 } as const
 

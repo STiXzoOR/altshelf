@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { PageTitle } from '@/components/storefront/page-title'
+import { cn } from '@altshelf/ui/lib/utils'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
+import { currentStore } from '@/data/store'
 import { AppList } from '@/modules/storefront/app-list'
-import { AppsSearch } from '@/modules/storefront/apps-search'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -40,24 +41,23 @@ export default async function AppsPage(props: PageProps<'/[locale]/sources/[slug
     notFound()
   }
 
-  const listings = await catalog.listings(source.slug)
+  const store = await currentStore()
+  const listings = await catalog.listings(source.slug, store)
   const nav = await getTranslations('hub')
 
   return (
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={source.appCount}
+      appCount={store === 'all' ? source.appCount : listings.length}
       section='apps'
-      navTitle={nav('apps')}
-      backHref={`/sources/${source.slug}`}
       hero={
-        <div className='mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10'>
-          <PageTitle title={nav('apps')} trailing={<AppsSearch />} />
+        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+          <PageTitle title={nav('apps')} />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8'>
+      <div className='mx-auto max-w-7xl px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
         <AppList label={nav('apps')} listings={listings} hrefBase={`/sources/${source.slug}/apps`} />
       </div>
     </StorefrontChrome>

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA, DELTA_BETA } from '@altshelf/constants/test-support/catalog'
 import AppPage from '@/app/[locale]/(hub)/apps/[bundleId]/page'
+import { givenStore } from '../../helpers/cookies.ts'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render, renderPage } from '../../helpers/render'
@@ -103,6 +104,27 @@ describe('the canonical app page', () => {
 
 /** Milestone 4b (§19.7): the product page, in the App Store's order. */
 describe('the canonical app page as the product page', () => {
+  it('puts the carriers’ labels in the ribbon as Content, and one line under the ribbon, as the App Store puts its own', async () => {
+    localStorage.clear()
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked', 'nsfw'] }) })
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+    const notice = (
+      await screen.findByText('A reviewer labelled the sources carrying this app Tweaked and Sensitive.')
+    ).closest('[data-slot="notice-gate"]') as HTMLElement
+    const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
+    const facts = [...ribbon.querySelectorAll('[data-slot="ribbon-item"]')].map(
+      (item) => `${item.querySelector('dt')?.textContent} ${item.querySelector('dd')?.textContent}`
+    )
+
+    expect(screen.getByRole('main')).toContainElement(notice)
+    expect(hero.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ribbon.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(notice.closest('[data-slot="app-detail"]')).not.toBeNull()
+    // Trust is the recommended source's; Content the union of the carriers' flags.
+    expect(facts.slice(0, 2)).toEqual(['Trust Developer', 'Content Tweaked · Sensitive'])
+  })
+
   it('opens with the hero: the name, the subtitle, the meta line, Get and Share', async () => {
     const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
     const hero = view.container.querySelector('[data-slot="hero"]')
@@ -124,7 +146,7 @@ describe('the canonical app page as the product page', () => {
     expect(within(hero).getByText('Beta')).toBeInTheDocument()
   })
 
-  it('carries the sections in §19.7’s order', async () => {
+  it('carries the sections in §20.9’s order', async () => {
     stubHub({
       canonicalApp: async () => ({
         ...CANONICAL,
@@ -205,24 +227,28 @@ describe('the canonical app page as the product page', () => {
   })
 })
 
-describe('the canonical app page’s chrome', () => {
-  it('tints the nav bar with the app’s colour and names the app in it', async () => {
-    const view = await renderPage(await AppPage(paramsFor(DELTA.app.bundleId)))
-    const bar = view.container.querySelector<HTMLElement>('[data-slot="nav-bar"]')
-
-    expect(bar).toHaveAttribute('data-tinted', 'true')
-    expect(within(bar as HTMLElement).getByRole('navigation', { name: 'Delta' })).toBeInTheDocument()
-  })
-})
+describe('the canonical app page’s chrome', () => {})
 
 describe('the canonical app page’s ribbon', () => {
-  it('holds the six facts §19.7 fixes, and nothing else', async () => {
+  it("sits 15px under the hero and 16 above the screenshots, which sit 13 under it, with no line beneath, as the App Store's information ribbon does", async () => {
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, screenshots: DELTA.app.screenshots ?? [] }) })
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    await screen.findByRole('heading', { name: 'More from STiX Apps' })
+    const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
+
+    expect(ribbon.parentElement).toHaveClass('pt-3.75', 'pb-4', 'gap-4')
+    expect(ribbon).not.toHaveClass('border-b', 'pb-6')
+    expect(view.container.querySelector('[data-slot="screenshots"]')).toHaveClass('sm:-mt-4.25')
+  })
+
+  it('holds the trust badge (§9) and the six facts §19.7 fixes, and nothing else', async () => {
     // Review pass, 2026-09-04: the ribbon also carried one "Installs with" fact per client, which Information
     // already says under Available on, and eight facts read as a table rather than a ribbon.
     const view = await renderPage(await AppPage(paramsFor(DELTA.app.bundleId)))
     const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
 
     expect([...ribbon.querySelectorAll('dt')].map((term) => term.textContent)).toEqual([
+      'Trust',
       'Version',
       'Size',
       'Requires',
@@ -230,5 +256,36 @@ describe('the canonical app page’s ribbon', () => {
       'Developer',
       'Category'
     ])
+  })
+})
+
+describe('the canonical app page under a reader’s store (ADR 0043)', () => {
+  it('says the app is not available on a store that cannot install it, where Get was', async () => {
+    givenStore('classic')
+    // Clip is PAL only.
+    stubHub({
+      canonicalApp: () => Promise.resolve({ ...CANONICAL, listing: { ...CANONICAL.listing, kinds: ['pal'] as const } })
+    })
+
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+
+    expect(within(hero).queryByRole('button', { name: 'Get' })).toBeNull()
+    expect(within(hero).queryByRole('link', { name: 'Get' })).toBeNull()
+    expect(within(hero).getByText('Not available on Classic')).toBeInTheDocument()
+    const available = screen.getByRole('region', { name: 'Available from' })
+    expect(within(available).queryByRole('link', { name: /^Get/ })).toBeNull()
+    expect(within(available).getByText('Not available on Classic')).toBeInTheDocument()
+  })
+
+  it("gets from the reader's store directly when it can install the app", async () => {
+    givenStore('sidestore')
+
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+    const get = within(hero).getByRole('link', { name: 'Get' })
+
+    expect(get).toHaveAttribute('href', expect.stringMatching(/^sidestore:\/\/source\?url=/))
+    expect(within(hero).queryByRole('button', { name: 'Get' })).toBeNull()
   })
 })

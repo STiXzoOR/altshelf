@@ -1,10 +1,23 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { Footer } from '@/components/storefront/footer'
 import { render } from '../../helpers/render'
 
-/** The desktop footer. Phones get the settings sheet instead, so it is hidden below `lg`. */
+/**
+ * `apps.apple.com`'s footer (spec §20.5): the locale row first, each entry parted by a hairline, then the line of
+ * small print, then the links row, all at callout size in the secondary label on the footer ground. From `sm`,
+ * where the sidebar is; a phone has the settings sheet instead.
+ */
+
+const LOCALES = [
+  { label: 'English (UK)', href: '/', current: true },
+  { label: 'Deutsch', href: '/de' }
+]
+const LINKS = [
+  { label: 'About', href: '/about' },
+  { label: 'GitHub', href: 'https://example.invalid', external: true }
+]
 
 describe('footer', () => {
   it('is a contentinfo landmark carrying the note it was given', () => {
@@ -13,23 +26,60 @@ describe('footer', () => {
     expect(screen.getByRole('contentinfo')).toHaveTextContent('AltStore PAL installs notarized apps in the EU.')
   })
 
-  it('renders no link when the source published no website', () => {
+  it("sits on the App Store's footer ground at callout size, from sm", () => {
     render(<Footer note='A note.' />)
 
+    expect(screen.getByRole('contentinfo')).toHaveClass(
+      'bg-footer',
+      'text-callout',
+      'text-muted-foreground',
+      'hidden',
+      'sm:block'
+    )
+    expect(screen.getByRole('contentinfo')).not.toHaveClass('lg:block', 'bg-muted')
+  })
+
+  it('lists the locales first, marking the current one, each a link to the same page in that language', () => {
+    render(<Footer note='A note.' localesLabel='Language' locales={LOCALES} />)
+    const list = screen.getByRole('list', { name: 'Language' })
+    const links = within(list).getAllByRole('link')
+
+    expect(links.map((link) => link.textContent)).toEqual(['English (UK)', 'Deutsch'])
+    expect(links[0]).toHaveAttribute('data-current', 'true')
+    expect(links[0]).not.toHaveAttribute('aria-current')
+    expect(links[1]).toHaveAttribute('href', '/de')
+    expect(screen.getByRole('contentinfo').firstElementChild?.contains(list)).toBe(true)
+  })
+
+  it('parts the entries of a row with a hairline, as the App Store does', () => {
+    render(<Footer note='A note.' localesLabel='Language' locales={LOCALES} />)
+    const items = within(screen.getByRole('list', { name: 'Language' })).getAllByRole('listitem')
+
+    expect(items[1]).toHaveClass('border-s', 'border-secondary')
+  })
+
+  it('renders the links row last, and opens an external one safely', () => {
+    render(<Footer note='A note.' linksLabel='More' links={LINKS} />)
+    const list = screen.getByRole('list', { name: 'More' })
+
+    expect(within(list).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about')
+    const github = within(list).getByRole('link', { name: 'GitHub' })
+    expect(github).toHaveAttribute('href', 'https://example.invalid')
+    expect(github).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByRole('contentinfo').lastElementChild?.contains(list)).toBe(true)
+  })
+
+  it('renders no list when it was given none', () => {
+    render(<Footer note='A note.' />)
+
+    expect(screen.queryByRole('list')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('renders one when it did, and opens it safely', () => {
-    render(<Footer note='A note.' linkHref='https://example.invalid' linkLabel='GitHub' />)
-
-    const link = screen.getByRole('link', { name: 'GitHub' })
-
-    expect(link).toHaveAttribute('href', 'https://example.invalid')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-  })
-
   it('has no axe violations', async () => {
-    const view = render(<Footer note='A note.' linkHref='https://example.invalid' linkLabel='GitHub' />)
+    const view = render(
+      <Footer note='A note.' localesLabel='Language' locales={LOCALES} linksLabel='More' links={LINKS} />
+    )
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])

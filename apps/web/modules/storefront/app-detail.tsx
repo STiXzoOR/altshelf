@@ -54,6 +54,12 @@ interface AppHeroProps {
 
 interface AppDetailViewProps {
   listing: Listing
+  /** The one line under the ribbon explaining its Trust and Content (§9), built by the page; none when nothing needs saying. */
+  notices?: React.ReactNode
+  /** The recommended source's trust, in words, as the ribbon's first badge. */
+  trustLabel?: string | undefined
+  /** The carriers' flags, in words joined by ·, as the ribbon's Content badge. */
+  contentLabel?: string | undefined
   description?: Description | undefined
   latest?: VersionView | undefined
   screenshots: readonly Screenshot[]
@@ -105,6 +111,7 @@ export function AppDetailView(props: AppDetailViewProps) {
   const t = useTranslations('app')
   const storefront = useTranslations('source')
   const notices = useTranslations('notices')
+  const source = useTranslations('source')
   const format = useFormatter()
 
   const app = props.listing.app
@@ -134,7 +141,11 @@ export function AppDetailView(props: AppDetailViewProps) {
     })
   }
 
-  const facts: RibbonItem[] = []
+  // Trust and Content lead, as age and rating do on the product page: badges for what the feed cannot say (§9).
+  const facts: RibbonItem[] = [
+    ...(props.trustLabel === undefined ? [] : [{ label: source('ribbonTrust'), value: props.trustLabel }]),
+    ...(props.contentLabel === undefined ? [] : [{ label: notices('ribbonContent'), value: props.contentLabel }])
+  ]
   if (latest?.version !== undefined) {
     facts.push({ label: t('version'), value: latest.version })
   }
@@ -156,7 +167,7 @@ export function AppDetailView(props: AppDetailViewProps) {
     facts.push({
       label: t('category'),
       value: t(categoryKey(app.category)),
-      href: `/apps?category=${encodeURIComponent(app.category)}`
+      href: `/categories/${encodeURIComponent(app.category)}`
     })
   }
 
@@ -169,7 +180,7 @@ export function AppDetailView(props: AppDetailViewProps) {
           {
             term: t('category'),
             value: t(categoryKey(app.category)),
-            href: `/apps?category=${encodeURIComponent(app.category)}`
+            href: `/categories/${encodeURIComponent(app.category)}`
           }
         ]),
     ...(latest?.minOs === undefined
@@ -203,11 +214,16 @@ export function AppDetailView(props: AppDetailViewProps) {
         }
 
   return (
-    <div
-      data-slot='app-detail'
-      className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:gap-10 lg:px-10 lg:py-8'
-    >
-      {facts.length === 0 ? null : <Ribbon items={facts} className='border-b border-border/60 pb-6' />}
+    <div data-slot='app-detail' className='flex flex-col gap-8 px-6.25 pt-3 pb-6 sm:gap-7.5 lg:px-10 lg:pb-8'>
+      {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the screenshots, no line — the device line
+          under the strip carries the hairline (§20.9) — and under the ribbon, the one line that explains its Trust
+          and Content (§9), 16 below it. */}
+      {facts.length === 0 && props.notices === undefined ? null : (
+        <div data-slot='app-facts' className='flex flex-col gap-4 pt-3.75 pb-4'>
+          {facts.length === 0 ? null : <Ribbon items={facts} />}
+          {props.notices}
+        </div>
+      )}
 
       {props.screenshots.length === 0 ? null : (
         <Screenshots
@@ -216,11 +232,13 @@ export function AppDetailView(props: AppDetailViewProps) {
           label={storefront('screenshots')}
           deviceLabels={{ iphone: t('screenshotIphone'), ipad: t('screenshotIpad') }}
           closeLabel={storefront('close')}
+          // 13 under the ribbon, as the App Store's screenshots shelf sits: the stack's 30 less 17.
+          className='sm:-mt-4.25'
         />
       )}
 
       {props.description === undefined ? null : (
-        <section className='lg:max-w-4xl'>
+        <section className='lg:w-2/3'>
           {/* The publisher's own words, clamped rather than truncated: a description is often the only thing
               that says what the app is, and cutting it at five lines with no way back is worse than a control. */}
           <Text
@@ -266,12 +284,12 @@ export function AppDetailView(props: AppDetailViewProps) {
       {moreFrom === undefined || moreFrom.listings.length === 0 ? null : (
         <section data-slot='more-from' aria-label={moreFrom.title}>
           <SectionHeader title={moreFrom.title} level={2} />
-          <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6'>
+          <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6'>
             {moreFrom.listings.map((entry) => (
               <AppRow
                 key={entry.app.bundleId}
                 listing={entry}
-                label={storefront('get')}
+                label={t('view')}
                 betaLabel={t('beta')}
                 href={moreFrom.hrefFor(entry.app.bundleId)}
                 revealLabel={notices('reveal')}

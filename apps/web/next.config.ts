@@ -16,7 +16,19 @@ import './env.ts'
  * their CDN degrades the image rather than breaking the page.
  */
 const nextConfig: NextConfig = {
-  cacheComponents: true,
+  /**
+   * The catalogue travels with the function that reads it (ADR 0044). Next traces what a module imports; the
+   * snapshot is opened by path rather than imported, so it is named here or the deployment ships without it.
+   */
+  outputFileTracingIncludes: { '/**': ['./catalogue.db'] },
+  /**
+   * Cache Components is off since 2026-09-07 (ADR 0044).
+   *
+   * It exists to let a page start streaming before its data answers, and to cache what is slow. The catalogue is a
+   * local file now: nothing a page reads is slow, and the only thing the boundaries it demanded still bought was
+   * the skeleton a reader saw for a quarter of a second. Without it a page that reads the store's cookie is simply
+   * dynamic, renders whole in about three milliseconds, and the CDN caches the response.
+   */
   /**
    * The Open Graph renderer is a native binary, and a bundler has nothing to do with one.
    *

@@ -18,16 +18,37 @@ const WIDTHS = [320, 768, 1280]
 async function search(page: Page, query: string): Promise<void> {
   // The field says when the client has taken it over. A keystroke before that lands in the document and reaches
   // no handler; WebKit on a CI runner took long enough to hydrate that the whole retry window passed that way.
-  const field = page.locator('[data-slot="page-title"] [data-slot="search-field"]')
+  // From `sm` the sidebar's field is the search, as the App Store's is, and the title's is the phone's (§19.7).
+  const field = page.locator('[data-slot="sidebar-search"]')
   await expect(field).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
-  await expect(page.getByRole('status')).toBeVisible({ timeout: 15_000 })
+  // With nothing asked for the page shows the shelves rather than a count (§20.8), so the island itself is what
+  // says it is there.
+  await expect(page.locator('[data-slot="browse"]')).toBeVisible({ timeout: 15_000 })
 
   await expect(async () => {
-    // The title's field, not the sidebar's form of the same name: from `lg` the page has both (§19.7).
-    await page.locator('[data-slot="page-title"]').getByRole('searchbox', { name: 'Search apps' }).fill(query)
+    await field.getByRole('searchbox', { name: 'Search apps' }).fill(query)
     await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 3000 })
   }).toPass({ timeout: 20_000 })
 }
+
+/** Opens the sidebar's "AltShelf for <store>" menu and picks a store. */
+async function chooseStore(page: Page, store: string): Promise<void> {
+  await page.locator('[data-slot="store-menu-trigger"]').click()
+  await page.getByRole('menuitemradio', { name: store, exact: true }).click()
+}
+
+test("a search is the reader's store's, and the store never enters the address", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/apps?q=clip')
+  await expect(page.getByRole('link', { name: /Clip/ }).first()).toBeVisible()
+
+  // Clip is PAL only: under Classic the same search matches nothing, on the server and in the island alike,
+  // and the address still says only what was asked (ADR 0043).
+  await chooseStore(page, 'Classic')
+
+  await expect(page.getByText('Nothing matched')).toBeVisible()
+  await expect(page).toHaveURL(/\?q=clip$/)
+})
 
 test('typing a query puts it in the address', async ({ page }) => {
   await page.goto('/apps')
@@ -44,15 +65,17 @@ test('reloading that address renders the same results from the server', async ({
   expect(server).toContain('Delta')
 })
 
-test('a category chip narrows the list and says so', async ({ page }) => {
+test("a category chip opens the category's page, as the App Store's chips open its grouping pages", async ({
+  page
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/apps')
   const chips = page.getByRole('group', { name: 'Browse by category' })
-  await chips.getByRole('button', { name: 'Games' }).click()
+  await chips.getByRole('link', { name: 'Games' }).click()
 
-  await expect(page).toHaveURL(/category=games/)
-  // §7.11: the count is a live region, so a reader who cannot see the list changing is told it did.
-  await expect(page.getByRole('status')).toContainText(/app/)
+  await expect(page).toHaveURL(/\/categories\/games$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'New and updated' })).toBeVisible()
 })
 
 test('the back button restores the previous query', async ({ page }) => {
@@ -73,18 +96,56 @@ for (const width of WIDTHS) {
   test(`browse fits ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/apps?q=delta')
-    await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+    // The search page names the query (spec §20.8, 2026-09-07).
+    await expect(page.getByRole('heading', { level: 1, name: 'Results for “delta”' })).toBeVisible()
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, `overflows at ${width}px`).toBeLessThanOrEqual(0)
   })
 }
 
-test('the Apps tab lists the catalogue with no query at all', async ({ page }) => {
+test("the Apps tab is the App Store's Apps page with no query at all, and a list with one", async ({ page }) => {
   await page.goto('/apps')
 
-  // §19.7: an empty query is the whole catalogue, newest first, never an empty state.
+  // §20.8: an address that asks for nothing shows the shelves — the hero carousel and the lockup shelves — and
+  // never an empty state; a sort shows the list.
+  await expect(page.locator('[data-slot="apps-front"]')).toBeVisible()
+  await expect(page.locator('[data-slot="hero-carousel"]')).toBeVisible()
   await expect(page.getByRole('link', { name: /Delta/ }).first()).toBeVisible()
-  await expect(page.getByRole('status')).toContainText(/app/)
   await expect(page.getByText('Nothing matched')).toHaveCount(0)
+
+  await page.goto('/apps?sort=recent')
+  await expect(page.locator('[data-slot="search-results-list"]')).toBeVisible()
+  await expect(page.getByRole('status')).toContainText(/app/)
+})
+
+test("a search is apps.apple.com's search page: the title names the query, the results are cards, and no count shows", async ({
+  page
+}) => {
+  await page.goto('/apps?q=delta')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Results for “delta”' })).toBeVisible()
+  await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
+  await expect(page.locator('[data-slot="app-row"]')).toHaveCount(0)
+  // The count is for a screen reader alone: visually hidden, not gone.
+  await expect(page.getByRole('status')).toHaveClass(/sr-only/)
+  await expect(page.getByRole('status')).toContainText(/app/)
+  // Three apps are the whole answer: nothing more to show.
+  await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0)
+})
+
+test('clearing the field brings the Apps page back with its shelves, from an address that carried a query', async ({
+  page
+}) => {
+  // The reader arrived at a search, so the shelves were never rendered; clearing leaves the address to the server.
+  await page.goto('/apps?q=delta')
+  const field = page.locator('[data-slot="sidebar-search"]')
+  await expect(field).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+  await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
+
+  await field.getByRole('searchbox', { name: 'Search apps' }).fill('')
+
+  await expect(page).toHaveURL(/\/apps$/, { timeout: 15_000 })
+  await expect(page.locator('[data-slot="apps-front"]')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
 })

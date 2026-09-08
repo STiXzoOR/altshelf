@@ -36,7 +36,8 @@ export function SourceUrlChip(props: SourceUrlChipProps) {
       variant='secondary'
       size='sm'
       onClick={() => void clipboard.copy(props.url)}
-      className={cn('w-full justify-start', props.className)}
+      // As wide as the address and no wider: a chip beside another chip, not a bar across the column.
+      className={cn('max-w-full justify-start', props.className)}
     >
       <span data-slot='source-url-chip-label' className='text-xs uppercase opacity-70'>
         {props.label}

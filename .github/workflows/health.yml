@@ -24,7 +24,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Sync the health issue
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ALTSHELF_SNAPSHOT: ${{ github.workspace }}/catalogue.db
           # GitHub refuses secret names that start with GITHUB_, so the secrets carry an ALTSHELF_ prefix and are
           # handed to the script under the names the environment module validates.
           GITHUB_APP_ID: ${{ secrets.ALTSHELF_APP_ID }}

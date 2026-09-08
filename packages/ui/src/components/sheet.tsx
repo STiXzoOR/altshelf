@@ -43,14 +43,17 @@ function SheetContent({
   children,
   side = 'right',
   showCloseButton = true,
+  overlayProps,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: 'top' | 'right' | 'bottom' | 'left'
   showCloseButton?: boolean
+  /** The backdrop's own props — a sheet that must not dim what it leaves uncovered passes a class here. */
+  overlayProps?: SheetPrimitive.Backdrop.Props
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay {...overlayProps} />
       <SheetPrimitive.Popup
         data-slot='sheet-content'
         data-side={side}

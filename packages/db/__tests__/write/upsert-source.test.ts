@@ -108,6 +108,48 @@ describe('upsertSource', () => {
     })
   })
 
+  it('derives what a version installs from the version itself, because a feed almost never says (2026-09-07)', async () => {
+    // `kinds` is what the reader's store filters on (ADR 0043). It was read from a `kind` field the AltShelf format
+    // defines and third-party feeds do not send, so every app in production carried none and choosing a store
+    // emptied the site. `appKinds` derives it from the download address, which is what it was written for.
+    await withTestDb(async (db: TestDatabase) => {
+      const pal = {
+        ...app('com.a.pal', 'Pal'),
+        versions: [
+          {
+            version: '1.0',
+            date: '2026-09-01T00:00:00Z',
+            downloadURL: 'https://a.example/pal/',
+            assetURLs: { app: 'https://a.example/x' },
+            size: 10
+          }
+        ]
+      } as ParseResult['apps'][number]
+
+      await upsertSource(db, facts, parsed([app('com.a.ipa', 'Ipa'), pal]))
+      const rows = await db.select().from(appsTable).orderBy(appsTable.bundleId)
+
+      expect(rows.find((row) => row.bundleId === 'com.a.ipa')?.kinds).toEqual(['ipa'])
+      expect(rows.find((row) => row.bundleId === 'com.a.pal')?.kinds).toEqual(['pal'])
+    })
+  })
+
+  it('says nothing about a version whose address tells nothing, rather than guessing', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const opaque = {
+        ...app('com.a.opaque', 'Opaque'),
+        versions: [
+          { version: '1.0', date: '2026-09-01T00:00:00Z', downloadURL: 'https://a.example/download?id=7', size: 10 }
+        ]
+      } as ParseResult['apps'][number]
+
+      await upsertSource(db, facts, parsed([opaque]))
+      const [row] = await db.select().from(appsTable)
+
+      expect(row?.kinds).toEqual([])
+    })
+  })
+
   it('keeps the position of each version, so the storefront knows which is latest', async () => {
     await withTestDb(async (db: TestDatabase) => {
       const twoVersions = {

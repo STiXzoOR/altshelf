@@ -1,15 +1,16 @@
 /**
  * What the document looks like before React exists.
  *
- * §7.3 puts every preference in localStorage rather than in a cookie, because a cookie read makes a page dynamic
- * and defeats §7.2's static shell. The cost is that the server cannot know the answer, so the document boots with
- * the defaults and this script corrects it before first paint. Waiting for hydration instead would show sensitive
- * artwork plainly for as long as that takes, which is the one moment it must not be.
+ * §7.3 keeps the blur in localStorage rather than in a cookie: it decides how artwork is painted, not what a page
+ * contains, and the server cannot know the answer, so the document boots with the default and this script corrects
+ * it before first paint. Waiting for hydration instead would show sensitive artwork plainly for as long as that
+ * takes, which is the one moment it must not be. The store is the one preference the server reads, as a cookie
+ * (ADR 0043), so the script knows nothing about it.
  *
  * Everything about it is shaped by running before anything else: no imports, no framework, no `document.write`,
  * and every read guarded. A throw here does not fail loudly — it stops the script, and the blur goes with it.
  */
-import { SENSITIVE_MODES, STORE_FILTERS } from './preferences.ts'
+import { SENSITIVE_MODES } from './preferences.ts'
 
 export const PREFERENCE_SCRIPT_ID = 'altshelf-preferences'
 
@@ -28,7 +29,6 @@ const SOURCE = `try {
       return allowed[0]
     }
   }
-  root.dataset.store = pick('store', ${JSON.stringify(STORE_FILTERS)})
   root.dataset.nsfw = pick('nsfw', ${JSON.stringify(SENSITIVE_MODES)})
 } catch (error) {}`
 

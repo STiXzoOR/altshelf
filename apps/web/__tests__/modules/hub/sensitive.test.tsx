@@ -64,7 +64,7 @@ describe('the hub notice gate', () => {
       })
     )
 
-    expect(await screen.findByText(/labelled Tweaked/)).toBeInTheDocument()
+    expect(await screen.findByText(/labelled the sources carrying this app Tweaked/)).toBeInTheDocument()
   })
 
   it('opens no notice for an app nobody flagged', async () => {

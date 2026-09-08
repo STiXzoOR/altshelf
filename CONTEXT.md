@@ -45,7 +45,15 @@ operating system. A version is the unit a person actually installs, and the unit
 Which distribution mechanism something uses. A version is `pal` or `ipa`: PAL when the version's app carries a
 marketplace identifier and the download URL is an ADP directory, a manifest or an opaque path; IPA when the URL ends in
 `.ipa`. An app carries the set of kinds its versions have, and a source is `pal`, `classic` or `mixed`. Kind decides
-which deep-link scheme a Get button uses and which feed the store switch shows.
+which deep-link scheme a Get button uses and which listings a store shows.
+
+## Store
+
+The client a reader installs with: AltStore PAL, AltStore Classic or SideStore, or all of them when no choice has been
+made. A store can install the kinds it understands — PAL the `pal` kind, Classic and SideStore the `ipa` kind — and the
+reader's store decides what every page contains: a listing, a source, a news item or a count is in the store when the
+store can install it. The choice is the reader's, kept as a cookie the server reads (ADR 0043). _Avoid_: client (for the
+choice itself), store switch, store filter, platform.
 
 ## Trust
 
@@ -59,7 +67,7 @@ a feed says about itself can raise its own trust.
 ## Flag
 
 A content label on a source, set by a reviewer: `nsfw`, `tweaked` (modified or cracked apps) or `jailbreak` (jailbreak
-tools). Flags drive the notice dialog shown before entering a source and the blurring of sensitive artwork.
+tools). Flags are facts in a page's ribbon, drive the notice line under it, and blur sensitive artwork.
 
 A feed's own `nsfw` field is recorded as a hint in the pull request and never trusted as the flag itself. Separately,
 `blocked` removes a source from the site in one deploy and carries a reason and a date.
@@ -96,5 +104,13 @@ AltShelf's teal on every page whatever the publisher chose.
 
 The apps a page puts first. A source's featured apps are the bundle ids its feed lists as `featuredApps`, in the
 publisher's order; the hub's featured shelf is the catalogue's own choice — apps whose canonical listing carries at
-least one screenshot, ordered by trust and then by recency — because no feed speaks for the whole catalogue. Featured is
-presentation, not endorsement: it changes what is shown first and nothing about trust or flags.
+least one screenshot, ordered by trust and then by recency — because no feed speaks for the whole catalogue. A
+category's hero is its featured apps followed by its most-carried apps with screenshots, so every category with a
+pictured app has one. Featured is presentation, not endorsement: it changes what is shown first and nothing about trust
+or flags.
+
+## Pinned
+
+A news item whose feed dates it after now. Publishers do this to hold a notice at the top of their own news, so AltShelf
+reads it as that: a pinned item leads its source's news with the word "Pinned" where a date would be, and stays out of
+the feeds that run across sources. _Avoid_: future-dated, sticky, announcement.

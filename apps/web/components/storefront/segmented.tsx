@@ -17,12 +17,20 @@ import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
  *
  * A toggle group can empty itself when the pressed item is pressed again. A segmented control cannot: something is
  * always chosen, so an empty change is reported as the current value rather than passed on.
+ *
+ * The group's spacing is one step rather than the registry's zero: at zero the primitive rounds the first and last
+ * segment at 3xl, which left "All" a pill inside a tray rounded at lg. iOS rounds every segment the same, one step
+ * inside the tray's corner, and the step of space between segments is invisible because only the chosen one has
+ * a ground.
  */
 const segmentedVariants = cva('', {
   variants: {
     variant: {
-      segmented: 'w-full rounded-lg bg-muted p-0.5',
-      rows: 'w-full items-stretch gap-0'
+      // apps.apple.com's `.segmented-control`: a 30px pill on the secondary fill, the chosen segment white on the
+      // small shadow.
+      segmented: 'w-full rounded-full bg-secondary p-0.5',
+      /** The sidebar's rows: the same row the primary navigation draws, so the two groups read as one list. */
+      rows: 'w-full items-stretch'
     }
   },
   defaultVariants: { variant: 'segmented' }
@@ -31,8 +39,10 @@ const segmentedVariants = cva('', {
 const segmentVariants = cva('', {
   variants: {
     variant: {
-      segmented: 'h-7 flex-1 rounded-md px-2.5 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm',
-      rows: 'min-h-11 justify-start gap-2.5 rounded-md px-1 text-base text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:font-semibold aria-pressed:text-foreground'
+      segmented:
+        // `.segment`: 13 / 18 semibold at 6 × 16, 30 tall in the 34px selector (the charts dump).
+        'h-7.5 grow shrink-0 rounded-full px-4 text-body font-semibold aria-pressed:bg-card aria-pressed:shadow-sm',
+      rows: 'h-8 justify-start gap-2 rounded-md px-3 text-sm font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-pressed:bg-sidebar-accent aria-pressed:font-medium aria-pressed:text-sidebar-accent-foreground'
     }
   },
   defaultVariants: { variant: 'segmented' }
@@ -57,15 +67,23 @@ interface SegmentedProps<Value extends string> extends VariantProps<typeof segme
   className?: string | undefined
 }
 
+/**
+ * The scroller around the control, bled by what it would otherwise clip: the chosen segment's shadow — 12px, for the
+ * small shadow's 3px 9px — above and below at every width, the gutter on a phone so the tray runs to the screen's
+ * edge as every strip does, and 10px from `sm` for the shadow's sides. A scroller clips at its own box, and the
+ * control's 2px of padding cannot hold a shadow (2026-09-07).
+ */
+const TRAY = 'no-scrollbar -mx-6.25 -my-3 overflow-x-auto px-6.25 py-3 sm:-mx-2.5 sm:px-2.5'
+
 export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
   const variant = props.variant ?? 'segmented'
 
-  return (
+  const group = (
     <ToggleGroup
       data-slot='segmented'
       data-variant={variant}
       aria-label={props.label}
-      spacing={0}
+      spacing={variant === 'rows' ? 0.5 : 1}
       orientation={variant === 'rows' ? 'vertical' : 'horizontal'}
       value={[props.value]}
       // The wrapper erases the primitive's value generic, so the chosen option is looked up rather than cast.
@@ -83,10 +101,28 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
           size='sm'
           className={segmentVariants({ variant })}
         >
-          {option.icon === undefined ? null : <Icon icon={option.icon} size={18} />}
+          {option.icon === undefined ? null : (
+            <Icon
+              icon={option.icon}
+              size={18}
+              // The sidebar's rows draw their glyphs at the same weight as the primary navigation's.
+              strokeWidth={variant === 'rows' ? 2 : 1.75}
+              {...(variant === 'rows' ? { className: 'text-primary' } : {})}
+            />
+          )}
           {option.label}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
+  )
+
+  if (variant !== 'segmented') {
+    return group
+  }
+
+  return (
+    <div data-slot='segmented-tray' className={TRAY}>
+      {group}
+    </div>
   )
 }

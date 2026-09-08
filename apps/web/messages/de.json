@@ -1,15 +1,17 @@
 {
   "hub": {
-    "home": "Start",
+    "home": "Heute",
+    "sourceHome": "Start",
     "apps": "Apps",
     "sources": "Quellen",
     "news": "Neuigkeiten",
+    "menu": "Menü",
     "settings": "Einstellungen",
-    "primary": "Hauptnavigation",
     "sections": "Bereiche",
-    "back": "Zurück",
     "skip": "Zum Inhalt springen",
     "view": "Ansehen",
+    "resultsFor": "Ergebnisse für „{query}“",
+    "showMore": "Mehr anzeigen",
     "seeAll": "Alle anzeigen",
     "previous": "Zurück",
     "next": "Weiter",
@@ -18,13 +20,27 @@
     "trustFilter": "Vertrauen",
     "trustAll": "Alle",
     "categories": "Kategorien",
+    "categoryEmptyTitle": "Noch nichts hier",
+    "categoryEmptyBody": "Keine App in {category} lässt sich mit dem gewählten Store installieren. Wähle jeden Store, um alle zu sehen.",
     "searchLabel": "Apps suchen",
+    "shelfHappening": "Aktuell",
+    "featuredLede": "Ausgewählt aus allen Quellen, die AltShelf indexiert",
+    "footerLocales": "Sprache",
+    "footerLinks": "Mehr",
+    "footerGithub": "GitHub",
+    "about": "Über",
     "searchPlaceholder": "Suchen",
     "retry": "Erneut versuchen",
     "errorTitle": "Diese Seite ist nicht verfügbar",
     "errorBody": "Auf unserer Seite ist etwas schiefgelaufen. Bitte erneut versuchen."
   },
   "notices": {
+    "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",
+    "summaryFlagged": "Ein Prüfer hat diese Quelle als {labels} gekennzeichnet.",
+    "summaryBoth": "Niemand hat geprüft, wer diese Quelle veröffentlicht, und ein Prüfer hat sie als {labels} gekennzeichnet.",
+    "summaryApp": "Ein Prüfer hat die Quellen dieser App als {labels} gekennzeichnet.",
+    "dismiss": "Verstanden",
+    "ribbonContent": "Inhalt",
     "flagNsfw": "Sensibel",
     "flagTweaked": "Modifiziert",
     "flagJailbreak": "Jailbreak",
@@ -32,12 +48,19 @@
   },
   "settings": {
     "storeLabel": "Store",
+    "storeConnective": "für",
+    "storeAny": "jeden Store",
     "appearanceLabel": "Darstellung",
     "appearanceSystem": "System",
     "appearanceLight": "Hell",
-    "appearanceDark": "Dunkel"
+    "appearanceDark": "Dunkel",
+    "storeAll": "Alle",
+    "storePal": "PAL",
+    "storeClassic": "Classic",
+    "storeSidestore": "SideStore"
   },
   "source": {
+    "ribbonTrust": "Vertrauen",
     "get": "Laden",
     "share": "Teilen",
     "copiedLink": "Link kopiert",
@@ -46,6 +69,9 @@
     "apps": "Apps",
     "about": "Über",
     "website": "Website",
+    "infoTrust": "Vertrauen",
+    "infoHealth": "Status",
+    "information": "Informationen",
     "seeAll": "Alle anzeigen",
     "more": "Mehr",
     "close": "Schließen",
@@ -63,7 +89,8 @@
     "healthHealthy": "Online",
     "healthDegraded": "Probleme",
     "healthUnreachable": "Offline",
-    "errorTitle": "Dieser Store ist nicht verfügbar"
+    "errorTitle": "Dieser Store ist nicht verfügbar",
+    "newsPinned": "Angepinnt"
   },
   "app": {
     "beta": "Beta",
@@ -78,6 +105,7 @@
     "size": "Größe",
     "developer": "Entwickler",
     "category": "Kategorie",
-    "updated": "Aktualisiert"
+    "updated": "Aktualisiert",
+    "unavailableOn": "Nicht verfügbar für {store}"
   }
 }

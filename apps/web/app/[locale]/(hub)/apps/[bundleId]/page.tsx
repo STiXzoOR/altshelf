@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { storesFor } from '@altshelf/constants/stores'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import type { HealthLabels } from '@/components/storefront/health-dot'
@@ -8,6 +8,7 @@ import { NoticeGate } from '@/components/storefront/notice-gate'
 import { ShareButton } from '@/components/storefront/share-button'
 import { hub } from '@/data/hub'
 import { repository } from '@/data/repository'
+import { currentStore } from '@/data/store'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
@@ -22,6 +23,17 @@ const idOf = (raw: string): string => decodeURIComponent(raw)
 
 /** The three clients, in the `app` namespace's words. */
 const CLIENT_KEYS = { pal: 'clientPal', classic: 'clientClassic', sidestore: 'clientSidestore' } as const
+
+/** The three stores, in the `settings` namespace's short words, for "Not available on PAL". */
+const STORE_KEYS = { pal: 'storePal', classic: 'storeClassic', sidestore: 'storeSidestore' } as const
+
+/** The `source` namespace's words for a trust level, for the ribbon's first badge. */
+const TRUST_KEYS = {
+  official: 'trustOfficial',
+  developer: 'trustDeveloper',
+  community: 'trustCommunity',
+  unverified: 'trustUnverified'
+} as const
 
 export async function generateMetadata(props: PageProps<'/[locale]/apps/[bundleId]'>): Promise<Metadata> {
   const params = await props.params
@@ -60,9 +72,21 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   const t = await getTranslations('app')
   const words = await getTranslations('source')
   const notices = await getTranslations('notices')
+  const preferences = await getTranslations('settings')
+  // The reader's store (ADR 0043): Get is that store's own link, or the note where the store cannot install the app.
+  const store = await currentStore()
+  const installable = store === 'all' || storesFor(app.listing.kinds).includes(store)
+  const unavailable =
+    store === 'all' ? null : (
+      <span data-slot='unavailable' className='text-body'>
+        {t('unavailableOn', { store: preferences(STORE_KEYS[store]) })}
+      </span>
+    )
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
   const flagKeys: Record<string, string> = { nsfw: 'flagNsfw', tweaked: 'flagTweaked', jailbreak: 'flagJailbreak' }
+  const flagWords = app.flags.map((flag) => notices(flagKeys[flag] ?? flag))
+  const format = await getFormatter()
 
   const healthLabels: HealthLabels = {
     healthy: words('healthHealthy'),
@@ -73,7 +97,8 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   // The recommended source is the canonical carrier, and its feed is what Get installs from. Every carrier is
   // listed under Available from with its own Get, because the same app from two sources is two downloads.
   const recommended = app.carriers.find((carrier) => carrier.canonical) ?? app.carriers[0]
-  const moreFrom = recommended === undefined ? [] : await repository().listings(recommended.source.slug)
+  const moreFrom =
+    recommended === undefined ? [] : await repository().listings(recommended.source.slug, await currentStore())
 
   // The publisher's own words, in the reader's language where the feed carries them, tagged with the language
   // they are actually in. §18.4.
@@ -91,45 +116,52 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   return (
     <HubChrome
       section='apps'
-      title={app.listing.app.name}
       tintStyle={tintStyle(app.listing.app.tint)}
       hero={
-        <>
-          {/* §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
-              what the catalogue row already stores: an app is as flagged as the most flagged source offering it. */}
-          {app.flags.length === 0 ? null : (
-            <div className='mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-4 sm:px-6 lg:px-10'>
-              {app.flags.map((flag) => (
-                <NoticeGate key={flag} notice={flag}>
-                  <p>{notices('flagged', { label: notices(flagKeys[flag] ?? flag) })}</p>
-                </NoticeGate>
-              ))}
-            </div>
-          )}
-          <AppHero
-            listing={app.listing}
-            screenshots={app.screenshots}
-            meta={meta}
-            actions={
-              <>
-                {recommended === undefined ? null : (
-                  <InstallActions feedUrl={recommended.feedUrl} label={words('get')} title={installTitle} tone='tint' />
-                )}
-                <ShareButton
+        <AppHero
+          listing={app.listing}
+          screenshots={app.screenshots}
+          meta={meta}
+          actions={
+            <>
+              {recommended === undefined ? null : installable ? (
+                <InstallActions
+                  feedUrl={recommended.feedUrl}
+                  label={words('get')}
+                  title={installTitle}
                   tone='tint'
-                  url={siteUrl(href)}
-                  title={app.listing.app.name}
-                  label={t('share')}
-                  copiedLabel={t('copiedLink')}
+                  store={store}
                 />
-              </>
-            }
-          />
-        </>
+              ) : (
+                unavailable
+              )}
+              <ShareButton
+                tone='tint'
+                url={siteUrl(href)}
+                title={app.listing.app.name}
+                label={t('share')}
+                copiedLabel={t('copiedLink')}
+              />
+            </>
+          }
+        />
       }
     >
       <AppDetailView
         listing={app.listing}
+        // §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
+        // what the catalogue row already stores: an app is as flagged as the most flagged source offering it. They
+        // are the ribbon's Content badge, with the recommended source's trust before it, and one line under the
+        // ribbon explains them (2026-09-07).
+        trustLabel={recommended === undefined ? undefined : words(TRUST_KEYS[recommended.source.trust])}
+        contentLabel={app.flags.length === 0 ? undefined : flagWords.join(' · ')}
+        notices={
+          app.flags.length === 0 ? undefined : (
+            <NoticeGate notices={app.flags} dismissLabel={notices('dismiss')}>
+              {notices('summaryApp', { labels: format.list(flagWords) })}
+            </NoticeGate>
+          )
+        }
         description={described === undefined ? undefined : { text: described.text, locale: described.locale }}
         latest={app.latest}
         screenshots={app.screenshots}
@@ -152,9 +184,19 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
             installLabel={words('get')}
             canonicalLabel={t('recommended')}
             healthLabels={healthLabels}
-            installFor={(carrier) => (
-              <InstallActions feedUrl={carrier.feedUrl} label={words('get')} title={installTitle} size='sm' />
-            )}
+            installFor={(carrier) =>
+              installable ? (
+                <InstallActions
+                  feedUrl={carrier.feedUrl}
+                  label={words('get')}
+                  title={installTitle}
+                  size='sm'
+                  store={store}
+                />
+              ) : (
+                unavailable
+              )
+            }
           />
         }
         moreFrom={

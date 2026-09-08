@@ -1,0 +1,70 @@
+name: Index
+# Spec §3.6 and ADR 0044: the indexer, on a schedule here rather than on a Vercel cron. It reads the snapshot it
+# published last time, fetches the feeds that are due, publishes the next snapshot, and asks Vercel for the
+# deployment that will serve it. The snapshot is both the site's catalogue and the indexer's own memory — etags,
+# failure counts, and the copy of a feed that is down today — so the download is not an optimisation.
+on:
+  schedule:
+    # Every six hours, on an odd minute: on-the-hour is when everyone else's cron runs.
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Fetch at most this many sources, for a quick run
+        type: string
+        required: false
+concurrency:
+  group: index
+  # A run that overlaps its predecessor would publish a snapshot built from a stale download.
+  cancel-in-progress: false
+# The release the snapshot is published to belongs to this repository.
+permissions:
+  contents: write
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALTSHELF_SNAPSHOT: ${{ github.workspace }}/catalogue.db
+      PUBLISHED: ${{ github.workspace }}/published.db
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      # The previous snapshot, if there is one. A first run — or one after the release was cleared — starts from
+      # an empty file, which the run creates; every source is then simply overdue.
+      - name: Download the published snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download snapshot --pattern catalogue.db --output "$ALTSHELF_SNAPSHOT" \
+            || echo 'no published snapshot yet; starting from an empty one'
+
+      - name: Index
+        run: pnpm indexer:run ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }} --publish "$PUBLISHED"
+
+      # Published before the deployment is asked for, so the build downloads the snapshot this run wrote rather
+      # than the one before it.
+      - name: Publish the snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view snapshot >/dev/null 2>&1 \
+            || gh release create snapshot --title 'Catalogue snapshot' --notes 'The catalogue the deployment reads. Replaced by every index run.'
+          gh release upload snapshot "$PUBLISHED#catalogue.db" --clobber
+
+      # Freshness is a deployment (§7.2): the pages are rendered from the file the build carries, so a new
+      # snapshot reaches readers when the build that bundles it finishes.
+      - name: Ask Vercel for a deployment
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo 'VERCEL_DEPLOY_HOOK is not set; the snapshot is published but nothing will serve it until the next deployment'
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" >/dev/null

@@ -1,63 +1,66 @@
 import type { Listing } from '@altshelf/constants/catalog'
-import { ItemGroup } from '@altshelf/ui/components/item'
+import { Button } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
-import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { SearchCard } from '@/components/storefront/search-card'
 
-/**
- * What a search matched.
- *
- * The count is a live region because filtering a list is otherwise silent: the rows change and a reader using a
- * screen reader has pressed a control that appears to do nothing (§7.11).
- *
- * `pending` dims the list rather than emptying it. Without that every keystroke clears the page and the layout
- * jumps, which is the thing `keepPreviousData` exists to prevent — so the component has to be able to show the
- * previous results while the next query is in flight.
- */
 interface SearchResultsProps {
   results: readonly Listing[]
-  /** How many matched in total, already worded and pluralised by the caller. */
+  /** For a screen reader alone: the App Store shows no count over its results, and neither does this. */
   countLabel: string
-  /** The Get control's words, for every row. */
   getLabel: string
   emptyTitle: string
   emptyBody: string
-  /** What lifts the blur on artwork from a flagged source. */
   revealLabel: string
   pending?: boolean
+  /** The way to the rest, when the first page was not the whole answer. */
+  more?: { label: string; pending: boolean; onMore: () => void }
   className?: string | undefined
 }
 
+/**
+ * The results as `apps.apple.com`'s search page (spec §20.8): a grid of search cards, one column below lg and three
+ * from it at its 24 × 20, 16 under the title box from lg and 8 below it, and a pill for the rest under the grid.
+ */
 export function SearchResults(props: SearchResultsProps) {
   return (
-    <div data-slot='search-results' className={cn('flex flex-col gap-3', props.className)}>
-      <p role='status' aria-live='polite' className='text-sm text-muted-foreground'>
+    <div data-slot='search-results' className={cn('flex flex-col gap-6 pt-1.25', props.className)}>
+      <p role='status' aria-live='polite' className='sr-only'>
         {props.countLabel}
       </p>
 
       {props.results.length === 0 ? (
         <EmptyState title={props.emptyTitle} body={props.emptyBody} />
       ) : (
-        <ItemGroup
+        <ul
           data-slot='search-results-list'
           data-pending={props.pending === true ? 'true' : undefined}
-          // §19.3's lockup grid: grouped rows in one column on a phone, bare lockups in two, three and four columns.
           className={cn(
-            'grid gap-2 transition-opacity sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-6 2xl:grid-cols-4',
+            'grid grid-cols-1 gap-y-6 transition-opacity lg:grid-cols-3 lg:gap-x-5',
             props.pending === true && 'opacity-60'
           )}
         >
           {props.results.map((listing) => (
-            <div key={listing.app.bundleId} role='listitem'>
-              <AppRow
+            // `min-w-0`: the grid's column sizes to its item's minimum, and a card's minimum is its longest unbroken
+            // line — without it the cards run past a phone's edge and the View pills with them.
+            <li key={listing.app.bundleId} className='min-w-0'>
+              <SearchCard
                 listing={listing}
                 label={props.getLabel}
                 href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
                 revealLabel={props.revealLabel}
               />
-            </div>
+            </li>
           ))}
-        </ItemGroup>
+        </ul>
+      )}
+
+      {props.more === undefined ? null : (
+        <div data-slot='search-results-more' className='flex justify-center'>
+          <Button variant='pill' size='pill' disabled={props.more.pending} onClick={props.more.onMore}>
+            {props.more.label}
+          </Button>
+        </div>
       )}
     </div>
   )

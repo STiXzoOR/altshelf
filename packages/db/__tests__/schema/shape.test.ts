@@ -1,4 +1,5 @@
-import { getTableConfig } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { getTableConfig } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
 import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
@@ -7,6 +8,7 @@ import { imageHealthTable } from '../../src/schema/image-health.ts'
 import { newsTable } from '../../src/schema/news.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { versionsTable } from '../../src/schema/versions.ts'
+import { withTestDb } from '../../src/test.ts'
 
 type AnyTable = Parameters<typeof getTableConfig>[0]
 
@@ -87,9 +89,11 @@ describe('sources', () => {
 })
 
 describe('apps and catalog', () => {
-  it('gives both a generated search column rather than a trigger', () => {
-    expect(columnsOf(appsTable)).toContain('search')
-    expect(columnsOf(catalogTable)).toContain('search')
+  // The generated `tsvector` went with Postgres (ADR 0044). Search is the `catalog_fts` table beside the catalogue,
+  // which the schema's own SQL creates and its triggers keep true, so neither table carries a search column.
+  it('carries no search column, because the index is a table of its own', () => {
+    expect(columnsOf(appsTable)).not.toContain('search')
+    expect(columnsOf(catalogTable)).not.toContain('search')
   })
 
   it('records how many sources carry a catalog entry, so the app page can list them', () => {
@@ -98,9 +102,8 @@ describe('apps and catalog', () => {
     }
   })
 
-  it('indexes what browse and search order by', () => {
+  it('indexes what browse orders by', () => {
     const indexes = indexesOf(catalogTable).join(' ')
-    expect(indexes).toContain('search')
     expect(indexes).toContain('latest_date')
     expect(indexes).toContain('category')
   })
@@ -116,5 +119,27 @@ describe('fetch_log and image_health', () => {
   it('keys image health by URL, because the same image is served by many sources', () => {
     expect(columnsOf(imageHealthTable)).toContain('url')
     expect(columnsOf(imageHealthTable)).toContain('checked_at')
+  })
+})
+
+describe('the schema and the SQL that creates it', () => {
+  // Two hand-written descriptions of one shape: the Drizzle tables the queries are built from, and the SQL a
+  // snapshot is created with. A column in one and not the other is a query that fails only in production.
+  it('creates every column each table declares, and no others', async () => {
+    await withTestDb(async (db) => {
+      for (const table of [
+        sourcesTable,
+        appsTable,
+        catalogTable,
+        newsTable,
+        versionsTable,
+        fetchLogTable,
+        imageHealthTable
+      ]) {
+        const name = getTableConfig(table).name
+        const info = await db.all<[number, string]>(sql`select cid, name from pragma_table_info(${name})`)
+        expect(info.map(([, column]) => column).toSorted(), name).toEqual(columnsOf(table).toSorted())
+      }
+    })
   })
 })

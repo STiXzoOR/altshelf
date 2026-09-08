@@ -1,19 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { appOf, listingsOf, versionsOf } from '@/data/db/app'
-import {
-  BUNDLE_ID,
-  seedApp,
-  seedSource,
-  seedVersion,
-  SLUG,
-  tagsUsedBy,
-  withCatalogDb
-} from '../../helpers/catalog-db.ts'
-
-vi.mock('next/cache', async () => {
-  const helpers = await import('../../helpers/catalog-db.ts')
-  return { cacheTag: helpers.record, cacheLife: () => {} }
-})
+import { BUNDLE_ID, seedApp, seedSource, seedVersion, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
@@ -21,20 +8,12 @@ vi.mock('@/data/database', async (importOriginal) => {
 })
 
 describe('listingsOf', () => {
-  it('is tagged for the source it read', async () => {
-    await withCatalogDb(async (db) => {
-      await seedSource(db)
-
-      expect(await tagsUsedBy(() => listingsOf(SLUG))).toEqual([`source:${SLUG}`])
-    })
-  })
-
   it('reads a row as a listing, keeping only the kinds a client can install', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
       await seedApp(db)
 
-      const [listing] = await listingsOf(SLUG)
+      const [listing] = await listingsOf(SLUG, 'all')
       expect(listing?.app.name).toBe('Delta')
       expect(listing?.app.bundleId).toBe(BUNDLE_ID)
       // The column is `text[]`, so it can hold whatever a past schema wrote. `pal` and `ipa` are the whole set.
@@ -47,7 +26,7 @@ describe('listingsOf', () => {
       await seedSource(db)
       await seedApp(db)
 
-      const [listing] = await listingsOf(SLUG)
+      const [listing] = await listingsOf(SLUG, 'all')
       // `beta` and `tint` joined in milestone 4b: a row says which build it is, and a hero paints the colour.
       expect(Object.keys(listing?.app ?? {}).toSorted()).toEqual([
         'beta',
@@ -69,23 +48,12 @@ describe('listingsOf', () => {
       await seedSource(db, { blocked: true })
       await seedApp(db)
 
-      expect(await listingsOf(SLUG)).toEqual([])
+      expect(await listingsOf(SLUG, 'all')).toEqual([])
     })
   })
 })
 
 describe('appOf', () => {
-  it('is tagged for the app and for the source carrying it', async () => {
-    await withCatalogDb(async (db) => {
-      await seedSource(db)
-      await seedApp(db)
-
-      const tags = await tagsUsedBy(() => appOf(SLUG, BUNDLE_ID))
-      expect(tags).toContain(`app:${BUNDLE_ID}`)
-      expect(tags).toContain(`source:${SLUG}`)
-    })
-  })
-
   it('reads the app with its latest version and its declared permissions', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
@@ -122,16 +90,6 @@ describe('appOf', () => {
 })
 
 describe('versionsOf', () => {
-  it('is tagged for the app and for the source carrying it', async () => {
-    await withCatalogDb(async (db) => {
-      await seedSource(db)
-
-      const tags = await tagsUsedBy(() => versionsOf(SLUG, BUNDLE_ID))
-      expect(tags).toContain(`app:${BUNDLE_ID}`)
-      expect(tags).toContain(`source:${SLUG}`)
-    })
-  })
-
   it('returns the feed order, latest first', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
@@ -159,6 +117,19 @@ describe('versionsOf', () => {
       await seedVersion(db, { version: '1.0', position: 0, kind: 'adp' })
 
       expect((await versionsOf(SLUG, BUNDLE_ID))[0]).not.toHaveProperty('kind')
+    })
+  })
+})
+
+describe('listingsOf under a reader’s store (ADR 0043)', () => {
+  it('reads only the listings the store can install', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { kinds: ['ipa'] })
+      await seedApp(db, { bundleId: 'com.example.market', name: 'Market', kinds: ['pal'] })
+
+      expect((await listingsOf(SLUG, 'pal')).map((listing) => listing.app.name)).toEqual(['Market'])
+      expect((await listingsOf(SLUG, 'all')).map((listing) => listing.app.name)).toEqual(['Delta', 'Market'])
     })
   })
 })

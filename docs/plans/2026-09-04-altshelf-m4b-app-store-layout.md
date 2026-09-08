@@ -52,7 +52,9 @@ task, and a squash-merge once CI is truly green.
 2. **Rows say Get, heroes say Get, chart cards say View.** The App Store's iOS rows say Get and its web lockups say
    View; one word per control across sizes is what a translator and a test can hold. A row is a link to a page and its
    pill is the link's own words (§8.2); the hero's Get is a real control that opens the install sheet. A chart card
-   leads to a page and says View, as Top Charts does.
+   leads to a page and says View, as Top Charts does. **Amended by Task 41 (2026-09-05): rows say View.** On the App
+   Store a pill that says Get installs, and a reader who pressed ours was taken to a page instead; the pill now says
+   what the press does, and Get stays on the hero and on the Available-from rows, where the press is the deep link.
 3. **The hero's ground is the publisher's tint, the artwork is blurred over it.** `apps.apple.com` paints the app's
    colour and AltStore's phone header does the same; the Astro site blurred the first screenshot. Both: `bg-tint` under
    `next/image` of the artwork at `blur-3xl saturate-150 scale-110 opacity-60`, then a shade to black at the foot so
@@ -69,8 +71,9 @@ task, and a squash-merge once CI is truly green.
 8. **Beta reaches the row.** AltStore's own feed lists `AltStore`, `Clip` and `Delta` twice, once as a beta build with
    the same name, which today reads as a duplicate. `AppView.beta` puts a `Beta` badge on the row and in the hero.
 9. **The Astro site's phone tinted rows do not come back.** ADR 0040 paints heroes, feature cards without artwork and
-   news cards, and nothing else; rows stay on `bg-card`, which is what the iOS App Store does and what keeps a list of a
-   hundred publishers reading as one product.
+   news cards, and nothing else; rows stay on the theme, which keeps a list of a hundred publishers reading as one
+   product. **Amended by Task 41 (2026-09-05):** the grouped grey card this decision put under a row was AltStore's, not
+   the iOS App Store's, which lists apps flat with an inset hairline; rows are flat now.
 10. **`DESIGN.md`'s four sections are written from §19's tables**, not from the code, so the document says what the
     contract says and the code is checked against both.
 
@@ -827,6 +830,142 @@ The scale doing its job:
       listed in the pull request; the last two were the front’s blocking time (hydration: a tooltip island per health
       dot and the always-mounted settings sheet) and a WebKit runner typing before the search field had hydrated.
 
+### Task 40: the second review pass — 2026-09-05
+
+The maintainer compared the merged layout against `apps.apple.com` and listed eleven things that were not it, with the
+instruction to audit everything else and iterate visually at the three widths until it reads as Apple's own. Every item
+is a test first and a component after, and the pass was checked as captures of every page at 390, 834 and 1440 in both
+schemes against fresh captures of `apps.apple.com` made the same morning.
+
+- [x] **Step 1: the shelf shows whole cards.** `apps.apple.com` fits five chart cards, three Today cards and four lockup
+      columns across its column and clips the next hard at the column's edge; ours faded them under a mask, cut cards at
+      any width, and put the arrows over the first card. `globals.css` gains `shelf-cols-*` and `shelf-gap-*` — the
+      column's width less the gaps, divided by how many fit, a ratio for the phone's one-and-a-bit — and the strip is a
+      grid on them with no mask, clipped at the column from `lg`, bleeding under the gutter to the screen's edge below
+      it as every iOS shelf does, with the gap the gutter's width there so the next card starts at the edge and not a
+      sliver before it. The arrows sit in the gutter. `stylesheet.test.ts` names the two utilities as the only ones
+      allowed.
+- [x] **Step 2: rows stay in their columns.** A grid track sizes to its item's minimum and a truncated line's minimum is
+      the whole line: a long subtitle widened a shelf column and ran under the next, and on the Apps tab the rows ran
+      past a phone's edge on production. `min-w-0` on the row and on the browse list's items. From `lg` the row has no
+      hover ground, as `apps.apple.com`'s lockups have none; the pill answers the pointer.
+- [x] **Step 3: the sidebar.** Rows are `rounded-lg`, as `apps.apple.com`'s are, not the registry's pill. The store
+      switch is a labelled group of rows with a glyph each — every layer, a marketplace, a computer, a phone — the way
+      the App Store lists iPhone, iPad and Mac with a device glyph beside each (`modules/shell/store-icons.ts`).
+- [x] **Step 4: the hub stays the hub inside a source.** A developer page on the App Store never replaces the App
+      Store's sidebar. `StorefrontChrome` keeps AltShelf's lockup and four sections with Sources current, lists the
+      source's own pages as a group named for it, gives the tab bar the hub's destinations, and puts a back control on
+      the phone's nav bar — to the directory from a source's front.
+- [x] **Step 5: notices under the hero.** The app page's notices sat above the hero; they sit under it inside the page
+      as the App Store's own do, with a glyph.
+- [x] **Step 6: one segmented control.** The toggle group's zero spacing rounded the first and last segment at 3xl
+      inside a `rounded-lg` tray; every segment is `rounded-md` now, and the tray scrolls on a phone rather than
+      squeezing five trust levels into one word.
+- [x] **Step 7: the story card is one shape.** A news card with artwork stood twice as tall as one without; the card is
+      4:5 whatever is in it, the artwork across its top and the words at its foot.
+- [x] **Step 8: the category grid.** The home's chips become the App Store's category tiles — `category-tile`, the
+      category's colour through the tint pair, its glyph in the corner, its name at the foot, five across on a desktop —
+      and the browse page's chips become separate pills with a glyph each, as the row across the top of the App Store's
+      Apps page.
+- [x] **Step 9: the flagged-artwork control is a glyph.** "Show this artwork" laid across a 56-pixel icon read as a
+      stray line of text on every flagged row; the control is a glyph with its name read out, and shows the words only
+      where a hero or a feature card has room.
+- [x] **Step 10: no broken-image glyph.** Chrome draws one over a decorative image that fails; the image's own
+      `::before` and `::after`, which render only while it is broken, paint the tile and the initial over it.
+- [x] **Step 11: submitting a source.** A plus pill beside the directory's title at the right edge, and a row at the
+      foot of the directory for the reader who scrolled the whole list looking; `page-title`'s trailing slot sits at the
+      right edge from `lg`.
+- [x] **Step 12: the phone's settings sheet.** Laid out as iOS Settings, each choice under its own small label, and
+      carrying the store switch, which a hub page had no way to reach on a phone.
+- [x] **Step 13: the rest of the audit.** A Today card whose app is filed under Other says Featured, not Other. The
+      source hero says Online in words at every size. The ribbon bleeds under the gutter on a phone as a shelf does.
+      `DESIGN.md`'s Layout and Components sections and spec §19.3 say what the code now does.
+
+### Task 41: the third review pass — 2026-09-05
+
+The maintainer looked at the second pass and said it was "not 100% … no way near pixel perfect", and asked for an audit
+of everything against `apps.apple.com` at the three widths in both schemes, iterated visually until it reads as Apple's
+own. The pass measured the App Store in the browser first — sidebar rows, the page title, lockups, chart cards, Today
+cards, the app header, the ribbon, the screenshot strip — and captured every page of AltShelf against a copy of the
+production catalogue before and after. Every step is a test first and a component after.
+
+- [x] **Step 1: the pill says what it does.** Every row pill that opens a page said Get, and on the App Store a pill
+      that says Get installs. Rows, lockup columns and the "more from" grid say View; Get stays on the hero and on the
+      Available-from rows, where the press is the deep link. The `pill` and `tint` variants keep iOS's capitals on a
+      phone and drop them from `lg`, as `apps.apple.com` sets the same pill in sentence case.
+- [x] **Step 2: the sidebar row.** `apps.apple.com`'s row measures 207 × 30 with a 6px radius; ours was 36 and 10. Every
+      row — sections, a source's group, categories and the store switch — is `h-8 rounded-md`.
+- [x] **Step 3: the page title sits at the top.** The App Store's title has 11px above it and its first shelf 18px
+      below; ours had 40 and 32. Every titled hub page is `lg:pt-3` over the title and `lg:pt-4` under it.
+- [x] **Step 4: the chart card.** 192px square, radius 24, padding 24, the rank at 15px twelve pixels into the corner, a
+      57px icon straight under the padding. Ours carried a 64px icon, an 18px rank, an extra step of padding above the
+      icon and `gap-3` between four blocks, and stood half again as tall. `p-4 gap-2`, `size-14`,
+      `text-sm top-3 left-3`.
+- [x] **Step 5: the Today card.** Radius 17 on the App Store, so `rounded-2xl` (18) rather than `rounded-3xl` (22), on
+      the story card too so a shelf of each reads as one family. The lockup on the material is the App Store's size — a
+      40px icon, the name at `text-sm`, the line at `text-xs` — where ours was a size up on each.
+- [x] **Step 6: the lockup grid.** Rows 24px apart from `lg`, as `apps.apple.com`'s grid, and the second line at 12px
+      there; the phone keeps iOS's 13 and its grouped cards.
+- [x] **Step 7: the screenshot strip.** The App Store sizes every shot in a strip to one height and lets a landscape
+      shot be wider; sized by width, a landscape shot became a short tile beside tall ones. `h-78` on a phone, `h-136`
+      from `lg`, `w-auto`.
+- [x] **Step 8: the hero centres its words** in the band from `lg`, as the App Store centres an app's lockup in its
+      286px header rather than pinning it to the top.
+- [x] **Step 9: the feed chip is a chip.** It was `w-full` and read as a grey bar across the column.
+- [x] **Step 10: the ribbon's date.** "5 September 2026" as one value filled a phone's ribbon and was cut mid-word at
+      the column's edge; it is "5 Sept" with the year as the sub line, as the App Store's own ribbon keeps a value to a
+      word or two.
+- [x] **Step 11: the category chip** is the App Store's — a white pill lifted by a shadow, the secondary fill in dark,
+      never a border.
+- [x] **Step 12: dark grounds are teal, not mint.** The tint pair followed the inverted key pill in dark, so a hero, a
+      story card or a category tile with no publisher colour was mint under black words, which the App Store never
+      paints. The light pair is the dark pair too; white on the deep teal reaches 4.85.
+- [x] **Step 13: fields are 16px only under a finger.** The iOS zoom guard applied to every field on every device, and
+      the sidebar's search read a third larger than `apps.apple.com`'s. It is scoped to `(pointer: coarse)`.
+- [x] **Step 14: the monogram sits on the tint.** A source or an app with no icon drew a muted disc with a 16px letter
+      on the hero, which read as a broken image at 192px. At hero size the mark is a monogram on a translucent white
+      over the colour, the letter at `text-4xl` and `lg:text-5xl`, as the nearest thing the App Store draws.
+- [x] **Step 15: the Today card's tab is the card's colour.** `apps.apple.com` paints the corner tab in the card's own
+      tint, solid, at 13px bold; ours was black at a quarter over a blur. The tab takes the tint pair the ground has.
+- [x] **Step 16: the sidebar's glyphs are heavier.** `apps.apple.com`'s are filled; Hugeicons' free set is stroked, and
+      the heavier stroke is the nearest it gets. Every row in the sidebar draws at the same weight.
+- [x] **Step 17: About lights nothing.** The page marked Home current, so a reader on About was told they were somewhere
+      else; `HubChrome` takes no section there, as `apps.apple.com` lights nothing on a page outside its sections.
+- [x] **Step 19: a source's apps come sixty at a time.** The largest source carries 1,440 apps, and the page that
+      rendered every one ran to 135,000 pixels on a phone; the App Store never lists more than a screen or two without
+      paging. The list pages at sixty through `?page`, as the directory does, the search still reads every row, and a
+      new query starts from its first page.
+- [x] **Step 20: the source card's status is one line.** From `lg` the health dot spelt out "Online" beside the trust
+      badge and the status wrapped under a card that apps.apple.com draws with one sub line. The card keeps the dot
+      alone, with its words for a reader, so the status is one line and the flags are their own; the hero still says the
+      words.
+- [x] **Step 21: no ring on an app's hero icon.** apps.apple.com draws the app's icon on its header with a shadow and
+      nothing else; ours wore a white ring. The ring stays on a source's round mark, which has no edge of its own.
+- [x] **Step 22: the pill is Apple's, in AltStore's teal.** Every App Store pill — iOS, Mac, web — is the key colour as
+      words on a tint of itself, never filled; ours was a solid block of teal on every row of every page. The `pill`
+      variant is `bg-primary/10 text-primary`, deepening a step on hover. The site's teal reached 4.25 on that tint, so
+      the light key colour sits two steps darker in lightness (`oklch(0.52 …)`, #00787c, where the site's is 0.54,
+      #0f7e82), which the eye does not tell apart and which reaches 4.59; `token-contrast.test.ts` holds the pair to AA
+      in both schemes, and ADR 0031 carries the note.
+- [x] **Step 23: the phone's rows are the App Store's, not AltStore's.** Decision 9 said the grouped grey card was what
+      the iOS App Store does; it is not — the iOS store lists apps flat, with a hairline under the words that starts at
+      the words. Every row below `lg` is flat with that inset hairline, the icon is 64px at every size as both stores
+      draw it, and Available-from and Information lose their inset cards the same way.
+- [x] **Step 24: chart cards are white, lifted by a shadow.** apps.apple.com's chart card is white on the white page
+      under a 3px, 9px-blur shadow; ours sat on the grouped grey. `bg-background shadow-md`, the card surface in dark.
+- [x] **Step 25: the sidebar's search is apps.apple.com's field**: white, a hairline border, rounded at 8, not the grey
+      filled pill.
+- [x] **Step 26: cards react as Apple's do.** Nothing lifts under the pointer — apps.apple.com changes the cursor and
+      nothing else — and a Today card or a chart card scales down under a press, as iOS's do.
+- [x] **Step 27: the home leads with the Apps tab's hero.** `apps.apple.com`'s Apps page opens with one card the width
+      of the column — 1054 × 488 at 1440, radius 17, the eyebrow as small capitals over a 34px title, the app's lockup
+      at 64px — paged by dots in its corner and by the arrows; ours opened with three small posters. `shelf` gains
+      `dots`, one per card, following the scroll and paging on press; `feature-card` gains `layout="hero"`; the front's
+      Featured shelf is one hero at a time at every size, and the source page keeps its Today cards.
+- [x] **Step 18: the captures.** Every page at 390, 834 and 1440 in both schemes, from a production build, against the
+      App Store's own captured the same day, looked at before and after; `DESIGN.md` and spec §19.2–19.3 say what the
+      code now does.
+
 ---
 
 ## Milestone acceptance
@@ -844,10 +983,12 @@ From §16 row 4's addition and §19.10. All must hold before the milestone is cl
 
 ## Deferred out of this milestone
 
-| Deferred                                          | Against     | Why                                                                                                                                                                                        |
-| ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ratings, reviews and age ratings                  | —           | Abandoned. No feed carries them and AltShelf collects nothing from visitors. The ribbon carries what a feed does say.                                                                      |
-| "You might also like" across sources              | Milestone 8 | A same-category shelf on the app page is one read and one section; it waits for launch-week numbers on whether readers cross sources from an app page at all.                              |
-| Today stories with editorial copy                 | —           | Abandoned. AltShelf is not an editorial voice (ADR 0001); the feature card is a publisher's screenshot and words.                                                                          |
-| The AltShelf wordmark in the hub's hero and title | Milestone 7 | §14's identity lands there; the home's large title stays the name in the system face until it does.                                                                                        |
-| Visual-regression baselines for the new pages     | Milestone 7 | §15 names Playwright `toHaveScreenshot`; milestone 7 changes the identity everywhere, so a baseline taken now is a baseline replaced in weeks. Task 37's capture is the record until then. |
+| Deferred                                          | Against     | Why                                                                                                                                                                                                                |
+| ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ratings, reviews and age ratings                  | —           | Abandoned. No feed carries them and AltShelf collects nothing from visitors. The ribbon carries what a feed does say.                                                                                              |
+| "You might also like" across sources              | Milestone 8 | A same-category shelf on the app page is one read and one section; it waits for launch-week numbers on whether readers cross sources from an app page at all.                                                      |
+| Today stories with editorial copy                 | —           | Abandoned. AltShelf is not an editorial voice (ADR 0001); the feature card is a publisher's screenshot and words.                                                                                                  |
+| The AltShelf wordmark in the hub's hero and title | Milestone 7 | §14's identity lands there; the home's large title stays the name in the system face until it does.                                                                                                                |
+| Visual-regression baselines for the new pages     | Milestone 7 | §15 names Playwright `toHaveScreenshot`; milestone 7 changes the identity everywhere, so a baseline taken now is a baseline replaced in weeks. Task 37's capture is the record until then.                         |
+| The store switch as the lockup's own menu         | Milestone 7 | `apps.apple.com` chooses a device from a menu on the lockup itself ("App Store for iPhone ▾"); the rows with glyphs are the same choice in the sidebar's list. The menu waits for the wordmark it would hang from. |
+| The feed address as a row in About                | Milestone 7 | The chip under a source's hero is a full-width grey bar carrying a URL; the App Store puts such facts in Information. It moves when the source page's Information section lands with the identity work.            |

@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server'
+import { ArrowRight01Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import { createSearchParamsCache } from 'nuqs/server'
 import type { Flag } from '@altshelf/constants/catalog'
+import { Icon } from '@altshelf/ui/components/icon'
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { Pagination } from '@/components/storefront/pagination'
@@ -8,6 +11,8 @@ import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
+import { currentStore } from '@/data/store'
+import { Link } from '@/i18n/navigation'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
 
@@ -34,15 +39,18 @@ function directoryHref(trust: TrustFilter, page: number): string {
 /**
  * The directory as Top Charts (§19.7): the filter, the count, a ranked grid of chart cards, the pages.
  *
- * Its own component inside `<Suspense>` because reading `searchParams` anywhere above it would stop the whole
- * route prerendering (§7.2): the title is the static shell, and this streams in under it. A blocked source never
+ * Its own component because the address is what it answers to, awaited by the page rather than streamed behind a
+ * boundary: the catalogue is a local file, so there is nothing slow enough to stream around. A blocked source never
  * reaches it, because the seam it reads through filters them — the rule lives in `packages/db` rather than here,
  * so a second page cannot forget it.
  */
 export async function DirectoryResults(props: DirectoryResultsProps) {
   const state = params.parse(await props.searchParams)
   const page = Math.max(1, state.page)
-  const directory = await hub().directory({ ...(state.trust === 'all' ? {} : { trust: state.trust }), page })
+  const directory = await hub().directory(
+    { ...(state.trust === 'all' ? {} : { trust: state.trust }), page },
+    await currentStore()
+  )
 
   const t = await getTranslations('hub')
   const words = await getTranslations('source')
@@ -70,9 +78,18 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
 
   return (
     <>
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-        <DirectoryFilter value={state.trust} className='sm:w-auto' />
-        <p data-slot='directory-count' className='text-sm text-muted-foreground tabular-nums'>
+      {/* Top Charts's control row (§20.9), one row at every width as the charts dump has it: the segmented control
+          centred over the grid from sm, the count where its category menu's opposite number would sit; on a phone
+          and a tablet the control alone, scrolling, because five trust levels do not fit beside a count in 340 or
+          beside it in 524. */}
+      <div data-slot='directory-toolbar' className='grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]'>
+        <div data-slot='directory-filter' className='sm:col-start-2 sm:justify-self-center'>
+          <DirectoryFilter value={state.trust} className='sm:w-auto' />
+        </div>
+        <p
+          data-slot='directory-count'
+          className='hidden text-sm text-muted-foreground tabular-nums sm:col-start-3 sm:justify-self-end lg:block'
+        >
           {t('sourcesCount', { count: directory.total })}
         </p>
       </div>
@@ -82,7 +99,9 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       ) : (
         <div
           data-slot='directory-grid'
-          className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5'
+          // The charts dump: two 160px columns at 20 on the phone, two 252 at 20 on the tablet, five 200.8 at 24 at
+          // 1440; the grid 45 under the control row, which is the page's 24 and this.
+          className='mt-5.25 grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'
         >
           {directory.sources.map((source, index) => (
             <SourceCard
@@ -109,6 +128,24 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
         nextLabel={t('next')}
         countLabel={t('pageOf', { page, total: pages })}
       />
+
+      {/* The way in for a source that is not here yet, where a reader who scrolled the whole directory looking
+          for one ends up. The title's pill is the same destination for the reader who already knows. */}
+      <Item
+        data-slot='submit-source'
+        variant='muted'
+        render={<Link href='/sources?submit=true' />}
+        className='transition-colors hover:bg-muted'
+      >
+        <ItemMedia variant='icon' className='text-primary'>
+          <Icon icon={PlusSignCircleIcon} size={28} strokeWidth={1.5} className='size-7' />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle className='text-base'>{t('submitLink')}</ItemTitle>
+          <ItemDescription>{t('submitCtaBody')}</ItemDescription>
+        </ItemContent>
+        <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2.5} className='text-muted-foreground' />
+      </Item>
 
       <p className='text-sm text-muted-foreground'>{words('footerNote')}</p>
     </>

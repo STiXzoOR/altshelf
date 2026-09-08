@@ -1,6 +1,8 @@
+import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
 import { withThemeByClassName } from '@storybook/addon-themes'
 import type { Preview } from '@storybook/nextjs-vite'
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { FORMATS } from '../i18n/formats.ts'
 import { routing } from '../i18n/routing.ts'
 import messages from '../messages/en-GB.json' with { type: 'json' }
@@ -8,10 +10,31 @@ import messages from '../messages/en-GB.json' with { type: 'json' }
 // app itself loads, so a story is painted with exactly the utilities a page is.
 import '../styles/globals.css'
 
+/**
+ * The router the framework would have mounted. The store menu asks it for the page again after writing the cookie
+ * (ADR 0043), and `useRouter` throws without one; every method is a no-op, as in the unit tests' render helper.
+ */
+const router: AppRouterInstance = {
+  back: () => {},
+  forward: () => {},
+  refresh: () => {},
+  push: () => {},
+  replace: () => {},
+  prefetch: () => {},
+  bfcacheId: 'storybook'
+}
+
 const preview: Preview = {
   parameters: {
     layout: 'centered',
-    a11y: { test: 'error' },
+    a11y: {
+      test: 'error',
+      // `color-contrast` is reviewed rather than failed, as Lighthouse reports it as a warning (spec §7.10): the App
+      // Store's secondary words on a tint are white at .56, and the tint pair (ADR 0040) darkens a tint only until
+      // *white* reaches AA, so no opacity below one can pass on every tint by construction. The panel still lists
+      // every such element under "needs review"; every other rule is an error.
+      config: { rules: [{ id: 'color-contrast', reviewOnFail: true }] }
+    },
     // The three interfaces of `docs/patterns/storefront-review.md`, so a reviewer looks at every story at the
     // sizes it actually renders at rather than at whatever the canvas happened to be.
     viewport: {
@@ -30,6 +53,18 @@ const preview: Preview = {
       <NextIntlClientProvider locale={routing.defaultLocale} messages={messages} formats={FORMATS} timeZone='UTC'>
         <Story />
       </NextIntlClientProvider>
+    ),
+    // The islands whose state is the address (§7.4) read it through nuqs, which needs an adapter above them; the
+    // testing adapter gives a story an address of its own, as the unit tests' render helper does.
+    (Story) => (
+      <NuqsTestingAdapter>
+        <Story />
+      </NuqsTestingAdapter>
+    ),
+    (Story) => (
+      <AppRouterContext.Provider value={router}>
+        <Story />
+      </AppRouterContext.Provider>
     )
   ]
 }

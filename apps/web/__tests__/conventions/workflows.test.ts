@@ -14,8 +14,8 @@ import { parse } from 'yaml'
 const root = join(import.meta.dirname, '../../../..')
 const workflowsDir = join(root, '.github/workflows')
 
-/** Named in §3.6, owed by milestone 7. Remove each one the day its file lands. */
-const PENDING_UNTIL_MILESTONE_7 = ['stix-sync.yml', 'stix-links.yml', 'stix-release.yml', 'mirror-feeds.yml']
+/** Named in §3.6, owed by a milestone that has not written it yet. Remove each one the day its file lands. */
+const PENDING = ['stix-sync.yml', 'stix-links.yml', 'stix-release.yml', 'mirror-feeds.yml']
 
 interface Workflow {
   name: string
@@ -40,10 +40,10 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
     expect(specWorkflowNames().length).toBeGreaterThan(5)
   })
 
-  it('has a file for every workflow the spec names, less the ones milestone 7 still owes', () => {
+  it('has a file for every workflow the spec names, less the ones a milestone still owes', () => {
     const present = workflowFiles()
     const missing = specWorkflowNames().filter((name) => !present.includes(name))
-    expect(missing.toSorted()).toEqual(PENDING_UNTIL_MILESTONE_7.toSorted())
+    expect(missing.toSorted()).toEqual(PENDING.toSorted())
   })
 
   it('has no workflow the spec does not name', () => {
@@ -53,7 +53,7 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
 
   it('gives every scheduled workflow a valid cron and a manual trigger', () => {
     const scheduled = workflowFiles().map(workflow).filter(isScheduled)
-    expect(scheduled.map((entry) => entry.name).toSorted()).toEqual(['Discover', 'Health'])
+    expect(scheduled.map((entry) => entry.name).toSorted()).toEqual(['Discover', 'Health', 'Index'])
     for (const entry of scheduled) {
       const on = entry.on as { schedule: { cron: string }[]; workflow_dispatch?: unknown }
       expect(on.schedule[0]?.cron, entry.name).toMatch(/^(\S+\s+){4}\S+$/)
@@ -78,5 +78,18 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
       expect(text, file).toContain('GITHUB_APP_PRIVATE_KEY')
       expect(text, file).not.toContain('GITHUB_TOKEN')
     }
+  })
+})
+
+describe('the deployment', () => {
+  const vercel = JSON.parse(readFileSync(join(root, 'apps/web/vercel.json'), 'utf8')) as { buildCommand: string }
+
+  it('downloads the catalogue rather than reaching for a database (ADR 0044)', () => {
+    // The build carries the snapshot the indexer published; there is no database to migrate and none to read. A
+    // build that cannot fetch it fails rather than shipping an empty site, and the previous deployment keeps
+    // serving.
+    expect(vercel.buildCommand).toMatch(/snapshot:pull/)
+    expect(vercel.buildCommand).toMatch(/&& pnpm turbo run build/)
+    expect(vercel.buildCommand).not.toMatch(/migrate/)
   })
 })

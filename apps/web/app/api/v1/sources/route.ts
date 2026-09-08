@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<Response> {
     return apiRateLimited()
   }
 
-  const page = await hub().directory({ page: 1 })
+  const page = await hub().directory({ page: 1 }, 'all')
 
   return apiJson({ sources: page.sources.map((source) => sourceSchema.parse(toApiSource(source))) }, PUBLIC_CACHE)
 }

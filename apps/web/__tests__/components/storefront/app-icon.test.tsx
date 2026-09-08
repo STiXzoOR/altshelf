@@ -85,6 +85,17 @@ describe('app-icon', () => {
     expect(view.container.textContent).not.toContain(DELTA.app.bundleId)
   })
 
+  it('hides itself once it has failed to load, so the tile and the initial under it show in every browser', () => {
+    // Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and neither
+    // shows a pseudo-element reliably; `deferred-images` marks a failed image `data-broken`, and this hides it.
+    const view = render(<AppIcon app={DELTA.app} />)
+    const image = view.container.querySelector('[data-slot="app-icon-image"]')
+
+    expect(image).toHaveClass('data-broken:invisible')
+    expect(image).not.toHaveAttribute('data-initial')
+    expect(image).not.toHaveClass('before:bg-muted', 'after:content-[attr(data-initial)]')
+  })
+
   it('has no axe violations', async () => {
     const view = render(<AppIcon app={DELTA.app} />)
     const results = await axe(view.container)
@@ -96,8 +107,15 @@ describe('app-icon', () => {
    * §19.3 and ADR 0040: the corner of every app icon is the iOS mask ratio, `rounded-icon`, at every size. A
    * radius from the length scale is the right corner at one size and the wrong one at every other.
    */
+  it("carries the App Store's 0.5px inset stroke, so a white icon has an edge on a white card", () => {
+    const view = render(<AppIcon app={DELTA.app} />)
+
+    expect(iconIn(view.container)).toHaveClass('artwork-stroke')
+    expect(iconIn(view.container)).not.toHaveClass('ring-1')
+  })
+
   it('wears the iOS mask at every size', () => {
-    for (const size of ['row', 'card', 'hero', 'tile'] as const) {
+    for (const size of ['row', 'card', 'hero', 'tile', 'chart'] as const) {
       const view = render(<AppIcon app={DELTA.app} size={size} />)
 
       expect(iconIn(view.container), size).toHaveClass('rounded-icon')
@@ -106,9 +124,21 @@ describe('app-icon', () => {
     }
   })
 
+  it('sits on the tint at hero size, so a missing icon is a monogram on the colour and not a grey tile', () => {
+    const hero = render(<AppIcon app={{ ...DELTA.app, iconUrl: '' }} size='hero' />)
+
+    expect(iconIn(hero.container)).toHaveClass('bg-tint-foreground/20')
+    expect(iconIn(hero.container)).not.toHaveClass('bg-muted')
+    expect(hero.container.querySelector('[data-slot="app-icon-fallback"]')).toHaveClass(
+      'group-data-[size=hero]/icon:text-tint-foreground'
+    )
+  })
+
   it('renders the hero and tile sizes §19.3 measures', () => {
     const hero = render(<AppIcon app={DELTA.app} size='hero' />)
-    expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48')
+    // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
+    expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48.5')
+    expect(iconIn(hero.container)).not.toHaveClass('lg:size-48')
     hero.unmount()
 
     const tile = render(<AppIcon app={DELTA.app} size='tile' />)

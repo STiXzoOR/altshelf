@@ -35,6 +35,21 @@ describe('the canonical version history', () => {
     ])
   })
 
+  it("sets each version at title-3 semibold, its date at callout and its notes at body, the App Store's version history roles", async () => {
+    stubHub({
+      versions: async () => [
+        { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, notes: 'Nintendo DS support.' }
+      ]
+    })
+    const view = render(await VersionsPage(paramsFor(BUNDLE_ID)))
+
+    const list = view.container.querySelector('[data-slot="version-list"]') as HTMLElement
+    expect(list.querySelector('h2')).toHaveClass('text-title-3', 'font-semibold')
+    expect(list.querySelector('[data-slot="version-date"]')).toHaveClass('text-callout', 'text-muted-foreground')
+    expect(list.querySelector('[data-slot="version-notes"]')).toHaveClass('text-body')
+    expect(list.querySelector('h2')).not.toHaveClass('text-base')
+  })
+
   it('words each release date and each size', async () => {
     render(await VersionsPage(paramsFor(BUNDLE_ID)))
 

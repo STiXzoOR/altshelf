@@ -44,7 +44,7 @@ for third party so we have consistency."
   `toOklchParts` from `@altshelf/core/colors`; the published package is unchanged.
 - A page sets the pair as an inline `style` on the element that paints it. The element is one of three: the hero of a
   source or an app, a feature card whose app has no screenshot, a news card. Rows, chips, pills, links and text stay on
-  the theme; the Get pill is the key colour everywhere.
+  the theme; the Get pill is the key colour as words on a tint of itself everywhere, as every App Store pill is.
 - `@theme` declares `--radius-icon: 22.37%`, and `rounded-icon` is the corner of every app icon at every size. It is a
   ratio of the element, not a length, so the stylesheet test's "derived from `--radius`" guard exempts a percentage.
 - `stylesheet.test.ts` names the three as the exception to "the vocabulary is shadcn's"; `token-contrast.test.ts` holds

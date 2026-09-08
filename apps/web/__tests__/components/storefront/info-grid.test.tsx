@@ -24,12 +24,12 @@ describe('info-grid', () => {
     expect(screen.getByText('Requires iOS 14.0 or later.')).toBeInTheDocument()
   })
 
-  it('is an inset grouped list on a phone and a grid from lg', () => {
+  it('is a flat list with hairlines on a phone, as the App Store’s Information is, and a grid from lg', () => {
     const view = render(<InfoGrid entries={ENTRIES} />)
     const list = view.container.querySelector('[data-slot="info-grid"]')
 
-    expect(list).toHaveClass('bg-card', 'rounded-2xl', 'px-4', 'lg:grid', 'lg:grid-cols-2', 'xl:grid-cols-3')
-    expect(list).toHaveClass('lg:bg-transparent', 'lg:px-0')
+    expect(list).toHaveClass('lg:grid', 'lg:grid-cols-2', 'xl:grid-cols-3', 'lg:gap-x-5', 'lg:gap-y-6')
+    expect(list).not.toHaveClass('bg-card', 'rounded-2xl', 'px-4')
   })
 
   it('separates the rows with hairlines on a phone and with space from lg', () => {
@@ -54,11 +54,13 @@ describe('info-grid', () => {
     expect(values[0]).not.toHaveClass('tabular-nums')
   })
 
-  it('sets the label and value roles §19.2 gives the section', () => {
+  it('sets the label and value roles §20.9 gives the section', () => {
     const view = render(<InfoGrid entries={ENTRIES} />)
 
-    expect(view.container.querySelector('dt')).toHaveClass('text-sm', 'text-muted-foreground')
-    expect(view.container.querySelector('dd')).toHaveClass('text-sm')
+    // §20.9: both at body — 13 on 16 from `sm`, iOS's 17 below — the term in the secondary label 4px above.
+    expect(view.container.querySelector('dt')).toHaveClass('text-body', 'text-muted-foreground', 'lg:mb-1')
+    expect(view.container.querySelector('dd')).toHaveClass('text-body')
+    expect(view.container.querySelector('dt')).not.toHaveClass('text-sm')
   })
 
   it('has no axe violations', async () => {

@@ -7,6 +7,7 @@
  * has no answer to any of these (ADR 0038).
  */
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type { StoreFilter } from '@/modules/shell/preferences'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
 /**
@@ -18,6 +19,18 @@ import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 export type Shelf =
   | { kind: 'featured' | 'recent' | 'popular'; listings: readonly Listing[] }
   | { kind: 'category'; category: string; listings: readonly Listing[] }
+
+/**
+ * One category's page (§20.8, the grouping page): its featured apps for the hero carousel, what is new in it, what
+ * the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
+ */
+export interface CategoryFront {
+  category: string
+  featured: readonly Listing[]
+  recent: readonly Listing[]
+  popular: readonly Listing[]
+  sources: readonly SourceView[]
+}
 
 /** The numbers strip on the home page: how much the catalogue holds, and how fresh it is. */
 export interface Stats {
@@ -68,6 +81,8 @@ export interface CanonicalApp {
 export interface HubNewsItem extends NewsItem {
   sourceSlug: string
   sourceName: string
+  /** The source as a view, so a card without a picture can stand its icon on the tint (2026-09-07). */
+  source: SourceView
   /** The app the item names, as its source lists it — the lockup under the card (§19.7). */
   listing?: Listing
 }
@@ -110,20 +125,22 @@ export interface DirectoryQuery {
  * beside `CatalogRepository` rather than five more methods on it.
  */
 export interface HubRepository {
-  shelves(): Promise<readonly Shelf[]>
-  categories(): Promise<readonly CategoryCount[]>
-  directory(query: DirectoryQuery): Promise<DirectoryPage>
+  /** Every read that answers with listings, sources, news or counts takes the reader's store (ADR 0043). */
+  shelves(store: StoreFilter): Promise<readonly Shelf[]>
+  categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
+  categories(store: StoreFilter): Promise<readonly CategoryCount[]>
+  directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>
   /** `null` when no source visible to this deployment carries the bundle id. */
   canonicalApp(bundleId: string): Promise<CanonicalApp | null>
   versions(bundleId: string): Promise<readonly VersionView[]>
-  news(limit: number): Promise<readonly HubNewsItem[]>
+  news(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]>
   search(query: SearchQuery): Promise<SearchResult>
   /** When a run last read any feed successfully, as an ISO instant. `null` on a deployment nothing has indexed. */
   lastIndexedAt(): Promise<string | null>
   /** Every bundle id the catalogue holds, capped. The sitemap's read, and nothing else's. */
   bundleIds(limit: number): Promise<readonly string[]>
   /** The home page's top sources, in the directory's order (§19.7). */
-  topSources(limit: number): Promise<readonly SourceView[]>
+  topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>
   /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */
   stats(): Promise<Stats>
 }

@@ -1,63 +1,94 @@
 import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
 import { NoticeGate } from '@/components/storefront/notice-gate'
 import { render } from '../../helpers/render'
 
-/** Shows a notice once per label class, and never again once it has been dismissed. */
-
+/**
+ * One quiet line under the ribbon (spec §9, rewritten 2026-09-07): the info glyph, one sentence in the callout role
+ * and the secondary label, and a "Got it" control. It covers every label class the sentence explains, records them
+ * all when dismissed, and shows nothing once they all have been.
+ */
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllGlobals())
 
-function renderGate(onDismiss = vi.fn()) {
+const SENTENCE = 'Nobody has reviewed who publishes this source, and a reviewer labelled it Sensitive and Tweaked.'
+
+function renderGate(notices: readonly string[] = ['unverified', 'nsfw', 'tweaked'], onDismiss = vi.fn()) {
   return render(
-    <NoticeGate notice='nsfw' onDismiss={onDismiss}>
-      <p>This source carries adult content.</p>
+    <NoticeGate notices={notices} dismissLabel='Got it' onDismiss={onDismiss}>
+      {SENTENCE}
     </NoticeGate>
   )
 }
 
 describe('notice-gate', () => {
-  it('shows the notice when nothing has been dismissed', async () => {
-    renderGate()
+  it('is one row: the glyph at 16, the sentence at the callout role in the secondary colour, and Got it as words', async () => {
+    const view = renderGate()
 
-    expect(await screen.findByText('This source carries adult content.')).toBeInTheDocument()
+    const sentence = await screen.findByText(SENTENCE)
+    expect(sentence).toHaveClass('text-callout', 'text-muted-foreground')
+    expect(view.container.querySelector('[data-slot="notice-gate-icon"] svg')).toHaveAttribute('width', '16')
+    const control = screen.getByRole('button', { name: 'Got it' })
+    expect(control).toHaveTextContent('Got it')
+    // No white card: the App Store's notices are a line, not a box (2026-09-07).
+    const gate = view.container.querySelector('[data-slot="notice-gate"]')
+    expect(gate).not.toHaveClass('bg-card', 'rounded-2xl', 'p-4')
   })
 
-  it('shows nothing at all once that class has been dismissed', async () => {
-    localStorage.setItem('notices', JSON.stringify(['nsfw']))
+  it('shows while any class it covers is still undismissed', async () => {
+    localStorage.setItem('notices', JSON.stringify(['nsfw', 'unverified']))
+
+    renderGate()
+
+    expect(await screen.findByText(SENTENCE)).toBeInTheDocument()
+  })
+
+  it('shows nothing at all once every class it covers has been dismissed', async () => {
+    localStorage.setItem('notices', JSON.stringify(['tweaked', 'nsfw', 'unverified']))
 
     const view = renderGate()
 
-    await waitFor(() => expect(view.container.ownerDocument.body.textContent).not.toContain('adult content'))
-  })
-
-  it('still shows a notice of a class that has not been dismissed', async () => {
-    localStorage.setItem('notices', JSON.stringify(['tweaked']))
-
-    renderGate()
-
-    expect(await screen.findByText('This source carries adult content.')).toBeInTheDocument()
+    await waitFor(() => expect(view.container.ownerDocument.body.textContent).not.toContain('Nobody has reviewed'))
+    expect(view.container.querySelector('[data-slot="notice-gate"]')).toBeNull()
   })
 
   it('treats a stored value it cannot read as nothing dismissed', async () => {
-    // A reader whose storage was corrupted should see the notice again, not a page that throws on mount.
+    // A reader whose storage was corrupted should see the line again, not a page that throws on mount.
     localStorage.setItem('notices', 'not json at all')
 
     renderGate()
 
-    expect(await screen.findByText('This source carries adult content.')).toBeInTheDocument()
+    expect(await screen.findByText(SENTENCE)).toBeInTheDocument()
   })
 
-  it('records the dismissal so the next page does not ask again', async () => {
+  it('records every class the line covered when it is dismissed, so the next page does not ask again', async () => {
     const onDismiss = vi.fn()
+    renderGate(['unverified', 'nsfw'], onDismiss)
+    await screen.findByText(SENTENCE)
 
-    renderGate(onDismiss)
-    await screen.findByText('This source carries adult content.')
+    await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
 
-    const dismiss = screen.getByRole('button', { name: /dismiss/i })
-    dismiss.click()
-
-    await waitFor(() => expect(JSON.parse(localStorage.getItem('notices') ?? '[]')).toContain('nsfw'))
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('notices') ?? '[]')).toEqual(['unverified', 'nsfw']))
     expect(onDismiss).toHaveBeenCalled()
+    expect(screen.queryByText(SENTENCE)).toBeNull()
+  })
+
+  it('keeps what an earlier page recorded', async () => {
+    localStorage.setItem('notices', JSON.stringify(['jailbreak']))
+    renderGate(['nsfw'])
+    await screen.findByText(SENTENCE)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
+
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('notices') ?? '[]')).toEqual(['jailbreak', 'nsfw']))
+  })
+
+  it('has no axe violations', async () => {
+    const view = renderGate()
+    await screen.findByText(SENTENCE)
+
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
   })
 })

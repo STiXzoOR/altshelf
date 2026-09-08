@@ -30,6 +30,23 @@ describe('health-dot', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('shows the words at every size when the caller says so, as in a hero with room for them', () => {
+    const view = render(<HealthDot health='healthy' labels={LABELS} labelled />)
+    const label = view.container.querySelector('[data-slot="health-dot-label"]')
+
+    expect(label).toHaveTextContent(LABELS.healthy)
+    expect(label).not.toHaveClass('sr-only')
+  })
+
+  it('keeps the words for a reader alone when the caller says so, as a card with one line under the name', () => {
+    const view = render(<HealthDot health='healthy' labels={LABELS} labelled={false} />)
+    const label = view.container.querySelector('[data-slot="health-dot-label"]')
+
+    expect(label).toHaveClass('sr-only')
+    expect(label).not.toHaveClass('lg:not-sr-only')
+    expect(screen.getByText('Updating normally')).toBeInTheDocument()
+  })
+
   it('has no axe violations', async () => {
     const view = render(<HealthDot health='degraded' labels={LABELS} />)
     const results = await axe(view.container)

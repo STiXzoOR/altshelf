@@ -1,0 +1,41 @@
+/**
+ * The reader's store as a cookie (ADR 0043).
+ *
+ * Free of `'use client'` on purpose: the server reads the cookie inside a page's boundary and the browser writes it
+ * from the sidebar's menu, and both have to agree on its name, its values and its shape. Everything here is a pure
+ * function of strings, so either side can call it.
+ */
+import { STORE_FILTERS, type StoreFilter } from './preferences.ts'
+
+export const STORE_COOKIE = 'altshelf-store'
+
+/** A year: a preference, not a session. */
+const MAX_AGE_SECONDS = 60 * 60 * 24 * 365
+
+const DEFAULT: StoreFilter = STORE_FILTERS[0] ?? 'all'
+
+/** The store a stored value names, or every store for a value nobody wrote. */
+export function storeOf(value: string | null | undefined): StoreFilter {
+  return STORE_FILTERS.find((store) => store === value) ?? DEFAULT
+}
+
+/** The store out of a `Cookie` header or `document.cookie`, or every store when it is not there. */
+export function storeFromCookies(header: string): StoreFilter {
+  const prefix = `${STORE_COOKIE}=`
+  const pair = header
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))
+
+  return storeOf(pair?.slice(prefix.length))
+}
+
+interface StoreCookieOptions {
+  /** Set from the browser when the page is served over HTTPS; a cookie for `localhost` cannot carry it. */
+  secure?: boolean | undefined
+}
+
+/** The cookie string that records a store: the whole site, a year, sent on same-site navigations only. */
+export function storeCookie(store: StoreFilter, options: StoreCookieOptions = {}): string {
+  return `${STORE_COOKIE}=${store}; path=/; max-age=${MAX_AGE_SECONDS}; samesite=lax${options.secure === true ? '; secure' : ''}`
+}

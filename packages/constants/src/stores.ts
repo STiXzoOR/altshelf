@@ -17,6 +17,11 @@ const KINDS_PER_STORE: Record<StoreId, readonly Kind[]> = {
 /** Every store, in the order a switch offers them. */
 export const STORE_IDS: readonly StoreId[] = ['pal', 'classic', 'sidestore']
 
+/** The kinds one store can install, which is what every catalogue read filters by under a reader's store (ADR 0043). */
+export function kindsFor(store: StoreId): readonly Kind[] {
+  return KINDS_PER_STORE[store]
+}
+
 /**
  * The stores that can install a listing with these kinds.
  *

@@ -9,6 +9,7 @@ import { CLIP, DELTA, DELTA_BETA, DOLPHIN, FRINGE, PROVENANCE, STIX } from '@alt
 import type {
   CanonicalApp,
   CategoryCount,
+  CategoryFront,
   DirectoryPage,
   HubNewsItem,
   HubRepository,
@@ -66,7 +67,8 @@ export const NEWS: readonly HubNewsItem[] = [
     tint: 'oklch(0.5 0.15 250)',
     listing: DELTA,
     sourceSlug: STIX.slug,
-    sourceName: STIX.name
+    sourceName: STIX.name,
+    source: STIX
   }
 ]
 
@@ -80,8 +82,18 @@ const STATS: Stats = {
 }
 
 /** What a page reads when the test has not said otherwise. */
+/** A category's page: Delta featured and new, Clip the most carried, STiX the source carrying most of it. */
+export const GAMES_FRONT: CategoryFront = {
+  category: 'games',
+  featured: [DELTA],
+  recent: [DELTA, CLIP],
+  popular: [CLIP, DELTA],
+  sources: [STIX]
+}
+
 const FULL: HubRepository = {
   shelves: () => Promise.resolve(SHELVES),
+  categoryFront: (category) => Promise.resolve(category === 'games' ? GAMES_FRONT : null),
   categories: () => Promise.resolve(CATEGORIES),
   directory: () => Promise.resolve(DIRECTORY),
   canonicalApp: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? CANONICAL : null),
@@ -111,6 +123,7 @@ export function resetHub(): void {
 /** An empty catalogue: nothing is indexed, which is what a fresh deployment looks like. */
 export const EMPTY: Partial<HubRepository> = {
   shelves: () => Promise.resolve([]),
+  categoryFront: () => Promise.resolve(null),
   categories: () => Promise.resolve([]),
   directory: () => Promise.resolve({ sources: [], total: 0 }),
   canonicalApp: () => Promise.resolve(null),

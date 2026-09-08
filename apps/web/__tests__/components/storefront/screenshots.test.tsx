@@ -88,12 +88,29 @@ describe('screenshots', () => {
 
 /** Milestone 4b (§19.3): the App Store's sizes, and the device line under the strip. */
 describe('screenshots at the App Store’s sizes', () => {
-  it('sizes a phone shot at 144 px on a phone and 256 px from lg, with the corner to match', () => {
+  it('fixes the strip’s height and lets each shot keep its own width, as the App Store does', () => {
+    // apps.apple.com sizes every screenshot in a strip to one height — 563px at 1440 — and a landscape shot is
+    // simply wider. Sized by width, a landscape shot became a short tile beside tall ones.
     const view = renderShots(ONE_DEVICE)
     const tile = view.container.querySelector('[data-slot="screenshot"]')
 
-    expect(tile).toHaveClass('w-36', 'lg:w-64')
-    expect(tile?.querySelector('img')).toHaveClass('rounded-xl', 'lg:rounded-2xl')
+    // apps.apple.com at 1440: 260 × 563 for a portrait shot, rounded at 17; the phone keeps 312.
+    expect(tile).toHaveClass('h-78', 'lg:h-140.75', 'w-auto')
+    expect(tile).not.toHaveClass('w-36', 'lg:w-64', 'lg:h-136')
+    expect(tile?.querySelector('img')).toHaveClass('h-full', 'w-auto', 'rounded-xl', 'artwork-stroke')
+    expect(tile?.querySelector('img')).not.toHaveClass('lg:rounded-2xl', 'ring-1')
+  })
+
+  it('holds a portrait shot’s width for an image that has not loaded, and never grows past the column', () => {
+    // A lazy image has no width until it loads, and a tile sized by its image would be two pixels wide — the strip
+    // lost its length and the shots past the fold never scrolled into view to load. A landscape shot at the strip's
+    // height would be wider than the column; it is clipped at the column instead.
+    const view = renderShots(ONE_DEVICE)
+    const tile = view.container.querySelector('[data-slot="screenshot"]')
+
+    expect(tile).toHaveClass('min-w-32', 'lg:min-w-65', 'max-w-full', 'bg-muted')
+    expect(tile).not.toHaveClass('lg:min-w-60')
+    expect(tile?.querySelector('img')).toHaveClass('max-w-full', 'object-cover')
   })
 
   it('names the devices under the strip, as the App Store does', () => {
@@ -104,5 +121,13 @@ describe('screenshots at the App Store’s sizes', () => {
     const one = renderShots(ONE_DEVICE)
     expect(one.container.querySelector('[data-slot="screenshots-devices"]')).toHaveTextContent('iPhone')
     expect(one.container.querySelector('[data-slot="screenshots-devices"]')).not.toHaveTextContent('iPad')
+  })
+
+  it('draws the device line as the App Store does: body size in the secondary label over a hairline, 15px under the strip', () => {
+    const view = renderShots(ONE_DEVICE)
+    const line = view.container.querySelector('[data-slot="screenshots-devices"]')
+
+    expect(line).toHaveClass('mt-3.75', 'pb-2.5', 'border-b', 'border-border', 'text-body', 'text-muted-foreground')
+    expect(line).not.toHaveClass('text-sm', 'border-border/60')
   })
 })

@@ -1,15 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { Footer } from '@/components/storefront/footer'
 
-/** Desktop only — a phone gets the settings sheet instead. Below `lg` this renders nothing at all. */
+/**
+ * `apps.apple.com`'s footer: the locale row, the small print, the links. From `sm` — a phone gets the settings sheet
+ * instead, and below `sm` this renders nothing at all.
+ */
 const meta: Meta<typeof Footer> = {
   title: 'Storefront/Footer',
   component: Footer,
   parameters: { layout: 'fullscreen' },
   args: {
-    note: 'AltStore PAL installs notarized apps in the EU, Japan and Brazil. AltStore Classic and SideStore sideload apps everywhere.',
-    linkHref: 'https://example.invalid',
-    linkLabel: 'GitHub'
+    note: 'AltShelf lists what third-party sources publish. Every download comes from the publisher.',
+    localesLabel: 'Language',
+    locales: [
+      { label: 'English (UK)', href: '/', current: true },
+      { label: 'Deutsch', href: '/de' }
+    ],
+    linksLabel: 'More',
+    links: [
+      { label: 'About', href: '/about' },
+      { label: 'Submit a source', href: '/submit' },
+      { label: 'GitHub', href: 'https://example.invalid', external: true }
+    ]
   }
 }
 
@@ -18,6 +30,7 @@ type Story = StoryObj<typeof Footer>
 
 export const Default: Story = {}
 
-export const WithoutAWebsite: Story = {
+/** One line and nothing else: a deployment with one locale and no links yet. */
+export const NoteOnly: Story = {
   render: () => <Footer note='AltStore Classic and SideStore sideload apps everywhere.' />
 }

@@ -29,6 +29,20 @@ describe('apps.forSource', () => {
   })
 })
 
+describe('apps.bundleIds', () => {
+  it('answers every bundle id any source carries, once, for a recompute of the whole catalogue', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenSource(db, 'b.example')
+      await givenApp(db, 'a.example', 'com.a', 'Mine')
+      await givenApp(db, 'a.example', 'com.shared', 'Shared')
+      await givenApp(db, 'b.example', 'com.shared', 'Shared')
+
+      expect((await apps.bundleIds(db)).toSorted()).toEqual(['com.a', 'com.shared'])
+    })
+  })
+})
+
 describe('catalog.byBundleId', () => {
   it('returns the collapsed listing', async () => {
     await withTestDb(async (db) => {
@@ -99,6 +113,93 @@ describe('catalog.search', () => {
     await withTestDb(async (db) => {
       await given(db)
       expect((await catalog.search(db, 'a', { limit: 1 })).length).toBeLessThanOrEqual(1)
+    })
+  })
+})
+
+describe('catalog.shelf for one category', () => {
+  // `com.old` is carried by two sources and dated first; `com.new` by one and dated last — so the two orders
+  // disagree, and a test can tell which one it got.
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await givenSource(db, 'community.example', 'community')
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.old', name: 'Old', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'community.example', bundleId: 'com.old', name: 'Old', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.new', name: 'New', category: 'games' })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.tool', name: 'Tool', category: 'utilities' })
+    await recomputeCatalog(db, ['com.old', 'com.new', 'com.tool'])
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-01-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.old'))
+    await db
+      .update(catalogTable)
+      .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
+      .where(eq(catalogTable.bundleId, 'com.new'))
+  }
+
+  it('orders the category by release date unless asked otherwise, as the home shelves do', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.shelf(db, { category: 'games' }, 10)).map((row) => row.bundleId)).toEqual([
+        'com.new',
+        'com.old'
+      ])
+    })
+  })
+
+  it('orders the category by how many sources carry the app when asked for the popular shelf', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.shelf(db, { category: 'games', by: 'popular' }, 10)).map((row) => row.bundleId)).toEqual([
+        'com.old',
+        'com.new'
+      ])
+      expect(await catalog.shelf(db, { category: 'lifestyle', by: 'popular' }, 10)).toEqual([])
+    })
+  })
+})
+
+describe('catalog.featured', () => {
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.game',
+      name: 'Game',
+      category: 'games',
+      screenshots: [{ url: 'https://icons.example/game.png' }]
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.tool',
+      name: 'Tool',
+      category: 'utilities',
+      screenshots: [{ url: 'https://icons.example/tool.png' }]
+    })
+    await db
+      .insert(appsTable)
+      .values({ sourceId: 'official.example', bundleId: 'com.bare', name: 'Bare', category: 'games' })
+    await recomputeCatalog(db, ['com.game', 'com.tool', 'com.bare'])
+  }
+
+  it('takes only the apps with a screenshot, and only from the category when one is named', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).toEqual(['com.game', 'com.tool'])
+      expect((await catalog.featured(db, 10, 'games')).map((row) => row.bundleId)).toEqual(['com.game'])
+      expect(await catalog.featured(db, 10, 'lifestyle')).toEqual([])
     })
   })
 })
@@ -466,6 +567,53 @@ describe('catalog.shelf for a category', () => {
   })
 })
 
+describe('catalog.searchPage ranking by name', () => {
+  it('puts the app named by the words first, then the ones whose name begins with them, above a mere mention (2026-09-07)', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example', 'developer')
+      // The edition names the word three times — name, subtitle, bundle id — and the rank by count put it above the
+      // app the reader typed the name of, which the App Store never does.
+      await db.insert(appsTable).values([
+        {
+          sourceId: 'a.example',
+          bundleId: 'com.b.DeltaPacEdition',
+          name: 'Delta iPac Edition',
+          subtitle: 'A sneak peek preview of Delta!',
+          category: 'games'
+        },
+        {
+          sourceId: 'a.example',
+          bundleId: 'com.c.roblox',
+          name: 'Roblox - Delta',
+          subtitle: 'delta delta',
+          category: 'games'
+        },
+        { sourceId: 'a.example', bundleId: 'com.a.delta', name: 'Delta', category: 'games' }
+      ])
+      await recomputeCatalog(db, ['com.b.DeltaPacEdition', 'com.c.roblox', 'com.a.delta'])
+
+      const page = await catalog.searchPage(db, 'delta', {})
+
+      expect(page.rows.map((row) => row.name)).toEqual(['Delta', 'Delta iPac Edition', 'Roblox - Delta'])
+    })
+  })
+
+  it('ignores the case of the words for that', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example', 'developer')
+      await db.insert(appsTable).values([
+        { sourceId: 'a.example', bundleId: 'com.b.two', name: 'Delta Two', subtitle: 'DELTA delta', category: 'games' },
+        { sourceId: 'a.example', bundleId: 'com.a.delta', name: 'DELTA', category: 'games' }
+      ])
+      await recomputeCatalog(db, ['com.b.two', 'com.a.delta'])
+
+      const page = await catalog.searchPage(db, 'delta', {})
+
+      expect(page.rows.map((row) => row.name)).toEqual(['DELTA', 'Delta Two'])
+    })
+  })
+})
+
 describe('catalog.searchPage with an empty query', () => {
   // §19.7: the Apps tab is never empty. An empty query is the whole catalogue, newest first, under the same filters
   // a search takes, through the same handler — a second endpoint would be a second schema for one list.
@@ -559,6 +707,82 @@ describe('catalog.stats', () => {
   it('answers null for the date on a deployment nothing has indexed', async () => {
     await withTestDb(async (db) => {
       expect(await catalog.stats(db)).toEqual({ sources: 0, apps: 0, lastIndexedAt: null })
+    })
+  })
+})
+
+describe('the reads under a store’s scope', () => {
+  const PAL = { kinds: ['pal'] } as const
+  const SHOT = [{ url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.market',
+      name: 'Market',
+      category: 'games',
+      kinds: ['pal'],
+      screenshots: SHOT
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.archive',
+      name: 'Archive',
+      category: 'games',
+      kinds: ['ipa'],
+      screenshots: SHOT
+    })
+    await db.insert(appsTable).values({
+      sourceId: 'official.example',
+      bundleId: 'com.both',
+      name: 'Both',
+      category: 'utilities',
+      kinds: ['pal', 'ipa']
+    })
+    await recomputeCatalog(db, ['com.market', 'com.archive', 'com.both'])
+  }
+
+  it('a source’s listings are the ones the store can install', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const ids = (await apps.forSource(db, 'official.example', PAL)).map((row) => row.bundleId)
+
+      expect(ids).toEqual(['com.both', 'com.market'])
+    })
+  })
+
+  it('a shelf holds only what the store can install, and everything without a scope', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.shelf(db, 'recent', 10, PAL)).map((row) => row.bundleId).toSorted()).toEqual([
+        'com.both',
+        'com.market'
+      ])
+      expect(await catalog.shelf(db, { category: 'games' }, 10, PAL)).toHaveLength(1)
+      expect(await catalog.shelf(db, 'recent', 10)).toHaveLength(3)
+    })
+  })
+
+  it('the featured shelf never features what the store cannot install', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const ids = (await catalog.featured(db, 10, undefined, PAL)).map((row) => row.bundleId)
+
+      expect(ids).toEqual(['com.market'])
+    })
+  })
+
+  it('the categories count only what the store can install, and drop one with nothing', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await catalog.categories(db, { kinds: ['ipa'] })).toEqual([
+        { category: 'games', count: 1 },
+        { category: 'utilities', count: 1 }
+      ])
+      expect(await catalog.categories(db, { kinds: ['nonsense'] })).toEqual([])
     })
   })
 })

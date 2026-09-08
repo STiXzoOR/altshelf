@@ -16,21 +16,11 @@ jobs:
       # The suite renders real storefronts, so the server Playwright starts needs a database to read. Production is
       # Neon, whose drivers speak HTTP and WebSocket rather than the wire protocol, so the application is told to
       # open this one with the `local` driver instead of guessing from the URL's shape.
-      DATABASE_URL: postgres://altshelf:altshelf@localhost:5432/altshelf
-      ALTSHELF_DB_DRIVER: local
+      # The end-to-end run builds its own snapshot; the site reads it from here (ADR 0044).
+      ALTSHELF_SNAPSHOT: ${{ github.workspace }}/catalogue.db
       # The build validates secrets a deployment has; CI has none of the GitHub App's and must not carry a dummy
       # private key.
       SKIP_ENV_VALIDATION: 1
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: altshelf
-          POSTGRES_PASSWORD: altshelf
-          POSTGRES_DB: altshelf
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U altshelf" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
@@ -40,7 +30,6 @@ jobs:
       - run: pnpm --filter @altshelf/web exec playwright install --with-deps chromium webkit
       # The real migrations, not a hand-written test schema: a second definition of the database is a second thing
       # to keep current, and the one that drifts is always the one nobody runs live.
-      - run: pnpm --filter @altshelf/db db:migrate
       - run: pnpm --filter @altshelf/db db:seed-e2e
       - run: pnpm turbo run build --filter=@altshelf/web
       - run: pnpm --filter @altshelf/web test:stories

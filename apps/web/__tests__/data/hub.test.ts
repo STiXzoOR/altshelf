@@ -9,6 +9,7 @@ describe('the hub repository', () => {
       'bundleIds',
       'canonicalApp',
       'categories',
+      'categoryFront',
       'directory',
       'lastIndexedAt',
       'news',

@@ -13,7 +13,7 @@ const ITEMS = [
   { label: 'Size', value: '184.2 MB' },
   { label: 'Age', value: '4+', sub: 'Years Old' },
   { label: 'Category', value: 'Games', href: '/apps?category=games' },
-  { label: 'Store', value: 'PAL', stores: ['pal'] as const }
+  { label: 'Store', value: 'PAL' }
 ]
 
 describe('ribbon', () => {
@@ -29,7 +29,15 @@ describe('ribbon', () => {
     render(<Ribbon items={ITEMS} />)
 
     expect(screen.getByRole('link', { name: /Games/ })).toHaveAttribute('href', '/apps?category=games')
+    // The App Store's ribbon links — the developer, the chart's category — are set like the other figures.
+    expect(screen.getByRole('link', { name: /Games/ })).not.toHaveClass('text-primary')
     expect(screen.queryByRole('link', { name: /184.2 MB/ })).toBeNull()
+  })
+
+  it("sets its figures in the App Store's ribbon grey, a step stronger than a secondary label", () => {
+    const view = render(<Ribbon items={ITEMS} />)
+
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-ribbon-foreground')
   })
 
   it('holds the digits still while the strip scrolls', () => {
@@ -40,12 +48,12 @@ describe('ribbon', () => {
     }
   })
 
-  it('carries the stores an item belongs to, so the switch can hide it', () => {
+  it('carries no store attribute: a caller passes the items the reader’s store is true for (ADR 0043)', () => {
     const view = render(<Ribbon items={ITEMS} />)
-    const items = [...view.container.querySelectorAll('[data-slot="ribbon-item"]')]
 
-    expect(items.at(-1)).toHaveAttribute('data-stores', 'pal')
-    expect(items[0]).not.toHaveAttribute('data-stores')
+    for (const item of view.container.querySelectorAll('[data-slot="ribbon-item"]')) {
+      expect(item).not.toHaveAttribute('data-stores')
+    }
   })
 
   it('is a description list, so a reader is told which value belongs to which term', () => {
@@ -53,6 +61,14 @@ describe('ribbon', () => {
 
     expect(view.container.querySelector('dl')).not.toBeNull()
     expect(view.container.querySelectorAll('dt')).toHaveLength(ITEMS.length)
+  })
+
+  it('runs under the gutter to the screen edge on a phone, and snaps back to it', () => {
+    const view = render(<Ribbon items={ITEMS} />)
+    const strip = view.container.querySelector('[data-slot="ribbon"]')
+
+    expect(strip).toHaveClass('-mx-6.25', 'px-6.25', 'scroll-px-6.25', 'lg:mx-0', 'lg:px-0')
+    expect(strip).not.toHaveClass('-mx-6')
   })
 
   it('has no axe violations', async () => {
@@ -68,16 +84,22 @@ describe('ribbon roles', () => {
   it('sets the three roles on every item, at the width §19.3 gives a phone item', () => {
     const view = render(<Ribbon items={ITEMS} />)
 
-    expect(view.container.querySelector('[data-slot="ribbon-item"]')).toHaveClass('min-w-24')
+    // §20.9's information ribbon: the label at subhead semibold in capitals, the value at title-1 bold, the sub
+    // at subhead, each 4px apart.
+    expect(view.container.querySelector('[data-slot="ribbon-item"]')).toHaveClass('min-w-24', 'gap-1')
     expect(view.container.querySelector('[data-slot="ribbon-label"]')).toHaveClass(
-      'text-xs',
+      'text-subhead',
       'font-semibold',
       'uppercase',
-      'tracking-wide',
       'text-muted-foreground'
     )
-    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-xl', 'font-semibold')
-    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-xs', 'text-muted-foreground')
+    expect(view.container.querySelector('[data-slot="ribbon-label"]')).not.toHaveClass('text-xs', 'tracking-wide')
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-title-1', 'font-bold')
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).not.toHaveClass('text-xl')
+    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass(
+      'text-subhead',
+      'text-muted-foreground'
+    )
   })
 
   it('reads on a tinted ground when it sits inside a hero', () => {

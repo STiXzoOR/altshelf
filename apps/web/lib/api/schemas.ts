@@ -8,6 +8,14 @@
 import { z } from 'zod'
 
 /** One app, as every endpoint lists it. Deliberately the catalogue's own view: one row per bundle id. */
+/** One of a publisher's pictures, as the feed sent it: the size when known, the device when tagged. */
+const screenshotSchema = z.object({
+  url: z.string(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  device: z.enum(['iphone', 'ipad']).optional()
+})
+
 export const listingSchema = z.object({
   bundleId: z.string(),
   name: z.string(),
@@ -23,7 +31,9 @@ export const listingSchema = z.object({
   /** Whether a source carrying it is flagged `nsfw`, so a client can blur its artwork as the site does. */
   sensitive: z.boolean().optional(),
   /** What a client can install: `pal` for an ADP directory, `ipa` for a signed archive. */
-  kinds: z.array(z.enum(['pal', 'ipa']))
+  kinds: z.array(z.enum(['pal', 'ipa'])),
+  /** The three a search card shows (§20.6): the phone's, else the tablet's. The app's page carries them all. */
+  screenshots: z.array(screenshotSchema).max(3)
 })
 
 /** One publisher, as `/api/v1/sources` lists them. */

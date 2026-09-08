@@ -16,7 +16,7 @@ describe('news-card', () => {
     const link = screen.getByRole('link')
 
     expect(link).toHaveAttribute('href', WITH_LINK!.url)
-    expect(link).toHaveAttribute('data-slot', 'news-card')
+    expect(link).toHaveAttribute('data-slot', 'news-card-link')
   })
 
   it('is not a link at all when the publisher gave no destination', () => {
@@ -54,42 +54,128 @@ describe('news-card', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 
-  /** Milestone 4b (§19.6, ADR 0040): the publisher's colour, the art above the words, the app beneath the card. */
-  describe('as the story card', () => {
-    it('paints the item’s tint as the ground through the tint pair', () => {
+  /** `apps.apple.com`'s event card (§20.6): the date above the card, the words over the media, the app in the chin. */
+  describe('as the event card', () => {
+    it("paints the item's tint as the media's ground through the tint pair", () => {
       const view = render(<NewsCard item={WITH_LINK!} />)
-      const body = view.container.querySelector('[data-slot="news-card-body"]') as HTMLElement
+      const media = view.container.querySelector('[data-slot="news-card-media"]') as HTMLElement
 
-      expect(body).toHaveClass('bg-tint', 'text-tint-foreground')
-      expect(body.style.getPropertyValue('--tint')).toBe('oklch(0.55 0.18 290)')
+      expect(media).toHaveClass('bg-tint', 'text-white')
+      // Through `tintPair`, which since 2026-09-07 darkens until white reads on the transparent pill over it, so the
+      // published purple leaves here a step darker than it arrived.
+      expect(media.style.getPropertyValue('--tint')).toMatch(/^oklch\(0\.[0-4]\d* 0\.18 290\)$/)
     })
 
     it('sets no colour when the publisher gave none, so the key colour is the ground', () => {
       const view = render(<NewsCard item={WITHOUT_LINK!} />)
-      const body = view.container.querySelector('[data-slot="news-card-body"]') as HTMLElement
+      const media = view.container.querySelector('[data-slot="news-card-media"]') as HTMLElement
 
-      expect(body.style.getPropertyValue('--tint')).toBe('')
+      expect(media.style.getPropertyValue('--tint')).toBe('')
     })
 
-    it('puts the artwork at three by two above the words, and the date as the eyebrow', () => {
+    it('is sixteen by nine with or without artwork, so a shelf of them reads as one row of cards', () => {
+      const { imageUrl: _image, ...bare } = WITH_LINK!
+      const withArt = render(<NewsCard item={WITH_LINK!} />)
+      const withoutArt = render(<NewsCard item={bare} />)
+
+      expect(withArt.container.querySelector('[data-slot="news-card-media"]')).toHaveClass('aspect-video')
+      expect(withoutArt.container.querySelector('[data-slot="news-card-media"]')).toHaveClass('aspect-video')
+      expect(withoutArt.container.querySelector('[data-slot="news-card-image"]')).toBeNull()
+    })
+
+    it('puts the date above the card in the key colour, as the App Store sets "Happening now"', () => {
+      const view = render(<NewsCard item={WITH_LINK!} />)
+      const date = view.container.querySelector('[data-slot="news-card-date"]')
+      const body = view.container.querySelector('[data-slot="news-card-body"]')
+
+      expect(date).toHaveClass('text-callout', 'font-semibold', 'uppercase', 'text-primary')
+      expect(body?.contains(date)).toBe(false)
+    })
+
+    it("lays the words over the media’s foot as the App Store's event card does: the title at 17 regular, the caption at 12 semibold", () => {
       const view = render(<NewsCard item={WITH_LINK!} />)
 
-      expect(view.container.querySelector('[data-slot="news-card-image"]')).toHaveClass('aspect-3/2')
-      expect(view.container.querySelector('[data-slot="news-card-date"]')).toHaveClass('uppercase')
+      expect(view.container.querySelector('[data-slot="news-card-image"]')).toHaveClass('object-cover')
+      expect(view.container.querySelector('[data-slot="news-card-title"]')).toHaveClass('text-title-2', 'font-normal')
+      expect(view.container.querySelector('[data-slot="news-card-title"]')).not.toHaveClass('font-semibold')
+      expect(view.container.querySelector('[data-slot="news-card-caption"]')).toHaveClass(
+        'text-callout',
+        'font-semibold',
+        'line-clamp-1'
+      )
+      expect(view.container.querySelector('[data-slot="news-card-shade"]')).toHaveClass(
+        'from-transparent',
+        'to-black/80'
+      )
     })
 
-    it('renders the app the item is about beneath the card, outside the link', () => {
+    it("keeps its chin at the App Store's 72px: 12px around a 48px lockup", () => {
+      const view = render(<NewsCard item={WITH_LINK!} app={<p>row</p>} />)
+
+      expect(view.container.querySelector('[data-slot="news-card-app"]')).toHaveClass('px-3', 'py-3')
+      expect(view.container.querySelector('[data-slot="news-card-app"]')).not.toHaveClass('px-4')
+    })
+
+    it("is the App Store's card: white, rounded at 17 on the small shadow, in both schemes", () => {
+      const view = render(<NewsCard item={WITH_LINK!} />)
+
+      expect(view.container.querySelector('[data-slot="news-card-body"]')).toHaveClass(
+        'rounded-xl',
+        'bg-card',
+        'shadow-sm'
+      )
+      expect(view.container.querySelector('[data-slot="news-card-body"]')).not.toHaveClass(
+        'rounded-2xl',
+        'dark:shadow-none',
+        'aspect-4/5'
+      )
+    })
+
+    it('renders the app the item is about in the chin under the media, outside the link', () => {
       const view = render(<NewsCard item={WITH_LINK!} app={<div data-testid='the-row'>Delta</div>} />)
       const row = screen.getByTestId('the-row')
+      const chin = view.container.querySelector('[data-slot="news-card-app"]')
 
-      expect(view.container.querySelector('[data-slot="news-card-app"]')).toContainElement(row)
+      expect(chin).toContainElement(row)
+      expect(chin).toHaveClass('px-3', 'py-3')
+      expect(view.container.querySelector('[data-slot="news-card-body"]')?.contains(chin)).toBe(true)
       expect(row.closest('a')).toBeNull()
     })
 
-    it('renders no app slot when the item names none', () => {
+    it('renders no chin when the item names no app', () => {
       const view = render(<NewsCard item={WITHOUT_LINK!} />)
 
       expect(view.container.querySelector('[data-slot="news-card-app"]')).toBeNull()
     })
+  })
+})
+
+describe('a card without a picture, and the words on one (2026-09-07)', () => {
+  it('shows the icon it is handed, centred on the tint, where the picture would be', () => {
+    const view = render(<NewsCard item={WITHOUT_LINK!} icon={<span data-testid='icon'>icon</span>} />)
+    const icon = view.container.querySelector('[data-slot="news-card-icon"]')
+
+    expect(icon).not.toBeNull()
+    expect(icon).toHaveClass('absolute', 'inset-0', 'flex', 'items-center', 'justify-center')
+    expect(screen.getByTestId('icon')).toBeInTheDocument()
+  })
+
+  it('shows no icon over a picture', () => {
+    const view = render(<NewsCard item={WITH_LINK!} icon={<span data-testid='icon'>icon</span>} />)
+
+    expect(view.container.querySelector('[data-slot="news-card-icon"]')).toBeNull()
+  })
+
+  it('shades the foot deeply enough for a title on a light picture', () => {
+    const view = render(<NewsCard item={WITH_LINK!} />)
+
+    // A linear shade to .6 left a title at 4.24 and a caption at 1.0 on a white picture; three stops, to .8.
+    expect(view.container.querySelector('[data-slot="news-card-shade"]')).toHaveClass(
+      'from-20%',
+      'via-black/50',
+      'via-60%',
+      'to-black/80'
+    )
+    expect(view.container.querySelector('[data-slot="news-card-shade"]')).not.toHaveClass('to-black/60', 'from-30%')
   })
 })

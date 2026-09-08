@@ -13,7 +13,7 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { routing } from '@/i18n/routing'
 import { QueryProvider } from '@/modules/hub/query-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
-import { SENSITIVE_MODES, STORE_FILTERS } from '@/modules/shell/preferences'
+import { SENSITIVE_MODES } from '@/modules/shell/preferences'
 import '../../styles/globals.css'
 
 export const metadata: Metadata = {
@@ -52,17 +52,12 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
     //
     // `suppressHydrationWarning` because that script and next-themes both write to this element before React sees
     // it. It covers this element's own attributes and nothing below it.
-    <html
-      lang={params.locale}
-      suppressHydrationWarning
-      className='antialiased'
-      data-store={STORE_FILTERS[0]}
-      data-nsfw={SENSITIVE_MODES[0]}
-    >
+    <html lang={params.locale} suppressHydrationWarning className='antialiased' data-nsfw={SENSITIVE_MODES[0]}>
       <head>
         <PreferenceScript />
         {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.
-            Both spellings of the route, because the default locale hides its prefix and every other one shows it.
+            The action posts from the directory, where the form is a dialog (2026-09-07). Both spellings of the
+            route, because the default locale hides its prefix and every other one shows it.
             Only on Vercel: the client holds every protected request until its challenge script has loaded, and
             that script is served by Vercel's edge — anywhere else it is a 404 and a submission that never leaves
             the page. The server half bypasses itself off Vercel for the same reason (`actions/submit-source.ts`).
@@ -70,8 +65,8 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
         {process.env.VERCEL === '1' ? (
           <BotIdClient
             protect={[
-              { path: '/submit', method: 'POST' },
-              { path: '/*/submit', method: 'POST' }
+              { path: '/sources', method: 'POST' },
+              { path: '/*/sources', method: 'POST' }
             ]}
           />
         ) : null}

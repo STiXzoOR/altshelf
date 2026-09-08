@@ -4,11 +4,6 @@ import { explainSearch, seedManyApps, type TestDatabase } from '@altshelf/db/tes
 import { searchOf } from '@/data/db/hub'
 import { withCatalogDb } from '../../helpers/catalog-db.ts'
 
-vi.mock('next/cache', async () => {
-  const helpers = await import('../../helpers/catalog-db.ts')
-  return { cacheTag: helpers.record, cacheLife: () => {} }
-})
-
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
   return { ...(await importOriginal<typeof import('@/data/database')>()), handle: () => helpers.currentDb() }
@@ -39,13 +34,13 @@ async function seedApps(db: TestDatabase, count: number): Promise<void> {
 }
 
 describe('the search query stays on its indexes', () => {
-  it('uses the GIN index for the text match rather than scanning the catalogue', async () => {
+  it('answers the text match from the FTS5 index rather than scanning the catalogue', async () => {
     await withCatalogDb(async (db) => {
       await seedApps(db, HOW_MANY)
       const plan = await explainSearch(db, 'delta')
 
-      expect(plan).toMatch(/catalog_search_idx/)
-      expect(plan).not.toMatch(/Seq Scan on catalog/)
+      expect(plan).toMatch(/catalog_fts/)
+      expect(plan).not.toMatch(/SCAN catalog\b/)
     })
   })
 
@@ -57,8 +52,8 @@ describe('the search query stays on its indexes', () => {
       const result = await searchOf({ q: 'delta', limit: 50 })
       const elapsed = performance.now() - started
 
-      // Local PGlite, not production: the number that matters is p95 on Neon, and this catches the regression
-      // that would cause it — a plan change, a missing index, an accidental N+1 — rather than the network.
+      // The snapshot is what production reads too (ADR 0044), so this is the same query on the same engine; what
+      // it catches is the regression — a plan change, a missing index, an accidental N+1.
       expect(result.listings.length).toBeGreaterThan(0)
       expect(elapsed).toBeLessThan(BUDGET_MS)
     })

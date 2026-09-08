@@ -5,7 +5,6 @@
  * source, and search, which is not cached at all — §7.2's table. A query string is not a tag, and a cached search
  * goes stale for one visitor and never for anyone else.
  */
-import { cacheLife, cacheTag } from 'next/cache'
 import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
@@ -15,10 +14,12 @@ import { sources } from '@altshelf/db/repository/sources'
 import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
+import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
   type CategoryCount,
+  type CategoryFront,
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
@@ -37,6 +38,7 @@ import {
   toVersionView,
   type VersionView
 } from '../types.ts'
+import { scopeOf } from './store-scope.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
 const SHELF_SIZE = 15
@@ -81,24 +83,21 @@ const toCatalogListing = (row: CatalogRow): Listing => ({
   kinds: asKinds(row.kinds)
 })
 
-export async function shelvesOf(): Promise<readonly Shelf[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
+export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
   const db = handle()
+  const scope = scopeOf(store)
   const [featured, recent, popular, categories] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE),
-    catalog.shelf(db, 'recent', SHELF_SIZE),
-    catalog.shelf(db, 'popular', SHELF_SIZE),
-    catalog.categories(db)
+    catalog.featured(db, FEATURED_SIZE, undefined, scope),
+    catalog.shelf(db, 'recent', SHELF_SIZE, scope),
+    catalog.shelf(db, 'popular', SHELF_SIZE, scope),
+    catalog.categories(db, scope)
   ])
 
   // The largest categories, each with enough in it for a column of three; `categories` already answers largest
   // first. Read after the counts rather than beside them, because the counts say which shelves exist at all.
   const largest = categories.filter((entry) => entry.count >= CATEGORY_SHELF_MIN).slice(0, CATEGORY_SHELVES)
   const byCategory = await Promise.all(
-    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE))
+    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE, scope))
   )
 
   return [
@@ -113,12 +112,42 @@ export async function shelvesOf(): Promise<readonly Shelf[]> {
   ]
 }
 
-export async function topSourcesOf(limit: number): Promise<readonly SourceView[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
+/** How many lockups each of a category page's shelves holds: four columns of three at 1440, as the front's. */
+const CATEGORY_FRONT_SIZE = 12
 
-  return (await sources.top(handle(), limit)).map(toSourceView)
+/** How many chart cards a category page's Top sources shelf holds. */
+const CATEGORY_SOURCES = 10
+
+/**
+ * One category's page, cached with the rest of the catalogue. `null` when the category has nothing in it at all,
+ * which is what a wrong address looks like; a category with apps but no screenshots still has a page, without a
+ * hero, and a category with nothing the reader's store can install has a page with empty shelves — the page says
+ * so, rather than answering a 404 to a preference (ADR 0043).
+ */
+export async function categoryFrontOf(category: string, store: StoreFilter): Promise<CategoryFront | null> {
+  const db = handle()
+  const scope = scopeOf(store)
+  const [featured, recent, popular, top] = await Promise.all([
+    catalog.featured(db, FEATURED_SIZE, category, scope),
+    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE, scope),
+    catalog.shelf(db, { category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
+    sources.top(db, CATEGORY_SOURCES, category, scope)
+  ])
+  if (recent.length === 0 && (scope === undefined || (await catalog.shelf(db, { category }, 1)).length === 0)) {
+    return null
+  }
+
+  return {
+    category,
+    featured: featured.map(toCatalogListing),
+    recent: recent.map(toCatalogListing),
+    popular: popular.map(toCatalogListing),
+    sources: top.map(toSourceView)
+  }
+}
+
+export async function topSourcesOf(limit: number, store: StoreFilter): Promise<readonly SourceView[]> {
+  return (await sources.top(handle(), limit, undefined, scopeOf(store))).map(toSourceView)
 }
 
 /**
@@ -128,12 +157,6 @@ export async function topSourcesOf(limit: number): Promise<readonly SourceView[]
  * an hour, and the indexer invalidates the tag on every run anyway.
  */
 export async function statsOf(): Promise<Stats> {
-  'use cache'
-  cacheTag('catalog')
-  // Minutes rather than hours: the front says how long ago the catalogue was updated, and that is read against
-  // the instant these were counted.
-  cacheLife('minutes')
-
   const stats = await catalog.stats(handle())
   return {
     sources: stats.sources,
@@ -143,21 +166,17 @@ export async function statsOf(): Promise<Stats> {
   }
 }
 
-export async function categoriesOf(): Promise<readonly CategoryCount[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
-  return (await catalog.categories(handle())).map((row) => ({ id: row.category, count: row.count }))
+export async function categoriesOf(store: StoreFilter): Promise<readonly CategoryCount[]> {
+  return (await catalog.categories(handle(), scopeOf(store))).map((row) => ({ id: row.category, count: row.count }))
 }
 
-export async function directoryOf(query: DirectoryQuery): Promise<DirectoryPage> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
+export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage> {
   const db = handle()
-  const filter = query.trust === undefined ? {} : { trust: query.trust }
+  const scope = scopeOf(store)
+  const filter = {
+    ...(query.trust === undefined ? {} : { trust: query.trust }),
+    ...(scope === undefined ? {} : { kinds: scope.kinds })
+  }
   const [rows, total] = await Promise.all([
     sources.directory(db, {
       ...filter,
@@ -171,10 +190,6 @@ export async function directoryOf(query: DirectoryQuery): Promise<DirectoryPage>
 }
 
 export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | null> {
-  'use cache'
-  cacheTag(`app:${bundleId}`)
-  cacheLife('hours')
-
   const db = handle()
   const entry = await catalog.byBundleId(db, bundleId)
   if (entry === undefined) {
@@ -182,12 +197,6 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
   }
 
   const carriers = await catalog.carriers(db, bundleId)
-  // One tag per carrying source, so a feed that replaced everything rebuilds this page too. Declared after the
-  // read because the carriers are what say which sources they are.
-  for (const carrier of carriers) {
-    cacheTag(`source:${carrier.source.slug}`)
-  }
-
   const canonical = carriers.find((carrier) => carrier.canonical) ?? carriers[0]
   if (canonical === undefined) {
     // Every source carrying it is blocked, which makes the app invisible rather than partly visible.
@@ -240,10 +249,6 @@ const toCarrierView = (
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {
-  'use cache'
-  cacheTag(`app:${bundleId}`)
-  cacheLife('hours')
-
   const db = handle()
   const entry = await catalog.byBundleId(db, bundleId)
   if (entry === undefined) {
@@ -254,17 +259,12 @@ export async function versionsOf(bundleId: string): Promise<readonly VersionView
   if (source === undefined) {
     return []
   }
-  cacheTag(`source:${source.slug}`)
 
   return (await versions.forApp(db, source.id, bundleId)).map(toVersionView)
 }
 
-export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
-  const rows = await news.recent(handle(), limit)
+export async function newsOf(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]> {
+  const rows = await news.recent(handle(), limit, scopeOf(store))
 
   return rows.flatMap((row) => {
     const item = toNewsItem(row)
@@ -277,6 +277,7 @@ export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
             ...item,
             sourceSlug: row.sourceSlug,
             sourceName: row.sourceName ?? row.sourceSlug,
+            source: toSourceView(row.source),
             ...(row.app === null ? {} : { listing: toListing(row.app) })
           }
         ]
@@ -290,10 +291,6 @@ export async function newsOf(limit: number): Promise<readonly HubNewsItem[]> {
  * indexed it rather than an hour later.
  */
 export async function bundleIdsOf(limit: number): Promise<readonly string[]> {
-  'use cache'
-  cacheTag('catalog')
-  cacheLife('hours')
-
   return catalog.bundleIds(handle(), limit)
 }
 
@@ -311,10 +308,10 @@ export async function lastIndexedAtOf(): Promise<string | null> {
 const KINDS_PER_STORE: Record<string, readonly Kind[]> = { pal: ['pal'], classic: ['ipa'], sidestore: ['ipa'] }
 
 /**
- * A search, uncached.
+ * A search.
  *
- * No `use cache` and no tag: §7.2's table makes this the one uncached read on the site, because a query string is
- * not a tag. The route handler in front of it sets the edge cache header instead.
+ * The route handler in front of it sets the edge cache header; the read itself is the snapshot's FTS5 index, which
+ * answers in a tenth of a millisecond (ADR 0044).
  */
 export async function searchOf(query: SearchQuery): Promise<SearchResult> {
   const db = handle()

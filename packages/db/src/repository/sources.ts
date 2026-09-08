@@ -6,19 +6,25 @@
  * removed, and a page that queried the table directly would still render it. And a blocked source is never due —
  * fetching it would mean asking a publisher who requested removal for their feed every six hours.
  */
-import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
-import type { trustEnum } from '../schema/enums.ts'
+import { appsTable } from '../schema/apps.ts'
+import type { Trust as TrustValue } from '../schema/enums.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { inScope, overlaps, type StoreScope } from './scope.ts'
 
 const visible = eq(sourcesTable.blocked, false)
 
 /** What a reviewer decided about who publishes a source, as the column's own closed set. */
-export type Trust = (typeof trustEnum.enumValues)[number]
+export type Trust = TrustValue
 
-/** What the directory is asked for: one page of it, optionally narrowed to one trust level. */
+/**
+ * What the directory is asked for: one page of it, optionally narrowed to one trust level, and to the sources with
+ * something a reader's store can install (ADR 0043), which is what `kinds` names.
+ */
 export interface DirectoryOptions {
   trust?: Trust
+  kinds?: readonly string[]
   limit: number
   offset: number
 }
@@ -26,8 +32,24 @@ export interface DirectoryOptions {
 /** The same narrowing, without the page. */
 export type DirectoryFilter = Omit<DirectoryOptions, 'limit' | 'offset'>
 
-const directoryWhere = (filter: DirectoryFilter) =>
-  filter.trust === undefined ? visible : and(visible, eq(sourcesTable.trust, filter.trust))
+/**
+ * How many of a source's listings a store can install: the count `app_count` would be if the feed held only them.
+ * A correlated subquery rather than a join and a group, so the row keeps every column a page reads.
+ */
+const scopedCount = (scope: StoreScope) =>
+  sql<number>`(select count(*) from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${overlaps(appsTable.kinds, scope.kinds)})`
+
+const scopeOf = (filter: DirectoryFilter): StoreScope | undefined =>
+  filter.kinds === undefined ? undefined : { kinds: filter.kinds }
+
+const directoryWhere = (filter: DirectoryFilter) => {
+  const scope = scopeOf(filter)
+  return and(
+    visible,
+    filter.trust === undefined ? undefined : eq(sourcesTable.trust, filter.trust),
+    scope === undefined ? undefined : sql`${scopedCount(scope)} > 0`
+  )
+}
 
 /**
  * Trust as a number, in SQL.
@@ -46,9 +68,18 @@ const trustOrder = sql`case ${sourcesTable.trust}
  * it carries, then what a reviewer decided, then the slug so two requests agree. An offline source with forty apps
  * still outranks an online one with none: a reader is here for apps, and health is a dot beside the name.
  */
-const populatedOrder = sql`case when ${sourcesTable.appCount} > 0 then 0 else 1 end`
 const healthOrder = sql`case ${sourcesTable.status} when 'ok' then 0 else 1 end`
-const ranked = [populatedOrder, healthOrder, desc(sourcesTable.appCount), trustOrder, asc(sourcesTable.slug)]
+const rankedBy = (count: SQL | typeof sourcesTable.appCount) => [
+  sql`case when ${count} > 0 then 0 else 1 end`,
+  healthOrder,
+  desc(count),
+  trustOrder,
+  asc(sourcesTable.slug)
+]
+const ranked = rankedBy(sourcesTable.appCount)
+
+/** A source's columns with its count replaced by what the store can install, so a page reads one shape. */
+const scopedColumns = (scope: StoreScope) => ({ ...getTableColumns(sourcesTable), appCount: scopedCount(scope) })
 
 export const sources = {
   async bySlug(db: Db, slug: string): Promise<SourceRow | undefined> {
@@ -80,23 +111,77 @@ export const sources = {
    * a row.
    */
   async directory(db: Db, options: DirectoryOptions): Promise<SourceRow[]> {
+    const scope = scopeOf(options)
+    if (scope === undefined) {
+      return db
+        .select()
+        .from(sourcesTable)
+        .where(directoryWhere(options))
+        .orderBy(...ranked)
+        .limit(options.limit)
+        .offset(options.offset)
+    }
+
     return db
-      .select()
+      .select(scopedColumns(scope))
       .from(sourcesTable)
       .where(directoryWhere(options))
-      .orderBy(...ranked)
+      .orderBy(...rankedBy(scopedCount(scope)))
       .limit(options.limit)
       .offset(options.offset)
   },
 
   /** The home page's top sources: the directory's order, over the sources that have something to show. */
-  async top(db: Db, limit: number): Promise<SourceRow[]> {
-    return db
-      .select()
+  /**
+   * The sources that carry the most: by their app count, in the directory's order; or, for a category page, by how
+   * many apps each carries in that category — counted from the listings, since the row's count is the whole feed's
+   * — and only those that carry any there. Under a reader's store both count only what it can install, and the
+   * row's count is that number.
+   */
+  async top(db: Db, limit: number, category?: string, scope?: StoreScope): Promise<SourceRow[]> {
+    if (scope === undefined) {
+      if (category === undefined) {
+        return db
+          .select()
+          .from(sourcesTable)
+          .where(and(visible, sql`${sourcesTable.appCount} > 0`))
+          .orderBy(...ranked)
+          .limit(limit)
+      }
+
+      const rows = await db
+        .select({ row: sourcesTable })
+        .from(sourcesTable)
+        .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
+        .where(and(visible, eq(appsTable.category, category)))
+        .groupBy(sourcesTable.id)
+        .orderBy(sql`count(*) desc`, ...ranked)
+        .limit(limit)
+
+      return rows.map((entry) => entry.row)
+    }
+
+    const count = scopedCount(scope)
+    if (category === undefined) {
+      return db
+        .select(scopedColumns(scope))
+        .from(sourcesTable)
+        .where(and(visible, sql`${count} > 0`))
+        .orderBy(...rankedBy(count))
+        .limit(limit)
+    }
+
+    // Grouped by the source's key, so its other columns and the correlated count are legal to select.
+    const rows = await db
+      .select(scopedColumns(scope))
       .from(sourcesTable)
-      .where(and(visible, sql`${sourcesTable.appCount} > 0`))
-      .orderBy(...ranked)
+      .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
+      .where(and(visible, eq(appsTable.category, category), inScope(appsTable.kinds, scope)))
+      .groupBy(sourcesTable.id)
+      .orderBy(sql`count(*) desc`, ...rankedBy(count))
       .limit(limit)
+
+    return rows
   },
 
   /**
@@ -110,7 +195,7 @@ export const sources = {
       .select({ at: sourcesTable.lastFetchedAt })
       .from(sourcesTable)
       .where(and(visible, eq(sourcesTable.status, 'ok')))
-      .orderBy(sql`${sourcesTable.lastFetchedAt} desc nulls last`)
+      .orderBy(sql`${sourcesTable.lastFetchedAt} is null, ${sourcesTable.lastFetchedAt} desc`)
       .limit(1)
 
     return rows[0]?.at ?? null
@@ -119,7 +204,7 @@ export const sources = {
   /** How many rows `directory` would list in total. A count is a different query from a page of rows. */
   async directoryTotal(db: Db, filter: DirectoryFilter): Promise<number> {
     const rows = await db
-      .select({ count: sql<number>`count(*)::int` })
+      .select({ count: sql<number>`count(*)` })
       .from(sourcesTable)
       .where(directoryWhere(filter))
 

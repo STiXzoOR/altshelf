@@ -15,7 +15,7 @@ const SCHEMES = ['light', 'dark'] as const
 
 const PAGES = [
   // The hub's own pages first: they are the site, and a reader reaches a storefront through them.
-  { path: '/', name: 'the home page', heading: 'AltShelf' },
+  { path: '/', name: 'the home page', heading: 'Today' },
   { path: '/sources', name: 'the sources directory', heading: 'Sources' },
   { path: '/news', name: 'the hub news page', heading: 'News' },
   { path: '/about', name: 'the about page', heading: 'About AltShelf' },
@@ -99,26 +99,29 @@ test('the app page is the product page, in the order §19.7 fixes', async ({ pag
   expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
 })
 
-test('the home is a front: featured first, then at least three more shelves', async ({ page }) => {
+test("the home is the App Store's Today: a row of cards first, then at least three more shelves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 2, name: /^Featured/ })).toBeVisible()
+  const row = page.locator('[data-slot="today-row"]').first()
+
+  await expect(row).toBeVisible()
+  await expect(row.locator('[data-slot="feature-card"]').first()).toBeVisible()
 
   const headings = await page.getByRole('heading', { level: 2 }).allTextContents()
-  expect(headings[0]).toMatch(/^Featured/)
   expect(headings.length).toBeGreaterThanOrEqual(4)
 })
 
-test('the source page opens with the hero and shelves its sections in order', async ({ page }) => {
+test('the source page opens as the product page, and shelves its sections in order', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/sources/stix')
   const hero = page.locator('[data-slot="hero"]')
 
   await expect(hero.getByRole('heading', { level: 1, name: 'STiX Apps' })).toBeVisible()
   await expect(hero.getByRole('button', { name: 'Add this source' })).toBeVisible()
-  await expect(hero.locator('[data-slot="ribbon"]')).toBeVisible()
+  await expect(page.locator('[data-slot="ribbon"]').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Featured' })).toBeVisible()
 
-  const wanted = ['Featured', 'News', 'Apps', 'About']
+  const wanted = ['News', 'Apps', 'Information']
   expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
 })
 
@@ -129,13 +132,21 @@ test('a pre-release listing says so on its row', async ({ page }) => {
   await expect(page.locator('[data-slot="app-row-badge"]').first()).toHaveText('Beta')
 })
 
-test('on a phone the app page’s nav bar is tinted and leads back to the source’s apps', async ({ page }) => {
+test('on a phone the app page shows the website’s bar, and its drawer lists the source’s own sections', async ({
+  page
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/sources/stix/apps/com.rileytestut.Delta')
-  const bar = page.locator('[data-slot="nav-bar"]')
 
-  await expect(bar).toHaveAttribute('data-tinted', 'true')
-  await expect(bar.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources/stix/apps')
+  await expect(page.locator('[data-slot="menu-bar"]')).toBeVisible()
+  await expect(page.locator('[data-slot="tab-bar"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Menu' })
+  // The hub's Apps comes first in the drawer; the source's own sections are the group under it.
+  await expect(drawer.locator('[data-slot="sidebar-sections"]').getByRole('link', { name: 'Apps' })).toHaveAttribute(
+    'href',
+    '/sources/stix/apps'
+  )
 })
 
 test('the directory filters by trust through the address and pages beyond its end gracefully', async ({ page }) => {

@@ -3,7 +3,10 @@ title: The key colour is AltStore's teal, not iOS system blue
 status: accepted
 date: 2026-09-03
 decision:
-  `--primary` is `#0f7e82` in light and `#6fb49f` in dark, taken from AltStore's own brand, replacing the
+  `--primary` is AltStore's web teal in light — `oklch(0.5 0.08883 198.88)`, `#007276`, four steps of lightness under
+  the site's own `#0f7e82` since milestone 4c (two since 4b's Task 41), so that the App Store's 6 % pill reaches AA on
+  the App Store's page ground — and
+  `#6fb49f` in dark, taken from AltStore's own brand, replacing the
   `#007aff` / `#0a84ff` iOS system blue the Astro site uses. Parity is measured with the key colour normalised
   on both sides.
 spec: docs/specs/2026-09-02-altshelf-design.md#0-decisions-made-in-the-design-conversation

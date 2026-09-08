@@ -107,18 +107,6 @@ describe("the source's app page as the product page", () => {
     expect(screen.queryByRole('region', { name: 'Available from' })).not.toBeInTheDocument()
   })
 
-  it('tints the nav bar with the app’s colour and leads back to the source’s apps', async () => {
-    const view = render(await AppPage(params()))
-    const bar = view.container.querySelector<HTMLElement>('[data-slot="nav-bar"]')
-
-    expect(bar).toHaveAttribute('data-tinted', 'true')
-    expect(within(bar as HTMLElement).getByRole('link', { name: 'Back' })).toHaveAttribute(
-      'href',
-      `/sources/${SLUG}/apps`
-    )
-    expect(within(bar as HTMLElement).getByRole('navigation', { name: 'Delta' })).toBeInTheDocument()
-  })
-
   it('offers more from this source, without the app itself', async () => {
     render(await AppPage(params()))
     const more = within(screen.getByRole('region', { name: 'More from STiX Apps' }))

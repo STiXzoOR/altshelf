@@ -1,20 +1,15 @@
 /**
- * The value sets the schema shares.
- *
- * Postgres enums rather than text columns, because these are closed sets and a typo in a write should fail at the
- * database rather than render as an unknown badge. They mirror `@altshelf/registry`'s unions deliberately rather
- * than importing them: a registry value change is a migration here, and being forced to write one is the point.
+ * The closed sets a Postgres enum used to hold (ADR 0044). SQLite has no enum type, so each is a union the column
+ * carries as its `$type`; the values are unchanged, so a snapshot reads the same words the database did.
  */
-import { pgEnum } from 'drizzle-orm/pg-core'
+export const TRUSTS = ['official', 'developer', 'community', 'unverified'] as const
+export const FLAGS = ['nsfw', 'tweaked', 'jailbreak'] as const
+export const SOURCE_STATUSES = ['ok', 'error', 'never'] as const
+export const SOURCE_KINDS = ['classic', 'pal', 'both', 'unknown'] as const
 
-export const trustEnum = pgEnum('trust', ['official', 'developer', 'community', 'unverified'])
-export const flagEnum = pgEnum('flag', ['nsfw', 'tweaked', 'jailbreak'])
+export type Trust = (typeof TRUSTS)[number]
+export type Flag = (typeof FLAGS)[number]
+export type SourceStatus = (typeof SOURCE_STATUSES)[number]
+export type SourceKind = (typeof SOURCE_KINDS)[number]
 
-/** `never` is the starting state: a source in the registry that no run has reached yet. */
-export const sourceStatusEnum = pgEnum('source_status', ['ok', 'error', 'never'])
-
-/** Spec §4: what a source serves. `both` is a source carrying Classic and PAL entries in one feed. */
-export const sourceKindEnum = pgEnum('source_kind', ['classic', 'pal', 'both', 'unknown'])
-
-/** Trust as a number, so the canonical listing rule can order by it. Lower is better. */
 export const TRUST_RANK: Record<string, number> = { official: 0, developer: 1, community: 2, unverified: 3 }

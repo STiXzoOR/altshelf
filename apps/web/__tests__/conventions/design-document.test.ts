@@ -67,22 +67,20 @@ describe('the sections the design pass owed', () => {
     })
   }
 
-  it('names every type role in spec §19.2', () => {
+  it('names every type role in spec §20.4', () => {
     const typography = section('Typography')
     for (const role of [
-      'Large title',
-      'Hero title',
-      'Hero subtitle',
-      'Section title',
-      'Feature card title',
-      'Row name',
-      'Row subtitle',
-      'Chart card name',
-      'Ribbon label',
-      'Ribbon value',
-      'Body',
-      'Information label',
-      'Footnote'
+      '`text-header`',
+      '`text-large-title`',
+      '`text-title-1`',
+      '`text-title-2`',
+      '`text-title-3`',
+      '`text-headline`',
+      '`text-body`',
+      '`text-callout`',
+      '`text-subhead`',
+      '`text-footnote`',
+      '`text-caption`'
     ]) {
       expect(typography, role).toContain(role)
     }
@@ -109,7 +107,7 @@ describe('the sections the design pass owed', () => {
 
   it('carries the real key colour rather than the scaffold neutral', () => {
     // The scaffold's table said `primary` was a neutral grey; the stylesheet has said AltStore teal since ADR 0031.
-    expect(section('Colors')).toContain('oklch(0.54 0.08883 198.88)')
+    expect(section('Colors')).toContain('oklch(0.5 0.08883 198.88)')
     expect(section('Colors')).not.toContain('oklch(0.205 0 0)')
   })
 })

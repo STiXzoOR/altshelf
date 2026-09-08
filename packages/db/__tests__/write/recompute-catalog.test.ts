@@ -200,17 +200,32 @@ describe('recomputeCatalog and the canonical listing’s words and artwork', () 
       })
       await recomputeCatalog(db, ['com.words'])
 
-      const bySubtitle = await db
-        .select({ bundleId: catalogTable.bundleId })
-        .from(catalogTable)
-        .where(sql`${catalogTable.search} @@ plainto_tsquery('simple', 'emulator')`)
-      const byDeveloper = await db
-        .select({ bundleId: catalogTable.bundleId })
-        .from(catalogTable)
-        .where(sql`${catalogTable.search} @@ plainto_tsquery('simple', 'riley')`)
+      // The FTS5 index follows the catalogue through its triggers (ADR 0044), so a recompute leaves it true.
+      const matching = async (word: string) =>
+        (
+          await db.all<[string]>(
+            sql`select c.bundle_id from catalog_fts f join catalog c on c.rowid = f.rowid where catalog_fts match ${word}`
+          )
+        ).map(([bundleId]) => bundleId)
 
-      expect(bySubtitle.map((entry) => entry.bundleId)).toEqual(['com.words'])
-      expect(byDeveloper.map((entry) => entry.bundleId)).toEqual(['com.words'])
+      expect(await matching('emulator')).toEqual(['com.words'])
+      expect(await matching('riley')).toEqual(['com.words'])
+    })
+  })
+})
+
+describe('recomputeCatalog over the whole catalogue', () => {
+  it('recomputes more bundle ids than one batch holds in one call, so a full run stays one call', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'big.example' })
+      const bundleIds = Array.from({ length: 620 }, (_, index) => `com.big.app${index}`)
+      await db
+        .insert(appsTable)
+        .values(bundleIds.map((bundleId) => ({ sourceId: 'big.example', bundleId, name: bundleId, category: 'games' })))
+
+      expect(await recomputeCatalog(db, bundleIds)).toBe(620)
+      const count = await db.select({ count: sql<number>`count(*)` }).from(catalogTable)
+      expect(count[0]?.count).toBe(620)
     })
   })
 })
