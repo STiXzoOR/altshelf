@@ -149,3 +149,19 @@ test('clearing the field brings the Apps page back with its shelves, from an add
   await expect(page.locator('[data-slot="apps-front"]')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
 })
+
+test("the server renders the reader's store, so the first paint is not an empty state", async ({ page, context }) => {
+  // The island reads the cookie to key its query, and on the server it cannot: it answered 'all' while the page had
+  // already read the reader's store and prepared that. The keys missed each other, so the HTML a reader was sent —
+  // and everything a crawler ever sees — said "Nothing matched" (2026-09-08, found on production).
+  await page.goto('/apps')
+  await context.addCookies([{ name: 'altshelf-store', value: 'classic', url: page.url() }])
+
+  const html = await (await page.request.get('/apps?q=delta')).text()
+  // Without the scripts: the empty state's words are handed to the island as props, so they sit in the flight data
+  // whether or not it renders. What matters is the markup a reader is sent.
+  const markup = html.replace(/<script[\s\S]*?<\/script>/gu, '')
+
+  expect(markup).toContain('search-card')
+  expect(markup).not.toContain('Nothing matched')
+})

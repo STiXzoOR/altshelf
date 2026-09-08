@@ -13,6 +13,7 @@ import { categoryIcon, categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
 import { isFront, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
+import type { StoreFilter } from '@/modules/shell/preferences'
 
 /**
  * The one genuinely interactive surface on the site.
@@ -33,6 +34,11 @@ interface BrowseProps {
    * asks for nothing, and shown in place of the results until the reader asks for something (§20.8).
    */
   front?: React.ReactNode
+  /**
+   * The store the page read from the cookie for this render. The island keys its query on the store, and on the
+   * server it cannot read a cookie: without this it would key on "every store" and miss what the page prepared.
+   */
+  store: StoreFilter
 }
 
 /** The endpoint's optional fields may be `undefined`; the view's may only be absent (`exactOptionalPropertyTypes`). */
@@ -50,8 +56,9 @@ export function Browse(props: BrowseProps) {
   // replaced entry leaves it going back to whatever page the reader arrived from.
   const [state] = useQueryStates(searchParsers, { history: 'push' })
   // The reader's store, from the cookie the server also reads (ADR 0043): the same key the server dehydrated the
-  // first page under, so the first view fetches nothing.
-  const [store] = useStore()
+  // first page under, so the first view fetches nothing. The server's own answer is passed in, because there is no
+  // cookie to read while it renders.
+  const [store] = useStore(props.store)
   const t = useTranslations('hub')
   const words = useTranslations('app')
   const notices = useTranslations('notices')

@@ -25,10 +25,21 @@ const subscribe = (listener: () => void): (() => void) => {
 }
 
 const read = (): StoreFilter => storeFromCookies(document.cookie)
-const onServer = (): StoreFilter => STORE_FILTERS[0] ?? 'all'
 
-export function useStore(): [StoreFilter, (value: StoreFilter) => void] {
+const FALLBACK: StoreFilter = STORE_FILTERS[0] ?? 'all'
+
+/**
+ * The reader's store, and a way to change it.
+ *
+ * `known` is what the server read from the cookie for this render. There is no `document.cookie` on the server, so
+ * without it the server snapshot answered "every store" while the page it is inside had already read the reader's
+ * own — and an island keyed on the store then looked up a different query from the one the server prepared, so the
+ * markup a reader was sent said "Nothing matched" (found on production, 2026-09-08). A caller inside a page that
+ * knows the store passes it; one that does not gets the same fallback as before.
+ */
+export function useStore(known?: StoreFilter): [StoreFilter, (value: StoreFilter) => void] {
   const router = useRouter()
+  const onServer = React.useCallback((): StoreFilter => known ?? FALLBACK, [known])
   const store = React.useSyncExternalStore(subscribe, read, onServer)
 
   const setStore = React.useCallback(

@@ -34,7 +34,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
     // Awaited rather than rendered: the front is a server component, and the island it is handed to is a client
     // one, so it arrives as a tree already rendered here rather than as a component the client cannot render.
     const [categories, front] = await Promise.all([hub().categories(store), AppsFront()])
-    return <Browse categories={categories.map((category) => category.id)} front={front} />
+    return <Browse categories={categories.map((category) => category.id)} front={front} store={store} />
   }
 
   const query: SearchQuery = {
@@ -68,7 +68,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <Browse categories={categories.map((category) => category.id)} />
+      <Browse categories={categories.map((category) => category.id)} store={store} />
     </HydrationBoundary>
   )
 }
