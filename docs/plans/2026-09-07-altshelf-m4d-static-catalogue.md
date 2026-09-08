@@ -337,6 +337,21 @@ snapshot the deployment carries. A navigation fetches one payload and paints the
 The indexer runs in Actions, publishes the snapshot and triggers the deployment that serves it. `DATABASE_URL` appears
 nowhere. `pnpm check`, `pnpm test` and `pnpm e2e` green.
 
+### Task 16: the store in the path, so the edge can cache a page
+
+**Why it is not here.** Every catalogue page is rendered per request because it reads the store's cookie, and those
+responses cannot be cached at the edge: measured on 2026-09-08, Next replaces `Vary` on a dynamic response, so neither
+`headers()` nor middleware can add `Vary: Cookie`. Middleware _can_ set `Cache-Control`, and a `public` one without that
+`Vary` would serve one reader's store to another — a correctness bug, so it was reverted rather than shipped.
+
+**Files.** Move `app/[locale]/(hub)` under a `[store]` segment; rewrite onto it in `proxy.ts` from the cookie, so the
+address a reader sees and shares is unchanged; read the store from `params` rather than `cookies()`, which is about
+twenty-six `PageProps` sites and the pages that pass it down; `generateStaticParams` over the four stores. Tests: the
+store page tests, a middleware test, and the cache header on a built response.
+
+- [ ] Failing tests as above; then the segment; then green, and the header measured on a deployment.
+- [ ] Commit: `feat(web): each store is its own page, so the edge can cache one`.
+
 ## Deferred out of this milestone
 
 - Splitting the snapshot per route. Thirteen megabytes needs no splitting; a catalogue ten times the size would.

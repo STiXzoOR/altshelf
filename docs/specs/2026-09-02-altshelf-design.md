@@ -639,8 +639,14 @@ that updates shows when that build finishes; `revalidateTag` is gone with the da
 deployment replaces every cached page at once.
 
 The reader's store (ADR 0043) is still a cookie and still a server-side filter. Reading it is what makes a page dynamic,
-which costs a local render rather than a round trip; a middleware rewrite that gives each store its own CDN entry is the
-next step, and until it lands the response varies on the cookie.
+which costs a local render rather than a round trip.
+
+Those responses are not cached at the edge, and cannot be until the store leaves the cookie. Measured on 2026-09-08:
+Next replaces `Vary` on a dynamic response, so neither `next.config.ts`'s `headers()` nor middleware can add
+`Vary: Cookie` — middleware can set `Cache-Control`, but a `public` one without that `Vary` would let the CDN serve one
+reader's store to another. The fix is the store in the request's own path rather than its cookie: a route segment under
+`[locale]`, chosen by a middleware rewrite so the address a reader sees and shares stays clean, which gives each of the
+four stores its own cache entry and needs no `Vary` at all.
 
 No page is enumerated in `generateStaticParams`: a render is a local read, so the first request after a deployment costs
 what every other one does. Measured on 2026-09-07 against the built site — a click paints the destination's heading in
