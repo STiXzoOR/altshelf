@@ -20,7 +20,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 52 | 🔨 in progress |
-| 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 14 | 13 | 🔨 in progress |
+| 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 15 | 14 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -54,7 +54,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4d | E — the web application reads the snapshot | 2 | 2 | ✅ |
 | 4d | F — the store as a rewrite | 1 | 0 | ⬜ |
 | 4d | G — delivery | 2 | 2 | ✅ |
-| 4d | H — the gate | 1 | 1 | ✅ |
+| 4d | H — the gate | 2 | 2 | ✅ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
 | 5 | C — home, the sources directory, news and about | 6 | 6 | ✅ |
@@ -129,4 +129,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**221 of 269 tasks settled** across 12 plan documents.
+**222 of 270 tasks settled** across 12 plan documents.

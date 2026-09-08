@@ -301,6 +301,35 @@ Left for the user, because neither is ours to do: the first `index.yml` run has 
 deployment can build (the pull refuses cleanly until then), and `VERCEL_DEPLOY_HOOK` has to be set for a run to ask for
 the deployment that serves what it published.
 
+### Task 15: the delivery, proven on Vercel
+
+- [x] The snapshot published, the deploy hook made, and a deployment built and served from the file rather than a
+      database.
+
+**Record, 2026-09-08.** The `snapshot` release now carries a 15.8 MB `catalogue.db` from a full index run. The Vercel
+deploy hook exists and `VERCEL_DEPLOY_HOOK` is set as a repository secret, so a scheduled run can ask for the deployment
+that serves what it published.
+
+Two things the first deployment taught, both fixed and both worth keeping in mind:
+
+- A release asset on a **private** repository answers 404 to an anonymous request. The ADR had said no token was needed,
+  which was wrong. A download now takes `GH_TOKEN` when a caller has one and otherwise mints an installation token from
+  the App credentials a deployment already carries for the submit flow — so nothing new had to be stored anywhere.
+  `snapshot-credential.ts` holds that precedence and is tested without the App's key.
+- Vercel's build runs from the app's root directory, not the repository's, so `$PWD` and a root package script were both
+  out of reach. The build command is now
+  `ALTSHELF_SNAPSHOT="$PWD/catalogue.db" pnpm --filter @altshelf/indexer run snapshot:pull && …`.
+
+Verified on the deployment (`cdaf81f`, preview): the build pulled 16,132 KB in about a second with no secret of its own,
+and the home, Apps, Sources, News and a search all answer 200 with their real content and **zero skeleton markers**.
+Warm responses are 0.55–0.83 s from Cyprus to iad1, which is the transatlantic round trip and the function call rather
+than the render — the same pages render locally in 20–73 ms. Putting a `Cache-Control` on them so the CDN answers
+instead is the next improvement and is deliberately not in this milestone: the store cookie means it has to carry a
+correct `Vary`, and getting that wrong serves one reader's store to another.
+
+Left for the user: the eighteen Neon variables Vercel still holds belong to the Neon integration and nothing reads them;
+removing them is part of disconnecting Neon, which is theirs to do.
+
 ## Milestone acceptance
 
 No module the runtime loads imports a database driver. Every page renders whole, with no skeleton for data, from a
