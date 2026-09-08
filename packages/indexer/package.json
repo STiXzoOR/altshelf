@@ -19,11 +19,13 @@
     "./read-capped": "./src/read-capped.ts",
     "./run": "./src/run.ts",
     "./schedule": "./src/schedule.ts",
-    "./slug": "./src/slug.ts"
+    "./slug": "./src/slug.ts",
+    "./snapshot-credential": "./src/snapshot-credential.ts"
   },
   "scripts": {
-    "typecheck": "tsc --pretty --noEmit",
-    "test": "vitest run"
+    "snapshot:pull": "node --experimental-strip-types scripts/pull.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",

@@ -33,7 +33,6 @@
   },
   "scripts": {
     "db:seed-e2e": "node --experimental-strip-types scripts/seed-e2e.ts",
-    "snapshot:pull": "node --experimental-strip-types scripts/pull.ts",
     "test": "vitest run",
     "typecheck": "tsc --pretty --noEmit"
   },

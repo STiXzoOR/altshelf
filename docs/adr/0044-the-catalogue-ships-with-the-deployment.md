@@ -83,6 +83,10 @@ changes is that freshness now requires a deployment, and a deployment is what th
 The build depends on the snapshot being reachable. A build that cannot fetch it fails rather than shipping an empty
 site, and the previous deployment keeps serving.
 
+While this repository is private the snapshot's release is private with it, so a build needs a GitHub token in its
+environment to download one — verified on 2026-09-08: an anonymous request for the asset answers 404, an authenticated
+one returns the file. When the repository becomes public that requirement goes away on its own.
+
 Feed size is now a deployment concern. Thirteen megabytes is nothing against Vercel's 250 MB function limit, but a
 catalogue ten times this size would need the snapshot split per route or moved behind a query service. The number is
 recorded here so the next person knows what was measured rather than guessed.
