@@ -1,30 +1,39 @@
 name: Health
-# Spec §3.6 and §11.3: opens or updates the "Sources failing for 7 days" issue, daily. It reads the production
-# database the indexer writes and authenticates as the App from repository secrets, never as the job's own token.
+# Spec §3.6 and §11.3: opens or updates the "Sources failing for 7 days" issue, daily. It reads the snapshot the
+# index run published, with the job's read-only token, and opens the issue as the App from repository secrets.
 on:
   schedule:
-    # Daily at 07:23 UTC, after the 06:00 index tick has had time to finish.
+    # Daily at 07:23 UTC, after the 06:41 index tick has had time to finish.
     - cron: '23 7 * * *'
   workflow_dispatch:
 concurrency:
   group: health
   cancel-in-progress: false
-# The App opens and closes the issue; the job's own token needs only to read the checkout.
+# The App opens and closes the issue; the job's own token needs only to read the checkout and the release.
 permissions:
   contents: read
 jobs:
   health:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      ALTSHELF_SNAPSHOT: ${{ github.workspace }}/catalogue.db
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+
+      # The failure counts this job reports live only in the snapshot, so there is nothing to report without it. The
+      # same pull the deployment's build runs; the release is on a private repository, so it authenticates.
+      - name: Pull the published snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm snapshot:pull
+
       - name: Sync the health issue
         env:
-          ALTSHELF_SNAPSHOT: ${{ github.workspace }}/catalogue.db
           # GitHub refuses secret names that start with GITHUB_, so the secrets carry an ALTSHELF_ prefix and are
           # handed to the script under the names the environment module validates.
           GITHUB_APP_ID: ${{ secrets.ALTSHELF_APP_ID }}
