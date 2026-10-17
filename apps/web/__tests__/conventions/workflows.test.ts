@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
@@ -17,10 +17,21 @@ const workflowsDir = join(root, '.github/workflows')
 /** Named in §3.6, owed by a milestone that has not written it yet. Remove each one the day its file lands. */
 const PENDING = ['stix-sync.yml', 'stix-links.yml', 'stix-release.yml', 'mirror-feeds.yml']
 
+interface Step {
+  run?: string
+  env?: Record<string, string>
+}
+
+interface Job {
+  env?: Record<string, string>
+  steps: Step[]
+}
+
 interface Workflow {
   name: string
   on: Record<string, unknown> | string
   permissions?: unknown
+  jobs: Record<string, Job>
 }
 
 function specWorkflowNames(): string[] {
@@ -78,6 +89,84 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
       expect(text, file).toContain('GITHUB_APP_PRIVATE_KEY')
       expect(text, file).not.toContain('GITHUB_TOKEN')
     }
+  })
+})
+
+describe('the snapshot (ADR 0044)', () => {
+  // The asset every reader downloads, read from the script the deployment runs rather than written a second time.
+  const asset = /const ASSET = '([^']+)'/.exec(
+    readFileSync(join(root, 'packages/indexer/scripts/pull.ts'), 'utf8')
+  )?.[1]
+
+  /** What a step sees: the job's environment with its own laid over it. */
+  const scope = (job: Job, step: Step): Record<string, string> => ({ ...job.env, ...step.env })
+
+  const jobs = (): [string, Job][] =>
+    workflowFiles().flatMap((file) =>
+      Object.entries(workflow(file).jobs).map(([name, job]): [string, Job] => [`${file} ${name}`, job])
+    )
+
+  it('reads the asset name it checks against', () => {
+    expect(asset).toBe('catalogue.db')
+  })
+
+  it('publishes the snapshot under the name every reader downloads', () => {
+    // `gh release upload` reads text after a `#` as a display label, not as the asset's name. From 2026-09-08 to
+    // 2026-10-17 every index run uploaded `published.db` labelled "catalogue.db", and the `catalogue.db` the indexer,
+    // the build and the health job all download was never replaced: the site served one day's catalogue for six
+    // weeks, and no failure count ever grew past the one that file recorded.
+    const index = workflow('index.yml').jobs['index']
+    const upload = index?.steps.find((step) => step.run?.includes('gh release upload snapshot'))
+    const argument = /gh release upload snapshot\s+"?([^"\s]+)"?/.exec(upload?.run ?? '')?.[1] ?? ''
+    expect(argument).not.toContain('#')
+
+    const path = argument.replace(/^\$(\w+)$/, (_, name: string) => scope(index as Job, upload as Step)[name] ?? '')
+    expect(basename(path)).toBe(asset)
+  })
+
+  it('checks that the release now carries the file the run wrote', () => {
+    // The upload above can go wrong without failing, which is how six weeks passed with every run green. The
+    // release records each asset's digest, so the run compares it with the file it just published.
+    const steps = workflow('index.yml').jobs['index']?.steps ?? []
+    const upload = steps.findIndex((step) => step.run?.includes('gh release upload snapshot'))
+    const check = steps.findIndex((step) => /\.digest/.test(step.run ?? '') && /sha256sum/.test(step.run ?? ''))
+    expect(check).toBeGreaterThan(upload)
+  })
+
+  it('gives every job that reads the snapshot a file to read first', () => {
+    // `health.yml` pointed ALTSHELF_SNAPSHOT at a file no step had written, from the day the database became a
+    // snapshot until 2026-10-17, and failed every run on "unable to open database file".
+    const writes = /snapshot:pull|gh release download snapshot|db:seed-e2e/
+    const reads = /indexer:health|indexer:run|turbo run build|pnpm e2e/
+    const readers = jobs().filter(([, job]) =>
+      job.steps.some((step) => 'ALTSHELF_SNAPSHOT' in scope(job, step) && reads.test(step.run ?? ''))
+    )
+    expect(readers.map(([name]) => name).toSorted()).toEqual([
+      'e2e.yml playwright',
+      'health.yml health',
+      'index.yml index'
+    ])
+
+    for (const [name, job] of readers) {
+      const firstRead = job.steps.findIndex(
+        (step) => 'ALTSHELF_SNAPSHOT' in scope(job, step) && reads.test(step.run ?? '')
+      )
+      const firstWrite = job.steps.findIndex((step) => writes.test(step.run ?? ''))
+      expect(firstWrite, name).toBeGreaterThanOrEqual(0)
+      expect(firstWrite, name).toBeLessThan(firstRead)
+    }
+  })
+
+  it('pulls the health job its snapshot with the read-only job token, not the App', () => {
+    // The release is on a private repository, so the pull has to authenticate. The job's own token can only read
+    // here, and it is what the index job downloads with. The App's key can open issues and pull requests, and a
+    // step that only reads has no business holding it: the App is the identity for what the job writes.
+    const health = workflow('health.yml').jobs['health'] as Job
+    const pull = health.steps.find((step) => step.run?.includes('snapshot:pull'))
+    expect(pull).toBeDefined()
+    const env = scope(health, pull ?? {})
+    expect(env['GH_TOKEN']).toBe('${{ github.token }}')
+    expect(env).not.toHaveProperty('GITHUB_APP_PRIVATE_KEY')
   })
 })
 

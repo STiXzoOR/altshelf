@@ -25,8 +25,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      ALTSHELF_SNAPSHOT: ${{ github.workspace }}/catalogue.db
-      PUBLISHED: ${{ github.workspace }}/published.db
+      # The working copy the run reads and writes, and the packed copy it publishes. The published file carries the
+      # asset's own name because `gh release upload` takes the name from the file: text after a `#` is only a
+      # display label, which is how every run from 2026-09-08 to 2026-10-17 uploaded `published.db` beside a
+      # `catalogue.db` nothing ever replaced.
+      ALTSHELF_SNAPSHOT: ${{ github.workspace }}/working.db
+      PUBLISHED: ${{ github.workspace }}/catalogue.db
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
@@ -54,7 +58,20 @@ jobs:
         run: |
           gh release view snapshot >/dev/null 2>&1 \
             || gh release create snapshot --title 'Catalogue snapshot' --notes 'The catalogue the deployment reads. Replaced by every index run.'
-          gh release upload snapshot "$PUBLISHED#catalogue.db" --clobber
+          gh release upload snapshot "$PUBLISHED" --clobber
+
+      # An upload can go wrong without failing, and the six weeks above were all green. The release records each
+      # asset's digest, so the run checks that what readers download is now the file it wrote.
+      - name: Check the published snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published=$(gh release view snapshot --json assets --jq '.assets[] | select(.name == "catalogue.db") | .digest')
+          written="sha256:$(sha256sum "$PUBLISHED" | cut -d ' ' -f 1)"
+          if [ "$published" != "$written" ]; then
+            echo "::error::the release's catalogue.db is '$published', but this run wrote $written"
+            exit 1
+          fi
 
       # Freshness is a deployment (§7.2): the pages are rendered from the file the build carries, so a new
       # snapshot reaches readers when the build that bundles it finishes.
