@@ -119,7 +119,7 @@ async function recordFailure(db: Db, entry: IndexEntry, message: string, now: Da
 export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
   const started = deps.now().getTime()
 
-  // A blocked source is not on the site, so asking its publisher for a feed every six hours would be the one thing
+  // A blocked source is not on the site, so asking its publisher for a feed on every tick would be the one thing
   // they explicitly asked us to stop doing.
   const due = deps.entries.filter((entry) => !entry.blocked).slice(0, deps.limit ?? deps.entries.length)
 

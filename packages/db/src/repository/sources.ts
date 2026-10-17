@@ -4,7 +4,7 @@
  * Two rules live here rather than in a caller, because every caller needs them and the one that forgets is a bug
  * rather than a slower page. A blocked source is invisible: `blocked` is how a source that asked to be removed is
  * removed, and a page that queried the table directly would still render it. And a blocked source is never due —
- * fetching it would mean asking a publisher who requested removal for their feed every six hours.
+ * fetching it would mean asking a publisher who requested removal for their feed on every tick.
  */
 import { and, asc, desc, eq, getTableColumns, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'

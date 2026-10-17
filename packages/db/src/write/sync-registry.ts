@@ -4,7 +4,7 @@
  * Run at the start of every index, so a merged pull request becomes rows on the next tick rather than waiting for a
  * deploy step of its own. It writes only what a reviewer decided — slug, URL, trust, flags, origins, blocked — and
  * never touches what the last fetch found, because those are the indexer's and overwriting them would blank a
- * storefront every six hours.
+ * storefront on every tick.
  *
  * One statement, not one per entry. Upserting 285 rows individually meant 285 round-trips to a database in another
  * region, which took over a minute before a single source had been fetched — the run's own budget spent on

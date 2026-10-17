@@ -429,7 +429,7 @@ and the workflows in §3.6.
 | `stix-links.yml`   | weekly                                                | today's `links.yml`                                                                                                                                                                                                                                                           |
 | `stix-release.yml` | manual                                                | today's `release.yml` (own-app pipeline)                                                                                                                                                                                                                                      |
 | `mirror-feeds.yml` | Vercel production deployment succeeded                | pushes `apps/web/public/feeds/stix/` to the old repository's Pages branch (§13.4)                                                                                                                                                                                             |
-| `index.yml`        | every six hours, and on demand                        | runs the indexer against the published snapshot, publishes the next one and asks Vercel for a deployment (ADR 0044)                                                                                                                                                           |
+| `index.yml`        | daily, and on demand                                  | runs the indexer against the published snapshot, publishes the next one and asks Vercel for a deployment (ADR 0044)                                                                                                                                                           |
 
 Deploys are Vercel's Git integration: every pull request gets a preview, main is production. No deploy step in Actions.
 The build migrates on a production deployment alone (`VERCEL_ENV`, 2026-09-07): every deployment shares one database, so
@@ -544,7 +544,7 @@ collapse to one entry.
 `registry/load` exports `loadRegistry(): RegistryEntry[]` reading the folder at build time. `pnpm registry:sync` is the
 deploy step that upserts the `sources` rows from it, so a merged pull request becomes rows on the next deploy — which
 merging one triggers. The cron route then takes its sources from the table rather than the folder, because a bundled
-serverless function has no folder to read and shipping 285 files into it so that it could re-read them every six hours
+serverless function has no folder to read and shipping 285 files into it so that it could re-read them on every tick
 would be worse than doing it once per deploy. `pnpm indexer:run` still reads the folder directly, since it runs where
 the folder is.
 
