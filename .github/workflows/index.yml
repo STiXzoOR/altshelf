@@ -5,8 +5,12 @@ name: Index
 # failure counts, and the copy of a feed that is down today — so the download is not an optimisation.
 on:
   schedule:
-    # Every six hours, on an odd minute: on-the-hour is when everyone else's cron runs.
-    - cron: '41 */6 * * *'
+    # Once a day, on an odd minute: on-the-hour is when everyone else's cron runs.
+    #
+    # Every scheduled run ends in a deployment (ADR 0044), so this cron is the deployment budget as much as the
+    # indexing one. Four a day rebuilt the whole site to serve feeds that publish a release every few weeks. The
+    # hour is the one `health.yml` waits on: it opens the failing-sources issue at 07:23, forty minutes after this.
+    - cron: '41 6 * * *'
   workflow_dispatch:
     inputs:
       limit:

@@ -86,7 +86,7 @@ describe('sources.due', () => {
   })
 
   // A blocked source is not on the site, so fetching it would be asking a publisher who requested removal for their
-  // feed every six hours.
+  // feed on every tick.
   it('never returns a blocked source, however overdue it looks', async () => {
     await withTestDb(async (db) => {
       await seed(db, { id: 'gone.example', slug: 'gone', blocked: true, nextFetchAt: at('2026-01-01T00:00:00Z') })

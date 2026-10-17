@@ -72,6 +72,16 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
     }
   })
 
+  // Every scheduled index run ends in a deployment (ADR 0044), so this cron is also the deployment budget. It
+  // asked for four builds a day to serve feeds that move far more slowly than that.
+  it('asks for at most one deployment a day', () => {
+    const on = workflow('index.yml').on as { schedule: { cron: string }[] }
+    const [minute, hour, dayOfMonth, month, dayOfWeek] = (on.schedule[0]?.cron ?? '').split(/\s+/)
+    // A fixed minute at a fixed hour, every day: one tick, and so one deployment.
+    expect([minute, hour].every((field) => /^\d+$/.test(field ?? ''))).toBe(true)
+    expect([dayOfMonth, month, dayOfWeek]).toEqual(['*', '*', '*'])
+  })
+
   it('grants no workflow more permission than it uses', () => {
     // The App has contents:write and pull_requests:write on one repository and nothing else (§12). A workflow
     // with a broader default token is the same exposure by another route.

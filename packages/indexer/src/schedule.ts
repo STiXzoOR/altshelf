@@ -7,11 +7,18 @@
  * source that has been down for a month would otherwise next be tried some time next year and would never be seen
  * to recover.
  *
- * No jitter. With a few hundred sources on a six-hourly cron there is no thundering herd to spread, and a
- * deterministic schedule is one a test can assert and a maintainer can predict.
+ * No jitter. With a few hundred sources on a daily cron there is no thundering herd to spread, and a deterministic
+ * schedule is one a test can assert and a maintainer can predict.
  */
 
-/** Six hours, matching the cron. A healthy source is checked once per tick and no more. */
+/**
+ * Six hours: a floor rather than the cron interval.
+ *
+ * The scheduled run is daily, so this does not pace a healthy source — the tick does, and every healthy source is
+ * overdue when it comes round. What it still buys is the ad-hoc run: `workflow_dispatch` can fire at any moment, and
+ * without a floor a second run an hour after the first would ask three hundred publishers for a feed that cannot
+ * have changed. The backoff below is the part that varies, and it is measured from here.
+ */
 export const BASE_INTERVAL_MINUTES = 360
 
 /** One week. */

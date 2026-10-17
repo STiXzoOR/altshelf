@@ -5,7 +5,7 @@ const now = new Date('2026-09-03T00:00:00Z')
 const minutesAfter = (date: Date) => Math.round((date.getTime() - now.getTime()) / 60_000)
 
 describe('nextFetchAt', () => {
-  it('puts a healthy source on the base interval, which is the cron interval', () => {
+  it('puts a healthy source on the base interval, the floor an ad-hoc run is held to', () => {
     expect(minutesAfter(nextFetchAt(now, 0))).toBe(BASE_INTERVAL_MINUTES)
   })
 
