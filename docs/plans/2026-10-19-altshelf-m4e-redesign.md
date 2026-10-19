@@ -1,0 +1,3225 @@
+# AltShelf Milestone 4e — the redesign: the App Store on every screen, in Luma and Liquid Glass
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
+
+**Status:** not started
+
+**Goal:** AltShelf looks and behaves like `apps.apple.com` on a desktop and like the App Store app on an iPhone and an
+iPad, in shadcn Luma with a Liquid Glass control layer and the cabinet brand. It shows five stores (adding Feather and
+LiveContainer) and a category and labels for every app, builds Today from what the feeds publish, and installs as a PWA.
+
+**Architecture:** Nothing moves between packages. `packages/ui` gains the materials, the device-class variants, the
+brand module and four primitives (responsive popover, autocomplete, toast, alert). The storefront components in
+`apps/web/components/storefront/` are merged, restyled or replaced (ADR 0037). The chrome is chosen by CSS alone from
+three `@custom-variant`s, so every page stays a static, prerendered shell (ADR 0044). Two facts are decided at index
+time, so pages only read them: a catalogue app's category (the registry override, the feed, another source, the App
+Store genre, keywords), and the feed's own `nsfw`. Get becomes one flow component per page that any lockup can open.
+
+**Tech Stack:** what is here — Next 16 with Cache Components, React 19, Tailwind 4, shadcn Luma on Base UI 1.7,
+Hugeicons, `next-intl`, `node:sqlite` snapshot through Drizzle, vitest with Testing Library, axe and MSW, Storybook 10,
+Playwright (Chromium and WebKit), Takumi. New: `opentype.js` (a dev dependency, for the wordmark script), `uqr` (through
+`@hirael/qr-code`), `@blode/use-install-prompt`, `@serwist/turbopack`.
+
+**Spec:** `docs/specs/2026-10-19-redesign-design.md` is the contract; it amends
+`docs/specs/2026-09-02-altshelf-design.md` where its §9 says. Mockups: the Claude Design canvas linked from the spec;
+board names (`PhoneApp`, `DeskGet`, …) are cited per task. Where the canvas and the spec disagree, the spec wins.
+
+## Phases
+
+| Phase | Delivers                                                                                                  | Branch              |
+| ----- | --------------------------------------------------------------------------------------------------------- | ------------------- |
+| A     | The record: ADRs 0045–0047, the spec amendments, this plan                                                | `feat/m4e-redesign` |
+| B     | The design system: device classes, materials, the sheet radius, the dark ground and type per chrome       | same                |
+| C     | The brand: the cabinet mark, the wordmark, the icons, the manifest and Open Graph mark                    | same                |
+| D     | Five stores: Feather and LiveContainer, `altstore-classic://`, install links                              | same                |
+| E     | A category and labels for every app: overrides, the App Store genre, the feed's `nsfw`, flag suggestions  | same                |
+| F     | The chrome: tab bars, the floating glass sidebar with the store switcher, settings, the store picker      | same                |
+| G     | The furniture: one lockup, one editorial card, glass controls, ambient colour, overlays, autocomplete     | same                |
+| H     | Get, from anywhere: one flow per page, opening, the desktop QR, not for your store                        | same                |
+| I     | The pages: Today from the feeds, Apps and Games, categories, sources, the app page, search, the new pages | same                |
+| J     | The PWA: install, the service worker, the offline state                                                   | same                |
+| K     | The review loop and the gate                                                                              | same                |
+
+Each phase ends with a gate and leaves the site working, so a phase can ship on its own.
+
+---
+
+## Decisions this plan takes
+
+The spec decides the product. These are the plan's own calls, so the executor does not re-decide them.
+
+1. **One milestone document, 4e.** Milestone 4's row in §16 gains a fifth document. Milestone 7's brand deliverables
+   (icon, wordmark, touch icon, Open Graph mark) move here; milestone 7 keeps the STiX content move.
+2. **Device classes are three Tailwind custom variants**, `phone:`, `tablet:` and `desktop:`, declared once in
+   `globals.css` with the spec's media conditions. No component reads the user agent, and no width-only breakpoint
+   decides chrome.
+3. **Materials are utilities, not tokens.** `material-glass`, `material-clear` and `material-tinted` replace the
+   `backdrop-material*` family, so ADR 0036's vocabulary rule holds without amendment.
+4. **The brand is computed, not drawn.** The mark is generated from the spec's numbers by
+   `packages/ui/src/brand/mark.ts`. The wordmark's outlines come from a script over the vendored font. Every raster is
+   rendered by Takumi from the same source, and drift tests keep the committed files equal to a fresh build.
+5. **Get for Feather and LiveContainer installs; the rest add the source.** The deep-link table in the spec's §7.2 is
+   implemented as written, and `altstore://` is retired in favour of `altstore-classic://`.
+6. **Categories are decided in `recompute-catalog`.** The App Store lookup is an indexer fetch, cached in the snapshot.
+   Pages read `catalog.category` as they do today.
+7. **Each material keeps its light and dark values inside its own utility**, as local custom properties with a
+   `&:is(.dark *)` override, the way `ambient-veil` already works, so nothing is added to `:root`. The two recipe
+   utilities that are not glass are renamed `protection-card` and `product-wash`. A fourth glass utility,
+   `material-thumb`, is the segmented control's thumb.
+8. **iOS type is the base; the desktop overrides it.** The role utilities take iOS values and §20.4's under `desktop:`.
+   The black dark ground is one media block under the negation of the desktop query.
+9. **The brand renders from one SVG source.**
+   - `brandIconSvg()` returns the icon as a string. Takumi rasterises it in `apps/web/scripts/brand-assets.ts`, so
+     `packages/ui` gains no native dependency, and `favicon.ico` is a single 48 px image.
+   - The runtime mark is cubic Béziers through 64 samples per contour; the 1024 px raster uses 256.
+   - `--font-wordmark` and the storefront `Wordmark` go. STiX's own lockup belongs to single-source mode, milestone 8.
+10. **One builder for the store's rows.** `storeOptions(words)` in `apps/web/modules/shell/store-options.ts` (Task 15)
+    feeds the switcher, the picker, settings and the Get sheet. `STORE_IDS` becomes a `const` tuple. Carriers carry
+    `downloadUrl` as data, never rendered. Milestone 4d's open Task 16 is amended from four store filters to six.
+11. **Facts decided once, at index time.**
+    - The App Store facts live in `@altshelf/db` (`app_store_facts`), and registry overrides reach the snapshot as a
+      `category_overrides` table.
+    - Labels are computed per catalogue row (`catalog.labels`).
+    - The parser keeps the source's `nsfw` and the app's `patreon` object.
+    - Flag suggestions get their own issue, "Flags to review", because the health issue closes when nothing fails.
+12. **Storefront components read `Listing`.** `Lockup` takes `listing`. It keeps today's non-interactive `pill` until
+    Phase H's `GetButton` fills its `action` slot.
+13. **Device classes in JavaScript** are `PHONE_QUERY`, `TABLET_QUERY` and `DESKTOP_QUERY` in
+    `packages/ui/src/lib/device-class.ts`, kept equal to the CSS variants by a drift test. `ResponsiveDialog` and
+    `ResponsivePopover` switch on the phone query.
+14. **The chrome root is the one isolated group.** `main` loses `isolate`, so the wash, the sidebar and the page are one
+    compositing group and every glass element frosts the wash.
+15. **A category appears once it has six apps** (`CATEGORY_MINIMUM_APPS`). A new `app/[locale]/(hub)/layout.tsx`
+    provides which categories are visible.
+16. **Today keeps time through `apps/web/lib/clock.ts`.** `now()` honours `ALTSHELF_NOW` outside production. The feature
+    card rotates daily among the eligible items (`pickDaily`), at most one per source per seven days. The numbers
+    ribbon, the category tiles and the per-category shelves leave Today.
+17. **Get is one provider in `app/[locale]/layout.tsx`.** `InstallActions` and `ActionSheet` are deleted. The desktop QR
+    code is drawn at `/api/qr?path=`.
+18. **The worker caches by kind.**
+    - Pages are network-first with an `/offline` fallback.
+    - Images and static assets are stale-while-revalidate (Serwist's `defaultCache`).
+    - The worker is `/serwist/sw.js`, with scope `/`.
+    - Screenshot baselines are Chromium on Linux, through an `update-screenshots` input on `e2e.yml`.
+    - The JavaScript budget is all but spent (549 of 550 KB), so code a tap needs loads on tap. Raising the number is
+      the maintainer's dated decision.
+
+## Global Constraints
+
+- TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
+  mirroring the source; vitest presets from `tooling/vitest`; HTTP mocked with MSW, never by replacing `fetch`.
+- Base UI only; no Radix, no `vaul`, no `lucide-react`; icons are Hugeicons through
+  `packages/ui/src/components/icon.tsx`.
+- `packages/ui/src/styles/globals.css` is the only definition of a design token. `DESIGN.md` is regenerated with
+  `pnpm design:sync`, never hand-edited.
+- Versions in the `pnpm-workspace.yaml` catalog; every manifest says `catalog:`. No barrel and no `index.*` file.
+- Every component: strings as props, `data-slot` on every part, a story in both schemes, no axe violations.
+- Every new string goes in every shipped locale's catalogue; publisher text is never translated.
+- Glass layering (spec §4.2): overlays portal to `body`; no glass inside glass; no `z-index` wrapper around header
+  glass; never animate `opacity` on a glass element.
+- Only mature content blurs. Flags are labels, never filters.
+- Words: "Get" for an app, "Add" for a source; the store switcher says "every store", "PAL", "Classic", "SideStore",
+  "Feather", "LiveContainer".
+- Nothing technical on screen (constraint 11). No absolute local path, home directory or machine name in a commit
+  (constraint 12).
+- A change to `@altshelf/core` or `@altshelf/cli` carries a changeset.
+- `pnpm check` and `pnpm test` before every commit; `pnpm plan:status` after every task. Conventional Commits, scope
+  from the enumerated list, subject at most 100 characters.
+- Review sizes: a phone at 390 × 844 with touch, a tablet at 1180 × 820 with touch, and a desktop at 1440 × 900 with a
+  mouse, each in both schemes.
+
+## Review Focus
+
+The inputs the spec implies but no feature test exercises, most likely to bite a reader first. Each has its test in the
+task named.
+
+1. **The chosen store's app is not installed.** The deep link opens nothing and the page simply stays. Expected: the
+   toast with "Didn't open? Get <store>" stays while the page is visible, and never closes on a timer. Test in Task 41.
+2. **German strings on a 320 px phone.** "Quellen" and the store names in the tab bar and the store switcher must not
+   wrap or clip. Test in Task 26, at 320 × 568 with the `de` locale.
+3. **A third-party image that fails.** News, header and screenshot URLs are unchecked and can 404 or hang. Expected: the
+   editorial card and the spotlight fall back to their tint ground with the words still readable, and never show a
+   broken-image glyph. Test in Task 32.
+4. **No `backdrop-filter`, or Reduce Transparency on.** Expected: every material is solid, and the words on it still
+   reach AA, including white words on clear glass over a white image. Test in Task 3.
+5. **The store changes while Get is open, or the remembered store cannot install this app.** Expected: the flow shows
+   "not for your store" with the switch, never a dead deep link. Test in Task 43.
+
+---
+
+# Phase A — the record
+
+### Task 1: ADRs 0045–0047, the spec amendments and this plan
+
+**Files.**
+
+- Create:
+  - `docs/adr/0045-the-app-store-on-every-screen-in-luma-and-liquid-glass.md` (amends 0042: the three chromes, the
+    materials, the dark ground per chrome, iOS type on phone and tablet; it corrects 0042's stale sentence on `3xl` and
+    `4xl`);
+  - `docs/adr/0046-five-stores.md` (amends 0043: Feather and LiveContainer, `installLink`, `altstore-classic://`);
+  - `docs/adr/0047-a-category-and-labels-for-every-app.md` (amends spec §9's labels: categories decided at index time,
+    the feed's `nsfw`, flag suggestions);
+  - this plan.
+- Modify: `docs/specs/2026-09-02-altshelf-design.md`:
+  - §16 row 4 gains document 4e, and row 7 loses the brand deliverables;
+  - §17 gains "Ask the AltStore team's agreement to a mark derived from theirs";
+  - a pointer to the redesign spec is added at the head of §7.1, §9, §14, §19 and §20;
+  - §0's decision table gains rows for the three ADRs.
+- Modify: `docs/plans/PROGRESS.md` (generated).
+
+- [ ] Write the three ADRs in the house form (front matter with `title`, `status: accepted`, `date`, `decision`, `spec`,
+      `amends`), each citing the redesign spec's section.
+- [ ] Amend the main spec as listed; keep its own wording elsewhere untouched.
+- [ ] `pnpm plan:status`; confirm `plan-progress.test.ts` passes with 4e listed as not started.
+- [ ] `pnpm check`, then commit: `docs: the redesign — ADRs 0045 to 0047, the spec amendments and milestone 4e`.
+
+---
+
+# Phase B — the design system: device classes, materials, grounds, type
+
+### Task 2: the three device classes
+
+**Files.**
+
+- Modify: `packages/ui/src/styles/globals.css`, after `@custom-variant dark` and before `:root`.
+- Test: `apps/web/__tests__/conventions/stylesheet.test.ts`.
+- Create: `apps/web/__e2e-tests__/device-class.spec.ts`.
+
+**Interfaces.** Produces the Tailwind variants `phone:`, `tablet:` and `desktop:`, which every chrome task (25–30), the
+dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.1's media conditions, exactly:
+
+```css
+@custom-variant phone {
+  @media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) and ((width < 740px) or (height < 600px)) {
+    @slot;
+  }
+}
+@custom-variant tablet {
+  @media (width >= 740px) and (height >= 600px) and (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
+    @slot;
+  }
+}
+@custom-variant desktop {
+  @media (width >= 1000px) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+```
+
+- [ ] Failing conventions test, `describe('the device classes')`.
+  - Each of the three `@custom-variant` blocks exists with exactly the query above (compare whitespace-normalised).
+  - All three sit after `@custom-variant dark` and before `:root {`.
+- [ ] Failing e2e test, `device-class.spec.ts`:
+  - **Setup.** It reads the three queries out of `globals.css` with one regex,
+    `/@custom-variant (phone|tablet|desktop) \{\s*@media ([^{]+?) \{/g`. For each case it opens a context with
+    `browser.newContext({ viewport, hasTouch, isMobile })`, calls `page.setContent('<!doctype html>')`, and evaluates
+    `matchMedia(query).matches` for all three.
+  - **Assertion.** Exactly the expected one matches:
+    - 390×844 touch: phone
+    - 844×390 touch (iPhone landscape): phone
+    - 1180×820 touch: tablet
+    - 768×1024 touch: tablet
+    - 1440×900 mouse: desktop
+    - 1200×500 mouse: desktop
+    - 900×800 mouse: tablet
+    - 600×800 mouse: phone
+  - **WebKit.** If Playwright's WebKit cannot report `pointer: coarse` under `isMobile`, the touch cases skip on WebKit
+    with that sentence as the reason. They never skip on Chromium.
+- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts` and
+      `pnpm e2e device-class.spec.ts`. Both fail.
+- [ ] Add the three blocks to `globals.css` with a comment citing redesign §4.1. The comment says an iPhone in landscape
+      keeps the phone chrome because the tablet class needs 600 px of height.
+- [ ] Run both again. They pass.
+- [ ] `pnpm check`, then commit `feat(ui): the three device classes, phone, tablet and desktop, as custom variants`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 3: the materials
+
+**Files.**
+
+- Modify:
+  - `packages/ui/src/styles/globals.css`
+  - `packages/ui/src/components/button.tsx`
+  - `apps/web/components/storefront/shelf.tsx` (lines 76 and 202)
+  - `apps/web/components/storefront/feature-card.tsx` (line 118)
+  - `apps/web/components/storefront/hero.tsx` (line 86)
+  - `apps/web/components/storefront/menu-bar.tsx` (line 44)
+  - `docs/ui-drift/button.md`
+- Test:
+  - `apps/web/__tests__/conventions/stylesheet.test.ts`
+  - `packages/ui/__tests__/components/button.test.tsx`
+  - `apps/web/__tests__/components/storefront/{shelf,feature-card,hero,menu-bar}.test.tsx`
+
+**Interfaces.** Produces:
+
+- `@utility material-glass`: the floating control layer (bars, the sidebar, sheets, dialogs, popovers, menus, toasts,
+  chips, segmented tracks, search fields, and floating buttons on a solid ground).
+- `material-clear`: over artwork, with white words.
+- `material-tinted`: the primary action, with no blur.
+- `material-thumb`: the segmented thumb.
+- `protection-card` and `product-wash`: renamed, values unchanged.
+- The `buttonVariants` variant `glass`, now on `material-clear`, and the new variant `tinted`.
+
+- [ ] Failing conventions tests, `describe('the materials (redesign §4.2, Appendix A)')`, reading each utility's block
+      with the existing `utilityBlock` helper (moved to the top of the file):
+  - **`material-glass`, light.** It declares
+    `--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.78), oklch(1 0 0 / 0.56));`,
+    `--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.95), inset 0 -0.5px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.55);`,
+    `--material-edge: oklch(0 0 0 / 0.07);` and
+    `--material-shadow: 0 10px 30px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);`. It paints
+    `background: var(--material-fill)`, `backdrop-filter: blur(22px) saturate(185%)`,
+    `border: 0.5px solid var(--material-edge)` and `box-shadow: var(--material-rim), var(--material-shadow)`.
+  - **`material-glass`, dark.** Its `&:is(.dark *)` block holds the dark values:
+    - fill `linear-gradient(180deg, oklch(0.36 0 0 / 0.55), oklch(0.24 0 0 / 0.45))`;
+    - rim
+      `inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -0.5px 0 oklch(1 0 0 / 0.06), inset 0 0 0 0.5px oklch(1 0 0 / 0.14)`;
+    - edge `oklch(1 0 0 / 0.08)`;
+    - shadow `0 12px 34px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4)`;
+    - `backdrop-filter: blur(24px) saturate(170%)`.
+  - **`material-clear`.**
+    - Fill `linear-gradient(180deg, oklch(1 0 0 / 0.3), oklch(1 0 0 / 0.12))`; dark
+      `linear-gradient(180deg, oklch(1 0 0 / 0.18), oklch(1 0 0 / 0.06))`.
+    - `backdrop-filter: blur(14px) saturate(170%)`.
+    - Edge `oklch(1 0 0 / 0.25)`.
+    - `box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.5), 0 6px 18px oklch(0 0 0 / 0.18)`, through its locals.
+    - `color: oklch(1 0 0)`.
+  - **`material-tinted`.**
+    - Fill `linear-gradient(180deg, oklch(0.58 0.09 196), oklch(0.47 0.09 200))`; dark
+      `linear-gradient(180deg, oklch(0.79 0.08 172), oklch(0.68 0.08 175))`.
+    - Rim `inset 0 1px 0 oklch(1 0 0 / 0.45), inset 0 0 0 0.5px oklch(1 0 0 / 0.25)`; dark
+      `inset 0 1px 0 oklch(1 0 0 / 0.5), inset 0 0 0 0.5px oklch(1 0 0 / 0.3)`.
+    - Glow `0 6px 16px oklch(0.5 0.09 199 / 0.32)`; dark `0 6px 18px oklch(0.72 0.08 173 / 0.28)`.
+    - `color: var(--primary-foreground)`.
+    - No `backdrop-filter`.
+  - **`material-thumb`.** Fill `linear-gradient(180deg, oklch(1 0 0), oklch(0.97 0 0))`; dark
+    `linear-gradient(180deg, oklch(0.52 0 0), oklch(0.42 0 0))`; shadow
+    `0 2px 8px oklch(0 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.6)`.
+  - **Fallbacks, in `material-glass` and `material-clear`:**
+    - `@media (prefers-reduced-transparency: reduce)` and `@supports not (backdrop-filter: blur(1px))` both set
+      `backdrop-filter: none`. `material-glass` falls back to `background: var(--popover)`; `material-clear` to
+      `background: oklch(0 0 0 / 0.55)`, which keeps white words readable over art.
+    - `@media (prefers-contrast: more)` sets `border: 1px solid var(--border)`.
+  - **The fallbacks stay readable.** In `token-contrast.test.ts`,
+    `'every material's solid fallback keeps its words at AA'`: `--popover-foreground` on `--popover` reaches 4.5:1 in
+    both schemes; white on `oklch(0 0 0 / 0.55)` composited over pure white (the worst art) reaches 4.5:1 (it is about
+    4.7:1; the 0.4 the canvas used gives 2.9:1 and fails).
+  - **No `-webkit-backdrop-filter`.** The source has none: Lightning CSS writes the prefix, and a hand-written pair
+    collapses to one prefix set (spec note).
+  - **The utility list** becomes:
+    `…'artwork-stroke', 'material-glass', 'material-clear', 'material-tinted', 'material-thumb', 'protection-card', 'product-wash', 'hero-gradient', …`.
+    The five `backdrop-material*` names are gone.
+  - **The box-shadow rule** also allows `var(--material-rim), var(--material-shadow)` and `var(--material-shadow)`, with
+    a comment saying why: a material's depth is declared once, inside its utility.
+  - **The bar assertion** at line 265 is replaced. The phone bar now paints `material-glass` until Task 26 deletes it.
+- [ ] Failing component tests.
+  - `button.test.tsx`:
+    - `glass` contains `material-clear`, `rounded-full`, `font-bold` and `text-white`, and no `bg-white/25`.
+    - `tinted` contains `material-tinted`, `rounded-full` and `font-semibold`.
+  - The shelf paddle has `material-glass`; the dots pill has `material-clear`.
+  - The feature card's protection has `protection-card`.
+  - The hero wash has `product-wash`.
+  - The menu bar has `material-glass`.
+- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront`
+      and `pnpm --filter @altshelf/ui test __tests__/components/button.test.tsx`. They fail.
+- [ ] Write the four `@utility material-*` blocks in `globals.css`, after `artwork-stroke`. The comment above them cites
+      redesign §4.2 and its layering rules, and says never to animate `opacity` on a glass element.
+- [ ] Rename `backdrop-material-card` to `protection-card` and `backdrop-material-hero` to `product-wash`, keeping their
+      values. Delete `backdrop-material`, `-thick` and `-bar`.
+- [ ] Update `button.tsx`:
+  - `glass` becomes
+    `rounded-full font-bold text-white material-clear transition-[filter] duration-150 ease-out hover:brightness-110 active:brightness-95`.
+  - Add `tinted`:
+    `rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95`.
+- [ ] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
+- [ ] Run both again. They pass. Also run `pnpm --filter @altshelf/web test __tests__/conventions/one-scrim.test.ts`:
+      the scrim's `backdrop-blur-sm` is not a material and stays.
+- [ ] `pnpm check`, `pnpm design:sync`, then commit
+      `feat(ui): the glass materials, clear and tinted, replace the App Store's material utilities`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 4: the radii — the stale comment and the sheet's corner
+
+**Files.** Modify `packages/ui/src/styles/globals.css` (lines 194–204) and
+`docs/adr/0042-the-design-system-is-the-app-stores.md` (a note pointing at ADR 0045, written in Task 1). Test
+`apps/web/__tests__/conventions/stylesheet.test.ts`.
+
+**Interfaces.** Produces `rounded-5xl` (38 px): the iPhone sheet's corner, which Tasks 35 and 40 use.
+
+- [ ] Failing tests:
+  - "declares the App Store's radii" expects `'5xl': '38px'` beside the existing steps.
+  - The `@theme` list test includes `radius-5xl`.
+  - The `@theme` comment no longer contains the phrase "is the pill".
+- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
+- [ ] Add `--radius-5xl: 38px;`. Rewrite the comment: `3xl` (28) is Luma's menu and popover corner, `4xl` (32) is its
+      card and dialog, and `5xl` (38) is the iPhone sheet, inset 8 px from a 46 px screen corner. Update the matching
+      sentence in the test's JSDoc.
+- [ ] Run it again. It passes. Run `pnpm design:sync`.
+- [ ] `pnpm check`, then commit `feat(ui): Luma's corners named for what they shape, and the iPhone sheet's 38px`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 5: the dark page ground follows the chrome
+
+**Files.**
+
+- Modify: `packages/ui/src/styles/globals.css`, adding a block after the `prefers-contrast` block.
+- Test:
+  - `apps/web/__tests__/conventions/stylesheet.test.ts`
+  - `apps/web/__tests__/conventions/token-contrast.test.ts`
+  - `apps/web/__tests__/conventions/token-oklch.test.ts`
+
+**Interfaces.** Consumes the desktop query from Task 2. Produces a black dark ground under the iPhone and iPad chromes;
+Task 11's `themeColor` and the chromes (Task 26) read the same value.
+
+- [ ] Failing stylesheet test, "paints one page ground per scheme per chrome". It replaces "…at every width" and
+      asserts:
+  - `tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')['--background']` is
+    `'oklch(0 0 0)'`.
+  - That media query is the negation of the desktop variant's query, read from the `@custom-variant desktop` block.
+  - `tokensInMedia(css, <same>, 'light')` is `{}`: the light ground is one value everywhere.
+  - No other `@media` block declares `--background`.
+- [ ] Failing contrast test. Every AA pair whose ground is `--background` also reaches AA on `#000000`, resolving the
+      translucent foregrounds against black. The dark page constant gains `PHONE_DARK: '#000000'`.
+- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions`. It fails.
+- [ ] Add the block, with a comment citing redesign §4.2 (the iOS App Store's dark page is black; the desktop keeps
+      `apps.apple.com`'s measured `#151515`):
+
+```css
+@media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
+  .dark {
+    --background: oklch(0 0 0); /* #000000 — the iOS App Store's dark page */
+  }
+}
+```
+
+- [ ] Run it again. It passes. `token-oklch.test.ts` reads the hex in the comment, so add the black ground to its cases
+      if it enumerates media blocks.
+- [ ] `pnpm design:sync`, `pnpm check`, then commit
+      `feat(ui): the dark page is black under the iPhone and iPad chromes`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 6: the type roles follow the chrome
+
+**Files.**
+
+- Modify: `packages/ui/src/styles/globals.css` (lines 368–426, and the file's header comment at line 13).
+- Test: `apps/web/__tests__/conventions/stylesheet.test.ts`, `describe('the type roles')`.
+
+**Interfaces.** The role names are unchanged, so no consumer edits a class. The sizes become the iOS App Store's under
+the iPhone and iPad chromes, and `apps.apple.com`'s under `desktop:`.
+
+| Role          | Phone and tablet (base) | Desktop (`@variant desktop`, §20.4 unchanged) | Its consumers' meaning                |
+| ------------- | ----------------------- | --------------------------------------------- | ------------------------------------- |
+| `header`      | 28/32                   | 34/40                                         | hero and product titles               |
+| `large-title` | 34/41                   | 26/32                                         | the page title                        |
+| `title-1`     | 20/25                   | 22/26                                         | ribbon figures, ranks                 |
+| `title-2`     | 22/28                   | 17/22                                         | section headers, tile and news titles |
+| `title-3`     | 16/21                   | 15/20                                         | a lockup's name, sidebar rows         |
+| `headline`    | 15/20                   | 13/16                                         | chips, search-card names              |
+| `body`        | 15/20                   | 13/16                                         | body                                  |
+| `callout`     | 13/17                   | 12/15                                         | subtitles and meta                    |
+| `subhead`     | 11/13                   | 11/14                                         | ribbon labels                         |
+| `footnote`    | 10/12                   | 10/13                                         | tab labels                            |
+| `caption`     | 10/12                   | 10/13                                         | —                                     |
+
+- [ ] Failing tests. The `ROLES` table becomes `{ role: { base: [px, px], desktop: [px, px] } }` with the values above.
+      For each role, the block's base declares `font-size` and `line-height` in rem from `base`, and contains
+      `@variant desktop {` with the `desktop` pair. "Sets no weight" stays.
+- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
+- [ ] Rewrite the eleven role utilities: base values, then `@variant desktop { … }`. If Tailwind rejects `@variant`
+      inside `@utility`, use the desktop media query from Task 2 literally, and pin that string in the test instead.
+      Rewrite the header comment's "the website uses one scale" sentence to cite redesign §4.2.
+- [ ] Run it again. It passes.
+- [ ] Capture the Today, App and Source pages at 390 and 1440. Check the phone sizes against the canvas boards
+      `PhoneToday`, `PhoneApp` and `PhoneSource`. A change to the table needs a recorded reason in the test's comment.
+- [ ] `pnpm design:sync`, `pnpm check`, then commit
+      `feat(ui): the type roles are iOS's under the iPhone and iPad chromes`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 7: Phase B gate and `DESIGN.md`
+
+**Files.** Modify `DESIGN.md` (prose only: Overview, Typography, Layout, Elevation & Depth, Shapes). The frontmatter is
+regenerated by `pnpm design:sync`. Test `apps/web/__tests__/conventions/design-document.test.ts` (heading order
+unchanged).
+
+- [ ] Rewrite the prose:
+  - **Overview:** the three chromes by device class.
+  - **Layout:** the three variants and their queries; §19.1's 640/1024 split and the sidebar from `sm` are gone.
+  - **Typography:** the two columns of roles.
+  - **Elevation & Depth:** the four materials, where each goes, and the four layering rules of redesign §4.2.
+  - **Shapes:** `3xl`, `4xl` and `5xl` by what they shape, and the icon squircle for apps and sources alike.
+- [ ] `pnpm design:sync`, `pnpm design:lint`, `pnpm check`, `pnpm test`.
+- [ ] `pnpm e2e device-class.spec.ts layout.spec.ts`. `layout.spec.ts` is still today's matrix until Task 26. Fix
+      anything Phase B broke, and change nothing else.
+- [ ] Capture Today, Apps, an App and a Source at 390 (touch), 1180 (touch) and 1440, in both schemes. On a phone or
+      tablet in dark the page is black; on a desktop in dark it is `#151515`.
+- [ ] Commit `docs: DESIGN.md describes the device classes, the materials and the per-chrome type`.
+- [ ] Run `pnpm plan:status`.
+
+---
+
+# Phase C — the brand: the cabinet in code
+
+### Task 8: the mark's geometry
+
+**Files.**
+
+- Create: `packages/ui/src/brand/mark.ts`.
+- Modify: `packages/ui/package.json` (`exports`: `"./brand/mark": "./src/brand/mark.ts"`).
+- Test: `packages/ui/__tests__/brand/mark.test.ts`.
+
+**Interfaces.** Produces:
+
+```ts
+export interface Point {
+  x: number
+  y: number
+}
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+  radius: number
+}
+export type MarkVariant = 'full' | 'small'
+export interface MarkPaths {
+  viewBox: '0 0 100 100'
+  frame: string
+  tiles: string
+}
+export const MARK_GEOMETRY: Readonly<
+  Record<
+    MarkVariant,
+    {
+      stroke: number
+      shelves: readonly { y: number; thickness: number }[]
+      rows: readonly { count: number; size: number }[]
+      gap: number
+      lift: number
+    }
+  >
+>
+export function profileRadius(theta: number): number
+export function outerContour(samples: number): Point[]
+export function innerContour(variant: MarkVariant, samples: number): Point[]
+export function tileRects(variant: MarkVariant): Rect[]
+export function markPaths(variant: MarkVariant, options?: { samples?: number }): MarkPaths
+```
+
+`MARK_GEOMETRY` holds spec §8's numbers:
+
+- `full`: stroke 7.0; shelves at y 53 and 71, 4.4 thick; rows 3 × 10.8 and 2 × 9.8; gap 2.4; lift 1.5.
+- `small`: stroke 8.4; shelves at y 52.5 and 70.5, 5.6 thick; rows 3 × 12.6 and 2 × 11.4; gap 3.0; lift 1.6.
+
+`frame` is the outer contour, the inner contour and both shelves, drawn with `fill-rule="evenodd"`. `tiles` is the five
+rounded rectangles.
+
+- [ ] Failing tests:
+  - **The profile.**
+    - `profileRadius(0)` is close to 45 (two places).
+    - `profileRadius(Math.PI / 4)` is close to 33.82: the waist is 0.752 of the tip.
+    - It is four-fold symmetric: for 100 samples, `profileRadius(θ + π/2)` is close to `profileRadius(θ)`.
+    - It mirrors: `profileRadius(-θ)` is close to `profileRadius(θ)`.
+  - **The inner contour** at 2,900 samples:
+    - For both variants, every point lies at `stroke ± 0.05` from the outer contour, measured to a 2,900-sample
+      polyline.
+    - No two non-adjacent segments intersect.
+  - **The tiles** (`tileRects`):
+    - `full`, top row: three tiles of 10.8 with bottoms at 51.5, x from 31.4 in steps of 13.2. Bottom row: two tiles of
+      9.8 with bottoms at 69.5, at x 39 and 51.2.
+    - `small`, top row: three tiles of 12.6 with bottoms at 50.9, starting at x 28.1. Bottom row: two tiles of 11.4 with
+      bottoms at 68.9, at x 37.1 and 51.5.
+    - Every radius is 22.37 % of its tile's size; 10.8 gives 2.416.
+    - Every corner of every tile lies inside the inner contour (point in polygon).
+  - **The path.**
+    - `markPaths('small').frame` is at most 4,000 characters.
+    - Fidelity: `outerContour(64)` stays within 0.1 of `profileRadius` at 1,000 angles, measured on the Catmull-Rom
+      curve through those samples. Export a `curvePoint` helper for the test if needed.
+- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/mark.test.ts`. It fails: no module.
+- [ ] Implement `mark.ts`. The approach (the signature doesn't fix it):
+  - **The profile.**
+    `r(θ) = 45 · (0.8677 + 0.1291·cos4θ + 0.0105·cos8θ − 0.0047·cos12θ − 0.0025·cos16θ − 0.0002·cos20θ)`, centred on
+    (50, 50), with θ measured from +x.
+  - **The inner contour.** Offset each outer sample along the inward unit normal by the stroke. The normal comes from
+    the analytic derivative of `r(θ)`. No polygon library.
+  - **Closed curves.** Turn samples into a closed curve with Catmull-Rom splines converted to cubic Béziers, writing
+    coordinates to two decimals.
+  - **A shelf.** The region of the inner contour between `y` and `y + thickness`. Its top and bottom edges are straight;
+    its ends follow the inner wall, sampled on 8 scanlines.
+  - **The tiles.** Rounded rectangles drawn with SVG arc commands.
+  - **Samples.** The default is 64.
+  - **The file's comment.** Cite spec §8 and the user's choice of 2026-10-17, and say the small variant keeps both
+    shelves because a one-shelf simplification was rejected.
+- [ ] Run it again. It passes.
+- [ ] `pnpm check`, then commit `feat(ui): the cabinet mark's geometry, from AltStore's traced profile`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 9: `LogoMark` and the wordmark
+
+**Files.**
+
+- Create:
+  - `packages/ui/src/brand/palette.ts`
+  - `packages/ui/src/brand/logo-mark.tsx`
+  - `packages/ui/src/brand/wordmark.tsx`
+  - `packages/ui/src/brand/wordmark-path.ts` (generated)
+  - `packages/ui/scripts/wordmark.ts`
+  - `packages/ui/src/brand/fonts/m-plus-rounded-1c-800.subset.ttf`
+  - `packages/ui/src/brand/fonts/OFL.txt`
+  - `packages/ui/stories/brand.stories.tsx`
+- Modify:
+  - `packages/ui/package.json` (exports `./brand/palette`, `./brand/logo-mark`, `./brand/wordmark`; script
+    `wordmark:build`; dev dependency `opentype.js: catalog:`)
+  - `pnpm-workspace.yaml` (catalog `opentype.js: 2.0.0`)
+  - the root `package.json` (`"wordmark:build": "node packages/ui/scripts/wordmark.ts"`)
+  - `apps/web/components/storefront/sidebar.tsx` (the lockup, line 304)
+  - `apps/web/components/storefront/menu-bar.tsx` (line 70)
+  - `apps/web/stories/storefront/store-menu.stories.tsx` (line 26)
+  - `packages/ui/src/styles/globals.css` (delete `--font-wordmark`)
+  - `DESIGN.md` (Typography: the wordmark is drawn, not typeset; STiX's Chakra Petch lockup moves to single-source mode,
+    milestone 8)
+- Delete: `apps/web/components/storefront/wordmark.tsx`, `apps/web/stories/storefront/wordmark.stories.tsx` and
+  `apps/web/__tests__/components/storefront/wordmark.test.tsx`.
+- Test:
+  - `packages/ui/__tests__/brand/palette.test.ts`
+  - `packages/ui/__tests__/brand/logo-mark.test.tsx`
+  - `packages/ui/__tests__/brand/wordmark.test.tsx`
+  - `packages/ui/__tests__/scripts/wordmark.test.ts`
+  - `apps/web/__tests__/conventions/stylesheet.test.ts` (the `@theme` list drops `font-wordmark`)
+  - the sidebar and menu-bar tests
+
+**Interfaces.**
+
+```ts
+// palette.ts — the brand's own colours. Not theme tokens: they paint the icon and the mark's 'icon' tone only.
+export interface BrandColour {
+  oklch: string
+  hex: string
+}
+export const BRAND_PALETTE: {
+  default: { groundTop: BrandColour; groundBottom: BrandColour; frame: BrandColour; tiles: BrandColour }
+  light: { groundTop: BrandColour; groundBottom: BrandColour; frame: BrandColour; tiles: BrandColour }
+  dark: { groundTop: BrandColour; groundBottom: BrandColour; frame: BrandColour; tiles: BrandColour }
+  tinted: { groundTop: BrandColour; groundBottom: BrandColour; frame: BrandColour; tiles: BrandColour }
+}
+// logo-mark.tsx
+export function LogoMark(props: {
+  size: number
+  variant?: MarkVariant
+  tone?: 'key' | 'icon' | 'mono'
+  title?: string
+  className?: string
+}): JSX.Element
+// wordmark.tsx
+export function Wordmark(props: { title?: string; className?: string }): JSX.Element
+```
+
+The palette's oklch values come from the canvas's `BrandFinal` board:
+
+- `default`: ground `oklch(0.34 0.045 208)` → `oklch(0.17 0.03 222)`; frame `oklch(0.93 0.075 168)`; tiles
+  `oklch(0.85 0.095 171)`.
+- `light`: ground `oklch(1 0 0)` → `oklch(0.95 0.01 190)`; frame `oklch(0.5 0.0888 198.88)`; tiles
+  `oklch(0.56 0.09 196)`.
+- `dark`: ground `oklch(0 0 0)` (both stops); frame `oklch(0.88 0.1 170)`; tiles `oklch(0.8 0.11 172)`.
+- `tinted`: ground `oklch(0.3 0 0)` → `oklch(0.16 0 0)`; frame `oklch(0.92 0 0)`; tiles `oklch(0.82 0 0)`.
+
+`LogoMark` uses the small variant below 60 px unless `variant` says otherwise. Its tones:
+
+- `key`: `fill-primary` on both paths;
+- `icon`: the default palette's frame and tiles, as hex;
+- `mono`: `fill-current` on both.
+
+With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. Both components carry `data-slot`
+(`logo-mark`, `brand-wordmark`).
+
+- [ ] Failing tests:
+  - **The palette.** Each `hex` equals culori's sRGB hex of its `oklch` (the `og-tint` pattern).
+  - **`LogoMark`:**
+    - `size={28}` renders the small variant's `frame`, at `width` and `height` 28.
+    - `size={96}` renders the full variant.
+    - `tone='key'` puts `fill-primary` on both paths.
+    - The frame path has `fill-rule="evenodd"`.
+    - `title='AltShelf'` gives `role="img"` and an accessible name; with no title it is `aria-hidden`.
+  - **`Wordmark`.** It renders one `path` from `WORDMARK.d` in `fill-current`, and its accessible name is "AltShelf".
+  - **The drift test** (`scripts/wordmark.test.ts`). `buildWordmark()`, exported by the script, returns exactly the
+    committed `wordmark-path.ts` source.
+  - **The sidebar and menu bar** render `[data-slot="logo-mark"]` and `[data-slot="brand-wordmark"]` in place of
+    `[data-slot="wordmark"]`.
+  - **The `@theme` list** has no `font-wordmark`.
+- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand __tests__/scripts/wordmark.test.ts` and
+      `pnpm --filter @altshelf/web test __tests__/components/storefront __tests__/conventions/stylesheet.test.ts`. They
+      fail.
+- [ ] Vendor the font:
+  - Take M PLUS Rounded 1c ExtraBold from the Google Fonts release (`ofl/mplusrounded1c`) and subset it to basic Latin
+    with
+    `pyftsubset MPLUSRounded1c-ExtraBold.ttf --unicodes=U+0020-007E --output-file=m-plus-rounded-1c-800.subset.ttf`.
+  - Commit it with its `OFL.txt`.
+  - It is read only by the script, never served.
+- [ ] Write `scripts/wordmark.ts`:
+  - `export function buildWordmark(): string`.
+  - It parses the subset with `opentype.js` and lays out "AltShelf" at size 100 with kerning and
+    `letterSpacing: -0.025`, then writes the path with `toPathData(2)`.
+  - The output is a TypeScript module: a "generated by packages/ui/scripts/wordmark.ts — do not edit" comment, then
+    `export const WORDMARK = { viewBox, d } as const`, with the viewBox from the path's bounding box.
+  - Run as `main`, it writes `wordmark-path.ts`.
+  - Run `pnpm wordmark:build`.
+- [ ] Implement `palette.ts`, `logo-mark.tsx` and `wordmark.tsx`. Swap the lockups in `sidebar.tsx` and `menu-bar.tsx`
+      for `<LogoMark size={28} tone='key' />` plus `<Wordmark className='h-5' />`; the link keeps its `aria-label`.
+      Delete the storefront `Wordmark`, its story and its test, then `--font-wordmark`.
+- [ ] Write `brand.stories.tsx`:
+  - `LogoMark` at 16, 28, 64 and 256 in every tone;
+  - `Wordmark` at three heights;
+  - in both schemes.
+- [ ] Run everything again. It passes.
+- [ ] `pnpm design:sync` (the frontmatter's `typography.wordmark` goes), `pnpm check`, `pnpm test`.
+- [ ] Commit `feat(ui): the cabinet mark and the AltShelf wordmark as components`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 10: the icon and the raster assets
+
+**Files.**
+
+- Create:
+  - `packages/ui/src/brand/icon.ts`
+  - `apps/web/scripts/brand-assets.ts`
+  - `apps/web/app/icon.svg`
+  - `apps/web/app/apple-icon.png`
+  - `apps/web/public/icons/icon-192.png`, `icon-512.png` and `maskable-512.png`
+- Modify:
+  - `packages/ui/package.json` (export `./brand/icon`)
+  - `apps/web/app/favicon.ico` (replaced)
+  - `apps/web/package.json` (script `"brand:build": "node scripts/brand-assets.ts"`)
+  - the root `package.json` (`"brand:build": "pnpm --filter @altshelf/web brand:build"`)
+  - `packages/ui/stories/brand.stories.tsx` (the four appearances)
+- Test: `packages/ui/__tests__/brand/icon.test.ts` and `apps/web/__tests__/conventions/brand-assets.test.ts`.
+
+**Interfaces.**
+
+```ts
+// icon.ts
+export type IconAppearance = 'default' | 'light' | 'dark' | 'tinted'
+export function brandIconSvg(options: {
+  appearance: IconAppearance
+  shape: 'squircle' | 'square'
+  variant?: MarkVariant // default 'full'
+  markScale?: number // share of the icon the mark's 100-unit box takes; default 0.72 (the canvas: 738 of 1024)
+  samples?: number // passed to markPaths; default 256
+}): string // a complete SVG document, viewBox 0 0 1024 1024, hex colours only
+// brand-assets.ts
+export function buildBrandAssets(): Promise<ReadonlyMap<string, Uint8Array>> // keys are repo-relative paths
+```
+
+**The ground.** A linear gradient at 165°, from `groundTop` to `groundBottom`. For `squircle`, a 1024 rect with a 22.37
+% corner radius (229 px) and transparent corners. For `square`, full bleed: iOS rounds the touch icon itself, and
+maskable icons must reach the edge. The mark is centred.
+
+**What the script writes:**
+
+| File                                     | Size | Shape and mark                                        | Budget  |
+| ---------------------------------------- | ---- | ----------------------------------------------------- | ------- |
+| `apps/web/app/icon.svg`                  | —    | squircle, small mark, `markScale: 0.8`, `samples: 64` | ≤ 8 KB  |
+| `apps/web/app/apple-icon.png`            | 180  | square                                                | ≤ 25 KB |
+| `apps/web/app/favicon.ico`               | 48   | squircle, small mark, Takumi's `ico` format           | ≤ 12 KB |
+| `apps/web/public/icons/icon-192.png`     | 192  | squircle                                              | ≤ 20 KB |
+| `apps/web/public/icons/icon-512.png`     | 512  | squircle                                              | ≤ 60 KB |
+| `apps/web/public/icons/maskable-512.png` | 512  | square, `markScale: 0.72`                             | ≤ 60 KB |
+
+At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskable safe circle's 410.
+
+- [ ] Failing tests:
+  - **`brandIconSvg`:**
+    - The SVG has `viewBox="0 0 1024 1024"`.
+    - `squircle` has an `rx` of 229 and `square` has none.
+    - The default appearance's ground uses `BRAND_PALETTE.default.groundTop.hex` and `.groundBottom.hex`.
+    - No `oklch(` appears anywhere: rasterisers read hex.
+    - The mark's `<g>` is translated by `1024 × (1 − markScale) / 2`, so 143.36 at 0.72.
+  - **`brand-assets.test.ts`:**
+    - Each PNG's IHDR width and height match the table, and `favicon.ico`'s directory entry is 48.
+    - Every file is under its budget.
+    - The drift check: `await buildBrandAssets()` equals the committed bytes for each path.
+- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/icon.test.ts` and
+      `pnpm --filter @altshelf/web test __tests__/conventions/brand-assets.test.ts`. They fail.
+- [ ] Implement `icon.ts`.
+- [ ] Implement `brand-assets.ts`:
+  - One `Renderer` from `@takumi-rs/core`.
+  - Each raster is
+    `renderer.render(container({ style: { width, height }, children: [image({ src: svgDataUri, width, height })] }), { width, height, format })`.
+  - `format` is `'png'`, or `'ico'` for the favicon.
+  - It writes `icon.svg` as text.
+  - **If Takumi does not decode an SVG source, stop and record it in this task.** A second rasteriser needs an ADR.
+- [ ] Run `pnpm brand:build` twice and compare hashes. If Takumi's encoder is not byte-stable, the drift check compares
+      decoded pixels instead. Record which one in the test's comment.
+- [ ] Run the tests again. They pass. Add the four appearances to `brand.stories.tsx` as `<img>`s of `brandIconSvg`'s
+      data URIs.
+- [ ] `pnpm check`, then commit
+      `feat(web): the AltShelf icon, touch icon, favicon and install icons, generated from the mark`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 11: the manifest, the head and the Open Graph card
+
+**Files.**
+
+- Modify:
+  - `apps/web/app/manifest.ts`
+  - `apps/web/app/[locale]/layout.tsx` (the `metadata` export, and a new `viewport` export)
+  - `apps/web/modules/hub/og-card.ts`
+- Test:
+  - `apps/web/__tests__/app/manifest.test.ts` (create)
+  - `apps/web/__tests__/app/layout.test.tsx`
+  - `apps/web/__tests__/modules/hub/og-card.test.ts`
+  - `apps/web/__e2e-tests__/head.spec.ts` (create)
+
+**Interfaces.** Produces the head the PWA (Tasks 56–59) builds on: `viewport.viewportFit` `'cover'`, the theme colour
+per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
+
+- [ ] Failing tests:
+  - **`manifest.test.ts`.** `manifest()` returns `theme_color: '#f5f5f7'`, `background_color: '#f5f5f7'`,
+    `display: 'standalone'`, and these `icons`:
+    - `{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }`
+    - `{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }`
+    - `{ src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }`
+  - **`layout.test.tsx`.**
+    - `viewport.themeColor` equals
+      `[{ media: '(prefers-color-scheme: light)', color: '#f5f5f7' }, { media: '(prefers-color-scheme: dark)', color: '#000000' }]`.
+    - `viewport.viewportFit` is `'cover'`.
+    - `metadata.appleWebApp` equals `{ capable: true, title: 'AltShelf', statusBarStyle: 'black-translucent' }`.
+  - **`og-card.test.ts`.** The card holds an image node whose `src` is an `image/svg+xml` data URI made by
+    `brandIconSvg({ appearance: 'default', shape: 'squircle', samples: 64 })`, 120 px square, before the title.
+  - **`head.spec.ts`**, on `/`:
+    - `link[rel="icon"][type="image/svg+xml"]` exists;
+    - `link[rel="apple-touch-icon"]` points at `/apple-icon.png`;
+    - `meta[name="theme-color"][media="(prefers-color-scheme: dark)"]` has `content="#000000"`;
+    - the viewport meta contains `viewport-fit=cover`;
+    - `GET /manifest.webmanifest` lists the three icons, and each returns 200 with `image/png`.
+- [ ] Run `pnpm --filter @altshelf/web test __tests__/app __tests__/modules/hub/og-card.test.ts` and
+      `pnpm e2e head.spec.ts`. They fail.
+- [ ] Implement:
+  - The manifest. Its comment's "Milestone 7 draws the real one" becomes a pointer to Task 10.
+  - `export const viewport: Viewport` in the layout.
+  - `appleWebApp` in `metadata`.
+  - `ogCard`'s image node: a `row` container holding the icon and the title column. `KEY_COLOUR` and the `og-tint` test
+    are unchanged.
+- [ ] Run them again. They pass.
+- [ ] `pnpm check`, then commit `feat(web): the manifest, the head and the share card carry the cabinet`.
+- [ ] Run `pnpm plan:status`.
+
+### Task 12: Phase C gate
+
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e head.spec.ts layout.spec.ts storefront.spec.ts`, `pnpm size-limit`.
+- [ ] Look at the mark in a real browser:
+  - in the sidebar at 28 px;
+  - as the tab icon at 16 px (`icon.svg`) in Chromium and Safari, and `favicon.ico` in a browser that asks for it;
+  - in an Add to Home Screen preview on an iPhone (`apple-icon.png`);
+  - in a maskable-icon preview (the Chrome DevTools manifest pane).
+
+  Both shelves and all five tiles must read at 16 px.
+
+- [ ] Capture the sidebar lockup and the Open Graph card for `/`, an app and a source, in both schemes.
+- [ ] Commit any fixes. Run `pnpm plan:status`.
+
+---
+
+# Phase D — five stores
+
+### Task 13: Feather, LiveContainer and `altstore-classic` in `@altshelf/core`
+
+**Files.** Modify `packages/core/src/deep-links.ts`; test `packages/core/__tests__/deep-links.test.ts`; create
+`.changeset/five-clients.md`.
+
+**Interfaces.** Produces
+`CLIENTS = ['altstore-classic', 'altstore-pal', 'sidestore', 'feather', 'livecontainer'] as const`, `type Client`,
+`addSourceLink(client: Client, feedUrl: string): string`, and `installLink(client: Client, ipaUrl: string): string`.
+
+- [ ] Failing tests in `deep-links.test.ts`. The existing `'altstore'` cases become `'altstore-classic'`, and:
+
+```ts
+const IPA = 'https://example.com/delta.ipa'
+it.each([
+  ['altstore-classic', 'altstore-classic://source?url=https%3A%2F%2Fapps.altstore.io%2Ffeed.json'],
+  ['livecontainer', 'livecontainer://source?url=https%3A%2F%2Fapps.altstore.io%2Ffeed.json'],
+  ['feather', 'feather://source/https://apps.altstore.io/feed.json']
+] as const)('builds the %s source link', (client, expected) => expect(addSourceLink(client, FEED)).toBe(expected))
+it('gives Feather the raw address, query and all', () =>
+  expect(addSourceLink('feather', 'https://example.com/f.json?v=2')).toBe(
+    'feather://source/https://example.com/f.json?v=2'
+  ))
+it('refuses Feather a feed that is not https', () =>
+  expect(() => addSourceLink('feather', 'http://example.com/f.json')).toThrow(/https/i))
+describe('installLink', () => {
+  it.each([
+    ['altstore-pal', 'altstore-pal://install?url=https%3A%2F%2Fexample.com%2Fdelta.ipa'],
+    ['altstore-classic', 'altstore-classic://install?url=https%3A%2F%2Fexample.com%2Fdelta.ipa'],
+    ['sidestore', 'sidestore://install?url=https%3A%2F%2Fexample.com%2Fdelta.ipa'],
+    ['livecontainer', 'livecontainer://install?url=https%3A%2F%2Fexample.com%2Fdelta.ipa'],
+    ['feather', 'feather://install/https://example.com/delta.ipa']
+  ] as const)('builds the %s install link', (client, expected) => expect(installLink(client, IPA)).toBe(expected))
+  it('refuses Feather an http address', () =>
+    expect(() => installLink('feather', 'http://example.com/a.ipa')).toThrow(/https/i))
+  it('refuses something that is not an absolute URL', () =>
+    expect(() => installLink('sidestore', 'nope')).toThrow(/absolute/i))
+})
+```
+
+- [ ] Run `pnpm --filter @altshelf/core test __tests__/deep-links.test.ts` and see it fail on the unknown clients.
+- [ ] Implement in `deep-links.ts`.
+  - Rewrite the doc comment to the spec's §7.2 table: Classic answers `altstore-classic://` from 2.2, because PAL also
+    claims `altstore://`.
+  - Feather's two forms take the raw `https` address after the path marker, because its `validatedScheme` reads the
+    unencoded absolute string. Guard them with one `assertHttps`.
+  - Every other client takes the address percent-encoded as `url`.
+- [ ] Run it and see it pass; the only other consumer is `apps/web/modules/storefront/install-actions.tsx`, which Task
+      15 moves.
+- [ ] `.changeset/five-clients.md`: `'@altshelf/core': minor` (the package is 0.1.0, so a breaking rename is a minor).
+      One paragraph: `altstore` is renamed `altstore-classic`, Feather and LiveContainer join, and `installLink` is new.
+- [ ] `pnpm check`. Commit `feat(core): Feather, LiveContainer and an unambiguous Classic in the deep links`. Then
+      `pnpm plan:status`.
+
+### Task 14: five stores in `@altshelf/constants`
+
+**Files.** Modify `packages/constants/src/catalog.ts`, `packages/constants/src/stores.ts` and `CONTEXT.md` (§ Store);
+test `packages/constants/__tests__/stores.test.ts`.
+
+**Interfaces.**
+
+- Consumes `Client` from Task 13.
+- Produces:
+  - `StoreId = 'pal' | 'classic' | 'sidestore' | 'feather' | 'livecontainer'`.
+  - `STORE_IDS = ['pal', 'classic', 'sidestore', 'feather', 'livecontainer'] as const satisfies readonly StoreId[]`.
+  - `clientFor(store: StoreId): Client`.
+  - `getModeFor(store: StoreId): 'source' | 'install'`.
+  - `canAddSource(store: StoreId, source: { hasPalApp: boolean }): boolean`.
+
+- [ ] Failing tests. `storesFor(['ipa'])` now equals `['classic', 'sidestore', 'feather', 'livecontainer']`; the "both
+      kinds" case lists all five; and:
+
+```ts
+it('names the archive kind for Feather and LiveContainer', () => {
+  expect(kindsFor('feather')).toEqual(['ipa'])
+  expect(kindsFor('livecontainer')).toEqual(['ipa'])
+})
+it.each([
+  ['pal', 'altstore-pal'],
+  ['classic', 'altstore-classic'],
+  ['sidestore', 'sidestore'],
+  ['feather', 'feather'],
+  ['livecontainer', 'livecontainer']
+] as const)('installs %s with the %s client', (store, client) => expect(clientFor(store)).toBe(client))
+it('adds the source for the AltStore family and SideStore, and sends the app itself to the other two', () => {
+  expect(STORE_IDS.map(getModeFor)).toEqual(['source', 'source', 'source', 'install', 'install'])
+})
+it('keeps Feather away from a source holding one PAL app, and nobody else', () => {
+  expect(canAddSource('feather', { hasPalApp: true })).toBe(false)
+  expect(canAddSource('feather', { hasPalApp: false })).toBe(true)
+  expect(canAddSource('livecontainer', { hasPalApp: true })).toBe(true)
+})
+```
+
+- [ ] Run `pnpm --filter @altshelf/constants test` and see it fail.
+- [ ] Implement. `KINDS_PER_STORE` gains `feather: ['ipa']` and `livecontainer: ['ipa']`, and the doc comment names the
+      five clients. `CONTEXT.md` § Store gains Feather (signs with the reader's own certificate) and LiveContainer (runs
+      apps inside itself), and defines "install mode" and "source mode".
+- [ ] Run it and see it pass; `pnpm typecheck` lists every `Record<StoreId, …>` that now misses two keys. Those are Task
+      15's.
+- [ ] Commit `feat(constants): Feather and LiveContainer join the stores`. Then `pnpm plan:status`.
+
+### Task 15: the web knows five stores
+
+**Files.**
+
+- Create `apps/web/modules/shell/store-options.ts`.
+- Modify:
+  - `apps/web/modules/shell/store-icons.ts`;
+  - `apps/web/modules/hub/chrome.tsx` (lines 77–81);
+  - `apps/web/modules/storefront/chrome.tsx` (its store rows);
+  - `apps/web/modules/storefront/install-actions.tsx`;
+  - `apps/web/lib/api/search-schema.ts` (line 15);
+  - `apps/web/modules/hub/api-reference.tsx`, where it lists store values;
+  - `packages/db/src/repository/catalog.ts` (`Carrier`, `carriers`);
+  - `apps/web/data/types.ts` (`VersionView`, `toVersionView`);
+  - the three pages that render `InstallActions`;
+  - `apps/web/messages/en-GB.json` and `de.json`;
+  - `docs/plans/2026-09-07-altshelf-m4d-static-catalogue.md` (Task 16's "four stores").
+- Tests:
+  - create `apps/web/__tests__/modules/shell/store-options.test.ts`;
+  - modify `apps/web/__tests__/modules/storefront/install-actions.test.tsx`,
+    `apps/web/__tests__/app/api/search.test.ts`, `apps/web/__tests__/app/api/v1.test.ts` and
+    `packages/db/__tests__/repository/catalog.test.ts`.
+
+**Interfaces.**
+
+- Produces:
+  - `storeOptions(words: Readonly<Record<StoreFilter, string>>): readonly StoreOption[]`, with
+    `StoreOption { value: StoreFilter; label: string; icon: IconSvgElement }`.
+  - `STORE_WORD_KEYS: Readonly<Record<StoreFilter, 'storeAll' | 'storePal' | 'storeClassic' | 'storeSidestore' | 'storeFeather' | 'storeLivecontainer'>>`,
+    the `settings` namespace keys.
+  - `Carrier.downloadUrl: string | null`.
+  - `VersionView.downloadUrl?: string`.
+- `InstallActions` gains the prop `downloadUrl?: string | undefined`.
+
+- [ ] Failing tests:
+  - `storeOptions` returns six rows in `STORE_FILTERS` order, with Feather's icon `FeatherIcon` and LiveContainer's
+    `ContainerIcon` (both in `@hugeicons/core-free-icons`).
+  - `install-actions.test.tsx`:
+    - under `store='classic'`, the link's `href` starts `altstore-classic://source?url=`;
+    - under `store='livecontainer'` with `downloadUrl='https://example.com/a.ipa'`, the link's `href` is
+      `livecontainer://install?url=https%3A%2F%2Fexample.com%2Fa.ipa`;
+    - under `store='feather'` with an `http:` `downloadUrl`, nothing is rendered;
+    - under `store='all'`, the sheet lists PAL, Classic, SideStore, Feather and LiveContainer, plus the copy row.
+  - `search.test.ts`: `store=feather` parses, and `store=altstore` is a 400.
+  - `catalog.test.ts`: `carriers()` returns each carrier's newest version's `download_url` as `downloadUrl`.
+- [ ] Run each package's tests and see them fail.
+- [ ] Implement:
+  - `STORE_ICONS` gains `feather: FeatherIcon` and `livecontainer: ContainerIcon`, and its doc comment says why: a quill
+    for the signer, a container for the app that runs others inside it.
+  - Both chromes build their rows with `storeOptions`.
+  - `InstallActions` drops `CLIENT_FOR` for `clientFor`:
+    - with `getModeFor(store) === 'install'`, the link is `installLink(client, downloadUrl)`;
+    - it renders nothing when `downloadUrl` is missing, or is not https for Feather. Phase H's not-for-your-store state
+      replaces the nothing.
+    - under "all" the sheet adds Feather and LiveContainer rows when `downloadUrl` is present.
+  - `carriers()` joins the newest `versions` row per carrier.
+  - The app pages pass the carrier's `downloadUrl`.
+  - `search-schema.ts` uses `z.enum(STORE_IDS)`.
+- [ ] Messages, in `en-GB.json` with the German alongside in `de.json`:
+  - `settings.storeFeather` "Feather" and `settings.storeLivecontainer` "LiveContainer";
+  - `app.clientFeather` and `app.clientLivecontainer`;
+  - `source.openInFeather` "Open in Feather" and `source.openInLivecontainer` "Open in LiveContainer";
+  - the one-line descriptions the picker shows:
+    - `settings.storeAllLine` "Shows every app, and asks which store each time you tap Get.";
+    - `settings.storePalLine` "Adds the source to AltStore PAL, which installs from it.";
+    - `settings.storeClassicLine` "Adds the source to AltStore Classic, which installs from it.";
+    - `settings.storeSidestoreLine` "Adds the source to SideStore, which installs from it.";
+    - `settings.storeFeatherLine` "Sends the app to Feather, which signs it with your own certificate.";
+    - `settings.storeLivecontainerLine` "Sends the app to LiveContainer, which runs it inside itself, without app
+      extensions.".
+- [ ] Amend milestone 4d's Task 16 so `generateStaticParams` runs over every store filter (six) rather than four.
+- [ ] Run it and see it pass; `pnpm check`. Commit
+      `feat(web): Feather and LiveContainer as stores, with links that     install`. Then `pnpm plan:status`.
+
+### Task 16: a source knows whether it holds a PAL app
+
+**Files.**
+
+- Modify:
+  - `packages/db/src/repository/sources.ts` (the detail read);
+  - `packages/constants/src/catalog.ts` (`SourceView`, or the source detail view it maps to);
+  - `apps/web/data/types.ts` (`toSourceDetail`);
+  - `apps/web/app/[locale]/(hub)/sources/[slug]/page.tsx` (both `InstallActions` sites, lines 119 and 160).
+- Tests: `packages/db/__tests__/repository/sources.test.ts` and
+  `apps/web/__tests__/modules/storefront/install-actions.test.tsx`.
+
+**Interfaces.**
+
+- Produces `SourceDetail.hasPalApp: boolean`: true when any of the source's `apps` rows has a non-null `marketplace_id`.
+- `InstallActions` gains the prop `hasPalApp?: boolean`. Under Feather with `hasPalApp`, it renders nothing, and the
+  "all" sheet leaves the Feather row out.
+
+- [ ] Failing tests:
+  - the repository's source detail for a seeded source with one PAL app (`marketplace_id` set) reports
+    `hasPalApp: true`, and one without reports `false`;
+  - under `store='feather'` with `hasPalApp`, the source's Add renders nothing, and under `'livecontainer'` it renders
+    `livecontainer://source?url=…`.
+- [ ] Run them and see them fail.
+- [ ] Implement with an `exists` subquery on `apps.marketplace_id`. Pass `hasPalApp` from the source page; the call goes
+      through `canAddSource`.
+- [ ] Run them and see them pass. Commit `feat(web): Feather is never offered a source it would refuse`. Then
+      `pnpm plan:status`.
+
+### Task 17: Phase D gate
+
+**Files.** Modify `apps/web/__e2e-tests__/preferences.spec.ts` and `apps/web/__e2e-tests__/support/msw-preload.ts` (add
+one PAL-only app to the fixture feed if none exists).
+
+- [ ] E2E, Chromium and WebKit:
+  - choosing Feather in the sidebar's store menu writes `altshelf-store=feather`;
+  - the PAL-only fixture app leaves the browse results;
+  - an `.ipa` app's Get has an `href` starting `feather://install/https://`;
+  - choosing LiveContainer gives `livecontainer://install?url=`.
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`. Capture the store menu at the three review sizes in both schemes.
+- [ ] Commit `test(web): the store switch, carried through to the install link for five stores`. Then
+      `pnpm plan:status`.
+
+---
+
+# Phase E — a category and labels for every app
+
+### Task 18: category overrides in the registry, synced into the snapshot
+
+**Files.**
+
+- Create:
+  - `packages/registry/registry/categories.json` (`{}`);
+  - `packages/registry/src/category-overrides-schema.ts`;
+  - `packages/registry/src/category-overrides.ts`;
+  - `packages/db/src/schema/category-overrides.ts`;
+  - `packages/db/src/write/category-overrides.ts`.
+- Modify:
+  - `packages/registry/package.json` (exports);
+  - `packages/registry/src/lint.ts`;
+  - `packages/registry/scripts/write-json-schema.ts`;
+  - `packages/db/src/snapshot/create.ts` (DDL);
+  - `packages/indexer/scripts/run.ts` and `packages/indexer/scripts/sync-registry.ts`;
+  - `docs/patterns/registry.md` (a paragraph on overrides).
+- Tests:
+  - `packages/registry/__tests__/category-overrides.test.ts`;
+  - `packages/registry/__tests__/lint.test.ts`;
+  - `packages/db/__tests__/write/category-overrides.test.ts`;
+  - `packages/db/__tests__/schema/shape.test.ts`.
+
+**Interfaces.**
+
+- Produces:
+  - `categoryOverridesSchema`, a zod record from a bundle ID to `z.enum(CATEGORIES)`;
+  - `CATEGORY_OVERRIDES: Readonly<Record<string, Category>>`;
+  - the table `category_overrides` (`bundle_id` text primary key, `category` text not null);
+  - `syncCategoryOverrides(db: Db, overrides: Readonly<Record<string, Category>>): Promise<string[]>`, which returns the
+    bundle IDs whose override was added, changed or removed.
+
+- [ ] Failing tests:
+  - the schema accepts `{ "com.example.app": "games" }`, and refuses `"emulators"` and an empty key;
+  - the lint reports a new rule `unsorted-overrides` when the keys are not in code-point order;
+  - `syncCategoryOverrides` replaces the table whole and returns `['com.a', 'com.b']` when `com.a` is added and `com.b`
+    removed;
+  - `shape.test.ts` sees the new table in both the Drizzle schema and the DDL.
+- [ ] Run them and see them fail.
+- [ ] Implement:
+  - `category-overrides.ts` imports the JSON, as `declined-list.ts` does, and validates it on import.
+  - `write-json-schema.ts` also writes the overrides' schema beside the entries'.
+  - Both indexer scripts call `syncCategoryOverrides` after `syncRegistry` and hand the changed IDs to `indexAll` as
+    `alsoRecompute` (Task 20).
+- [ ] Run them and see them pass. Commit `feat(registry): reviewed category overrides, synced into the snapshot`. Then
+      `pnpm plan:status`.
+
+### Task 19: the App Store's own genre, looked up in the indexer
+
+**Files.**
+
+- Create:
+  - `packages/db/src/schema/app-store-facts.ts`;
+  - `packages/db/src/write/app-store-facts.ts`;
+  - `packages/indexer/src/app-store.ts`.
+- Modify:
+  - `packages/db/src/snapshot/create.ts`;
+  - `packages/db/package.json` (exports);
+  - `packages/indexer/src/run.ts` (`IndexDeps`, before the recompute);
+  - `packages/indexer/scripts/run.ts`.
+- Tests:
+  - `packages/db/__tests__/write/app-store-facts.test.ts`;
+  - `packages/indexer/__tests__/app-store.test.ts` (MSW);
+  - `packages/indexer/__tests__/run.test.ts`.
+
+**Interfaces.**
+
+- Produces:
+  - `interface AppStoreFacts { genre: string; artist: string }`;
+  - the table `app_store_facts` (`bundle_id` text primary key, `genre` text, `artist` text, `checked_at` integer not
+    null); a lookup that found nothing stores a null genre, so the app is not asked about again for seven days;
+  - `staleAppStoreFacts(db: Db, bundleIds: readonly string[], now: Date): Promise<string[]>`, which returns the IDs
+    never checked or checked more than 7 days ago;
+  - `saveAppStoreFacts(db: Db, asked: readonly string[], found: ReadonlyMap<string, AppStoreFacts>, checkedAt: Date): Promise<string[]>`,
+    which returns the IDs whose genre changed;
+  - `lookupAppStore(bundleIds: readonly string[], options: { fetch: typeof fetch; pauseMs?: number }): Promise<Map<string, AppStoreFacts>>`;
+  - `IndexDeps.lookupAppStore?: (bundleIds: readonly string[]) => Promise<ReadonlyMap<string, AppStoreFacts>>` and
+    `IndexDeps.alsoRecompute?: readonly string[]`.
+
+- [ ] Failing MSW tests in `app-store.test.ts`:
+
+```ts
+it('asks in batches of a hundred', async () => {
+  const seen: string[][] = []
+  server.use(
+    http.get('https://itunes.apple.com/lookup', ({ request }) => {
+      seen.push(new URL(request.url).searchParams.get('bundleId')!.split(','))
+      return HttpResponse.json({ resultCount: 0, results: [] })
+    })
+  )
+  await lookupAppStore(
+    Array.from({ length: 250 }, (_, i) => `com.example.a${i}`),
+    { fetch, pauseMs: 0 }
+  )
+  expect(seen.map((batch) => batch.length)).toEqual([100, 100, 50])
+})
+it('reads the genre and the artist of what it asked about', async () => {
+  // fixture: results for com.google.ios.youtube (primaryGenreName "Photo & Video", artistName "Google") and
+  // com.spotify.client ("Music", "Spotify"), plus one bundle id nobody asked about
+  expect(await lookupAppStore(['com.google.ios.youtube', 'com.spotify.client'], { fetch, pauseMs: 0 })).toEqual(
+    new Map([
+      ['com.google.ios.youtube', { genre: 'Photo & Video', artist: 'Google' }],
+      ['com.spotify.client', { genre: 'Music', artist: 'Spotify' }]
+    ])
+  )
+})
+it('gives up on a failing batch without throwing', async () => {
+  /* 500 → empty map */
+})
+```
+
+The request is `https://itunes.apple.com/lookup?bundleId=<comma list>&entity=software&country=us`.
+
+- [ ] Further failing tests:
+  - `app-store-facts.test.ts`: a row checked 8 days ago is stale, and one checked 6 days ago is not; saving a null genre
+    for an ID that was not found; `saveAppStoreFacts` returns only changed genres.
+  - `run.test.ts`: with `lookupAppStore` injected, a run asks about every stale bundle ID once, and the changed ones
+    join the recompute set.
+- [ ] Run them and see them fail.
+- [ ] Implement:
+  - The lookup runs one request at a time, `pauseMs` (default 1,000) apart, with the fetcher's `TIMEOUT_MS` as its
+    timeout. Only the asked IDs are kept.
+  - `indexAll` runs before `recomputeCatalog`: `staleAppStoreFacts` over `apps.bundleIds`, then `lookupAppStore`, then
+    `saveAppStoreFacts`, and the recompute set gains the changed IDs and `alsoRecompute`.
+  - `scripts/run.ts` injects `(ids) => lookupAppStore(ids, { fetch })`.
+  - This is the only third-party request outside the feed fetcher. Record that in `packages/indexer/AGENTS.md`.
+- [ ] Run them and see them pass. Commit `feat(indexer): ask the App Store for each app's genre, weekly`. Then
+      `pnpm plan:status`.
+
+### Task 20: a category decided for every app
+
+**Files.**
+
+- Create `packages/db/src/write/decide-category.ts`.
+- Modify:
+  - `packages/db/src/write/recompute-catalog.ts`;
+  - `packages/db/src/schema/catalog.ts` (`categoryFrom`);
+  - `packages/db/src/snapshot/create.ts`;
+  - `CONTEXT.md` (§ Category: the decided category beside the declared one).
+- Tests: `packages/db/__tests__/write/decide-category.test.ts` and
+  `packages/db/__tests__/write/recompute-catalog.test.ts`.
+
+**Interfaces.** Produces:
+
+- `decideCategory(input: CategoryInput): CategoryDecision`, with
+  `CategoryInput { override?: Category; declared: Category; othersDeclared: readonly Category[]; appStoreGenre?: string; name: string; subtitle?: string }`
+  and
+  `CategoryDecision { category: Category; from: 'override' | 'feed' | 'other-source' | 'app-store' | 'keywords' | 'none' }`.
+- `GENRE_TO_CATEGORY: Readonly<Record<string, Category>>` and
+  `KEYWORD_RULES: readonly { pattern: RegExp; category: Category }[]`.
+- `catalog.category_from` (text, not null), alongside the existing `catalog.category`.
+
+- [ ] Failing tests, with real apps:
+
+```ts
+const none = { declared: 'other', othersDeclared: [] } as const
+it('lets a reviewed override win over everything', () =>
+  expect(decideCategory({ ...none, override: 'utilities', declared: 'games', name: 'Delta' })).toEqual({
+    category: 'utilities',
+    from: 'override'
+  }))
+it('keeps what the feed declared', () =>
+  expect(decideCategory({ ...none, declared: 'games', appStoreGenre: 'Entertainment', name: 'Delta' })).toEqual({
+    category: 'games',
+    from: 'feed'
+  }))
+it('borrows the most common category another source declared, ties in CATEGORIES order', () => {
+  expect(decideCategory({ ...none, othersDeclared: ['other', 'utilities'], name: 'x' })).toEqual({
+    category: 'utilities',
+    from: 'other-source'
+  })
+  expect(decideCategory({ ...none, othersDeclared: ['utilities', 'games'], name: 'x' }).category).toBe('games')
+})
+it('maps YouTube’s App Store genre', () =>
+  expect(decideCategory({ ...none, appStoreGenre: 'Photo & Video', name: 'YouTube' })).toEqual({
+    category: 'photo-video',
+    from: 'app-store'
+  }))
+it('maps Spotify’s App Store genre', () =>
+  expect(decideCategory({ ...none, appStoreGenre: 'Music', name: 'Spotify' })).toEqual({
+    category: 'entertainment',
+    from: 'app-store'
+  }))
+it('reads the name and subtitle when nobody else knows', () =>
+  expect(decideCategory({ ...none, name: 'PPSSPP', subtitle: 'PSP emulator' })).toEqual({
+    category: 'games',
+    from: 'keywords'
+  }))
+it('says other, honestly, when nothing matches', () =>
+  expect(decideCategory({ ...none, name: 'Foo' })).toEqual({ category: 'other', from: 'none' }))
+it('maps every App Store genre to a documented category that is not other', () => {
+  for (const category of Object.values(GENRE_TO_CATEGORY)) {
+    expect(CATEGORIES).toContain(category)
+    expect(category).not.toBe('other')
+  }
+})
+```
+
+- [ ] `recompute-catalog.test.ts` adds:
+  - `com.google.ios.youtube`, declared `other` by its only carrier with an `app_store_facts` row of "Photo & Video",
+    gets `category: 'photo-video', categoryFrom: 'app-store'`;
+  - a `category_overrides` row beats a feed's `games`.
+- [ ] Run them and see them fail.
+- [ ] Implement `GENRE_TO_CATEGORY`:
+  - Games → games;
+  - Photo & Video, Graphics & Design → photo-video;
+  - Social Networking → social;
+  - Entertainment, Music, Books, Magazines & Newspapers, News, Sports → entertainment;
+  - Developer Tools → developer;
+  - Utilities, Productivity, Business, Finance, Reference, Navigation, Weather, Education → utilities;
+  - Lifestyle, Health & Fitness, Food & Drink, Travel, Shopping, Medical → lifestyle. An unknown genre falls through to
+    the keywords.
+- [ ] `KEYWORD_RULES`, first match wins, matched case-insensitively against the name and subtitle:
+  - `emulat|\bnes\b|\bsnes\b|game ?boy|\bgba\b|\bn64\b|\bpsp\b|playstation|nintendo|retroarch` → games;
+  - `\b(terminal|ssh|shell|jit|debugger|compiler|ide|python|git)\b` → developer;
+  - `\b(youtube|music|video player|anime|manga|movies|podcast|radio)\b` → entertainment;
+  - `\b(discord|twitter|reddit|telegram|whatsapp|tiktok|instagram|messenger)\b` → social;
+  - `\b(camera|photo|wallpaper)\b` → photo-video;
+  - `\b(vpn|file manager|keyboard|signer|sideload)\b` → utilities.
+- [ ] `recomputeCatalog` reads `category_overrides` and `app_store_facts` for its batch, feeds `decideCategory`, with
+      `othersDeclared` taken from the group's other carriers, and writes both columns. `EXCLUDED` gains `categoryFrom`.
+- [ ] Run them and see them pass. Commit `feat(db): every catalogue app gets a decided category`. Then
+      `pnpm plan:status`.
+
+### Task 21: the feed's own `nsfw` and `patreon`, kept
+
+**Files.**
+
+- Modify:
+  - `packages/core/src/schema.ts` (`sourceSchema.nsfw`, `appSchema.patreon`);
+  - `packages/core/src/parse.ts` (`SOURCE_KEYS`, the source builder);
+  - `packages/core/src/normalize-app.ts` (its key set, `patreon`);
+  - `packages/core/src/validate.ts`, if it walks source keys;
+  - `packages/db/src/schema/sources.ts` (`feedNsfw`);
+  - `packages/db/src/snapshot/create.ts`;
+  - `packages/db/src/write/upsert-source.ts` (lines 111 and 150);
+  - the corpus expectations, through `packages/core/scripts/refresh-corpus-expectations.ts`.
+- Create `.changeset/feed-nsfw-and-patreon.md`.
+- Tests: `packages/core/__tests__/parse.test.ts`, `packages/core/__tests__/normalize-app.test.ts`,
+  `packages/core/__tests__/corpus.test.ts` and `packages/db/__tests__/write/upsert-source.test.ts`.
+
+**Interfaces.** Produces:
+
+- `Source.nsfw?: boolean`;
+- `App.patreon?: { pledge?: number; currency?: string; benefit?: string }`;
+- `sources.feed_nsfw` (integer boolean, default 0);
+- `apps.patreon`, which now stores `{ url?, pledge?, currency?, benefit? }`.
+
+- [ ] Read AltStore's documented app-level `patreon` object (faq.altstore.io, "Make a Source") and the corpus bodies
+      that carry it. Record the field names it actually uses in the test's comment before writing the schema.
+- [ ] Failing tests:
+  - a source with `"nsfw": true` parses with `nsfw: true` and no `unknown-key` warning;
+  - an app with a `patreon` object parses with that object, and `patreonURL` is still kept;
+  - `upsertSource` writes `feed_nsfw = 1`.
+- [ ] Run them and see them fail.
+- [ ] Implement. Refresh the corpus expectations (`node packages/core/scripts/refresh-corpus-expectations.ts`); the only
+      changes may be removed `unknown-key` warnings for those two keys. Check that in the diff.
+- [ ] Changeset `'@altshelf/core': minor`: the source-level `nsfw` and the app-level `patreon` are read.
+- [ ] Run them and see them pass. Commit `feat(core): keep the feed's own nsfw claim and Patreon terms`. Then
+      `pnpm plan:status`.
+
+### Task 22: labels for every app
+
+**Files.**
+
+- Create `packages/constants/src/labels.ts`.
+- Modify:
+  - `packages/constants/package.json` (exports `./labels`);
+  - `packages/constants/src/catalog.ts` (`AppView.labels`);
+  - `packages/db/src/schema/catalog.ts` (`labels`);
+  - `packages/db/src/snapshot/create.ts`;
+  - `packages/db/src/write/recompute-catalog.ts`;
+  - `apps/web/data/types.ts`;
+  - `apps/web/data/db/hub.ts` (lines 80 and 220);
+  - `apps/web/data/db/app.ts` (line 28);
+  - `apps/web/messages/en-GB.json` and `de.json`;
+  - `CONTEXT.md` (§ Label, beside § Flag).
+- Tests:
+  - `packages/constants/__tests__/labels.test.ts`;
+  - `packages/db/__tests__/write/recompute-catalog.test.ts`;
+  - `apps/web/__tests__/data/db/hub.test.ts` (or the file that tests `hub.ts`'s mapping; find it).
+
+**Interfaces.**
+
+- Produces:
+  - `Label = 'mature' | 'tweaked' | 'jailbreak' | 'beta' | 'pal-only' | 'patreon'`, and `LABELS` in that order;
+  - `labelsOf(input: { flags: readonly Flag[]; feedNsfw: boolean; beta: boolean; kinds: readonly Kind[]; patreon: boolean }): Label[]`;
+  - `catalog.labels` (a JSON array);
+  - `AppView.labels: readonly Label[]`.
+- `AppView.sensitive` becomes `labels.includes('mature')`.
+
+- [ ] Failing tests:
+
+```ts
+const quiet = { flags: [], feedNsfw: false, beta: false, kinds: ['ipa'], patreon: false } as const
+it('turns flags into labels', () =>
+  expect(labelsOf({ ...quiet, flags: ['tweaked', 'jailbreak'] })).toEqual(['tweaked', 'jailbreak']))
+it('is mature once, whoever said so', () => {
+  expect(labelsOf({ ...quiet, feedNsfw: true })).toEqual(['mature'])
+  expect(labelsOf({ ...quiet, flags: ['nsfw'], feedNsfw: true })).toEqual(['mature'])
+})
+it('says PAL only when PAL is the only kind', () => {
+  expect(labelsOf({ ...quiet, kinds: ['pal'] })).toEqual(['pal-only'])
+  expect(labelsOf({ ...quiet, kinds: ['pal', 'ipa'] })).toEqual([])
+})
+it('orders labels as LABELS does', () =>
+  expect(
+    labelsOf({ flags: ['jailbreak', 'nsfw'], feedNsfw: false, beta: true, kinds: ['pal'], patreon: true })
+  ).toEqual(['mature', 'jailbreak', 'beta', 'pal-only', 'patreon']))
+```
+
+- [ ] More failing tests:
+  - the recompute writes the union across carriers: a source's `feed_nsfw` makes the app `mature`, and `beta` and
+    `patreon` come from the canonical listing;
+  - the web mapping sets `sensitive` for `mature` only. A `tweaked`-only app is not blurred, by the maintainer's rule of
+    2026-10-19 that only mature content blurs.
+- [ ] Run them and see them fail.
+- [ ] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
+- [ ] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
+      `labels.beta` "Beta", `labels.palOnly` "AltStore PAL only" and `labels.patreon` "Patreon", with the German
+      alongside. Showing them is Phase G's (`Lockup`'s `labelWords`).
+- [ ] Run them and see them pass. Commit `feat(constants): one label vocabulary, decided per app at index time`. Then
+      `pnpm plan:status`.
+
+### Task 23: flag suggestions, never applied
+
+**Files.**
+
+- Create `packages/indexer/src/flag-suggestions.ts` and `packages/indexer/src/flag-issue.ts`.
+- Modify `packages/db/src/repository/sources.ts` (`forFlagReview`), `packages/indexer/scripts/health.ts` and
+  `docs/patterns/registry.md`.
+- Tests: `packages/indexer/__tests__/flag-suggestions.test.ts`, `packages/indexer/__tests__/flag-issue.test.ts` and
+  `packages/db/__tests__/repository/sources.test.ts`.
+
+**Interfaces.** Produces:
+
+- `sources.forFlagReview(db: Db): Promise<FlagReviewSource[]>`, with
+  `FlagReviewSource { slug: string; trust: Trust; flags: readonly Flag[]; feedNsfw: boolean; apps: readonly { bundleId: string; developer: string | null }[] }`;
+- `suggestFlags(input: { sources: readonly FlagReviewSource[]; appStoreFacts: ReadonlyMap<string, AppStoreFacts> }): FlagSuggestion[]`,
+  with `FlagSuggestion { slug: string; flag: Flag; evidence: string }`;
+- `FLAG_ISSUE_TITLE = 'Flags to review'`, `flagIssueBody(suggestions, now)` and
+  `syncFlagIssue(client, suggestions, now)`.
+
+- [ ] Failing tests:
+  - A feed declaring `nsfw` without the registry's `nsfw` gives
+    `{ flag: 'nsfw', evidence: 'the feed declares nsfw: true' }`.
+  - An unflagged, unverified source carrying three App Store bundle IDs whose feed developer differs from the App Store
+    artist gives `{ flag: 'tweaked' }`. Developer names are compared trimmed and case-insensitively. The evidence names
+    the count and the first bundle ID, for example "3 App Store apps published here by someone other than their
+    developer, such as com.google.ios.youtube".
+  - Two such apps suggest nothing.
+  - An official or developer source suggests nothing.
+  - A source already flagged `tweaked` gets no `tweaked` suggestion.
+  - `syncFlagIssue` closes the issue when the list is empty.
+  - The body escapes publisher text with `escapeMarkdown`.
+- [ ] Run them and see them fail.
+- [ ] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
+      `health.ts --issue` syncs both issues. Nothing writes to the registry: a reviewer opens the pull request (ADR
+      0001).
+- [ ] Run them and see them pass. Commit `feat(indexer): propose flags from evidence, in an issue a reviewer reads`.
+      Then `pnpm plan:status`.
+
+### Task 24: Phase E gate
+
+- [ ] `pnpm check`, `pnpm test`.
+- [ ] Run `pnpm indexer:run` once against a copy of the published snapshot (network on, so the App Store is asked). Then
+      record, under this task, the share of the catalogue still `other` and the count by `category_from`:
+      `select category_from, count(*) from catalog group by 1`. The 2026-10-18 baseline is 3,359 of 3,711 `other`.
+- [ ] `pnpm indexer:health` prints the flag suggestions. Record how many, and read five by hand for false positives;
+      tune the threshold of three if most are wrong.
+- [ ] Capture Apps and two category pages at the three review sizes in both schemes; the category shelves are no longer
+      near-empty.
+- [ ] Commit `docs: phase E measured — categories decided and flags suggested`. Then `pnpm plan:status`.
+
+---
+
+# Phase F — the chrome
+
+### Task 25: `tab-bar` is the iOS 26 floating tab bar
+
+**Files.**
+
+- Create: `apps/web/components/storefront/tab-bar.tsx`, `apps/web/stories/storefront/tab-bar.stories.tsx`.
+- Test: `apps/web/__tests__/components/storefront/tab-bar.test.tsx`.
+
+**Interfaces.**
+
+- Consumes: `material-glass` (Task 3); the `Icon` wrapper in `packages/ui/src/components/icon.tsx`
+  (`icon: IconSvgElement`).
+- Produces:
+  - `TabBar(props: TabBarProps)`, with
+    `TabBarProps { placement: 'bottom' | 'top'; tabs: readonly TabItem[]; search: TabLink; sidebarToggle?: React.ReactNode; label: string; className?: string }`.
+  - `TabItem { href: string; label: string; icon: IconSvgElement; current: boolean }`.
+  - `TabLink { href: string; label: string; current: boolean }`.
+
+- [ ] Failing tests in `tab-bar.test.tsx`:
+  - `'is one navigation landmark named by its label'`: `getByRole('navigation', { name: 'Tabs' })`.
+  - `'marks the current tab and only it'`: exactly one link has `aria-current="page"`.
+  - `'renders search as its own round button beside the capsule, not as a fifth tab'`: the search link sits outside the
+    `[data-slot=tab-bar-tabs]` list, its accessible name is the `search.label`, and it carries `aria-current="page"`
+    when `search.current`.
+  - `'sits at the foot over the safe area at the bottom placement'`: the root class contains `fixed`, `bottom-0` and
+    `pb-[max(env(safe-area-inset-bottom),--spacing(2))]`.
+  - `'sits centred at the top at the top placement, with the sidebar toggle at its start'`: `top-6` and
+    `justify-center`, and `[data-slot=tab-bar-toggle]` comes first in DOM order.
+  - `'draws the capsule and the search circle in glass, and the selected pill as a fill inside it, never glass on glass'`:
+    the capsule and the circle carry `material-glass`; `[data-slot=tab-bar-selection]` carries `bg-foreground/10` and no
+    `material-*` and no `backdrop-*`.
+  - `'is server-rendered: no hooks'`: the module has no `'use client'`.
+  - `'has no axe violations'`.
+- [ ] `pnpm --filter @altshelf/web test __tests__/components/storefront/tab-bar.test.tsx` fails on the missing module.
+- [ ] Implement `TabBar` as a server component:
+  - a `nav` holding a `ul` of `Link`s with icon above label;
+  - label in `text-caption` (10/12), weight 600 when current;
+  - the current tab's glyph in `text-primary`;
+  - 44 px minimum targets;
+  - all of it inside the `material-glass rounded-full` capsule.
+
+  The search `Link` is a separate 56 px `material-glass rounded-full` circle, and `sidebarToggle` renders before the
+  capsule. Words arrive as props.
+
+- [ ] The tests pass. Add the story: bottom and top placements, with Search current, in both schemes, at 390 and 1180.
+- [ ] `pnpm check`; commit `feat(web): the floating tab bar, bottom on a phone and top on a tablet`; `pnpm plan:status`.
+
+### Task 26: the chrome is chosen by device class, and the menu bar goes
+
+**Files.**
+
+- Modify:
+  - `apps/web/modules/hub/chrome.tsx`, `apps/web/modules/storefront/chrome.tsx`;
+  - `apps/web/components/storefront/sidebar.tsx`: the `variant` becomes `'rail' | 'panel'`;
+  - `apps/web/components/storefront/footer.tsx`: rendered under `desktop:` only;
+  - `apps/web/__e2e-tests__/layout.spec.ts`, `apps/web/__e2e-tests__/sheets.spec.ts`;
+  - `apps/web/scripts/capture-pages.ts`: its `WIDTHS = [390, 834, 1440]`, which today carry no touch, become
+    `DEVICE_CLASSES`;
+  - `apps/web/messages/en-GB.json` and `apps/web/messages/de.json`: `hub.games`, `hub.tabs`, `hub.today`.
+- Create: `apps/web/modules/shell/tabs.ts`, `apps/web/__e2e-tests__/support/device-classes.ts`.
+- Delete: `apps/web/components/storefront/menu-bar.tsx`, its test and its story.
+- Test: `apps/web/__tests__/modules/hub/chrome.test.tsx`, `apps/web/__tests__/modules/storefront/chrome.test.tsx`,
+  `apps/web/__tests__/modules/shell/tabs.test.ts`.
+
+**Interfaces.**
+
+- Consumes: `TabBar` (Task 25); the `phone:`, `tablet:` and `desktop:` variants (Task 2).
+- Produces:
+  - `hubTabs(words: (key: string) => string, current: HubTab | undefined): readonly TabItem[]` in
+    `modules/shell/tabs.ts`, with `HubTab = 'today' | 'apps' | 'games' | 'sources'`.
+  - `GAMES_HREF = '/categories/games'`. Task 47 changes it to `/games`.
+  - `DEVICE_CLASSES` in `__e2e-tests__/support/device-classes.ts`:
+    `readonly { name: 'phone' | 'tablet' | 'desktop' | 'phone-landscape'; viewport: { width: number; height: number }; hasTouch: boolean; isMobile: boolean }[]`,
+    with these entries:
+    - `phone`: 390×844, touch;
+    - `tablet`: 1180×820, touch;
+    - `desktop`: 1440×900, mouse;
+    - `phone-landscape`: 900×400, touch.
+
+    `layout.spec.ts`, `capture-pages.ts` and Task 60's screenshot tests all read it. `isMobile` is set only where the
+    browser supports it (Chromium).
+
+  - `HubChrome`'s `section` prop becomes `HubTab | 'search'`. `'news'` is gone: News is reached from Today.
+
+- [ ] Failing tests:
+  - `tabs.test.ts`, `'lists Today, Apps, Games and Sources in that order, with their glyphs'`: hrefs
+    `['/', '/apps', GAMES_HREF, '/sources']`; icons `Home01Icon`, `DashboardSquare01Icon`, `GameController01Icon` and
+    `LibraryIcon`.
+  - `chrome.test.tsx` (hub),
+    `'renders the phone tab bar, the tablet tab bar and the sidebar, each under its own device class'`:
+    `[data-slot=tab-bar][data-placement=bottom]` has a `phone:` display class and `hidden` otherwise; the top bar has
+    `tablet:`; `[data-slot=storefront-sidebar]` has `desktop:`.
+  - `'has no menu bar'`: there is no `[data-slot=menu-bar]`.
+  - `'makes the chrome root the one isolated group, and main a plain block'`, which pins spec §4.2 rule 3: the root has
+    `relative isolate`, and `main#main` has neither `isolate` nor any `z-` class.
+  - The same three assertions in the storefront chrome's test.
+- [ ] Write `support/device-classes.ts`. `layout.spec.ts`: rewrite the matrix as one case per `DEVICE_CLASSES` entry,
+      with `test.use` taking the entry's viewport, `hasTouch` and `isMobile`:
+  - `phone`: the phone tab bar only.
+  - `tablet`: the top tab bar only.
+  - `desktop`: the sidebar only.
+  - `phone-landscape`: the **phone** tab bar.
+  - `'the tab bar and the store switcher fit German at 320 px'`: at 320 × 568 with touch, on `/de`, each tab label's
+    `scrollWidth` is at most its `clientWidth`, no label wraps to a second line, and the bar's right edge is inside the
+    viewport; the same for the store picker chip on Today.
+
+  `capture-pages.ts` iterates `DEVICE_CLASSES` in place of `WIDTHS`. Each case first asserts its media guard, for
+  example `matchMedia('(pointer: coarse)').matches`, so an emulation that silently failed cannot pass. Also keep
+  `'exactly one navigation is on screen'` per case. The reading-order test becomes skip link, then content, then tab bar
+  on the phone.
+
+- [ ] `sheets.spec.ts`: the menu-drawer test is deleted here and replaced in Task 28.
+- [ ] `docs/patterns/storefront-review.md`: its three review sizes become a phone at 390 × 844 with touch, a tablet at
+      1180 × 820 with touch and a desktop at 1440 × 900 with a mouse, citing `DEVICE_CLASSES` (redesign §4.1).
+- [ ] Run the unit tests and `pnpm e2e layout.spec.ts`; they fail.
+- [ ] Implement:
+  - Both chromes render `<TabBar placement='bottom' className='hidden phone:flex' …/>`,
+    `<TabBar placement='top' className='hidden tablet:flex' …/>` and the sidebar `hidden desktop:flex`.
+  - The tabs come from `hubTabs`; search links to `/apps` until Task 51 moves it to `/search`.
+  - `main` loses `isolate` and the root gains `relative isolate`.
+  - Delete `MenuBar` and the sidebar's `drawer` variant.
+  - Content gets `phone:pb-28` so the floating bar never covers the last row, and `tablet:pt-23`.
+- [ ] Unit and e2e tests pass in Chromium and WebKit.
+- [ ] `pnpm check`; commit `feat(web): one chrome per device class, and the menu bar retires`; `pnpm plan:status`.
+
+### Task 27: the sidebar is a floating glass panel, headed by the store switcher
+
+**Files.**
+
+- Modify:
+  - `apps/web/components/storefront/sidebar.tsx`;
+  - `apps/web/modules/hub/categories.ts`: add `CATEGORY_MINIMUM_APPS`;
+  - `apps/web/modules/hub/chrome.tsx`, `apps/web/modules/storefront/chrome.tsx`.
+- Create:
+  - `apps/web/app/[locale]/(hub)/layout.tsx`;
+  - `apps/web/modules/hub/visible-categories.tsx`;
+  - `apps/web/components/storefront/sidebar-panel.tsx`, `apps/web/stories/storefront/sidebar-panel.stories.tsx`.
+- Test:
+  - `apps/web/__tests__/components/storefront/sidebar.test.tsx`;
+  - `apps/web/__tests__/components/storefront/sidebar-panel.test.tsx`;
+  - `apps/web/__tests__/modules/hub/visible-categories.test.tsx`.
+
+**Interfaces.**
+
+- Consumes:
+  - `LogoMark({ size, variant, tone, className })` and `Wordmark({ className })` from `packages/ui/src/brand/` (Task 9);
+  - `hub().categories(store)` (`apps/web/data/hub.ts`);
+  - `StoreMenu` (unchanged API).
+- Produces:
+  - `CATEGORY_MINIMUM_APPS = 6`;
+  - `VisibleCategoriesProvider({ categories, children })` and `useVisibleCategories(): readonly Category[]`;
+  - `SidebarPanel(props: { label: string; toggleLabel: string; children: React.ReactNode })`. The toggle it renders is
+    what the top `TabBar` receives as `sidebarToggle`.
+
+- [ ] Failing tests, `sidebar.test.tsx`:
+  - `'floats as a glass panel 12px from the window with 28px corners and no border'`: the rail carries `material-glass`,
+    `m-3`, `rounded-3xl`, `sticky` and `top-3`, and no `border-e`.
+  - `'heads itself with the store switcher: the small mark, the wordmark, then "for every store ⌄"'`: inside
+    `[data-slot=sidebar-lockup]`, in DOM order, come `[data-slot=logo-mark]` with `data-variant=small` at 28 px, then
+    `[data-slot=wordmark]`, then `[data-slot=store-menu-trigger]` whose text is `'for every store'`.
+  - `'uses a plain fill for its search field, never glass inside glass'`: the field's `InputGroup` carries
+    `bg-foreground/6` and no `material-*` and no `backdrop-*`.
+  - `'lists the categories the provider says are visible, without games'`.
+  - `'shows the source's own group only inside a source'` (the existing `sections` prop, restyled).
+  - `'keeps Settings at its foot'`: `[data-slot=sidebar-settings]` appears last. Task 28 fills it.
+- [ ] Failing test, `visible-categories.test.tsx`:
+      `'keeps the categories with at least CATEGORY_MINIMUM_APPS apps, leaving out games and other'`. Given counts
+      `{ utilities: 252, games: 137, entertainment: 48, social: 39, 'photo-video': 18, lifestyle: 5, developer: 2, other: 3515 }`,
+      it gives `['utilities', 'entertainment', 'social', 'photo-video']`.
+- [ ] Failing test, `sidebar-panel.test.tsx`:
+  - `'opens the sidebar as a floating glass panel from the start edge'`: Base UI `Sheet` side `left`; the popup carries
+    `material-glass` and `rounded-4xl`; it is inset `--spacing(3)`; it renders in a portal (its closest
+    `[data-slot=hub-chrome]` is null).
+  - `'closes on navigation and on Escape'`.
+  - `'has no axe violations'`.
+- [ ] Run them; they fail.
+- [ ] Implement:
+  - `(hub)/layout.tsx` (server): `const counts = await hub().categories('all')`, wrapped in `VisibleCategoriesProvider`.
+  - The sidebar restyle, with the lockup's `Link` around `LogoMark` and `Wordmark` and `aria-label={props.name}`.
+  - `SidebarPanel` on the vendored `sheet`.
+  - Both chromes pass
+    `sidebarToggle={<SidebarPanel …><StorefrontSidebar {...sidebar} variant='panel' /></SidebarPanel>}` to the top bar.
+- [ ] The tests pass. Stories: sidebar in both schemes over a page with the wash; the panel open at 1180.
+- [ ] `pnpm check`; commit `feat(web): the sidebar floats in glass under the store switcher`; `pnpm plan:status`.
+
+### Task 28: `settings-sheet` holds the preferences on every device
+
+**Files.**
+
+- Create: `apps/web/components/storefront/settings-sheet.tsx`, `apps/web/stories/storefront/settings-sheet.stories.tsx`.
+- Modify:
+  - `apps/web/components/storefront/page-title.tsx`: add `accessory?: React.ReactNode`;
+  - `apps/web/components/storefront/sidebar.tsx`: the foot;
+  - `apps/web/app/[locale]/(hub)/page.tsx`: the settings button in Today's title;
+  - `apps/web/__e2e-tests__/sheets.spec.ts`;
+  - the messages, namespace `settings`: `title`, `open`, `language`, `sensitiveLabel`, `sensitiveBlur`, `sensitiveShow`,
+    `noticesLabel`, `noticesReset`, `about`, `github`.
+- Delete: `apps/web/components/storefront/theme-toggle.tsx`, its test and its story. Its `Segmented` binding moves into
+  the sheet.
+- Test: `apps/web/__tests__/components/storefront/settings-sheet.test.tsx`,
+  `apps/web/__tests__/components/storefront/page-title.test.tsx`.
+
+**Interfaces.**
+
+- Consumes: `ResponsiveDialog` (packages/ui); `Segmented` and `SegmentedOption`; `usePreference`; `SensitiveMode` and
+  `SENSITIVE_MODES` (`modules/shell/preferences.ts`); `StorePicker`'s trigger (Task 29).
+- Produces:
+  - `SettingsSheet(props: SettingsSheetProps)`, with
+    `SettingsSheetProps { trigger: React.ReactElement; words: SettingsWords; appearance: readonly SegmentedOption<'system' | 'light' | 'dark'>[]; locales: readonly { label: string; href: string; locale: string; current: boolean }[]; store: React.ReactNode; links: readonly { label: string; href: string; external?: boolean }[] }`.
+  - `SettingsButton({ label })`: a 44 px `material-glass` circle holding `Settings01Icon`, used as the trigger.
+
+- [ ] Failing tests, `settings-sheet.test.tsx`:
+  - `'lists spec §9's rows in order: appearance, language, store, sensitive content, notices, about'`: the row headings
+    come in that order.
+  - `'switches the theme through next-themes'`.
+  - `'sets sensitive content to Blur or Show, and html[data-nsfw] follows'`.
+  - `'Reset clears the dismissed notices'`: after a click, `localStorage.getItem('notices')` is `null`.
+  - `'shows every locale as the same page in that language'`.
+  - `'is a drawer on a phone and a dialog elsewhere'`, using `__tests__/helpers/match-media.ts`.
+  - `'has no axe violations'`.
+- [ ] Failing test, `page-title.test.tsx`: `'puts an accessory at the trailing end of the large title'`.
+- [ ] Failing e2e, `sheets.spec.ts`: `'the settings sheet is how a phone reaches the preferences'` at 390 with touch. It
+      taps the settings button in Today's title, sees "Appearance", picks Dark, and `html` gains `class="dark"`.
+- [ ] Run them; they fail.
+- [ ] Implement the sheet on `ResponsiveDialog`, with its words as props. Fold `ThemeToggle` into it. The sidebar foot
+      renders `SettingsSheet` with a text-row trigger; Today's `PageTitle` gets
+      `accessory={<SettingsSheet trigger={<SettingsButton …/>} …/>}`.
+- [ ] Unit and e2e tests pass. Story: the sheet open on a phone and on a desktop, in both schemes.
+- [ ] `pnpm check`; commit `feat(web): one settings sheet, from Today's title and the sidebar's foot`;
+      `pnpm plan:status`.
+
+### Task 29: `store-picker` is the store switcher's sheet on a phone
+
+**Files.**
+
+- Create: `apps/web/components/storefront/store-picker.tsx`, `apps/web/stories/storefront/store-picker.stories.tsx`.
+- Modify:
+  - `apps/web/app/[locale]/(hub)/page.tsx`: the "for every store ⌄" chip under the title;
+  - `apps/web/components/storefront/settings-sheet.tsx`: the store row opens the picker.
+- Test: `apps/web/__tests__/components/storefront/store-picker.test.tsx`.
+
+**Interfaces.**
+
+- Consumes (all from Task 15):
+  - `storeOptions(words)` and `StoreOption { value; label; icon }` from `apps/web/modules/shell/store-options.ts`. The
+    chromes and `StoreMenu` already read it.
+  - `STORE_WORD_KEYS`.
+  - the `settings.store*Line` messages.
+  - `useStore()`.
+- Produces:
+  `StorePicker(props: { trigger: React.ReactElement; title: string; options: readonly StoreOption[]; lines: Readonly<Record<StoreFilter, string>>; note: string })`.
+
+- [ ] Failing tests:
+  - `store-picker.test.tsx`,
+    `'lists the same stores as the switcher, in its words and order, each with its line, the chosen one checked'`: given
+    `storeOptions(words)`, the values equal `STORE_FILTERS` and the first label is `'every store'`.
+  - `'choosing a store writes the cookie and asks for the page again'`: mock `router.refresh`.
+  - `'is a drawer'` (a phone sheet).
+  - `'has no axe violations'`.
+- [ ] Run them; they fail.
+- [ ] Implement:
+  - `StorePicker` on `ResponsiveDialog`, with rows as `Item render=<button role='menuitemradio'>`;
+  - the Today chip as a `buttonVariants({ variant: 'glass' })` pill reading "for every store ⌄", rendered under `phone:`
+    only (the tablet and desktop use the switcher).
+- [ ] The tests pass. Story: the picker on a phone, in both schemes.
+- [ ] `pnpm check`; commit `feat(web): the store picker, the switcher's words as a phone sheet`; `pnpm plan:status`.
+
+### Task 30: Phase F gate
+
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`.
+- [ ] Capture `/`, `/apps`, `/sources`, a source and an app at 390 (touch), 1180 (touch) and 1440 (mouse) in both
+      schemes, plus 900×400 touch. Exactly one chrome shows at each, the tab bar never covers the last row, and the
+      sidebar floats over the page ground.
+- [ ] Commit; `pnpm plan:status`.
+
+---
+
+# Phase G — the furniture
+
+### Task 31: `lockup` is the one app row, with labels
+
+**Files.**
+
+- Create: `apps/web/components/storefront/lockup.tsx`, `apps/web/stories/storefront/lockup.stories.tsx`.
+- Modify:
+  - `packages/ui/src/components/badge.tsx`: the `trust` and `label` variants;
+  - `apps/web/components/storefront/trust-badge.tsx`;
+  - every `AppRow` importer: `components/storefront/lockup-columns.tsx`, `modules/storefront/app-list.tsx`,
+    `modules/storefront/news-list.tsx`, `modules/storefront/app-detail.tsx`,
+    `app/[locale]/(hub)/apps/[bundleId]/versions/page.tsx`, `app/[locale]/(hub)/news/page.tsx`,
+    `app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/versions/page.tsx`;
+  - the row inside `components/storefront/search-card.tsx`;
+  - the rows inside `components/storefront/available-from.tsx`;
+  - `docs/ui-drift/` (badge);
+- Delete: `apps/web/components/storefront/app-row.tsx`, its test and its story.
+- Test: `apps/web/__tests__/components/storefront/lockup.test.tsx`; `packages/ui/__tests__/components/badge.test.tsx`
+  (new).
+
+**Interfaces.**
+
+- Consumes: `Label` and `LABELS` from `@altshelf/constants/labels`; `AppView.labels` and `AppView.sensitive` (Task 22);
+  `Sensitive`; `AppIcon`.
+- Produces:
+  - `Lockup(props: LockupProps)`, with
+    `LockupProps { listing: Listing; href?: string; size: 64 | 56 | 48; tone?: 'plain' | 'on-colour'; heading?: boolean; rank?: number; pill?: string; action?: React.ReactNode; labelWords: Readonly<Record<Label, string>>; revealLabel?: string; morph?: boolean; className?: string }`.
+  - `labelWordsOf(words: (key: string) => string): Readonly<Record<Label, string>>` in
+    `apps/web/modules/shell/labels.ts`. It reads Task 22's messages: `labels.mature`, `tweaked`, `jailbreak`, `beta`,
+    `palOnly` and `patreon`.
+
+- [ ] Failing tests, `lockup.test.tsx`. Port `app-row.test.tsx`'s behaviours under the new names (the row is the link;
+      no link without `href`; the name and subtitle; the developer fallback; `heading`; `data-name`, `data-category` and
+      `data-kinds`; long-word breaking; rank; axe), then add:
+  - `'renders the action beside the link, never inside it'`, which pins nested-interactive: `action` is a sibling of the
+    `a`, and `a button` is empty.
+  - `'renders the pill as words inside the link when there is no action'`.
+  - `'shows each label as a badge under the subtitle, in LABELS order, in the caller's words'`.
+  - `'blurs the icon only for a mature listing'`: `Sensitive` wraps the icon iff `listing.app.sensitive`, which Task 22
+    sets only for `'mature'`.
+  - `'draws the icon at 64, 56 or 48 with the 22.5 % squircle'`: the icon's radius class is `rounded-icon`.
+  - `'on colour, its words are white and its labels translucent white'`.
+- [ ] Failing test, `badge.test.tsx`, `'has a trust and a label variant on the token pair, at caption weight 600'`.
+- [ ] Run them; they fail.
+- [ ] Implement:
+  - `Lockup` on `Item`. When `action` is given, the root is a `div` holding the `Item render=<Link>` and the action side
+    by side.
+  - The badge variants.
+  - Migrate the seven importers, the search-card row and the available-from rows, passing `pill={label}` where they
+    showed "View" and the per-copy pill where they showed Get.
+  - Delete `AppRow`.
+- [ ] The tests pass. Story: every size and tone, with and without labels, with and without an action.
+- [ ] `pnpm ui:diff`, and record the badge drift.
+- [ ] `pnpm check`; commit `feat(web): one lockup for every app row, with its labels`; `pnpm plan:status`.
+
+### Task 32: `editorial-card` merges the hero card and the Today card
+
+**Files.**
+
+- Create: `apps/web/components/storefront/editorial-card.tsx`, `apps/web/stories/storefront/editorial-card.stories.tsx`.
+- Modify:
+  - `components/storefront/hero-carousel.tsx`;
+  - `modules/storefront/source-detail.tsx`;
+  - `app/[locale]/(hub)/page.tsx`;
+  - `components/storefront/news-card.tsx`: its app row becomes `Lockup`.
+- Delete: `apps/web/components/storefront/hero-card.tsx` and `apps/web/components/storefront/feature-card.tsx`, with
+  their tests and stories.
+- Test: `apps/web/__tests__/components/storefront/editorial-card.test.tsx`,
+  `apps/web/__tests__/components/storefront/news-card.test.tsx`.
+
+**Interfaces.**
+
+- Produces:
+  - `EditorialCard(props: EditorialCardProps)`, with
+    `EditorialCardProps { variant: 'expanded' | 'today'; listing: Listing; eyebrow: string; title?: string; blurb?: string; image?: string; tint?: React.CSSProperties; href: string; action?: React.ReactNode; pill?: string; labelWords: Readonly<Record<Label, string>>; level?: 2 | 3 | 4; revealLabel?: string; priority?: boolean; stretch?: boolean; className?: string }`.
+  - `image` and `title`/`blurb` let Task 46's feature card show a news item's image and words over its app.
+
+- [ ] Failing tests. Port the behaviours of `hero-card.test.tsx` and `feature-card.test.tsx` into
+      `editorial-card.test.tsx` under `describe('expanded')` and `describe('today')`, then add:
+  - `'is a Luma card: 32px corners from tablet, 28 on a phone, the card ring and shadow'`: `rounded-4xl` and
+    `phone:rounded-3xl`.
+  - `'keeps the words' protection layer (recipe B) as a masked blur that is the only backdrop filter in the card'`. In
+    the protection layer: `backdrop-blur-[40px]` and a `mask-image`. The chin's pill and action carry no
+    `material-glass`. This is spec §4.2 rule 2.
+  - `'is one stretched link, with the action laid over it as a sibling'`: `a::after` covers the card (`after:inset-0`);
+    the action sits outside the `a` with `relative`, and no `z-` class wraps the protection layer. This is rule 3.
+  - `'blurs its art only for mature listings'`.
+  - `'when its art fails to load, it shows its tint ground and no broken image'`: fire `error` on the art `img`; the
+    `img` is gone from the tree, the card keeps its `tint` style, and the title and the lockup are still present. The
+    art takes an `onError` that swaps to the `Fill`; Task 46's spotlight header image does the same.
+  - `news-card.test.tsx`, `'shows its app as a lockup'`.
+- [ ] Run them; they fail.
+- [ ] Implement `EditorialCard`, keeping each variant's anatomy and art handling (`Art` and `Fill`) from the two
+      sources. Migrate the three importers; delete the two components.
+- [ ] The tests pass. Stories: both variants with art, tint-only, and mature, in both schemes.
+- [ ] `pnpm check`; commit `feat(web): one editorial card for the hero and Today`; `pnpm plan:status`.
+
+### Task 33: the controls are glass: segmented, chips and search
+
+**Files.**
+
+- Modify:
+  - `apps/web/components/storefront/segmented.tsx`: delete the `rows` variant; give `SegmentedOption` its own home;
+  - `apps/web/components/storefront/category-chip.tsx`: onto shadcn `toggle`;
+  - `apps/web/modules/hub/directory-filter.tsx`, `apps/web/modules/hub/browse.tsx`;
+  - the search fields in `modules/hub/browse.tsx` and `modules/hub/directory-filter.tsx`.
+- Create: `apps/web/modules/shell/options.ts`, holding `SegmentedOption`; its importers (store-menu, sidebar, and Task
+  15's `store-options.ts`) move to it.
+- Test: `apps/web/__tests__/components/storefront/segmented.test.tsx`,
+  `apps/web/__tests__/components/storefront/category-chip.test.tsx`.
+
+- [ ] Failing tests:
+  - `segmented.test.tsx`, `'is a glass track with a raised thumb'`: the track carries `material-glass` and
+    `rounded-full`; the selected segment carries `material-thumb` (Task 3) and no other `material-*`.
+  - `'has no rows variant'`: the variant keys equal `['default']`.
+  - `category-chip.test.tsx`, `'is a Base UI toggle with aria-pressed, a glass pill, and tinted glass when pressed'`:
+    `data-pressed` toggles `material-tinted` against `material-glass`.
+  - `'renders a link-shaped chip as a badge link'` (unchanged).
+- [ ] Run them; they fail.
+- [ ] Implement:
+  - Port the shape onto `Toggle`.
+  - Page search fields are a `material-glass rounded-full h-10` `InputGroup`. The sidebar's stays a fill (Task 27).
+  - Delete `rows`.
+  - Move `SegmentedOption`.
+- [ ] The tests pass. Stories updated.
+- [ ] `pnpm check`; commit `feat(web): segmented controls, chips and search fields in glass`; `pnpm plan:status`.
+
+### Task 34: ambient colour — one wash island, the product header, the four-corner gradient
+
+**Files.**
+
+- Create:
+  - `apps/web/components/storefront/ambient.tsx`, `apps/web/stories/storefront/ambient.stories.tsx`;
+  - `apps/web/lib/four-corner.ts`.
+- Modify:
+  - `apps/web/components/storefront/hero-carousel.tsx`: it renders `Ambient`;
+  - `apps/web/components/storefront/hero.tsx`: recipe C;
+  - `apps/web/components/storefront/category-tile.tsx`: recipe D;
+  - `packages/ui/src/styles/globals.css`: the `ambient-*` utilities follow recipe A's numbers.
+- Delete: `hero-strip.tsx` and `ambient-background.tsx`, with their tests and stories.
+- Test:
+  - `apps/web/__tests__/components/storefront/ambient.test.tsx`;
+  - `apps/web/__tests__/components/storefront/hero.test.tsx`;
+  - `apps/web/__tests__/lib/four-corner.test.ts`;
+  - `apps/web/__tests__/components/storefront/category-tile.test.tsx`.
+
+**Interfaces.**
+
+- Consumes: `parseTint` and `toOklchParts` from `@altshelf/core/colors`.
+- Produces:
+  - `Ambient(props: { artworks: readonly (string | undefined)[]; label: string; children: React.ReactNode })`, the
+    merged island.
+  - `fourCornerGradient(colours: readonly string[]): string | undefined`.
+
+- [ ] Failing tests:
+  - `four-corner.test.ts`, `'sorts the colours darkest first onto bottom-left, top-right, bottom-right and top-left'`:
+    given four oklch strings, the result is exactly
+    `radial-gradient(circle at 3% -50%, C4 20%, transparent 70%), radial-gradient(circle at -50% 120%, C1 40%, transparent 80%), radial-gradient(circle at 140% -50%, C2 60%, transparent 80%), radial-gradient(circle at 62% 100%, C3 50%, transparent 100%), C1`,
+    with C1 the darkest by L.
+  - `'repeats fewer than four colours cyclically'`.
+  - `'is undefined for none'`.
+  - `'drops near-black and greys (chroma < 0.02) as Apple does'`.
+  - `ambient.test.tsx`, `'lays the wash in the chrome root behind everything and the strip follows its page'`: the wash
+    box is `absolute inset-x-0 top-0 -z-10`, and its nearest positioned ancestor in a rendered `HubChrome` is the chrome
+    root, so it runs under the sidebar.
+  - `'renders no layer for a card whose artwork must not be painted'`.
+  - `hero.test.tsx`,
+    `'is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a gradient to 80 % black'`.
+  - `'gives the icon its glow: a second copy behind it, blurred 60 at 1.5'`.
+  - `'wraps no z-index around its content, so the clear-glass Get and Share frost the field'`, pinning rule 3:
+    `[data-slot=hero-content]` and its ancestors inside the hero carry no `z-` class.
+  - `'is 286px tall from desktop and starts at the top of the screen on phone and tablet'`.
+  - `category-tile.test.tsx`, `'paints recipe D from its apps' colours'`.
+- [ ] Run them; they fail.
+- [ ] Implement:
+  - `Ambient` merges `HeroStrip` and `AmbientBackground`; the box measures against the chrome root (Task 26).
+  - Rework `Hero` to recipe C. Its glass actions use `buttonVariants({ variant: 'glass' })`, which Task 3 points at
+    `material-clear`.
+  - `fourCornerGradient` uses `@altshelf/core/colors`.
+- [ ] The tests pass. Stories: the wash on Apps behind the floating sidebar, and an app and a source header, in both
+      schemes.
+- [ ] `pnpm check`; commit `feat(web): the ambient wash, the product header and the four-corner gradient`;
+      `pnpm plan:status`.
+
+### Task 35: overlays are glass in the top layer, and the toast arrives
+
+**Files.**
+
+- Create:
+  - `packages/ui/src/components/responsive-popover.tsx`;
+  - `packages/ui/src/lib/device-class.ts`;
+  - `packages/ui/src/hooks/use-device-class.ts`;
+  - `packages/ui/src/components/toast.tsx`, through `pnpm ui:add toast`;
+  - `apps/web/__tests__/conventions/glass-overlays.test.ts`.
+- Modify:
+  - `packages/ui/src/components/{popover,dropdown-menu,dialog,sheet,drawer,responsive-dialog}.tsx`;
+  - `apps/web/app/[locale]/layout.tsx`: mount the toast provider;
+  - `apps/web/components/storefront/share-button.tsx`, `source-url-chip.tsx` and `action-sheet.tsx`: their `sr-only`
+    "Copied" regions become toasts;
+  - `docs/ui-drift/{popover,dropdown-menu,dialog,sheet,drawer}.md`.
+- Delete: `packages/ui/src/components/sonner.tsx`, `docs/ui-drift/sonner.md`, and the `sonner` dependency.
+- Test:
+  - `packages/ui/__tests__/components/responsive-popover.test.tsx`;
+  - `packages/ui/__tests__/components/responsive-dialog.test.tsx`;
+  - `packages/ui/__tests__/lib/device-class.test.ts`;
+  - `apps/web/__tests__/components/storefront/share-button.test.tsx`.
+
+**Interfaces.**
+
+- Produces:
+  - `PHONE_QUERY`, `TABLET_QUERY` and `DESKTOP_QUERY` (the Task 2 strings without `@media`);
+    `type DeviceClass = 'phone' | 'tablet' | 'desktop'`; `useDeviceClass(): DeviceClass`.
+  - `ResponsivePopover({ open?, onOpenChange?, children })`, with `ResponsivePopoverTrigger`,
+    `ResponsivePopoverContent({ anchor?: Element | null; side?; align?; className; children })`,
+    `ResponsivePopoverTitle`, `ResponsivePopoverDescription`, `ResponsivePopoverBody` and `ResponsivePopoverClose`. It
+    is a Base UI Popover except on a phone, where it is a Base UI Drawer with `snapPoints={[0.5, 1]}`.
+  - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, as the registry ships them.
+
+- [ ] Failing tests:
+  - `device-class.test.ts`, `'states the same three conditions as the stylesheet's custom variants'`: it reads
+    `globals.css` and asserts each `@custom-variant` body contains the exported query.
+  - `responsive-popover.test.tsx`:
+    - `'is a drawer on a phone'`;
+    - `'is a popover anchored to its trigger on a tablet and a desktop'`;
+    - `'anchors to a given element when told to'`;
+    - `'renders into a portal, never inside its trigger's tree'`: the popup's `closest('[data-testid=host]')` is null;
+    - `'has no axe violations'`.
+  - `responsive-dialog.test.tsx`: `'is a drawer below 484px'` becomes
+    `'is a drawer on a phone, by device class not width'`, and a 900×400 touch viewport is a drawer.
+  - `glass-overlays.test.ts`, pinning spec §4.2 rules 1 and 4. For each of popover, dropdown-menu, dialog, sheet and
+    drawer:
+    - `'<name> paints its surface with material-glass'`;
+    - `'<name> renders through a Portal'`;
+    - `'<name> never fades the glass surface itself'`: the class string on the element carrying `material-glass`
+      contains none of `fade-in`, `fade-out`, `opacity-0`, `transition-opacity` or `data-starting-style:opacity`.
+    - `'the phone sheet floats 8px in with 38px corners'`: the drawer popup carries `rounded-5xl` and
+      `--drawer-inset: --spacing(2)`.
+    - `'dialogs take 32px corners and popovers and menus 28'`.
+  - `share-button.test.tsx`, `'confirms a copy with a toast, not a hidden live region'`.
+- [ ] Run them; they fail.
+- [ ] Implement:
+  - The device-class module and hook, through `useSyncExternalStore` over `matchMedia`.
+  - `ResponsivePopover`.
+  - Swap the overlay surfaces' `bg-popover` for `material-glass`.
+  - Move each surface's fade onto an inner `[data-slot=*-body]` wrapper; the surface keeps its zoom or slide.
+  - `pnpm ui:add toast`: restyle it to a glass capsule (the fade on its inner wrapper) and mount the provider.
+  - Remove `sonner`.
+- [ ] The tests pass. Run `pnpm ui:diff` and write the drift entries. `pnpm --filter @altshelf/ui test` passes.
+- [ ] `pnpm check`; commit `feat(ui): glass overlays in the top layer, the responsive popover and the toast`;
+      `pnpm plan:status`.
+
+### Task 36: search suggests as you type
+
+**Files.**
+
+- Create:
+  - `packages/ui/src/components/autocomplete.tsx`;
+  - `apps/web/components/storefront/search-suggestions.tsx`,
+    `apps/web/stories/storefront/search-suggestions.stories.tsx`.
+- Modify:
+  - `apps/web/components/storefront/sidebar.tsx`: its `SearchField` gains the suggestions; the GET form stays;
+  - the messages, `hub`: `suggestionsLabel`, `suggestionsTopHits`, `suggestionsCategory`.
+- Test: `packages/ui/__tests__/components/autocomplete.test.tsx`,
+  `apps/web/__tests__/components/storefront/search-suggestions.test.tsx`.
+
+**Interfaces.**
+
+- Produces:
+  - `Autocomplete`, `AutocompleteInput`, `AutocompletePopup`, `AutocompleteList`, `AutocompleteItem`,
+    `AutocompleteGroup`, `AutocompleteGroupLabel` and `AutocompleteEmpty`: the parts of `@base-ui/react/autocomplete`,
+    with shadcn `combobox`'s Luma classes and the popup on `material-glass` `rounded-3xl` in a portal.
+  - `SearchSuggestions(props: { label: string; action: string; words: SuggestionWords })`.
+
+- [ ] Failing tests:
+  - `autocomplete.test.tsx`: `'filters as the reader types and moves with the arrow keys'`;
+    `'renders its popup in a portal'`; axe.
+  - `search-suggestions.test.tsx`:
+    - `'shows recent searches, matching categories and top hits from /api/v1/search'`, with MSW serving
+      `/api/v1/search?q=emu`;
+    - `'Enter submits the GET form to the results page'`;
+    - `'works as a plain form without JavaScript'`: the server render has a `form` with `method="get"` and the `action`;
+    - `'debounces its requests'`: one request for "emul" typed quickly.
+- [ ] Run them; they fail.
+- [ ] Implement. Recents come from `usePreference('recent-searches', '')`, a JSON list of up to 5; the fetch goes
+      through the existing TanStack Query provider.
+- [ ] The tests pass. Story: the panel open over the page beside the sidebar, at 1440, in both schemes.
+- [ ] `pnpm check`; commit `feat(web): search suggestions as you type, in glass`; `pnpm plan:status`.
+
+### Task 37: the offline banner
+
+**Files.**
+
+- Create:
+  - `apps/web/hooks/use-online.ts`;
+  - `packages/ui/src/components/alert.tsx`, through `pnpm ui:add alert`;
+  - `apps/web/components/storefront/offline-banner.tsx`, `apps/web/stories/storefront/offline-banner.stories.tsx`.
+- Modify: both chromes, which mount the banner under the large title's band; the messages, `hub.offlineBanner`: "You're
+  offline. Showing what you saw last."
+- Test: `apps/web/__tests__/hooks/use-online.test.tsx`,
+  `apps/web/__tests__/components/storefront/offline-banner.test.tsx`.
+
+**Interfaces.**
+
+- Produces: `useOnline(): boolean`, `true` on the server and when `navigator.onLine`; and
+  `OfflineBanner(props: { message: string })`.
+
+- [ ] Failing tests:
+  - `use-online.test.tsx`, `'follows the offline and online events'`.
+  - `offline-banner.test.tsx`, `'says so in a status region while offline, and renders nothing online'`, with
+    `role="status"`; and `'has no axe violations'`.
+- [ ] Run them; they fail.
+- [ ] Implement `useOnline` through `useSyncExternalStore`, and the banner on `alert` with `WifiDisconnected01Icon` and
+      a glass capsule.
+- [ ] The tests pass. Add the story.
+- [ ] `pnpm check`; commit `feat(web): an offline banner over the page the reader last saw`; `pnpm plan:status`.
+
+### Task 38: every glass element frosts what is really behind it
+
+**Files.**
+
+- Create: `apps/web/__e2e-tests__/glass.spec.ts`, `apps/web/__e2e-tests__/support/glass-audit.ts`.
+
+**Interfaces.**
+
+- Produces: `auditGlass(page: Page): Promise<readonly GlassFinding[]>`, with
+  `GlassFinding { selector: string; agreement: number; excused?: 'self-masked' | 'covered' }`.
+
+- [ ] Write the audit:
+  - Mark every element whose computed `backdrop-filter` is not `none`.
+  - For each element, hide its children, make its own ground, border and shadow transparent, and capture its inner box
+    twice: once with `backdrop-filter: none` and once with `invert(1)`. The inner box is inset by
+    `min(0.3 × radius, w/4, h/4) + 2` px.
+  - `agreement` is the share of pixels where the second capture equals 255 minus the first, per channel, within 28.
+  - **Self-masked** means the element's own `mask-image` is not `none`. **Covered** means `elementFromPoint` at nine
+    interior points does not always land inside it.
+- [ ] Write `glass.spec.ts`, Chromium only:
+      `test.skip(({ browserName }) => browserName !== 'chromium', 'WebKit does not paint backdrop-filter in screenshots')`.
+  - It visits `/apps`, `/sources`, an app page, a source page and `/`.
+  - It runs at 1440×900 (mouse) and at 390×844 (touch) in both schemes.
+  - Overlays are opened: the store menu, the settings sheet, and the suggestions with "emu" typed.
+  - It asserts every unexcused finding has `agreement >= 0.9`, naming the selector on failure.
+- [ ] Run `pnpm e2e glass.spec.ts`. Any failure is a layering bug: fix it in the component that owns it, by rule 1, 2 or
+      3, until it passes. The spec says the audit caught every broken element in the canvas.
+- [ ] `pnpm check`; commit `test(web): every glass element frosts what is behind it`; `pnpm plan:status`.
+
+### Task 38a: motion, and the affordances that need a mouse
+
+**Files.**
+
+- Modify:
+  - `packages/ui/src/styles/globals.css`: the `::view-transition-*` rules;
+  - `apps/web/components/storefront/tab-bar.tsx`;
+  - `apps/web/components/storefront/shelf.tsx`;
+  - `packages/ui/src/components/view-transition.tsx`, if pushed pages need a name it does not give.
+- Test:
+  - `apps/web/__tests__/conventions/stylesheet.test.ts`;
+  - `apps/web/__tests__/components/storefront/tab-bar.test.tsx`;
+  - `apps/web/__tests__/components/storefront/shelf.test.tsx`.
+
+- [ ] Failing tests:
+  - `stylesheet.test.ts`, `'pushed pages slide on phone and tablet and cross-fade with reduced motion'`. Under `phone:`
+    and `tablet:`, `::view-transition-old(root)` and `::view-transition-new(root)` run a horizontal slide. Under
+    `desktop:` and in `@media (prefers-reduced-motion: reduce)` they run a plain cross-fade.
+  - `tab-bar.test.tsx`, `'the selection pill morphs between tabs'`. `[data-slot=tab-bar-selection]` carries a
+    `view-transition-name` of `tab-selection` and `motion-reduce:transition-none`, and it is not glass, so it may fade
+    (spec §4.2 rule 4 binds glass only).
+  - `shelf.test.tsx`, `'shows paddles only where there is a mouse'`. The paddles' wrapper is `hidden desktop:flex`, so
+    it has no `tablet:` or `phone:` display class, and an iPad never shows paddles (spec §4.1).
+- [ ] Run
+      `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront/tab-bar.test.tsx __tests__/components/storefront/shelf.test.tsx`;
+      they fail.
+- [ ] Implement:
+  - the view-transition rules in `globals.css`, with the durations and curves of spec §20.7;
+  - the selection's transition name in `TabBar`;
+  - the paddles' device class in `Shelf`.
+
+  Sheets and popovers already scale from their trigger without fading their glass (Task 35).
+
+- [ ] Run them and see them pass. Then check the phone and tablet push and the tab morph in Chromium with reduced motion
+      on and off.
+- [ ] `pnpm check`. Commit:
+      `feat(web): pushed pages slide and the tab selection morphs, and only a mouse gets     paddles`. Then run
+      `pnpm plan:status`.
+
+### Task 39: Phase G gate
+
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e` (including `glass.spec.ts`), and `pnpm --filter @altshelf/ui test`.
+- [ ] `story-coverage` passes: every new storefront component has a story, and every deleted one lost its story.
+- [ ] Capture every page at 390 (touch), 1180 (touch) and 1440 (mouse) in both schemes. Check that content is solid,
+      controls are glass, the wash runs under the sidebar, and no overlay shows the page sharp through its tint.
+- [ ] Commit; `pnpm plan:status`.
+
+---
+
+# Phase H — Get, from anywhere
+
+### Task 40: one Get flow per page, from any lockup
+
+**Files.**
+
+- Create:
+  - `apps/web/components/storefront/get-flow.tsx`
+  - `apps/web/modules/storefront/get-links.ts`
+  - `apps/web/stories/storefront/get-flow.stories.tsx`
+- Modify:
+  - `packages/db/src/repository/catalog.ts` (`carriers`)
+  - `packages/constants/src/catalog.ts` (`CarrierView`)
+  - `apps/web/data/db/hub.ts` (`canonicalAppOf`)
+  - `apps/web/lib/api/schemas.ts` (`carrierSchema`, `sourceDetailSchema`)
+  - `apps/web/app/api/v1/apps/[bundleId]/route.ts` and `apps/web/app/api/v1/sources/[slug]/route.ts`
+  - `apps/web/modules/hub/api-reference.tsx`
+  - `apps/web/app/[locale]/layout.tsx` (mount the provider)
+  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/page.tsx`, `apps/web/app/[locale]/(hub)/sources/[slug]/page.tsx` and
+    `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page.tsx`
+  - `apps/web/components/storefront/available-from.tsx`
+  - `apps/web/messages/en-GB.json` and `apps/web/messages/de.json` (a new `get` namespace)
+- Delete: `apps/web/modules/storefront/install-actions.tsx`, `apps/web/components/storefront/action-sheet.tsx`, their
+  tests and the `action-sheet` story.
+- Test:
+  - `packages/db/__tests__/repository/catalog.test.ts`
+  - `apps/web/__tests__/modules/storefront/get-links.test.ts`
+  - `apps/web/__tests__/components/storefront/get-flow.test.tsx`
+  - `apps/web/__tests__/app/api/v1.test.ts`
+
+**Interfaces.**
+
+- Consumes:
+  - Tasks 13–14: `clientFor`, `getModeFor`, `canAddSource`, `addSourceLink`, `installLink`, `STORE_IDS`, `storesFor`.
+  - Task 15: `storeOptions(words)` for each row's glyph and name.
+  - Task 29: the store one-liners that `StorePicker` takes as `lines`.
+  - Task 16: `Carrier.downloadUrl` and `SourceDetail.hasPalApp`.
+  - Task 31: `Lockup`'s `action` slot.
+  - Task 35: `ResponsivePopover` and `useDeviceClass`.
+- Produces, all from `get-flow.tsx`:
+  - `GetFlowProvider(props: { words: GetWords; children: ReactNode })`.
+  - `GetButton(props: { target: GetTarget; label: string; resolved?: ResolvedTarget; tone?: 'list' | 'clear' | 'tinted'; className?: string })`.
+  - `useGetFlow(): { open(target: GetTarget, anchor: Element, resolved?: ResolvedTarget): void }`.
+  - `type GetTarget = { kind: 'app'; bundleId: string; source?: string } | { kind: 'source'; slug: string }`.
+  - `interface ResolvedTarget { name: string; pagePath: string; kinds: readonly Kind[]; copies: readonly GetCopy[]; hasPalApp?: boolean }`.
+  - `interface GetCopy { slug: string; sourceName: string; canonical: boolean; feedUrl: string; downloadUrl?: string; kinds: readonly Kind[] }`.
+- Produces, from `get-links.ts`:
+  - `linkFor(store: StoreId, target: ResolvedTarget): string | null`.
+  - `copyFor(store: StoreId, target: ResolvedTarget): GetCopy | null`, which picks the canonical copy first and then the
+    first copy whose kinds the store installs.
+
+- [ ] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two
+      sources carrying `com.example.app`, one with kinds `['ipa']` and one with `['pal']`. Assert each carrier's
+      `kinds`. (Skip this test if Task 16 already returns them.)
+- [ ] Failing test, `get-links.test.ts`, under "a store's link for a resolved app":
+  - `classic` gives `altstore-classic://source?url=https%3A%2F%2Ffeed.example%2Fapps.json`.
+  - `feather` gives `feather://install/https://cdn.example/app-1.2.ipa` (raw, not encoded).
+  - `livecontainer` gives `livecontainer://install?url=https%3A%2F%2Fcdn.example%2Fapp-1.2.ipa`.
+  - `pal` on an `ipa`-only app is `null`.
+  - `feather` on a copy whose download URL is `http://…` is `null`, since §7.2 drops a non-https URL at the flow.
+  - `copyFor` prefers the canonical copy and falls back to the first installable one.
+  - For a source target, `feather` is `null` when `hasPalApp` is true, and `livecontainer` is still a source link.
+- [ ] Failing test, `get-flow.test.tsx`:
+  - "under every store a tap on a row's Get opens one sheet titled with the app's name and lists only the stores that
+    can install it" (`STORE_IDS` filtered by `storesFor`).
+  - "turning on Remember my choice and opening sets the store cookie".
+  - "on a desktop a tap opens the popover with no store rows" (`useDeviceClass` stubbed to `'desktop'`).
+  - "the row and its Get are siblings: no button inside a link".
+  - axe clean.
+- [ ] Run them and see them fail: `pnpm --filter @altshelf/db test __tests__/repository/catalog.test.ts`, then
+      `pnpm --filter @altshelf/web test __tests__/modules/storefront/get-links.test.ts __tests__/components/storefront/get-flow.test.tsx`.
+- [ ] `catalog.carriers` returns `apps.kinds`, beside Task 16's `downloadUrl`. `CarrierView` gains
+      `kinds: readonly Kind[]` and `downloadUrl?: string`. `carrierSchema` gains `kinds` and `downloadUrl`;
+      `sourceDetailSchema` gains `hasPalApp`. `api-reference.tsx` documents both.
+- [ ] `get-flow.tsx`, a client component, with one provider mounted in `app/[locale]/layout.tsx` inside `QueryProvider`.
+      The layout passes `GetWords` built from `getTranslations('get')`; no component imports the translation runtime. On
+      a tap:
+  - `queryClient.fetchQuery(['get-target', target])` reads `/api/v1/apps/<id>` or `/api/v1/sources/<slug>` unless
+    `resolved` was given; the app and source pages pass `resolved`.
+  - The device class decides what opens. On the desktop it is always the popover (Task 42). On a phone or tablet, a
+    chosen store goes straight to `linkFor`, with `location.assign` and Task 41's Opening state; with every store, the
+    `ResponsivePopover` opens anchored to the pill.
+  - The sheet lists the installable stores as a radio group, each row its glyph, name and one-liner. Below are "Remember
+    my choice" (shadcn `switch`), the tinted primary "Open in <store>" (an `<a href>` to the deep link, never routed)
+    and "Copy link" (the AltShelf page address, `siteUrl(pagePath)`).
+  - "Remember my choice" sets the store through `useStore` before following the link.
+- [ ] The app page hero, the source page's Add, the source's app page and `AvailableFrom`'s `installFor` render
+      `GetButton` with `resolved`. Every `Lockup` call site fills `action` with
+      `<GetButton target={{ kind: 'app', bundleId }} …/>` in place of the `pill` words; `grep -rn "pill=" apps/web`
+      finds none left. Delete `InstallActions`, `ActionSheet` and their tests and story; the `CLIENT_FOR` map goes with
+      them.
+- [ ] Messages (en-GB, then de) in a new `get` namespace:
+  - `title` "Get {name}"; `addTitle` "Add {name}";
+  - `remember` "Remember my choice"; `open` "Open in {store}";
+  - `copyLink` "Copy link"; `copied` "Copied";
+  - `footnote` "AltShelf never hosts apps. {name} comes straight from {source}."
+- [ ] Run them and see them pass; then the story (a lockup row with the flow at 390, 1180 touch and 1440 in both
+      schemes); `pnpm check`.
+- [ ] Commit: `feat(web): one Get flow per page, from the app page or any lockup`, then run `pnpm plan:status`.
+
+### Task 41: Opening — the toast and the pill's spinner
+
+**Files.**
+
+- Modify: `apps/web/components/storefront/get-flow.tsx`, `packages/constants/src/stores.ts`, and the `get` messages in
+  both catalogues.
+- Test: `apps/web/__tests__/components/storefront/get-flow.test.tsx` and `packages/constants/__tests__/stores.test.ts`.
+
+**Interfaces.**
+
+- Consumes: the toast Task 35 vendors (`packages/ui/src/components/toast.tsx`), through its manager's `add`.
+- Produces: `homeOf(store: StoreId): string` in `packages/constants/src/stores.ts`.
+
+- [ ] Failing tests:
+  - "opening with a store chosen shows a toast `Opening SideStore…` with `Didn't open? Get SideStore` linking to
+    `homeOf('sidestore')`".
+  - "the pill shows a spinner, with `aria-busy`, until the page is hidden or four seconds pass".
+  - "when the store's app is not installed, the page stays visible and the toast stays": after two seconds with
+    `document.visibilityState` still `visible`, the toast is still open and its `Didn't open? Get SideStore` link is
+    focusable; it closes when the page becomes hidden or the reader dismisses it, never on a timer.
+  - In `stores.test.ts`, "every store has an https home": `homeOf` for each of `STORE_IDS` starts with `https://`.
+- [ ] Run them and see them fail.
+- [ ] `homeOf`: pal and classic → `https://altstore.io`; sidestore → `https://sidestore.io`; feather →
+      `https://github.com/claration/feather`; livecontainer → `https://github.com/LiveContainer/LiveContainer`. Open
+      each address once to confirm it before writing it.
+- [ ] The Opening state is a `useState` in `GetButton`: the spinner clears on `visibilitychange` to hidden or after 4 s;
+      the toast closes only on hidden or dismissal. The spinner is shadcn `spinner`. The toast comes from Task 35's
+      toast manager.
+- [ ] Messages: `get.opening` "Opening {store}…" and `get.didntOpen` "Didn't open? Get {store}".
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(web): Get says it is opening the store, and how to get the store if it did not open`, then run
+      `pnpm plan:status`.
+
+### Task 42: the desktop popover — a QR code drawn on the server
+
+**Files.**
+
+- Create:
+  - `apps/web/lib/qr.ts`
+  - `apps/web/app/api/qr/route.ts`
+- Modify:
+  - `pnpm-workspace.yaml` (catalog: `uqr`)
+  - `apps/web/package.json`
+  - `apps/web/components/storefront/get-flow.tsx`
+  - the `get` messages
+- Test:
+  - `apps/web/__tests__/lib/qr.test.ts`
+  - `apps/web/__tests__/app/api/qr.test.ts`
+  - `apps/web/__tests__/components/storefront/get-flow.test.tsx`
+
+**Interfaces.**
+
+- Produces:
+  - `qrSvg(text: string): string`, server-only.
+  - `GET /api/qr?path=<site path>`, answering `image/svg+xml`.
+
+- [ ] Failing test `qr.test.ts`: `qrSvg('https://altshelf.app/apps/com.rileytestut.Delta')` starts with `<svg`, has
+      `viewBox="0 0 N N"` where `N` is `encode(text).size` from `uqr` plus the quiet zone, and gives the same string
+      twice.
+- [ ] Failing test `qr.test.ts` (route):
+  - `/api/qr?path=/apps/com.rileytestut.Delta` answers 200 with `content-type: image/svg+xml`.
+  - `path=https://evil.example` answers 400.
+  - `path=/de/sources/altstore` answers 200.
+  - A path that is not an app or source page answers 400.
+- [ ] Failing test `get-flow.test.tsx`: "the desktop popover shows `Get Delta on your iPhone`, the QR image for the
+      app's page, `Scan with your iPhone camera`, Copy link and the footnote, and no store rows".
+- [ ] Run them and see them fail.
+- [ ] `qrSvg` encodes with `uqr` and draws the modules as one `<path>`. It is adapted from the `@hirael/qr-code`
+      registry item's renderer: read its licence first and keep the notice if it asks for one. The route:
+  - accepts only `^/(?:[a-z]{2}(?:-[A-Z]{2})?/)?(?:apps|sources)/[^?#\s]+$`;
+  - encodes `siteUrl(path)`;
+  - answers with `PUBLIC_CACHE`, inside the API's `withinRateLimit`.
+
+  The popover renders `<img src="/api/qr?path=…" alt="">`, so no encoder ships to the browser.
+
+- [ ] Messages: `get.scanTitle` "Get {name} on your iPhone" and `get.scan` "Scan with your iPhone camera".
+- [ ] Run them and see them pass; check that `pnpm size-limit` reports no growth in the client bundle; `pnpm check`.
+- [ ] Commit: `feat(web): the desktop Get is a QR code to scan with the iPhone, drawn on the server`, then run
+      `pnpm plan:status`.
+
+### Task 43: not for your store
+
+**Files.**
+
+- Create:
+  - `apps/web/components/storefront/not-for-your-store.tsx`
+  - `apps/web/stories/storefront/not-for-your-store.stories.tsx`
+- Modify:
+  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/page.tsx` and
+    `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page.tsx`
+  - Task 31's `apps/web/components/storefront/lockup.tsx` call sites, through `GetButton`
+  - the `app` messages
+- Test:
+  - `apps/web/__tests__/components/storefront/not-for-your-store.test.tsx`
+  - `apps/web/__tests__/app/apps/canonical.test.tsx`
+
+**Interfaces.**
+
+- Produces:
+  `NotForYourStore(props: { current: string; stores: readonly { id: StoreId; name: string }[]; switchLabel: (name: string) => string })`,
+  a client component, because it sets the store through `useStore`.
+
+- [ ] Failing tests:
+  - "with SideStore chosen, a PAL-only app shows no Get, the line `Not available on SideStore`, and one button,
+    `Switch to AltStore PAL`, which sets the store".
+  - "when the remembered store cannot install the target, a Get tap opens this content with the switch, never a deep
+    link" (in `get-flow.test.tsx`).
+  - "changing the store while the sheet is open re-lists the stores and, if the new store cannot install it, shows this
+    content" (in `get-flow.test.tsx`).
+  - "a lockup whose kinds the chosen store cannot install renders no Get". This happens on the canonical page's "More
+    from" and in Available from, the places a store-scoped read does not already filter.
+  - axe clean.
+- [ ] Run them and see them fail.
+- [ ] Replace the app page's `unavailable` span with `NotForYourStore`. Its stores are `storesFor(app.listing.kinds)`,
+      named from `settings`' store words; the switch is `useStore().set(id)`. `GetButton` renders nothing when the store
+      is not `all` and is not in `storesFor(kinds)`.
+- [ ] Messages: `app.switchTo` "Switch to {store}".
+- [ ] Run them and see them pass; the story; `pnpm check`.
+- [ ] Commit: `feat(web): an app the store cannot install says which stores can, one tap away`, then run
+      `pnpm plan:status`.
+
+### Task 44: Phase H gate
+
+**Files.** Modify `apps/web/__e2e-tests__/sheets.spec.ts` and `apps/web/__e2e-tests__/preferences.spec.ts`.
+
+- [ ] E2e, Chromium and WebKit:
+  - "Get on a Today lockup opens the sheet on a phone (390×844, touch) and closes it".
+  - "with Classic chosen, Get on a lockup tries `altstore-classic://source?url=`". In Chromium, assert the console
+    message `Failed to launch 'altstore-classic://…' because the scheme does not have a registered handler.`; in WebKit,
+    assert the Opening toast.
+  - "with Feather chosen, Get tries `feather://install/https://`".
+  - "on a desktop (1440×900, mouse) Get opens the QR popover, and Escape closes it".
+  - "with SideStore chosen, a PAL-only app's page offers Switch to AltStore PAL".
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`.
+- [ ] Captures of the sheet, the popover and the Opening toast at 390 (touch), 1180 (touch) and 1440 in both schemes;
+      look at the glass over a busy page.
+- [ ] Commit: `test(web): Phase H gate — Get from anywhere on every device class`, then run `pnpm plan:status`.
+
+---
+
+# Phase I — the pages
+
+### Task 45: Today's data, by rule from the feeds
+
+**Files.**
+
+- Create:
+  - `packages/db/src/repository/today.ts` (add `./repository/today` to `packages/db/package.json`'s `exports`)
+  - `apps/web/lib/daily.ts`
+  - `apps/web/lib/clock.ts`
+- Modify:
+  - `apps/web/modules/hub/news-view.ts` (onto `now()`)
+  - `packages/db/src/repository/news.ts` (`recent` de-duplicates)
+  - `apps/web/data/hub-types.ts` (`TodayFront`; `HubRepository.today`)
+  - `apps/web/data/db/hub.ts` (`todayOf`)
+  - `apps/web/data/hub.ts`
+  - `apps/web/__tests__/helpers/hub.ts` (a `TODAY` fixture and `stubHub` support)
+- Test:
+  - `packages/db/__tests__/repository/today.test.ts`
+  - `packages/db/__tests__/repository/news.test.ts`
+  - `apps/web/__tests__/lib/daily.test.ts`
+  - `apps/web/__tests__/lib/clock.test.ts`
+  - `apps/web/__tests__/data/db/hub.test.ts`
+
+**Interfaces.**
+
+- Consumes: Task 21's `sourcesTable.feedNsfw`; Task 22's `catalog.labels` (`'mature'` from either flag) and
+  `AppView.labels`.
+- Produces, the `today` repository in `packages/db/src/repository/today.ts`:
+  - `featureCandidates(db: Db, options: { now: Date; scope?: StoreScope }): Promise<FeatureCandidate[]>`, where
+    `FeatureCandidate { item: NewsRow; source: SourceRow; app: AppRow }`.
+  - `spotlightCandidates(db: Db, options: { scope?: StoreScope }): Promise<SpotlightCandidate[]>`, where
+    `SpotlightCandidate { source: SourceRow; featured: AppRow[]; lastActivity: Date | null }`.
+  - `picksCandidates(db: Db, options: { scope?: StoreScope }): Promise<PicksCandidate[]>`, where
+    `PicksCandidate { source: SourceRow; featured: AppRow[] }`.
+  - `newAndUpdated(db: Db, options: { limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
+- Produces, in `apps/web/lib/daily.ts`: `pickDaily<T>(items: readonly T[], day: string): T | undefined`.
+- Produces, in `apps/web/lib/clock.ts`: `now(): Date`, honouring `ALTSHELF_NOW` outside production.
+- Produces, in `apps/web/data/hub-types.ts`:
+  - `TodayFront { day: string | null; feature?: { item: HubNewsItem; listing: Listing }; spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }; picks?: { source: SourceView; listings: readonly Listing[] }; newAndUpdated: readonly Listing[]; popular: readonly Listing[]; topSources: readonly SourceView[]; news: readonly HubNewsItem[] }`.
+  - `HubRepository.today(store: StoreFilter): Promise<TodayFront>`.
+
+- [ ] Failing tests, `today.test.ts`. Fixed `now = 2026-10-18T11:44:00Z`; fixture sources `clean`, `tweaked` (flags
+      `['tweaked']`), `mature` (flags `['nsfw']`), `declared` (`feedNsfw: true`) and `blocked`.
+  - `featureCandidates`:
+    - "keeps an item with an image and an app the same source lists, dated in the last 30 days".
+    - "widens to 90 days only when nothing qualifies in 30": items at −45 d only, so the −45 d item appears; add one at
+      −10 d, and only it appears.
+    - "excludes an item dated after now, and an undated one".
+    - "excludes an item without `image_url`, and one whose `app_bundle_id` the source does not list".
+    - "excludes mature sources, by flag and by the feed's own `nsfw`, but keeps tweaked ones".
+    - "keeps at most one item per source per 7-day bucket, the newest": two `clean` items at −2 d and −3 d give one; −2
+      d and −9 d give two.
+    - "honours the store scope on the app".
+    - "drops blocked sources".
+  - `spotlightCandidates`:
+    - "requires a header image that differs from the icon": `header_url = icon_url` is out; null is out.
+    - "excludes mature sources".
+    - "carries `featuredApps` in feed order, the first five that resolve".
+    - "falls back to the source's first five apps in feed order (`apps.rowid`) when it lists none".
+    - "orders by latest activity: the newer of the newest app version and the newest news item".
+  - `picksCandidates`:
+    - "requires three or more featured apps that resolve under the scope": two is out, three is in.
+    - "excludes mature sources".
+  - `newAndUpdated`:
+    - "the newest `latest_date` first, at most one per canonical source, limit 10": twelve rows over three sources, at
+      most one per source.
+    - "keeps tweaked and mature rows", because labels and blur handle them.
+- [ ] Failing test, `news.test.ts`: "`recent` drops a second item with the same title and date from a mirror, keeping
+      the more trusted source's".
+- [ ] Failing tests, `daily.test.ts`:
+  - "the same day picks the same item".
+  - "thirty consecutive days over five items pick at least three different ones".
+  - "an empty list picks nothing".
+  - "a malformed day throws a `TypeError`".
+- [ ] Failing test, `hub.test.ts` (data): "`today` composes §7.6".
+  - The spotlight is `pickDaily` over the spotlight candidates.
+  - The picks never come from the spotlight's source.
+  - The feature is `pickDaily` over the feature candidates.
+  - With no snapshot index time, `day` is `null` and the feature, spotlight and picks are absent.
+- [ ] Run them and see them fail:
+      `pnpm --filter @altshelf/db test __tests__/repository/today.test.ts __tests__/repository/news.test.ts`, then
+      `pnpm --filter @altshelf/web test __tests__/lib/daily.test.ts __tests__/lib/clock.test.ts __tests__/data/db/hub.test.ts`.
+- [ ] `today.ts`: the four reads, as SQL over `news`, `sources`, `apps` and `catalog`, the way `news.recent` is written.
+      The windows are measured from `options.now`, never `unixepoch()`. "Mature" is
+      `flags contains 'nsfw' or feed_nsfw`. `pickDaily` hashes the day with FNV-1a 32-bit and takes it modulo the
+      length.
+- [ ] Failing test, `apps/web/__tests__/lib/clock.test.ts`:
+  - "`now()` is `ALTSHELF_NOW` when it is set outside production".
+  - "`now()` ignores it in production".
+  - "`now()` throws on an unparseable value".
+- [ ] `clock.ts`; `data/db/hub.ts` (`statsOf`'s read time) and `news-view.ts` read `now()` instead of `new Date()`.
+- [ ] `todayOf` takes `now()` as §7.6's "now", and `day` as its UTC date (`toISOString().slice(0, 10)`).
+  - It reads the four candidate sets, `catalog.shelf(db, 'popular', 15, scope)`, `topSourcesOf` and `newsOf`.
+  - It picks the spotlight first, then the feature, then the picks with the spotlight's source excluded, all with
+    `pickDaily`.
+  - It maps rows through `toListing`, `toSourceView` and `toNewsItem`.
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(db): Today's cards chosen by rule from what feeds publish`, then run `pnpm plan:status`.
+
+### Task 46: the Today page
+
+**Files.**
+
+- Create:
+  - `apps/web/components/storefront/source-spotlight.tsx`
+  - `apps/web/components/storefront/picks-card.tsx`
+  - their stories
+- Modify:
+  - `apps/web/app/[locale]/(hub)/page.tsx`
+  - `packages/db/scripts/seed-e2e.ts`
+  - the `hub` messages
+- Test:
+  - `apps/web/__tests__/app/home.test.tsx`
+  - `apps/web/__tests__/components/storefront/source-spotlight.test.tsx`
+  - `apps/web/__tests__/components/storefront/picks-card.test.tsx`
+  - `apps/web/__e2e-tests__/storefront.spec.ts`
+
+**Interfaces.**
+
+- Consumes:
+  - Task 31's `Lockup` and `labelWordsOf`, Task 32's `EditorialCard` (its `action` slot and `tint` style) and Task 34's
+    `fourCornerGradient`.
+  - Task 40's `GetButton`.
+  - `PageTitle`'s `accessory`, already holding Task 28's `SettingsButton` and Task 29's `StorePicker` chip.
+- Produces:
+  - `SourceSpotlight(props: { source: SourceView; href: string; headerUrl: string; colours: readonly string[]; listings: readonly Listing[]; eyebrow: string; addButton: ReactNode; labelWords: Readonly<Record<Label, string>> })`.
+  - `PicksCard(props: { title: string; href: string; colours: readonly string[]; listings: readonly Listing[]; labelWords: Readonly<Record<Label, string>> })`.
+
+- [ ] Failing tests, `home.test.tsx`, with the hub stubbed with `TODAY`:
+  - "the sections come in §7.6's order: feature, spotlight, New and updated, the picks, Carried by the most sources, Top
+    sources, News".
+  - "with no feature candidate, the spotlight takes the first place".
+  - "a card with no candidate is not rendered: no empty headings".
+  - "tweaked lockups carry the `Tweaked build` label, and mature ones are blurred".
+  - "no numbers ribbon, no category tiles, no per-category shelves".
+  - "the title has the settings button, and on a phone the store chip".
+  - axe clean.
+- [ ] Failing tests for `SourceSpotlight` (the header image with `alt=""`, the source lockup with its Add, five lockups,
+      the four-corner ground from `colours`) and `PicksCard` ("Picks from AltStore", three lockups, recipe D). axe clean
+      for both.
+- [ ] Run them and see them fail.
+- [ ] Rewrite `Front` from `hub().today(store)`.
+  - Feature: the today `EditorialCard` with `listing` (the item's app), `image` (the news image), `title` and `blurb`
+    (the caption), and `action={<GetButton …/>}` beside the chin's lockup. Its `tint` is `tintStyle` of the item's tint,
+    then the app's, then the source's.
+  - Spotlight: `SourceSpotlight`, with `GetButton target={{ kind: 'source', slug }}` as its Add.
+  - New and updated: the lockup shelf, linking to `/apps?sort=recent`.
+  - Picks: `PicksCard`, titled `hub.picksFrom`.
+  - Carried by the most sources (`ranked`) and Top sources: as today.
+  - News: the shelf linking to `/news`.
+
+  `BELOW_FOLD` stays on everything after the second section.
+
+- [ ] The e2e seed (`pnpm --filter @altshelf/db db:seed-e2e`) gains, so Today's e2e runs and Task 60's screenshots see
+      every card:
+  - a news item dated within 30 days of `ALTSHELF_NOW`, with an image and an app the same source lists;
+  - a source with a header image that differs from its icon, and featured apps;
+  - a second source with three or more featured apps that resolve, for the picks;
+  - a mature source with news;
+  - an app in the `games` category.
+- [ ] Messages: `hub.picksFrom` "Picks from {source}"; `hub.spotlightEyebrow` "Source spotlight"; `hub.featureEyebrow`
+      "From {source}".
+- [ ] E2e `storefront.spec.ts`: "the home is Today: a feature card first, then the spotlight, then New and updated"
+      replaces "a row of cards first".
+- [ ] Run them and see them pass; the stories; `pnpm check`.
+- [ ] Commit: `feat(web): Today is built from the feeds — news, a spotlight, picks, what is new`, then run
+      `pnpm plan:status`.
+
+### Task 47: Apps and Games
+
+**Files.**
+
+- Create: `apps/web/app/[locale]/(hub)/games/page.tsx`.
+- Modify:
+  - `packages/db/src/repository/catalog.ts` (`ShelfKind`; `featured`'s and `categories`' category argument)
+  - `apps/web/data/db/hub.ts` (`shelvesOf` takes a scope over categories)
+  - `apps/web/data/hub-types.ts`
+  - `apps/web/modules/hub/apps-front.tsx`
+  - `apps/web/modules/hub/browse-results.tsx`
+  - `apps/web/app/[locale]/(hub)/categories/[category]/page.tsx` (the redirect)
+  - `apps/web/app/sitemap.ts`
+  - `apps/web/modules/shell/tabs.ts` (`GAMES_HREF`)
+  - the `hub` messages
+- Test:
+  - `packages/db/__tests__/repository/catalog.test.ts`
+  - `apps/web/__tests__/app/apps/browse.test.tsx`
+  - `apps/web/__tests__/app/games.test.tsx`
+  - `apps/web/__tests__/app/categories/category.test.tsx`
+  - `apps/web/__e2e-tests__/browse.spec.ts`
+
+**Interfaces.**
+
+- Consumes: Task 27's `CATEGORY_MINIMUM_APPS` (6) and `VisibleCategoriesProvider`; Task 34's `Ambient`; `GAMES_HREF`.
+- Produces:
+  - `type CategoryScope = { only: string } | { except: string }`, accepted by `catalog.shelf` (through `ShelfKind`),
+    `catalog.featured` and `catalog.categories`.
+  - `HubRepository.shelves(store: StoreFilter, scope?: CategoryScope)`.
+  - `AppsFront(props: { scope: CategoryScope })`.
+  - The route `/games`.
+
+- [ ] Failing tests:
+  - `catalog.test.ts`: "`{ except: 'games' }` leaves games out of the featured shelf, the recent shelf and the category
+    counts"; "`{ only: 'games' }` keeps only games".
+  - `browse.test.tsx`: "the Apps front has no games, and its chips and tiles hide categories under
+    `CATEGORY_MINIMUM_APPS`".
+  - `games.test.tsx`: "Games has its large title, the hero with the wash and only games"; axe clean.
+  - `category.test.tsx`: "`/categories/games` redirects permanently to `/games`".
+  - `sitemap.test.ts`: the sitemap lists `/games`.
+- [ ] Run them and see them fail.
+- [ ] `CategoryScope` through the catalogue reads (`category <> ?` for `except`).
+  - `AppsFront` takes the scope: Apps uses `{ except: 'games' }`, and Games `{ only: 'games' }`, which drops the chips
+    and the per-category shelves.
+  - The Games page is the Apps page's shell with `section='games'`; Task 26's tab bar lights it. `GAMES_HREF` in
+    `apps/web/modules/shell/tabs.ts` changes from `/categories/games` to `/games`, and its test with it.
+  - The category page calls next-intl's `permanentRedirect('/games')` for `games`, from `@/i18n/navigation`.
+  - Chips, tiles and per-category shelves require `count >= CATEGORY_MINIMUM_APPS`.
+- [ ] Messages: `hub.games` "Games".
+- [ ] E2e `browse.spec.ts`: "Games lists only games, and the old category address lands there".
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(web): Games is its own tab, and Apps leaves games to it`, then run `pnpm plan:status`.
+
+### Task 48: the category page
+
+**Files.**
+
+- Modify:
+  - `apps/web/modules/hub/category-front.tsx`
+  - `apps/web/app/[locale]/(hub)/categories/[category]/page.tsx`
+  - `packages/db/src/repository/catalog.ts` (`SearchSort` gains `'sources'`)
+  - `apps/web/data/hub-types.ts` (`SearchQuery.sort`)
+  - the `hub` messages
+- Test:
+  - `apps/web/__tests__/app/categories/category.test.tsx`
+  - `packages/db/__tests__/repository/catalog.test.ts`
+
+- [ ] Failing tests:
+  - "the sort `sources` orders by `source_count` descending, then trust, then newest".
+  - "the category page is the wash, the large title with a back button, the hero card, a segmented sort (Most sources ·
+    Recently updated · A–Z, Most sources first) and one lockup list; `?sort=recent` and `?sort=name` reorder it".
+  - "the list pages at 48 with today's `Pagination`".
+  - "Sources with Utilities lists the category's sources".
+  - axe clean.
+- [ ] Run them and see them fail.
+- [ ] Read the list with `hub().search({ q: '', category, sort, offset, limit: 48 })`, using the `'all'` match the
+      browse front already uses.
+  - The sort is a nuqs parser over `sources | recent | name`, defaulting to `sources`.
+  - The control is Task 33's glass `segmented`.
+  - The hero is the category front's first featured listing, as today.
+  - The sources shelf is `CategoryFront.sources`.
+- [ ] Messages: `hub.sortSources` "Most sources"; `hub.sortRecent` "Recently updated"; `hub.sortName` "A–Z";
+      `hub.sourcesWith` "Sources with {category}".
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(web): a category is one list, sorted by most sources, recency or name`, then run `pnpm plan:status`.
+
+### Task 49: the sources directory and the source page
+
+**Files.**
+
+- Create: `apps/web/components/storefront/health-line.tsx` and its story.
+- Modify:
+  - `packages/db/src/repository/sources.ts` (`lastReachedAt`)
+  - `apps/web/data/types.ts` (`SourceDetail.lastReachedAt`)
+  - `apps/web/data/repository.ts` or the source reader it uses
+  - `apps/web/modules/hub/directory-results.tsx` and `apps/web/modules/hub/directory-filter.tsx`
+  - `apps/web/modules/storefront/source-detail.tsx`
+  - `apps/web/app/[locale]/(hub)/sources/page.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/page.tsx`
+  - the `source` messages
+- Test:
+  - `packages/db/__tests__/repository/sources.test.ts`
+  - `apps/web/__tests__/components/storefront/health-line.test.tsx`
+  - `apps/web/__tests__/app/sources/directory.test.tsx` and `apps/web/__tests__/app/sources/source.test.tsx`
+
+**Interfaces.**
+
+- Produces:
+  - `sources.lastReachedAt(db: Db, sourceId: string): Promise<Date | null>`, the newest `fetch_log.at` with
+    `status = 'ok'`.
+  - `HealthLine(props: { health: Health; sinceLabel: string | null })`, which renders nothing when `healthy`.
+
+- [ ] Failing tests:
+  - `sources.test.ts`: "`lastReachedAt` is the newest successful fetch, not the newest attempt".
+  - `health-line.test.tsx`: "a degraded or unreachable source says
+    `This source hasn't responded since 3 October. Showing what it last said.`; a healthy one says nothing".
+  - `directory.test.tsx`: "the trust filter keeps today's five options (All, Official, Developer, Community, Unverified)
+    as a segmented control, and every row's Add is a Get flow button"; "Submit a source ends the list".
+  - `source.test.tsx`: "the source page is the recipe C + D header with Add and Share in clear glass, the ribbon, the
+    featured card, the apps as lockups, betas, news, about and Report; the health line under the ribbon when the source
+    is not healthy". axe clean.
+- [ ] Run them and see them fail.
+- [ ] `lastReachedAt` is one query on `fetch_log`. `SourceDetail` gains `lastReachedAt?: string`, formatted on the page
+      with `getFormatter().dateTime(…, { day: 'numeric', month: 'long' })`.
+  - `DirectoryFilter` renders `segmented` with the existing `TRUST_FILTERS`.
+  - The source hero is Task 34's recipe C over the source icon, with `fourCornerGradient` of its apps' tints at 60 %,
+    and no z-index wrapper.
+- [ ] Messages: `source.notResponding` "This source hasn't responded since {date}. Showing what it last said."
+- [ ] Run them and see them pass; the story; `pnpm check`.
+- [ ] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
+      `pnpm plan:status`.
+
+### Task 50: the app page, and version history as a dialog or a pushed page
+
+**Files.**
+
+- Create:
+  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/layout.tsx`
+  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/@modal/default.tsx`
+  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/@modal/(.)versions/page.tsx`
+  - the same three under `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/`
+  - `apps/web/components/storefront/versions-overlay.tsx` and its story
+- Modify:
+  - `apps/web/modules/storefront/app-detail.tsx`
+  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/page.tsx` and
+    `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page.tsx`
+  - `apps/web/components/storefront/ribbon.tsx` (the label badges)
+- Test:
+  - `apps/web/__tests__/app/apps/canonical.test.tsx` and `apps/web/__tests__/app/apps/versions.test.tsx`
+  - `apps/web/__tests__/components/storefront/versions-overlay.test.tsx`
+  - `apps/web/__e2e-tests__/storefront.spec.ts`
+
+**Interfaces.**
+
+- Consumes:
+  - Task 22's `AppView.labels`, with `labelWordsOf`.
+  - `HealthLine` (Task 49) and `GetButton` (Task 40).
+  - Task 35's `useDeviceClass`.
+  - Task 35's dialog.
+- Produces: `VersionsOverlay(props: { title: string; closeLabel: string; children: ReactNode })`, a client component
+  that closes with `router.back()`.
+
+- [ ] Failing tests:
+  - `canonical.test.tsx`: "the product page is, in order:
+    - the header (recipe C), with the glowing icon, name, subtitle, the source · trust link, Get with
+      `Opens in AltStore PAL` under it when a store is chosen, and Share;
+    - the ribbon, with the label badges;
+    - the Notices line;
+    - the health line when the recommended source is not healthy;
+    - screenshots, What's New with Version History, About, permissions, Available from (lockup rows with their own Get),
+      More from, and the Report link".
+  - `versions-overlay.test.tsx`: "on a desktop it is a glass dialog titled Version History; on a phone or tablet a
+    full-height pushed panel with a floating back button; both close with `router.back()`". axe clean.
+  - `versions.test.tsx`: "the full page still renders on a hard load".
+- [ ] Run them and see them fail.
+- [ ] The intercepting route renders `VersionList` inside `VersionsOverlay`.
+  - `layout.tsx` renders `{children}{modal}`; `default.tsx` returns `null`.
+  - The ribbon's "Content" badge words come from `labels` (Task 22), replacing the hand-built `flagKeys` map.
+  - The "Opens in …" line is `settings`' store name under `app.opensIn`.
+- [ ] Messages: `app.opensIn` "Opens in {store}".
+- [ ] E2e `storefront.spec.ts`:
+  - "on a desktop, Version History opens a dialog over the app page and Escape returns to it".
+  - "on a phone it pushes a page with a back button".
+- [ ] Run them and see them pass; the story; `pnpm check`.
+- [ ] Commit: `feat(web): the product page in the new header, version history as a dialog or a pushed page`, then run
+      `pnpm plan:status`.
+
+### Task 51: the Search tab, and an empty search that helps
+
+**Files.**
+
+- Create:
+  - `apps/web/app/[locale]/(hub)/search/page.tsx`
+  - `apps/web/modules/hub/search-tab.tsx`
+  - `apps/web/modules/hub/recent-searches.tsx`
+- Modify:
+  - `apps/web/modules/hub/search-results.tsx` (the empty state)
+  - `apps/web/data/hub-types.ts` (`SearchQuery.match?: 'fuzzy'`)
+  - `apps/web/data/db/hub.ts` (`searchOf`)
+  - `apps/web/hooks/use-preference.ts` (the `recentSearches` key)
+  - the `hub` messages
+- Test:
+  - `apps/web/__tests__/app/search.test.tsx`
+  - `apps/web/__tests__/modules/hub/recent-searches.test.tsx`
+  - `apps/web/__tests__/app/apps/browse.test.tsx`
+  - `apps/web/__e2e-tests__/browse.spec.ts`
+
+**Interfaces.**
+
+- Produces:
+  - The route `/search`, the phone tab bar's search button target for Task 25.
+  - `RecentSearches(props: { label: string; clearLabel: string })`, which keeps at most 6 recent searches in
+    `usePreference('recentSearches')`.
+
+- [ ] Failing tests:
+  - `search.test.tsx`: "`/search` is a large title, a glass search field that submits to `/apps?q=`, Recent, Discover
+    (the five names carried by the most sources, as suggested searches) and the category tiles at or above
+    `CATEGORY_MINIMUM_APPS`". axe clean.
+  - `recent-searches.test.tsx`: "a submitted query is remembered first, duplicates collapse, the seventh pushes out the
+    oldest, Clear empties it".
+  - `browse.test.tsx`: "a search with no results says `No results for “minecraft”` and
+    `No source we know lists it. Check the spelling, or try a category.`, shows two closest matches (`match: 'fuzzy'`)
+    and links Suggest a source to `/sources?submit=true`".
+- [ ] Run them and see them fail.
+- [ ] The Search tab is a server page.
+  - Discover reads `hub().shelves(store)`'s popular shelf.
+  - Recents is a client island.
+  - `searchOf` passes `match: 'fuzzy'` through to `catalog.search`.
+  - Results stay at `/apps?q=`.
+- [ ] Messages:
+  - `hub.searchTitle` "Search"; `hub.recent` "Recent"; `hub.clearRecent` "Clear"; `hub.discover` "Discover";
+  - `hub.noResultsFor` "No results for “{query}”";
+  - `hub.noResultsBody` "No source we know lists it. Check the spelling, or try a category.";
+  - `hub.closestMatches` "Closest matches"; `hub.suggestSource` "Suggest a source".
+
+  These replace `searchEmptyTitle` and `searchEmptyBody` where the search had a query.
+
+- [ ] E2e `browse.spec.ts`: "the phone's Search button opens the Search tab, and a recent search returns".
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(web): a Search tab, and an empty search that offers what is closest`, then run `pnpm plan:status`.
+
+### Task 52: How installing works, and About on its layout
+
+**Files.**
+
+- Create:
+  - `apps/web/app/[locale]/(hub)/guide/page.tsx`
+  - `apps/web/modules/hub/guide.tsx`
+- Modify:
+  - `apps/web/app/[locale]/(hub)/about/page.tsx`
+  - `apps/web/app/sitemap.ts`
+  - the messages (a new `guide` namespace)
+- Test:
+  - `apps/web/__tests__/app/guide.test.tsx`
+  - `apps/web/__tests__/app/about.test.tsx`
+  - `apps/web/__tests__/app/sitemap.test.ts`
+
+**Interfaces.**
+
+- Consumes: Task 9's `LogoMark`; Task 29's `StorePicker`; Task 15's store names and one-liners.
+- Produces: the route `/guide`; `GuideSection(props: { title: string; children: ReactNode })`, which About also uses.
+
+- [ ] Failing tests:
+  - `guide.test.tsx`: "the guide is, in order:
+    - the mark;
+    - three steps: Pick the app that installs (the five stores, each with its one line), Add the source, Get the app;
+    - What's a source?;
+    - the four trust levels in plain words;
+    - Choose your store, which opens the store picker".
+
+    The Classic step says to update to AltStore Classic 2.2 or later (§7.2). axe clean.
+
+  - `about.test.tsx`: "About is set in `GuideSection`s".
+  - `sitemap.test.ts`: "the sitemap lists `/guide`".
+- [ ] Run them and see them fail.
+- [ ] The guide is static: no catalogue read. Its copy is all in the `guide` namespace.
+- [ ] Messages: the `guide` namespace in en-GB, with the words above, the canvas's step copy, and one line per store
+      ("Adds the source, then installs" for AltStore and SideStore; "Installs with your own certificate" for Feather;
+      "Runs apps inside itself, without app extensions" for LiveContainer); then de.
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(web): how installing works, for a reader who has never sideloaded`, then run `pnpm plan:status`.
+
+### Task 53: source health
+
+**Files.**
+
+- Create:
+  - `apps/web/app/[locale]/(hub)/status/page.tsx`
+  - `apps/web/modules/hub/health-reasons.ts`
+- Modify:
+  - `apps/web/data/hub-types.ts` (`HealthReport`, `HubRepository.health`)
+  - `apps/web/data/db/hub.ts`
+  - `apps/web/data/hub.ts`
+  - `apps/web/app/sitemap.ts`
+  - the messages (a new `status` namespace)
+- Test:
+  - `apps/web/__tests__/modules/hub/health-reasons.test.ts`
+  - `apps/web/__tests__/app/status.test.tsx`
+  - `apps/web/__tests__/data/db/hub.test.ts`
+
+**Interfaces.**
+
+- Produces:
+  - `HealthReport { checkedAt: string | null; total: number; working: number; failing: readonly { source: SourceView; since: string | null; reason: HealthReason }[] }`.
+  - `HubRepository.health(): Promise<HealthReport>`.
+  - `reasonOf(error: string | null): HealthReason`, where
+    `HealthReason = 'slow' | 'gone' | 'refused' | 'server' | 'unreadable' | 'unknown'`.
+
+- [ ] Failing tests:
+  - `health-reasons.test.ts` maps each stored prefix:
+    - `timeout:` → `slow`;
+    - `dns:` → `gone`;
+    - `not-https:`, `refused-address:` and `too-many-redirects:` → `refused`;
+    - `http-error:` → `server`;
+    - `too-large:` and each of `FEED_ERROR_REASONS` → `unreadable`;
+    - `network:`, `unexpected:` and `null` → `unknown`.
+  - `hub.test.ts`: "`health` counts listed sources, working = status `ok`; failing lists the rest, newest failure first,
+    with `since` from `lastReachedAt`".
+  - `status.test.tsx`: "Source health shows `Checked 12 minutes ago`, three tiles (Sources, Working, Not responding) and
+    a table: source, Not responding since, What happened, in words, never the stored error". axe clean.
+- [ ] Run them and see them fail.
+- [ ] `health` reads `sources` (listed, not blocked) and `sources.lastReachedAt`. The page formats the check with
+      `relativeTime` against the snapshot's read time, never `Date.now()`.
+- [ ] Messages: the `status` namespace, with one sentence per reason:
+  - `slow` "The source took too long to answer."
+  - `gone` "The source's address no longer exists."
+  - `refused` "The address isn't one AltShelf will read."
+  - `server` "The source's server answered with an error."
+  - `unreadable` "The source no longer reads as an AltStore source."
+  - `unknown` "The source couldn't be read."
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(web): a page that says which sources are not answering, in plain words`, then run
+      `pnpm plan:status`.
+
+### Task 54: not found, errors, and the news pages
+
+**Files.**
+
+- Create:
+  - `apps/web/app/[locale]/not-found.tsx`
+  - `apps/web/app/[locale]/[...rest]/page.tsx`, next-intl's catch-all that calls `notFound()`
+  - `apps/web/modules/hub/closest-matches.tsx`
+- Modify:
+  - `apps/web/app/[locale]/(hub)/error.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/error.tsx`
+  - `apps/web/app/[locale]/(hub)/news/page.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/news/page.tsx`
+  - `apps/web/app/sitemap.ts` (`/status`)
+  - the `hub` messages
+- Test:
+  - `apps/web/__tests__/app/not-found.test.tsx`
+  - `apps/web/__tests__/app/error.test.tsx`
+  - `apps/web/__tests__/app/news.test.tsx` and `apps/web/__tests__/app/sources/news.test.tsx`
+  - `apps/web/__tests__/app/sitemap.test.ts`
+
+**Interfaces.**
+
+- Produces: `ClosestMatches(props: { label: string })`, a client island.
+  - It reads the last segment of `usePathname()` and asks `/api/v1/search?q=…&limit=2`.
+  - It shows two lockups with their Get, or nothing.
+  - Its loading state is allowed, because a pathname is request-shaped (§3).
+
+- [ ] Failing tests:
+  - `not-found.test.tsx`: "an unknown address shows the mark, `This page isn't on the shelf`, closest matches for its
+    last segment, and Today and Search buttons". axe clean.
+  - `error.test.tsx`: "an error shows the mark, one plain sentence and Try again, which calls `reset`".
+  - `news.test.tsx`: "`/news` is the See All template with news cards: back, large title, then cards newest first".
+  - `sitemap.test.ts`: "the sitemap lists `/games`, `/guide` and `/status`".
+- [ ] Run them and see them fail.
+- [ ] `not-found.tsx` follows next-intl's documented not-found setup for a `[locale]` segment (the catch-all, plus
+      `setRequestLocale` where the docs call for it). It renders inside `HubChrome`.
+- [ ] Messages: `hub.notFoundTitle` "This page isn't on the shelf"; `hub.notFoundBody` "It may have moved, or the source
+      that listed it took it down."; `hub.goSearch` "Search".
+- [ ] Run them and see them pass; `pnpm check`.
+- [ ] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
+
+### Task 55: Phase I gate
+
+**Files.** Modify `apps/web/__e2e-tests__/storefront.spec.ts`, `apps/web/__e2e-tests__/browse.spec.ts` and
+`apps/web/__e2e-tests__/layout.spec.ts`.
+
+- [ ] E2e: every new route (`/games`, `/search`, `/guide`, `/status`, and an unknown address) fits each of
+      `DEVICE_CLASSES` (390×844 touch, 1180×820 touch, 1440×900 mouse) in both schemes, with no horizontal scroll,
+      extending the "fits every width" loop.
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`.
+- [ ] Captures of Today, Apps, Games, a category, Sources, a source, an app, version history, Search, empty search, the
+      guide, status and 404 at the three device classes in both schemes. Read each against its board in the canvas, and
+      §7.6's rules against the snapshot's real Today.
+- [ ] Commit: `test(web): Phase I gate — every page, every device class, both schemes`, then run `pnpm plan:status`.
+
+---
+
+# Phase J — the PWA
+
+### Task 56: Add to Home Screen
+
+**Files.**
+
+- Create:
+  - `packages/ui/src/hooks/use-install-prompt.ts` (from the registry);
+  - `apps/web/modules/shell/install-offer.ts`;
+  - `apps/web/components/storefront/install-sheet.tsx`;
+  - `apps/web/components/storefront/install-offer.tsx`;
+  - `apps/web/stories/storefront/install-sheet.stories.tsx`.
+- Modify:
+  - `apps/web/app/[locale]/(hub)/page.tsx` (the Today row);
+  - the guide page from Task 52 (`apps/web/app/[locale]/(hub)/guide/page.tsx`);
+  - `apps/web/messages/en-GB.json` and `apps/web/messages/de.json` (a new `pwa` namespace).
+- Test:
+  - `apps/web/__tests__/modules/shell/install-offer.test.ts`;
+  - `apps/web/__tests__/components/storefront/install-sheet.test.tsx`.
+
+**Interfaces.**
+
+- Consumes `ResponsiveDialog` (`packages/ui/src/components/responsive-dialog.tsx`), `LogoMark` (Task 9) and
+  `usePreference(key, fallback)` (`apps/web/hooks/use-preference.ts`).
+- Produces:
+  - `type InstallPath = 'prompt' | 'instructions' | 'none'`.
+  - `installPathOf(input: { canInstall: boolean; isIos: boolean; standalone: boolean }): InstallPath`.
+  - `shouldOfferInstall(input: { visits: number; offer: 'pending' | 'shown'; path: InstallPath }): boolean`.
+  - `INSTALL_OFFER_AFTER_VISITS = 2`.
+  - `InstallSheet(props: { open: boolean; onOpenChange: (open: boolean) => void; path: InstallPath; words: InstallWords })`.
+  - `InstallRow(props: { words: InstallWords })`, for Today and the guide.
+  - `InstallOffer(props: { words: InstallWords })`, mounted once on Today.
+
+- [ ] Add the hook from the registry. `@blode` is in shadcn's registry index, and the item is `registry:lib` with no
+      dependencies: `pnpm ui:add https://blode.co/ui/r/use-install-prompt.json`. Move the file to
+      `packages/ui/src/hooks/use-install-prompt.ts` if the CLI places it under `lib/`; the exports map already serves
+      `./hooks/*`. Record the source in `docs/ui-drift` and leave the file otherwise untouched. It exports
+      `useInstallPrompt(): { canInstall: boolean; isInstalled: boolean; promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> }`.
+- [ ] Failing test, `install-offer.test.ts`:
+
+```ts
+describe('installPathOf', () => {
+  it('never offers inside the installed app', () =>
+    expect(installPathOf({ canInstall: true, isIos: false, standalone: true })).toBe('none'))
+  it('replays the browser prompt where one exists', () =>
+    expect(installPathOf({ canInstall: true, isIos: false, standalone: false })).toBe('prompt'))
+  it('writes the steps on iOS, which has no prompt', () =>
+    expect(installPathOf({ canInstall: false, isIos: true, standalone: false })).toBe('instructions'))
+  it('stays quiet where neither exists', () =>
+    expect(installPathOf({ canInstall: false, isIos: false, standalone: false })).toBe('none'))
+})
+describe('shouldOfferInstall', () => {
+  it('never offers on a first visit', () =>
+    expect(shouldOfferInstall({ visits: 1, offer: 'pending', path: 'instructions' })).toBe(false))
+  it('offers once, from the second visit', () =>
+    expect(shouldOfferInstall({ visits: 2, offer: 'pending', path: 'instructions' })).toBe(true))
+  it('never offers twice', () => expect(shouldOfferInstall({ visits: 9, offer: 'shown', path: 'prompt' })).toBe(false))
+  it('never offers what the device cannot do', () =>
+    expect(shouldOfferInstall({ visits: 9, offer: 'pending', path: 'none' })).toBe(false))
+})
+```
+
+- [ ] Run it and see it fail: `pnpm --filter @altshelf/web test __tests__/modules/shell/install-offer.test.ts`.
+- [ ] Write `apps/web/modules/shell/install-offer.ts` with the two pure functions and the constant.
+- [ ] Failing test, `install-sheet.test.tsx`:
+  - With `path: 'instructions'`, it renders the mark, the title from `words.title`, and three ordered steps in this
+    order: `words.stepShare`, `words.stepAdd`, `words.stepConfirm`.
+  - With `path: 'prompt'`, it renders one primary button, `words.install`, which calls `promptInstall` once.
+  - "Not now" closes it and sets the preference `install-offer` to `'shown'`.
+  - axe reports no violations.
+- [ ] Run it and see it fail.
+- [ ] Implement `InstallSheet` on `ResponsiveDialog`. Detect platform once on the client (`isIos` from
+      `navigator.userAgent`/`maxTouchPoints`; `standalone` from `matchMedia('(display-mode: standalone)')` or
+      `navigator.standalone`).
+  - `InstallRow`: a quiet row ("Add AltShelf to your Home Screen") that opens the sheet, and renders nothing when the
+    path is `'none'`.
+  - `InstallOffer`: counts visits as distinct sessions (a `sessionStorage` marker that increments the `install-visits`
+    preference once per session), opens the sheet once when `shouldOfferInstall` says so, then writes `'shown'`.
+- [ ] Run both tests and see them pass.
+- [ ] Add the `pwa` messages in `en-GB` and `de`: `title`, `lede`, `stepShare`, `stepAdd`, `stepConfirm`, `install`,
+      `notNow`, `row`. The English copy: - title: "Put AltShelf on your Home Screen" - lede: "It opens like an app and
+      keeps the pages you've seen for when you're offline." - steps: "Tap Share", "Choose Add to Home Screen", "Tap
+      Add" - row: "Add AltShelf to your Home Screen"
+- [ ] Mount `InstallRow` on Today (after the News section) and in the guide, and `InstallOffer` once on Today. Add a
+      story for the sheet in both paths and both schemes, with three viewports.
+- [ ] `pnpm check`, then commit: `feat(web): offer Add to Home Screen once, never on a first visit`. Run
+      `pnpm plan:status`.
+
+### Task 57: the service worker
+
+**Files.**
+
+- Modify:
+  - `pnpm-workspace.yaml` (catalog: `@serwist/turbopack`, `serwist` and `esbuild` at the current releases, each older
+    than `minimumReleaseAge`; `esbuild` is already allowed to build);
+  - `apps/web/package.json`;
+  - `apps/web/next.config.ts`;
+  - `apps/web/app/[locale]/layout.tsx`;
+  - `apps/web/app/sitemap.ts` (leave `/offline` out);
+  - `apps/web/playwright.config.ts`.
+- Create:
+  - `apps/web/app/sw.ts`;
+  - `apps/web/app/serwist/[path]/route.ts`;
+  - `apps/web/app/[locale]/(hub)/offline/page.tsx`;
+  - `apps/web/__e2e-tests__/pwa.spec.ts`.
+- Test:
+  - `apps/web/__tests__/conventions/service-worker.test.ts`;
+  - `apps/web/__tests__/proxy.test.ts` (extend).
+
+**Interfaces.**
+
+- Produces:
+  - the worker at `/serwist/sw.js`, scope `/`;
+  - the fallback page at `/offline` (and `/de/offline`);
+  - `OFFLINE_PATHS: readonly string[]`, exported from `app/serwist/[path]/route.ts`, so the test can read it.
+
+- [ ] Failing conventions test, `service-worker.test.ts`:
+  - `OFFLINE_PATHS` holds `/offline` for the default locale and `/<locale>/offline` for every other locale in
+    `routing.locales`.
+  - `app/sw.ts` registers a fallback whose matcher accepts `request.destination === 'document'` and serves `/offline`.
+  - The sitemap does not list `/offline`.
+- [ ] Extend `proxy.test.ts`: `/serwist/sw.js` does **not** match `config.matcher`, and `/offline` does.
+- [ ] Run them and see them fail.
+- [ ] Add the catalog entries and the dependencies. In `next.config.ts`, use
+      `export default withBotId(withNextIntl(withSerwist(nextConfig)))`.
+- [ ] Write the worker and its route:
+  - `app/serwist/[path]/route.ts` follows Serwist's Turbopack route with
+    `createSerwistRoute({ swSrc: 'app/sw.ts', useNativeEsbuild: true, additionalPrecacheEntries: OFFLINE_PATHS.map((url) => ({ url, revision })) })`.
+    `revision` is `process.env.VERCEL_GIT_COMMIT_SHA`, falling back to `git rev-parse HEAD`.
+  - `app/sw.ts` creates `Serwist` with `precacheEntries: self.__SW_MANIFEST`, `skipWaiting`, `clientsClaim`,
+    `navigationPreload`, `runtimeCaching: defaultCache` (from `@serwist/turbopack/worker`), and the document fallback to
+    `/offline`.
+- [ ] Write `/offline`: the mark (`LogoMark`, Task 9), "You're offline", "The pages you've opened are still here.", and
+      a link to Today. `metadata.robots` is `{ index: false }`. Words go in the `pwa` namespace (`offlineTitle`,
+      `offlineBody`, `offlineToday`) in both catalogues.
+- [ ] Register the worker in `app/[locale]/layout.tsx`: wrap `{props.children}` in
+      `<SerwistProvider swUrl='/serwist/sw.js' disable={process.env.NODE_ENV !== 'production'} reloadOnOnline={false}>`.
+      `cacheOnNavigation` keeps its default (on), which caches each client-side navigation's page. `reloadOnOnline` is
+      off because the banner (Task 58) owns coming back online.
+- [ ] Set `use: { serviceWorkers: 'block' }` in `playwright.config.ts`, so every existing spec stays deterministic.
+- [ ] Write `pwa.spec.ts`, which uses `test.use({ serviceWorkers: 'allow' })` and runs in Chromium only:
+  - After loading `/`, `navigator.serviceWorker.controller` is set (reload once), and the registration's scope is the
+    origin plus `/`.
+  - Visit `/apps/com.rileytestut.Delta`, then `context.setOffline(true)`. Reloading it renders its heading "Delta".
+  - Opening `/sources/stix/news`, which was never visited, renders the offline page's heading.
+- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/service-worker.test.ts __tests__/proxy.test.ts`, then
+      `pnpm --filter @altshelf/web build && pnpm e2e pwa.spec.ts`, and see them pass.
+- [ ] `pnpm check`, then commit: `feat(web): a service worker keeps what a reader has seen, with an offline page`. Run
+      `pnpm plan:status`.
+
+### Task 58: the offline state
+
+**Files.**
+
+- Modify:
+  - `apps/web/modules/hub/chrome.tsx` and `apps/web/modules/storefront/chrome.tsx` (mount the banner);
+  - `apps/web/components/storefront/get-flow.tsx` (Task 40: Get and Add disabled while offline);
+  - `apps/web/__e2e-tests__/pwa.spec.ts`.
+- Test: `apps/web/__tests__/components/storefront/get-flow.test.tsx` (extend).
+
+**Interfaces.**
+
+- Consumes `useOnline(): boolean` and `OfflineBanner` (Task 37), and `GetButton` (Task 40).
+
+- [ ] Failing test in `get-flow.test.tsx`:
+  - With `navigator.onLine` false (mock the `online` and `offline` events), `GetButton` renders with `disabled`.
+  - Its accessible name is `words.getUnavailableOffline` with the app's name, for example "Get Delta, unavailable while
+    offline".
+  - A tap opens nothing.
+  - An `online` event re-enables it.
+- [ ] Run it and see it fail.
+- [ ] Gate `GetButton` and the source Add on `useOnline()`; the banner is already mounted by Task 37. Add
+      `getUnavailableOffline` and `addUnavailableOffline` to both catalogues.
+- [ ] Run the test and see it pass.
+- [ ] Extend `pwa.spec.ts`: on the visited Delta page, `setOffline(true)` shows the banner's text, and the Get button is
+      disabled. `setOffline(false)` hides the banner and re-enables Get without a reload.
+- [ ] `pnpm check`, then commit: `feat(web): an offline banner, and Get waits for the network`. Run `pnpm plan:status`.
+
+### Task 59: Phase J gate, checked on a real iPhone
+
+- [ ] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web build`, `pnpm e2e`.
+- [ ] Capture `/`, `/offline` and the install sheet for every device class in both schemes
+      (`pnpm --filter @altshelf/web capture <out-dir>`), and look.
+- [ ] On a preview deployment, on an iPhone running iOS 26 in Safari, check each and record the results in this task as
+      a short table:
+  - **First visit:** the install sheet does not appear.
+  - **Second session:** it appears once. "Not now" is never asked again.
+  - **Add to Home Screen:** the cabinet icon shows on the Home Screen, with "AltShelf" under it.
+  - **Standalone launch:** Today with the tab bar above the home indicator, the status bar legible in both schemes, no
+    Safari chrome.
+  - **Get from the standalone app:** it opens AltStore (custom URL schemes from a Home Screen web app), and the Opening
+    toast shows.
+  - **Airplane mode:**
+    - a visited app page opens with the banner and Get disabled;
+    - an unvisited page shows `/offline`;
+    - coming back online removes the banner.
+- [ ] On desktop Chrome: the Today row says "Install", and accepting installs the app window.
+- [ ] Commit any fixes, each with its test: `fix(web): …`. Run `pnpm plan:status`.
+
+# Phase K — the review loop and the gate
+
+### Task 60: screenshot baselines for every page, device class and scheme
+
+**Files.**
+
+- Create:
+  - `apps/web/__e2e-tests__/screenshots.spec.ts`;
+  - `apps/web/__e2e-tests__/support/placeholder.png` (a 1×1 neutral PNG);
+  - `apps/web/__e2e-tests-snapshots__/` (baselines, generated in CI).
+- Modify:
+  - `apps/web/playwright.config.ts` (`webServer.env.ALTSHELF_NOW: '2026-10-19T09:00:00Z'`; a `toHaveScreenshot` default
+    of `{ animations: 'disabled', caret: 'hide' }`);
+  - `apps/web/data/db/hub.ts` and `apps/web/modules/hub/news-view.ts` (`new Date()` → `now()`);
+  - `.github/workflows/e2e.yml` (a `workflow_dispatch` input, `update-screenshots`).
+
+**Interfaces.**
+
+- Consumes `now(): Date` from `apps/web/lib/clock.ts` (Task 45; it honours `ALTSHELF_NOW` outside production) and
+  `DEVICE_CLASSES` from `apps/web/__e2e-tests__/support/device-classes.ts` (Task 2 or 26).
+
+- [ ] Failing test: `screenshots.spec.ts`, Chromium only (`test.skip(browserName !== 'chromium')`, with a comment on
+      WebKit and `backdrop-filter`). Baselines are Linux only (`test.skip(process.platform !== 'linux')`), because the
+      fonts differ by platform. It takes one
+      `toHaveScreenshot(`${page.slug}-${device.name}-${scheme}.png`, { fullPage: true, maxDiffPixelRatio: 0.01 })` per
+      page × `DEVICE_CLASSES` × `['light', 'dark']`, over:
+  - Today, `/`
+  - Apps, `/apps`
+  - Games, `/games`
+  - a category, `/categories/utilities`
+  - search, `/search`
+  - search results, `/apps?q=delta`
+  - the directory, `/sources`
+  - a source, `/sources/stix`
+  - its apps, `/sources/stix/apps`
+  - its news, `/sources/stix/news`
+  - an app, `/apps/com.rileytestut.Delta`
+  - its versions, `/apps/com.rileytestut.Delta/versions`
+  - the source app page, `/sources/stix/apps/com.rileytestut.Delta`
+  - news, `/news`
+  - the guide, `/guide`
+  - about, `/about`
+  - status, `/status`
+  - offline, `/offline`
+  - not found, `/no-such-page`
+- [ ] Make the images deterministic. Before each `goto`, `page.route` fulfils every `/_next/image**` request and every
+      cross-origin image with `placeholder.png`, so no capture depends on a publisher's host. Mask nothing else.
+- [ ] Run it and see it fail for want of baselines: `pnpm --filter @altshelf/web build && pnpm e2e screenshots.spec.ts`.
+- [ ] Move `data/db/hub.ts`'s `readAt` and `news-view.ts`'s default `now` onto `now()`, so relative dates render the
+      same under `ALTSHELF_NOW`. The existing unit tests stay green.
+- [ ] Add the `update-screenshots` input to `e2e.yml`. When it is true, the job runs
+      `pnpm e2e screenshots.spec.ts --update-snapshots` and uploads `apps/web/__e2e-tests-snapshots__` as an artifact.
+      Trigger it over SSH-pushed changes (the gh token has no `workflow` scope), download the artifact, look at every
+      image, and commit the baselines.
+- [ ] `workflows.test.ts` stays green (no new workflow, no new permission).
+- [ ] Run `pnpm e2e` in CI and see the screenshots pass against the committed baselines.
+- [ ] Commit: `test(web): screenshot baselines for every page at three device classes in both schemes`. Run
+      `pnpm plan:status`.
+
+### Task 61: real devices
+
+- [ ] On an iPhone (iOS 26, Safari), an iPad (iPadOS 26, Safari, landscape and portrait) and the same iPad with a
+      trackpad attached, against a preview deployment, check each item and record it as found or fixed:
+  - **Glass frosts what lies behind it** for:
+    - the tab bar over a scrolled shelf;
+    - the Get sheet over the app header;
+    - the store picker;
+    - the settings sheet;
+    - the iPad's autocomplete panel over results;
+    - the toast over artwork;
+    - the iPad sidebar panel.
+  - **The chrome per device:**
+    - an iPhone in portrait and landscape gets the phone chrome;
+    - an iPad in either orientation gets the top tab bar;
+    - an iPad with a trackpad at 1180 still gets the top tab bar. If iPadOS reports `pointer: fine`, change the desktop
+      query to `(any-pointer: fine) and not (any-pointer: coarse)` in Task 2's variant, with its conventions test.
+  - **Safe areas:** the tab bar clears the home indicator; nothing sits under the Dynamic Island in standalone mode.
+  - **Accessibility settings:**
+    - Reduce Transparency gives every glass material its solid fill;
+    - Increase Contrast gives glass its 1 px edge;
+    - Reduce Motion cross-fades instead of sliding.
+  - **Dark mode:** a black ground under the phone and tablet chromes.
+- [ ] Fix every finding with a test where one can pin it, or record it with its milestone in the redesign doc's §12 (ADR
+      0025: nothing deferred silently).
+- [ ] Commit: `fix(web): …` for each fix, and `docs: real-device findings for milestone 4e`. Run `pnpm plan:status`.
+
+### Task 62: budgets
+
+**Files.**
+
+- Modify, only when a number moves:
+  - `.size-limit.json`;
+  - `budgets.json` and `lighthouserc.json`, together, as `performance-budgets.test.ts` requires;
+  - spec §7.10.
+- Also modify `.github/workflows/lighthouse.yml`, which gains `/games` and `/search`.
+
+- [ ] Run `pnpm --filter @altshelf/web build && pnpm size-limit` and read the total against the 550 KB limit (549 KB
+      measured on 2026-09-07).
+- [ ] If it is over, load what only a tap needs on the tap:
+  - the Get flow's sheet and QR (`next/dynamic` inside `GetFlowProvider`);
+  - the install sheet;
+  - the autocomplete popup.
+
+  Then measure again.
+
+- [ ] If it is still over, stop and give the maintainer the measured number and what each new island costs. §7.10 makes
+      a raised budget a dated decision, so write the maintainer's figure into `.size-limit.json` and §7.10's history
+      with the date.
+- [ ] Add `--collect.url="$URL/games"` and `--collect.url="$URL/search"` to `lighthouse.yml`, then run Lighthouse on the
+      preview. The accessibility category stays 1.0; record total blocking time and the script transfer per page in
+      §7.10's history.
+- [ ] Run `pnpm --filter @altshelf/web test:stories`: axe reports nothing new across every story, and no story added in
+      this milestone is missing (`story-coverage`).
+- [ ] Commit: `chore(web): milestone 4e measured against the budgets` (or `docs:` if only §7.10 moved). Run
+      `pnpm plan:status`.
+
+### Task 63: the milestone gate
+
+- [ ] `DESIGN.md`: the Components section names the new components (tab bar, lockup, editorial card, ambient, settings
+      sheet, store picker, responsive popover, autocomplete, toast, Get flow, install sheet, offline banner). Overview,
+      Shapes, and Elevation & Depth describe the three chromes and the materials. Then `pnpm design:sync` and
+      `pnpm design:lint`.
+- [ ] The spec's §16, row 4: document 4e marked delivered. The redesign doc's §12 lists what remains, each with its
+      milestone.
+- [ ] Delete `command` (and `cmdk` with it), `select`, `collapsible` and `aspect-ratio` from `packages/ui` when knip and
+      a repository search find no consumer. Note any that gained one in `docs/ui-drift`.
+- [ ] Run, in order: `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`, `pnpm build`, `pnpm e2e`,
+      `pnpm size-limit`. All are green.
+- [ ] Set this plan's `**Status:**` to `complete` and run `pnpm plan:status`. `plan-progress.test.ts` passes.
+- [ ] Commit: `docs: milestone 4e complete`. Then follow `superpowers:finishing-a-development-branch` for
+      `feat/m4e-redesign`.
