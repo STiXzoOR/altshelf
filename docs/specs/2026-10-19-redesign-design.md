@@ -46,6 +46,7 @@ Store; a reader on a desktop sees `apps.apple.com` with AltStore's colours; noth
 5. The component set consolidated (§6): one lockup, one editorial card, one shelf.
 6. The cabinet logo, icon and wordmark everywhere (§8), replacing milestone 7's open brand task.
 7. A PWA that installs, launches standalone and survives going offline (§7.4).
+8. Pages from the edge at the least cost (§7.10).
 
 **Non-goals.**
 
@@ -615,6 +616,43 @@ Flags depend on human review, and 1,349 catalogue apps carry no flag. Two change
 - **Tests:** a story for every new component (`story-coverage`), and screenshot tests per page, per device class and per
   scheme (spec §15; milestone 7 owes them).
 
+### 7.10 Speed and cost
+
+The user, 2026-10-19: "we need pages to load as fast as possible while minimizing vercel costs".
+
+**Measured on production that day:**
+
+- **No page was cached.** Every page answered `private, no-store` and missed the edge cache. It was rendered in `iad1`
+  (Washington) for a visitor who entered at `fra1` (Frankfurt): 0.4–0.6 s to the first byte, and 1.7 s on a cold start.
+  A file served from the edge took 0.22 s on the same connection. `next.config.ts` claims the CDN caches these pages; it
+  does not.
+- **One Today visit made 72 renders**: the document and 71 link prefetches. A phone made 60.
+- **Rendering is now the bigger cost.** From 17 September to 18 October usage came to $14.35. Rendering cost $8.05
+  (function CPU, invocations, memory and origin transfer, 56 %), builds $4.69 (33 %) and image resizing $1.09. That was
+  before launch, and rendering grows with every visitor.
+
+**The decisions** (milestone 4e's Phase D, ADR 0048):
+
+1. **Every page from the edge.**
+   - The store leaves the cookie read and becomes a hidden part of the path. The proxy, or a config rewrite, maps the
+     cookie onto it, and the address a reader sees never changes.
+   - A page is then rendered once per address and cached at the edge until the next deployment, which happens daily. The
+     API that Get reads and the share images are cached the same way.
+   - A throwaway test chooses between two mechanisms: pages prerendered at build, or rendered once and cached by
+     address. It also decides whether the proxy stays.
+2. **Prefetch on intent.** Lists and cards prefetch when a pointer or finger heads for a link, not when it scrolls into
+   view; the tab bar and sidebar keep prefetching. One Today visit makes at most eight page requests besides the
+   document.
+3. **Builds outside Vercel.** Production is built in GitHub Actions, in the daily index run and on pushes to `main`, and
+   deployed prebuilt. Preview deployments skip pushes that change nothing under `apps/` or `packages/`.
+4. **Held by tests.**
+   - Conventions tests: no page reads `cookies()` or `headers()`, and every page and API response is cacheable until the
+     next deployment.
+   - An end-to-end test counts the requests a Today visit makes.
+
+Success: the second request for any page is an edge hit within 50 ms of a static file on the same connection, and
+rendering costs stop growing with traffic.
+
 ## 8. Brand: the cabinet
 
 Chosen by the user on 2026-10-17 ("I think this is the one") after ten rounds. It completes §14 and milestone 7's icon,
@@ -674,6 +712,8 @@ added to §17, the actions only the user can take.
   Report links stand.
 - The parser's categories (`packages/core/src/categories.ts`) stay the contract, but a catalogue app's category is now
   decided by §7.8's order instead of copied from one feed.
+- **ADR 0043 and ADR 0044**: the store moves from a cookie the server reads into the path, and pages are cached at the
+  edge (§7.10). ADR 0048 records it. Milestone 4d's open Task 16 is taken over by milestone 4e's Phase D.
 - **ADR 0042**, in the parts above (the phone chrome, the sidebar on tablets, one dark ground at every width); a new ADR
   records the redesign, amends it, and corrects its stale sentence on `3xl` and `4xl`. A second ADR records the glass
   materials against ADR 0036 if new token names prove necessary (§4.2).

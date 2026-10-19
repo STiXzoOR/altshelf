@@ -28,19 +28,19 @@ board names (`PhoneApp`, `DeskGet`, …) are cited per task. Where the canvas an
 
 ## Phases
 
-| Phase | Delivers                                                                                                  | Branch              |
-| ----- | --------------------------------------------------------------------------------------------------------- | ------------------- |
-| A     | The record: ADRs 0045–0047, the spec amendments, this plan                                                | `feat/m4e-redesign` |
-| B     | The design system: device classes, materials, the sheet radius, the dark ground and type per chrome       | same                |
-| C     | The brand: the cabinet mark, the wordmark, the icons, the manifest and Open Graph mark                    | same                |
-| D     | Five stores: Feather and LiveContainer, `altstore-classic://`, install links                              | same                |
-| E     | A category and labels for every app: overrides, the App Store genre, the feed's `nsfw`, flag suggestions  | same                |
-| F     | The chrome: tab bars, the floating glass sidebar with the store switcher, settings, the store picker      | same                |
-| G     | The furniture: one lockup, one editorial card, glass controls, ambient colour, overlays, autocomplete     | same                |
-| H     | Get, from anywhere: one flow per page, opening, the desktop QR, not for your store                        | same                |
-| I     | The pages: Today from the feeds, Apps and Games, categories, sources, the app page, search, the new pages | same                |
-| J     | The PWA: install, the service worker, the offline state                                                   | same                |
-| K     | The review loop and the gate                                                                              | same                |
+| Phase | Delivers                                                                                                             | Branch              |
+| ----- | -------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| A     | The record: ADRs 0045–0047, the spec amendments, this plan                                                           | `feat/m4e-redesign` |
+| B     | The design system: device classes, materials, the sheet radius, the dark ground and type per chrome                  | same                |
+| C     | The brand: the cabinet mark, the wordmark, the icons, the manifest and Open Graph mark                               | same                |
+| D     | Five stores, and every page from the edge: the store in the path, edge caching, prefetch on intent, prebuilt deploys | same                |
+| E     | A category and labels for every app: overrides, the App Store genre, the feed's `nsfw`, flag suggestions             | same                |
+| F     | The chrome: tab bars, the floating glass sidebar with the store switcher, settings, the store picker                 | same                |
+| G     | The furniture: one lockup, one editorial card, glass controls, ambient colour, overlays, autocomplete                | same                |
+| H     | Get, from anywhere: one flow per page, opening, the desktop QR, not for your store                                   | same                |
+| I     | The pages: Today from the feeds, Apps and Games, categories, sources, the app page, search, the new pages            | same                |
+| J     | The PWA: install, the service worker, the offline state                                                              | same                |
+| K     | The review loop and the gate                                                                                         | same                |
 
 Each phase ends with a gate and leaves the site working, so a phase can ship on its own.
 
@@ -77,7 +77,7 @@ The spec decides the product. These are the plan's own calls, so the executor do
    - `--font-wordmark` and the storefront `Wordmark` go. STiX's own lockup belongs to single-source mode, milestone 8.
 10. **One builder for the store's rows.** `storeOptions(words)` in `apps/web/modules/shell/store-options.ts` (Task 15)
     feeds the switcher, the picker, settings and the Get sheet. `STORE_IDS` becomes a `const` tuple. Carriers carry
-    `downloadUrl` as data, never rendered. Milestone 4d's open Task 16 is amended from four store filters to six.
+    `downloadUrl` as data, never rendered. Milestone 4d's open Task 16 is taken over by Tasks 16b and 16c.
 11. **Facts decided once, at index time.**
     - The App Store facts live in `@altshelf/db` (`app_store_facts`), and registry overrides reach the snapshot as a
       `category_overrides` table.
@@ -98,7 +98,15 @@ The spec decides the product. These are the plan's own calls, so the executor do
     ribbon, the category tiles and the per-category shelves leave Today.
 17. **Get is one provider in `app/[locale]/layout.tsx`.** `InstallActions` and `ActionSheet` are deleted. The desktop QR
     code is drawn at `/api/qr?path=`.
-18. **The worker caches by kind.**
+18. **Every page comes from the edge, and is rendered about once per day** (redesign spec §7.10, ADR 0048). The store
+    moves from the cookie into the path, and the proxy (or a config rewrite) maps it there unseen. A page is cached at
+    the edge until the next daily deployment, and so is the API the Get flow reads. Links prefetch on intent, not on
+    sight. Production builds run in GitHub Actions and reach Vercel prebuilt. Measured before deciding (2026-10-19):
+    - every page answered `private, no-store` and missed the cache, rendered in `iad1` for a visitor entering at `fra1`,
+      0.4–0.6 s to the first byte against 0.22 s for an edge hit;
+    - one Today visit made 72 renders, the document plus 71 prefetches;
+    - from 17 September to 18 October, rendering cost $8.05 (56 % of usage) and builds $4.69 (33 %), before launch.
+19. **The worker caches by kind.**
     - Pages are network-first with an `/offline` fallback.
     - Images and static assets are stale-while-revalidate (Serwist's `defaultCache`).
     - The worker is `/serwist/sw.js`, with scope `/`.
@@ -127,6 +135,8 @@ The spec decides the product. These are the plan's own calls, so the executor do
 - A change to `@altshelf/core` or `@altshelf/cli` carries a changeset.
 - `pnpm check` and `pnpm test` before every commit; `pnpm plan:status` after every task. Conventional Commits, scope
   from the enumerated list, subject at most 100 characters.
+- No page reads `cookies()` or `headers()`: the store and the locale come from the path, so every response can be cached
+  by its address (from Task 16b).
 - Review sizes: a phone at 390 × 844 with touch, a tablet at 1180 × 820 with touch, and a desktop at 1440 × 900 with a
   mouse, each in both schemes.
 
@@ -162,16 +172,20 @@ task named.
   - `docs/adr/0046-five-stores.md` (amends 0043: Feather and LiveContainer, `installLink`, `altstore-classic://`);
   - `docs/adr/0047-a-category-and-labels-for-every-app.md` (amends spec §9's labels: categories decided at index time,
     the feed's `nsfw`, flag suggestions);
+  - `docs/adr/0048-every-page-from-the-edge.md` (amends 0043 and 0044: the store in the path, pages cached at the edge
+    until the next deployment, prefetch on intent, prebuilt deploys). Task 16a fills in its measurements;
   - this plan.
 - Modify: `docs/specs/2026-09-02-altshelf-design.md`:
   - §16 row 4 gains document 4e, and row 7 loses the brand deliverables;
   - §17 gains "Ask the AltStore team's agreement to a mark derived from theirs";
   - a pointer to the redesign spec is added at the head of §7.1, §9, §14, §19 and §20;
   - §0's decision table gains rows for the three ADRs.
+- Modify: `docs/plans/2026-09-07-altshelf-m4d-static-catalogue.md`: Task 16 struck through, superseded by this plan's
+  Tasks 16b and 16c.
 - Modify: `docs/plans/PROGRESS.md` (generated).
 
-- [ ] Write the three ADRs in the house form (front matter with `title`, `status: accepted`, `date`, `decision`, `spec`,
-      `amends`), each citing the redesign spec's section.
+- [ ] Write ADRs 0045–0047, and 0048 with its decision pending Task 16a, in the house form (front matter with `title`,
+      `status: accepted`, `date`, `decision`, `spec`, `amends`), each citing the redesign spec's section.
 - [ ] Amend the main spec as listed; keep its own wording elsewhere untouched.
 - [ ] `pnpm plan:status`; confirm `plan-progress.test.ts` passes with 4e listed as not started.
 - [ ] `pnpm check`, then commit: `docs: the redesign — ADRs 0045 to 0047, the spec amendments and milestone 4e`.
@@ -822,7 +836,7 @@ per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
 
 ---
 
-# Phase D — five stores
+# Phase D — five stores, and every page from the edge
 
 ### Task 13: Feather, LiveContainer and `altstore-classic` in `@altshelf/core`
 
@@ -941,7 +955,6 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
   - `apps/web/data/types.ts` (`VersionView`, `toVersionView`);
   - the three pages that render `InstallActions`;
   - `apps/web/messages/en-GB.json` and `de.json`;
-  - `docs/plans/2026-09-07-altshelf-m4d-static-catalogue.md` (Task 16's "four stores").
 - Tests:
   - create `apps/web/__tests__/modules/shell/store-options.test.ts`;
   - modify `apps/web/__tests__/modules/storefront/install-actions.test.tsx`,
@@ -995,9 +1008,8 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
     - `settings.storeFeatherLine` "Sends the app to Feather, which signs it with your own certificate.";
     - `settings.storeLivecontainerLine` "Sends the app to LiveContainer, which runs it inside itself, without app
       extensions.".
-- [ ] Amend milestone 4d's Task 16 so `generateStaticParams` runs over every store filter (six) rather than four.
 - [ ] Run it and see it pass; `pnpm check`. Commit
-      `feat(web): Feather and LiveContainer as stores, with links that     install`. Then `pnpm plan:status`.
+      `feat(web): Feather and LiveContainer as stores, with links that install`. Then `pnpm plan:status`.
 
 ### Task 16: a source knows whether it holds a PAL app
 
@@ -1028,6 +1040,171 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
 - [ ] Run them and see them pass. Commit `feat(web): Feather is never offered a source it would refuse`. Then
       `pnpm plan:status`.
 
+### Task 16a: spike — where the proxy runs, and what the edge will cache
+
+A throwaway branch, `spike/edge-cache`, deleted when the decision is written. Nothing from it is merged.
+
+**Files.** The spike only; then `docs/adr/0048-every-page-from-the-edge.md` (its measurements and decision).
+
+- [ ] On the spike branch, give `/sources` the store from a path segment (`all` and `pal`) and deploy two previews with
+      `vercel deploy`:
+  - **(A) prerendered:** `generateStaticParams` over the two stores, the page static.
+  - **(B) rendered once and cached:** the page dynamic, with `Vercel-CDN-Cache-Control: max-age=31536000` set on its
+    response through `next.config.ts` `headers()`.
+- [ ] On each preview, run the probe from the redesign spec §7.10 (curl twice per URL, with and without
+      `altshelf-store=pal`). Record:
+  - `x-vercel-cache` on the second request;
+  - whether `x-vercel-id` shows a function hop (`fra1::iad1`) on a hit;
+  - whether the `pal` and `all` responses differ, which proves the cache is keyed on the rewritten path and never serves
+    one store's page to another;
+  - the time to first byte.
+- [ ] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
+      `has: [{ type: 'cookie', key: 'altshelf-store', value: 'pal' }]`, plus a `redirects` entry with `has` on
+      `accept-language` and `missing` on the `NEXT_LOCALE` cookie for the `de` redirect.
+- [ ] Deploy a third preview, then confirm that the first preview's cached URL misses on the new one: a deployment
+      purges the cache.
+- [ ] Decide by the numbers, in ADR 0048:
+  - **Mechanism.** B if a dynamic page with `Vercel-CDN-Cache-Control` hits and stays per store, because it caches every
+    address including its query and adds nothing to the build. Otherwise A.
+  - **Routing.** Keep the proxy if a hit carries no function hop and the proxy adds under 10 ms. Otherwise use the
+    config rewrites.
+- [ ] Delete the branch and the previews (`vercel rm`). Commit the ADR: `docs: ADR 0048, every page from the edge`. Then
+      run `pnpm plan:status`.
+
+### Task 16b: the store in the path (milestone 4d's Task 16)
+
+**Files.**
+
+- Move: `apps/web/app/[locale]/(hub)/**` to `apps/web/app/[locale]/[store]/(hub)/**`, a segment the reader never sees.
+- Modify:
+  - `apps/web/data/store.ts`, which reads `params.store` and parses it with `storeOf`;
+  - every `PageProps` and `generateMetadata` site that reads the store
+    (`grep -rn "currentStore\|cookies()" apps/web/app apps/web/modules`);
+  - `apps/web/proxy.ts`, or `apps/web/next.config.ts` `rewrites`, as ADR 0048 chose;
+  - `apps/web/hooks/use-store.ts`.
+- Test:
+  - `apps/web/__tests__/proxy.test.ts` (or `__tests__/next-config.test.ts`);
+  - `apps/web/__tests__/conventions/no-request-reads.test.ts` (new);
+  - `apps/web/__e2e-tests__/preferences.spec.ts`.
+
+**Interfaces.**
+
+- Produces: the internal path `/<locale>/<store>/…`, where `store` is one of `STORE_FILTERS`, and
+  `storeOf(value: string | undefined): StoreFilter`, which falls back to `'all'`.
+
+- [ ] Failing tests:
+  - Routing: with no cookie, `/apps` resolves to `/en-GB/all/apps`; `altshelf-store=pal` resolves to `/en-GB/pal/apps`;
+    an unknown value resolves to `all`; `/de/apps` with `feather` resolves to `/de/feather/apps`. The address the reader
+    sees never carries the store.
+  - `no-request-reads.test.ts`, `'no page under [store] reads cookies() or headers()'`, by scanning the source.
+  - E2E, `'a store switch reaches the next page'`: choose Feather, then follow a link to a category. The list is
+    Feather's, so the client router cache was cleared by `router.refresh()`.
+- [ ] Run them; they fail.
+- [ ] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
+- [ ] Run them and see them pass, then `pnpm e2e`. Commit:
+      `feat(web): the store is a hidden part of the path, so a page     depends on its address alone`. Then run
+      `pnpm plan:status`.
+
+### Task 16c: every page cached at the edge until the next deployment
+
+**Files.**
+
+- Modify: `apps/web/next.config.ts` (`headers()`), and, under mechanism A, the `[store]` page modules
+  (`generateStaticParams`, `dynamicParams = true`, `revalidate = false`).
+- Test:
+  - `apps/web/__tests__/conventions/edge-cache.test.ts` (new);
+  - `apps/web/__e2e-tests__/cache.spec.ts` (new).
+
+- [ ] Failing tests:
+  - `edge-cache.test.ts`, `'every page under [store] is cached until the next deployment'`.
+    - Under B: `headers()` gives `/:locale/:store/:path*` `Vercel-CDN-Cache-Control: max-age=31536000` and the browser
+      `Cache-Control: public, max-age=0, must-revalidate`.
+    - Under A: every front page module (`/`, `/apps`, `/categories/[category]`, `/sources`, `/news`, and later `/games`,
+      `/guide`, `/status`, `/search`) exports `generateStaticParams` over `routing.locales × STORE_FILTERS`, and every
+      leaf exports `dynamicParams = true` and `revalidate = false`.
+  - `cache.spec.ts`, against `next build && next start`: `/sources` and `/apps/com.rileytestut.Delta` answer with the
+    cache header above, and never with `private` or `no-store`.
+- [ ] Run them; they fail.
+- [ ] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
+      `/categories/[category]?sort=`, `/sources?trust=&page=`) stay rendered per request; ADR 0048 lists them.
+- [ ] Run them and see them pass. Deploy a preview. Run the probe: the second request for each review URL is
+      `x-vercel-cache: HIT`, and its time to first byte is within 50 ms of `/robots.txt` on the same connection.
+- [ ] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
+
+### Task 16d: the API and the Open Graph images, cached the same way
+
+**Files.**
+
+- Modify: `apps/web/app/api/v1/**/route.ts`, every `opengraph-image.tsx`, and `apps/web/app/api/qr/route.ts` once Task
+  42 creates it.
+- Test: `apps/web/__tests__/app/api/cache-headers.test.ts` (new).
+
+- [ ] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
+      handler's response carries `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`. Search
+      answers are included, keyed by their full address. `api/health` stays `no-store`.
+- [ ] Run it; it fails.
+- [ ] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
+      handler.
+- [ ] Run it and see it pass. Commit: `perf(web): the API and the share images are cached at the edge`. Then run
+      `pnpm plan:status`.
+
+### Task 16e: links prefetch on intent, not on sight
+
+**Files.**
+
+- Create: `apps/web/components/storefront/intent-link.tsx`.
+- Modify: `Lockup` and `EditorialCard` once Tasks 31 and 32 create them, plus today's `app-row.tsx`, `feature-card.tsx`,
+  `hero-card.tsx`, `source-card.tsx` and `category-tile.tsx`.
+- Test:
+  - `apps/web/__tests__/components/storefront/intent-link.test.tsx`;
+  - `apps/web/__e2e-tests__/cache.spec.ts`.
+
+**Interfaces.**
+
+- Produces: `IntentLink(props: ComponentProps<typeof Link>)`. It is `Link` with `prefetch={false}`, and it calls
+  `router.prefetch(href)` on `pointerenter`, `focus` and `touchstart`.
+
+- [ ] Failing tests:
+  - `intent-link.test.tsx`:
+    - `'does not prefetch when it scrolls into view'`;
+    - `'prefetches once on pointer enter, focus or touch start'` (`router.prefetch` called once for three events).
+  - `cache.spec.ts`, `'one Today visit makes at most eight page requests besides the document'`. Count the RSC requests
+    after load and two scrolls, without hovering. The tab bar's own links may still prefetch.
+- [ ] Run them; they fail.
+- [ ] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
+- [ ] Run them and see them pass. Commit:
+      `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run `pnpm plan:status`.
+
+### Task 16f: production is built in GitHub Actions and deployed prebuilt
+
+**Files.**
+
+- Modify:
+  - `.github/workflows/index.yml`: the deploy hook step becomes `vercel pull`, `vercel build --prod` and
+    `vercel deploy --prebuilt --prod`;
+  - a new `.github/workflows/deploy.yml`, which runs the same steps on a push to `main`;
+  - `vercel.json`: `"git": { "deploymentEnabled": { "main": false } }`, and an `ignoreCommand` that skips a preview when
+    nothing under `apps/` or `packages/` changed.
+- Test: `apps/web/__tests__/conventions/workflows.test.ts`.
+
+- [ ] Failing test:
+  - `index.yml` and `deploy.yml` end in `vercel deploy --prebuilt --prod` with `VERCEL_TOKEN`, `VERCEL_ORG_ID` and
+    `VERCEL_PROJECT_ID` from secrets.
+  - Neither calls `VERCEL_DEPLOY_HOOK`.
+  - `vercel.json` disables Git deployments of `main` and has the `ignoreCommand`.
+- [ ] Run it; it fails.
+- [ ] Create the token and the secrets.
+  - `vercel tokens add altshelf-actions-deploy`; the maintainer has delegated this to the agent through the Vercel CLI.
+  - `gh secret set VERCEL_TOKEN`, then `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from `.vercel/project.json` after
+    `vercel link`.
+  - Never print the token. Record its name, creation date and the three secret names in ADR 0048, and name them in a
+    comment at the head of both workflows.
+- [ ] Edit the workflows and `vercel.json`. Push over SSH, because the `gh` token has no `workflow` scope.
+- [ ] Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log shows no build step. The
+      next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for production.
+- [ ] Commit: `ci: production is built in Actions and deployed prebuilt; previews skip docs-only pushes`. Then run
+      `pnpm plan:status`.
+
 ### Task 17: Phase D gate
 
 **Files.** Modify `apps/web/__e2e-tests__/preferences.spec.ts` and `apps/web/__e2e-tests__/support/msw-preload.ts` (add
@@ -1039,6 +1216,9 @@ one PAL-only app to the fixture feed if none exists).
   - an `.ipa` app's Get has an `href` starting `feather://install/https://`;
   - choosing LiveContainer gives `livecontainer://install?url=`.
 - [ ] `pnpm check`, `pnpm test`, `pnpm e2e`. Capture the store menu at the three review sizes in both schemes.
+- [ ] On the production deployment after the merge, run the probe. Every review URL, its API reads and its share image
+      hit on the second request. One Today visit makes at most nine requests to pages. Record both in the redesign spec
+      §7.10, and record `vercel usage` for the seven days before and after in §7.10's history.
 - [ ] Commit `test(web): the store switch, carried through to the install link for five stores`. Then
       `pnpm plan:status`.
 
@@ -1723,6 +1903,7 @@ it('orders labels as LABELS does', () =>
 
 **Interfaces.**
 
+- Consumes: `IntentLink` (Task 16e) for the row's link, so a row prefetches on intent.
 - Consumes: `Label` and `LABELS` from `@altshelf/constants/labels`; `AppView.labels` and `AppView.sensitive` (Task 22);
   `Sensitive`; `AppIcon`.
 - Produces:
@@ -1773,6 +1954,7 @@ it('orders labels as LABELS does', () =>
 
 **Interfaces.**
 
+- Consumes: `IntentLink` (Task 16e) for the card's link.
 - Produces:
   - `EditorialCard(props: EditorialCardProps)`, with
     `EditorialCardProps { variant: 'expanded' | 'today'; listing: Listing; eyebrow: string; title?: string; blurb?: string; image?: string; tint?: React.CSSProperties; href: string; action?: React.ReactNode; pill?: string; labelWords: Readonly<Record<Label, string>>; level?: 2 | 3 | 4; revealLabel?: string; priority?: boolean; stretch?: boolean; className?: string }`.
