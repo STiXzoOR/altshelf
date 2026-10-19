@@ -227,7 +227,9 @@ ms behind seventeen skeletons the day before. Pages serve in 11–143 ms from th
 
 # Phase F — the store as a rewrite
 
-### Task 11: middleware, and a page per store
+### ~~Task 11: middleware, and a page per store~~
+
+Superseded on 2026-10-19 by Task 16, the same work rewritten after this approach was measured and reverted.
 
 **Files.** Modify `apps/web/proxy.ts` (or create `apps/web/middleware.ts` beside it) to read `altshelf-store` and
 rewrite onto an internal segment; modify the route group so the store is a route parameter with `generateStaticParams`

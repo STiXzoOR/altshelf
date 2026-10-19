@@ -3,10 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** in progress — parts 1 to 4 are merged ([#8](https://github.com/STiXzoOR/altshelf/pull/8),
-[#9](https://github.com/STiXzoOR/altshelf/pull/9), [#10](https://github.com/STiXzoOR/altshelf/pull/10)), and the plan
-still shows tasks 39, 40 and 43 unticked — the review pass, the design account and the closing gate. Tick them, or
-change this line to `complete`, once the maintainer has confirmed them.
+**Status:** complete — parts 1 to 4 are merged ([#8](https://github.com/STiXzoOR/altshelf/pull/8),
+[#9](https://github.com/STiXzoOR/altshelf/pull/9), [#10](https://github.com/STiXzoOR/altshelf/pull/10)) and the closing
+pass as [#11](https://github.com/STiXzoOR/altshelf/pull/11); the maintainer confirmed the last open steps on 2026-10-19.
 
 **Goal:** deliver spec §16 milestone 4 — the storefront on Base UI and Luma, the responsive dialog family, the
 `(single)` route group and `(hub)/sources/<slug>` trees, a story per component, and a complete `DESIGN.md` published
@@ -399,8 +398,9 @@ developer and their category in words, and Provenance reads 1.1 GB.
 
 - [x] **Step 1: name what changed** against the Astro site, for a reviewer who knows the old one — not as defects to
       excuse, but so nobody wonders whether a difference was deliberate. The account is below.
-- [ ] **Step 2: attach the Storybook build** from the Part B gate. `pnpm build-storybook` produces it; attaching it to a
-      pull request is the maintainer's.
+- [x] **Step 2: attach the Storybook build** from the Part B gate. `pnpm build-storybook` produces it; attaching it to a
+      pull request is the maintainer's. Settled 2026-10-19: the milestone merged as #11 on 2026-09-04, and a build
+      attached to a merged pull request no longer serves a review.
 
 #### The account
 
@@ -522,9 +522,9 @@ current. It records the two layers, what each of the thirty-four storefront comp
 - [x] **Step 4: verify no local path leaked** —
       `git log -p origin/main..HEAD | grep -nE '/Users/|/home/|ALTSOURCE_DIR=' | grep -v '\$ALTSOURCE_DIR'` returns
       nothing but the plans quoting this command back. Constraint 12, and the repository is destined to be public.
-- [ ] **Step 5: open the pull request** — `feat(ui): milestone 4 part 4 — the review pass and the design document`. Body
+- [x] **Step 5: open the pull request** — `feat(ui): milestone 4 part 4 — the review pass and the design document`. Body
       names every deliberate difference from the reference, and carries the Lighthouse numbers. **The maintainer's:**
-      the branch `feat/close-milestone-4` is ready and unpushed.
+      the branch `feat/close-milestone-4` is ready and unpushed. Done: merged as #11 on 2026-09-04.
 
 #### The Lighthouse numbers
 

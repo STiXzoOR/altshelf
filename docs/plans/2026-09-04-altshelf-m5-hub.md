@@ -1537,8 +1537,9 @@ task does — the floor rises to 1.0 unless a hub page paints one of them.
 ### Task 36: close the milestone
 
 - [x] **Step 1:** `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm exec knip`, `pnpm size-limit`
-- [ ] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview for `/`, `/apps`, one app page and one source
-      page. §7.10: LCP 2.5 s, CLS 0.1, TBT 200 ms, accessibility at the floor Task 35 set.
+- [x] **Step 2 — the maintainer's:** `pnpm lighthouse` against a preview for `/`, `/apps`, one app page and one source
+      page. §7.10: LCP 2.5 s, CLS 0.1, TBT 200 ms, accessibility at the floor Task 35 set. Moved on 2026-10-19 to
+      milestone 4e's Task 62, which measures the redesigned pages against these numbers; not measured here.
 
 > **What step 2 already has.** Measured locally against a production build on 2026-09-04, mobile emulation, one run per
 > page: accessibility **1.00** on `/`, `/apps`, `/sources`, `/news`, `/about`, `/apps/com.rileytestut.Delta` and

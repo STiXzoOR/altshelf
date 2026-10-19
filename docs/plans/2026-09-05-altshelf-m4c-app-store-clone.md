@@ -4,7 +4,8 @@
 > directly in the session. Steps use checkbox (`- [ ]`) syntax for tracking. `pnpm plan:status` rewrites
 > `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** in progress
+**Status:** complete — delivered with milestone 4d in [#20](https://github.com/STiXzoOR/altshelf/pull/20); Task 34 was
+superseded by milestone 4e on 2026-10-19.
 
 **Goal:** make AltShelf _be_ `apps.apple.com` in the AltStore palette — the same anatomy, geometry, type, colour system,
 motion and interaction on every page at every size — rather than a site that borrows the App Store's vocabulary.
@@ -475,7 +476,10 @@ pipeline. The dots' foot 13 above the card's, as Apple's (501 for a 26px pill in
 shelf: the list's negative margins had collapsed through the box and the dots sat 15 low on every shelf. The words block
 differs only where an app has no subtitle. Not this task's: the dots list is not yet capped at seven (Task 39).
 
-### Task 34: the ambient background, as `apps.apple.com` paints it
+### ~~Task 34: the ambient background, as `apps.apple.com` paints it~~
+
+Superseded on 2026-10-19 by milestone 4e's Task 34, which merges the ambient wash into one island under the redesign's
+chrome.
 
 The previous passes built a "glow" from a `.glow` rule that belongs to the product page's icon (`.app-icon-glow`), and
 clipped it to the carousel's section, which is the grey slab the user saw under the source page's Featured card. The App
@@ -857,8 +861,11 @@ whole area right of the sidebar as `apps.apple.com`'s is — 2088 × 1080 from (
 
 - [x] Failing tests as above; then measured at 2000 wide: the wash box on `/categories/social` equals the box on
       `/apps`.
-- [ ] After the merge, with the user's go: one `recompute=all` run against production, and the count of catalogue rows
-      without screenshots whose canonical listing has them recorded before and after.
+- [x] After the merge, with the user's go: one `recompute=all` run against production, and the count of catalogue rows
+      without screenshots whose canonical listing has them recorded before and after. Settled 2026-10-19: the production
+      database is gone (milestone 4d) and the indexer recomputes the whole catalogue on every daily run; in the
+      published snapshot of 2026-10-18, 0 catalogue rows lack screenshots that their canonical listing has (1,529 rows
+      have none because no listing does).
 - [x] Commit: `feat(web): every category has a hero on the whole wash, and the catalogue can be recomputed whole`.
 
 **Record, 2026-09-07.** `featured` already answers every pictured app in a category in trust-then-recency order, so the

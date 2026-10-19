@@ -3201,8 +3201,9 @@ describe('shouldOfferInstall', () => {
       a raised budget a dated decision, so write the maintainer's figure into `.size-limit.json` and §7.10's history
       with the date.
 - [ ] Add `--collect.url="$URL/games"` and `--collect.url="$URL/search"` to `lighthouse.yml`, then run Lighthouse on the
-      preview. The accessibility category stays 1.0; record total blocking time and the script transfer per page in
-      §7.10's history.
+      preview. Milestone 5's acceptance moves here: `/`, `/apps`, one app page and one source page within §7.10's LCP
+      2.5 s, CLS 0.1 and TBT 200 ms. The accessibility category stays 1.0; record total blocking time and the script
+      transfer per page in §7.10's history.
 - [ ] Run `pnpm --filter @altshelf/web test:stories`: axe reports nothing new across every story, and no story added in
       this milestone is missing (`story-coverage`).
 - [ ] Commit: `chore(web): milestone 4e measured against the budgets` (or `docs:` if only §7.10 moved). Run
