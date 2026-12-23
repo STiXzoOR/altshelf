@@ -209,6 +209,18 @@ describe('the hub chrome’s sidebar', () => {
     expect(sections.querySelector('[aria-current="page"]')).toBeNull()
   })
 
+  it('opens the settings from the sidebar’s foot, with the reader’s language and the site’s links', async () => {
+    const user = userEvent.setup()
+    render(<HubChrome section='sources'>x</HubChrome>, { pathname: '/sources' })
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Settings' })
+
+    expect(within(sheet).getByRole('group', { name: 'Appearance' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('link', { name: 'Deutsch' })).toHaveAttribute('href', '/de/sources')
+    expect(within(sheet).getByRole('link', { name: 'About AltShelf' })).toHaveAttribute('href', '/about')
+  })
+
   it('opens from the top bar on a tablet, as the same sidebar in a panel', async () => {
     const user = userEvent.setup()
     const view = render(<HubChrome section='today'>x</HubChrome>, { device: 'tablet' })
@@ -220,6 +232,7 @@ describe('the hub chrome’s sidebar', () => {
     expect(within(panel).getByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
     expect(within(panel).getByRole('search', { name: 'Search apps' })).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: /^Store:/ })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Settings' })).toBeInTheDocument()
   })
 })
 

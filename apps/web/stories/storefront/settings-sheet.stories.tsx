@@ -1,0 +1,82 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, screen, userEvent, within } from 'storybook/test'
+import { SettingsButton, SettingsSheet } from '@/components/storefront/settings-sheet'
+
+/**
+ * Everything a reader can set: a sheet from the foot of a phone, a dialog elsewhere. Its round button is the one at the
+ * end of Today's title.
+ */
+const meta: Meta<typeof SettingsSheet> = {
+  title: 'Storefront/Settings sheet',
+  component: SettingsSheet,
+  parameters: { layout: 'fullscreen' },
+  args: {
+    trigger: <SettingsButton label='Open settings' />,
+    words: {
+      title: 'Settings',
+      appearance: 'Appearance',
+      language: 'Language',
+      store: 'Store',
+      sensitive: 'Sensitive content',
+      sensitiveBlur: 'Blur',
+      sensitiveShow: 'Show',
+      notices: 'Notices',
+      noticesReset: 'Show dismissed notices again',
+      about: 'About'
+    },
+    appearance: [
+      { value: 'system', label: 'System' },
+      { value: 'light', label: 'Light' },
+      { value: 'dark', label: 'Dark' }
+    ],
+    locales: [
+      { label: 'English (UK)', href: '/', locale: 'en-GB', current: true },
+      { label: 'Deutsch', href: '/', locale: 'de', current: false }
+    ],
+    store: <span className='text-body'>every store</span>,
+    links: [
+      { label: 'About AltShelf', href: '/about' },
+      { label: 'GitHub', href: 'https://example.invalid', external: true }
+    ]
+  },
+  decorators: [
+    (Story) => (
+      <div className='flex h-dvh items-start justify-end p-6'>
+        <Story />
+      </div>
+    )
+  ]
+}
+
+export default meta
+type Story = StoryObj<typeof SettingsSheet>
+
+export const Closed: Story = {}
+
+export const Open: Story = {
+  play: async (context) => {
+    await userEvent.click(within(context.canvasElement).getByRole('button', { name: 'Open settings' }))
+    await expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeVisible()
+  }
+}
+
+/** At 390 with touch the same sheet rises from the foot. */
+export const OnAPhone: Story = { ...Open, globals: { viewport: { value: 'phone', isRotated: false } } }
+
+export const InGermanWords: Story = {
+  ...Open,
+  args: {
+    words: {
+      title: 'Einstellungen',
+      appearance: 'Darstellung',
+      language: 'Sprache',
+      store: 'Store',
+      sensitive: 'Sensible Inhalte',
+      sensitiveBlur: 'Unscharf',
+      sensitiveShow: 'Zeigen',
+      notices: 'Hinweise',
+      noticesReset: 'Ausgeblendete Hinweise wieder zeigen',
+      about: 'Über'
+    }
+  }
+}

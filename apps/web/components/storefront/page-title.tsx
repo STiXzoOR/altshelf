@@ -8,7 +8,8 @@ import { cn } from '@altshelf/ui/lib/utils'
  * and a tablet it is iOS's large title, and the chrome's nav bar takes it over as it scrolls away.
  * Both are the `large-title` role, so the component names neither size. The lede sits under it at body size in
  * the secondary label. The trailing control — a search field, a filter — sits beside the title from `sm` and under
- * it on a phone, which has no room beside a large title for anything.
+ * it on a phone, which has no room beside a large title for a field. The accessory is a round button, and stands at the
+ * end of the title itself on every device, where the App Store has the account.
  *
  * It is a server component with no state: the chrome owns the sentinel that decides when the nav bar takes over,
  * exactly as it does for a storefront's hero, so there is one mechanism and two chromes.
@@ -25,10 +26,18 @@ interface PageTitleProps {
   lede?: string
   /** A control that belongs to the page: the search field on browse, the submit link on the directory. */
   trailing?: React.ReactNode
+  /** A round control at the end of the title itself, on every device: Today's settings. */
+  accessory?: React.ReactNode
   className?: string | undefined
 }
 
 export function PageTitle(props: PageTitleProps) {
+  const heading = (
+    <h1 data-slot='page-title-heading' className='min-w-0 text-large-title font-bold'>
+      {props.title}
+    </h1>
+  )
+
   return (
     <header
       data-slot='page-title'
@@ -37,10 +46,18 @@ export function PageTitle(props: PageTitleProps) {
         props.className
       )}
     >
-      <div className='min-w-0'>
-        <h1 data-slot='page-title-heading' className='text-large-title font-bold'>
-          {props.title}
-        </h1>
+      <div className={cn('min-w-0', props.accessory !== undefined && 'flex-1')}>
+        {props.accessory === undefined ? (
+          heading
+        ) : (
+          <div data-slot='page-title-row' className='flex items-center justify-between gap-4'>
+            {heading}
+            {/* Taller than the title's own line, so it takes none of its height from the page. */}
+            <div data-slot='page-title-accessory' className='-my-1 shrink-0'>
+              {props.accessory}
+            </div>
+          </div>
+        )}
         {props.lede === undefined ? null : (
           <p data-slot='page-title-lede' className='mt-1 text-body text-muted-foreground'>
             {props.lede}

@@ -9,7 +9,7 @@ import {
   Wrench01Icon
 } from '@hugeicons/core-free-icons'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { StorefrontSidebar } from '@/components/storefront/sidebar'
+import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 
 /**
  * The desktop's sidebar: a floating pane of glass beside the page, with the page's wash running under it. The wash here
@@ -38,14 +38,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
         { value: 'pal', label: 'AltStore PAL', icon: Store01Icon }
       ]
     },
-    appearance: {
-      label: 'Appearance',
-      options: [
-        { value: 'system', label: 'System' },
-        { value: 'light', label: 'Light' },
-        { value: 'dark', label: 'Dark' }
-      ]
-    },
+    settings: <SidebarSettingsRow label='Settings' />,
     search: { label: 'Search apps', placeholder: 'Search', action: '/apps', path: '/apps' },
     categories: {
       label: 'Categories',
@@ -55,8 +48,6 @@ const meta: Meta<typeof StorefrontSidebar> = {
         { href: '/categories/photo-video', label: 'Photo & Video', icon: Camera01Icon }
       ]
     },
-    linkHref: 'https://example.invalid',
-    linkLabel: 'GitHub',
     children: <div className='flex-1 p-6 text-sm text-muted-foreground'>The page beside it.</div>
   },
   decorators: [

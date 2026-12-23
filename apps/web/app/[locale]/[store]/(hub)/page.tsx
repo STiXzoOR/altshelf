@@ -23,6 +23,7 @@ import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { Settings } from '@/modules/shell/settings'
 import { storeOf } from '@/modules/shell/store-cookie'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -325,8 +326,16 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
     <HubChrome
       section='today'
       hero={
-        <div className={PAGE_TITLE_INSET}>
-          <PageTitle title={t('today')} />
+        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+          <PageTitle
+            title={t('today')}
+            // A desktop has them at the foot of its sidebar.
+            accessory={
+              <div className='desktop:hidden'>
+                <Settings />
+              </div>
+            }
+          />
         </div>
       }
     >

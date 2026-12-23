@@ -1,7 +1,7 @@
 import { InternetAntenna02Icon, Layers01Icon, News01Icon, Store01Icon, Wrench01Icon } from '@hugeicons/core-free-icons'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, screen, userEvent, within } from 'storybook/test'
-import { StorefrontSidebar } from '@/components/storefront/sidebar'
+import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 
 /** An iPad's sidebar, 1180 wide: the desktop's own, in a pane of thick glass that comes in from the start edge. */
@@ -31,14 +31,7 @@ const meta: Meta<typeof SidebarPanel> = {
             { value: 'pal', label: 'PAL', icon: Store01Icon }
           ]
         }}
-        appearance={{
-          label: 'Appearance',
-          options: [
-            { value: 'system', label: 'System' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' }
-          ]
-        }}
+        settings={<SidebarSettingsRow label='Settings' />}
         search={{ label: 'Search apps', placeholder: 'Search', action: '/apps', path: '/apps' }}
         categories={{
           label: 'Categories',

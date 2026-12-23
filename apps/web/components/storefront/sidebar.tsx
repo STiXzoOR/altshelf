@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Search01Icon } from '@hugeicons/core-free-icons'
+import { Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs'
 import { useDebounceCallback } from 'usehooks-ts'
@@ -25,7 +25,6 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
 import type { SegmentedOption } from '@/components/storefront/segmented'
 import { StoreMenu } from '@/components/storefront/store-menu'
-import { ThemeToggle } from '@/components/storefront/theme-toggle'
 import { Wordmark } from '@/components/storefront/wordmark'
 import type { StoreFilter } from '@/hooks/use-store'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -63,12 +62,9 @@ export interface SidebarNavItem {
   badge?: string
 }
 
-interface SidebarChoice<Value extends string> {
+interface SidebarStore {
   label: string
-  options: readonly SegmentedOption<Value>[]
-}
-
-interface SidebarStore extends SidebarChoice<StoreFilter> {
+  options: readonly SegmentedOption<StoreFilter>[]
   /** The word between the site's name and the store's in the lockup: "for". */
   connective?: string | undefined
 }
@@ -104,7 +100,6 @@ interface StorefrontSidebarProps {
   items: readonly SidebarNavItem[]
   /** The store filter, as the lockup's menu. */
   store: SidebarStore
-  appearance: SidebarChoice<'system' | 'light' | 'dark'>
   /** The search form under the lockup. */
   search?: SidebarSearch | undefined
   /** One source's own sections, under the primary navigation, when the page is inside that source. */
@@ -116,8 +111,8 @@ interface StorefrontSidebarProps {
    * glass an iPad's top bar opens, with no page beside it.
    */
   variant?: 'rail' | 'panel' | undefined
-  linkHref?: string
-  linkLabel?: string
+  /** What stands at the foot: the settings, opened by a `SidebarSettingsRow`. */
+  settings: React.ReactNode
   className?: string
 }
 
@@ -290,6 +285,20 @@ function SearchForm(props: SearchFormProps) {
   )
 }
 
+interface SidebarSettingsRowProps extends Omit<React.ComponentProps<typeof SidebarMenuButton>, 'children'> {
+  label: string
+}
+
+/** The last row. What opens the settings hands it its behaviour, so it passes that on. */
+export function SidebarSettingsRow({ label, className, ...props }: SidebarSettingsRowProps) {
+  return (
+    <SidebarMenuButton type='button' {...props} className={cn(ROW, QUIET_ROW, className)}>
+      <Icon icon={Settings01Icon} strokeWidth={1.7} className='text-muted-foreground' />
+      <span>{label}</span>
+    </SidebarMenuButton>
+  )
+}
+
 const SHELL = {
   // 236px and its two margins are the 260 of `--dock`. Over the page, whose own controls are positioned as well.
   rail: 'sticky top-3 z-40 m-3 hidden h-[calc(100dvh-var(--spacing)*6)] w-59 shrink-0 self-start rounded-3xl material-bar desktop:flex',
@@ -355,18 +364,8 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           )}
         </SidebarContent>
 
-        <SidebarFooter data-slot='sidebar-settings' className='gap-3 px-3.5 py-0'>
-          <ThemeToggle label={props.appearance.label} options={props.appearance.options} />
-          {props.linkHref === undefined || props.linkLabel === undefined ? null : (
-            // The project's own site, which is off this app: an anchor rather than a route.
-            <a
-              href={props.linkHref}
-              rel='noopener noreferrer'
-              className='text-callout text-muted-foreground hover:text-primary'
-            >
-              {props.linkLabel}
-            </a>
-          )}
+        <SidebarFooter data-slot='sidebar-settings' className='px-3.5 py-0'>
+          {props.settings}
         </SidebarFooter>
       </Sidebar>
       {props.children}

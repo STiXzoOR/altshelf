@@ -57,6 +57,24 @@ describe('page-title', () => {
     expect(view.container.querySelector('[data-slot="page-title-trailing"]')).toBeNull()
   })
 
+  it('puts an accessory at the trailing end of the large title', () => {
+    const view = render(<PageTitle title='Today' accessory={<button type='button'>Settings</button>} />)
+    const row = view.container.querySelector('[data-slot="page-title-row"]')
+
+    // Beside the title on every device, where the App Store has its account button; a trailing control goes under it on a
+    // phone.
+    expect(row).toHaveClass('flex', 'items-center', 'justify-between')
+    expect(row?.firstElementChild).toBe(screen.getByRole('heading', { level: 1, name: 'Today' }))
+    expect(row?.lastElementChild).toHaveAttribute('data-slot', 'page-title-accessory')
+    expect(row?.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Settings' }))
+  })
+
+  it('renders no accessory slot when there is none', () => {
+    const view = render(<PageTitle title='Today' />)
+
+    expect(view.container.querySelector('[data-slot="page-title-accessory"]')).toBeNull()
+  })
+
   it('has no axe violations', async () => {
     const view = render(<PageTitle title='Apps' lede='Every app.' trailing={<input aria-label='Search apps' />} />)
     const results = await axe(view.container)

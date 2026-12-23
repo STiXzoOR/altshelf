@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Footer } from '@/components/storefront/footer'
-import { StorefrontSidebar } from '@/components/storefront/sidebar'
+import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { LOCALE_NAMES } from '@/i18n/names'
@@ -12,8 +12,9 @@ import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
-import { storeOptions } from '@/modules/shell/store-options'
+import { Settings } from '@/modules/shell/settings'
 import { GAMES_HREF, type HubTab, hubTabs } from '@/modules/shell/tabs'
+import { useStoreOptions } from '@/modules/shell/use-store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
 
 /**
@@ -54,6 +55,7 @@ export function HubChrome(props: HubChromeProps) {
   const t = useTranslations('source')
   const locale = useLocale()
   const pathname = usePathname()
+  const stores = useStoreOptions()
 
   // The App Store's footer rows (§20.5): every locale this deployment serves, as the same page in that language,
   // and the site's own links.
@@ -70,27 +72,6 @@ export function HubChrome(props: HubChromeProps) {
 
   const categories = useCategoryGroup(props.category)
 
-  // The sidebar's lockup reads "AltShelf for <store>" (§20.5), so the first option needs words that follow "for":
-  // "every store" rather than the sheet's segment "All".
-  const storeMenu = {
-    label: preferences('storeLabel'),
-    connective: preferences('storeConnective'),
-    options: storeOptions({
-      all: preferences('storeAny'),
-      pal: preferences('storePal'),
-      classic: preferences('storeClassic'),
-      sidestore: preferences('storeSidestore'),
-      feather: preferences('storeFeather'),
-      livecontainer: preferences('storeLivecontainer')
-    })
-  }
-
-  const appearanceOptions = [
-    { value: 'system', label: preferences('appearanceSystem') },
-    { value: 'light', label: preferences('appearanceLight') },
-    { value: 'dark', label: preferences('appearanceDark') }
-  ] as const
-
   // The page's tab. A category belongs to Games or to Apps, and in the sidebar its own row says which it is.
   const page = props.section === 'search' ? undefined : props.section
   const tab = props.category === undefined ? page : isGames(props.category) ? 'games' : 'apps'
@@ -104,8 +85,12 @@ export function HubChrome(props: HubChromeProps) {
     name: 'AltShelf',
     navLabel: nav('sections'),
     items,
-    store: storeMenu,
-    appearance: { label: preferences('appearanceLabel'), options: appearanceOptions },
+    store: {
+      label: preferences('storeLabel'),
+      connective: preferences('storeConnective'),
+      options: stores
+    },
+    settings: <Settings trigger={<SidebarSettingsRow label={preferences('title')} />} />,
     search: {
       label: nav('searchLabel'),
       placeholder: nav('searchPlaceholder'),

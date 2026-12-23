@@ -38,6 +38,28 @@ test('the install sheet opens and closes on a phone', async ({ page }) => {
   await expect(sheet).toBeHidden()
 })
 
+test.describe('on a phone with touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the settings sheet is how a phone reaches the preferences', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Open settings' }).tap()
+
+    const sheet = page.getByRole('dialog', { name: 'Settings' })
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('heading', { name: 'Appearance' })).toBeVisible()
+    // The controls bleed past the body for their shadows, and the sheet must not scroll sideways for it.
+    expect(
+      await sheet
+        .locator('[data-slot="responsive-dialog-body"]')
+        .evaluate((body) => body.scrollWidth - body.clientWidth)
+    ).toBeLessThanOrEqual(0)
+
+    await sheet.getByRole('button', { name: 'Dark', exact: true }).tap()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+  })
+})
+
 test('the page behind a dialog keeps its place, and the focus goes back to what opened it', async ({ page }) => {
   await page.setViewportSize(DESKTOP)
   await page.goto('/sources/stix')

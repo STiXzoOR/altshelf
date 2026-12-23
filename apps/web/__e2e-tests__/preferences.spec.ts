@@ -110,7 +110,8 @@ for (const path of ['/sources/stix', '/sources/stix/apps']) {
 test('the appearance choice writes the class the tokens key off', async ({ page }) => {
   await page.goto('/sources/stix')
 
-  await page.getByRole('button', { name: 'Dark', exact: true }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Dark', exact: true }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
 
   await page.reload()

@@ -6,7 +6,7 @@ import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { StorefrontSidebar } from '@/components/storefront/sidebar'
+import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -38,14 +38,6 @@ const STORE = {
   ]
 } as const
 
-const APPEARANCE = {
-  label: 'Appearance',
-  options: [
-    { value: 'system', label: 'System' },
-    { value: 'dark', label: 'Dark' }
-  ]
-} as const
-
 interface RenderSidebarOptions {
   searchParams?: string
   pathname?: string
@@ -64,7 +56,7 @@ function renderSidebar(
       navLabel='Primary'
       items={ITEMS}
       store={STORE}
-      appearance={APPEARANCE}
+      settings={<SidebarSettingsRow label='Settings' />}
       {...overrides}
     >
       {children}
@@ -128,7 +120,7 @@ describe('the shell', () => {
     for (const gone of ['hidden', 'sticky', 'm-3', 'w-59', 'z-40']) {
       expect(root, gone).not.toHaveClass(gone)
     }
-    expect(root.outerHTML).not.toMatch(/material-(glass|bar|clear)/)
+    expect(root.outerHTML).not.toMatch(/material-/)
     // The registry's provider is the screen's height, which is more than the panel's.
     expect(view.container.querySelector('[data-slot="sidebar-wrapper"]')).toHaveClass('h-full', 'min-h-0')
   })
@@ -360,16 +352,12 @@ describe('the foot', () => {
     expect(sidebar(view.container).lastElementChild).toHaveAttribute('data-slot', 'sidebar-settings')
   })
 
-  it('offers the appearance control', () => {
+  it('draws Settings as a row of its own, that opens whatever the caller gives it', () => {
     renderSidebar()
+    const row = screen.getByRole('button', { name: 'Settings' })
 
-    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument()
-  })
-
-  it('renders the project link only when there is one, and opens it safely', () => {
-    renderSidebar({ linkHref: 'https://example.invalid', linkLabel: 'GitHub' })
-
-    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(row).toHaveClass('h-7.5', 'pointer-coarse:h-11', 'text-sm')
+    expect(row.querySelector('svg')).toHaveClass('text-muted-foreground')
   })
 })
 
@@ -447,8 +435,6 @@ describe('the search field on the Apps page', () => {
 describe('accessibility', () => {
   it('has no axe violations with everything', async () => {
     const view = renderSidebar({
-      linkHref: 'https://example.invalid',
-      linkLabel: 'GitHub',
       search: { label: 'Search apps', placeholder: 'Search', action: '/apps' },
       categories: {
         label: 'Categories',

@@ -166,6 +166,25 @@ describe('the home page', () => {
   })
 })
 
+describe('the front’s title', () => {
+  for (const device of ['phone', 'tablet'] as const) {
+    it(`has the settings at its end on a ${device}, where the App Store has the account`, async () => {
+      const view = await renderPage(await Home(params), { device })
+      const accessory = view.container.querySelector<HTMLElement>('[data-slot="page-title-accessory"]') as HTMLElement
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
+      expect(within(accessory).getByRole('button', { name: 'Open settings' })).toBeInTheDocument()
+    })
+  }
+
+  it('has none on a desktop, whose sidebar has them at its foot', async () => {
+    const view = await renderPage(await Home(params))
+    const accessory = view.container.querySelector<HTMLElement>('[data-slot="page-title-accessory"]') as HTMLElement
+
+    expect(within(accessory).queryByRole('button')).toBeNull()
+  })
+})
+
 describe('the front’s cost', () => {
   it('skips layout for every shelf below the fold until it comes near, so the page costs what is on screen', async () => {
     // The preview measured the front's blocking time at 330 ms on a fast runner and 763 ms on a slow one, with

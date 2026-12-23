@@ -2064,7 +2064,7 @@ words, for both chromes. The Wordmark is the one the site has until Task 9's fac
     `SettingsSheetProps { trigger: React.ReactElement; words: SettingsWords; appearance: readonly SegmentedOption<'system' | 'light' | 'dark'>[]; locales: readonly { label: string; href: string; locale: string; current: boolean }[]; store: React.ReactNode; links: readonly { label: string; href: string; external?: boolean }[] }`.
   - `SettingsButton({ label })`: a 44 px `material-glass` circle holding `Settings01Icon`, used as the trigger.
 
-- [ ] Failing tests, `settings-sheet.test.tsx`:
+- [x] Failing tests, `settings-sheet.test.tsx`:
   - `'lists spec §9's rows in order: appearance, language, store, sensitive content, notices, about'`: the row headings
     come in that order.
   - `'switches the theme through next-themes'`.
@@ -2073,16 +2073,21 @@ words, for both chromes. The Wordmark is the one the site has until Task 9's fac
   - `'shows every locale as the same page in that language'`.
   - `'is a drawer on a phone and a dialog elsewhere'`, using `__tests__/helpers/match-media.ts`.
   - `'has no axe violations'`.
-- [ ] Failing test, `page-title.test.tsx`: `'puts an accessory at the trailing end of the large title'`.
+- [x] Failing test, `page-title.test.tsx`: `'puts an accessory at the trailing end of the large title'`.
 - [ ] Failing e2e, `sheets.spec.ts`: `'the settings sheet is how a phone reaches the preferences'` at 390 with touch. It
       taps the settings button in Today's title, sees "Appearance", picks Dark, and `html` gains `class="dark"`.
 - [ ] Run them; they fail.
-- [ ] Implement the sheet on `ResponsiveDialog`, with its words as props. Fold `ThemeToggle` into it. The sidebar foot
+- [x] Implement the sheet on `ResponsiveDialog`, with its words as props. Fold `ThemeToggle` into it. The sidebar foot
       renders `SettingsSheet` with a text-row trigger; Today's `PageTitle` gets
       `accessory={<SettingsSheet trigger={<SettingsButton …/>} …/>}`.
 - [ ] Unit and e2e tests pass. Story: the sheet open on a phone and on a desktop, in both schemes.
 - [ ] `pnpm check`; commit `feat(web): one settings sheet, from Today's title and the sidebar's foot`;
       `pnpm plan:status`.
+
+**As built (2026-12-23).** `modules/shell/settings.tsx` puts the sheet in the reader's words once, for Today's title and
+both sidebars, and `use-store-options.ts` does the same for the stores. The button stands in Today's title on an iPhone
+and an iPad; a desktop has the row at its sidebar's foot. A language's link carries its prefix even for the default one,
+which is how the proxy learns the reader chose it. `hub.settings`, which nothing read, went.
 
 ### Task 29: `store-picker` is the store switcher's sheet on a phone
 

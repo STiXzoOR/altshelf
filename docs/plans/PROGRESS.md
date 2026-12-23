@@ -120,7 +120,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | F | 25. `tab-bar` is the iOS 26 floating tab bar | 5/6 |
 | 4e | F | 26. the chrome is chosen by device class, and the menu bar goes | 6/9 |
 | 4e | F | 27. the sidebar is a floating glass panel, headed by the store switcher | 7/8 |
-| 4e | F | 28. `settings-sheet` holds the preferences on every device | 0/7 |
+| 4e | F | 28. `settings-sheet` holds the preferences on every device | 3/7 |
 | 4e | F | 29. `store-picker` is the store switcher's sheet on a phone | 0/5 |
 | 4e | F | 30. Phase F gate | 0/3 |
 | 4e | G | 31. `lockup` is the one app row, with labels | 0/7 |
