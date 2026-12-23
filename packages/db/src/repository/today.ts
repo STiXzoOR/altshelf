@@ -28,8 +28,6 @@ export interface FeatureCandidate {
 export interface SpotlightCandidate {
   source: SourceRow
   featured: AppRow[]
-  /** The newer of its newest app version and its newest news item; `null` when it dates neither. */
-  lastActivity: Date | null
 }
 
 /** A source that chose enough apps to fill a list. */
@@ -175,13 +173,6 @@ async function appsForCards(
   return new Map(chosen.map((card) => [card.id, card.apps.flatMap((app) => byRowid.get(app.rowid) ?? [])]))
 }
 
-const newestVersion = sql<
-  number | null
->`(select max(${appsTable.latestDate}) from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id})`
-const newestNews = sql<
-  number | null
->`(select max(${newsTable.date}) from ${newsTable} where ${newsTable.sourceId} = ${sourcesTable.id})`
-
 /**
  * Whether a source may stand on a card that invites a reader to add it. Of the three statuses, `ok` is what the Source
  * health page calls working. `error` is a feed that failed when it was last read, once or for weeks, and is out. `never`
@@ -245,12 +236,12 @@ export const today = {
   },
 
   /**
-   * The sources the spotlight may show, the most recently active first: each with a header image that is not its icon
-   * again, and at least one app the store can install.
+   * The sources the spotlight may show: each with a header image that is not its icon again, and at least one app the
+   * store can install. By slug, because the day's turn needs an order that no update moves.
    */
   async spotlightCandidates(db: Db, options: TodayOptions): Promise<SpotlightCandidate[]> {
     const rows = await db
-      .select({ source: sourcesTable, newestVersion, newestNews })
+      .select()
       .from(sourcesTable)
       .where(
         and(
@@ -261,25 +252,12 @@ export const today = {
         )
       )
       .orderBy(asc(sourcesTable.slug))
-    const eligible = rows.filter((row) => !mayBeMature(row.source))
-    const apps = await appsForCards(
-      db,
-      eligible.map((row) => row.source),
-      featuredOrFirst,
-      options.scope
-    )
+    const eligible = rows.filter((source) => !mayBeMature(source))
+    const apps = await appsForCards(db, eligible, featuredOrFirst, options.scope)
 
     return eligible
-      .map((row) => {
-        const newest = Math.max(row.newestVersion ?? 0, row.newestNews ?? 0)
-        return {
-          source: row.source,
-          featured: apps.get(row.source.id) ?? [],
-          lastActivity: newest === 0 ? null : new Date(newest)
-        }
-      })
+      .map((source) => ({ source, featured: apps.get(source.id) ?? [] }))
       .filter((candidate) => candidate.featured.length > 0)
-      .toSorted((left, right) => (right.lastActivity?.getTime() ?? 0) - (left.lastActivity?.getTime() ?? 0))
   },
 
   /** The sources whose own choice fills a list: three or more featured apps the store can install. By slug. */

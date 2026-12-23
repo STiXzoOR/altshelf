@@ -2785,10 +2785,10 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   credits: trust, then slug (review, I2).
 - `newAndUpdated` takes `now: Date | null` and leaves out a version dated more than a day after it (review, I3).
 - `pickDaily` takes turns by the day's number, not by a hash of it: a hash repeats the day before about one day in as
-  many as there are candidates. Spotlights and feature items are put in order of slug, then item, first, because an
-  order by date moves along with the day. The picks take a plain turn, and `pickDailyApart` steps the spotlight round
-  their source, because it has far more to choose from: never that source, and never yesterday's while four or more
-  qualify (review, I4, and the re-review).
+  many as there are candidates. Spotlights and picks come by slug, and feature items are put in order of slug, then
+  item, because an order by date moves along with the day. The picks take a plain turn, and `pickDailyApart` steps the
+  spotlight round their source, because it has far more to choose from: never that source, and never yesterday's while
+  four or more qualify (review, I4, and the re-review).
 - A source whose last read failed (`status` `error`, which Source health calls not working) is no spotlight and no
   picks, because those cards invite the reader to add it. Its news can still be the feature (review, M9).
 - `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
@@ -2802,7 +2802,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `featureCandidates(db: Db, options: { now: Date; scope?: StoreScope }): Promise<FeatureCandidate[]>`, where
     `FeatureCandidate { item: NewsRow; source: SourceRow; app: AppRow }`.
   - `spotlightCandidates(db: Db, options: { scope?: StoreScope }): Promise<SpotlightCandidate[]>`, where
-    `SpotlightCandidate { source: SourceRow; featured: AppRow[]; lastActivity: Date | null }`.
+    `SpotlightCandidate { source: SourceRow; featured: AppRow[] }`.
   - `picksCandidates(db: Db, options: { scope?: StoreScope }): Promise<PicksCandidate[]>`, where
     `PicksCandidate { source: SourceRow; featured: AppRow[] }`.
   - `newAndUpdated(db: Db, options: { now: Date | null; limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
@@ -2831,7 +2831,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
     - "excludes mature sources".
     - "carries `featuredApps` in feed order, the first five that resolve".
     - "falls back to the source's first five apps in feed order (`apps.rowid`) when it lists none".
-    - "orders by latest activity: the newer of the newest app version and the newest news item".
+    - "answers by slug, whichever source is the most recently active" (2026-12-23, with §7.6).
   - `picksCandidates`:
     - "requires three or more featured apps that resolve under the scope": two is out, three is in.
     - "excludes mature sources".

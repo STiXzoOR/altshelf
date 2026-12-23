@@ -13,7 +13,7 @@ import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
 import { catalogLabels } from '@altshelf/db/repository/listing-labels'
 import { news, type NewsWithSource } from '@altshelf/db/repository/news'
 import { sources } from '@altshelf/db/repository/sources'
-import { type FeatureCandidate, type SpotlightCandidate, today } from '@altshelf/db/repository/today'
+import { type FeatureCandidate, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
@@ -311,9 +311,7 @@ const NEWS_SIZE = 6
 /** Text by its code units, which is the order SQLite gives a slug. */
 const inOrder = (left: string, right: string): number => (left === right ? 0 : left < right ? -1 : 1)
 
-// The cards take turns over an order that a new version or a new item does not disturb.
-const spotlightOrder = (left: SpotlightCandidate, right: SpotlightCandidate): number =>
-  inOrder(left.source.slug, right.source.slug)
+// The cards take turns over an order that no update moves. The repository answers sources by slug, and news by date.
 const featureOrder = (left: FeatureCandidate, right: FeatureCandidate): number =>
   inOrder(left.source.slug, right.source.slug) || inOrder(left.item.identifier, right.item.identifier)
 
@@ -324,13 +322,12 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
   const db = handle()
   const scope = scopeOf(store)
   const options = scope === undefined ? {} : { scope }
-  const [active, recent, lists] = await Promise.all([
+  const [spotlights, recent, lists] = await Promise.all([
     today.spotlightCandidates(db, options),
     today.featureCandidates(db, { ...options, now }),
     today.picksCandidates(db, options)
   ])
 
-  const spotlights = active.toSorted(spotlightOrder)
   const feature = pickDaily(recent.toSorted(featureOrder), day)
 
   // The picks take a plain turn, and the spotlight, which has far more to choose from, steps round them.

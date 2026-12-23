@@ -714,8 +714,7 @@ describe('today (redesign spec §7.6)', () => {
       const spotlights = await today.spotlightCandidates(db, {})
       expect(spotlights).toHaveLength(3)
       expect(await today.picksCandidates(db, {})).toHaveLength(3)
-      // By slug: the repository answers the most recently active first, an order that moves when a source updates.
-      const slugs = spotlights.map((candidate) => candidate.source.slug).toSorted()
+      const slugs = spotlights.map((candidate) => candidate.source.slug)
 
       for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
         vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)

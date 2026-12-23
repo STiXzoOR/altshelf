@@ -331,27 +331,17 @@ describe('today.spotlightCandidates', () => {
     })
   })
 
-  it('orders by latest activity: the newer of the newest app version and the newest news item', async () => {
+  it('answers by slug, whichever source is the most recently active', async () => {
     await withTestDb(async (db) => {
-      for (const id of ['quiet', 'released', 'announced', 'undated']) {
+      for (const id of ['charlie', 'alpha', 'bravo']) {
         await seedSource(db, id, HEADER)
       }
-      await seedApp(db, 'quiet', 'com.quiet', { latestDate: daysBefore(50) })
-      await seedApp(db, 'released', 'com.released', { latestDate: daysBefore(5) })
-      await seedApp(db, 'released', 'com.older', { latestDate: daysBefore(80) })
-      await seedNews(db, 'released', 'older', daysBefore(60))
-      await seedApp(db, 'announced', 'com.announced', { latestDate: daysBefore(70) })
-      await seedNews(db, 'announced', 'newer', daysBefore(1))
-      await seedApp(db, 'undated', 'com.undated')
+      await seedApp(db, 'alpha', 'com.alpha', { latestDate: daysBefore(50) })
+      await seedApp(db, 'bravo', 'com.bravo', { latestDate: daysBefore(5) })
+      await seedApp(db, 'charlie', 'com.charlie', { latestDate: daysBefore(70) })
+      await seedNews(db, 'charlie', 'newest', daysBefore(1))
 
-      const candidates = await today.spotlightCandidates(db, {})
-
-      expect(candidates.map((candidate) => [candidate.source.slug, candidate.lastActivity])).toEqual([
-        ['announced', daysBefore(1)],
-        ['released', daysBefore(5)],
-        ['quiet', daysBefore(50)],
-        ['undated', null]
-      ])
+      expect(await slugs(db)).toEqual(['alpha', 'bravo', 'charlie'])
     })
   })
 })
