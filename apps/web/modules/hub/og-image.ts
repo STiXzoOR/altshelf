@@ -1,17 +1,14 @@
 /**
  * One renderer for every share card.
  *
- * Module-level, because constructing it costs a native handle and every card is drawn at the same size. A card is
- * drawn when it is first asked for, and the edge keeps it until the next deployment (ADR 0048). A card whose icon did
+ * A card is drawn when it is first asked for, and the edge keeps it until the next deployment (ADR 0048). A card whose icon did
  * not come is drawn without it and kept for a minute, so that the next crawler may find the icon there.
  */
-import { Renderer } from '@takumi-rs/core'
 import { withBriefCache, withCache } from '@/lib/cache-headers'
 import { OG_SIZE } from '@/modules/hub/og-address'
 import { LIST_ICONS, type OgCard, ogCard, type OgIcon, SOURCE_ICONS } from '@/modules/hub/og-card'
 import { iconBytes, isAskable, type OgIconWidth } from '@/modules/hub/og-icons'
-
-const renderer = new Renderer({})
+import { renderer } from '@/modules/hub/og-renderer'
 
 /** One transparent pixel. */
 const NOTHING =

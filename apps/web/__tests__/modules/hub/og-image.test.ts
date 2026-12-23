@@ -29,12 +29,18 @@ const server = setupServer(
   })
 )
 
+/** A picture with something in it on every row, so that half of the file is not half of the picture. */
+async function drawn(side: number, format: 'png' | 'webp' = 'png', background = 'linear-gradient(#ff0000, #0000ff)') {
+  const square = container({ style: { width: side, height: side, backgroundImage: background } })
+
+  return new Uint8Array(await new Renderer({}).render(square, { width: side, height: side, format }))
+}
+
 let png: Uint8Array<ArrayBuffer>
 
 beforeAll(async () => {
   server.listen({ onUnhandledFrame: 'error' })
-  const red = container({ style: { width: 8, height: 8, backgroundColor: '#ff0000' } })
-  png = new Uint8Array(await new Renderer({}).render(red, { width: 8, height: 8, format: 'png' }))
+  png = await drawn(64)
 })
 
 afterEach(() => {
@@ -93,6 +99,15 @@ describe('an icon on a share card', () => {
     expect(response.headers.get('cache-control')).toBe(KEPT)
   })
 
+  it('is not asked for when the renderer could not read it, and that is not a failure either', async () => {
+    for (const name of ['delta.svg', 'delta.GIF']) {
+      const response = await renderOgCard(app(ICON.replace('delta.png', name)))
+
+      expect(response.headers.get('cache-control')).toBe(KEPT)
+    }
+    expect(asked).toEqual([])
+  })
+
   it.each<[string, () => Response | Promise<Response>]>([
     ['is refused', () => new HttpResponse('no', { status: 404 })],
     ['cannot be reached', () => HttpResponse.error()],
@@ -104,6 +119,25 @@ describe('an icon on a share card', () => {
     ]
   ])('that %s leaves the initial, and the card is kept for a minute only', async (_name, failure) => {
     answer = failure
+    const response = await renderOgCard(app(ICON))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe(BRIEFLY)
+    expect(await bytesOf(response)).toBe(await bytesOf(await renderOgCard(app())))
+  })
+
+  // The image route passes a file on untouched when it cannot read it, so a good beginning proves nothing.
+  it.each<[string, () => Promise<Uint8Array>]>([
+    ['is a PNG cut short', async () => (await drawn(64)).slice(0, 200)],
+    ['is a WebP cut short', async () => (await drawn(64, 'webp')).slice(0, 40)],
+    ['is a PNG’s signature alone', async () => (await drawn(64)).slice(0, 8)],
+    ['is a WebP’s signature alone', async () => (await drawn(64, 'webp')).slice(0, 12)],
+    ['is one pixel', () => drawn(1)],
+    ['is larger than any icon', () => drawn(2100)],
+    ['has nothing on it', () => drawn(64, 'png', 'linear-gradient(transparent, transparent)')]
+  ])('that %s is no picture, and leaves the initial as well', async (_name, file) => {
+    const body = await file()
+    answer = () => new HttpResponse(new Uint8Array(body), { headers: { 'content-type': 'image/png' } })
     const response = await renderOgCard(app(ICON))
 
     expect(response.status).toBe(200)

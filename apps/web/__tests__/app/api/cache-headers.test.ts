@@ -1,3 +1,5 @@
+import { Renderer } from '@takumi-rs/core'
+import { container } from '@takumi-rs/helpers'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { readFileSync } from 'node:fs'
@@ -26,14 +28,15 @@ vi.mock('@/data/repository', async () => {
 vi.mock('@/data/share', async () => ({ share: (await import('../../helpers/share.ts')).currentShare }))
 
 /** The site's own image route, which a card asks for its icons. */
-let icon = () => new HttpResponse(PNG, { headers: { 'content-type': 'image/png' } })
+let icon = () => new HttpResponse(new Uint8Array(PNG), { headers: { 'content-type': 'image/png' } })
 const server = setupServer(http.get('https://altshelf.app/_next/image', () => icon()))
 
-/** One pixel. */
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-  'base64'
-)
+/** A real picture, because a card draws no other. */
+const PNG = await new Renderer({}).render(container({ style: { width: 32, height: 32, backgroundColor: '#ff0000' } }), {
+  width: 32,
+  height: 32,
+  format: 'png'
+})
 
 const CACHED = 'public, s-maxage=31536000, stale-while-revalidate=86400'
 
