@@ -80,9 +80,13 @@ describe('the root shell', () => {
     ])
   })
 
-  it('reaches every edge of the screen, and runs under the status bar once installed', () => {
+  it('reaches every edge of the screen', () => {
     expect(viewport.viewportFit).toBe('cover')
-    expect(metadata.appleWebApp).toEqual({ capable: true, title: 'AltShelf', statusBarStyle: 'black-translucent' })
+  })
+
+  it('leaves the status bar to iOS once installed, so the clock reads in both schemes', () => {
+    // `black-translucent` would draw white words over the page, whose light ground is nearly white.
+    expect(metadata.appleWebApp).toEqual({ capable: true, title: 'AltShelf', statusBarStyle: 'default' })
   })
 })
 

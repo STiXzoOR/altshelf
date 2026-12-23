@@ -956,7 +956,9 @@ first of Task 54a's tests, and it is written here.
     - `viewport.themeColor` equals
       `[{ media: '(prefers-color-scheme: light)', color: '#f5f5f7' }, { media: '(prefers-color-scheme: dark)', color: '#000000' }]`.
     - `viewport.viewportFit` is `'cover'`.
-    - `metadata.appleWebApp` equals `{ capable: true, title: 'AltShelf', statusBarStyle: 'black-translucent' }`.
+    - `metadata.appleWebApp` equals `{ capable: true, title: 'AltShelf', statusBarStyle: 'default' }`. Amended on
+      2026-12-23 from `'black-translucent'`, which draws a white clock over the light page; Task 59 wants the status bar
+      legible in both schemes.
   - **`og-card.test.ts`.** The card holds an image node whose `src` is an `image/svg+xml` data URI made by
     `brandIconSvg({ appearance: 'default', shape: 'squircle', samples: 64 })`, 120 px square, before the title.
   - **`head.spec.ts`**, on `/`:

@@ -23,8 +23,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl('/')),
   title: { default: 'AltShelf', template: '%s · AltShelf' },
   description: 'Every AltStore source, on one shelf.',
-  // Added to a Home Screen, the page runs under the status bar rather than below a bar of another colour.
-  appleWebApp: { capable: true, title: 'AltShelf', statusBarStyle: 'black-translucent' }
+  // `default` keeps the clock readable in both schemes: `black-translucent` draws it white over a light page. Next writes
+  // `capable` without the older `apple-` prefix, and iOS needs neither: the manifest's `standalone` says the same.
+  appleWebApp: { capable: true, title: 'AltShelf', statusBarStyle: 'default' }
 }
 
 export const viewport: Viewport = {
