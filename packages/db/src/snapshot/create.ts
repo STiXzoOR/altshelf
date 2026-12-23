@@ -135,6 +135,12 @@ const TABLES = [
   `create table category_overrides (
     bundle_id text primary key,
     category text not null
+  )`,
+  `create table app_store_facts (
+    bundle_id text primary key,
+    genre text,
+    artist text,
+    checked_at integer not null
   )`
 ]
 

@@ -1454,7 +1454,7 @@ one PAL-only app to the fixture feed if none exists).
   - `IndexDeps.lookupAppStore?: (bundleIds: readonly string[]) => Promise<ReadonlyMap<string, AppStoreFacts>>` and
     `IndexDeps.alsoRecompute?: readonly string[]`.
 
-- [ ] Failing MSW tests in `app-store.test.ts`:
+- [x] Failing MSW tests in `app-store.test.ts`:
 
 ```ts
 it('asks in batches of a hundred', async () => {
@@ -1488,20 +1488,20 @@ it('gives up on a failing batch without throwing', async () => {
 
 The request is `https://itunes.apple.com/lookup?bundleId=<comma list>&entity=software&country=us`.
 
-- [ ] Further failing tests:
+- [x] Further failing tests:
   - `app-store-facts.test.ts`: a row checked 8 days ago is stale, and one checked 6 days ago is not; saving a null genre
     for an ID that was not found; `saveAppStoreFacts` returns only changed genres.
   - `run.test.ts`: with `lookupAppStore` injected, a run asks about every stale bundle ID once, and the changed ones
     join the recompute set.
-- [ ] Run them and see them fail.
-- [ ] Implement:
+- [x] Run them and see them fail.
+- [x] Implement:
   - The lookup runs one request at a time, `pauseMs` (default 1,000) apart, with the fetcher's `TIMEOUT_MS` as its
     timeout. Only the asked IDs are kept.
   - `indexAll` runs before `recomputeCatalog`: `staleAppStoreFacts` over `apps.bundleIds`, then `lookupAppStore`, then
     `saveAppStoreFacts`, and the recompute set gains the changed IDs and `alsoRecompute`.
   - `scripts/run.ts` injects `(ids) => lookupAppStore(ids, { fetch })`.
   - This is the only third-party request outside the feed fetcher. Record that in `packages/indexer/AGENTS.md`.
-- [ ] Run them and see them pass. Commit `feat(indexer): ask the App Store for each app's genre, weekly`. Then
+- [x] Run them and see them pass. Commit `feat(indexer): ask the App Store for each app's genre, weekly`. Then
       `pnpm plan:status`.
 
 ### Task 20: a category decided for every app

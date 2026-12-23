@@ -24,6 +24,7 @@ import { apps } from '@altshelf/db/repository/apps'
 import { appsTable } from '@altshelf/db/schema/apps'
 import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourcesTable } from '@altshelf/db/schema/sources'
+import { type AppStoreFacts, saveAppStoreFacts, staleAppStoreFacts } from '@altshelf/db/write/app-store-facts'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import { upsertSource } from '@altshelf/db/write/upsert-source'
 import type { FetchFeedOptions, FetchOutcome } from './fetcher.ts'
@@ -68,9 +69,22 @@ export interface IndexDeps {
    * source carries, which is how a catalogue row older than a column it copies is brought up to date (2026-09-07).
    */
   recompute?: 'touched' | 'all'
+  /** Bundle ids to recompute whatever the feeds did: the ones whose reviewed override has changed. */
+  alsoRecompute?: readonly string[]
+  /**
+   * Asks the App Store about these bundle ids. The answer holds `null` for one it does not have, and leaves out one
+   * it could not be asked about. Absent means nobody is asked.
+   */
+  lookupAppStore?: (bundleIds: readonly string[]) => Promise<ReadonlyMap<string, AppStoreFacts | null>>
 }
 
 export const DEFAULT_CONCURRENCY = 8
+
+/** How many apps the App Store was asked about, and how many it answered for. Fewer answers is a failed request. */
+export interface AppStoreReport {
+  asked: number
+  answered: number
+}
 
 export interface IndexReport {
   attempted: number
@@ -81,6 +95,7 @@ export interface IndexReport {
   changed: string[]
   /** How many catalogue rows the run recomputed. */
   recomputed: number
+  appStore: AppStoreReport
 }
 
 interface StoredValidators {
@@ -116,6 +131,36 @@ async function recordFailure(db: Db, entry: IndexEntry, message: string, now: Da
     .where(eq(sourcesTable.id, entry.id))
 }
 
+/**
+ * Asks the App Store about every app it has not been asked about for a week, records the answers, and returns the
+ * bundle ids whose genre changed.
+ *
+ * The feeds are what a run is for, so a lookup that throws costs the run nothing: every app keeps its last answer.
+ */
+async function refreshAppStoreFacts(deps: IndexDeps, report: AppStoreReport): Promise<string[]> {
+  if (deps.lookupAppStore === undefined) {
+    return []
+  }
+
+  const now = deps.now()
+  const stale = await staleAppStoreFacts(deps.db, await apps.bundleIds(deps.db), now)
+  report.asked = stale.length
+  if (stale.length === 0) {
+    return []
+  }
+
+  let answers: ReadonlyMap<string, AppStoreFacts | null>
+  try {
+    answers = await deps.lookupAppStore(stale)
+  } catch {
+    // The report says so: apps were asked about, and none answered.
+    return []
+  }
+
+  report.answered = answers.size
+  return saveAppStoreFacts(deps.db, [...answers.keys()], answers, now)
+}
+
 export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
   const started = deps.now().getTime()
 
@@ -130,7 +175,8 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
     failed: 0,
     durationMs: 0,
     changed: [],
-    recomputed: 0
+    recomputed: 0,
+    appStore: { asked: 0, answered: 0 }
   }
 
   const touchedBundleIds = new Set<string>()
@@ -284,13 +330,19 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
   })
   await Promise.all(workers)
 
+  for (const bundleId of [
+    ...(await refreshAppStoreFacts(deps, report.appStore)),
+    ...(deps.alsoRecompute ?? []),
+    // Added to what the run touched rather than used instead of it: an app its feed has just dropped is carried by
+    // nobody, and its catalogue row still has to go.
+    ...(deps.recompute === 'all' ? await apps.bundleIds(deps.db) : [])
+  ]) {
+    touchedBundleIds.add(bundleId)
+  }
+
   // One recompute for everything the run touched, rather than one per source: a bundle carried by six sources
-  // would otherwise be recomputed six times and reach the same answer. Asked for the whole catalogue, every
-  // bundle id any source carries.
-  report.recomputed = await recomputeCatalog(
-    deps.db,
-    deps.recompute === 'all' ? await apps.bundleIds(deps.db) : [...touchedBundleIds]
-  )
+  // would otherwise be recomputed six times and reach the same answer.
+  report.recomputed = await recomputeCatalog(deps.db, [...touchedBundleIds])
 
   // Only what changed. Invalidating every tag on every run would defeat the cache the tags exist to protect.
   const slugOf = new Map(deps.entries.map((entry) => [entry.id, entry.slug]))

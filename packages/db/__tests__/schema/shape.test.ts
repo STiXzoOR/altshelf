@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
+import { appStoreFactsTable } from '../../src/schema/app-store-facts.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
 import { categoryOverridesTable } from '../../src/schema/category-overrides.ts'
@@ -136,7 +137,8 @@ describe('the schema and the SQL that creates it', () => {
         versionsTable,
         fetchLogTable,
         imageHealthTable,
-        categoryOverridesTable
+        categoryOverridesTable,
+        appStoreFactsTable
       ]) {
         const name = getTableConfig(table).name
         const info = await db.all<[number, string]>(sql`select cid, name from pragma_table_info(${name})`)

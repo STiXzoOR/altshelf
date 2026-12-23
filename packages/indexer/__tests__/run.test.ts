@@ -1,9 +1,11 @@
 import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
+import { appStoreFactsTable } from '@altshelf/db/schema/app-store-facts'
 import { appsTable } from '@altshelf/db/schema/apps'
 import { catalogTable } from '@altshelf/db/schema/catalog'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { type TestDatabase, withTestDb } from '@altshelf/db/test'
+import { saveAppStoreFacts } from '@altshelf/db/write/app-store-facts'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
 import type { FetchOutcome } from '../src/fetcher.ts'
 import { indexAll, type IndexDeps } from '../src/run.ts'
@@ -288,6 +290,90 @@ describe('indexAll and the whole catalogue (2026-09-07)', () => {
 
       expect(report.recomputed).toBe(1)
       expect((await db.select().from(catalogTable))[0]?.screenshots).toEqual(SHOT)
+    })
+  })
+})
+
+describe('indexAll and the App Store’s facts', () => {
+  const unchanged: FetchOutcome = { status: 'unchanged', httpStatus: 304, durationMs: 1 }
+
+  it('asks once about every app nobody has checked this week, and recomputes the ones whose genre changed', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a', 'com.b', 'com.c']))])).deps)
+      await saveAppStoreFacts(db, ['com.c'], new Map(), NOW)
+      const asked: (readonly string[])[] = []
+      const lookupAppStore: IndexDeps['lookupAppStore'] = async (bundleIds) => {
+        asked.push(bundleIds)
+        return new Map([
+          ['com.a', { genre: 'Music', artist: 'Someone' }],
+          ['com.b', null]
+        ])
+      }
+
+      const second = await harness(db, [entry('alpha')], [unchanged])
+      const report = await indexAll({ ...second.deps, lookupAppStore })
+      await indexAll({ ...second.deps, lookupAppStore })
+
+      expect(asked.map((bundleIds) => bundleIds.toSorted())).toEqual([['com.a', 'com.b']])
+      expect(report.recomputed).toBe(1)
+      expect(report.appStore).toEqual({ asked: 2, answered: 2 })
+    })
+  })
+
+  it('keeps the last answer, and asks again next time, when the App Store did not answer', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])).deps)
+      const lastMonth = new Date('2026-08-01T00:00:00Z')
+      const music = { genre: 'Music', artist: 'Someone' }
+      await saveAppStoreFacts(db, ['com.a'], new Map([['com.a', music]]), lastMonth)
+
+      const second = await harness(db, [entry('alpha')], [unchanged])
+      const report = await indexAll({ ...second.deps, lookupAppStore: async () => new Map() })
+
+      expect(report.appStore).toEqual({ asked: 1, answered: 0 })
+      expect(await db.select().from(appStoreFactsTable)).toEqual([
+        { bundleId: 'com.a', ...music, checkedAt: lastMonth }
+      ])
+    })
+  })
+
+  it('finishes the run when the lookup throws', async () => {
+    await withTestDb(async (db) => {
+      const test = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])
+
+      const report = await indexAll({
+        ...test.deps,
+        lookupAppStore: async () => {
+          throw new Error('the App Store is closed')
+        }
+      })
+
+      expect(report.recomputed).toBe(1)
+      expect(await db.select().from(catalogTable)).toHaveLength(1)
+    })
+  })
+})
+
+describe('indexAll and what it recomputes', () => {
+  it('recomputes what the caller names, though no feed changed', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a', 'com.b']))])).deps)
+
+      const unchanged: FetchOutcome = { status: 'unchanged', httpStatus: 304, durationMs: 1 }
+      const second = await harness(db, [entry('alpha')], [unchanged])
+      expect((await indexAll({ ...second.deps, alsoRecompute: ['com.b'] })).recomputed).toBe(1)
+    })
+  })
+
+  // A dropped app is in no feed any more, so "every bundle id any source carries" does not name it.
+  it('still removes an app its feed dropped when it recomputes the whole catalogue', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a', 'com.b']))])).deps)
+
+      const second = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']), 'hash-two')])
+      await indexAll({ ...second.deps, recompute: 'all' })
+
+      expect((await db.select().from(catalogTable)).map((row) => row.bundleId)).toEqual(['com.a'])
     })
   })
 })

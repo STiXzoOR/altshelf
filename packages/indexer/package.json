@@ -5,6 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./app-store": "./src/app-store.ts",
     "./discover/candidate": "./src/discover/candidate.ts",
     "./discover/inputs": "./src/discover/inputs.ts",
     "./discover/run": "./src/discover/run.ts",
