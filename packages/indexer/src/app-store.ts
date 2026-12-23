@@ -10,12 +10,47 @@
  */
 import { setTimeout as pause } from 'node:timers/promises'
 import type { AppStoreFacts } from '@altshelf/db/write/app-store-facts'
-import type { FetchOutcome } from './fetcher.ts'
+import type { FetchErrorReason, FetchOutcome } from './fetcher.ts'
 
 export interface AppStoreLookupOptions {
   fetchFeed: (url: string) => Promise<FetchOutcome>
   /** How long to wait between two requests. */
   pauseMs?: number
+}
+
+/**
+ * Why a request brought no answers: the fetcher's own reasons, a body that is not an answer, or a mistake in this
+ * code, which `indexAll` names so that nobody goes looking for it at Apple.
+ */
+export interface AppStoreFailure {
+  reason: FetchErrorReason | 'unreadable' | 'own-error'
+  message: string
+}
+
+export interface AppStoreLookup {
+  /**
+   * The App Store's facts by id, or `null` when it has no such app. An id is missing when its request failed. That is
+   * not the same as `null`, because the caller keeps its last answer for the one and forgets it for the other.
+   */
+  answers: ReadonlyMap<string, AppStoreFacts | null>
+  /** One for each request that failed. */
+  failures: readonly AppStoreFailure[]
+}
+
+/** What a run says about its lookup. */
+export interface AppStoreReport {
+  asked: number
+  answered: number
+  /** How many times each failure happened, by its reason and message. */
+  failures: Record<string, number>
+}
+
+/** The report as a run prints it: the totals, then a line for each reason a request failed. */
+export function appStoreSummary(report: AppStoreReport): string {
+  return [
+    `the App Store answered for ${report.answered} of ${report.asked} apps`,
+    ...Object.entries(report.failures).map(([failure, count]) => `  ${count} × ${failure}`)
+  ].join('\n')
 }
 
 const ENDPOINT = 'https://itunes.apple.com/lookup'
@@ -62,17 +97,21 @@ function readResults(bytes: Uint8Array): Map<string, AppStoreFacts> | null {
   return facts
 }
 
-/**
- * One answer per id: the App Store's facts, or `null` when it has no such app.
- *
- * An id is missing from the map when its request failed. That is not the same as `null`, because the caller keeps
- * its last answer for the one and forgets it for the other. Nothing here throws over a request.
- */
+/** The failure in an outcome that carried no facts. */
+function failureOf(outcome: FetchOutcome): AppStoreFailure {
+  if (outcome.status === 'error') {
+    return { reason: outcome.reason, message: outcome.message }
+  }
+  return { reason: 'unreadable', message: 'the body is not a lookup answer' }
+}
+
+/** Asks about every id. A request that fails is reported and never thrown; an error of our own is thrown. */
 export async function lookupAppStore(
   bundleIds: readonly string[],
   options: AppStoreLookupOptions
-): Promise<Map<string, AppStoreFacts | null>> {
+): Promise<AppStoreLookup> {
   const answers = new Map<string, AppStoreFacts | null>()
+  const failures: AppStoreFailure[] = []
 
   // The App Store ignores case, and a feed may wrap an id in spaces, so several ids can be one question.
   const spellings = new Map<string, string[]>()
@@ -96,6 +135,7 @@ export async function lookupAppStore(
     const outcome = await options.fetchFeed(`${ENDPOINT}?${query}`)
     const results = outcome.status === 'ok' ? readResults(outcome.bytes) : null
     if (results === null) {
+      failures.push(failureOf(outcome))
       continue
     }
 
@@ -106,5 +146,5 @@ export async function lookupAppStore(
     }
   }
 
-  return answers
+  return { answers, failures }
 }

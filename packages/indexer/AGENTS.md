@@ -10,7 +10,7 @@ tags it touched, and records failures so a source that has been down for a week 
 
 One request is not for a feed. `app-store.ts` asks Apple's lookup endpoint for the genre and the publisher of each app
 the feeds carry, a hundred apps to a request and each app once a week. It goes through the same fetcher and is written
-to the snapshot. A lookup that fails leaves the last answer in place and never fails the run.
+to the snapshot. A lookup that fails leaves the last answer in place, never fails the run, and has its reason counted in the report.
 
 This package is **not** reachable from a page, and its cron route is not linked anywhere — it requires a bearer
 secret.

@@ -304,10 +304,13 @@ describe('indexAll and the App Store’s facts', () => {
       const asked: (readonly string[])[] = []
       const lookupAppStore: IndexDeps['lookupAppStore'] = async (bundleIds) => {
         asked.push(bundleIds)
-        return new Map([
-          ['com.a', { genre: 'Music', artist: 'Someone' }],
-          ['com.b', null]
-        ])
+        return {
+          answers: new Map([
+            ['com.a', { genre: 'Music', artist: 'Someone' }],
+            ['com.b', null]
+          ]),
+          failures: []
+        }
       }
 
       const second = await harness(db, [entry('alpha')], [unchanged])
@@ -316,11 +319,11 @@ describe('indexAll and the App Store’s facts', () => {
 
       expect(asked.map((bundleIds) => bundleIds.toSorted())).toEqual([['com.a', 'com.b']])
       expect(report.recomputed).toBe(1)
-      expect(report.appStore).toEqual({ asked: 2, answered: 2 })
+      expect(report.appStore).toEqual({ asked: 2, answered: 2, failures: {} })
     })
   })
 
-  it('keeps the last answer, and asks again next time, when the App Store did not answer', async () => {
+  it('keeps the last answer and counts each reason when the App Store did not answer', async () => {
     await withTestDb(async (db) => {
       await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])).deps)
       const lastMonth = new Date('2026-08-01T00:00:00Z')
@@ -328,26 +331,40 @@ describe('indexAll and the App Store’s facts', () => {
       await saveAppStoreFacts(db, ['com.a'], new Map([['com.a', music]]), lastMonth)
 
       const second = await harness(db, [entry('alpha')], [unchanged])
-      const report = await indexAll({ ...second.deps, lookupAppStore: async () => new Map() })
+      const refused = { reason: 'http-error' as const, message: '403 Forbidden' }
+      const late = { reason: 'timeout' as const, message: 'no response within the deadline' }
+      const report = await indexAll({
+        ...second.deps,
+        lookupAppStore: async () => ({ answers: new Map(), failures: [refused, late, refused] })
+      })
 
-      expect(report.appStore).toEqual({ asked: 1, answered: 0 })
+      expect(report.appStore).toEqual({
+        asked: 1,
+        answered: 0,
+        failures: { 'http-error: 403 Forbidden': 2, 'timeout: no response within the deadline': 1 }
+      })
       expect(await db.select().from(appStoreFactsTable)).toEqual([
         { bundleId: 'com.a', ...music, checkedAt: lastMonth }
       ])
     })
   })
 
-  it('finishes the run when the lookup throws', async () => {
+  it('finishes the run when the lookup throws, and reports the error as our own', async () => {
     await withTestDb(async (db) => {
       const test = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])
 
       const report = await indexAll({
         ...test.deps,
         lookupAppStore: async () => {
-          throw new Error('the App Store is closed')
+          throw new TypeError('batch is not iterable')
         }
       })
 
+      expect(report.appStore).toEqual({
+        asked: 1,
+        answered: 0,
+        failures: { 'own-error: TypeError: batch is not iterable': 1 }
+      })
       expect(report.recomputed).toBe(1)
       expect(await db.select().from(catalogTable)).toHaveLength(1)
     })

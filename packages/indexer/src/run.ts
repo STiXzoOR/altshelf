@@ -24,9 +24,10 @@ import { apps } from '@altshelf/db/repository/apps'
 import { appsTable } from '@altshelf/db/schema/apps'
 import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourcesTable } from '@altshelf/db/schema/sources'
-import { type AppStoreFacts, saveAppStoreFacts, staleAppStoreFacts } from '@altshelf/db/write/app-store-facts'
+import { saveAppStoreFacts, staleAppStoreFacts } from '@altshelf/db/write/app-store-facts'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import { upsertSource } from '@altshelf/db/write/upsert-source'
+import type { AppStoreFailure, AppStoreLookup, AppStoreReport } from './app-store.ts'
 import type { FetchFeedOptions, FetchOutcome } from './fetcher.ts'
 import { nextFetchAt } from './schedule.ts'
 
@@ -71,20 +72,11 @@ export interface IndexDeps {
   recompute?: 'touched' | 'all'
   /** Bundle ids to recompute whatever the feeds did: the ones whose reviewed override has changed. */
   alsoRecompute?: readonly string[]
-  /**
-   * Asks the App Store about these bundle ids. The answer holds `null` for one it does not have, and leaves out one
-   * it could not be asked about. Absent means nobody is asked.
-   */
-  lookupAppStore?: (bundleIds: readonly string[]) => Promise<ReadonlyMap<string, AppStoreFacts | null>>
+  /** Asks the App Store about these bundle ids. Absent means nobody is asked. */
+  lookupAppStore?: (bundleIds: readonly string[]) => Promise<AppStoreLookup>
 }
 
 export const DEFAULT_CONCURRENCY = 8
-
-/** How many apps the App Store was asked about, and how many it answered for. Fewer answers is a failed request. */
-export interface AppStoreReport {
-  asked: number
-  answered: number
-}
 
 export interface IndexReport {
   attempted: number
@@ -131,11 +123,17 @@ async function recordFailure(db: Db, entry: IndexEntry, message: string, now: Da
     .where(eq(sourcesTable.id, entry.id))
 }
 
+function countFailure(report: AppStoreReport, failure: AppStoreFailure): void {
+  const key = `${failure.reason}: ${failure.message}`
+  report.failures[key] = (report.failures[key] ?? 0) + 1
+}
+
 /**
  * Asks the App Store about every app it has not been asked about for a week, records the answers, and returns the
  * bundle ids whose genre changed.
  *
- * The feeds are what a run is for, so a lookup that throws costs the run nothing: every app keeps its last answer.
+ * The feeds are what a run is for, so a lookup that throws costs the run nothing: every app keeps its last answer. The
+ * report says why, and calls a throw our own error, because a request the App Store refused comes back as a failure.
  */
 async function refreshAppStoreFacts(deps: IndexDeps, report: AppStoreReport): Promise<string[]> {
   if (deps.lookupAppStore === undefined) {
@@ -149,16 +147,19 @@ async function refreshAppStoreFacts(deps: IndexDeps, report: AppStoreReport): Pr
     return []
   }
 
-  let answers: ReadonlyMap<string, AppStoreFacts | null>
+  let lookup: AppStoreLookup
   try {
-    answers = await deps.lookupAppStore(stale)
-  } catch {
-    // The report says so: apps were asked about, and none answered.
+    lookup = await deps.lookupAppStore(stale)
+  } catch (error) {
+    countFailure(report, { reason: 'own-error', message: String(error) })
     return []
   }
 
-  report.answered = answers.size
-  return saveAppStoreFacts(deps.db, [...answers.keys()], answers, now)
+  report.answered = lookup.answers.size
+  for (const failure of lookup.failures) {
+    countFailure(report, failure)
+  }
+  return saveAppStoreFacts(deps.db, [...lookup.answers.keys()], lookup.answers, now)
 }
 
 export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
@@ -176,7 +177,7 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
     durationMs: 0,
     changed: [],
     recomputed: 0,
-    appStore: { asked: 0, answered: 0 }
+    appStore: { asked: 0, answered: 0, failures: {} }
   }
 
   const touchedBundleIds = new Set<string>()

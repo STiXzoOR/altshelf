@@ -17,7 +17,7 @@ import { syncRegistry } from '@altshelf/db/write/sync-registry'
 import { CATEGORY_OVERRIDES } from '@altshelf/registry/category-overrides'
 import { EMULATOR_OVERRIDES } from '@altshelf/registry/emulator-overrides'
 import { loadRegistry } from '@altshelf/registry/load'
-import { lookupAppStore } from '../src/app-store.ts'
+import { appStoreSummary, lookupAppStore } from '../src/app-store.ts'
 import { fetchFeed } from '../src/fetcher.ts'
 import { indexAll } from '../src/run.ts'
 
@@ -82,5 +82,5 @@ if (publish !== undefined) {
 process.stdout.write(
   `attempted ${report.attempted}, ok ${report.ok}, unchanged ${report.unchanged}, ` +
     `failed ${report.failed}, in ${Math.round(report.durationMs / 1000)}s\n` +
-    `the App Store answered for ${report.appStore.answered} of ${report.appStore.asked} apps\n`
+    `${appStoreSummary(report.appStore)}\n`
 )
