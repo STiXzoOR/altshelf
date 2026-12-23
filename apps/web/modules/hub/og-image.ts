@@ -1,8 +1,8 @@
 /**
  * One renderer for every share card.
  *
- * A card is drawn when it is first asked for, and the edge keeps it until the next deployment (ADR 0048). A card whose icon did
- * not come is drawn without it and kept for a minute, so that the next crawler may find the icon there.
+ * A card is drawn when it is first asked for, and the edge keeps it until the next deployment (ADR 0048). A card whose
+ * icon did not come is drawn without it and kept for a minute, so that the next crawler may find the icon there.
  */
 import { withBriefCache, withCache } from '@/lib/cache-headers'
 import { OG_SIZE } from '@/modules/hub/og-address'

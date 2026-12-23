@@ -25,7 +25,7 @@ export interface OgIcon {
 }
 
 /** A sentence of the site's with a publisher's name in it, and the one to say where that name cannot be drawn. */
-export interface NamedLine {
+interface NamedLine {
   name: string
   words: string
   nameless: string
