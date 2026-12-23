@@ -58,7 +58,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4d | H — the gate | 3 | 2 | 🔨 |
 | 4e | A — the record | 5 | 1 | 🔨 |
 | 4e | B — the design system: device classes, materials, grounds, type | 6 | 0 | ⬜ |
-| 4e | C — the brand: the cabinet in code | 5 | 0 | ⬜ |
+| 4e | C — the brand: the cabinet in code | 5 | 0 | 🔨 |
 | 4e | D — five stores, and every page from the edge | 11 | 5 | 🔨 |
 | 4e | E — a category and labels for every app | 7 | 4 | 🔨 |
 | 4e | F — the chrome | 6 | 0 | ⬜ |
@@ -103,7 +103,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | B | 5. the dark page ground follows the chrome | 0/7 |
 | 4e | B | 6. the type roles follow the chrome | 0/7 |
 | 4e | B | 7. Phase B gate and `DESIGN.md` | 0/6 |
-| 4e | C | 8. the mark's geometry | 0/6 |
+| 4e | C | 8. the mark's geometry | 3/6 |
 | 4e | C | 9. `LogoMark` and the wordmark | 0/10 |
 | 4e | C | 10. the icon and the raster assets | 0/8 |
 | 4e | C | 11. the manifest, the head and the Open Graph card | 0/6 |

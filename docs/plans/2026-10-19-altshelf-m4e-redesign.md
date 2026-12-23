@@ -677,7 +677,11 @@ export function markPaths(variant: MarkVariant, options?: { samples?: number }):
 `frame` is the outer contour, the inner contour and both shelves, drawn with `fill-rule="evenodd"`. `tiles` is the five
 rounded rectangles.
 
-- [ ] Failing tests:
+**As built (2026-12-23).** `frame` paints exactly that shape, but writes the outer contour and the three openings the
+shelves leave, not the shelves themselves: a shelf's ends lie on the wall, and the 512 px icon showed a hairline there.
+The openings are cut at the shelves' edges on the drawn curve, so the 8 scanlines are gone.
+
+- [x] Failing tests:
   - **The profile.**
     - `profileRadius(0)` is close to 45 (two places).
     - `profileRadius(Math.PI / 4)` is close to 33.82: the waist is 0.752 of the tip.
@@ -699,7 +703,7 @@ rounded rectangles.
     - Fidelity: `outerContour(64)` stays within 0.1 of `profileRadius` at 1,000 angles, measured on the Catmull-Rom
       curve through those samples. Export a `curvePoint` helper for the test if needed.
 - [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/mark.test.ts`. It fails: no module.
-- [ ] Implement `mark.ts`. The approach (the signature doesn't fix it):
+- [x] Implement `mark.ts`. The approach (the signature doesn't fix it):
   - **The profile.**
     `r(θ) = 45 · (0.8677 + 0.1291·cos4θ + 0.0105·cos8θ − 0.0047·cos12θ − 0.0025·cos16θ − 0.0002·cos20θ)`, centred on
     (50, 50), with θ measured from +x.
@@ -715,7 +719,7 @@ rounded rectangles.
     shelves because a one-shelf simplification was rejected.
 - [ ] Run it again. It passes.
 - [ ] `pnpm check`, then commit `feat(ui): the cabinet mark's geometry, from AltStore's traced profile`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 9: `LogoMark` and the wordmark
 
