@@ -240,6 +240,11 @@ export function PhoneSheetDescription({ className, render, ...props }: React.Com
   )
 }
 
+interface ResponsiveDialogContentProps extends ResponsiveContentProps {
+  /** The word of its Close, which every sheet has: a reader who listens has no swipe, no backdrop and no Escape. */
+  closeLabel: string
+}
+
 /**
  * The shell's own popup, and nothing else.
  *
@@ -247,11 +252,6 @@ export function PhoneSheetDescription({ className, render, ...props }: React.Com
  * drawer's range and therefore safe to write once. The height cap is set as `--drawer-content-max-height`, the
  * variable the sheet's surface already reads, rather than as a `max-h-*` class that would fight it.
  */
-interface ResponsiveDialogContentProps extends ResponsiveContentProps {
-  /** The word of its Close, which every sheet has: a reader who listens has no swipe, no backdrop and no Escape. */
-  closeLabel: string
-}
-
 export function ResponsiveDialogContent(props: ResponsiveDialogContentProps) {
   const dialog = useDialogContext()
 

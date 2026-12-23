@@ -60,8 +60,8 @@
   }
 }
 
-/* The package names its own components, its mark and the class names they share, as Tailwind sources. A consumer that imports this file alone
-   scans its own tree and not this one, and every primitive's utility would then exist only while some file of theirs
+/* The package names its own components, its mark and the class names they share, as Tailwind sources. A consumer that
+   imports this file alone scans its own tree and not this one, and every primitive's utility would then exist only while some file of theirs
    happened to use the same class — which is how Storybook's primary buttons once lost their foreground. */
 @source '../components/**/*.{ts,tsx}';
 @source '../brand/**/*.{ts,tsx}';

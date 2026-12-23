@@ -40,9 +40,11 @@ interface TabBarProps {
 /**
  * The foot's bar stands 14px over a square screen's edge and 8px into a home indicator's inset, where iOS draws it, and
  * its sides are the page's gutter, which has a notch in it.
+ *
  * Its step is 4px at most, so it keeps its size as iOS's own does while a reader's text grows, and its shadow ends in
- * the 14px under it: a fixed box is cut where Safari's toolbar begins, and the page goes on beneath that. The top's is as wide as the screen, so it leaves the
- * pointer to the page wherever it draws nothing.
+ * the 14px under it: a fixed box is cut where Safari's toolbar begins, and the page goes on beneath that.
+ *
+ * The top's is as wide as the screen, so it leaves the pointer to the page wherever it draws nothing.
  */
 const PLACEMENT = {
   bottom:

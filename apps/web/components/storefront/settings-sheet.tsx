@@ -24,8 +24,9 @@ import type { SensitiveMode } from '@/modules/shell/preferences'
  * Everything a reader can set, in one sheet (spec §9, redesign §7.5): the appearance, the language, the store, what to
  * do with sensitive artwork, the explanations they have dismissed, and the site's own pages.
  *
- * A phone and an iPad reach it from the store picker, which is in their titles, and a sidebar from its foot. The choices are written by whoever owns them: next-themes the class and its stored value, so the control and the boot
- * script cannot disagree about "system", and the sensitive choice in the two places the boot script reads and writes.
+ * A phone and an iPad reach it from the store picker, which is in their titles, and a sidebar from its foot. The choices
+ * are written by whoever owns them: next-themes the class and its stored value, so the control and the boot script cannot
+ * disagree about "system", and the sensitive choice in the two places the boot script reads and writes.
  */
 export type Appearance = 'system' | 'light' | 'dark'
 
