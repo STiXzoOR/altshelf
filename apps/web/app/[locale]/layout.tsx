@@ -11,12 +11,16 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { DeferredImages } from '@/components/storefront/deferred-images'
 import { ThemeProvider } from '@/components/theme-provider'
 import { routing } from '@/i18n/routing'
+import { siteUrl } from '@/lib/site'
 import { QueryProvider } from '@/modules/hub/query-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
 import '../../styles/globals.css'
 
 export const metadata: Metadata = {
+  // What completes a page's canonical link, its preview address and its share image. Next guesses this from Vercel's
+  // variables when it is missing, and leaves the canonical relative, so a copy elsewhere would vouch for itself.
+  metadataBase: new URL(siteUrl('/')),
   title: { default: 'AltShelf', template: '%s · AltShelf' },
   description: 'Every AltStore source, on one shelf.'
 }

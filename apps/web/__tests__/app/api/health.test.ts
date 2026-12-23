@@ -47,6 +47,25 @@ describe('the health route', () => {
     expect(await response.json()).toMatchObject({ database: 'unreachable' })
   })
 
+  it('says so when a secret is missing, because the build no longer checks for one', async () => {
+    // Production is built where its secrets are not, so the first place that can miss one is the running site. The
+    // deploy workflow asks this route before it calls a deployment good.
+    vi.resetModules()
+    // Continuous integration sets the escape for the whole job; a deployment never does.
+    vi.stubEnv('SKIP_ENV_VALIDATION', undefined)
+    vi.stubEnv('GITHUB_APP_ID', undefined)
+    const logged = vi.spyOn(console, 'error').mockReturnValue()
+    const response = await (await import('@/app/api/health/route')).GET()
+
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ configuration: 'incomplete' })
+    // The name goes to the log, where the maintainer is. The public answer names nothing.
+    expect(String(logged.mock.calls[0]?.[0])).toContain('GITHUB_APP_ID')
+
+    vi.unstubAllEnvs()
+    logged.mockRestore()
+  })
+
   it('is never cached, because a cached health check reports the past', async () => {
     expect((await health.GET()).headers.get('cache-control')).toBe('no-store')
   })

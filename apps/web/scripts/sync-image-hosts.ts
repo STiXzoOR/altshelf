@@ -4,7 +4,7 @@
  * `next/image` will only optimise a host named in `remotePatterns`, and the alternative — `hostname: '**'` — turns
  * `/_next/image` into an image proxy anyone can point at anything and bill us for. So the allowlist is derived from
  * the sources we actually carry, and `apps/web/__tests__/conventions/image-hosts.test.ts` fails when the committed
- * file and the registry disagree.
+ * file names a host no source uses, or covers noticeably fewer sources than this would.
  *
  * Next caps `remotePatterns` at fifty entries, and the registry serves from 178 hosts across 135 registrable
  * domains, so the list cannot simply be every host. Two things close the gap. Hosts collapse to the domain they
@@ -82,6 +82,13 @@ export function patternsFromRegistry(): string[] {
     .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, PATTERN_LIMIT)
     .map(([pattern]) => pattern)
+}
+
+/** How many sources are served from a host one of these patterns names. */
+export function sourcesCovered(patterns: readonly string[]): number {
+  return hostnames().filter((hostname) =>
+    patterns.some((pattern) => (pattern.startsWith('**.') ? hostname.endsWith(pattern.slice(2)) : hostname === pattern))
+  ).length
 }
 
 export function fileFrom(patterns: readonly string[]): string {

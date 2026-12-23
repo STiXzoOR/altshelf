@@ -1,0 +1,75 @@
+name: Deploy
+# Spec §3.6 and ADR 0044: production is built here and handed to Vercel finished. A push to `main` deploys, and so does
+# the daily index run, which calls this once it has published the snapshot the build carries. Previews are still built
+# by Vercel, from its Git integration.
+#
+# There is no token in this repository. Vercel's OIDC policy `altshelf-production` trusts this workflow on `main`, and
+# the job trades its own identity for a credential that can deploy this one project and lasts ten minutes.
+on:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+concurrency:
+  group: deploy
+  # A deployment that has started finishes. Of the ones waiting GitHub keeps the newest, which deploys everything the
+  # others would have.
+  cancel-in-progress: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The tip of `main`, not the commit that started this: an index run takes minutes, and a push that lands meanwhile
+      # must not be undone by the older commit the run began on.
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      # What `vercel pull` would have written, less the project's variables. The build needs none of them, so none of
+      # them leaves Vercel. `apps/web/vercel.json` says how to install and build, as it does there.
+      - name: Point the build at the project
+        env:
+          ORG: ${{ vars.VERCEL_ORG_ID }}
+          PROJECT: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          mkdir -p .vercel
+          jq -n '{orgId: env.ORG, projectId: env.PROJECT, settings: {framework: "nextjs", rootDirectory: "apps/web", nodeVersion: "24.x"}}' \
+            > .vercel/project.json
+
+      # The CLI's version is in the catalog with every other. It is fetched here rather than installed with the workspace,
+      # because it brings five hundred packages that no other job has a use for.
+      - name: Build
+        env:
+          # Reads the snapshot's release, which is private while the repository is.
+          GH_TOKEN: ${{ github.token }}
+          # The secrets are on Vercel, where the site runs. `/api/health` checks them there, and the last step asks it.
+          SKIP_ENV_VALIDATION: 1
+          # Vercel names the deployments it builds. One built here names itself, or a tab opened before it would ask the
+          # new deployment for the old one's files.
+          ALTSHELF_DEPLOYMENT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: 'pnpm dlx vercel@catalog: build --prod'
+
+      # After the build, so the credential's ten minutes are spent on the upload alone.
+      - name: Sign in to Vercel
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ vars.VERCEL_ORG_ID }}
+
+      - name: Deploy
+        env:
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: 'pnpm dlx vercel@catalog: deploy --prebuilt --prod'
+
+      # The site is the witness: it answers with the date of the catalogue it carries, and answers 503 when a secret it
+      # needs is missing.
+      - name: Wait for the site to serve it
+        env:
+          ALTSHELF_SNAPSHOT: ${{ github.workspace }}/apps/web/catalogue.db
+        run: pnpm indexer:await-served
