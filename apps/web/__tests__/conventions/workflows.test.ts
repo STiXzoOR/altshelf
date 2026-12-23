@@ -17,7 +17,13 @@ const workflowsDir = join(root, '.github/workflows')
 /** Named in §3.6, owed by a milestone that has not written it yet. Remove each one the day its file lands. */
 const PENDING = ['stix-sync.yml', 'stix-links.yml', 'stix-release.yml', 'mirror-feeds.yml']
 
+interface VercelConfig {
+  installCommand: string
+  buildCommand: string
+}
+
 interface Step {
+  if?: string
   run?: string
   env?: Record<string, string>
 }
@@ -180,8 +186,35 @@ describe('the snapshot (ADR 0044)', () => {
   })
 })
 
+describe('the index run and the deployment it asks for', () => {
+  const steps = (): Step[] => workflow('index.yml').jobs['index']?.steps ?? []
+  const asks = (): number => steps().findIndex((step) => step.run?.includes('"$HOOK"'))
+
+  it('waits until the site serves the catalogue it published', () => {
+    // A deploy hook answers as soon as the build is queued. From 2026-12-15 to 2026-12-23 every one of those builds
+    // failed, the site served the catalogue of the 13th, and every index run was green.
+    const waits = steps().findIndex((step) => step.run?.includes('indexer:await-served'))
+    expect(asks()).toBeGreaterThanOrEqual(0)
+    expect(waits).toBeGreaterThan(asks())
+    // Only a run that asked for a deployment has one to wait for.
+    expect(steps()[waits]?.if).toBe(steps()[asks()]?.if)
+  })
+
+  it('fails when there is no hook to ask, because nothing will serve what it published', () => {
+    expect(steps()[asks()]?.run).not.toContain('exit 0')
+  })
+})
+
 describe('the deployment', () => {
-  const vercel = JSON.parse(readFileSync(join(root, 'apps/web/vercel.json'), 'utf8')) as { buildCommand: string }
+  const vercel = JSON.parse(readFileSync(join(root, 'apps/web/vercel.json'), 'utf8')) as VercelConfig
+
+  it('installs from the workspace root, so the virtual store stays out of the application', () => {
+    // Vercel runs this in `apps/web`, and since 2026-12-14 its build image hands pnpm a virtual store path relative
+    // to the working directory. Installed from there the store lands in `apps/web/node_modules/.pnpm`, where pnpm's
+    // own link back to `@altshelf/web` points at an ancestor; Turbopack's file tracing walks into it and refuses to
+    // build. From the root the same path is the store every other machine has.
+    expect(vercel.installCommand).toBe('cd ../.. && pnpm install --frozen-lockfile')
+  })
 
   it('downloads the catalogue rather than reaching for a database (ADR 0044)', () => {
     // The build carries the snapshot the indexer published; there is no database to migrate and none to read. A
