@@ -65,6 +65,21 @@ describe('the storefront chrome, inside the hub', () => {
     expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/sources/stix/apps')
   })
 
+  it('offers the five stores and every store in the lockup’s menu', async () => {
+    const user = userEvent.setup()
+    renderChrome()
+    await user.click(screen.getByRole('button', { name: /^Store:/ }))
+
+    expect((await screen.findAllByRole('menuitemradio')).map((item) => item.textContent)).toEqual([
+      'every store',
+      'PAL',
+      'Classic',
+      'SideStore',
+      'Feather',
+      'LiveContainer'
+    ])
+  })
+
   it('has no axe violations', async () => {
     const view = renderChrome()
     const results = await axe(view.container)

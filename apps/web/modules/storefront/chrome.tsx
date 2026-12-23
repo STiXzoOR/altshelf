@@ -10,7 +10,7 @@ import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
-import { STORE_ICONS } from '@/modules/shell/store-icons'
+import { storeOptions } from '@/modules/shell/store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
 
 /**
@@ -71,21 +71,19 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
     { label: nav('footerGithub'), href: REPOSITORY, external: true }
   ]
 
-  const storeOptions = [
-    { value: 'all', label: preferences('storeAll'), icon: STORE_ICONS.all },
-    { value: 'pal', label: preferences('storePal'), icon: STORE_ICONS.pal },
-    { value: 'classic', label: preferences('storeClassic'), icon: STORE_ICONS.classic },
-    { value: 'sidestore', label: preferences('storeSidestore'), icon: STORE_ICONS.sidestore }
-  ] as const
-
   // The sidebar's lockup reads "AltShelf for <store>" (§20.5), so the first option needs words that follow "for":
   // "every store" rather than the sheet's segment "All".
   const storeMenu = {
     label: preferences('storeLabel'),
     connective: preferences('storeConnective'),
-    options: storeOptions.map((option) =>
-      option.value === 'all' ? { ...option, label: preferences('storeAny') } : option
-    )
+    options: storeOptions({
+      all: preferences('storeAny'),
+      pal: preferences('storePal'),
+      classic: preferences('storeClassic'),
+      sidestore: preferences('storeSidestore'),
+      feather: preferences('storeFeather'),
+      livecontainer: preferences('storeLivecontainer')
+    })
   }
 
   const appearanceOptions = [

@@ -3,24 +3,28 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import type { StoreId } from '@altshelf/constants/catalog'
-import { addSourceLink, type Client } from '@altshelf/core/deep-links'
+import { clientFor, getModeFor, STORE_IDS } from '@altshelf/constants/stores'
+import { addSourceLink, installLink } from '@altshelf/core/deep-links'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
 import { ActionSheet, type SheetAction } from '@/components/storefront/action-sheet'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 /**
- * The control that hands a source to a sideloading client.
+ * The control that hands a source, or the app itself, to a sideloading client.
  *
- * Every client takes the feed URL as a percent-encoded query parameter on a `source` host, and the universal
- * altstore.io page always offers the PAL scheme even for a Classic-only source — so the per-client links are built
- * here rather than delegated to it (spec §2). `@altshelf/core/deep-links` owns the shapes.
+ * The universal altstore.io page always offers the PAL scheme even for a Classic-only source, so the per-client links
+ * are built here rather than delegated to it (spec §2). `@altshelf/core/deep-links` owns the shapes, and the store
+ * decides which of the two it is handed (ADR 0046).
  *
- * Under every store the control opens the sheet of the three clients and the address to copy. Under one store it
- * is that client's own deep link and nothing else (ADR 0043): a sheet offering an install the reader's client
- * cannot perform is a sheet offering a failure, and the App Store's Get is one button.
+ * Under every store the control opens the sheet of the clients that can take it and the address to copy. Under one
+ * store it is that client's own deep link and nothing else (ADR 0043): a sheet offering an install the reader's
+ * client cannot perform is a sheet offering a failure, and the App Store's Get is one button. Where that client has
+ * nothing it can take, nothing is rendered.
  */
 interface InstallActionsProps {
   feedUrl: string
+  /** The app's archive, for the clients that take the app itself. */
+  downloadUrl?: string | undefined
   label: string
   title: string
   /** The reader's store, which decides whether this is one link or the sheet. */
@@ -31,8 +35,35 @@ interface InstallActionsProps {
   size?: 'sm' | undefined
 }
 
-/** Which client's scheme a store installs with. */
-const CLIENT_FOR: Record<StoreId, Client> = { pal: 'altstore-pal', classic: 'altstore', sidestore: 'sidestore' }
+/** Each client's row in the sheet, in the `source` namespace's words. */
+const OPEN_KEYS = {
+  pal: 'openInPal',
+  classic: 'openInClassic',
+  sidestore: 'openInSidestore',
+  feather: 'openInFeather',
+  livecontainer: 'openInLivecontainer'
+} as const satisfies Record<StoreId, string>
+
+/** Whether a store takes this address: a feed can publish anything, and Feather takes only https. */
+function canInstallFrom(store: StoreId, url: string): boolean {
+  let protocol: string
+  try {
+    protocol = new URL(url).protocol
+  } catch {
+    return false
+  }
+  return protocol === 'https:' || (protocol === 'http:' && store !== 'feather')
+}
+
+/** The link Get follows into a store, or nothing when the store cannot take what there is to hand over. */
+function linkFor(store: StoreId, props: InstallActionsProps): string | undefined {
+  if (getModeFor(store) === 'source') {
+    return addSourceLink(clientFor(store), props.feedUrl)
+  }
+  return props.downloadUrl !== undefined && canInstallFrom(store, props.downloadUrl)
+    ? installLink(clientFor(store), props.downloadUrl)
+    : undefined
+}
 
 export function InstallActions(props: InstallActionsProps) {
   const [open, setOpen] = React.useState(false)
@@ -41,26 +72,23 @@ export function InstallActions(props: InstallActionsProps) {
   const size = props.size ?? 'pill'
 
   if (props.store !== 'all') {
+    const href = linkFor(props.store, props)
+    if (href === undefined) {
+      return null
+    }
     // A plain anchor on purpose: a custom scheme must not go through the app's own router.
     return (
-      <a
-        data-slot='install-link'
-        href={addSourceLink(CLIENT_FOR[props.store], props.feedUrl)}
-        className={buttonVariants({ variant, size })}
-      >
+      <a data-slot='install-link' href={href} className={buttonVariants({ variant, size })}>
         {props.label}
       </a>
     )
   }
 
   const actions: readonly SheetAction[] = [
-    { id: 'pal', label: t('openInPal'), href: addSourceLink('altstore-pal', props.feedUrl) },
-    { id: 'classic', label: t('openInClassic'), href: addSourceLink('altstore', props.feedUrl) },
-    {
-      id: 'sidestore',
-      label: t('openInSidestore'),
-      href: addSourceLink('sidestore', props.feedUrl)
-    },
+    ...STORE_IDS.flatMap((store) => {
+      const href = linkFor(store, props)
+      return href === undefined ? [] : [{ id: store, label: t(OPEN_KEYS[store]), href }]
+    }),
     { id: 'copy', label: t('copyAddress'), copyValue: props.feedUrl }
   ]
 

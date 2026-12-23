@@ -11,6 +11,7 @@
  */
 import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
+import { archiveUrl } from '@altshelf/db/repository/versions'
 import type { AppRow } from '@altshelf/db/schema/apps'
 import type { NewsRow } from '@altshelf/db/schema/news'
 import type { SourceRow } from '@altshelf/db/schema/sources'
@@ -48,6 +49,8 @@ export interface VersionView {
   size?: number
   minOs?: string
   kind?: Kind
+  /** The version's archive, for a client that takes the app itself. Absent for a PAL version. Never rendered. */
+  downloadUrl?: string
 }
 
 /**
@@ -200,6 +203,7 @@ function toAppView(row: AppRow): AppView {
 export const toListing = (row: AppRow): Listing => ({ app: toAppView(row), kinds: asKinds(row.kinds) })
 
 export function toVersionView(row: VersionRow): VersionView {
+  const downloadUrl = archiveUrl(row)
   return {
     version: row.version,
     // The column defaults to an empty string because a null cannot be part of a primary key. That is a storage
@@ -209,7 +213,8 @@ export function toVersionView(row: VersionRow): VersionView {
     ...(row.notes === null ? {} : { notes: row.notes }),
     ...(row.size === null ? {} : { size: row.size }),
     ...(row.minOs === null ? {} : { minOs: row.minOs }),
-    ...(row.kind === 'pal' || row.kind === 'ipa' ? { kind: row.kind } : {})
+    ...(row.kind === 'pal' || row.kind === 'ipa' ? { kind: row.kind } : {}),
+    ...(downloadUrl === null ? {} : { downloadUrl })
   }
 }
 

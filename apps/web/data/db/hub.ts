@@ -6,6 +6,7 @@
  * goes stale for one visitor and never for anyone else.
  */
 import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
+import { kindsFor } from '@altshelf/constants/stores'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
@@ -245,7 +246,8 @@ const toCarrierView = (
   ...(carrier.version === null ? {} : { version: carrier.version }),
   canonical: carrier.canonical,
   installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
-  feedUrl: carrier.source.url
+  feedUrl: carrier.source.url,
+  ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl })
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {
@@ -304,9 +306,6 @@ export async function lastIndexedAtOf(): Promise<string | null> {
   return (await sources.lastIndexedAt(handle()))?.toISOString() ?? null
 }
 
-/** Which kinds a store can install, so a filter by client is a filter by what it can actually offer. */
-const KINDS_PER_STORE: Record<string, readonly Kind[]> = { pal: ['pal'], classic: ['ipa'], sidestore: ['ipa'] }
-
 /**
  * A search.
  *
@@ -327,7 +326,7 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
   const filters: SearchFilters = {
     ...(query.category === undefined ? {} : { category: query.category }),
     ...(query.trust === undefined ? {} : { maxTrustRank: TRUST_RANK[query.trust] ?? 3 }),
-    ...(query.store === undefined ? {} : { kinds: KINDS_PER_STORE[query.store] ?? [] }),
+    ...(query.store === undefined ? {} : { kinds: kindsFor(query.store) }),
     ...(source === undefined ? {} : { sourceId: source.id }),
     ...(query.flags === undefined || query.flags.length === 0 ? {} : { flags: query.flags }),
     ...(query.sort === undefined ? {} : { sort: query.sort }),

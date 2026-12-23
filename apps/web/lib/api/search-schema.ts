@@ -5,6 +5,7 @@
  * because dropping it answers a different question from the one the URL asked and the caller never finds out.
  */
 import { z } from 'zod'
+import { STORE_IDS } from '@altshelf/constants/stores'
 import { listingSchema } from './schemas.ts'
 
 const FLAGS = ['nsfw', 'tweaked', 'jailbreak'] as const
@@ -12,7 +13,7 @@ const FLAGS = ['nsfw', 'tweaked', 'jailbreak'] as const
 export const searchQuerySchema = z.object({
   /** Empty or absent is the whole catalogue under `sort`, newest first (§19.7): the Apps tab is never empty. */
   q: z.string().default(''),
-  store: z.enum(['pal', 'classic', 'sidestore']).optional(),
+  store: z.enum(STORE_IDS).optional(),
   category: z.string().min(1).optional(),
   source: z.string().min(1).optional(),
   flags: z.array(z.enum(FLAGS)).optional(),

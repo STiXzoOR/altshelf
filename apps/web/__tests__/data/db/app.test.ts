@@ -70,6 +70,31 @@ describe('appOf', () => {
     })
   })
 
+  it('carries the archive’s address on a version, and none for a PAL version', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      // A third-party feed declares no kind, so the address alone says what the version is.
+      await seedVersion(db, {
+        version: '1.7',
+        position: 0,
+        kind: null,
+        downloadUrl: 'https://cdn.example.invalid/1.7.ipa'
+      })
+      await seedVersion(db, {
+        version: '1.6',
+        position: 1,
+        kind: null,
+        downloadUrl: 'https://cdn.example.invalid/1.6/manifest.json'
+      })
+
+      expect((await versionsOf(SLUG, BUNDLE_ID)).map((version) => version.downloadUrl)).toEqual([
+        'https://cdn.example.invalid/1.7.ipa',
+        undefined
+      ])
+    })
+  })
+
   it('has no latest version when the feed listed none', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)

@@ -50,6 +50,15 @@ describe('GET /api/v1/search', () => {
     expect(response.status).toBe(400)
   })
 
+  it('takes Feather and LiveContainer as stores', () => {
+    expect(searchQueryFrom(new URLSearchParams('store=feather')).success).toBe(true)
+    expect(searchQueryFrom(new URLSearchParams('store=livecontainer')).success).toBe(true)
+  })
+
+  it('answers 400 for a store that does not exist', async () => {
+    expect((await route.GET(request('/api/v1/search?store=altstore'))).status).toBe(400)
+  })
+
   it('answers the catalogue for no query, so the Apps tab is never empty', async () => {
     // §19.7 and decision 5 of the milestone 4b plan: an absent or empty `q` is the whole catalogue under `sort`,
     // through this same handler, rather than a refusal or a second endpoint.

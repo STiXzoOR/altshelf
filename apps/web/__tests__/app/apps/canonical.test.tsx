@@ -278,6 +278,36 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
     expect(within(available).getByText('Not available on Classic')).toBeInTheDocument()
   })
 
+  it('hands Feather the recommended source’s app, and each carrier’s own under Available from', async () => {
+    givenStore('feather')
+    const [carrier] = CANONICAL.carriers
+    stubHub({
+      canonicalApp: async () => ({
+        ...CANONICAL,
+        carriers: [
+          { ...carrier!, downloadUrl: 'https://cdn.example/stix.ipa' },
+          {
+            ...carrier!,
+            source: { ...carrier!.source, slug: 'other', name: 'Other Apps' },
+            canonical: false,
+            downloadUrl: 'https://cdn.example/other.ipa'
+          }
+        ]
+      })
+    })
+
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const hrefs = [...view.container.querySelectorAll('[data-slot="install-link"]')].map((link) =>
+      link.getAttribute('href')
+    )
+
+    expect(hrefs).toEqual([
+      'feather://install/https://cdn.example/stix.ipa',
+      'feather://install/https://cdn.example/stix.ipa',
+      'feather://install/https://cdn.example/other.ipa'
+    ])
+  })
+
   it("gets from the reader's store directly when it can install the app", async () => {
     givenStore('sidestore')
 

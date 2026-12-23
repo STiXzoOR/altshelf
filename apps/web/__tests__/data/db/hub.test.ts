@@ -135,10 +135,15 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
-  it('reads the carrier’s feed address and the listing’s tint into the canonical app', async () => {
+  it('reads the carrier’s feed and archive addresses and the listing’s tint into the canonical app', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
       await seedApp(db)
+      await seedVersion(db, {
+        version: '1.7',
+        position: 0,
+        downloadUrl: 'https://cdn.example.invalid/1.7.ipa'
+      })
       await db.insert(catalogTable).values({
         bundleId: BUNDLE_ID,
         canonicalSourceId: 'stix.example',
@@ -151,6 +156,7 @@ describe('the hub reads the catalogue', () => {
       const app = await canonicalAppOf(BUNDLE_ID)
 
       expect(app?.carriers[0]?.feedUrl).toBe('https://stix.example/apps.json')
+      expect(app?.carriers[0]?.downloadUrl).toBe('https://cdn.example.invalid/1.7.ipa')
       expect(app?.listing.app.tint).toBe('oklch(0.6 0.2 20)')
     })
   })
@@ -407,6 +413,16 @@ describe('the hub reads under a reader’s store (ADR 0043)', () => {
       expect(games?.recent).toEqual([])
       expect((await categoryFrontOf('games', 'all'))?.recent.map((listing) => listing.app.name)).toEqual(['Delta'])
       expect(await categoryFrontOf('lifestyle', 'all')).toBeNull()
+    })
+  })
+
+  it.each(['feather', 'livecontainer'] as const)('searches only what %s can install', async (store) => {
+    await withCatalogDb(async (db) => {
+      await givenTwoRows(db)
+
+      const page = await searchOf({ q: '', store })
+
+      expect(page.listings.map((listing) => listing.app.name)).toEqual(['Delta'])
     })
   })
 

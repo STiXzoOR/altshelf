@@ -1093,7 +1093,7 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
   - `VersionView.downloadUrl?: string`.
 - `InstallActions` gains the prop `downloadUrl?: string | undefined`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `storeOptions` returns six rows in `STORE_FILTERS` order, with Feather's icon `FeatherIcon` and LiveContainer's
     `ContainerIcon` (both in `@hugeicons/core-free-icons`).
   - `install-actions.test.tsx`:
@@ -1104,8 +1104,8 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
     - under `store='all'`, the sheet lists PAL, Classic, SideStore, Feather and LiveContainer, plus the copy row.
   - `search.test.ts`: `store=feather` parses, and `store=altstore` is a 400.
   - `catalog.test.ts`: `carriers()` returns each carrier's newest version's `download_url` as `downloadUrl`.
-- [ ] Run each package's tests and see them fail.
-- [ ] Implement:
+- [x] Run each package's tests and see them fail.
+- [x] Implement:
   - `STORE_ICONS` gains `feather: FeatherIcon` and `livecontainer: ContainerIcon`, and its doc comment says why: a quill
     for the signer, a container for the app that runs others inside it.
   - Both chromes build their rows with `storeOptions`.
@@ -1117,7 +1117,7 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
   - `carriers()` joins the newest `versions` row per carrier.
   - The app pages pass the carrier's `downloadUrl`.
   - `search-schema.ts` uses `z.enum(STORE_IDS)`.
-- [ ] Messages, in `en-GB.json` with the German alongside in `de.json`:
+- [x] Messages, in `en-GB.json` with the German alongside in `de.json`:
   - `settings.storeFeather` "Feather" and `settings.storeLivecontainer` "LiveContainer";
   - `app.clientFeather` and `app.clientLivecontainer`;
   - `source.openInFeather` "Open in Feather" and `source.openInLivecontainer` "Open in LiveContainer";
@@ -1129,7 +1129,7 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
     - `settings.storeFeatherLine` "Sends the app to Feather, which signs it with your own certificate.";
     - `settings.storeLivecontainerLine` "Sends the app to LiveContainer, which runs it inside itself, without app
       extensions.".
-- [ ] Run it and see it pass; `pnpm check`. Commit
+- [x] Run it and see it pass; `pnpm check`. Commit
       `feat(web): Feather and LiveContainer as stores, with links that install`. Then `pnpm plan:status`.
 
 ### Task 16: a source knows whether it holds a PAL app

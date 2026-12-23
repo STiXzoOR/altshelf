@@ -5,6 +5,7 @@ import { catalog } from '../../src/repository/catalog.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
+import { type VersionInsert, versionsTable } from '../../src/schema/versions.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
 import { recomputeCatalog } from '../../src/write/recompute-catalog.ts'
 
@@ -295,6 +296,38 @@ describe('catalog.carriers', () => {
       expect(rows.map((row) => row.source.slug)).toEqual(['official-example', 'community-example'])
       expect(rows[0]?.canonical).toBe(true)
       expect(rows[0]?.version).toBe('1.7')
+    })
+  })
+
+  const givenVersion = async (db: TestDatabase, version: Omit<VersionInsert, 'bundleId'>) =>
+    db.insert(versionsTable).values({ bundleId: 'com.delta', ...version })
+
+  it('carries the address of each carrier’s newest version', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const official = { sourceId: 'official.example' }
+      await givenVersion(db, { ...official, version: '1.6', position: 1, downloadUrl: 'https://cdn.example/1.6.ipa' })
+      await givenVersion(db, { ...official, version: '1.7', position: 0, downloadUrl: 'https://cdn.example/1.7.ipa' })
+
+      // The community source lists no version at all, and is still a carrier.
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.downloadUrl)).toEqual([
+        'https://cdn.example/1.7.ipa',
+        null
+      ])
+    })
+  })
+
+  it('carries no address when the newest version is a PAL one, which no client takes as a file', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await givenVersion(db, {
+        sourceId: 'official.example',
+        version: '1.7',
+        position: 0,
+        downloadUrl: 'https://cdn.example/1.7/manifest.json'
+      })
+
+      expect((await catalog.carriers(db, 'com.delta'))[0]?.downloadUrl).toBeNull()
     })
   })
 

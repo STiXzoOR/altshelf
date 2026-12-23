@@ -13,6 +13,7 @@ import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
+import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { InstallActions } from '@/modules/storefront/install-actions'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -21,11 +22,14 @@ import { reportHref } from '@/modules/storefront/report'
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
 
-/** The three clients, in the `app` namespace's words. */
-const CLIENT_KEYS = { pal: 'clientPal', classic: 'clientClassic', sidestore: 'clientSidestore' } as const
-
-/** The three stores, in the `settings` namespace's short words, for "Not available on PAL". */
-const STORE_KEYS = { pal: 'storePal', classic: 'storeClassic', sidestore: 'storeSidestore' } as const
+/** The clients, in the `app` namespace's words. */
+const CLIENT_KEYS = {
+  pal: 'clientPal',
+  classic: 'clientClassic',
+  sidestore: 'clientSidestore',
+  feather: 'clientFeather',
+  livecontainer: 'clientLivecontainer'
+} as const
 
 /** The `source` namespace's words for a trust level, for the ribbon's first badge. */
 const TRUST_KEYS = {
@@ -79,7 +83,7 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
   const unavailable =
     store === 'all' ? null : (
       <span data-slot='unavailable' className='text-body'>
-        {t('unavailableOn', { store: preferences(STORE_KEYS[store]) })}
+        {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
       </span>
     )
 
@@ -127,6 +131,7 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
               {recommended === undefined ? null : installable ? (
                 <InstallActions
                   feedUrl={recommended.feedUrl}
+                  downloadUrl={recommended.downloadUrl}
                   label={words('get')}
                   title={installTitle}
                   tone='tint'
@@ -188,6 +193,7 @@ export default async function AppPage(props: PageProps<'/[locale]/apps/[bundleId
               installable ? (
                 <InstallActions
                   feedUrl={carrier.feedUrl}
+                  downloadUrl={carrier.downloadUrl}
                   label={words('get')}
                   title={installTitle}
                   size='sm'

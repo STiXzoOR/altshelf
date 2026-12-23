@@ -75,11 +75,13 @@ interface AppDetailViewProps {
   reportLabel: string
 }
 
-/** The three clients, in the `app` namespace's words, so the ribbon and Information say the same. */
+/** The clients, in the `app` namespace's words, so the ribbon and Information say the same. */
 const CLIENT_KEYS: Record<StoreId, string> = {
   pal: 'clientPal',
   classic: 'clientClassic',
-  sidestore: 'clientSidestore'
+  sidestore: 'clientSidestore',
+  feather: 'clientFeather',
+  livecontainer: 'clientLivecontainer'
 }
 
 /** How many rows "more from" offers. Two rows of three lockups on a desktop. */

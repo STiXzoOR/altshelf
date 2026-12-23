@@ -7,7 +7,7 @@ import { render } from '../../helpers/render'
 /**
  * The control that hands a source to a client, under the reader's store (ADR 0043).
  *
- * Under every store it is the sheet of three clients and the address to copy; under one store it is that client's
+ * Under every store it is the sheet of the clients and the address to copy; under one store it is that client's
  * own deep link and nothing else, because a sheet that offers an install the reader's client cannot perform is a
  * sheet offering a failure.
  */
@@ -41,11 +41,11 @@ describe('install-actions', () => {
     expect(screen.queryByRole('button', { name: 'Get' })).toBeNull()
   })
 
-  it('links Classic to the altstore scheme and PAL to its own', () => {
+  it('links Classic and PAL each to its own scheme', () => {
     const classic = render(<InstallActions feedUrl={FEED} label='Get' title='Install' store='classic' />)
     expect(classic.getByRole('link', { name: 'Get' })).toHaveAttribute(
       'href',
-      `altstore://source?url=${encodeURIComponent(FEED)}`
+      `altstore-classic://source?url=${encodeURIComponent(FEED)}`
     )
     classic.unmount()
 
@@ -54,5 +54,67 @@ describe('install-actions', () => {
       'href',
       `altstore-pal://source?url=${encodeURIComponent(FEED)}`
     )
+  })
+
+  it('hands LiveContainer the app itself', () => {
+    render(
+      <InstallActions
+        feedUrl={FEED}
+        downloadUrl='https://example.com/a.ipa'
+        label='Get'
+        title='Install'
+        store='livecontainer'
+      />
+    )
+
+    expect(screen.getByRole('link', { name: 'Get' })).toHaveAttribute(
+      'href',
+      'livecontainer://install?url=https%3A%2F%2Fexample.com%2Fa.ipa'
+    )
+  })
+
+  it.each([
+    ['feather', 'http://example.com/a.ipa'],
+    ['feather', undefined],
+    ['livecontainer', undefined],
+    ['livecontainer', 'not an address']
+  ] as const)('offers nothing under %s when the app’s address is %s', (store, downloadUrl) => {
+    const view = render(
+      <InstallActions feedUrl={FEED} downloadUrl={downloadUrl} label='Get' title='Install' store={store} />
+    )
+
+    expect(view.container).toBeEmptyDOMElement()
+  })
+
+  it('lists all five clients and the address to copy when there is an app to hand over', async () => {
+    render(
+      <InstallActions feedUrl={FEED} downloadUrl='https://example.com/a.ipa' label='Get' title='Install' store='all' />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Get' }))
+    await screen.findByRole('dialog', { name: 'Install' })
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Open in AltStore PAL',
+      'Open in AltStore',
+      'Open in SideStore',
+      'Open in Feather',
+      'Open in LiveContainer'
+    ])
+    expect(screen.getByRole('link', { name: 'Open in Feather' })).toHaveAttribute(
+      'href',
+      'feather://install/https://example.com/a.ipa'
+    )
+    expect(screen.getByRole('button', { name: 'Copy the feed address' })).toBeInTheDocument()
+  })
+
+  it('leaves out only Feather when the app’s address is not https', async () => {
+    render(
+      <InstallActions feedUrl={FEED} downloadUrl='http://example.com/a.ipa' label='Get' title='Install' store='all' />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Get' }))
+    await screen.findByRole('dialog', { name: 'Install' })
+
+    expect(screen.queryByRole('link', { name: 'Open in Feather' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open in LiveContainer' })).toBeInTheDocument()
   })
 })

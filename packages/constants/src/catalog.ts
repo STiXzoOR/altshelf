@@ -102,6 +102,8 @@ export interface CarrierView {
   installHref: string
   /** The carrier's feed, so a Get on the canonical page can build that carrier's install links. */
   feedUrl: string
+  /** The archive of this carrier's newest version, for a client that takes the app itself. Never rendered. */
+  downloadUrl?: string
 }
 
 /**

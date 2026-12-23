@@ -57,7 +57,15 @@
     "storeAll": "Alle",
     "storePal": "PAL",
     "storeClassic": "Classic",
-    "storeSidestore": "SideStore"
+    "storeSidestore": "SideStore",
+    "storeFeather": "Feather",
+    "storeLivecontainer": "LiveContainer",
+    "storeAllLine": "Zeigt alle Apps und fragt bei jedem Tippen auf „Laden“, welcher Store es sein soll.",
+    "storePalLine": "Fügt die Quelle zu AltStore PAL hinzu, das daraus installiert.",
+    "storeClassicLine": "Fügt die Quelle zu AltStore Classic hinzu, das daraus installiert.",
+    "storeSidestoreLine": "Fügt die Quelle zu SideStore hinzu, das daraus installiert.",
+    "storeFeatherLine": "Sendet die App an Feather, das sie mit deinem eigenen Zertifikat signiert.",
+    "storeLivecontainerLine": "Sendet die App an LiveContainer, das sie in sich selbst ausführt, ohne App-Erweiterungen."
   },
   "source": {
     "ribbonTrust": "Vertrauen",
@@ -90,7 +98,9 @@
     "healthDegraded": "Probleme",
     "healthUnreachable": "Offline",
     "errorTitle": "Dieser Store ist nicht verfügbar",
-    "newsPinned": "Angepinnt"
+    "newsPinned": "Angepinnt",
+    "openInFeather": "In Feather öffnen",
+    "openInLivecontainer": "In LiveContainer öffnen"
   },
   "app": {
     "beta": "Beta",
@@ -106,6 +116,8 @@
     "developer": "Entwickler",
     "category": "Kategorie",
     "updated": "Aktualisiert",
-    "unavailableOn": "Nicht verfügbar für {store}"
+    "unavailableOn": "Nicht verfügbar für {store}",
+    "clientFeather": "Feather",
+    "clientLivecontainer": "LiveContainer"
   }
 }

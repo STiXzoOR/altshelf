@@ -81,6 +81,21 @@ describe('the hub chrome’s sidebar', () => {
     expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
   })
 
+  it('offers the five stores and every store in the lockup’s menu', async () => {
+    const user = userEvent.setup()
+    render(<HubChrome section='home'>x</HubChrome>)
+    await user.click(screen.getByRole('button', { name: /^Store:/ }))
+
+    expect((await screen.findAllByRole('menuitemradio')).map((item) => item.textContent)).toEqual([
+      'every store',
+      'PAL',
+      'Classic',
+      'SideStore',
+      'Feather',
+      'LiveContainer'
+    ])
+  })
+
   it('lists the eight categories as links into their pages, in the reader’s words', () => {
     render(<HubChrome section='home'>x</HubChrome>)
     const sidebar = screen.getByRole('navigation', { name: 'Categories' })

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import AppPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page'
 import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
+import { givenStore } from '../../helpers/cookies.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -105,6 +106,19 @@ describe("the source's app page as the product page", () => {
       (hero as HTMLElement).compareDocumentPosition(body as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Available from' })).not.toBeInTheDocument()
+  })
+
+  it('hands LiveContainer this source’s own copy of the app', async () => {
+    givenStore('livecontainer')
+    stubCatalog({
+      app: () => Promise.resolve({ ...APP, latest: { version: '1.7.1', downloadUrl: 'https://cdn.example/delta.ipa' } })
+    })
+    render(await AppPage(params()))
+
+    expect(screen.getByRole('link', { name: 'Get' })).toHaveAttribute(
+      'href',
+      'livecontainer://install?url=https%3A%2F%2Fcdn.example%2Fdelta.ipa'
+    )
   })
 
   it('offers more from this source, without the app itself', async () => {

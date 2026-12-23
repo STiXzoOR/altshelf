@@ -16,9 +16,11 @@ import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { versionsTable } from '../schema/versions.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, similarBundleIds } from './similar.ts'
 import { sources } from './sources.ts'
+import { archiveUrl } from './versions.ts'
 
 /** The numbers strip: listed sources, catalogue rows, and when a run last read any feed (`null` before the first). */
 export interface Stats {
@@ -51,6 +53,8 @@ export interface Carrier {
   version: string | null
   /** Whether this is the listing whose words and artwork the canonical page shows (spec §6). */
   canonical: boolean
+  /** The archive of the newest version, or `null` when that version is not an archive or there is none. */
+  downloadUrl: string | null
 }
 
 /** How a page of results is ordered. Relevance is the default, and the only one that reads the query. */
@@ -285,16 +289,26 @@ export const catalog = {
     }
 
     const rows = await db
-      .select({ source: sourcesTable, version: appsTable.latestVersion })
+      .select({ source: sourcesTable, version: appsTable.latestVersion, newest: versionsTable })
       .from(sourcesTable)
       .innerJoin(appsTable, and(eq(appsTable.sourceId, sourcesTable.id), eq(appsTable.bundleId, bundleId)))
+      // Position 0 is the newest: the writer numbers a feed's versions in the feed's own order.
+      .leftJoin(
+        versionsTable,
+        and(
+          eq(versionsTable.sourceId, sourcesTable.id),
+          eq(versionsTable.bundleId, bundleId),
+          eq(versionsTable.position, 0)
+        )
+      )
       .where(and(inArray(sourcesTable.id, entry.sourceIds), eq(sourcesTable.blocked, false)))
 
     return rows
       .map((row) => ({
         source: row.source,
         version: row.version,
-        canonical: row.source.id === entry.canonicalSourceId
+        canonical: row.source.id === entry.canonicalSourceId,
+        downloadUrl: row.newest === null ? null : archiveUrl(row.newest)
       }))
       .sort((left, right) => Number(right.canonical) - Number(left.canonical))
   },

@@ -109,6 +109,7 @@ interface SeedVersionOptions {
   bundleId?: string
   date?: Date | null
   kind?: string | null
+  downloadUrl?: string
 }
 
 export async function seedVersion(db: TestDatabase, options: SeedVersionOptions): Promise<void> {
@@ -121,6 +122,7 @@ export async function seedVersion(db: TestDatabase, options: SeedVersionOptions)
     date: options.date ?? new Date('2026-09-01T00:00:00.000Z'),
     size: 1024,
     minOs: '15.0',
+    downloadUrl: options.downloadUrl ?? null,
     kind: options.kind === undefined ? 'ipa' : options.kind
   })
 }

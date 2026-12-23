@@ -17,7 +17,7 @@ import { type StoreFilter, useStore } from '@/hooks/use-store'
  * The store filter as the sidebar's lockup menu — `apps.apple.com`'s platform switcher (spec §20.5).
  *
  * The App Store's sidebar header reads "App Store for iPhone ⌄" and drops a menu of platforms. AltShelf has one
- * platform and three stores, so the lockup reads "AltShelf for AltStore PAL ⌄" and the menu chooses the reader's
+ * platform and five stores, so the lockup reads "AltShelf for AltStore PAL ⌄" and the menu chooses the reader's
  * store. Choosing writes the cookie the server reads and asks for the page again (ADR 0043); nothing is hidden here.
  *
  * The menu is Base UI's, through the registry's dropdown-menu: roving focus, typeahead, the arrow keys and

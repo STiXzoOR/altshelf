@@ -8,6 +8,7 @@ import { currentStore } from '@/data/store'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
+import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { InstallActions } from '@/modules/storefront/install-actions'
@@ -17,11 +18,14 @@ import { reportHref } from '@/modules/storefront/report'
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
 
-/** The three clients, in the `app` namespace's words. */
-const CLIENT_KEYS = { pal: 'clientPal', classic: 'clientClassic', sidestore: 'clientSidestore' } as const
-
-/** The three stores, in the `settings` namespace's short words, for "Not available on PAL". */
-const STORE_KEYS = { pal: 'storePal', classic: 'storeClassic', sidestore: 'storeSidestore' } as const
+/** The clients, in the `app` namespace's words. */
+const CLIENT_KEYS = {
+  pal: 'clientPal',
+  classic: 'clientClassic',
+  sidestore: 'clientSidestore',
+  feather: 'clientFeather',
+  livecontainer: 'clientLivecontainer'
+} as const
 
 export async function generateMetadata(
   props: PageProps<'/[locale]/sources/[slug]/apps/[bundleId]'>
@@ -92,6 +96,7 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
               {installable ? (
                 <InstallActions
                   feedUrl={source.feedUrl}
+                  downloadUrl={detail.latest?.downloadUrl}
                   label={words('get')}
                   title={words('installApp', { name: detail.listing.app.name })}
                   tone='tint'
@@ -99,7 +104,7 @@ export default async function AppPage(props: PageProps<'/[locale]/sources/[slug]
                 />
               ) : (
                 <span data-slot='unavailable' className='text-body'>
-                  {t('unavailableOn', { store: preferences(STORE_KEYS[store]) })}
+                  {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
                 </span>
               )}
               <ShareButton
