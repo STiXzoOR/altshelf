@@ -118,6 +118,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
             <>
               <InstallActions
                 feedUrl={source.feedUrl}
+                hasPalApp={source.hasPalApp}
                 label={t('addToClient')}
                 title={installTitle}
                 tone='tint'
@@ -159,6 +160,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/sources/[sl
             action={
               <InstallActions
                 feedUrl={source.feedUrl}
+                hasPalApp={source.hasPalApp}
                 label={t('addAnyway')}
                 title={installTitle}
                 size='sm'

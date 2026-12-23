@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import type { StoreId } from '@altshelf/constants/catalog'
-import { clientFor, getModeFor, STORE_IDS } from '@altshelf/constants/stores'
+import { canAddSource, clientFor, getModeFor, STORE_IDS } from '@altshelf/constants/stores'
 import { addSourceLink, installLink } from '@altshelf/core/deep-links'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
 import { ActionSheet, type SheetAction } from '@/components/storefront/action-sheet'
@@ -25,6 +25,11 @@ interface InstallActionsProps {
   feedUrl: string
   /** The app's archive, for the clients that take the app itself. */
   downloadUrl?: string | undefined
+  /**
+   * Whether the source holds a PAL app. Given only where the source itself is what is being added, so its presence
+   * is what makes this an Add rather than a Get.
+   */
+  hasPalApp?: boolean | undefined
   label: string
   title: string
   /** The reader's store, which decides whether this is one link or the sheet. */
@@ -57,6 +62,11 @@ function canInstallFrom(store: StoreId, url: string): boolean {
 
 /** The link Get follows into a store, or nothing when the store cannot take what there is to hand over. */
 function linkFor(store: StoreId, props: InstallActionsProps): string | undefined {
+  if (props.hasPalApp !== undefined) {
+    return canAddSource(store, { hasPalApp: props.hasPalApp })
+      ? addSourceLink(clientFor(store), props.feedUrl)
+      : undefined
+  }
   if (getModeFor(store) === 'source') {
     return addSourceLink(clientFor(store), props.feedUrl)
   }

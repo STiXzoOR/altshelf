@@ -11,6 +11,7 @@
  */
 import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
+import type { SourceDetailRow } from '@altshelf/db/repository/sources'
 import { archiveUrl } from '@altshelf/db/repository/versions'
 import type { AppRow } from '@altshelf/db/schema/apps'
 import type { NewsRow } from '@altshelf/db/schema/news'
@@ -33,6 +34,8 @@ export interface SourceDetail extends SourceView {
   featuredApps: readonly string[]
   /** Where the feed is. The add-to-client deep links are built from it. */
   feedUrl: string
+  /** Whether any app in it is a PAL app, which decides whether Feather can add it. */
+  hasPalApp: boolean
   /** When the indexer last read the feed, as an ISO instant. Absent for a source no run has reached. */
   lastIndexedAt?: string
 }
@@ -172,7 +175,7 @@ export function toSourceView(row: SourceRow): SourceView {
   }
 }
 
-export function toSourceDetail(row: SourceRow): SourceDetail {
+export function toSourceDetail(row: SourceDetailRow): SourceDetail {
   return {
     ...toSourceView(row),
     ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
@@ -181,6 +184,7 @@ export function toSourceDetail(row: SourceRow): SourceDetail {
     ...(row.tint === null ? {} : { tint: row.tint }),
     featuredApps: row.featuredApps,
     feedUrl: row.url,
+    hasPalApp: row.hasPalApp,
     ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() })
   }
 }

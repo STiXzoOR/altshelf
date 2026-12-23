@@ -383,4 +383,30 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     // The hero's meta line is one string; the sidebar's badge on the source's Apps row is the count alone.
     expect(screen.getByText('3 apps')).toBeInTheDocument()
   })
+
+  it.each([
+    ['listings', [DELTA]],
+    ['nothing in it', []]
+  ] as const)('offers Feather no Add for a source holding a PAL app, with %s', async (_case, listings) => {
+    givenStore('feather')
+    stubCatalog({
+      source: () => Promise.resolve({ ...SOURCE, hasPalApp: true }),
+      listings: () => Promise.resolve(listings)
+    })
+    const view = render(await SourcePage(params()))
+
+    expect(view.container.querySelector('[data-slot="install-link"]')).toBeNull()
+  })
+
+  it('adds the source to LiveContainer from the hero and from the empty state', async () => {
+    givenStore('livecontainer')
+    stubCatalog({ listings: () => Promise.resolve([]), news: () => Promise.resolve([]) })
+    const view = render(await SourcePage(params()))
+    const hrefs = [...view.container.querySelectorAll('[data-slot="install-link"]')].map((link) =>
+      link.getAttribute('href')
+    )
+
+    const add = `livecontainer://source?url=${encodeURIComponent(SOURCE.feedUrl)}`
+    expect(hrefs).toEqual([add, add])
+  })
 })

@@ -1150,15 +1150,15 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
 - `InstallActions` gains the prop `hasPalApp?: boolean`. Under Feather with `hasPalApp`, it renders nothing, and the
   "all" sheet leaves the Feather row out.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - the repository's source detail for a seeded source with one PAL app (`marketplace_id` set) reports
     `hasPalApp: true`, and one without reports `false`;
   - under `store='feather'` with `hasPalApp`, the source's Add renders nothing, and under `'livecontainer'` it renders
     `livecontainer://source?url=…`.
-- [ ] Run them and see them fail.
-- [ ] Implement with an `exists` subquery on `apps.marketplace_id`. Pass `hasPalApp` from the source page; the call goes
+- [x] Run them and see them fail.
+- [x] Implement with an `exists` subquery on `apps.marketplace_id`. Pass `hasPalApp` from the source page; the call goes
       through `canAddSource`.
-- [ ] Run them and see them pass. Commit `feat(web): Feather is never offered a source it would refuse`. Then
+- [x] Run them and see them pass. Commit `feat(web): Feather is never offered a source it would refuse`. Then
       `pnpm plan:status`.
 
 ### Task 16a: spike — where the proxy runs, and what the edge will cache

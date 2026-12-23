@@ -23,6 +23,7 @@ export const SOURCE: SourceDetail = {
   tint: 'oklch(0.7 0.1 200)',
   featuredApps: [BUNDLE_ID],
   feedUrl: 'https://stix.example/apps.json',
+  hasPalApp: false,
   lastIndexedAt: '2026-09-03T00:00:00.000Z'
 }
 

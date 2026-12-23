@@ -40,6 +40,22 @@ describe('sources.bySlug', () => {
     })
   })
 
+  it('says whether the source holds a PAL app, which Feather refuses a whole source for', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'pal.example', slug: 'pal' })
+      await seed(db, { id: 'ipa.example', slug: 'ipa' })
+      const delta = { bundleId: 'com.delta', name: 'Delta' }
+      await db.insert(appsTable).values({ ...delta, sourceId: 'ipa.example' })
+      await db.insert(appsTable).values({ ...delta, sourceId: 'pal.example' })
+      await db
+        .insert(appsTable)
+        .values({ sourceId: 'pal.example', bundleId: 'com.clip', name: 'Clip', marketplaceId: '1234567890' })
+
+      expect((await sources.bySlug(db, 'pal'))?.hasPalApp).toBe(true)
+      expect((await sources.bySlug(db, 'ipa'))?.hasPalApp).toBe(false)
+    })
+  })
+
   it('returns nothing for a slug nobody has', async () => {
     await withTestDb(async (db) => {
       expect(await sources.bySlug(db, 'nothing-here')).toBeUndefined()

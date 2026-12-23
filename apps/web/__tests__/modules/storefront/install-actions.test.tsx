@@ -117,4 +117,36 @@ describe('install-actions', () => {
     expect(screen.queryByRole('link', { name: 'Open in Feather' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Open in LiveContainer' })).toBeInTheDocument()
   })
+
+  it('offers Feather nothing for a source holding a PAL app, and LiveContainer the source itself', () => {
+    const feather = render(<InstallActions feedUrl={FEED} hasPalApp label='Add' title='Add' store='feather' />)
+    expect(feather.container).toBeEmptyDOMElement()
+    feather.unmount()
+
+    render(<InstallActions feedUrl={FEED} hasPalApp label='Add' title='Add' store='livecontainer' />)
+    expect(screen.getByRole('link', { name: 'Add' })).toHaveAttribute(
+      'href',
+      `livecontainer://source?url=${encodeURIComponent(FEED)}`
+    )
+  })
+
+  it('adds a source without a PAL app to Feather', () => {
+    render(<InstallActions feedUrl={FEED} hasPalApp={false} label='Add' title='Add' store='feather' />)
+
+    expect(screen.getByRole('link', { name: 'Add' })).toHaveAttribute('href', `feather://source/${FEED}`)
+  })
+
+  it.each([
+    [true, ['Open in AltStore PAL', 'Open in AltStore', 'Open in SideStore', 'Open in LiveContainer']],
+    [
+      false,
+      ['Open in AltStore PAL', 'Open in AltStore', 'Open in SideStore', 'Open in Feather', 'Open in LiveContainer']
+    ]
+  ])('lists the clients that take the source when holding a PAL app is %s', async (hasPalApp, clients) => {
+    render(<InstallActions feedUrl={FEED} hasPalApp={hasPalApp} label='Add' title='Add it' store='all' />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    await screen.findByRole('dialog', { name: 'Add it' })
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(clients)
+  })
 })

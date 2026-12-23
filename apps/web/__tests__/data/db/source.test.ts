@@ -24,7 +24,8 @@ describe('sourceOf', () => {
         health: 'healthy',
         appCount: 1,
         featuredApps: ['com.rileytestut.Delta'],
-        feedUrl: `https://stix.example/apps.json`
+        feedUrl: `https://stix.example/apps.json`,
+        hasPalApp: false
       })
     })
   })

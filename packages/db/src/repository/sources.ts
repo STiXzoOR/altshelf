@@ -81,10 +81,21 @@ const ranked = rankedBy(sourcesTable.appCount)
 /** A source's columns with its count replaced by what the store can install, so a page reads one shape. */
 const scopedColumns = (scope: StoreScope) => ({ ...getTableColumns(sourcesTable), appCount: scopedCount(scope) })
 
+/** One source by its slug, with what only its own page asks. */
+export interface SourceDetailRow extends SourceRow {
+  /** Whether any app in it carries a marketplace identifier. Feather refuses the whole source for one. */
+  hasPalApp: boolean
+}
+
+const hasPalApp =
+  sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.marketplaceId} is not null)`.mapWith(
+    Boolean
+  )
+
 export const sources = {
-  async bySlug(db: Db, slug: string): Promise<SourceRow | undefined> {
+  async bySlug(db: Db, slug: string): Promise<SourceDetailRow | undefined> {
     const rows = await db
-      .select()
+      .select({ ...getTableColumns(sourcesTable), hasPalApp })
       .from(sourcesTable)
       .where(and(eq(sourcesTable.slug, slug), visible))
       .limit(1)
