@@ -230,6 +230,53 @@ describe('the materials', () => {
   }
 })
 
+/**
+ * A surface that has to be seen against what it lies on. The dark card is opaque since 2026-12-23, so it no longer lifts
+ * whatever is under it, and a control that is not on the page itself needs a fill that does.
+ */
+describe('a control stands out from what is behind it', () => {
+  const thumb = blockIn(stripComments(css), '@utility material-thumb')
+  const fills = [...thumb.matchAll(/--material-fill:\s*([^;]+);/g)].map((match) => match[1] ?? '')
+  const stops = (scheme: 'light' | 'dark'): string[] =>
+    (fills[scheme === 'light' ? 0 : 1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+
+  const GROUNDS = [
+    { name: 'light', scheme: 'light', page: PAGE.light },
+    { name: 'dark on a desktop', scheme: 'dark', page: PAGE.dark },
+    { name: 'dark on a phone and a tablet', scheme: 'dark', page: PHONE_DARK }
+  ] as const
+
+  for (const ground of GROUNDS) {
+    const tokens = tokensOf(css, ground.scheme)
+
+    it(`the chosen segment on its track, with its word at AA, ${ground.name}`, () => {
+      const track = flatten(tokenOf(tokens, '--secondary'), ground.page)
+
+      expect(stops(ground.scheme)).toHaveLength(2)
+      for (const stop of stops(ground.scheme)) {
+        expect(contrast(stop, track), stop).toBeGreaterThanOrEqual(1.2)
+        expect(contrast(tokenOf(tokens, '--foreground'), stop), stop).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+
+  for (const ground of GROUNDS.filter((each) => each.scheme === 'dark')) {
+    it(`the search field on the sidebar, ${ground.name}`, () => {
+      const tokens = tokensOf(css, ground.scheme)
+      const sidebar = flatten(tokenOf(tokens, '--sidebar'), ground.page)
+
+      expect(contrast(tokenOf(tokens, '--muted'), sidebar)).toBeGreaterThanOrEqual(1.2)
+    })
+  }
+
+  it('the search field on the phone’s menu, dark', () => {
+    const tokens = tokensOf(css, 'dark')
+    const menu = flatten(tokenOf(tokens, '--sidebar'), tokenOf(tokens, '--bar'))
+
+    expect(contrast(tokenOf(tokens, '--muted'), menu)).toBeGreaterThanOrEqual(1.2)
+  })
+})
+
 describe('the accessible path', () => {
   it('increased contrast lifts the secondary label to AA in both schemes', () => {
     // The mitigation for the IOS_FLOOR deviation above. If this ever stops holding, the deviation has no remedy and

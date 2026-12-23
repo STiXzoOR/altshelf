@@ -286,12 +286,12 @@ describe('the search field', () => {
     expect(input).toHaveAttribute('placeholder', 'Search')
   })
 
-  it("is the App Store's field: white, a hairline, rounded at 4, 32px tall, 12px type, a 12px glass", () => {
+  it("is the App Store's field: white, or a step up from a dark sidebar, a hairline, rounded at 4, 32px tall, 12px type, a 12px glass", () => {
     const view = renderSidebar({ search: SEARCH })
     const input = screen.getByRole('searchbox', { name: 'Search apps' })
     const field = input.closest('[data-slot="input-group"]')
 
-    expect(field).toHaveClass('bg-card', 'border-input', 'rounded-xs', 'h-8')
+    expect(field).toHaveClass('bg-card', 'dark:bg-muted', 'border-input', 'rounded-xs', 'h-8')
     expect(input).toHaveClass('text-callout')
     expect(view.container.querySelector('[data-slot="sidebar-search"] svg')).toHaveAttribute('width', '12')
   })
