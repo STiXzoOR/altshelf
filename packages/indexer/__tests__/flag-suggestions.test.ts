@@ -82,6 +82,55 @@ describe('suggestFlags, from App Store apps under another name', () => {
   })
 })
 
+/** Three apps of one developer, as a feed names them and as the App Store does. */
+const suggestFor = (developer: string, artist: string, prefix = 'com.example') => {
+  const ids = ['one', 'two', 'three'].map((name) => `${prefix}.${name}`)
+  return suggestFlags({
+    sources: [source({ apps: ids.map((bundleId) => ({ bundleId, developer })) })],
+    appStoreFacts: new Map(ids.map((bundleId) => [bundleId, { genre: 'Utilities', artist }]))
+  }).map((row) => row.flag)
+}
+
+describe('suggestFlags, from a developer whose two stores spell the name differently', () => {
+  it.each([
+    ['The App Fair Project', 'The App Fair Project Inc'],
+    ['Cizzuk', 'Cizzuk Shihu'],
+    ['Theodore Dubois and contributors', 'Theodore Dubois'],
+    ['Example', 'EXAMPLE Co., Ltd.'],
+    ['Example Apps', 'Example-Apps GmbH'],
+    ['Example L.L.C.', 'Example, Inc.']
+  ])('takes %s and %s for one developer', (developer, artist) => {
+    expect(suggestFor(developer, artist)).toEqual([])
+  })
+
+  it.each([
+    ['whoeevee / zxcvbn', 'Spotify'],
+    ['RAK', 'MIXVIBES'],
+    ['Art', 'Smart Artists'],
+    ['Example Two Apps', 'Example Apps'],
+    ['Someone LLC', 'Google LLC'],
+    ['Inc', 'Example Inc'],
+    ['🔥', 'Example']
+  ])('takes %s and %s for two', (developer, artist) => {
+    expect(suggestFor(developer, artist)).toEqual(['tweaked'])
+  })
+
+  it.each([
+    ['Boocord', 'boocord'],
+    ['Boocord', 'app.Boocord.client'],
+    ['Example Apps', 'com.example-apps']
+  ])('takes %s for the developer of what is under %s', (developer, prefix) => {
+    expect(suggestFor(developer, 'A Person’s Full Name', prefix)).toEqual([])
+  })
+
+  it.each([
+    ['RAK', 'com.raklet'],
+    ['🔥', 'com..example']
+  ])('does not take %s for the developer of what is under %s', (developer, prefix) => {
+    expect(suggestFor(developer, 'A Person’s Full Name', prefix)).toEqual(['tweaked'])
+  })
+})
+
 it('keeps the sources in the order they came, nsfw before tweaked', () => {
   const found = suggest(source({ slug: 'one', feedNsfw: true, apps: TWEAKED }), source({ slug: 'two', apps: TWEAKED }))
   expect(found.map((row) => `${row.slug} ${row.flag}`)).toEqual(['one nsfw', 'one tweaked', 'two tweaked'])
