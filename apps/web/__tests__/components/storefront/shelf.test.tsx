@@ -108,6 +108,7 @@ describe('shelf', () => {
       )
       const list = listIn(view.container)
       Object.defineProperty(list, 'clientWidth', { value: 1000, configurable: true })
+      Object.defineProperty(list, 'scrollWidth', { value: 3000, configurable: true })
       return { view, list }
     }
 
@@ -122,6 +123,20 @@ describe('shelf', () => {
       expect(within(dots).getAllByRole('button')).toHaveLength(3)
       expect(within(dots).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'true')
       expect(within(dots).getByRole('button', { name: 'Page 3' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('draws no dots where every card is in view, because there is nothing to page to', () => {
+      const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+      const scroll = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1000)
+      const still = renderPaged()
+      expect(still.view.container.querySelector('[data-slot="shelf-dots"]')).toBeNull()
+      still.view.unmount()
+
+      scroll.mockReturnValue(3000)
+      const paged = renderPaged()
+      expect(paged.view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
+      width.mockRestore()
+      scroll.mockRestore()
     })
 
     it('pages to a card when its dot is pressed', async () => {
@@ -157,6 +172,7 @@ describe('shelf', () => {
 
       const strip = listIn(view.container)
       Object.defineProperty(strip, 'clientWidth', { value: 1000, configurable: true })
+      Object.defineProperty(strip, 'scrollWidth', { value: 12_000, configurable: true })
       Object.defineProperty(strip, 'scrollLeft', { value: 9000, configurable: true })
       act(() => {
         strip.dispatchEvent(new Event('scroll'))
@@ -177,6 +193,7 @@ describe('shelf', () => {
       )
       const list = listIn(view.container)
       Object.defineProperty(list, 'clientWidth', { value: 1000, configurable: true })
+      Object.defineProperty(list, 'scrollWidth', { value: 3000, configurable: true })
       Object.defineProperty(list, 'scrollLeft', { value: 1000, configurable: true })
 
       act(() => {

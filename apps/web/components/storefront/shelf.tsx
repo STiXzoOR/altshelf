@@ -42,7 +42,7 @@ interface ShelfProps {
   nextLabel?: string
   /**
    * One dot per child on a pill of glass under the strip. The current dot follows the scroll, and pressing one scrolls
-   * to that card. Drawn only for more than one child.
+   * to that card. Drawn only for more than one child, and only where the strip scrolls.
    */
   dots?: boolean | undefined
   /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
@@ -93,7 +93,8 @@ export function Shelf(props: ShelfProps) {
   const [current, setCurrent] = React.useState(0)
   const [edges, setEdges] = React.useState({ start: true, end: true })
   const count = React.Children.count(props.children)
-  const dots = props.dots === true && count > 1
+  const [scrolls, setScrolls] = React.useState(true)
+  const dots = props.dots === true && count > 1 && scrolls
   const dotsRef = React.useRef<HTMLDivElement>(null)
   // Which dot the window starts on: the current dot kept in the middle where it can be, as the App Store's list
   // scrolls, so the dots at the window's edges are the ones that shrink.
@@ -140,11 +141,13 @@ export function Shelf(props: ShelfProps) {
     }
     let reported: number | undefined
     const follow = () => {
-      const scrolls = list.scrollWidth > list.clientWidth
+      const overflows = list.scrollWidth > list.clientWidth
       const end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1
       // With two cards in view the last is reached before it is first in the strip.
-      const index = scrolls && end ? count - 1 : Math.round(list.scrollLeft / stepOf(list))
+      const index = overflows && end ? count - 1 : Math.round(list.scrollLeft / stepOf(list))
       setCurrent(index)
+      // A strip that has not been laid out measures nothing, and is taken to scroll.
+      setScrolls(overflows || list.clientWidth === 0)
       setEdges({ start: list.scrollLeft <= 0, end })
       if (index !== reported) {
         reported = index
