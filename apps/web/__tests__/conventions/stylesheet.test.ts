@@ -238,7 +238,10 @@ describe('what the stylesheet must not contain', () => {
     const notDesktop = `not (${desktop})`
 
     expect(notDesktop).toBe('not ((width >= 1000px) and (hover: hover) and (pointer: fine))')
-    expect(tokensInMedia(css, notDesktop, 'dark')).toEqual({ '--background': 'oklch(0 0 0)' })
+    expect(tokensInMedia(css, notDesktop, 'dark')).toEqual({
+      '--background': 'oklch(0 0 0)',
+      '--card': 'oklch(0.2393 0 0)'
+    })
     expect(tokensInMedia(css, notDesktop, 'light')).toEqual({})
     expect(tokenOf(tokensOf(css, 'dark'), '--background')).toBe('oklch(0.1957 0 0)')
 
@@ -360,7 +363,7 @@ describe("the token vocabulary is shadcn's", () => {
 
   it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
     // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
-    // dark card — white at a tenth — is what made the bar see-through and the chips unreadable over the wash.
+    // dark card, white at a tenth until 2026-12-23, is what made the bar see-through and the chips unreadable over the wash.
     const light = tokensOf(css, 'light')
     const dark = tokensOf(css, 'dark')
     expect(tokenOf(light, '--bar')).toBe('oklch(1 0 0)')

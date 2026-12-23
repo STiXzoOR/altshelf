@@ -10,21 +10,21 @@ colors:
   foreground: oklch(0 0 0 / 0.88)
   card: oklch(1 0 0)
   card-foreground: oklch(0 0 0 / 0.88)
-  popover: oklch(1 0 0)
+  popover: oklch(0.985 0.002 286)
   popover-foreground: oklch(0 0 0 / 0.88)
-  primary: oklch(0.5 0.08883 198.88)
+  primary: oklch(0.48 0.0855 198.88)
   primary-foreground: oklch(1 0 0)
   secondary: oklch(0 0 0 / 0.1)
   secondary-foreground: oklch(0 0 0 / 0.88)
-  muted: oklch(0 0 0 / 0.05)
-  muted-foreground: oklch(0 0 0 / 0.56)
-  accent: oklch(0 0 0 / 0.05)
+  muted: oklch(0 0 0 / 0.06)
+  muted-foreground: oklch(0 0 0 / 0.6)
+  accent: oklch(0 0 0 / 0.09)
   accent-foreground: oklch(0 0 0 / 0.88)
   destructive: oklch(0.6542 0.2321 28.66)
-  border: oklch(0 0 0 / 0.15)
+  border: oklch(0 0 0 / 0.12)
   input: oklch(0 0 0 / 0.15)
-  ring: oklch(0.5 0.08883 198.88)
-  tint: oklch(0.5 0.08883 198.88)
+  ring: oklch(0.48 0.0855 198.88)
+  tint: oklch(0.48 0.0855 198.88)
   tint-foreground: oklch(1 0 0)
 typography:
   sans:
@@ -94,29 +94,29 @@ the hero that is about that publisher, or that publisher's app, and the cards th
 
 Tokens are declared as `:root` and `.dark` pairs in `packages/ui/src/styles/globals.css` and nowhere else. The
 frontmatter carries the light scheme, because the format has no theme modes; the dark values live in the table below and
-in `brand.css`. Every value is a measurement of iOS or of AltStore, stored in `oklch()` (ADR 0033) with its sRGB value
-in the stylesheet's comment; the key colour is AltStore's teal (ADR 0031).
+in `brand.css`. Every value is a measurement of iOS or of AltStore, or one the redesign settled, stored in `oklch()`
+(ADR 0033) with its sRGB value in the stylesheet's comment; the key colour is AltStore's teal (ADR 0031).
 
 | Token                        | Light                                 | Dark                                 | Means                                               |
 | ---------------------------- | ------------------------------------- | ------------------------------------ | --------------------------------------------------- |
 | `background`                 | `oklch(0.9707 0.0027 286.35)`         | `oklch(0.1957 0 0)`                  | the page                                            |
 | `foreground`                 | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | primary text                                        |
-| `card`                       | `oklch(1 0 0)`                        | `oklch(1 0 0 / 0.1)`                 | the grouped surface: rows on a phone, chart cards   |
+| `card`                       | `oklch(1 0 0)`                        | `oklch(0.255 0 0)`                   | the grouped surface: rows on a phone, chart cards   |
 | `card-foreground`            | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on a card                                      |
-| `popover`                    | `oklch(1 0 0)`                        | `oklch(0.2891 0 0)`                  | a sheet, a dialog, a popover                        |
+| `popover`                    | `oklch(0.985 0.002 286)`              | `oklch(0.235 0 0)`                   | a sheet, a dialog, a popover                        |
 | `popover-foreground`         | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on one                                         |
-| `primary`                    | `oklch(0.5 0.08883 198.88)`           | `oklch(0.7179 0.07698 172.68)`       | the key colour: the Get pill, links, the focus ring |
-| `primary-foreground`         | `oklch(1 0 0)`                        | `oklch(0 0 0)`                       | text on the key colour; it inverts in dark          |
+| `primary`                    | `oklch(0.48 0.0855 198.88)`           | `oklch(0.7579 0.082 172.68)`         | the key colour: the Get pill, links, the focus ring |
+| `primary-foreground`         | `oklch(1 0 0)`                        | `oklch(0.16 0.02 180)`               | text on the key colour; it inverts in dark          |
 | `secondary`                  | `oklch(0 0 0 / 0.1)`                  | `oklch(1 0 0 / 0.1)`                 | the segmented control's track, the search field     |
 | `secondary-foreground`       | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on it                                          |
-| `muted`                      | `oklch(0 0 0 / 0.05)`                 | `oklch(1 0 0 / 0.05)`                | the second surface: the footer, a hover ground      |
-| `muted-foreground`           | `oklch(0 0 0 / 0.56)`                 | `oklch(1 0 0 / 0.64)`                | secondary text; alpha lifted to reach AA in light   |
-| `accent`                     | `oklch(0 0 0 / 0.05)`                 | `oklch(1 0 0 / 0.05)`                | a selected row, a pressed chip                      |
+| `muted`                      | `oklch(0 0 0 / 0.06)`                 | `oklch(1 0 0 / 0.1)`                 | the second surface: the footer, a hover ground      |
+| `muted-foreground`           | `oklch(0 0 0 / 0.6)`                  | `oklch(1 0 0 / 0.64)`                | secondary text                                      |
+| `accent`                     | `oklch(0 0 0 / 0.09)`                 | `oklch(1 0 0 / 0.16)`                | a selected row, a pressed chip                      |
 | `accent-foreground`          | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on it                                          |
 | `destructive`                | `oklch(0.6542 0.2321 28.66)`          | `oklch(0.6633 0.2236 28.29)`         | iOS red, never the only signal                      |
-| `border`                     | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                 | the hairline separator                              |
+| `border`                     | `oklch(0 0 0 / 0.12)`                 | `oklch(1 0 0 / 0.13)`                | the hairline separator                              |
 | `input`                      | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.15)`                | the search field's border                           |
-| `ring`                       | `oklch(0.5 0.08883 198.88)`           | `oklch(0.7179 0.07698 172.68)`       | the focus outline, which is the key colour          |
+| `ring`                       | `oklch(0.48 0.0855 198.88)`           | `oklch(0.7579 0.082 172.68)`         | the focus outline, which is the key colour          |
 | `sidebar`                    | `oklch(0.3588 0.01198 285.78 / 0.03)` | `oklch(0.943 0.01339 286.14 / 0.03)` | the sidebar's ground                                |
 | `sidebar-foreground`         | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | its text                                            |
 | `sidebar-primary`            | as `primary`                          | as `primary`                         | its icons                                           |
@@ -135,7 +135,8 @@ Rules that hold:
 - Dark is not light inverted. `card` rises above `background` in dark and matches it in light, which is why cards need
   no shadow in dark mode.
 - The dark page follows the chrome. It is black under the iPhone's and the iPad's, as in the iOS App Store, and
-  `oklch(0.1957 0 0)` under the desktop's, as on `apps.apple.com`. The light page is one ground everywhere.
+  `oklch(0.1957 0 0)` under the desktop's, as on `apps.apple.com`. The card goes with it: `oklch(0.2393 0 0)` on black,
+  and the table's value on the desktop. The light page is one ground everywhere.
 - Every foreground and background pair the interface paints reaches WCAG AA in both schemes, and
   `apps/web/__tests__/conventions/token-contrast.test.ts` holds the pairs. Two measured values are held to 3:1 instead
   and are enumerated there with their reasons; `prefers-contrast: more` lifts the secondary label further.

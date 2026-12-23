@@ -18,7 +18,7 @@ export const OG_SIZE = { width: 1200, height: 630 } as const
  * renders outside a browser and cannot read a stylesheet. `__tests__/conventions/og-tint.test.ts` fails when the
  * two drift, which is what keeps the stylesheet authoritative.
  */
-export const KEY_COLOUR = '#007276'
+export const KEY_COLOUR = '#006c70'
 
 /** The side of the icon that stands before the words. */
 const ICON_SIZE = 120

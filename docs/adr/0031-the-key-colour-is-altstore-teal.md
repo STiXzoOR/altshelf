@@ -108,3 +108,6 @@ still forbid a gradient on every surface; one brand surface is not every surface
 
 Both values are stored in OKLCH, per ADR 0033: `oklch(0.5400 0.08883 198.88)` light and `oklch(0.7179 0.07698 172.68)`
 dark.
+
+Amended on 2026-12-23 with the redesign (ADR 0045, redesign §4.2): the same two colours, at `oklch(0.48 0.0855 198.88)`,
+`#006c70`, in light and `oklch(0.7579 0.082 172.68)`, `#77c2ab`, in dark, with near-black words on the dark one.

@@ -238,7 +238,10 @@ desktop values). Product titles are tracked −0.02 em. The font stays the syste
 
 **Colour.** The palette is unchanged: AltStore's teal key colour and its dark mint (ADR 0031), publisher colour as ADR
 0040's pair. **The current, measured tokens in `globals.css` win** wherever the canvas's values differ (Appendix A lists
-the canvas's own values, which were approximations). Two things are new:
+the canvas's own values, which were approximations). **Amended on 2026-12-23:** the design approved that day wins over
+both for the key colour and its foreground, the card, the popover, the border, the muted and accent fills and the
+secondary label, light and dark. `globals.css` holds its values, and every pair the contrast tests score reaches AA on
+them. Two things are new:
 
 - the glass values in Appendix A, which have no counterpart today;
 - **the dark page ground follows the device class**: black under the iPhone and iPad chromes, as in the iOS App Store,

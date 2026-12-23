@@ -5,7 +5,9 @@
  * plus `--radius`, plus four of our own with a record behind each — the publisher pair (ADR 0040), the footer
  * ground and the ribbon's figures (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s stylesheet was read and its
  * grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
- * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair.
+ * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair. The key
+ * colour, the card, the popover, the border, the two quiet fills and the secondary label are the redesign's, as
+ * approved on 2026-12-23 (redesign §4.2).
  *
  * Colours are stored in OKLCH (ADR 0033); the sRGB value each was read as is in the comment beside it, and
  * `apps/web/__tests__/conventions/token-oklch.test.ts` asserts every one still paints exactly that. Breakpoints,
@@ -71,43 +73,43 @@
   --foreground: oklch(0 0 0 / 0.88); /* rgba(0, 0, 0, 0.88) — the primary label */
   --card: oklch(1 0 0); /* #ffffff — a chart card, a chip, the search field */
   --card-foreground: oklch(0 0 0 / 0.88);
-  --popover: oklch(1 0 0); /* #ffffff — menus and sheets */
+  --popover: oklch(0.985 0.002 286); /* #fafafb — menus and sheets */
   --popover-foreground: oklch(0 0 0 / 0.88);
-  /* The drawer under the phone bar, and the category chip: opaque grounds apps.apple.com paints where the card's dark
-     tenth would show the page through — measured live on 2026-09-07. */
+  /* The drawer under the phone bar, and the category chip: opaque grounds of apps.apple.com's own, measured live on
+     2026-09-07. */
   --bar: oklch(1 0 0); /* #ffffff — nav.navigation on a phone */
   --chip: oklch(1 0 0); /* #ffffff — the chip over the wash */
-  --muted: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) — --shelfBG, --systemQuinary */
-  --muted-foreground: oklch(0 0 0 / 0.56); /* rgba(0, 0, 0, 0.56) — the secondary label; 4.83 on the page */
+  --muted: oklch(0 0 0 / 0.06); /* rgba(0, 0, 0, 0.06) — a quiet fill */
+  --muted-foreground: oklch(0 0 0 / 0.6); /* rgba(0, 0, 0, 0.6) — the secondary label; 5.60 on the page */
 
   /* ---------- fills ---------- */
   --secondary: oklch(0 0 0 / 0.1); /* rgba(0, 0, 0, 0.1) — --systemQuaternary, the pressed paddle */
   --secondary-foreground: oklch(0 0 0 / 0.88);
-  --accent: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) — the paddle under the pointer */
+  --accent: oklch(0 0 0 / 0.09); /* rgba(0, 0, 0, 0.09) — the chosen row, a fill under the pointer */
   --accent-foreground: oklch(0 0 0 / 0.88);
 
   /* ---------- key colour: AltStore teal, ADR 0031 ---------- */
-  /* One step darker in lightness than the site's own #0f7e82 (0.54), which the eye does not tell apart: the App
-     Store's pill is the key colour as words on 6 % of itself, and on the App Store's page ground the site's teal
-     reached 4.48 there where this reaches 4.84, and 4.57 under the pointer's 10 %. Milestone 4c records it. */
-  --primary: oklch(0.5 0.08883 198.88); /* #007276 — 5.26 on the page, 5.72 under white */
+  /* Three steps darker in lightness than the site's own #0f7e82 (0.54), as approved on 2026-12-23. The App Store's pill
+     is the key colour as words on 6 % of itself, and on the page's ground the site's teal reached 4.48 there where this
+     reaches 5.24, and 4.92 under the pointer's 10 %. */
+  --primary: oklch(0.48 0.0855 198.88); /* #006c70 — 5.71 on the page, 6.21 under white */
   --primary-foreground: oklch(1 0 0); /* #ffffff */
-  --ring: oklch(0.5 0.08883 198.88); /* #007276 — the focus outline is the key colour */
+  --ring: oklch(0.48 0.0855 198.88); /* #006c70 — the focus outline is the key colour */
   --destructive: oklch(0.6542 0.2321 28.66); /* #ff3b30 — --systemRed */
 
   /* ---------- lines ---------- */
-  --border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — --labelDivider */
+  --border: oklch(0 0 0 / 0.12); /* rgba(0, 0, 0, 0.12) — the hairline */
   --input: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — --searchBarBorderColor */
 
   /* ---------- sidebar: apps.apple.com's navigation ---------- */
   --sidebar: oklch(0.3588 0.01198 285.78 / 0.03); /* rgba(60, 60, 67, 0.03) — --navSidebarBG */
   --sidebar-foreground: oklch(0 0 0 / 0.88);
-  --sidebar-primary: oklch(0.5 0.08883 198.88); /* #007276 */
+  --sidebar-primary: oklch(0.48 0.0855 198.88); /* #006c70 */
   --sidebar-primary-foreground: oklch(1 0 0); /* #ffffff */
   --sidebar-accent: oklch(0.2393 0 0 / 0.07); /* rgba(31, 31, 31, 0.07) — the selected row, light theme */
   --sidebar-accent-foreground: oklch(0 0 0 / 0.88);
   --sidebar-border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — the sidebar's inline-end hairline */
-  --sidebar-ring: oklch(0.5 0.08883 198.88); /* #007276 */
+  --sidebar-ring: oklch(0.48 0.0855 198.88); /* #006c70 */
 
   /* ---------- the footer ground, ADR 0042 ---------- */
   /* apps.apple.com paints its footer a step off the page, and no shadcn name is that. */
@@ -120,7 +122,7 @@
   /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero, a
      feature card without artwork, a news card — as an inline style from `tintPair`, which chooses a foreground that
      reaches AA. The defaults are the key colour pair, so a page with no tint is AltShelf's own. */
-  --tint: oklch(0.5 0.08883 198.88); /* #007276 */
+  --tint: oklch(0.48 0.0855 198.88); /* #006c70 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
 
   /* The preset's --chart-1..5 are deliberately absent. AltShelf renders no charts, `chart` is not in §8.2's
@@ -138,46 +140,46 @@
 
   --background: oklch(0.1957 0 0); /* #151515 — --pageBg, dark */
   --foreground: oklch(1 0 0 / 0.92); /* rgba(255, 255, 255, 0.92) */
-  --card: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) — a chart card on the dark page */
+  --card: oklch(0.255 0 0); /* #232323 — a card on the desktop's dark page */
   --card-foreground: oklch(1 0 0 / 0.92);
-  --popover: oklch(0.2891 0 0); /* #2b2b2b — --opaqueShelfBG */
+  --popover: oklch(0.235 0 0); /* #1e1e1e — menus and sheets */
   --popover-foreground: oklch(1 0 0 / 0.92);
   --bar: oklch(0.3012 0 0); /* rgb(46, 46, 46) — nav.navigation on a phone, dark */
   --chip: oklch(0.3336 0.0035 286.21); /* #363638 — the chip over the wash, dark */
-  --muted: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
-  --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.93 on the page */
+  --muted: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
+  --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.95 on the page */
 
   --secondary: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
   --secondary-foreground: oklch(1 0 0 / 0.92);
-  --accent: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
+  --accent: oklch(1 0 0 / 0.16); /* rgba(255, 255, 255, 0.16) */
   --accent-foreground: oklch(1 0 0 / 0.92);
 
-  --primary: oklch(0.7179 0.07698 172.68); /* #6fb49f — AltStore GradientTop, 6.71 on its 8 % pill */
-  /* Dark inverts the pill: the key colour is a light sea green here, so white on it scores 2.41 and black 8.71.
-     AltStore's own deep teal #025267 was the on-brand candidate and reaches only 3.62, so it is not used. */
-  --primary-foreground: oklch(0 0 0); /* #000000 */
-  --ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
+  --primary: oklch(0.7579 0.082 172.68); /* #77c2ab — AltStore's sea green, a step lighter; 7.67 on its 8 % pill */
+  /* Dark inverts the pill: the key colour is a light sea green here, so its words are near-black, at 9.29. AltStore's
+     own deep teal #025267 was the on-brand candidate and reaches only 3.62, so it is not used. */
+  --primary-foreground: oklch(0.16 0.02 180); /* #04100e */
+  --ring: oklch(0.7579 0.082 172.68); /* #77c2ab */
   --destructive: oklch(0.6633 0.2236 28.29); /* #ff453a — --systemRed, dark */
 
-  --border: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) — --labelDivider, dark */
+  --border: oklch(1 0 0 / 0.13); /* rgba(255, 255, 255, 0.13) */
   --input: oklch(1 0 0 / 0.15); /* rgba(255, 255, 255, 0.15) */
 
   --sidebar: oklch(0.943 0.01339 286.14 / 0.03); /* rgba(235, 235, 245, 0.03) */
   --sidebar-foreground: oklch(1 0 0 / 0.92);
-  --sidebar-primary: oklch(0.7179 0.07698 172.68); /* #6fb49f */
-  --sidebar-primary-foreground: oklch(0 0 0); /* #000000 — inverts with --primary-foreground */
+  --sidebar-primary: oklch(0.7579 0.082 172.68); /* #77c2ab */
+  --sidebar-primary-foreground: oklch(0.16 0.02 180); /* #04100e — inverts with --primary-foreground */
   --sidebar-accent: oklch(1 0 0 / 0.08); /* rgba(255, 255, 255, 0.08) — the selected row, dark theme */
   --sidebar-accent-foreground: oklch(1 0 0 / 0.92);
   --sidebar-border: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
-  --sidebar-ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
+  --sidebar-ring: oklch(0.7579 0.082 172.68); /* #77c2ab */
 
   --footer: oklch(0.3171 0 0); /* #323232 — --footerBg, dark */
   --ribbon-foreground: oklch(0.8312 0.0069 286.25); /* #c7c7cc — --systemGray3-onLight */
 
   /* The tint pair does not follow the inverted pill. A hero, a story card or a category tile with no publisher
      colour is a large ground, and the App Store never paints one mint with black words; deep teal under white
-     reaches 5.72, so the light pair is the dark pair too. The pill on top of it is `tint`'s inversion. */
-  --tint: oklch(0.5 0.08883 198.88); /* #007276 */
+     reaches 6.21, so the light pair is the dark pair too. The pill on top of it is `tint`'s inversion. */
+  --tint: oklch(0.48 0.0855 198.88); /* #006c70 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
 }
 
@@ -195,11 +197,12 @@
 /**
  * The dark page follows the chrome (redesign §4.2): black under the iPhone's and the iPad's, as in the iOS App Store,
  * and `apps.apple.com`'s measured #151515, above, under the desktop's. The condition is the desktop class negated.
- * Cards and rows keep their dark values, and the light page is one ground everywhere.
+ * A card is a step darker on it too, and the light page is one ground everywhere.
  */
 @media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
   .dark {
     --background: oklch(0 0 0); /* #000000 — the iOS App Store's dark page */
+    --card: oklch(0.2393 0 0); /* #1f1f1f — a card on it */
   }
 }
 

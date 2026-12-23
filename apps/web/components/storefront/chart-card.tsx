@@ -70,8 +70,8 @@ export function ChartCard(props: ChartCardProps) {
         props.className
       )}
     >
-      {/* `.container`: white at 92 % on the light page and white at a tenth on the dark one — which is what `bg-card`
-          is in each scheme — on the App Store's small shadow, in both, and no ring. */}
+      {/* `.container`: `bg-card`, which is white on the light page and a step up from the dark one, on the App Store's
+          small shadow, in both, and no ring. */}
       <Card data-slot='chart-card-body' size='sm' className={BODY}>
         {props.rank === undefined ? null : (
           <span
