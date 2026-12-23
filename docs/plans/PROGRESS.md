@@ -124,22 +124,22 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | F | 29. `store-picker` is the store switcher's sheet on a phone | 0/5 |
 | 4e | F | 30. Phase F gate | 0/3 |
 | 4e | G | 31. `lockup` is the one app row, with labels | 0/7 |
-| 4e | G | 32. `editorial-card` merges the hero card and the Today card | 0/5 |
+| 4e | G | 32. `editorial-card` merges the hero card and the Today card | 0/6 |
 | 4e | G | 33. the controls are glass: segmented, chips and search | 0/5 |
-| 4e | G | 34. ambient colour — one wash island, the product header, the four-corner gradient | 0/5 |
+| 4e | G | 34. ambient colour — one wash island, the product header, the four-corner gradient | 0/6 |
 | 4e | G | 35. overlays are glass in the top layer, and the toast arrives | 0/5 |
 | 4e | G | 36. search suggests as you type | 0/5 |
 | 4e | G | 37. the offline banner | 0/5 |
 | 4e | G | 38. every glass element frosts what is really behind it | 0/4 |
 | 4e | G | 38a. motion, and the affordances that need a mouse | 0/5 |
 | 4e | G | 39. Phase G gate | 0/4 |
-| 4e | H | 40. one Get flow per page, from any lockup | 0/10 |
+| 4e | H | 40. one Get flow per page, from any lockup | 0/11 |
 | 4e | H | 41. Opening — the toast and the pill's spinner | 0/7 |
 | 4e | H | 42. the desktop popover — a QR code drawn on the server | 0/8 |
 | 4e | H | 43. not for your store | 0/6 |
 | 4e | H | 44. Phase H gate | 0/4 |
 | 4e | I | 45. Today's data, by rule from the feeds | 0/11 |
-| 4e | I | 46. the Today page | 0/9 |
+| 4e | I | 46. the Today page | 0/10 |
 | 4e | I | 47. Apps and Games | 0/7 |
 | 4e | I | 48. the category page | 0/6 |
 | 4e | I | 49. the sources directory and the source page | 0/6 |
