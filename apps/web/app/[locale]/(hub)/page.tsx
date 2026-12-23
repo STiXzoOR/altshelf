@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
@@ -22,6 +23,9 @@ import { Link } from '@/i18n/navigation'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
+
+/** The title and the description are the site's own, from the root layout. */
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
