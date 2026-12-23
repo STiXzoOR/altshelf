@@ -9,8 +9,13 @@
  * nested arrays, the binary variant's offset tables - that a hand-written parser is a liability rather than a saved
  * dependency.
  */
-// Named imports: `plist` is CommonJS, and its default export is not the namespace under Node's ESM interop.
 import { parse as parseXml, parseBinary } from 'plist'
+
+/**
+ * Every integer as a `number`. From version 6 `plist` hands one past 2^53 back as a `bigint` unless told otherwise,
+ * and what is read here is written out as JSON, which throws on one.
+ */
+const NUMBERS_ONLY = { bigint: false } as const
 
 export type PlistValue = string | number | boolean | Date | Uint8Array | PlistValue[] | { [key: string]: PlistValue }
 
@@ -18,14 +23,14 @@ export function parseXmlPlist(text: string): PlistValue {
   if (!text.includes('<plist')) {
     throw new Error('plist: no <plist> element')
   }
-  return parseXml(text) as PlistValue
+  return parseXml(text, NUMBERS_ONLY) as PlistValue
 }
 
 /** Either spelling, into a plain object. */
 export function parsePlist(bytes: Uint8Array): PlistValue {
   const header = new TextDecoder().decode(bytes.subarray(0, 8))
   if (header === 'bplist00') {
-    return parseBinary(Buffer.from(bytes)) as PlistValue
+    return parseBinary(Buffer.from(bytes), NUMBERS_ONLY) as PlistValue
   }
   return parseXmlPlist(new TextDecoder().decode(bytes))
 }

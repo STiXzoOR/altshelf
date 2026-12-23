@@ -75,4 +75,4 @@ const server = setupServer(
   http.all('*', () => passthrough())
 )
 
-server.listen({ onUnhandledRequest: 'bypass' })
+server.listen({ onUnhandledFrame: 'bypass' })
