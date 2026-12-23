@@ -370,14 +370,14 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 }
 ```
 
-- [ ] Failing conventions test, `describe('the device classes')`.
+- [x] Failing conventions test, `describe('the device classes')`.
   - Each of the three `@custom-variant` blocks exists with exactly the query above (compare whitespace-normalised).
   - All three sit after `@custom-variant dark` and before `:root {`.
-- [ ] Failing e2e test, `device-class.spec.ts`:
+- [x] Failing e2e test, `device-class.spec.ts`:
   - **Setup.** It reads the three queries out of `globals.css` with one regex,
     `/@custom-variant (phone|tablet|desktop) \{\s*@media ([^{]+?) \{/g`. For each case it opens a context with
-    `browser.newContext({ viewport, hasTouch, isMobile })`, calls `page.setContent('<!doctype html>')`, and evaluates
-    `matchMedia(query).matches` for all three.
+    `browser.newContext({ viewport, hasTouch, isMobile })`, sets a page that carries the viewport meta (a mobile browser
+    lays out 980 px without it), and evaluates `matchMedia(query).matches` for all three.
   - **Assertion.** Exactly the expected one matches:
     - 390×844 touch: phone
     - 844×390 touch (iPhone landscape): phone
@@ -391,7 +391,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
     with that sentence as the reason. They never skip on Chromium.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts` and
       `pnpm e2e device-class.spec.ts`. Both fail.
-- [ ] Add the three blocks to `globals.css` with a comment citing redesign §4.1. The comment says an iPhone in landscape
+- [x] Add the three blocks to `globals.css` with a comment citing redesign §4.1. The comment says an iPhone in landscape
       keeps the phone chrome because the tablet class needs 600 px of height.
 - [ ] Run both again. They pass.
 - [ ] `pnpm check`, then commit `feat(ui): the three device classes, phone, tablet and desktop, as custom variants`.

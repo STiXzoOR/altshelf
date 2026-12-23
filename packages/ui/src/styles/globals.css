@@ -26,6 +26,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/**
+ * The three device classes (redesign §4.1), told apart by the size of the screen and by the pointer, never by the user
+ * agent. Exactly one matches on any screen. They decide the chrome, the dark page's ground, the type roles and how an
+ * overlay presents; the width alone still decides columns and gutters.
+ *
+ * An iPhone in landscape is wider than 740px and keeps the phone's chrome, because the tablet class also needs 600px of
+ * height. An iPad in landscape is wider than 1000px and stays a tablet, because its pointer is a finger.
+ */
+@custom-variant phone {
+  @media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) and ((width < 740px) or (height < 600px)) {
+    @slot;
+  }
+}
+@custom-variant tablet {
+  @media (width >= 740px) and (height >= 600px) and (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
+    @slot;
+  }
+}
+@custom-variant desktop {
+  @media (width >= 1000px) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
 /* The registry's own reads `data-selected="true"`; UI SDK writes the attribute bare, as it does every other state. */
 @custom-variant data-selected {
   &:where([data-selected]:not([data-selected='false'])) {
@@ -164,6 +188,37 @@
 
   .dark {
     --muted-foreground: oklch(1 0 0 / 0.7); /* rgba(255, 255, 255, 0.7) */
+  }
+}
+
+/**
+ * The room a page is laid out in (redesign, amended 2026-12-23): the gutter beside the content, the dock the desktop's
+ * sidebar floats in, the measure the content keeps to, and what a wider screen leaves over on each side of it.
+ * `bleed` and `flood` are how a page reaches the edges of the screen from inside that measure.
+ */
+:root {
+  --gutter: 20px;
+  --dock: 0px;
+  --measure: 1260px;
+  --spare: max(0px, (100vw - var(--dock) - var(--measure)) / 2);
+}
+
+@media (width >= 740px) {
+  :root {
+    --gutter: 28px;
+  }
+}
+
+@media (width >= 900px) {
+  :root {
+    --gutter: 40px;
+  }
+}
+
+@variant desktop {
+  :root {
+    --dock: 260px;
+    --measure: 1340px;
   }
 }
 
@@ -358,6 +413,24 @@ button:not(:disabled),
 
 @utility shelf-mask {
   mask-image: linear-gradient(90deg, transparent 0, #000 15px, #000 calc(100% - 15px), transparent 100%);
+}
+
+/**
+ * To the edges of the screen (redesign, amended 2026-12-23). `bleed` is for a shelf, inside the gutter: it scrolls to
+ * the screen's edge and rests in line with the content. On a desktop its other edge is the dock's.
+ */
+@utility bleed {
+  --edge: calc(var(--gutter) + var(--spare));
+  margin-inline: calc(var(--edge) * -1);
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+}
+
+/* `flood` is for colour, outside the gutter: it reaches both edges, under the sidebar too, while what is on it keeps
+   to the measure. */
+@utility flood {
+  margin-inline: calc((var(--dock) + var(--spare)) * -1) calc(var(--spare) * -1);
+  padding-inline: calc(var(--dock) + var(--spare)) var(--spare);
 }
 
 /**

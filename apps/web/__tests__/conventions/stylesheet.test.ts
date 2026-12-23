@@ -21,6 +21,30 @@ const css = readFileSync(stylesheet, 'utf8')
 /** Comment text mentions these rules by name, so every count below runs over real declarations. */
 const declarations = stripComments(css)
 
+/** What sits between the braces of the first block that opens with `opener`, nested blocks included. */
+function blockAt(opener: string): string {
+  const at = declarations.indexOf(`${opener} {`)
+  expect(at, `${opener} is missing`).toBeGreaterThan(-1)
+  const open = at + opener.length + 1
+  let depth = 1
+  let cursor = open + 1
+  while (cursor < declarations.length && depth > 0) {
+    if (declarations[cursor] === '{') {
+      depth += 1
+    }
+    if (declarations[cursor] === '}') {
+      depth -= 1
+    }
+    cursor += 1
+  }
+  return declarations.slice(open + 1, cursor - 1)
+}
+
+const utilityBlock = (name: string): string => blockAt(`@utility ${name}`)
+
+/** One line, single spaces, so an assertion compares what a rule says and not how the formatter wrapped it. */
+const flat = (text: string): string => text.replaceAll(/\s+/g, ' ').trim()
+
 describe('import order', () => {
   it('is UI SDK’s layer, then tailwindcss, tw-animate-css and shadcn/tailwind.css, with nothing between them', () => {
     const imports = [...css.matchAll(/^@import\s+'([^']+)';/gm)].map((match) => match[1] ?? '')
@@ -57,6 +81,66 @@ describe('import order', () => {
     }
 
     expect(Object.values(positions)).toEqual(Object.values(positions).sort((a, b) => a - b))
+  })
+})
+
+/**
+ * The three device classes (redesign §4.1). CSS alone chooses the chrome, the dark ground and the type, so exactly one
+ * of the three has to match on every screen. `device-class.spec.ts` asks a browser that; this pins the words of it.
+ */
+describe('the device classes', () => {
+  const DEVICE_CLASSES = {
+    phone: '(not ((width >= 1000px) and (hover: hover) and (pointer: fine))) and ((width < 740px) or (height < 600px))',
+    tablet:
+      '(width >= 740px) and (height >= 600px) and (not ((width >= 1000px) and (hover: hover) and (pointer: fine)))',
+    desktop: '(width >= 1000px) and (hover: hover) and (pointer: fine)'
+  } as const
+
+  for (const [name, query] of Object.entries(DEVICE_CLASSES)) {
+    it(`${name} is redesign §4.1's condition, as a custom variant`, () => {
+      expect(flat(blockAt(`@custom-variant ${name}`))).toBe(`@media ${query} { @slot; }`)
+    })
+
+    it(`${name} is declared after the dark variant and before the tokens`, () => {
+      const position = declarations.indexOf(`@custom-variant ${name} {`)
+
+      expect(position).toBeGreaterThan(declarations.indexOf('@custom-variant dark'))
+      expect(position).toBeLessThan(declarations.indexOf(':root {'))
+    })
+  }
+})
+
+/**
+ * Edge to edge (redesign, amended 2026-12-23): a page's colour and its shelves reach the edges of the screen, and what
+ * is read keeps to its measure. `edge-to-edge.spec.ts` measures the two utilities at seven widths.
+ */
+describe('the room a page has', () => {
+  it('is a gutter, the sidebar, a measure, and what a wider screen leaves on each side', () => {
+    expect(flat(declarations)).toContain(
+      ':root { --gutter: 20px; --dock: 0px; --measure: 1260px; --spare: max(0px, (100vw - var(--dock) - var(--measure)) / 2); }'
+    )
+  })
+
+  it('widens the gutter to 28 from 740 and 40 from 900', () => {
+    expect(flat(declarations)).toContain(
+      '@media (width >= 740px) { :root { --gutter: 28px; } } @media (width >= 900px) { :root { --gutter: 40px; } }'
+    )
+  })
+
+  it('leaves room for the sidebar on a desktop, and gives it a wider measure', () => {
+    expect(flat(blockAt('@variant desktop'))).toBe(':root { --dock: 260px; --measure: 1340px; }')
+  })
+
+  it('bleeds a shelf to the edge of the screen, at rest in line with the content', () => {
+    expect(flat(utilityBlock('bleed'))).toBe(
+      '--edge: calc(var(--gutter) + var(--spare)); margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); scroll-padding-inline: var(--edge);'
+    )
+  })
+
+  it('floods colour to both edges, under the sidebar too, and keeps what is on it to the measure', () => {
+    expect(flat(utilityBlock('flood'))).toBe(
+      'margin-inline: calc((var(--dock) + var(--spare)) * -1) calc(var(--spare) * -1); padding-inline: calc(var(--dock) + var(--spare)) var(--spare);'
+    )
   })
 })
 
@@ -157,7 +241,7 @@ describe('what the stylesheet must not contain', () => {
     // §8.3 once gave the desktop a different dark ground from the phone through a `64rem` media block. The App
     // Store's page ground is one value per scheme (§20.2), so the block is gone and nothing may bring it back.
     expect(declarations).not.toContain('64rem')
-    expect(declarations).not.toMatch(/@media \(width >= [^)]*\)\s*\{\s*:root/)
+    expect(declarations).not.toMatch(/@media \(width >= [^)]*\)\s*\{\s*:root\s*\{[^}]*--background:/)
   })
 
   /**
@@ -256,6 +340,12 @@ describe("the token vocabulary is shadcn's", () => {
    */
   const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar', 'chip']
 
+  /**
+   * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
+   * screen and `calc()` reads them, which a utility class cannot do.
+   */
+  const ROOM = ['gutter', 'dock', 'measure', 'spare']
+
   it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
     // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
     // dark card — white at a tenth — is what made the bar see-through and the chips unreadable over the wash.
@@ -285,11 +375,11 @@ describe("the token vocabulary is shadcn's", () => {
     expect(gradient).toContain('rgb(0 0 0 / 0.65) 0, transparent 100%')
   })
 
-  it('declares no colour or shape token shadcn does not name, beyond the tint pair', () => {
+  it('declares no colour or shape token shadcn does not name, beyond ours and the page’s room', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
-    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS].toSorted())
+    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS, ...ROOM].toSorted())
   })
 
   it("adds the App Store's scale to the theme: the fonts, the breakpoints, the radii, the shadows, the mask", () => {
@@ -358,19 +448,22 @@ describe("the token vocabulary is shadcn's", () => {
   it('declares the utilities §20 names and no other', () => {
     // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows, the 15px bleed
     // that keeps a card's shadow out of the clip and the mask that fades the strip's edges — and the Today row,
-    // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). The eleven type roles are the App Store's
-    // scale with iOS's below `sm` (§20.4), one class per role so a component never names a size. The artwork
-    // stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The four materials are the App
-    // Store's: the thin one under a glass pill and the dots, the thick one under a shelf paddle, the card's
-    // protection layer behind a Today card's words (§20.6), and the hero's wash over an app's artwork (§20.9). The
-    // hero gradient is the expanded-media card's masked blur under its words, and the four ambient rules are the wash
-    // behind the Apps and grouping pages' top (§20.6).
+    // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
+    // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are the App
+    // Store's scale (§20.4), one class per role so a component never names a size. The artwork stroke is the 0.5px
+    // inset hairline every App Store icon carries (§20.3). The four materials are the App Store's: the thin one under a
+    // glass pill and the dots, the thick one under a shelf paddle, the card's protection layer behind a Today card's
+    // words (§20.6), and the hero's wash over an app's artwork (§20.9). The hero gradient is the expanded-media card's
+    // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top
+    // (§20.6).
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
       'shelf-rows-*',
       'shelf-bleed',
       'shelf-mask',
+      'bleed',
+      'flood',
       'today-row',
       'text-header',
       'text-large-title',
@@ -420,24 +513,6 @@ describe('the type roles', () => {
   } as const
 
   const rem = (px: number): string => `${px / 16}rem`
-
-  function utilityBlock(name: string): string {
-    const at = declarations.indexOf(`@utility ${name} {`)
-    expect(at, `@utility ${name} is missing`).toBeGreaterThan(-1)
-    const open = declarations.indexOf('{', at)
-    let depth = 1
-    let cursor = open + 1
-    while (cursor < declarations.length && depth > 0) {
-      if (declarations[cursor] === '{') {
-        depth += 1
-      }
-      if (declarations[cursor] === '}') {
-        depth -= 1
-      }
-      cursor += 1
-    }
-    return declarations.slice(open + 1, cursor - 1)
-  }
 
   for (const [role, sizes] of Object.entries(ROLES)) {
     it(`text-${role} is the App Store's ${sizes.join('/')} at every width`, () => {
