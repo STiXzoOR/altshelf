@@ -1527,7 +1527,7 @@ The request is `https://itunes.apple.com/lookup?bundleId=<comma list>&entity=sof
   `KEYWORD_RULES: readonly { pattern: RegExp; category: Category }[]`.
 - `catalog.category_from` (text, not null), alongside the existing `catalog.category`.
 
-- [ ] Failing tests, with real apps:
+- [x] Failing tests, with real apps:
 
 ```ts
 const none = { declared: 'other', othersDeclared: [] } as const
@@ -1573,12 +1573,12 @@ it('maps every App Store genre to a documented category that is not other', () =
 })
 ```
 
-- [ ] `recompute-catalog.test.ts` adds:
+- [x] `recompute-catalog.test.ts` adds:
   - `com.google.ios.youtube`, declared `other` by its only carrier with an `app_store_facts` row of "Photo & Video",
     gets `category: 'photo-video', categoryFrom: 'app-store'`;
   - a `category_overrides` row beats a feed's `games`.
-- [ ] Run them and see them fail.
-- [ ] Implement `GENRE_TO_CATEGORY`:
+- [x] Run them and see them fail.
+- [x] Implement `GENRE_TO_CATEGORY`:
   - Games → games;
   - Photo & Video, Graphics & Design → photo-video;
   - Social Networking → social;
@@ -1587,16 +1587,16 @@ it('maps every App Store genre to a documented category that is not other', () =
   - Utilities, Productivity, Business, Finance, Reference, Navigation, Weather, Education → utilities;
   - Lifestyle, Health & Fitness, Food & Drink, Travel, Shopping, Medical → lifestyle. An unknown genre falls through to
     the keywords.
-- [ ] `KEYWORD_RULES`, first match wins, matched case-insensitively against the name and subtitle:
+- [x] `KEYWORD_RULES`, first match wins, matched case-insensitively against the name and subtitle:
   - `emulat|\bnes\b|\bsnes\b|game ?boy|\bgba\b|\bn64\b|\bpsp\b|playstation|nintendo|retroarch` → games;
   - `\b(terminal|ssh|shell|jit|debugger|compiler|ide|python|git)\b` → developer;
   - `\b(youtube|music|video player|anime|manga|movies|podcast|radio)\b` → entertainment;
   - `\b(discord|twitter|reddit|telegram|whatsapp|tiktok|instagram|messenger)\b` → social;
   - `\b(camera|photo|wallpaper)\b` → photo-video;
   - `\b(vpn|file manager|keyboard|signer|sideload)\b` → utilities.
-- [ ] `recomputeCatalog` reads `category_overrides` and `app_store_facts` for its batch, feeds `decideCategory`, with
+- [x] `recomputeCatalog` reads `category_overrides` and `app_store_facts` for its batch, feeds `decideCategory`, with
       `othersDeclared` taken from the group's other carriers, and writes both columns. `EXCLUDED` gains `categoryFrom`.
-- [ ] Run them and see them pass. Commit `feat(db): every catalogue app gets a decided category`. Then
+- [x] Run them and see them pass. Commit `feat(db): every catalogue app gets a decided category`. Then
       `pnpm plan:status`.
 
 ### Task 21: the feed's own `nsfw` and `patreon`, kept

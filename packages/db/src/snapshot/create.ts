@@ -78,6 +78,8 @@ const TABLES = [
     icon_url text,
     tint text,
     category text,
+    category_from text not null default 'none',
+    emulator integer not null default 0,
     kinds text not null default '[]',
     latest_date integer,
     flags text not null default '[]',
@@ -135,6 +137,10 @@ const TABLES = [
   `create table category_overrides (
     bundle_id text primary key,
     category text not null
+  )`,
+  `create table emulator_overrides (
+    bundle_id text primary key,
+    emulator integer not null
   )`,
   `create table app_store_facts (
     bundle_id text primary key,

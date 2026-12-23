@@ -8,6 +8,7 @@
 import type { Category } from '@altshelf/core/categories'
 import type { Db } from '../database.ts'
 import { categoryOverridesTable } from '../schema/category-overrides.ts'
+import { changedOverrides } from './changed-overrides.ts'
 
 export async function syncCategoryOverrides(db: Db, overrides: Readonly<Record<string, Category>>): Promise<string[]> {
   const rows = await db.select().from(categoryOverridesTable)
@@ -19,7 +20,5 @@ export async function syncCategoryOverrides(db: Db, overrides: Readonly<Record<s
     await db.insert(categoryOverridesTable).values([...after].map(([bundleId, category]) => ({ bundleId, category })))
   }
 
-  return [...new Set([...before.keys(), ...after.keys()])]
-    .filter((bundleId) => before.get(bundleId) !== after.get(bundleId))
-    .toSorted()
+  return changedOverrides(before, after)
 }

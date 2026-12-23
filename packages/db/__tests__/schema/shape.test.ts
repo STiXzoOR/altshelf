@@ -5,6 +5,7 @@ import { appStoreFactsTable } from '../../src/schema/app-store-facts.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
 import { categoryOverridesTable } from '../../src/schema/category-overrides.ts'
+import { emulatorOverridesTable } from '../../src/schema/emulator-overrides.ts'
 import { fetchLogTable } from '../../src/schema/fetch-log.ts'
 import { imageHealthTable } from '../../src/schema/image-health.ts'
 import { newsTable } from '../../src/schema/news.ts'
@@ -138,7 +139,8 @@ describe('the schema and the SQL that creates it', () => {
         fetchLogTable,
         imageHealthTable,
         categoryOverridesTable,
-        appStoreFactsTable
+        appStoreFactsTable,
+        emulatorOverridesTable
       ]) {
         const name = getTableConfig(table).name
         const info = await db.all<[number, string]>(sql`select cid, name from pragma_table_info(${name})`)

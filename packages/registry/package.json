@@ -10,6 +10,8 @@
     "./declined": "./src/declined.ts",
     "./declined-list": "./src/declined-list.ts",
     "./declined-schema": "./src/declined-schema.ts",
+    "./emulator-overrides": "./src/emulator-overrides.ts",
+    "./emulator-overrides-schema": "./src/emulator-overrides-schema.ts",
     "./entry-json": "./src/entry-json.ts",
     "./json-schema": "./src/json-schema.ts",
     "./lint": "./src/lint.ts",

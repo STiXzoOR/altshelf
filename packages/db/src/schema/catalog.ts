@@ -1,6 +1,6 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { instant, jsonArray, jsonDoc } from './columns.ts'
-import type { Flag } from './enums.ts'
+import type { CategorySource, Flag } from './enums.ts'
 
 export const catalogTable = sqliteTable(
   'catalog',
@@ -19,7 +19,11 @@ export const catalogTable = sqliteTable(
     screenshots: jsonDoc<unknown>('screenshots'),
     iconUrl: text('icon_url'),
     tint: text('tint'),
+    // Decided by the index run for every app, unlike `apps.category`, which stays what each feed declared. Where the
+    // decision came from is for whoever debugs it and never shown (redesign spec §7.8).
     category: text('category'),
+    categoryFrom: text('category_from').$type<CategorySource>().notNull().default('none'),
+    emulator: integer('emulator', { mode: 'boolean' }).notNull().default(false),
     kinds: jsonArray<string>('kinds')
       .notNull()
       .$defaultFn(() => []),

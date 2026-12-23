@@ -78,6 +78,24 @@ tools). Flags are facts in a page's ribbon, drive the notice line under it, and 
 A feed's own `nsfw` field is recorded as a hint in the pull request and never trusted as the flag itself. Separately,
 `blocked` removes a source from the site in one deploy and carries a reason and a date.
 
+## Category
+
+One of the eight shelves an app can stand on: developer, entertainment, games, lifestyle, other, photo and video, social
+and utilities. The word covers two facts, and code says which one it means.
+
+The **declared category** is what a feed says about its own listing, normalised to the eight, and `other` when the feed
+says nothing. It stays on the listing as the feed said it.
+
+The **decided category** is the hub's own answer for the app, worked out on every index run. The first that knows wins:
+a reviewed override in the registry, the canonical listing's feed, another source that carries the app, the App Store's
+genre for the same bundle ID, and keywords in the name and subtitle. Otherwise it is `other`. Pages read this one. Where
+it came from is recorded and never shown.
+
+## Emulator
+
+A game that runs other systems' games. Decided on every index run, by a reviewed override or by the listing's own words.
+It is a shelf and a list inside Games, not a category.
+
 ## Origin
 
 Where a registry entry came from — how AltShelf first heard of the source. One or more of `altstore-classic-trusted`,

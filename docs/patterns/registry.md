@@ -97,3 +97,8 @@ bundle ID, which the lint checks.
 ```
 
 `emulators` is not a category, and the two are out of order.
+
+Whether a game is an emulator is a separate question, because Games has a shelf for them. The run looks for the word in
+the name, the subtitle and the first sentence of the description. Correct it in
+`packages/registry/registry/emulators.json`, with `true` for an emulator it missed and `false` for a game it took for
+one.

@@ -12,11 +12,14 @@
 import { join } from 'node:path'
 import * as z from 'zod'
 import { categoryOverridesSchema } from './category-overrides-schema.ts'
+import { emulatorOverridesSchema } from './emulator-overrides-schema.ts'
 import { registryEntryObject } from './schema.ts'
 
 export const JSON_SCHEMA_FILE = join(import.meta.dirname, '../schema/source.schema.json')
 
 export const CATEGORY_OVERRIDES_JSON_SCHEMA_FILE = join(import.meta.dirname, '../schema/categories.schema.json')
+
+export const EMULATOR_OVERRIDES_JSON_SCHEMA_FILE = join(import.meta.dirname, '../schema/emulators.schema.json')
 
 export interface SourceJsonSchema {
   $schema: string
@@ -37,5 +40,13 @@ export function toCategoryOverridesJsonSchema(): Record<string, unknown> {
   return {
     ...z.toJSONSchema(categoryOverridesSchema, { io: 'input' }),
     title: 'AltShelf category overrides'
+  }
+}
+
+/** And for `registry/emulators.json`, where the answer is yes or no. */
+export function toEmulatorOverridesJsonSchema(): Record<string, unknown> {
+  return {
+    ...z.toJSONSchema(emulatorOverridesSchema, { io: 'input' }),
+    title: 'AltShelf emulator overrides'
   }
 }
