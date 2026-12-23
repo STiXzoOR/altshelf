@@ -24,6 +24,7 @@ interface VercelConfig {
 }
 
 interface Step {
+  id?: string
   if?: string
   run?: string
   uses?: string
@@ -123,6 +124,30 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
       expect(text, file).toContain('GITHUB_APP_PRIVATE_KEY')
       expect(text, file).not.toContain('GITHUB_TOKEN')
     }
+  })
+})
+
+describe('the release pull request', () => {
+  const steps = (): Step[] => jobOf('release.yml', 'changesets').steps
+  const find = (action: string): Step | undefined => steps().find((step) => step.uses?.startsWith(`${action}@`))
+
+  it('is opened and pushed by the App, so its checks run', () => {
+    // GitHub holds the checks of a pull request its own token opened until somebody approves them, so every release
+    // sat on two checks that had never started. The branch is pushed with whatever token the checkout kept.
+    const token = '${{ steps.app.outputs.token }}'
+    expect(find('actions/create-github-app-token')).toMatchObject({ id: 'app' })
+    expect(find('actions/checkout')?.with?.['token']).toBe(token)
+    expect(find('changesets/action')?.env?.['GITHUB_TOKEN']).toBe(token)
+  })
+
+  it('asks for a token that can write the branch and the pull request, and nothing else', () => {
+    const asked = Object.entries(find('actions/create-github-app-token')?.with ?? {})
+    expect(Object.fromEntries(asked.filter(([name]) => name.startsWith('permission-')))).toEqual({
+      'permission-contents': 'write',
+      'permission-pull-requests': 'write'
+    })
+    // The job's own token then has nothing left to write.
+    expect(workflow('release.yml').permissions).toEqual({ contents: 'read', 'id-token': 'write' })
   })
 })
 
