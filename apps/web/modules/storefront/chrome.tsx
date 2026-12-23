@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Layers01Icon, News01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
+import { OfflineBanner } from '@/components/storefront/offline-banner'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 import { TabBar } from '@/components/storefront/tab-bar'
@@ -136,6 +137,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
 
           <main id='main' className={CONTENT_CLEARANCE}>
             {props.hero}
+            <OfflineBanner message={nav('offlineBanner')} />
             {props.children}
           </main>
 

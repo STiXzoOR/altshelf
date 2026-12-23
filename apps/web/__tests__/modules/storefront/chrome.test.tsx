@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import type { DeviceClass } from '../../helpers/device-class'
@@ -20,6 +20,10 @@ function renderChrome(section: 'home' | 'apps' | 'news' = 'home', device: Device
     { device }
   )
 }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
@@ -119,5 +123,14 @@ describe('the storefront chrome, inside the hub', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+
+  it('says between the header and the page that there is no network', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderChrome()
+
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      'You’re offline. Showing what you saw last.'
+    )
   })
 })

@@ -21,6 +21,9 @@ const params = (slug = SLUG) => ({
   searchParams: Promise.resolve({})
 })
 
+/** What the page's status regions say. The chrome has one of its own, for a lost network. */
+const statuses = () => screen.getAllByRole('status').map((region) => region.textContent)
+
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
 })
@@ -90,7 +93,7 @@ describe("a source's apps, searched in place", () => {
     const list = within(screen.getByRole('list', { name: 'Apps' }))
     await waitFor(() => expect(list.getAllByRole('listitem')).toHaveLength(1))
     expect(list.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('1 app')
+    expect(statuses()).toContain('1 app')
   })
 
   it('matches the developer and the subtitle, not only the name', async () => {
@@ -172,7 +175,7 @@ describe('a source with more apps than a page', () => {
     const list = within(screen.getByRole('list', { name: 'Apps' }))
 
     // "entry 0" matches 001 to 099: two pages of them, and the count is all of them.
-    expect(screen.getByRole('status')).toHaveTextContent('99 apps')
+    expect(statuses()).toContain('99 apps')
     expect(list.getAllByRole('listitem')).toHaveLength(60)
     expect(
       within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('link', { name: 'Next' })

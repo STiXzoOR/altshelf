@@ -10,6 +10,7 @@
     "sidebar": "Seitenleiste",
     "sidebarShow": "Seitenleiste einblenden",
     "sections": "Bereiche",
+    "offlineBanner": "Du bist offline. Du siehst, was du zuletzt geöffnet hast.",
     "skip": "Zum Inhalt springen",
     "view": "Ansehen",
     "resultsFor": "Ergebnisse für „{query}“",

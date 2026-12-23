@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { HubChrome } from '@/modules/hub/chrome'
 import { VisibleCategoriesProvider } from '@/modules/hub/visible-categories'
@@ -274,5 +274,35 @@ describe('the hub chrome’s hero', () => {
     const hero = within(main).getByText('the hero')
     const page = within(main).getByText('the page')
     expect(hero.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0)
+  })
+})
+
+describe('the offline banner', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('stands between the large title and the page while there is no network', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(
+      <HubChrome section='today' hero={<h1>Today</h1>}>
+        <p>the page</p>
+      </HubChrome>
+    )
+
+    const words = within(screen.getByRole('main')).getByText('You’re offline. Showing what you saw last.')
+    const order = (a: Element, b: Element) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+    expect(order(screen.getByRole('heading', { name: 'Today' }), words)).toBeGreaterThan(0)
+    expect(order(words, screen.getByText('the page'))).toBeGreaterThan(0)
+  })
+
+  it('is left out where the page says it itself', () => {
+    render(
+      <HubChrome isOfflinePage>
+        <p>the page</p>
+      </HubChrome>
+    )
+
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
  *
  * The plan asked this to name every component in `src/storefront/` and `src/components/`. The first moved to the
  * app (ADR 0037) and is asserted here. The second is the shadcn Luma set, vendored unmodified — naming
- * thirty-five primitives shadcn already documents would be a second copy to keep current, so the section states
+ * thirty-six primitives shadcn already documents would be a second copy to keep current, so the section states
  * their provenance and points at `docs/ui-drift/` for the divergences instead, which is the part that is ours.
  */
 const root = join(import.meta.dirname, '../../../..')

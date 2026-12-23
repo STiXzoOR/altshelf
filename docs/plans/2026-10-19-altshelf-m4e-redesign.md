@@ -2492,15 +2492,20 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
 - Produces: `useOnline(): boolean`, `true` on the server and when `navigator.onLine`; and
   `OfflineBanner(props: { message: string })`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `use-online.test.tsx`, `'follows the offline and online events'`.
   - `offline-banner.test.tsx`, `'says so in a status region while offline, and renders nothing online'`, with
     `role="status"`; and `'has no axe violations'`.
-- [ ] Run them; they fail.
-- [ ] Implement `useOnline` through `useSyncExternalStore`, and the banner on `alert` with `WifiDisconnected01Icon` and
+- [x] Run them; they fail.
+- [x] Implement `useOnline` through `useSyncExternalStore`, and the banner on `alert` with `WifiDisconnected01Icon` and
       a glass capsule.
-- [ ] The tests pass. Add the story.
-- [ ] `pnpm check`; commit `feat(web): an offline banner over the page the reader last saw`; `pnpm plan:status`.
+- [x] The tests pass. Add the story.
+- [x] `pnpm check`; commit `feat(web): an offline banner over the page the reader last saw`; `pnpm plan:status`.
+
+**Built, 2026-12-24.** The glyph is amendment 29's `WifiOff01Icon`. The status region is always in the page and empty
+online, because a screen reader announces what arrives in a region and not a region that arrives. The capsule has its
+own room under the title and then stays in sight, under every bar. `alert.tsx` was written in the registry's shape
+without the registry, which that session could not reach: `docs/ui-drift/alert.md` says what to do about it.
 
 ### Task 38: every glass element frosts what is really behind it
 

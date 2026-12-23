@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Footer } from '@/components/storefront/footer'
+import { OfflineBanner } from '@/components/storefront/offline-banner'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 import { TabBar } from '@/components/storefront/tab-bar'
@@ -45,6 +46,8 @@ interface HubChromeProps {
    * it to every reader.
    */
   tintStyle?: React.CSSProperties | undefined
+  /** The page that stands in for one never opened: it says in its own words that there is no network. */
+  isOfflinePage?: boolean
   children: React.ReactNode
 }
 
@@ -121,6 +124,7 @@ export function HubChrome(props: HubChromeProps) {
 
           <main id='main' className={CONTENT_CLEARANCE}>
             {props.hero}
+            {props.isOfflinePage === true ? null : <OfflineBanner message={nav('offlineBanner')} />}
             {props.children}
           </main>
 
