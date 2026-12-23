@@ -4,7 +4,7 @@ Extends the root `AGENTS.md`. Rules stated there are not repeated here.
 
 ## Identity
 
-The primitives, and nothing else: shadcn components on the Luma style over Base UI, the icon wrapper, generic hooks,
+The primitives, and nothing else: shadcn components on the Luma style over UI SDK, the icon wrapper, generic hooks,
 and `src/styles/globals.css` — the single definition of every design token in the project.
 
 This package is **not** application code, and since ADR 0037 that is enforced by what is missing from it. It knows

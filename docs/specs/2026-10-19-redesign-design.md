@@ -11,6 +11,25 @@ contract. Where they disagree, this document wins and the canvas is wrong.
 
 This document amends `docs/specs/2026-09-02-altshelf-design.md`. §9 below lists exactly what it supersedes.
 
+## Amended on 2026-12-23
+
+A working prototype of this design was built and approved. It settles these points, and wins over the text below them:
+
+1. **UI SDK replaces Base UI** as the primitive library (ADR 0049). Read "Base UI" below as UI SDK, except where the
+   text describes shadcn's registry.
+2. **Labels sit on a copy, never on the app** (§7.7, §7.8). An app shows the labels of the copy AltShelf recommends.
+   Labels no longer join across sources.
+3. **Emulators are a shelf and a list inside Games** (§5, §12), decided at index time. They are not a category.
+4. **A fifth material, thick glass** (§4.2), for a surface with words to read: sheets, popovers, menus, dialogs, toasts
+   and the product bar.
+5. **Edge to edge at every width.** A page's or a header's colour reaches both edges of the screen, under the sidebar
+   too. Content is at most 1260 px wide on a tablet and 1340 px on a desktop. A shelf scrolls to the screen's edge.
+6. **The product bar.** On a phone, an app or source page shows a floating glass bar with the back button, the icon, the
+   name and Get once its header has scrolled away.
+7. **"Download the app file" is in the desktop Get popover** (§7.1), for AltServer and Sideloadly. It shows only for a
+   copy with an https archive, never for a PAL app, and its size is beside it.
+8. **The tagline is "Every AltStore source, on one shelf."** (§8).
+
 ## 1. Intent
 
 AltShelf is about to be announced on Reddit, and its first screen is its pitch. Today it is a faithful clone of the
@@ -681,7 +700,7 @@ Rounded 1c is under the OFL). It replaces today's `wordmark.tsx`, which asks for
 `--font-wordmark` and never loads it. No web font is downloaded on page load for one word: the wordmark ships as
 outlined SVG or as a subset vendored per §14, at the builder's choice.
 
-**Tagline** (proposed, not yet confirmed): "Every AltStore source, on one shelf."
+**Tagline** (confirmed 2026-12-23): "Every AltStore source, on one shelf."
 
 **Where it appears.** The desktop sidebar's store switcher (small mark at 28 px, the wordmark, "for every store ⌄"), the
 iPad sidebar panel, the guide and about heroes, 404, the PWA install sheet, the offline state, the favicon and the tab
@@ -756,7 +775,7 @@ Asked of the user on 2026-10-19, after an independent builder check of this docu
 - Some source descriptions in the canvas are placeholders; the real ones come from the feeds.
 - Glass was verified in Chromium only. Playwright's WebKit does not draw `backdrop-filter` in screenshots, so the
   builder checks glass on a real iPhone and iPad in Safari.
-- The canvas draws "Emulators" as a category; it is not one (§5).
+- The canvas draws "Emulators" as a category; it is a shelf and a list inside Games (amended 2026-12-23).
 - The registry lists `apps.altstore.io` as official but `marketplace.altstore.io` as unverified. That looks like a
   registry entry to review; it is not a redesign task.
 - The local `apps/web/catalogue.db` was last fetched on 2026-09-07. Measurements here use the published snapshot of

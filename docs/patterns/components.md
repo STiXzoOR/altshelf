@@ -2,15 +2,18 @@
 
 Read this before adding or changing anything in `packages/ui`.
 
-## Primitives come from Base UI, never Radix
+## Primitives come from UI SDK, never Radix
 
-Base UI is the only primitive library. Radix, `radix-ui`, `@radix-ui/*` and `vaul` are banned — `vaul` because it
-depends on Radix Dialog, which would reintroduce the library through the back door.
+UI SDK (`@ui-sdk/react`) is the only primitive library (ADR 0049), and only `packages/ui` imports it. Radix, `radix-ui`,
+`@radix-ui/*` and `vaul` are banned — `vaul` because it depends on Radix Dialog, which would reintroduce the library
+through the back door. `pnpm ui:add` still brings a component in on Base UI: move it onto the UI SDK primitive, keeping
+its name, its parts and its `data-slot`s, before committing it. The installed package carries its own documentation in
+`node_modules/@ui-sdk/react/docs`; read the page for the primitive you are wrapping.
 
 ### GOOD
 
 ```tsx
-import { Dialog } from '@base-ui/react/dialog'
+import { Dialog } from '@ui-sdk/react/dialog'
 ```
 
 ### BAD

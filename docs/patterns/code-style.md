@@ -77,7 +77,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>((props, ref) => 
 Button.displayName = 'Button'
 ```
 
-The rest of the component rules — Base UI over Radix, Hugeicons over Lucide, `data-slot`, `cn`, tokens over arbitrary
+The rest of the component rules — UI SDK over Radix, Hugeicons over Lucide, `data-slot`, `cn`, tokens over arbitrary
 values — are in `docs/patterns/components.md`.
 
 ## 4. Props typing
@@ -85,7 +85,7 @@ values — are in `docs/patterns/components.md`.
 Type props from the primitive underneath. Do not re-list by hand what the library already ships, because the
 hand-written copy is wrong the moment the library adds a prop.
 
-- Wrapping a Base UI primitive: its own `Props` type, as `ButtonPrimitive.Props`.
+- Wrapping a UI SDK primitive: `ComponentProps<typeof ButtonPrimitive>`.
 - Wrapping a native element: `React.ComponentProps<'button'>`.
 - Variants from `cva`: `VariantProps<typeof buttonVariants>`.
 - Adding extras: intersect, or extend an interface.
@@ -323,7 +323,7 @@ Each of these is caught by lint, types, a conventions test or review.
 - **`any`.** Use `unknown` and narrow. A genuine adapter seam takes a comment saying why.
 - **An `index` file, or any barrel.** See `docs/patterns/index-files.md`.
 - **`lucide-react`, `@radix-ui/*`, `radix-ui` or `vaul`.** Icons are Hugeicons through
-  `packages/ui/src/components/icon.tsx`; primitives are Base UI.
+  `packages/ui/src/components/icon.tsx`; primitives are UI SDK.
 - **A version literal in a manifest.** Versions live in the catalog; a manifest says `catalog:`.
 - **`node:fs`, `fetch`, `process.cwd()` or `Date.now()` inside a CLI command.** They come from the `Io` seam in
   `packages/cli/src/io.ts`, which is what makes a command testable at all.

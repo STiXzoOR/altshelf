@@ -4,7 +4,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > `pnpm plan:status` rewrites `docs/plans/PROGRESS.md` from those checkboxes; run it after every task.
 
-**Status:** not started
+**Status:** in progress
 
 **Goal:** AltShelf looks and behaves like `apps.apple.com` on a desktop and like the App Store app on an iPhone and an
 iPad, in shadcn Luma with a Liquid Glass control layer and the cabinet brand. It shows five stores (adding Feather and
@@ -17,7 +17,7 @@ three `@custom-variant`s, so every page stays a static, prerendered shell (ADR 0
 time, so pages only read them: a catalogue app's category (the registry override, the feed, another source, the App
 Store genre, keywords), and the feed's own `nsfw`. Get becomes one flow component per page that any lockup can open.
 
-**Tech Stack:** what is here — Next 16 with Cache Components, React 19, Tailwind 4, shadcn Luma on Base UI 1.7,
+**Tech Stack:** what is here — Next 16 with Cache Components, React 19, Tailwind 4, shadcn Luma on UI SDK (ADR 0049),
 Hugeicons, `next-intl`, `node:sqlite` snapshot through Drizzle, vitest with Testing Library, axe and MSW, Storybook 10,
 Playwright (Chromium and WebKit), Takumi. New: `opentype.js` (a dev dependency, for the wordmark script), `uqr` (through
 `@hirael/qr-code`), `@blode/use-install-prompt`, `@serwist/turbopack`.
@@ -31,6 +31,7 @@ board names (`PhoneApp`, `DeskGet`, …) are cited per task. Where the canvas an
 | Phase | Delivers                                                                                                             | Branch              |
 | ----- | -------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | A     | The record: ADRs 0045–0047, the spec amendments, this plan                                                           | `feat/m4e-redesign` |
+| A2    | UI SDK: the primitives move from Base UI, and Base UI leaves the tree                                                | same                |
 | B     | The design system: device classes, materials, the sheet radius, the dark ground and type per chrome                  | same                |
 | C     | The brand: the cabinet mark, the wordmark, the icons, the manifest and Open Graph mark                               | same                |
 | D     | Five stores, and every page from the edge: the store in the path, edge caching, prefetch on intent, prebuilt deploys | same                |
@@ -114,12 +115,66 @@ The spec decides the product. These are the plan's own calls, so the executor do
     - The JavaScript budget is all but spent (549 of 550 KB), so code a tap needs loads on tap. Raising the number is
       the maintainer's dated decision.
 
+## Amended on 2026-12-23
+
+A working prototype of the redesign was approved, with UI SDK as the primitive library. These rulings bind every task. A
+task below that says otherwise is out of date: follow this section.
+
+20. **UI SDK, not Base UI.** Where a task names a Base UI part, use its UI SDK counterpart: `sheet` and `drawer` →
+    `drawer` (`side`); `popover` as a phone sheet → `popover` with `presentation='sheet'`; `dropdown-menu` → `menu`;
+    `autocomplete`, `toast`, `toggle`, `radio`, `switch` and `tabs` → the parts of the same name; the segmented control
+    → `segmented-control`. `ResponsivePopover` and `ResponsiveDialog` are thin wrappers that set `presentation` from the
+    phone query, not two trees. Only `packages/ui` imports UI SDK. A test that pinned a Base UI attribute pins the UI
+    SDK one.
+21. **The approved material values** replace Task 3's where they differ:
+    - `material-glass`, light fill `linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.6))`; dark
+      `linear-gradient(180deg, oklch(0.34 0 0 / 0.72), oklch(0.22 0 0 / 0.66))`; `blur(22px) saturate(180%)` in both.
+    - A new `material-glass-thick`, the same edge, rim, shadow and blur over light
+      `linear-gradient(180deg, oklch(0.985 0.002 286 / 0.9), oklch(0.965 0.003 286 / 0.86))` and dark
+      `linear-gradient(180deg, oklch(0.27 0 0 / 0.86), oklch(0.21 0 0 / 0.86))`. Sheets, dialogs, popovers, menus, the
+      autocomplete panel, toasts and the product bar use it. Bars, the sidebar, round buttons, chips, search fields and
+      segmented tracks use `material-glass`.
+    - `material-clear`, fill `linear-gradient(180deg, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0.12))` in both schemes.
+    - `material-tinted`, light `linear-gradient(180deg, oklch(0.55 0.09 196), oklch(0.46 0.088 200))`; dark
+      `linear-gradient(180deg, oklch(0.8 0.08 172), oklch(0.7 0.08 175))`.
+    - Under `prefers-contrast: more` glass is solid with `border: 1px solid currentColor`.
+22. **Labels are the recommended copy's.** Task 22 computes `catalog.labels` from the canonical source's flags, its own
+    `nsfw`, and the app's kinds, beta state and `patreon`, never from the union of carriers. Each carrier has its own
+    `labels`, which "Available from" shows.
+23. **Emulators.** Task 20 also decides `catalog.emulator`, a boolean: a registry override first, then a keyword rule on
+    a game's name, subtitle and first sentence. Task 47 gives Games an Emulators shelf, whose See All is a list of its
+    own.
+24. **Edge to edge.** `globals.css` holds `--gutter` (20 px; 28 from 740; 40 from 900), `--dock` (the sidebar's room,
+    260 on a desktop, else 0), `--measure` (1260; 1340 on a desktop) and `--spare`,
+    `max(0px, (100vw - var(--dock) - var(--measure)) / 2)`. Two utilities use them: `bleed`, for a shelf that scrolls to
+    the screen's edge and rests in line with the content, and `flood`, for colour that reaches both edges under content
+    that keeps its measure. Tests measure a header and a shelf at 390, 820, 1376 (touch), 1440, 1674, 1920 and 2560.
+25. **The product bar.** On a phone, an app or source page has a floating `material-glass-thick` bar with the back
+    button, the icon, the name and Get. It arrives by a scroll-driven animation once the header has gone, and is there
+    without one where the browser has none. Task 34 builds it.
+26. **The desktop Get** also offers "Download the app file" ("For AltServer or Sideloadly", with the size) when the
+    recommended copy has an https archive, and "Copy link". A PAL app has no file to offer.
+27. **Motion.** A pushed page glides in from 28 px over 380 ms on `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the
+    other side on the way back. It never fades, because fading a parent switches its glass off. The animation fills
+    backwards only: a finished `translate` would still contain the page's fixed bars. Reduced motion shows the page at
+    once.
+28. **A floating sheet** is lifted 8 px with `transform`; UI SDK drives `translate` and leaves a bottom margin out of
+    the sheet's resting place.
+29. **Icons**, all Hugeicons: Today `News01Icon`, Apps `Layers01Icon`, Games `GameController03Icon`, Sources
+    `InternetAntenna02Icon`, Search `Search01Icon`, Settings `Settings01Icon`, copy a link `Link04Icon`, Official
+    `ShieldCheckIcon`, the sidebar toggle `SidebarLeftIcon`, offline `WifiOff01Icon`.
+30. **Touch targets** are 44 px, by an invisible `::after` where the control is drawn smaller. Shelf paddles are 32 px
+    and stand in the gutter, clear of the last column's Get.
+31. **The JavaScript budget** is 575 KB, up from 550, for UI SDK (ADR 0049). Task 62 measures against it.
+32. **Task 16f waits for the maintainer.** It needs a deployment token and changes how production is deployed. The daily
+    index run now waits until the site serves its catalogue, and that has to keep working when 16f is built.
+
 ## Global Constraints
 
 - TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
   mirroring the source; vitest presets from `tooling/vitest`; HTTP mocked with MSW, never by replacing `fetch`.
-- Base UI only; no Radix, no `vaul`, no `lucide-react`; icons are Hugeicons through
-  `packages/ui/src/components/icon.tsx`.
+- UI SDK only, imported by `packages/ui` alone (ADR 0049); no Base UI, no Radix, no `vaul`, no `lucide-react`; icons are
+  Hugeicons through `packages/ui/src/components/icon.tsx`.
 - `packages/ui/src/styles/globals.css` is the only definition of a design token. `DESIGN.md` is regenerated with
   `pnpm design:sync`, never hand-edited.
 - Versions in the `pnpm-workspace.yaml` catalog; every manifest says `catalog:`. No barrel and no `index.*` file.
@@ -161,7 +216,7 @@ task named.
 
 # Phase A — the record
 
-### Task 1: ADRs 0045–0047, the spec amendments and this plan
+### Task 1: ADRs 0045–0049, the spec amendments and this plan
 
 **Files.**
 
@@ -184,11 +239,77 @@ task named.
   Tasks 16b and 16c.
 - Modify: `docs/plans/PROGRESS.md` (generated).
 
-- [ ] Write ADRs 0045–0047, and 0048 with its decision pending Task 16a, in the house form (front matter with `title`,
-      `status: accepted`, `date`, `decision`, `spec`, `amends`), each citing the redesign spec's section.
-- [ ] Amend the main spec as listed; keep its own wording elsewhere untouched.
-- [ ] `pnpm plan:status`; confirm `plan-progress.test.ts` passes with 4e listed as not started.
-- [ ] `pnpm check`, then commit: `docs: the redesign — ADRs 0045 to 0047, the spec amendments and milestone 4e`.
+- [x] Write ADRs 0045–0047, 0049, and 0048 with its decision pending Task 16a, in the house form (front matter with
+      `title`, `status: accepted`, `date`, `decision`, `spec`, `amends`), each citing the redesign spec's section.
+- [x] Amend the main spec as listed; keep its own wording elsewhere untouched.
+- [x] `pnpm plan:status`; confirm `plan-progress.test.ts` passes.
+- [x] `pnpm check`, then commit: `docs: the redesign as approved, on UI SDK — ADRs 0045 to 0049`.
+
+---
+
+# Phase A2 — UI SDK
+
+### Task 1a: the vendored components nobody uses go
+
+Moved here from Task 63, so nothing is migrated only to be deleted.
+
+**Files.** Delete from `packages/ui/src/components/`: `aspect-ratio`, `avatar`, `checkbox`, `collapsible`, `command`,
+`confirm-dialog`, `direction`, `scroll-area`, `select` and `sonner`, with their stories, tests and `docs/ui-drift`
+entries, and the dependencies only they used (`cmdk`, `sonner`). Keep `popover`, `spinner`, `switch` and
+`view-transition`: later tasks use them.
+
+- [ ] Confirm each has no importer outside itself (`rg "components/<name>'"`, the stories and the app). One that has an
+      importer stays, and is migrated in Task 1b or 1c.
+- [ ] Delete them. `pnpm check` (knip reports nothing new), `pnpm test`, `pnpm size-limit`; record the number.
+- [ ] Commit `chore(ui): delete the vendored components nothing uses`. Then `pnpm plan:status`.
+
+### Task 1b: the controls on UI SDK
+
+**Files.**
+
+- Modify: `pnpm-workspace.yaml` (catalog: `@ui-sdk/react` at an exact version), `packages/ui/package.json`, and in
+  `packages/ui/src/components/`: `button`, `button-group`, `badge`, `item`, `input`, `input-group`, `separator`,
+  `label`, `field`, `switch`, `radio-group`, `tabs`, `toggle`, `toggle-group` and `tooltip`, whichever import Base UI.
+- Modify: `packages/ui/src/styles/globals.css` (import `@ui-sdk/core/layer.css` before Tailwind, as its documentation
+  says).
+- Test: each component's existing test, `packages/ui/__tests__/components/`; write one for a component that has none.
+
+**Interfaces.** Every component keeps its name, its parts, its props as consumers use them, its `data-slot`s and its
+classes. `render` stays the way to change the element. `useRender` and `mergeProps` come from UI SDK's `primitive`
+export. State attributes follow UI SDK's (`data-checked`, `data-selected`); classes and consumers move with them.
+
+- [ ] Read `node_modules/@ui-sdk/react/docs/` for each primitive first: `rendering.md`, `custom-parts.md`,
+      `parts-and-composition.md`, `server-rendering.md` and the component's own page.
+- [ ] Failing tests: for each component, one that pins its keyboard behaviour, its accessible role and name, its
+      `data-slot`s and `render` with a link. Where the test passes on Base UI already, that is the contract the move has
+      to keep; add a conventions test, `'no component imports @base-ui/react'`, listing the ones still to move.
+- [ ] Move them one at a time, running that component's tests after each.
+- [ ] A server component that renders one of these still renders on the server: `button` and `item` gain no
+      `'use client'` they did not have.
+- [ ] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`. Commit `feat(ui): the controls on UI SDK`.
+      Then `pnpm plan:status`.
+
+### Task 1c: the overlays on UI SDK, and Base UI leaves
+
+**Files.**
+
+- Modify in `packages/ui/src/components/`: `dialog`, `alert-dialog`, `sheet`, `drawer`, `popover`, `dropdown-menu`,
+  `sidebar`, `responsive-dialog`, `responsive-alert-dialog`; and their consumers in `apps/web` where a prop's name
+  changes.
+- Modify: `lint/altshelf-style.mjs` (the `no-radix` rule bans `@base-ui/react` too) and its tests and fixtures;
+  `pnpm-workspace.yaml` and `packages/ui/package.json` (`@base-ui/react` goes); `docs/ui-drift/`; `.size-limit.json`
+  (575 KB, ADR 0049) and §7.10 of the main spec, dated.
+- Test: the components' tests, `lint/__tests__/altshelf-style.test.ts`, `apps/web/__e2e-tests__/sheets.spec.ts`.
+
+**Interfaces.** `ResponsiveDialog` and `ResponsiveAlertDialog` keep their parts, and set `presentation` in place of
+rendering two trees. Overlays render in the browser's top layer, never inside the tree of what opened them.
+
+- [ ] Failing tests: focus moves in and comes back to what opened it; Escape and a press outside close it; the page
+      behind does not scroll; a phone sheet closes on a swipe down (e2e); the lint rule rejects `@base-ui/react`,
+      re-exported and imported dynamically.
+- [ ] Move them. Remove the dependency. The conventions test's list is empty.
+- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm size-limit` (record it), `pnpm ui:diff` (record the drift).
+- [ ] Commit `feat(ui): the overlays on UI SDK, and Base UI leaves the tree`. Then `pnpm plan:status`.
 
 ---
 
@@ -1176,6 +1297,8 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
       `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run `pnpm plan:status`.
 
 ### Task 16f: production is built in GitHub Actions and deployed prebuilt
+
+**Waits for the maintainer** (amendment 32). Milestone 4e completes without it; it is on the main spec's §17 list.
 
 **Files.**
 
@@ -3399,8 +3522,8 @@ describe('shouldOfferInstall', () => {
       `pnpm design:lint`.
 - [ ] The spec's §16, row 4: document 4e marked delivered. The redesign doc's §12 lists what remains, each with its
       milestone.
-- [ ] Delete `command` (and `cmdk` with it), `select`, `collapsible` and `aspect-ratio` from `packages/ui` when knip and
-      a repository search find no consumer. Note any that gained one in `docs/ui-drift`.
+- [ ] Delete anything left in `packages/ui` that knip and a repository search find no consumer for (Task 1a took the
+      first ten). Note any that gained one in `docs/ui-drift`.
 - [ ] Run, in order: `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`, `pnpm build`, `pnpm e2e`,
       `pnpm size-limit`. All are green.
 - [ ] Set this plan's `**Status:**` to `complete` and run `pnpm plan:status`. `plan-progress.test.ts` passes.

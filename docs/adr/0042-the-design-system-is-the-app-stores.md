@@ -60,3 +60,5 @@ before, and now describes the App Store's system with AltStore's colour in it.
 - The end-to-end layout matrix asserts the sidebar from 484 rather than 1024.
 - Anyone building on `brand.css` from `altshelf.app/design.md` gets the App Store's scale, which is the point.
 - SF Pro itself is not loaded; the system stack gives it on Apple devices. Apple's web font is licensed to Apple.
+- Amended by ADR 0045 (2026-10-19): the phone chrome, the sidebar on tablets, the one dark ground and the type roles.
+  Its sentence on `3xl` and `4xl` is corrected there.
