@@ -83,6 +83,22 @@ describe('tab-bar', () => {
     expect(slot(view, 'tab-bar-toggle')).toBeNull()
   })
 
+  it('keeps its size at the foot while the reader’s text grows, and its words stop at 12px', () => {
+    const view = render(<TabBar placement='bottom' tabs={TABS} search={SEARCH} label='Tabs' />)
+
+    // Every length in it is a multiple of `--spacing`, which follows the text on an iPhone and would push the last tabs
+    // off the screen. 12px is the largest at which "Quellen" fits a quarter of the capsule on a 320px phone.
+    expect(slot(view, 'tab-bar')).toHaveClass('[--spacing:min(0.25rem*var(--rem-scale),4px)]')
+    expect(slot(view, 'tab-bar-tab')).toHaveClass('text-[length:min(0.625rem*var(--rem-scale),12px)]')
+  })
+
+  it('has a shadow at the foot that ends inside the screen, which is where a fixed box is cut', () => {
+    const view = render(<TabBar placement='bottom' tabs={TABS} search={SEARCH} label='Tabs' />)
+
+    // 2 down and 12 of blur: the 14px under the bar. Safari's toolbar begins there, with the page going on beneath it.
+    expect(slot(view, 'tab-bar')).toHaveClass('[--material-drop:2px_12px]')
+  })
+
   it('sits centred at the top at the top placement, with the sidebar toggle at its start', () => {
     const view = render(
       <TabBar

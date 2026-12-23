@@ -47,7 +47,7 @@ describe('the three chromes', () => {
     render(<HubChrome section='today'>x</HubChrome>)
     const main = screen.getByRole('main')
 
-    expect(main).toHaveClass('phone:pt-[env(safe-area-inset-top)]', 'phone:pb-28')
+    expect(main).toHaveClass('phone:pt-[env(safe-area-inset-top)]', 'phone:pb-[calc(min(var(--spacing),4px)*28)]')
     // The top bar's own offset, its 48px and 24 of air: 92px where the status bar takes nothing.
     expect(main).toHaveClass('tablet:pt-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*18)]')
   })

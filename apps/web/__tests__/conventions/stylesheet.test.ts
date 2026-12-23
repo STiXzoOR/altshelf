@@ -579,7 +579,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       '--material-solid: oklch(0.99 0.001 286);',
       '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.95), inset 0 -0.5px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.55);',
       '--material-edge: oklch(0 0 0 / 0.07);',
-      '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);',
+      '--material-shadow: 0 var(--material-drop, 10px 30px) oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);',
       'background: var(--material-fill);',
       'backdrop-filter: blur(22px) saturate(180%);',
       'border: 0.5px solid var(--material-edge);',
@@ -597,7 +597,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
         '--material-solid: oklch(0.27 0 0);',
         '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -0.5px 0 oklch(1 0 0 / 0.06), inset 0 0 0 0.5px oklch(1 0 0 / 0.14);',
         '--material-edge: oklch(1 0 0 / 0.08);',
-        '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);'
+        '--material-shadow: 0 var(--material-drop, 10px 30px) oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);'
       ].join(' ')
     )
   })

@@ -39,19 +39,22 @@ interface TabBarProps {
 
 /**
  * The foot's bar stands 14px over a square screen's edge and 8px into a home indicator's inset, where iOS draws it, and
- * its sides are the page's gutter, which has a notch in it. The top's is as wide as the screen, so it leaves the
+ * its sides are the page's gutter, which has a notch in it.
+ * Its step is 4px at most, so it keeps its size as iOS's own does while a reader's text grows, and its shadow ends in
+ * the 14px under it: a fixed box is cut where Safari's toolbar begins, and the page goes on beneath that. The top's is as wide as the screen, so it leaves the
  * pointer to the page wherever it draws nothing.
  */
 const PLACEMENT = {
   bottom:
-    'inset-x-(--gutter) bottom-[max(var(--spacing)*3.5,calc(env(safe-area-inset-bottom)-var(--spacing)*2))] mx-auto max-w-110 gap-2.5',
+    '[--spacing:min(0.25rem*var(--rem-scale),4px)] [--material-drop:2px_12px] inset-x-(--gutter) bottom-[max(var(--spacing)*3.5,calc(env(safe-area-inset-bottom)-var(--spacing)*2))] mx-auto max-w-110 gap-2.5',
   top: 'pointer-events-none inset-x-0 top-[max(var(--spacing)*5,env(safe-area-inset-top))] justify-center gap-3 *:pointer-events-auto'
 }
 
 const CAPSULE = { bottom: 'h-15.5 min-w-0 flex-1', top: 'h-12 gap-0.5' }
 
 const TAB = {
-  bottom: 'h-13.5 flex-col justify-center gap-0.5 text-footnote',
+  // The footnote's size until it stops fitting.
+  bottom: 'h-13.5 flex-col justify-center gap-0.5 text-[length:min(0.625rem*var(--rem-scale),12px)] leading-[1.2]',
   // 40px drawn, 44 to the finger.
   top: "h-10 px-4.5 text-body after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']"
 }

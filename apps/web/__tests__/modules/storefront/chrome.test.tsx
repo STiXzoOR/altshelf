@@ -89,7 +89,7 @@ describe('the storefront chrome, inside the hub', () => {
     expect(view.container.querySelector('[data-slot="storefront-chrome"]')).toHaveClass('relative', 'isolate')
     expect(main).not.toHaveClass('relative')
     expect(main.className).not.toMatch(/\bisolate\b|(^|\s|:)-?z-/)
-    expect(main).toHaveClass('phone:pt-[env(safe-area-inset-top)]', 'phone:pb-28')
+    expect(main).toHaveClass('phone:pt-[env(safe-area-inset-top)]', 'phone:pb-[calc(min(var(--spacing),4px)*28)]')
     expect(main).toHaveClass('tablet:pt-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*18)]')
   })
 

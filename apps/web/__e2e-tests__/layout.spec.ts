@@ -135,6 +135,58 @@ test.describe('on a 320px phone', () => {
   })
 })
 
+/** An iPhone's first accessibility size, in German on the narrowest phone: the bar has to be the one iOS would draw. */
+test.describe('with much larger text', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+
+  test('the tab bar keeps its size and its words, and the page still clears it', async ({ page }) => {
+    await page.goto('/de')
+    const bar = page.locator(PHONE_BAR)
+    const before = await bar.boundingBox()
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '28px'
+    })
+
+    expect(await bar.boundingBox()).toEqual(before)
+    const fits = await bar.locator('[data-slot="tab-bar-tab"]').evaluateAll((tabs) =>
+      tabs.map((tab) => {
+        const words = document.createRange()
+        words.selectNodeContents(tab.querySelector('[data-slot="tab-bar-label"]') as HTMLElement)
+        return words.getBoundingClientRect().width <= tab.clientWidth
+      })
+    )
+    expect(fits).toEqual([true, true, true, true])
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const last = await page.locator('main > :last-child').evaluate((element) => element.getBoundingClientRect().bottom)
+    expect(last).toBeLessThanOrEqual(before!.y)
+  })
+})
+
+test('nothing the tab bar paints is cut by the foot of the screen', async ({ page }) => {
+  await settle(page, 390)
+  await page.goto('/')
+  const bar = page.locator(PHONE_BAR)
+  const room = await bar.evaluate((nav) => window.innerHeight - nav.getBoundingClientRect().bottom)
+
+  for (const slot of ['tab-bar-tabs', 'tab-bar-search']) {
+    // How far each shadow reaches under its box: its offset down, its blur and its spread. A rim is inside.
+    const reach = await bar.locator(`[data-slot="${slot}"]`).evaluate((element) =>
+      Math.max(
+        ...getComputedStyle(element)
+          .boxShadow.split(/,(?![^(]*\))/)
+          .filter((shadow) => !shadow.includes('inset'))
+          .map((shadow) => {
+            const lengths = [...shadow.replace(/\([^)]*\)/g, '').matchAll(/-?[\d.]+(?=px)/g)].map(Number)
+            return (lengths[1] ?? 0) + (lengths[2] ?? 0) + (lengths[3] ?? 0)
+          })
+      )
+    )
+    expect(reach, slot).toBeGreaterThan(0)
+    expect(reach, slot).toBeLessThanOrEqual(room)
+  }
+})
+
 test('a pill beside a long title drops its name before the title takes a second line', async ({ page }) => {
   await settle(page, 390)
   const pill = page.getByRole('main').getByRole('button', { name: 'Store: Every store' })
