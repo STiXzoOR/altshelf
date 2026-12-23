@@ -897,7 +897,7 @@ maskable icons must reach the edge. The mark is centred.
 
 At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskable safe circle's 410.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - **`brandIconSvg`:**
     - The SVG has `viewBox="0 0 1024 1024"`.
     - `squircle` has an `rx` of 229 and `square` has none.
@@ -910,21 +910,21 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
     - The drift check: `await buildBrandAssets()` equals the committed bytes for each path.
 - [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/icon.test.ts` and
       `pnpm --filter @altshelf/web test __tests__/conventions/brand-assets.test.ts`. They fail.
-- [ ] Implement `icon.ts`.
-- [ ] Implement `brand-assets.ts`:
+- [x] Implement `icon.ts`.
+- [x] Implement `brand-assets.ts`:
   - One `Renderer` from `@takumi-rs/core`.
   - Each raster is
     `renderer.render(container({ style: { width, height }, children: [image({ src: svgDataUri, width, height })] }), { width, height, format })`.
   - `format` is `'png'`, or `'ico'` for the favicon.
   - It writes `icon.svg` as text.
   - **If Takumi does not decode an SVG source, stop and record it in this task.** A second rasteriser needs an ADR.
-- [ ] Run `pnpm brand:build` twice and compare hashes. If Takumi's encoder is not byte-stable, the drift check compares
+- [x] Run `pnpm brand:build` twice and compare hashes. If Takumi's encoder is not byte-stable, the drift check compares
       decoded pixels instead. Record which one in the test's comment.
 - [ ] Run the tests again. They pass. Add the four appearances to `brand.stories.tsx` as `<img>`s of `brandIconSvg`'s
       data URIs.
 - [ ] `pnpm check`, then commit
       `feat(web): the AltShelf icon, touch icon, favicon and install icons, generated from the mark`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 11: the manifest, the head and the Open Graph card
 

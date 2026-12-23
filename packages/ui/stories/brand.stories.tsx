@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { brandIconSvg, type IconAppearance } from '@altshelf/ui/brand/icon'
 import { LogoMark } from '@altshelf/ui/brand/logo-mark'
 
 const SIZES = [16, 28, 64, 256]
 const TONES = ['key', 'icon', 'mono'] as const
+const APPEARANCES: readonly IconAppearance[] = ['default', 'light', 'dark', 'tinted']
 
 const meta = {
   title: 'UI/Brand',
@@ -35,3 +37,22 @@ export const Tones: Story = {
 }
 
 export const TonesInDark: Story = { ...Tones, globals: { theme: 'dark' } }
+
+/** The icon as the raster files are drawn from it, in the four appearances a Home Screen can ask for. */
+export const Icons: Story = {
+  render: () => (
+    <div className='flex gap-6'>
+      {APPEARANCES.map((appearance) => (
+        <img
+          key={appearance}
+          src={`data:image/svg+xml,${encodeURIComponent(brandIconSvg({ appearance, shape: 'squircle' }))}`}
+          alt={`AltShelf, ${appearance}`}
+          width={128}
+          height={128}
+        />
+      ))}
+    </div>
+  )
+}
+
+export const IconsInDark: Story = { ...Icons, globals: { theme: 'dark' } }

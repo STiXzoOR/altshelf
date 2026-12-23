@@ -53,6 +53,7 @@
     "./hooks/*": "./src/hooks/*.ts",
     "./brand/mark": "./src/brand/mark.ts",
     "./brand/palette": "./src/brand/palette.ts",
-    "./brand/logo-mark": "./src/brand/logo-mark.tsx"
+    "./brand/logo-mark": "./src/brand/logo-mark.tsx",
+    "./brand/icon": "./src/brand/icon.ts"
   }
 }
