@@ -8,18 +8,19 @@ import { withBriefCache, withCache } from '@/lib/cache-headers'
 import { OG_SIZE } from '@/modules/hub/og-address'
 import { LIST_ICONS, type OgCard, ogCard, type OgIcon, SOURCE_ICONS } from '@/modules/hub/og-card'
 import { iconBytes, isAskable, type OgIconWidth } from '@/modules/hub/og-icons'
-import { renderer } from '@/modules/hub/og-renderer'
+import { cardRenderer } from '@/modules/hub/og-renderer'
 
 /** One transparent pixel. */
 const NOTHING =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 
 /**
- * The graphemes on a card that the font cannot draw. The renderer names them to whoever offers to draw them, and is
+ * The graphemes on a card that neither font can draw. The renderer names them to whoever offers to draw them, and is
  * content with a blank here, because this layout is only measured.
  */
 async function missingFrom(card: OgCard): Promise<ReadonlySet<string>> {
   const missing = new Set<string>()
+  const renderer = await cardRenderer()
   await renderer.measure(ogCard(card), {
     ...OG_SIZE,
     loadFallbacks: (fallbacks) => {
@@ -63,6 +64,7 @@ const iconsOf = (card: OgCard): readonly OgIcon[] => [
 
 export async function renderOgCard(card: OgCard): Promise<Response> {
   const [pictured, missing] = await Promise.all([withPictures(card), missingFrom(card)])
+  const renderer = await cardRenderer()
   const png = await renderer.render(ogCard(pictured, missing), { ...OG_SIZE, format: 'png' })
   const response = new Response(new Uint8Array(png), { headers: { 'content-type': 'image/png' } })
   const isWhole = iconsOf(pictured).every((icon) => icon.picture !== undefined || !isAskable(icon.url))

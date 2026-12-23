@@ -1,6 +1,9 @@
 {
   "hub": {
     "ogCount": "{apps, plural, one {# App} other {# Apps}} aus {sources, plural, one {# Quelle} other {# Quellen}}",
+    "ogNamelessApp": "Eine App auf AltShelf",
+    "ogNamelessSource": "Eine Quelle auf AltShelf",
+    "ogThisSource": "diese Quelle",
     "home": "Heute",
     "sourceHome": "Start",
     "apps": "Apps",

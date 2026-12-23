@@ -1,7 +1,7 @@
 import { image } from '@takumi-rs/helpers'
 import { isOptimisableImage } from '@/lib/image-hosts'
 import { siteUrl } from '@/lib/site'
-import { renderer } from '@/modules/hub/og-renderer'
+import { cardRenderer } from '@/modules/hub/og-renderer'
 
 /** The two widths a card asks for, both among the ones the image route allows. */
 export type OgIconWidth = 128 | 384
@@ -40,6 +40,7 @@ async function isPicture(bytes: Uint8Array): Promise<boolean> {
   if (!startsLikeOne(bytes)) {
     return false
   }
+  const renderer = await cardRenderer()
   try {
     const sides = await renderer.measure(image({ src: bytes }), {})
     if (Math.min(sides.width, sides.height) < SMALLEST || Math.max(sides.width, sides.height) > LARGEST) {

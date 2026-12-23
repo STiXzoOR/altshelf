@@ -56,7 +56,8 @@ const picture = () => new HttpResponse(png, { headers: { 'content-type': 'image/
 const app = (url?: string): OgCard => ({
   shape: 'app',
   icon: { name: 'Delta', ...(url === undefined ? {} : { url }) },
-  name: 'Delta'
+  name: 'Delta',
+  nameless: 'An app on AltShelf'
 })
 const bytesOf = async (response: Response) => Buffer.from(await response.arrayBuffer()).toString('base64')
 
@@ -82,7 +83,11 @@ describe('an icon on a share card', () => {
 
   it.each<[string, number, OgCard]>([
     ['a list', 8, { shape: 'list', title: 'Games', icons: [] }],
-    ['a source', 5, { shape: 'source', icon: { name: 'STiX' }, name: 'STiX', trust: 'Developer', icons: [] }]
+    [
+      'a source',
+      5,
+      { shape: 'source', icon: { name: 'STiX' }, name: 'STiX', nameless: 'A source', trust: 'Developer', icons: [] }
+    ]
   ])('is asked for only if %s has room for it', async (_name, room, card) => {
     answer = picture
     const icons = Array.from({ length: 12 }, (_, index) => ({ name: 'Delta', url: `${ICON}?${index}` }))
@@ -166,5 +171,23 @@ describe('a share card', () => {
       await bytesOf(await renderOgCard(named('Acrobat')))
     )
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Vietnamese', 'Tiệm Phở Của Anh Hải', 'Tiem Pho Cua Anh Hai'],
+    ['Cyrillic', 'Магазин Привіт', 'An app on AltShelf'],
+    ['Polish', 'Łódź', 'Lódz']
+  ])('draws %s letters, which the renderer’s own font lacks', async (_name, name, otherwise) => {
+    const drawnAs = async (words: string) =>
+      bytesOf(await renderOgCard({ ...app(), name: words, icon: { name: 'Delta' } }))
+
+    expect(await drawnAs(name)).not.toBe(await drawnAs(otherwise))
+    expect(await drawnAs(name)).not.toBe(await drawnAs('An app on AltShelf'))
+  })
+
+  it('has the site’s words for a name in letters no font here has', async () => {
+    const named = async (name: string) => bytesOf(await renderOgCard({ ...app(), name, icon: { name: 'Delta' } }))
+
+    expect(await named('轻松签源')).toBe(await named('An app on AltShelf'))
   })
 })

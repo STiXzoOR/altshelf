@@ -12,6 +12,7 @@ import { brandIconSvg } from '@altshelf/ui/brand/icon'
 import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
 import { tintPair } from '@/lib/tint'
 import { OG_SIZE } from '@/modules/hub/og-address'
+import { CARD_FONT } from '@/modules/hub/og-renderer'
 import { plain, truncate } from '@/modules/hub/og-words'
 
 /** One app's or one source's icon. Without a picture it is the first letter of its name on a tile, as on a page. */
@@ -23,11 +24,20 @@ export interface OgIcon {
   picture?: Uint8Array
 }
 
+/** A sentence of the site's with a publisher's name in it, and the one to say where that name cannot be drawn. */
+export interface NamedLine {
+  name: string
+  words: string
+  nameless: string
+}
+
+/** `nameless` is the title of a card whose name neither font can draw. No other line of a publisher's takes its place. */
 export type OgCard =
   | {
       shape: 'app'
       icon: OgIcon
       name: string
+      nameless: string
       subtitle?: string
       /** The name of the source it comes from. */
       source?: string
@@ -39,13 +49,14 @@ export type OgCard =
       shape: 'source'
       icon: OgIcon
       name: string
+      nameless: string
       /** What a reviewer decided about it, and how much it carries. */
       trust: string
       icons: readonly OgIcon[]
       tint?: string
     }
-  | { shape: 'list'; title: string; count?: string; icons: readonly OgIcon[]; tint?: string }
-  | { shape: 'page'; title: string; line: string; tint?: string }
+  | { shape: 'list'; title: string; nameless?: string; count?: string; icons: readonly OgIcon[]; tint?: string }
+  | { shape: 'page'; title: string; nameless?: string; line: string | NamedLine; tint?: string }
 
 /** How many icons stand on a card's shelf. */
 export const SOURCE_ICONS = 5
@@ -112,9 +123,24 @@ function groundOf(tint: string | undefined): string {
     : `linear-gradient(165deg, ${head}, oklch(${Number((parts.l * FOOT).toFixed(4))} ${parts.c} ${parts.h}))`
 }
 
+/** The title of a card: the name, or what the site says where it cannot be drawn. */
+const titleOf = (name: string, nameless: string | undefined, missing: ReadonlySet<string>): string =>
+  plain(name, missing) || (nameless ?? '')
+
+const lineOf = (line: string | NamedLine, missing: ReadonlySet<string>): string => {
+  if (typeof line === 'string') {
+    return line
+  }
+  return plain(line.name, missing) === '' ? line.nameless : line.words
+}
+
 /** The first letter that can be drawn, or none. */
 const initialOf = (name: string, missing: ReadonlySet<string>): string =>
   (/[\p{L}\p{N}]/u.exec(plain(name, missing))?.[0] ?? '').toUpperCase()
+
+/** Whether there is anything to put on an icon's tile. One with nothing on it looks broken. */
+const isDrawn = (icon: OgIcon, missing: ReadonlySet<string>): boolean =>
+  icon.picture !== undefined || initialOf(icon.name, missing) !== ''
 
 function iconOf(icon: OgIcon, side: number, missing: ReadonlySet<string>): Node {
   const box = { width: side, height: side, borderRadius: Math.round(side * ICON_CORNER), flexShrink: 0 }
@@ -127,19 +153,16 @@ function iconOf(icon: OgIcon, side: number, missing: ReadonlySet<string>): Node 
       style: { ...box, objectFit: 'cover', backgroundColor: TILE, boxShadow: shadow }
     })
   }
-  const initial = initialOf(icon.name, missing)
   return container({
-    style: {
-      ...box,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: TILE
-    },
-    children:
-      initial === ''
-        ? []
-        : [text(initial, { fontSize: Math.round(side * 0.46), fontWeight: 600, lineHeight: 1, color: WORDS })]
+    style: { ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: TILE },
+    children: [
+      text(initialOf(icon.name, missing), {
+        fontSize: Math.round(side * 0.46),
+        fontWeight: 600,
+        lineHeight: 1,
+        color: WORDS
+      })
+    ]
   })
 }
 
@@ -170,10 +193,7 @@ function titleSize(title: string, options: WordsOptions): number {
   )
 }
 
-/**
- * The words of a card in a column: the first that can be drawn is the title, whatever it was meant as. A name in a
- * script the font lacks leaves nothing, and the line under it then says what the card is about.
- */
+/** The words of a card in a column. A line with nothing left to draw is left out. */
 function wordsOf(words: readonly (string | undefined)[], options: WordsOptions, missing: ReadonlySet<string>): Node {
   const drawn = words
     .map((line, index) => ({ line: plain(line ?? '', missing), clamp: options.lines[index - 1] ?? 1 }))
@@ -213,7 +233,8 @@ function wordsOf(words: readonly (string | undefined)[], options: WordsOptions, 
 const SHELF = 'rgb(255 255 255 / 0.24)'
 
 /** Icons standing on a shelf, as the tiles in the cabinet do. */
-function shelfOf(icons: readonly OgIcon[], missing: ReadonlySet<string>): Node[] {
+function shelfOf(row: readonly OgIcon[], missing: ReadonlySet<string>): Node[] {
+  const icons = row.filter((icon) => isDrawn(icon, missing))
   return icons.length === 0
     ? []
     : [
@@ -234,12 +255,15 @@ function shelfOf(icons: readonly OgIcon[], missing: ReadonlySet<string>): Node[]
       ]
 }
 
-/** An icon with the words beside it. */
-function lead(icon: Node, side: number, words: (width: number) => Node): Node {
+/** An icon with the words beside it, or the words alone. */
+function lead(icon: OgIcon, side: number, missing: ReadonlySet<string>, words: (width: number) => Node): Node {
+  if (!isDrawn(icon, missing)) {
+    return words(MEASURE)
+  }
   const gap = side === APP_ICON ? 56 : 44
   return container({
     style: { display: 'flex', alignItems: 'center', gap },
-    children: [icon, words(MEASURE - side - gap)]
+    children: [iconOf(icon, side, missing), words(MEASURE - side - gap)]
   })
 }
 
@@ -251,9 +275,9 @@ function bodyOf(card: OgCard, missing: ReadonlySet<string>): Node[] {
         .filter((words) => words !== '')
         .join(' · ')
       return [
-        lead(iconOf(card.icon, APP_ICON, missing), APP_ICON, (width) =>
+        lead(card.icon, APP_ICON, missing, (width) =>
           wordsOf(
-            [card.name, card.subtitle, origin],
+            [titleOf(card.name, card.nameless, missing), card.subtitle, origin],
             { width, sizes: [96, 84, 72, 60], titleLines: 2, lines: [2, 1] },
             missing
           )
@@ -262,20 +286,28 @@ function bodyOf(card: OgCard, missing: ReadonlySet<string>): Node[] {
     }
     case 'source':
       return [
-        lead(iconOf(card.icon, SOURCE_ICON, missing), SOURCE_ICON, (width) =>
-          wordsOf([card.name, card.trust], { width, sizes: [84, 76, 68, 60, 52], titleLines: 1, lines: [1] }, missing)
+        lead(card.icon, SOURCE_ICON, missing, (width) =>
+          wordsOf(
+            [titleOf(card.name, card.nameless, missing), card.trust],
+            { width, sizes: [84, 76, 68, 60, 52], titleLines: 1, lines: [1] },
+            missing
+          )
         ),
         ...shelfOf(card.icons.slice(0, SOURCE_ICONS), missing)
       ]
     case 'list':
       return [
-        wordsOf([card.title, card.count], { width: MEASURE, sizes: [112, 88, 64], titleLines: 1, lines: [1] }, missing),
+        wordsOf(
+          [titleOf(card.title, card.nameless, missing), card.count],
+          { width: MEASURE, sizes: [112, 88, 64], titleLines: 1, lines: [1] },
+          missing
+        ),
         ...shelfOf(card.icons.slice(0, LIST_ICONS), missing)
       ]
     case 'page':
       return [
         wordsOf(
-          [card.title, card.line],
+          [titleOf(card.title, card.nameless, missing), lineOf(card.line, missing)],
           { width: MEASURE, sizes: [112, 96, 80, 64], titleLines: 2, lines: [3] },
           missing
         )
@@ -284,13 +316,14 @@ function bodyOf(card: OgCard, missing: ReadonlySet<string>): Node[] {
 }
 
 /**
- * A card as the renderer takes it. `missing` holds the graphemes its font cannot draw, which `og-image.ts` asks it for.
+ * A card as the renderer takes it. `missing` holds the graphemes its fonts cannot draw, which `og-image.ts` asks it for.
  */
 export function ogCard(card: OgCard, missing: ReadonlySet<string> = new Set()): Node {
   return container({
     style: {
       width: OG_SIZE.width,
       height: OG_SIZE.height,
+      fontFamily: CARD_FONT,
       backgroundImage: groundOf('tint' in card ? card.tint : undefined),
       // Takumi lays a container out as running text until it is told to be a flex one.
       display: 'flex',

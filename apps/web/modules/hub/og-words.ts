@@ -1,8 +1,8 @@
 /**
  * What a publisher's words need before they can be drawn on a share card.
  *
- * The renderer has one font, and it covers Western European letters and little else. In a page the system lends the
- * rest; on a card there is no system, and every other letter would be an empty box.
+ * The renderer has two fonts, and they cover the Latin and Cyrillic letters and little else. In a page the system lends
+ * the rest; on a card there is no system, and every other letter would be an empty box.
  */
 import { graphemesOf } from '@/i18n/graphemes'
 
@@ -51,9 +51,11 @@ const simplified = (grapheme: string): string =>
 /** What is left at either end once the word beside it has gone: a dash, a bar, a plus. */
 const HANGING = /^[\s|·:»«+–—-]+|[\s|·:»«+–—-]+$/g
 
+const lettersIn = (text: string): number => text.match(/[\p{L}\p{N}]/gu)?.length ?? 0
+
 /**
  * `text` on one line, without the graphemes in `missing`: each becomes its plain letter, or goes. The answer is empty
- * when no letter and no digit is left, because punctuation on its own is not a name.
+ * when more letters went than stayed, because what is left of a name is another name ("AR" of "ARで彼女を召喚したら").
  */
 export function plain(text: string, missing: ReadonlySet<string>): string {
   const line = truncate(visible(text), LINE_LIMIT)
@@ -63,6 +65,6 @@ export function plain(text: string, missing: ReadonlySet<string>): string {
   if (kept === line) {
     return line
   }
-  const tidy = kept.replaceAll(/\s+/g, ' ').replaceAll(HANGING, '')
-  return /[\p{L}\p{N}]/u.test(tidy) ? tidy : ''
+  const letters = lettersIn(kept)
+  return letters === 0 || lettersIn(line) > 2 * letters ? '' : kept.replaceAll(/\s+/g, ' ').replaceAll(HANGING, '')
 }

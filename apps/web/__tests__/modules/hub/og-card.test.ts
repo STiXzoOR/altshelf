@@ -15,6 +15,7 @@ const APP: OgCard = {
   shape: 'app',
   icon: icon('Delta'),
   name: 'Delta',
+  nameless: 'An app on AltShelf',
   subtitle: 'Classic games, one app',
   source: 'STiX Apps',
   category: 'Games'
@@ -23,6 +24,7 @@ const SOURCE: OgCard = {
   shape: 'source',
   icon: icon('STiX Apps'),
   name: 'STiX Apps',
+  nameless: 'A source on AltShelf',
   trust: 'Developer · 12 apps',
   icons: ['Delta', 'Clip', 'Dolphin'].map(icon)
 }
@@ -118,7 +120,10 @@ describe('what each shape says and shows', () => {
   })
 
   it('an app its feed says nothing more about', () => {
-    expect(wordsOf({ shape: 'app', icon: icon('Delta'), name: 'Delta' })).toEqual(['Delta', 'AltShelf'])
+    expect(wordsOf({ shape: 'app', icon: icon('Delta'), name: 'Delta', nameless: 'An app on AltShelf' })).toEqual([
+      'Delta',
+      'AltShelf'
+    ])
   })
 
   it('a source: its icon, its name, its trust and up to five of its apps', () => {
@@ -146,12 +151,52 @@ describe('what each shape says and shows', () => {
     expect(picturesOf({ ...APP, icon: { name: 'delta' } })).toHaveLength(0)
   })
 
-  it('no box for a letter the font lacks, and the next words first when a name has none left', () => {
-    const missing = new Set(['轻', '松'])
-    const named = { ...APP, name: '轻松' }
+  it('no box for a letter no font here has', () => {
+    expect(wordsOf({ ...APP, name: 'Acrobat+🗿' }, new Set(['🗿']))[0]).toBe('Acrobat')
+  })
 
-    expect(wordsOf(named, missing)).toEqual(['Classic games, one app', 'Games · STiX Apps', 'AltShelf'])
-    expect(wordsOf({ ...named, icon: { name: '轻松' } }, missing)).not.toContain('轻')
+  it('the site’s own words for a name nobody could read, and never another line in its place', () => {
+    const missing = new Set(['轻', '松'])
+
+    expect(wordsOf({ ...APP, name: '轻松' }, missing)).toEqual([
+      'An app on AltShelf',
+      'Classic games, one app',
+      'Games · STiX Apps',
+      'AltShelf'
+    ])
+    expect(picturesOf({ ...APP, name: '轻松' })).toHaveLength(1)
+    expect(wordsOf({ ...SOURCE, name: '轻松' }, missing)[0]).toBe('A source on AltShelf')
+    expect(wordsOf({ ...LIST, title: '轻松', nameless: 'A source on AltShelf' }, missing)[0]).toBe(
+      'A source on AltShelf'
+    )
+    expect(wordsOf({ ...PAGE, title: '轻松', nameless: 'An app on AltShelf' }, missing)[0]).toBe('An app on AltShelf')
+  })
+
+  it('the same for a name made of nothing but what nobody sees', () => {
+    expect(wordsOf({ ...APP, name: '\u200B\u3164' })[0]).toBe('An app on AltShelf')
+  })
+
+  it('another sentence where the one with the name in it would have a hole', () => {
+    const line = {
+      name: '轻松',
+      words: 'What 轻松 has announced, newest first.',
+      nameless: 'What this source has announced, newest first.'
+    }
+
+    expect(wordsOf({ ...PAGE, line })[1]).toBe(line.words)
+    expect(wordsOf({ ...PAGE, line }, new Set(['轻', '松']))[1]).toBe(line.nameless)
+  })
+
+  it('no tile with nothing on it, beside the words or on the shelf', () => {
+    const missing = new Set(['轻', '松'])
+    const tilesOf = (card: OgCard) =>
+      nodesOf(ogCard(card, missing)).filter(
+        (node) => node.type === 'container' && node.style?.backgroundColor === 'rgb(255 255 255 / 0.16)'
+      )
+
+    expect(tilesOf({ ...APP, name: '轻松', icon: { name: '轻松' } })).toHaveLength(0)
+    expect(tilesOf({ ...APP, icon: { name: 'Delta' } })).toHaveLength(1)
+    expect(tilesOf({ ...SOURCE, icons: [{ name: '轻松' }, { name: 'Delta' }] })).toHaveLength(1)
   })
 })
 

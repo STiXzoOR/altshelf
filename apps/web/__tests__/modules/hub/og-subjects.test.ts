@@ -158,6 +158,7 @@ describe('an app', () => {
       shape: 'app',
       icon,
       name: 'Delta',
+      nameless: 'An app on AltShelf',
       subtitle: 'Classic games, one app',
       source: STIX.name,
       category: 'Games',
@@ -180,14 +181,24 @@ describe('an app', () => {
     stubHub({ canonicalApp: () => Promise.resolve({ ...CANONICAL, listing: MATURE }) })
     const card = await appCard(LOCALE, BUNDLE_ID)
 
-    expect(card).toEqual({ shape: 'page', title: 'Delta', line: 'Available from 1 source' })
+    expect(card).toEqual({
+      shape: 'page',
+      title: 'Delta',
+      nameless: 'An app on AltShelf',
+      line: 'Available from 1 source'
+    })
     expect(urlsIn(card)).toEqual([])
   })
 
   it('that may not be shown is one too', async () => {
     withhold(BUNDLE_ID)
     expect(await appCard(LOCALE, BUNDLE_ID)).toMatchObject({ shape: 'page', title: 'Delta' })
-    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID)).toEqual({ shape: 'page', title: 'Delta', line: SOURCE.name })
+    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID)).toMatchObject({
+      shape: 'page',
+      title: 'Delta',
+      nameless: 'An app on AltShelf',
+      line: SOURCE.name
+    })
   })
 
   it('in one source is that source’s copy', async () => {
@@ -225,6 +236,7 @@ describe('a source', () => {
       shape: 'source',
       icon: { name: SOURCE.name, ...(SOURCE.iconUrl === undefined ? {} : { url: SOURCE.iconUrl }) },
       name: SOURCE.name,
+      nameless: 'A source on AltShelf',
       trust: 'Developer · 12 apps',
       icons: [{ name: 'Provenance', url: PROVENANCE.app.iconUrl }, icon],
       tint: 'oklch(0.7 0.1 200)'
@@ -235,6 +247,7 @@ describe('a source', () => {
     expect(await sourceAppsCard(LOCALE, SLUG)).toMatchObject({
       shape: 'list',
       title: SOURCE.name,
+      nameless: 'A source on AltShelf',
       icons: [icon],
       tint: 'oklch(0.7 0.1 200)'
     })
@@ -244,7 +257,11 @@ describe('a source', () => {
     expect(await sourceNewsCard(LOCALE, SLUG)).toEqual({
       shape: 'page',
       title: 'News',
-      line: `What ${SOURCE.name} has announced, newest first.`,
+      line: {
+        name: SOURCE.name,
+        words: `What ${SOURCE.name} has announced, newest first.`,
+        nameless: 'What this source has announced, newest first.'
+      },
       tint: 'oklch(0.7 0.1 200)'
     })
   })
@@ -258,8 +275,8 @@ describe('a source', () => {
     ]
 
     expect(cards.flatMap((card) => urlsIn(card))).toEqual([])
-    expect(cards[0]).toMatchObject({ shape: 'page', title: SOURCE.name })
-    expect(cards[1]).toMatchObject({ shape: 'page', title: SOURCE.name })
+    expect(cards[0]).toMatchObject({ shape: 'page', title: SOURCE.name, nameless: 'A source on AltShelf' })
+    expect(cards[1]).toMatchObject({ shape: 'page', title: SOURCE.name, nameless: 'A source on AltShelf' })
   })
 
   it('nobody has is nothing', async () => {

@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
+import { SHARE_FONT } from './lib/share-font.ts'
 import { EDGE_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
@@ -30,7 +31,7 @@ const nextConfig: NextConfig = {
    * The catalogue travels with the function that reads it (ADR 0044). Next traces what a module imports; the
    * snapshot is opened by path rather than imported, so it is named here or the deployment ships without it.
    */
-  outputFileTracingIncludes: { '/**': ['./catalogue.db'] },
+  outputFileTracingIncludes: { '/**': ['./catalogue.db'], '/**/opengraph-image': [`./${SHARE_FONT}`] },
   /**
    * Cache Components is off since 2026-09-07 (ADR 0044).
    *

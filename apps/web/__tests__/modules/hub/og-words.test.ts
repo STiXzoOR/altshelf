@@ -78,6 +78,14 @@ describe('words the font cannot draw', () => {
     expect(without('🍻 » Bitte ein Git! Repo 🗿', '🍻', '🗿')).toBe('Bitte ein Git! Repo')
   })
 
+  it('are nothing at all when most letters are gone, because what is left is another name', () => {
+    const kana = [...'で彼女を召喚したらジャン負け脱ぎお花見']
+
+    expect(without('ARで彼女を召喚したら…X', ...kana)).toBe('')
+    expect(without('負け脱ぎジャン!! お花見Ver.', ...kana)).toBe('')
+    expect(without('中文版 Delta', '中', '文', '版')).toBe('Delta')
+  })
+
   it('are nothing at all when no letter is left', () => {
     expect(without('轻松', '轻', '松')).toBe('')
     expect(without('ジャン!!', 'ジ', 'ャ', 'ン')).toBe('')

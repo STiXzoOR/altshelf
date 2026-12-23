@@ -159,8 +159,10 @@ interface AppSubject {
 
 async function cardOf(locale: string, subject: AppSubject): Promise<OgCard> {
   const app = subject.app
+  const t = await getTranslations({ locale, namespace: 'hub' })
+  const nameless = t('ogNamelessApp')
   if (!subject.isShown || app.sensitive === true) {
-    return { shape: 'page', title: app.name, line: subject.line }
+    return { shape: 'page', title: app.name, nameless, line: subject.line }
   }
   const words = await getTranslations({ locale, namespace: 'app' })
   const source = await getTranslations({ locale, namespace: 'source' })
@@ -170,6 +172,7 @@ async function cardOf(locale: string, subject: AppSubject): Promise<OgCard> {
     shape: 'app',
     icon: iconOf(app),
     name: app.name,
+    nameless,
     ...(subtitle === undefined ? {} : { subtitle }),
     ...(subject.source === undefined ? {} : { source: subject.source }),
     // Other is where an app goes when nobody said, so it is not a thing to say.
@@ -224,6 +227,12 @@ async function trustOf(locale: string, source: SourceDetail): Promise<string> {
   return [t(TRUST_KEYS[source.trust]), t('appCount', { count: source.appCount })].join(' · ')
 }
 
+const namelessSource = async (locale: string): Promise<string> => {
+  const t = await getTranslations({ locale, namespace: 'hub' })
+
+  return t('ogNamelessSource')
+}
+
 const mayShow = async (source: SourceDetail): Promise<boolean> =>
   !source.sensitive && (await share().shownSources([source.slug])).has(source.slug)
 
@@ -233,8 +242,9 @@ export async function sourceCard(locale: string, slug: string): Promise<OgCard |
     return null
   }
   const trust = await trustOf(locale, source)
+  const nameless = await namelessSource(locale)
   if (!(await mayShow(source))) {
-    return { shape: 'page', title: source.name, line: trust }
+    return { shape: 'page', title: source.name, nameless, line: trust }
   }
   const listings = await repository().listings(slug, 'all')
   const featured = source.featuredApps.flatMap(
@@ -245,6 +255,7 @@ export async function sourceCard(locale: string, slug: string): Promise<OgCard |
     shape: 'source',
     icon: iconOf(source),
     name: source.name,
+    nameless,
     trust,
     icons: await appIcons([...new Set([...featured, ...listings])]),
     ...tinted(source.tint)
@@ -258,16 +269,18 @@ export async function sourceAppsCard(locale: string, slug: string): Promise<OgCa
   }
   const t = await getTranslations({ locale, namespace: 'source' })
   const count = t('appCount', { count: source.appCount })
+  const nameless = await namelessSource(locale)
 
   return (await mayShow(source))
     ? {
         shape: 'list',
         title: source.name,
+        nameless,
         count,
         icons: await appIcons(await repository().listings(slug, 'all')),
         ...tinted(source.tint)
       }
-    : { shape: 'page', title: source.name, line: count }
+    : { shape: 'page', title: source.name, nameless, line: count }
 }
 
 export async function sourceNewsCard(locale: string, slug: string): Promise<OgCard | null> {
@@ -278,5 +291,14 @@ export async function sourceNewsCard(locale: string, slug: string): Promise<OgCa
   const nav = await getTranslations({ locale, namespace: 'hub' })
   const t = await getTranslations({ locale, namespace: 'source' })
 
-  return { shape: 'page', title: nav('news'), line: t('newsLede', { name: source.name }), ...tinted(source.tint) }
+  return {
+    shape: 'page',
+    title: nav('news'),
+    line: {
+      name: source.name,
+      words: t('newsLede', { name: source.name }),
+      nameless: t('newsLede', { name: nav('ogThisSource') })
+    },
+    ...tinted(source.tint)
+  }
 }
