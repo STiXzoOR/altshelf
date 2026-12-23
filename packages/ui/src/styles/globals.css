@@ -769,12 +769,12 @@ button:not(:disabled),
 }
 
 /*
- * A card's own wash: its picture, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
+ * A card's own wash: its app's icon, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
  * darkened and laid over the publisher's colour at three fifths, so white words read on it whatever the picture. The
  * pictures in front of it keep their own light. The opacity is never animated.
  */
 @utility hero-fill {
-  filter: blur(40px) saturate(1.35) brightness(0.6);
+  filter: blur(40px) saturate(3) brightness(0.6);
   transform: scale(1.2);
   opacity: 0.6;
 }

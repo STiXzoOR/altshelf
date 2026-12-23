@@ -11,12 +11,13 @@ import { Sensitive } from '@/components/storefront/sensitive'
 import { cardScreenshots } from '@/lib/card-screenshots'
 import { isOptimisableImage } from '@/lib/image-hosts'
 import { tintStyle } from '@/lib/tint'
+import { washArt } from '@/lib/wash-art'
 
 /**
  * The one card with a picture and a headline (redesign §6): a hero on the Apps, Games and category pages, a card on
  * Today, and what a source features.
  *
- * Bottom to top: the publisher's colour, a wash of the card's own picture, the pictures whole and uncropped, and the
+ * Bottom to top: the publisher's colour, a wash of the app's own icon, the pictures whole and uncropped, and the
  * words on a shade that rises from the foot. The shade is a gradient and not a frost. The wash under it is already
  * blurred, and the clear pill in the lockup is then the only thing in the card that blurs what is behind it.
  *
@@ -146,7 +147,7 @@ export function EditorialCard(props: EditorialCardProps) {
   const Heading = `h${props.level ?? 3}` as const
   const title = props.title ?? app.subtitle ?? app.name
   const hasPictures = props.image !== undefined || shotsOf(app).length > 0
-  const fill = isMature ? undefined : (props.image ?? shotsOf(app)[0]?.url ?? app.iconUrl)
+  const fill = isMature ? undefined : (props.image ?? washArt(app))
 
   // The app's own line is not said twice: where it is the headline, the lockup under it names the developer.
   const { subtitle, ...unlined } = app
@@ -176,7 +177,7 @@ export function EditorialCard(props: EditorialCardProps) {
           fill
           sizes={FILL_SIZES}
           unoptimized={!isOptimisableImage(fill)}
-          className='-z-1 hero-fill object-cover data-broken:invisible'
+          className='-z-1 hero-fill object-fill data-broken:invisible'
         />
       )}
       {isMature && hasPictures ? (

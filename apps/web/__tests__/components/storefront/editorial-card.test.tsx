@@ -147,6 +147,14 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(slotIn(view.container, 'editorial-card-fill').getAttribute('src')).toContain(encodeURIComponent(image))
   })
 
+  it("washes itself in the app's icon, whole and stretched, and not in a screenshot, which has every colour in it", () => {
+    const view = render(<EditorialCard {...props} variant={variant} />)
+    const fill = slotIn(view.container, 'editorial-card-fill')
+
+    expect(fill.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.iconUrl ?? ''))
+    expect(fill).toHaveClass('object-fill')
+  })
+
   it('stands the icon large where the pictures would be when there are none', () => {
     const view = render(<EditorialCard {...props} variant={variant} listing={PROVENANCE} />)
     const icon = slotIn(view.container, 'editorial-card-icon').querySelector('[data-slot="app-icon"]')

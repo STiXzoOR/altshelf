@@ -307,6 +307,60 @@ describe('a header over white art', () => {
     expect(contrast('oklch(1 0 0 / 0.8)', groundAt(1 / 3))).toBeGreaterThanOrEqual(4.5)
   })
 
+  /**
+   * What `saturate()` does to a colour, by the matrix the filter names. It is on the whole field, so it comes after the
+   * veil and the shade, and leaves a grey exactly where they put it.
+   */
+  const saturated = (colour: string, amount: number): string => {
+    const parts = srgb(colour).map((part) => part / 255)
+    const luma = 0.213 * (parts[0] ?? 0) + 0.715 * (parts[1] ?? 0) + 0.072 * (parts[2] ?? 0)
+    const raised = parts.map((part) => Math.round(Math.min(1, Math.max(0, luma + amount * (part - luma))) * 255))
+    return `rgb(${raised.join(' ')})`
+  }
+  /** The two strengths, with a publisher's colour and without one. */
+  const strengths = [...header.matchAll(/saturate-(\d+)/g)].map((match) => Number(match[1]) / 100)
+  const share = shadeOf(/bg-tint\/(\d+)/)
+  const HUES = Array.from({ length: 24 }, (_, index) => index * 15)
+  /** Where the lowest header starts its name, and the quieter lines under it. */
+  const NAME = 0.26
+  const QUIET = 0.41
+
+  it('a white icon is left as the shade puts it, however much colour is given back', () => {
+    for (const amount of strengths) {
+      expect(contrast('oklch(1 0 0)', saturated(groundAt(1 / 3), amount))).toBeCloseTo(
+        contrast('oklch(1 0 0)', groundAt(1 / 3)),
+        1
+      )
+    }
+  })
+
+  it('an icon of any hue, vivid or pale, keeps the words at AA, whether or not its publisher gave a colour', () => {
+    const withTint = Math.max(...strengths)
+    const without = Math.min(...strengths)
+    const over = (height: number, colour: string): string =>
+      flatten(`oklch(0 0 0 / ${top + (foot - top) * height})`, flatten(`oklch(0 0 0 / ${veil})`, colour))
+
+    expect(strengths).toHaveLength(2)
+    expect(share).toBeGreaterThan(0)
+    for (const hue of HUES) {
+      const tint = srgb(tintPair(`oklch(0.65 0.2 ${hue})`)?.tint ?? '')
+      for (const lightness of [0.55, 0.7, 0.85]) {
+        const icon = srgb(`oklch(${lightness} 0.25 ${hue})`)
+        const mixed = icon.map((part, index) => Math.round(part * (1 - share) + (tint[index] ?? 0) * share))
+        for (const [ground, amount] of [
+          [`rgb(${mixed.join(' ')})`, withTint],
+          [`rgb(${icon.join(' ')})`, without]
+        ] as const) {
+          const name = `${ground} at hue ${hue}`
+          expect(contrast('oklch(1 0 0)', saturated(over(NAME, ground), amount)), name).toBeGreaterThanOrEqual(4.5)
+          expect(contrast('oklch(1 0 0 / 0.8)', saturated(over(QUIET, ground), amount)), name).toBeGreaterThanOrEqual(
+            4.5
+          )
+        }
+      }
+    }
+  })
+
   it('the words on Get reach AA from half way down', () => {
     for (const stop of stops) {
       expect(contrast('oklch(1 0 0)', stop, flatten(under, groundAt(0.5))), stop).toBeGreaterThanOrEqual(4.5)

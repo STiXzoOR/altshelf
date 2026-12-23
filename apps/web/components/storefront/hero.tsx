@@ -6,12 +6,12 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { BackLink, type BackTarget } from '@/components/storefront/back-link'
 import { fourCornerGradient } from '@/lib/four-corner'
 import { isOptimisableImage } from '@/lib/image-hosts'
-import { tintStyle } from '@/lib/tint'
+import { tintPair, tintStyle } from '@/lib/tint'
 
 /**
  * The product header (redesign §4.3, recipe C): an app's or a source's icon blurred into a field of its own colours,
- * shaded so white words read on any of them, with the icon in front. Nothing
- * blurred lies around the words: a glow behind the icon would reach over the name.
+ * shaded so white words read on any of them, with the icon in front. Nothing blurred lies around the words: a glow
+ * behind the icon would reach over the name.
  *
  * It fills the top of the screen: under the clock on a phone, under the floating bar on an iPad, and under the floating
  * sidebar on a desktop, where its words keep clear of it.
@@ -49,7 +49,7 @@ interface HeroProps {
   className?: string | undefined
 }
 
-/** A field blurred by 70 holds no more detail than a thumbnail, and both copies share one. */
+/** A field blurred by 50 holds no more detail than a thumbnail. */
 const ART_SIZES = '128px'
 
 /** What the chrome leaves for the clock on a phone and for the bar on an iPad, taken back. */
@@ -59,34 +59,11 @@ const FROM_THE_TOP =
 /** To the screen's left edge under the sidebar, with what is on it kept to the measure. */
 const EDGE_TO_EDGE = '-ms-(--dock) ps-[calc(var(--dock)+var(--spare))] pe-(--spare)'
 
-interface HeroArtProps {
-  slot: string
-  src: string
-  className: string
-  /** The field is the page's first picture; the copies come from the same file. */
-  priority?: boolean
-}
-
-function HeroArt(props: HeroArtProps) {
-  return (
-    <Image
-      data-slot={props.slot}
-      src={props.src}
-      alt=''
-      fill
-      sizes={ART_SIZES}
-      {...(props.priority === true ? { priority: true } : { loading: 'eager' as const })}
-      unoptimized={!isOptimisableImage(props.src)}
-      // As on `app-icon`: a retry before hydration is an address React did not render.
-      suppressHydrationWarning
-      className={cn('object-cover data-broken:invisible', props.className)}
-    />
-  )
-}
-
 export function Hero(props: HeroProps) {
   const art = props.sensitive === true ? undefined : props.art
-  const corners = fourCornerGradient(props.colours ?? [])
+  // Each darkened until white reads on it, as on a category's tile: a source's words lie on these.
+  const corners = fourCornerGradient((props.colours ?? []).flatMap((colour) => tintPair(colour)?.tint ?? []))
+  const hasTint = tintPair(props.tint) !== undefined
 
   return (
     <header
@@ -95,33 +72,38 @@ export function Hero(props: HeroProps) {
       style={tintStyle(props.tint)}
       className={cn('relative isolate overflow-hidden bg-tint text-white', FROM_THE_TOP, EDGE_TO_EDGE, props.className)}
     >
-      {art === undefined ? null : (
-        <div
-          data-slot='hero-art'
-          aria-hidden='true'
-          className='pointer-events-none absolute inset-0 scale-160 blur-[70px] saturate-150'
-        >
-          <HeroArt slot='hero-art-field' src={art} priority className='' />
-          <HeroArt slot='hero-art-overlay' src={art} className='rotate-180 opacity-30 mix-blend-overlay saturate-0' />
-        </div>
-      )}
-      {corners === undefined ? null : (
-        <div
-          data-slot='hero-corners'
-          aria-hidden='true'
-          style={{ background: corners }}
-          className='pointer-events-none absolute inset-0 opacity-60'
-        />
-      )}
-      {/* The veil is for a field that may be white; the publisher's own colour already carries white words. */}
-      {art === undefined ? null : (
-        <div data-slot='hero-veil' aria-hidden='true' className='pointer-events-none absolute inset-0 bg-black/25' />
-      )}
+      {/* The filter is outside the shade, so it gives back the colour that black takes from the icon. A grey has none
+          to give back: a white icon stays exactly as dark as the shade and the veil leave it. */}
       <div
-        data-slot='hero-shade'
+        data-slot='hero-field'
         aria-hidden='true'
-        className='pointer-events-none absolute inset-0 bg-linear-to-b from-black/40 to-black/72'
-      />
+        className={cn(
+          'pointer-events-none absolute inset-0 overflow-hidden',
+          hasTint ? 'saturate-275' : 'saturate-200'
+        )}
+      >
+        {art === undefined ? null : (
+          <Image
+            data-slot='hero-art'
+            src={art}
+            alt=''
+            fill
+            sizes={ART_SIZES}
+            priority
+            unoptimized={!isOptimisableImage(art)}
+            // As on `app-icon`: a retry before hydration is an address React did not render.
+            suppressHydrationWarning
+            className='scale-120 object-fill blur-[50px] data-broken:invisible'
+          />
+        )}
+        {art === undefined || !hasTint ? null : <div data-slot='hero-tint' className='absolute inset-0 bg-tint/50' />}
+        {corners === undefined ? null : (
+          <div data-slot='hero-corners' style={{ background: corners }} className='absolute inset-0 opacity-60' />
+        )}
+        {/* The veil is for a field that may be white; the publisher's own colour already carries white words. */}
+        {art === undefined ? null : <div data-slot='hero-veil' className='absolute inset-0 bg-black/25' />}
+        <div data-slot='hero-shade' className='absolute inset-0 bg-linear-to-b from-black/40 to-black/72' />
+      </div>
 
       <div
         data-slot='hero-content'

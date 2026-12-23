@@ -2,6 +2,7 @@ import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { washArt } from '@/lib/wash-art'
 
 /**
  * The lead of Apps and of a category: the featured apps as editorial cards in a paged strip, over the page wash.
@@ -27,23 +28,10 @@ interface HeroCarouselProps {
   className?: string | undefined
 }
 
-/**
- * The picture a card's layer is painted from: its first screenshot, else its icon — the same picture the card
- * shows. Nothing for artwork from a flagged source, which §9 blurs wherever it appears.
- */
-function ambientArt(listing: Listing): string | undefined {
-  const app = listing.app
-  if (app.sensitive === true) {
-    return undefined
-  }
-
-  return app.screenshots?.[0]?.url ?? (app.iconUrl === '' ? undefined : app.iconUrl)
-}
-
 export function HeroCarousel(props: HeroCarouselProps) {
   return (
     <section data-slot='hero-carousel' aria-label={props.label} className={props.className}>
-      <Ambient artworks={props.listings.map(ambientArt)} label={props.label}>
+      <Ambient artworks={props.listings.map((listing) => washArt(listing.app))} label={props.label}>
         {props.listings.map((listing, index) => (
           <div key={listing.app.bundleId}>
             <EditorialCard

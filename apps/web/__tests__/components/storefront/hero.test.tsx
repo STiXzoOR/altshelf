@@ -128,16 +128,16 @@ describe('hero', () => {
     expect(heroIn(view.container).getAttribute('style')).toBeNull()
   })
 
-  it('is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a shade from 40 to 72 % black', () => {
+  it('is recipe C: the icon blurred 50 over the whole header, under a shade from 40 to 72 % black', () => {
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
-    const field = view.container.querySelector('[data-slot="hero-art"]')
-    const copy = field?.querySelector('[data-slot="hero-art-overlay"]')
+    const field = view.container.querySelector('[data-slot="hero-field"]')
+    const art = view.container.querySelector('[data-slot="hero-art"]')
 
-    // One blur over both pictures, so a header holds one blurred layer the size of the screen.
-    expect(field).toHaveClass('blur-[70px]', 'saturate-150', 'scale-160')
     expect(field).toHaveAttribute('aria-hidden', 'true')
-    expect(field?.querySelectorAll('img')).toHaveLength(2)
-    expect(copy).toHaveClass('rotate-180', 'saturate-0', 'mix-blend-overlay')
+    // The whole icon, stretched: cropped to a band, a header takes the colour of the glyph and not of the icon.
+    expect(art).toHaveClass('blur-[50px]', 'scale-120', 'object-fill')
+    expect(art).not.toHaveClass('object-cover')
+    expect(view.container.querySelectorAll('img[data-slot="hero-art"]')).toHaveLength(1)
     // Amended 2026-12-23: 40 % at the top, where the round buttons sit, and 72 % at the foot.
     expect(view.container.querySelector('[data-slot="hero-shade"]')).toHaveClass(
       'bg-linear-to-b',
@@ -145,6 +145,19 @@ describe('hero', () => {
       'to-black/72'
     )
     expect(view.container.querySelector('[data-slot="hero-veil"]')).toHaveClass('bg-black/25')
+  })
+
+  it('gives the colour back after the shade has taken it, which leaves a white icon as it was', () => {
+    // The filter is on the box around the shade and the veil: before them, black would dull whatever it had raised.
+    const tinted = render(<Hero variant='app' title='Delta' tint='oklch(0.5 0.2 296)' art={ART} icon={<span />} />)
+    expect(tinted.container.querySelector('[data-slot="hero-field"]')).toHaveClass('saturate-275')
+    expect(tinted.container.querySelector('[data-slot="hero-tint"]')).toHaveClass('bg-tint/50')
+    tinted.unmount()
+
+    // With no colour of the publisher's to steady it, the icon alone is raised less.
+    const plain = render(<Hero variant='app' title='Delta' art={ART} icon={<span />} />)
+    expect(plain.container.querySelector('[data-slot="hero-field"]')).toHaveClass('saturate-200')
+    expect(plain.container.querySelector('[data-slot="hero-tint"]')).toBeNull()
   })
 
   it('paints nothing blurred around its words, and lifts the icon with a hairline and a depth of its own', () => {
@@ -162,27 +175,35 @@ describe('hero', () => {
 
   it('lies on these layers and no other, which are the ones the contrast test counts', () => {
     const view = render(
-      <Hero variant='source' title='STiX' art={ART} colours={['oklch(0.4 0.15 260)']} icon={<span />} />
+      <Hero
+        variant='source'
+        title='STiX'
+        tint='oklch(0.4 0.1 200)'
+        art={ART}
+        colours={['oklch(0.4 0.15 260)']}
+        icon={<span />}
+      />
     )
     const content = view.container.querySelector('[data-slot="hero-content"]') as HTMLElement
     const under = [...heroIn(view.container).children].filter((layer) => layer !== content)
+    const layers = [...(under[0]?.children ?? [])]
 
-    expect(under.map((layer) => layer.getAttribute('data-slot'))).toEqual([
+    expect(under.map((layer) => layer.getAttribute('data-slot'))).toEqual(['hero-field'])
+    expect(layers.map((layer) => layer.getAttribute('data-slot'))).toEqual([
       'hero-art',
+      'hero-tint',
       'hero-corners',
       'hero-veil',
       'hero-shade'
     ])
-    for (const layer of under) {
-      expect(layer.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    }
+    expect((under[0]?.compareDocumentPosition(content) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('paints every copy from one thumbnail, and leaves the ground when it fails', () => {
+  it('paints a thumbnail, and leaves the ground when it fails', () => {
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<span />} />)
     const pictures = [...view.container.querySelectorAll('img')]
 
-    expect(pictures).toHaveLength(2)
+    expect(pictures).toHaveLength(1)
     expect(new Set(pictures.map((picture) => picture.getAttribute('src'))).size).toBe(1)
     for (const picture of pictures) {
       expect(picture).toHaveAttribute('sizes', '128px')
@@ -210,7 +231,7 @@ describe('hero', () => {
       expect(element.className).not.toMatch(/(^|[\s:])(opacity|blur|saturate|mask|mix-blend|backdrop)-/)
     }
     // Painted after the field because it comes after it in the document, and both are positioned.
-    const field = view.container.querySelector('[data-slot="hero-art"]') as HTMLElement
+    const field = view.container.querySelector('[data-slot="hero-field"]') as HTMLElement
     expect(field.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(content).toHaveClass('relative')
   })
@@ -223,6 +244,11 @@ describe('hero', () => {
 
     expect(corners?.getAttribute('style')).toContain('radial-gradient(circle at 3% -50%')
     expect(corners).toHaveClass('opacity-60')
+    // Darkened until white reads on each, as on a category's tile.
+    const pale = render(<Hero variant='source' title='STiX' colours={['oklch(0.9 0.17 95)']} icon={<span />} />)
+    expect(pale.container.querySelector('[data-slot="hero-corners"]')?.getAttribute('style')).not.toContain(
+      'oklch(0.9 '
+    )
     expect(
       render(<Hero variant='app' title='Delta' icon={<span />} />).container.querySelector('[data-slot="hero-corners"]')
     ).toBeNull()

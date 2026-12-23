@@ -32,13 +32,14 @@ describe('hero-carousel', () => {
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).not.toHaveClass('relative', 'isolate')
   })
 
-  it("washes the page in a card's first screenshot, or in its icon when the publisher has no screenshot", () => {
-    const view = render(<HeroCarousel {...props} listings={[DELTA, CLIP]} />)
+  it("washes the page in the same picture as its card, the app's icon, or its first screenshot when it has no icon", () => {
+    const bare = { ...DELTA, app: { ...DELTA.app, iconUrl: '' } }
+    const view = render(<HeroCarousel {...props} listings={[CLIP, bare]} />)
     const arts = [...view.container.querySelectorAll('[data-slot="ambient-art"]')]
 
-    expect(arts[0]?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
     // A host the optimiser does not know is served as published, so the address is the icon's own.
-    expect(arts[1]?.getAttribute('src')).toBe(CLIP.app.iconUrl)
+    expect(arts[0]?.getAttribute('src')).toBe(CLIP.app.iconUrl)
+    expect(arts[1]?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
   })
 
   it('paints nothing for artwork from a flagged source, which is blurred wherever it appears', () => {
