@@ -76,6 +76,12 @@ const EXCLUDED = {
   minTrustRank: sql`excluded.min_trust_rank`
 }
 
+/**
+ * Whether an upgrade has asked for this feed to be read again and no run has managed to (`snapshot/upgrade.ts`). Its
+ * `feed_nsfw` is then the column's default and not the feed's word.
+ */
+const isUnread = (source: SourceRow): boolean => source.contentHash === null && source.lastChangedAt !== null
+
 /** Spec §6, in order. Returns negative when `left` should be canonical. */
 function betterCarrier(left: Carrier, right: Carrier): number {
   const byTrust = rankOf(left.source) - rankOf(right.source)
@@ -181,7 +187,11 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
       kinds: [...kinds],
       latestDate: latestDate ?? null,
       flags: [...flags],
-      labels: listingLabels(winner.app, winner.source),
+      // Until the feed has had its say, a flag on any carrier keeps the app mature, so an offline feed loses no blur.
+      labels: listingLabels(winner.app, {
+        flags: winner.source.flags,
+        feedNsfw: winner.source.feedNsfw || (isUnread(winner.source) && flags.has('nsfw'))
+      }),
       minTrustRank: Math.min(...group.map((carrier) => rankOf(carrier.source)))
     })
   }

@@ -381,6 +381,36 @@ describe('recomputeCatalog and the labels of the recommended copy', () => {
     })
   })
 
+  // An upgrade forgets every hash, and a feed that is offline on the next run has still not said whether it is nsfw.
+  it('stays mature by the carriers’ flags until the canonical feed has been read again', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'developer.example', trust: 'developer' })
+      await givenSource(db, { id: 'community.example', trust: 'community', flags: ['tweaked', 'nsfw'] })
+      await db.update(sourcesTable).set({ lastChangedAt: new Date('2026-09-01T00:00:00Z') })
+      await givenApp(db, { sourceId: 'developer.example', bundleId: 'com.x', name: 'X' })
+      await givenApp(db, { sourceId: 'community.example', bundleId: 'com.x', name: 'X' })
+
+      await recomputeCatalog(db, ['com.x'])
+      expect((await row(db, 'com.x'))?.labels).toEqual(['mature'])
+
+      await db.update(sourcesTable).set({ contentHash: 'read' })
+      await recomputeCatalog(db, ['com.x'])
+      expect((await row(db, 'com.x'))?.labels).toEqual([])
+    })
+  })
+
+  it('does not call an unread app mature when no carrier is flagged for it', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example', flags: ['tweaked'] })
+      await db.update(sourcesTable).set({ lastChangedAt: new Date('2026-09-01T00:00:00Z') })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'X' })
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.labels).toEqual(['tweaked'])
+    })
+  })
+
   it('writes the labels again on a row that already exists', async () => {
     await withTestDb(async (db) => {
       await givenSource(db, { id: 'a.example', flags: ['tweaked'] })

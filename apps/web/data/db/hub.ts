@@ -96,6 +96,15 @@ const toCatalogListing = (row: CatalogRow): Listing => {
   }
 }
 
+/**
+ * A listing with the blur its catalogue row has. The row can be mature where the copy is not known to be, while the
+ * copy's feed has not been read since an upgrade, and an app's page must not show what its shelf blurs.
+ */
+const withRowBlur = (listing: Listing, row: CatalogRow): Listing =>
+  listing.app.sensitive === true || !catalogLabels(row).includes('mature')
+    ? listing
+    : { ...listing, app: { ...listing.app, labels: ['mature', ...listing.app.labels], sensitive: true } }
+
 export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
   const db = handle()
   const scope = scopeOf(store)
@@ -232,7 +241,7 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
   const detail = toAppDetail(row, canonical.source, await versions.forApp(db, canonical.source.id, bundleId))
 
   return {
-    listing: detail.listing,
+    listing: withRowBlur(detail.listing, entry),
     ...(detail.description === undefined ? {} : { description: detail.description }),
     ...(detail.tint === undefined ? {} : { tint: detail.tint }),
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),

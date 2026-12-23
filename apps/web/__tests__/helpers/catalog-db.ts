@@ -56,6 +56,8 @@ interface SeedSourceOptions {
   flags?: ('nsfw' | 'tweaked' | 'jailbreak')[]
   /** What the feed says of itself, which is not a reviewer's flag. */
   feedNsfw?: boolean
+  /** Set without a content hash, it is a feed read by an earlier release and not since (`snapshot/upgrade.ts`). */
+  lastChangedAt?: Date
 }
 
 export async function seedSource(db: TestDatabase, options: SeedSourceOptions = {}): Promise<void> {
@@ -76,7 +78,8 @@ export async function seedSource(db: TestDatabase, options: SeedSourceOptions = 
     appCount: options.appCount ?? 1,
     status: options.status ?? 'ok',
     consecutiveFailures: options.consecutiveFailures ?? 0,
-    lastFetchedAt: options.lastFetchedAt ?? null
+    lastFetchedAt: options.lastFetchedAt ?? null,
+    lastChangedAt: options.lastChangedAt ?? null
   })
 }
 

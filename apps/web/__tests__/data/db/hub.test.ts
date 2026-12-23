@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogTable } from '@altshelf/db/schema/catalog'
-import { sourcesTable } from '@altshelf/db/schema/sources'
+import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
+import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import {
   canonicalAppOf,
   categoriesOf,
@@ -32,16 +33,19 @@ vi.mock('@/data/database', async (importOriginal) => {
 const SECOND_ID = 'other.example'
 const SECOND_SLUG = 'other'
 
-const seedSecondSource = async (db: Parameters<Parameters<typeof withCatalogDb>[0]>[0], feedNsfw = false) => {
+const seedSecondSource = async (
+  db: Parameters<Parameters<typeof withCatalogDb>[0]>[0],
+  options: Pick<SourceInsert, 'feedNsfw' | 'flags'> = {}
+) => {
   await db.insert(sourcesTable).values({
     id: SECOND_ID,
     slug: SECOND_SLUG,
     url: `https://${SECOND_ID}/apps.json`,
     trust: 'community',
     name: 'Other Apps',
-    feedNsfw,
     appCount: 1,
-    status: 'ok'
+    status: 'ok',
+    ...options
   })
 }
 
@@ -543,10 +547,43 @@ describe('the hub’s labels', () => {
     })
   })
 
+  // The page reads the recommended copy, and until its feed is read again nothing on that copy says it is mature.
+  it('keeps that blur on the app’s own page, beside the copy’s own labels', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [] })
+      await seedSecondSource(db, { flags: ['nsfw'] })
+      await seedApp(db, { kinds: ['pal'] })
+      await seedApp(db, { sourceId: SECOND_ID })
+      await db
+        .insert(catalogTable)
+        .values({ ...row, sourceIds: ['stix.example', SECOND_ID], sourceCount: 2, flags: ['nsfw'] })
+
+      expect((await found())?.sensitive).toBe(true)
+      expect((await canonicalAppOf(BUNDLE_ID))?.listing.app).toMatchObject({
+        labels: ['mature', 'pal-only'],
+        sensitive: true
+      })
+    })
+  })
+
+  it('keeps it on the shelf and the page after a run that could not read the recommended feed', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [], lastChangedAt: new Date('2026-09-01T00:00:00.000Z') })
+      await seedSecondSource(db, { flags: ['nsfw'] })
+      await seedApp(db)
+      await seedApp(db, { sourceId: SECOND_ID })
+
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      expect(await found()).toMatchObject({ labels: ['mature'], sensitive: true })
+      expect((await canonicalAppOf(BUNDLE_ID))?.listing.app).toMatchObject({ labels: ['mature'], sensitive: true })
+    })
+  })
+
   it('gives a canonical app its own source’s labels, and every carrier the labels of its copy', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { flags: [] })
-      await seedSecondSource(db, true)
+      await seedSecondSource(db, { feedNsfw: true })
       await seedApp(db)
       await seedApp(db, { sourceId: SECOND_ID })
       await db.insert(catalogTable).values({ ...row, sourceIds: ['stix.example', SECOND_ID], sourceCount: 2 })
