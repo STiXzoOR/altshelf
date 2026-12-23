@@ -46,6 +46,29 @@ const nextConfig: NextConfig = {
    * module belongs.
    */
   serverExternalPackages: ['@takumi-rs/core'],
+  headers: async () => [
+    {
+      source: '/:page(spike-b|cfg-b)',
+      headers: [
+        { key: 'Vercel-CDN-Cache-Control', value: 'max-age=31536000' },
+        { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
+        { key: 'x-spike-matched', value: 'reader' }
+      ]
+    },
+    { source: '/en-GB/:store/:path*', headers: [{ key: 'x-spike-internal', value: 'internal' }] }
+  ],
+  rewrites: async () => ({
+    beforeFiles: ['b', 'p', 'a/:slug'].flatMap((page) => [
+      {
+        source: `/cfg-${page}`,
+        has: [{ type: 'cookie' as const, key: 'altshelf-store', value: 'pal' }],
+        destination: `/en-GB/pal/spike-${page}`
+      },
+      { source: `/cfg-${page}`, destination: `/en-GB/all/spike-${page}` }
+    ]),
+    afterFiles: [],
+    fallback: []
+  }),
   reactCompiler: true,
   transpilePackages: ['@altshelf/ui', '@altshelf/constants'],
   images: {
