@@ -113,7 +113,7 @@ describe('hero', () => {
     expect(heroIn(view.container).getAttribute('style')).toBeNull()
   })
 
-  it("washes the artwork on the hero material and shades it to the foot, as apps.apple.com's header does", () => {
+  it("washes the artwork into its own colours and shades it to the foot, as apps.apple.com's header does", () => {
     const view = render(
       <Hero
         variant='app'
@@ -123,7 +123,7 @@ describe('hero', () => {
       />
     )
 
-    expect(view.container.querySelector('[data-slot="hero-wash"]')).toHaveClass('backdrop-material-hero')
+    expect(view.container.querySelector('[data-slot="hero-wash"]')).toHaveClass('product-wash')
     // A veil of .35 black over the wash: a light icon washed light left the title at 2.7 on AltStore's own page
     // (2026-09-07), and the shade below only covers the foot.
     expect(view.container.querySelector('[data-slot="hero-veil"]')).toHaveClass('bg-black/35', 'absolute', 'inset-0')

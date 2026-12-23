@@ -6,7 +6,7 @@ import { MenuBar } from '@/components/storefront/menu-bar'
 import { render } from '../../helpers/render'
 
 /**
- * `apps.apple.com`'s phone chrome (§20.5, Task 31): a 44px bar on the card ground under a 1px shadow, the hamburger
+ * `apps.apple.com`'s phone chrome (§20.5, Task 31): a 44px bar of glass, the hamburger
  * — 44 × 44, two 20 × 2 bars in the key colour — 12px in, the wordmark centred; the sidebar opens as a drawer from
  * the inline start. From `sm` the sidebar stands beside the page and the bar is not rendered.
  */
@@ -15,14 +15,13 @@ function renderBar() {
 }
 
 describe('menu-bar', () => {
-  it("is the App Store's 44px phone bar on the bar's ground as the iOS material, 1px shadow, gone from sm", () => {
+  it('is a 44px phone bar of glass, stuck to the top, gone from sm', () => {
     const view = renderBar()
     const bar = view.container.querySelector('[data-slot="menu-bar"]')
 
-    // `--bar`: white, and rgb(46,46,46) dark, as apps.apple.com's bar measured on 2026-09-07 — at 80 % over the
-    // saturated 20px blur the user chose, so a scrolled page never shows through at full strength.
-    expect(bar).toHaveClass('h-11', 'bg-bar/80', 'backdrop-material-bar', 'shadow-xs', 'sm:hidden', 'sticky', 'top-0')
-    expect(bar).not.toHaveClass('bg-card')
+    // Glass brings its own fill and shadow (redesign §4.2), so the bar's ground and its 1px shadow are not beside it.
+    expect(bar).toHaveClass('h-11', 'material-glass', 'sm:hidden', 'sticky', 'top-0')
+    expect(bar).not.toHaveClass('bg-card', 'bg-bar/80', 'shadow-xs')
   })
 
   it('puts the hamburger 12px in at 44 × 44 with two bars in the key colour, and the wordmark home link centred', () => {

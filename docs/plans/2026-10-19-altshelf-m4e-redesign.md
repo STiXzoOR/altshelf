@@ -424,7 +424,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 - `protection-card` and `product-wash`: renamed, values unchanged.
 - The `buttonVariants` variant `glass`, now on `material-clear`, and the new variant `tinted`.
 
-- [ ] Failing conventions tests, `describe('the materials (redesign §4.2, Appendix A)')`, reading each utility's block
+- [x] Failing conventions tests, `describe('the materials (redesign §4.2, Appendix A)')`, reading each utility's block
       with the existing `utilityBlock` helper (moved to the top of the file):
   - **`material-glass`, light.** It declares
     `--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.78), oklch(1 0 0 / 0.56));`,
@@ -475,7 +475,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
   - **The box-shadow rule** also allows `var(--material-rim), var(--material-shadow)` and `var(--material-shadow)`, with
     a comment saying why: a material's depth is declared once, inside its utility.
   - **The bar assertion** at line 265 is replaced. The phone bar now paints `material-glass` until Task 26 deletes it.
-- [ ] Failing component tests.
+- [x] Failing component tests.
   - `button.test.tsx`:
     - `glass` contains `material-clear`, `rounded-full`, `font-bold` and `text-white`, and no `bg-white/25`.
     - `tinted` contains `material-tinted`, `rounded-full` and `font-semibold`.
@@ -485,16 +485,16 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
   - The menu bar has `material-glass`.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront`
       and `pnpm --filter @altshelf/ui test __tests__/components/button.test.tsx`. They fail.
-- [ ] Write the four `@utility material-*` blocks in `globals.css`, after `artwork-stroke`. The comment above them cites
+- [x] Write the four `@utility material-*` blocks in `globals.css`, after `artwork-stroke`. The comment above them cites
       redesign §4.2 and its layering rules, and says never to animate `opacity` on a glass element.
-- [ ] Rename `backdrop-material-card` to `protection-card` and `backdrop-material-hero` to `product-wash`, keeping their
+- [x] Rename `backdrop-material-card` to `protection-card` and `backdrop-material-hero` to `product-wash`, keeping their
       values. Delete `backdrop-material`, `-thick` and `-bar`.
-- [ ] Update `button.tsx`:
+- [x] Update `button.tsx`:
   - `glass` becomes
     `rounded-full font-bold text-white material-clear transition-[filter] duration-150 ease-out hover:brightness-110 active:brightness-95`.
   - Add `tinted`:
     `rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95`.
-- [ ] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
+- [x] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
 - [ ] Run both again. They pass. Also run `pnpm --filter @altshelf/web test __tests__/conventions/one-scrim.test.ts`:
       the scrim's `backdrop-blur-sm` is not a material and stays.
 - [ ] `pnpm check`, `pnpm design:sync`, then commit

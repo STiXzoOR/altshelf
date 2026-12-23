@@ -29,6 +29,8 @@ A working prototype of this design was built and approved. It settles these poin
 7. **"Download the app file" is in the desktop Get popover** (§7.1), for AltServer and Sideloadly. It shows only for a
    copy with an https archive, never for a PAL app, and its size is beside it.
 8. **The tagline is "Every AltStore source, on one shelf."** (§8).
+9. **The materials' values are the approved ones** (§4.2, Appendix A), and `globals.css` holds them. Under Increased
+   Contrast glass is solid, with a 1 px line in the words' own colour.
 
 ## 1. Intent
 

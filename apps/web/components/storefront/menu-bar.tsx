@@ -7,11 +7,10 @@ import { Wordmark } from '@/components/storefront/wordmark'
 import { Link, usePathname } from '@/i18n/navigation'
 
 /**
- * `apps.apple.com`'s phone chrome (spec §20.5, re-measured live on 2026-09-07): a 44px bar under a 1px shadow, the
- * hamburger — a 44 × 44 button holding two 20 × 2 bars in the key colour — 12px in, the wordmark centred as the way
- * home. The App Store's web bar is opaque on `--bar`; AltShelf's is that ground at 80 % over the iOS material's
- * saturated 20px blur, by the user's choice. From `sm` the sidebar stands beside the page and the bar is not
- * rendered at all.
+ * `apps.apple.com`'s phone chrome (spec §20.5, re-measured live on 2026-09-07): a 44px bar, the hamburger — a
+ * 44 × 44 button holding two 20 × 2 bars in the key colour — 12px in, the wordmark centred as the way home. The App
+ * Store's web bar is opaque on `--bar`; AltShelf's is glass, as every bar is (redesign §4.2), until the tab bar
+ * replaces it. From `sm` the sidebar stands beside the page and the bar is not rendered at all.
  *
  * The drawer is the App Store's: the whole navigation sliding in under the bar, full width and to the viewport's
  * foot on the bar's ground, with no scrim, while the hamburger's two bars turn into the X that closes it. It is a
@@ -39,10 +38,7 @@ export function MenuBar(props: MenuBarProps) {
   }, [pathname])
 
   return (
-    <header
-      data-slot='menu-bar'
-      className={cn('sticky top-0 z-40 h-11 bg-bar/80 shadow-xs backdrop-material-bar sm:hidden', props.className)}
-    >
+    <header data-slot='menu-bar' className={cn('sticky top-0 z-40 h-11 material-glass sm:hidden', props.className)}>
       {/* `.navigation__header`: a three-column grid, 12px from the start and 11 from the end. */}
       <div className='grid h-full grid-cols-[1fr_auto_1fr] items-center ps-3 pe-2.75'>
         <button

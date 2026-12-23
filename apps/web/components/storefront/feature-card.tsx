@@ -13,7 +13,7 @@ import { tintStyle } from '@/lib/tint'
  * colour, the eyebrow and the title over the artwork's foot, and the app's lockup in an 80px chin.
  *
  * The anatomy is the App Store's, layer for layer. The artwork covers the card; the protection layer frosts its
- * foot on the card material so words read over any picture; the words sit in a 16px gutter — the eyebrow at
+ * foot on `protection-card` so words read over any picture; the words sit in a 16px gutter — the eyebrow at
  * callout semibold and 56 % white, the title at the header role, the description at body; the chin is a fifth
  * of black holding a 48px icon, the name at title-3 semibold, the line at callout, and a glass View pill. Under a
  * hover-capable pointer a soft-light scrim at 30 % fades in over the whole card; nothing scales and nothing lifts.
@@ -111,11 +111,11 @@ export function FeatureCard(props: FeatureCardProps) {
         )}
 
         <div data-slot='feature-card-foot' className='absolute inset-x-0 bottom-0 flex flex-col'>
-          {/* `.protection-layer`: 18 % black frosted on the card material, from 60px above the words to the foot. */}
+          {/* `.protection-layer`: 18 % black over the card's frost, from 60px above the words to the foot. */}
           <span
             aria-hidden='true'
             data-slot='feature-card-protection'
-            className='pointer-events-none absolute inset-x-0 -top-15 bottom-0 bg-black/18 backdrop-material-card'
+            className='pointer-events-none absolute inset-x-0 -top-15 bottom-0 bg-black/18 protection-card'
           />
           <div data-slot='feature-card-words' className='relative px-4 pb-4'>
             <p data-slot='feature-card-eyebrow' className='text-callout font-semibold text-white/56 uppercase'>

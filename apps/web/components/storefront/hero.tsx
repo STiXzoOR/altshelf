@@ -8,7 +8,7 @@ import { tintStyle } from '@/lib/tint'
 
 /**
  * `apps.apple.com`'s product header (spec §20.9): a source's or an app's own colour as the ground, its artwork
- * washed over it on the hero material and shaded to the foot, the icon at 194px, the name as the page heading at
+ * washed over it by `product-wash` and shaded to the foot, the icon at 194px, the name as the page heading at
  * the header role, the subtitle, a meta line, the actions and, on a source, the fact ribbon.
  *
  * The band is 286px from `lg` with the lockup centred in it, 46px above and below, the icon 26px from the words,
@@ -83,7 +83,7 @@ export function Hero(props: HeroProps) {
           className='object-cover opacity-80'
         />
         {/* `.blur`: the wash that turns the artwork into its own colours. */}
-        <div data-slot='hero-wash' className='absolute inset-0 backdrop-material-hero' />
+        <div data-slot='hero-wash' className='absolute inset-0 product-wash' />
       </div>
     )
 

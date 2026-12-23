@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { contrast, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
+import { blockIn, contrast, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
  * Token contrast, per spec §8.3 and §7.11.
@@ -114,6 +114,84 @@ describe('the tinted pill', () => {
       })
     }
   }
+})
+
+/**
+ * The materials (redesign §4.2). A fill is a gradient over something nobody can predict, so each end of it is scored
+ * over pure white and pure black, which no page and no artwork is worse than.
+ */
+describe('the materials', () => {
+  const declarations = stripComments(css)
+
+  /** One of a material's locals, as a scheme sees it. A material with no dark block is the same in both. */
+  function localOf(material: string, name: string, scheme: 'light' | 'dark'): string {
+    const block = blockIn(declarations, `@utility ${material}`)
+    const read = (text: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(text)?.[1]
+    const isPaired = scheme === 'dark' && block.includes('&:is(.dark *)')
+    const value = (isPaired ? read(blockIn(block, '&:is(.dark *)')) : undefined) ?? read(block)
+    if (value === undefined) {
+      throw new Error(`${material} declares no ${name}`)
+    }
+    return value
+  }
+
+  const stopsOf = (fill: string): string[] => fill.match(/oklch\([^)]*\)/g) ?? []
+
+  it('reads both ends of a fill, in both schemes', () => {
+    expect(stopsOf(localOf('material-glass', '--material-fill', 'light'))).toHaveLength(2)
+    expect(localOf('material-glass', '--material-solid', 'dark')).not.toBe(
+      localOf('material-glass', '--material-solid', 'light')
+    )
+  })
+
+  it("every material's solid fallback keeps its words at AA", () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const tokens = tokensOf(css, scheme)
+      const solid = localOf('material-glass', '--material-solid', scheme)
+
+      for (const label of ['--foreground', '--popover-foreground', '--muted-foreground']) {
+        expect(contrast(tokenOf(tokens, label), solid), `${label} on solid glass, ${scheme}`).toBeGreaterThanOrEqual(
+          4.5
+        )
+      }
+    }
+
+    // Opaque, so the artwork under it does not matter: 8.46 over white art as over any other.
+    expect(contrast('oklch(1 0 0)', localOf('material-clear', '--material-solid', 'light'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const material of ['material-glass', 'material-glass-thick']) {
+      it(`--foreground on ${material} reaches AA over white and over black, ${scheme}`, () => {
+        const label = tokenOf(tokensOf(css, scheme), '--foreground')
+
+        for (const stop of stopsOf(localOf(material, '--material-fill', scheme))) {
+          for (const behind of ['#ffffff', '#000000']) {
+            expect(contrast(label, stop, behind), `${stop} over ${behind}`).toBeGreaterThanOrEqual(4.5)
+          }
+        }
+      })
+    }
+
+    it(`--primary-foreground on material-tinted reaches AA at both ends, ${scheme}`, () => {
+      const label = tokenOf(tokensOf(css, scheme), '--primary-foreground')
+
+      for (const stop of stopsOf(localOf('material-tinted', '--material-fill', scheme))) {
+        expect(contrast(label, stop), stop).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+
+  it('white words on clear glass reach AA over white art under three quarters of black', () => {
+    // Clear glass only ever lightens, so over bare white art its words are white on white. What makes them readable is
+    // the shade the header or the card lays over its artwork, and this is how deep that has to be: #404040, which is
+    // white under black at 75 %. At 70 % the light end of the fill gives 4.03.
+    const shadedWhiteArt = '#404040'
+
+    for (const stop of stopsOf(localOf('material-clear', '--material-fill', 'light'))) {
+      expect(contrast('oklch(1 0 0)', stop, shadedWhiteArt), stop).toBeGreaterThanOrEqual(4.5)
+    }
+  })
 })
 
 describe('the accessible path', () => {

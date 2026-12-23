@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { stripComments, tokenOf, tokensOf } from './helpers/css'
+import { blockIn, stripComments, tokenOf, tokensOf } from './helpers/css'
 
 /**
  * The shape of `packages/ui/src/styles/globals.css`, as fixed by spec §8.3.
@@ -21,24 +21,7 @@ const css = readFileSync(stylesheet, 'utf8')
 /** Comment text mentions these rules by name, so every count below runs over real declarations. */
 const declarations = stripComments(css)
 
-/** What sits between the braces of the first block that opens with `opener`, nested blocks included. */
-function blockAt(opener: string): string {
-  const at = declarations.indexOf(`${opener} {`)
-  expect(at, `${opener} is missing`).toBeGreaterThan(-1)
-  const open = at + opener.length + 1
-  let depth = 1
-  let cursor = open + 1
-  while (cursor < declarations.length && depth > 0) {
-    if (declarations[cursor] === '{') {
-      depth += 1
-    }
-    if (declarations[cursor] === '}') {
-      depth -= 1
-    }
-    cursor += 1
-  }
-  return declarations.slice(open + 1, cursor - 1)
-}
+const blockAt = (opener: string): string => blockIn(declarations, opener)
 
 const utilityBlock = (name: string): string => blockAt(`@utility ${name}`)
 
@@ -274,11 +257,17 @@ describe('what the stylesheet must not contain', () => {
   it('uses no box-shadow that is not a declared token', () => {
     const uses = [...declarations.matchAll(/(?<!-)box-shadow:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim())
 
-    // The one shape that is not a token is the artwork stroke (§20.3): a hairline inside an icon, drawn in the
-    // divider colour, which is a line rather than a depth.
+    // Two shapes are not tokens. The artwork stroke (§20.3) is a hairline inside an icon, drawn in the divider
+    // colour: a line rather than a depth. A material's depth (redesign §4.2) is declared once, inside its utility, as
+    // locals that change with the scheme, so a `--shadow-*` token would be a second place to decide it.
+    const ALLOWED = [
+      'inset 0 0 0 0.5px var(--border)',
+      'var(--material-rim), var(--material-shadow)',
+      'var(--material-shadow)'
+    ]
     for (const value of uses) {
       expect(
-        value.startsWith('var(--shadow') || value === 'inset 0 0 0 0.5px var(--border)',
+        value.startsWith('var(--shadow') || ALLOWED.includes(value),
         `box-shadow: ${value} is not a declared shadow token`
       ).toBe(true)
     }
@@ -357,8 +346,6 @@ describe("the token vocabulary is shadcn's", () => {
     expect(tokenOf(dark, '--chip')).toBe('oklch(0.3336 0.0035 286.21)')
     expect(declarations).toContain('--color-bar: var(--bar);')
     expect(declarations).toContain('--color-chip: var(--chip);')
-    // The bar's material: the iOS App Store's saturated 20px blur, by the user's choice.
-    expect(declarations).toMatch(/@utility backdrop-material-bar \{\s*backdrop-filter: saturate\(180%\) blur\(20px\);/)
   })
 
   it("paints the hero card's fill and a fifth of black in its gradient's corner (2026-09-07)", () => {
@@ -451,9 +438,9 @@ describe("the token vocabulary is shadcn's", () => {
     // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are the App
     // Store's scale (§20.4), one class per role so a component never names a size. The artwork stroke is the 0.5px
-    // inset hairline every App Store icon carries (§20.3). The four materials are the App Store's: the thin one under a
-    // glass pill and the dots, the thick one under a shelf paddle, the card's protection layer behind a Today card's
-    // words (§20.6), and the hero's wash over an app's artwork (§20.9). The hero gradient is the expanded-media card's
+    // inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
+    // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
+    // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
     // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top
     // (§20.6).
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
@@ -477,11 +464,13 @@ describe("the token vocabulary is shadcn's", () => {
       'text-footnote',
       'text-caption',
       'artwork-stroke',
-      'backdrop-material',
-      'backdrop-material-thick',
-      'backdrop-material-bar',
-      'backdrop-material-card',
-      'backdrop-material-hero',
+      'material-glass',
+      'material-glass-thick',
+      'material-clear',
+      'material-tinted',
+      'material-thumb',
+      'protection-card',
+      'product-wash',
       'hero-gradient',
       'hero-fill',
       'ambient-layer',
@@ -489,6 +478,147 @@ describe("the token vocabulary is shadcn's", () => {
       'ambient-veil',
       'ambient-overlay'
     ])
+  })
+})
+
+/**
+ * Glass is the floating control layer and content stays solid (redesign §4.2, amended 2026-12-23). A material keeps
+ * its light and dark values inside its own utility, so `:root` gains no name for them, and every one that blurs has a
+ * solid form for a reader or a browser that will not have the blur.
+ */
+describe('the materials (redesign §4.2, Appendix A)', () => {
+  const darkOf = (name: string): string => flat(blockIn(utilityBlock(name), '&:is(.dark *)'))
+  /** The utility without its nested blocks: what a light page paints. */
+  const lightOf = (name: string): string => {
+    const block = utilityBlock(name)
+    return flat(block.slice(0, block.indexOf('&:is(.dark *)')))
+  }
+
+  const REDUCED = '@media (prefers-reduced-transparency: reduce)'
+  const UNSUPPORTED = '@supports not (backdrop-filter: blur(1px))'
+  const CONTRAST = '@media (prefers-contrast: more)'
+
+  it('glass is a translucent white under a rim, an edge and a soft shadow, over a 22px blur', () => {
+    const light = lightOf('material-glass')
+
+    for (const declaration of [
+      '--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.6));',
+      '--material-solid: oklch(0.99 0.001 286);',
+      '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.95), inset 0 -0.5px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.55);',
+      '--material-edge: oklch(0 0 0 / 0.07);',
+      '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);',
+      'background: var(--material-fill);',
+      'backdrop-filter: blur(22px) saturate(180%);',
+      'border: 0.5px solid var(--material-edge);',
+      'box-shadow: var(--material-rim), var(--material-shadow);'
+    ]) {
+      expect(light).toContain(declaration)
+    }
+  })
+
+  it('glass is a translucent grey in dark, with the same blur', () => {
+    expect(darkOf('material-glass')).toBe(
+      [
+        '--material-fill: linear-gradient(180deg, oklch(0.34 0 0 / 0.72), oklch(0.22 0 0 / 0.66));',
+        '--material-solid: oklch(0.27 0 0);',
+        '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -0.5px 0 oklch(1 0 0 / 0.06), inset 0 0 0 0.5px oklch(1 0 0 / 0.14);',
+        '--material-edge: oklch(1 0 0 / 0.08);',
+        '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);'
+      ].join(' ')
+    )
+  })
+
+  it('thick glass is the same glass with a fill what is behind it can only tint', () => {
+    expect(lightOf('material-glass-thick')).toBe(
+      '@apply material-glass; --material-fill: linear-gradient(180deg, oklch(0.985 0.002 286 / 0.9), oklch(0.965 0.003 286 / 0.86));'
+    )
+    expect(darkOf('material-glass-thick')).toBe(
+      '--material-fill: linear-gradient(180deg, oklch(0.27 0 0 / 0.86), oklch(0.21 0 0 / 0.86));'
+    )
+  })
+
+  it('clear glass is thin and white under white words, and the same in both schemes', () => {
+    const block = flat(utilityBlock('material-clear'))
+
+    for (const declaration of [
+      '--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0.12));',
+      '--material-solid: oklch(0.42 0 0);',
+      '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.45);',
+      '--material-edge: oklch(1 0 0 / 0.25);',
+      '--material-shadow: 0 6px 18px oklch(0 0 0 / 0.18);',
+      'background: var(--material-fill);',
+      'backdrop-filter: blur(14px) saturate(170%);',
+      'border: 0.5px solid var(--material-edge);',
+      'box-shadow: var(--material-rim), var(--material-shadow);',
+      'color: oklch(1 0 0);'
+    ]) {
+      expect(block).toContain(declaration)
+    }
+    expect(block).not.toContain('.dark')
+  })
+
+  it('tinted glass is the key colour with a rim and a glow, and blurs nothing', () => {
+    const light = lightOf('material-tinted')
+
+    for (const declaration of [
+      '--material-fill: linear-gradient(180deg, oklch(0.55 0.09 196), oklch(0.46 0.088 200));',
+      '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.25);',
+      '--material-shadow: 0 6px 16px oklch(0.5 0.09 199 / 0.3);',
+      'background: var(--material-fill);',
+      'border: 0;',
+      'box-shadow: var(--material-rim), var(--material-shadow);',
+      'color: var(--primary-foreground);'
+    ]) {
+      expect(light).toContain(declaration)
+    }
+    expect(darkOf('material-tinted')).toBe(
+      [
+        '--material-fill: linear-gradient(180deg, oklch(0.8 0.08 172), oklch(0.7 0.08 175));',
+        '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.5), inset 0 0 0 0.5px oklch(1 0 0 / 0.25);',
+        '--material-shadow: 0 6px 16px oklch(0.72 0.08 173 / 0.24);'
+      ].join(' ')
+    )
+    expect(utilityBlock('material-tinted')).not.toContain('backdrop-filter')
+  })
+
+  it('the thumb is a solid light grey, or a solid mid grey in dark, a step above its track', () => {
+    expect(lightOf('material-thumb')).toBe(
+      [
+        '--material-fill: linear-gradient(180deg, oklch(1 0 0), oklch(0.97 0 0));',
+        '--material-shadow: 0 2px 8px oklch(0 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.2);',
+        'background: var(--material-fill);',
+        'box-shadow: var(--material-shadow);'
+      ].join(' ')
+    )
+    expect(darkOf('material-thumb')).toBe('--material-fill: linear-gradient(180deg, oklch(0.52 0 0), oklch(0.42 0 0));')
+  })
+
+  for (const name of ['material-glass', 'material-clear']) {
+    it(`${name} is solid with Reduce Transparency on, and where the browser has no backdrop filter`, () => {
+      for (const condition of [REDUCED, UNSUPPORTED]) {
+        expect(flat(blockIn(utilityBlock(name), condition)), condition).toBe(
+          'background: var(--material-solid); backdrop-filter: none;'
+        )
+      }
+    })
+
+    it(`${name} is solid with a full line in the words' own colour under Increased Contrast`, () => {
+      expect(flat(blockIn(utilityBlock(name), CONTRAST))).toBe(
+        'background: var(--material-solid); backdrop-filter: none; border: 1px solid currentColor;'
+      )
+    })
+  }
+
+  it('leaves the prefix to Lightning CSS, which writes one set where it finds a pair', () => {
+    expect(declarations).not.toContain('-webkit-backdrop-filter')
+  })
+
+  it('keeps the two frosts that are not glass, under names that say what they do', () => {
+    expect(flat(utilityBlock('protection-card'))).toBe(
+      'backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);'
+    )
+    expect(flat(utilityBlock('product-wash'))).toBe('backdrop-filter: blur(100px) saturate(1.5);')
+    expect(declarations).not.toContain('backdrop-material')
   })
 })
 

@@ -16,10 +16,10 @@ import { cn } from '@altshelf/ui/lib/utils'
  * A caller that names `columns` — `shelf-cols-*` and `shelf-gap-*` steps per breakpoint, from `globals.css` — gets
  * a `grid-auto-flow: column` grid whose columns are the column's width less the gaps, divided by how many fit, and
  * `rows` deep. The list bleeds 15px on every side so a card's shadow is not clipped; from `lg` it is masked over that
- * bleed so the strip fades at both edges, and two paddles — 28 × 64, rounded at 6, 6px in from the column, on the
- * thick material — page it by one width and fade out when there is nowhere to go. Below `lg` there are no paddles
- * and the strip runs under the page gutter to the screen's edge, as every iOS shelf does. A caller that names no
- * columns — the screenshot strip, whose images have their own widths — keeps the plain flex strip.
+ * bleed so the strip fades at both edges, and two paddles — 28 × 64, rounded at 6, 6px in from the column, on glass —
+ * page it by one width and go away when there is nowhere to go. Below `lg` there are no paddles and the strip runs
+ * under the page gutter to the screen's edge, as every iOS shelf does. A caller that names no columns — the screenshot
+ * strip, whose images have their own widths — keeps the plain flex strip.
  */
 interface ShelfProps {
   children: React.ReactNode
@@ -68,12 +68,12 @@ const STRIP =
   'no-scrollbar -mx-6.25 -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth px-6.25 py-3.75 scroll-px-6.25 motion-reduce:scroll-auto lg:shelf-bleed lg:shelf-mask *:snap-start'
 
 /**
- * `.shelf-grid-nav__arrow`: `rgba(246,246,246,.48)` under `saturate(190%) blur(60px)`, the quinary ground under the
- * pointer and the quaternary pressed, the glyph in the secondary label, 250ms linear, and nothing at all when the
- * strip cannot go that way.
+ * `.shelf-grid-nav__arrow` on glass (redesign §4.2): the glyph in the secondary label, a shade darker under the pointer
+ * and pressed, and nothing at all when the strip cannot go that way. It comes and goes by its scale, because opacity
+ * is never animated on glass: the frost goes out while it fades.
  */
 const PADDLE =
-  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 items-center justify-center rounded-sm bg-card/50 text-muted-foreground opacity-0 backdrop-material-thick transition-[background-color,color,opacity] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:opacity-100 group-focus-within/shelf:not-disabled:opacity-100 hover:bg-muted focus-visible:opacity-100 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary active:text-foreground disabled:cursor-default disabled:opacity-0 motion-reduce:transition-none lg:flex dark:bg-popover/50'
+  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 scale-0 items-center justify-center rounded-sm text-muted-foreground material-glass transition-[scale,filter,color] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:scale-100 group-focus-within/shelf:not-disabled:scale-100 hover:brightness-95 focus-visible:scale-100 focus-visible:ring-2 focus-visible:ring-ring active:brightness-90 active:text-foreground disabled:cursor-default disabled:scale-0 motion-reduce:transition-none lg:flex'
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 
@@ -130,7 +130,7 @@ export function Shelf(props: ShelfProps) {
 
   // The current dot and the paddles' states are read off the scroll rather than kept beside it: a swipe, a
   // paddle and a dot all move the strip, and the strip is the one thing that knows where it is. `disabled` when
-  // there is nowhere to go is the App Store's own contract, which fades the paddle to nothing.
+  // there is nowhere to go is the App Store's own contract, which takes the paddle away.
   const onPageChange = props.onPageChange
   React.useEffect(() => {
     const list = listRef.current
@@ -197,9 +197,9 @@ export function Shelf(props: ShelfProps) {
           data-slot='shelf-dots'
           role='group'
           aria-label={props.pagesLabel ?? 'Pages'}
-          // `.pagination-dots.on-dark-background`: from `xl` only, white .25 on the material, 3 × 6, centred with its
-          // foot 13px above the card's (the grouping dump: 26 tall at 501 in a card of 540).
-          className='absolute bottom-3.25 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-white/25 px-1.5 py-0.75 backdrop-material xl:flex'
+          // `.pagination-dots.on-dark-background`: from `xl` only, on clear glass, 3 × 6, centred with its foot 13px
+          // above the card's (the grouping dump: 26 tall at 501 in a card of 540).
+          className='absolute bottom-3.25 left-1/2 z-10 hidden -translate-x-1/2 rounded-full px-1.5 py-0.75 material-clear xl:flex'
         >
           <div
             ref={dotsRef}

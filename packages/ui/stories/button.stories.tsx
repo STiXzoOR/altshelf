@@ -18,6 +18,7 @@ const meta = {
         'pill',
         'filled',
         'glass',
+        'tinted',
         'dark',
         'tint'
       ]
@@ -37,6 +38,9 @@ export const Small: Story = { args: { size: 'sm' } }
 export const Pill: Story = { args: { variant: 'pill', size: 'pill' } }
 export const Filled: Story = { args: { variant: 'filled', size: 'pill' } }
 export const SmallPill: Story = { args: { variant: 'pill', size: 'pill-sm' } }
+
+/** The primary action: the key colour as glass. */
+export const Tinted: Story = { args: { variant: 'tinted', size: 'lg' } }
 
 /** On a publisher's colour: the foreground as the pill and the tint as its words, and glass beside it. */
 export const OnATint: Story = {

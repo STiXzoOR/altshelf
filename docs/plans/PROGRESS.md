@@ -97,7 +97,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | A | 1c. the overlays on UI SDK, and Base UI leaves | 1/4 |
 | 4e | A | 1d. tsrs, and Cloudflare's oxlint preset | 0/3 |
 | 4e | B | 2. the three device classes | 3/7 |
-| 4e | B | 3. the materials | 0/10 |
+| 4e | B | 3. the materials | 6/10 |
 | 4e | B | 4. the radii — the stale comment and the sheet's corner | 0/6 |
 | 4e | B | 5. the dark page ground follows the chrome | 0/7 |
 | 4e | B | 6. the type roles follow the chrome | 0/7 |

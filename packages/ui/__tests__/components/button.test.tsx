@@ -89,18 +89,36 @@ describe('the other three App Store pills', () => {
     }
   })
 
-  it('glass is white at a quarter on the App Store material, for artwork', () => {
+  it('glass is clear glass under white words, for artwork, and brightens under the pointer', () => {
     const glass = classes({ variant: 'glass', size: 'pill' })
 
     for (const expected of [
       'rounded-full',
-      'bg-white/25',
+      'font-bold',
       'text-white',
-      'backdrop-material',
-      'hover:bg-white/15',
-      'active:bg-white/20'
+      'material-clear',
+      'transition-[filter]',
+      'hover:brightness-110',
+      'active:brightness-95'
     ]) {
       expect(glass).toContain(expected)
+    }
+    // The fill is the material's: a ground of the button's own would sit under it and thicken it.
+    expect(glass).not.toContain('bg-white/25')
+  })
+
+  it('tinted is the key colour as glass, for the primary action', () => {
+    const tinted = classes({ variant: 'tinted' })
+
+    for (const expected of [
+      'rounded-full',
+      'font-semibold',
+      'material-tinted',
+      'transition-[filter]',
+      'hover:brightness-105',
+      'active:brightness-95'
+    ]) {
+      expect(tinted).toContain(expected)
     }
   })
 
@@ -115,7 +133,7 @@ describe('the other three App Store pills', () => {
 
 describe('what no button does any more', () => {
   it('translates nothing on press — the App Store presses are a darker ground', () => {
-    for (const variant of ['default', 'outline', 'pill', 'filled', 'glass', 'dark'] as const) {
+    for (const variant of ['default', 'outline', 'pill', 'filled', 'glass', 'tinted', 'dark'] as const) {
       expect(buttonVariants({ variant })).not.toContain('translate-y-px')
     }
   })

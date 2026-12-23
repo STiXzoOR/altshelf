@@ -86,11 +86,11 @@ describe('feature-card', () => {
       expect(view.container.querySelector('[data-slot="feature-card-words"]')).toHaveClass('px-4', 'pb-4')
     })
 
-    it("frosts the card's foot behind the words on the App Store's card material", () => {
+    it("frosts the card's foot behind the words with the protection layer", () => {
       const view = render(<FeatureCard listing={DELTA} eyebrow='Games' actionLabel='View' href='/apps/delta' />)
       const protection = view.container.querySelector('[data-slot="feature-card-protection"]')
 
-      expect(protection).toHaveClass('bg-black/18', 'backdrop-material-card')
+      expect(protection).toHaveClass('bg-black/18', 'protection-card')
       expect(view.container.querySelector('[data-slot="feature-card-scrim"]')).toBeNull()
     })
 
