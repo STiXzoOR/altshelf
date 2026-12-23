@@ -91,9 +91,9 @@ Amended 2026-12-23: production is built in Actions by `deploy.yml` and deployed 
 and after the daily index run. A failed build is now a failed run, in the place people look. Nothing asks Vercel to
 build production, and nothing here holds a Vercel token: the OIDC policy `altshelf-production` trusts that one workflow
 on `main`. The deployment's secrets stay on Vercel, so the build skips their validation and `/api/health` answers 503
-when one is missing. The deployment names itself, because Vercel's skew protection cannot name one it did not build.
-Builds were $0.70 of the project's $10.96 in the thirty days before this, so the reason is the visible failure, not the
-bill.
+when one is missing. The deployment names itself, because Vercel's skew protection cannot name one it did not build. It
+is not cheaper: builds were $0.70 of the project's $10.96 in the thirty days before, and Vercel bills four CPU minutes
+to receive a finished build against four to eight to make one. The reason is that a failure is seen.
 
 While this repository is private the snapshot's release is private with it, so a build needs a GitHub token in its
 environment to download one — verified on 2026-09-08: an anonymous request for the asset answers 404, an authenticated
