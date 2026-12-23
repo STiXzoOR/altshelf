@@ -48,8 +48,9 @@ describe('the app stylesheet', () => {
     // `'./**\u002f*.{ts,tsx}'` — and the comment stripper, which only has to be right about token declarations,
     // takes that for a comment and eats the rest of the block.
     //
-    // Tailwind skips `node_modules`, which is how a workspace dependency is reached. Without the last of these
-    // the primitives build without any class that appears only in them, silently and only in the application.
+    // Tailwind skips `node_modules`, which is how a workspace dependency is reached. Without the last two of these
+    // the primitives and the logo build without any class that appears only in them, silently and only in the
+    // application.
     for (const tree of [
       './**/*.{ts,tsx}',
       '../app/**/*.{ts,tsx}',
@@ -58,7 +59,8 @@ describe('the app stylesheet', () => {
       '../lib/**/*.{ts,tsx}',
       '../modules/**/*.{ts,tsx}',
       '../.storybook/**/*.{ts,tsx}',
-      '../../../packages/ui/src/components/**/*.{ts,tsx}'
+      '../../../packages/ui/src/components/**/*.{ts,tsx}',
+      '../../../packages/ui/src/brand/**/*.{ts,tsx}'
     ]) {
       expect(css, tree).toContain(`@source '${tree}';`)
     }

@@ -19,8 +19,8 @@ domain concept — `use-store` — belongs to the app.
 
 The `exports` map, per component and per module, never a barrel:
 `./components/*` for components, `./lib/*` for helpers such as `cn` and `cva`, `./hooks/*` for hooks,
-`./styles/globals.css` for the token stylesheet, and `./postcss.config` for consumers that need the PostCSS setup.
-There is no `./storefront/*`.
+`./brand/<module>` for the cabinet mark and its colours, `./styles/globals.css` for the token stylesheet, and
+`./postcss.config` for consumers that need the PostCSS setup. There is no `./storefront/*`.
 
 ## When to use
 

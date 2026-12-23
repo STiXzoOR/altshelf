@@ -1,4 +1,6 @@
+import type { Node } from '@takumi-rs/helpers'
 import { describe, expect, it } from 'vitest'
+import { brandIconSvg } from '@altshelf/ui/brand/icon'
 import { KEY_COLOUR, OG_SIZE, ogCard, truncate } from '@/modules/hub/og-card'
 
 /** The card is a layout tree, so its style is readable without rendering a pixel. */
@@ -26,6 +28,43 @@ describe('the Open Graph card', () => {
 
   it('falls back rather than throwing on a colour the feed made up', () => {
     expect(styleOf('Delta', 'x', 'chartreuse-ish').backgroundColor).toBe(styleOf().backgroundColor)
+  })
+})
+
+/** Every node of the card, in the order it is drawn. */
+const nodesOf = (node: Node): Node[] => [
+  node,
+  ...(node.type === 'container' ? (node.children ?? []).flatMap((child) => nodesOf(child)) : [])
+]
+
+describe('the lockup', () => {
+  const card = ogCard({ title: 'Delta', subtitle: 'Available from 3 sources' })
+  const nodes = nodesOf(card)
+
+  it('puts the cabinet before the title', () => {
+    const icon = nodes.findIndex((node) => node.type === 'image')
+    const title = nodes.findIndex((node) => node.type === 'text' && node.text === 'Delta')
+    const svg = brandIconSvg({ appearance: 'default', shape: 'squircle', samples: 64 })
+
+    expect(nodes[icon]).toMatchObject({
+      src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
+      width: 120,
+      height: 120
+    })
+    expect(icon).toBeLessThan(title)
+  })
+
+  it('gives the title, the subtitle and the site a line each', () => {
+    const words = nodes.find(
+      (node) => node.type === 'container' && node.children?.every((child) => child.type === 'text')
+    )
+
+    // Without `display` Takumi lays the three out as one run of words, whatever the direction says.
+    expect(words).toMatchObject({
+      style: { display: 'flex', flexDirection: 'column' },
+      children: [{ text: 'Delta' }, { text: 'Available from 3 sources' }, { text: 'altshelf.app' }]
+    })
+    expect(card).toMatchObject({ style: { display: 'flex', flexDirection: 'row' } })
   })
 })
 
