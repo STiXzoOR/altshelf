@@ -44,7 +44,7 @@ const appIconVariants = cva(
         card: 'size-12',
         // On the hero's tint a muted tile with a grey letter read as a broken image; the monogram sits on a
         // translucent white over the colour, as a source's mark does there.
-        hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 tablet:size-40 desktop:size-48.5',
+        hero: 'size-32 bg-tint-foreground/20 tablet:size-40 desktop:size-48.5',
         tile: 'size-16',
         // The chart card's icon is two fifths of the card's content, so the box is the card's and the tile fills it.
         chart: 'size-full'

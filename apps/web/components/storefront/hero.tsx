@@ -10,7 +10,8 @@ import { tintStyle } from '@/lib/tint'
 
 /**
  * The product header (redesign §4.3, recipe C): an app's or a source's icon blurred into a field of its own colours,
- * shaded so white words read on any of them, with the icon in front and its own glow behind it.
+ * shaded so white words read on any of them, with the icon in front. Nothing
+ * blurred lies around the words: a glow behind the icon would reach over the name.
  *
  * It fills the top of the screen: under the clock on a phone, under the floating bar on an iPad, and under the floating
  * sidebar on a desktop, where its words keep clear of it.
@@ -31,7 +32,7 @@ interface HeroProps {
   badge?: string | undefined
   /** The publisher's colour, as canonical oklch: the ground until the field has loaded, and where there is none. */
   tint?: string | undefined
-  /** The icon's address, for the field and the glow. */
+  /** The icon's address, for the field. */
   art?: string | undefined
   /** A source's apps' colours, laid over the field from its corners. */
   colours?: readonly string[] | undefined
@@ -48,7 +49,7 @@ interface HeroProps {
   className?: string | undefined
 }
 
-/** A field blurred by 70 and a glow by 60 hold no more detail than a thumbnail, and all three copies share one. */
+/** A field blurred by 70 holds no more detail than a thumbnail, and both copies share one. */
 const ART_SIZES = '128px'
 
 /** What the chrome leaves for the clock on a phone and for the bar on an iPad, taken back. */
@@ -135,16 +136,10 @@ export function Hero(props: HeroProps) {
             )}
           />
         )}
-        <div data-slot='hero-icon' className='relative shrink-0 rounded-icon shadow-lg'>
-          {art === undefined ? null : (
-            <span
-              data-slot='hero-glow'
-              aria-hidden='true'
-              className='pointer-events-none absolute inset-0 scale-150 blur-[60px]'
-            >
-              <HeroArt slot='hero-glow-image' src={art} className='' />
-            </span>
-          )}
+        <div
+          data-slot='hero-icon'
+          className='relative shrink-0 rounded-icon shadow-[0_0_0_1.5px_oklch(1_0_0/0.14),0_16px_50px_oklch(0_0_0/0.35)]'
+        >
           {props.icon}
         </div>
 

@@ -283,7 +283,7 @@ describe('a header over white art', () => {
   const top = shadeOf(/from-black\/(\d+)/)
   const foot = shadeOf(/to-black\/(\d+)/)
 
-  /** The ground at a height, 0 at the top and 1 at the foot. */
+  /** The ground at a height, 0 at the top and 1 at the foot: every layer `hero.test.tsx` says lies under the words. */
   const groundAt = (height: number): string =>
     flatten(`oklch(0 0 0 / ${top + (foot - top) * height})`, flatten(`oklch(0 0 0 / ${veil})`, '#ffffff'))
 

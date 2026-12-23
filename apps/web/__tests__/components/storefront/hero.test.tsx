@@ -9,7 +9,7 @@ import { render } from '../../helpers/render'
 
 /**
  * The product header (redesign §4.3, recipe C): the icon blurred into a field of its own colours, a shade that keeps
- * white words legible on any of them, the icon with its glow, the name as the page heading, and the actions on glass.
+ * white words legible on any of them, the icon, the name as the page heading, and the actions on glass.
  */
 
 const ART = 'https://raw.githubusercontent.com/example/altsource/main/delta-1.png'
@@ -60,14 +60,14 @@ describe('hero', () => {
     const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
     const tile = view.container.querySelector('[data-slot="hero-icon"]')
 
-    expect(tile).toHaveClass('shadow-lg', 'rounded-icon')
+    expect(tile).toHaveClass('rounded-icon')
     expect(tile).not.toHaveClass('ring-2')
   })
 
   it('gives a source’s icon the same squircle and the same tile as an app’s', () => {
     const view = render(<Hero variant='source' title='STiX' icon={<SourceIcon source={STIX} size='hero' />} />)
 
-    expect(view.container.querySelector('[data-slot="hero-icon"]')).toHaveClass('rounded-icon', 'shadow-lg')
+    expect(view.container.querySelector('[data-slot="hero-icon"]')).toHaveClass('rounded-icon')
     expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('rounded-icon')
   })
 
@@ -147,20 +147,42 @@ describe('hero', () => {
     expect(view.container.querySelector('[data-slot="hero-veil"]')).toHaveClass('bg-black/25')
   })
 
-  it('gives the icon its glow: a second copy behind it, blurred 60 at 1.5', () => {
+  it('paints nothing blurred around its words, and lifts the icon with a hairline and a depth of its own', () => {
+    // A copy of the icon behind it reached over the name, and an iPhone cut it to a square (the plan's amendment 40).
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
-    const tile = view.container.querySelector('[data-slot="hero-icon"]')
-    const glow = tile?.querySelector('[data-slot="hero-glow"]')
+    const content = view.container.querySelector('[data-slot="hero-content"]') as HTMLElement
 
-    expect(glow).toHaveClass('blur-[60px]', 'scale-150')
-    expect(tile?.firstElementChild).toBe(glow)
+    for (const element of content.querySelectorAll('*')) {
+      expect(element.getAttribute('class') ?? '').not.toMatch(/(^|[\s:])blur-/)
+    }
+    expect(view.container.querySelector('[data-slot="hero-icon"]')).toHaveClass(
+      'shadow-[0_0_0_1.5px_oklch(1_0_0/0.14),0_16px_50px_oklch(0_0_0/0.35)]'
+    )
   })
 
-  it('paints all three copies from one thumbnail, and leaves the ground when it fails', () => {
+  it('lies on these layers and no other, which are the ones the contrast test counts', () => {
+    const view = render(
+      <Hero variant='source' title='STiX' art={ART} colours={['oklch(0.4 0.15 260)']} icon={<span />} />
+    )
+    const content = view.container.querySelector('[data-slot="hero-content"]') as HTMLElement
+    const under = [...heroIn(view.container).children].filter((layer) => layer !== content)
+
+    expect(under.map((layer) => layer.getAttribute('data-slot'))).toEqual([
+      'hero-art',
+      'hero-corners',
+      'hero-veil',
+      'hero-shade'
+    ])
+    for (const layer of under) {
+      expect(layer.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('paints every copy from one thumbnail, and leaves the ground when it fails', () => {
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<span />} />)
     const pictures = [...view.container.querySelectorAll('img')]
 
-    expect(pictures).toHaveLength(3)
+    expect(pictures).toHaveLength(2)
     expect(new Set(pictures.map((picture) => picture.getAttribute('src'))).size).toBe(1)
     for (const picture of pictures) {
       expect(picture).toHaveAttribute('sizes', '128px')
@@ -210,17 +232,15 @@ describe('hero', () => {
     const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
 
     expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="hero-glow"]')).toBeNull()
   })
 
-  it('paints nothing from mature artwork, neither the field nor the glow', () => {
+  it('paints nothing from mature artwork, and the ground is the publisher’s colour', () => {
     // The icon in front keeps its own blur and its own control. A field of the same picture would need a second one.
     const view = render(
       <Hero variant='app' title='Delta' art={ART} sensitive icon={<AppIcon app={DELTA.app} size='hero' />} />
     )
 
     expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="hero-glow"]')).toBeNull()
     expect(heroIn(view.container)).toHaveClass('bg-tint')
   })
 

@@ -212,7 +212,6 @@ describe('the source page as the product page', () => {
 
     expect(view.container.querySelector('[data-slot="hero"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="hero-glow"]')).toBeNull()
   })
 
   it("shows what a reviewer flagged as Content in the ribbon, the words joined by ·, at the product page's badge geometry", async () => {
