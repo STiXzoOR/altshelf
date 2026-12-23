@@ -1,6 +1,6 @@
 import type * as React from 'react'
 import type { Listing } from '@altshelf/constants/catalog'
-import type { Label } from '@altshelf/constants/labels'
+import { type Label, WARNING_LABELS } from '@altshelf/constants/labels'
 import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemContent } from '@altshelf/ui/components/item'
@@ -78,7 +78,8 @@ export function LabelBadges(props: LabelBadgesProps) {
         <Badge
           key={label}
           data-slot='lockup-label'
-          variant='label'
+          // On a publisher's colour every label is white: amber would be one colour too many.
+          variant={props.tone !== 'on-colour' && WARNING_LABELS.includes(label) ? 'warning' : 'label'}
           // 12 % and no more: at 15, white words on it fall to 4.4 over white artwork under a card's shade.
           className={props.tone === 'on-colour' ? 'bg-white/12 text-white' : undefined}
         >

@@ -177,6 +177,29 @@
         "hex": "#ff3b30"
       }
     },
+    "warning": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.627,
+          0.314,
+          0
+        ],
+        "hex": "#a05000"
+      }
+    },
+    "warning-tint": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.91,
+          0.616,
+          0
+        ],
+        "hex": "#e89d00",
+        "alpha": 0.16
+      }
+    },
     "border": {
       "$value": {
         "colorSpace": "srgb",

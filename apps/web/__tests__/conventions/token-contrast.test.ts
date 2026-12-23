@@ -128,6 +128,26 @@ describe('the dark scheme under the iPhone and iPad chromes', () => {
   }
 })
 
+describe('a label that warns', () => {
+  const phone = tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')
+  const SCHEMES = {
+    light: tokensOf(css, 'light'),
+    dark: tokensOf(css, 'dark'),
+    'dark, on a phone': { ...tokensOf(css, 'dark'), ...phone }
+  }
+
+  for (const [scheme, tokens] of Object.entries(SCHEMES)) {
+    for (const under of ['--background', '--card']) {
+      it(`--warning on --warning-tint over ${under}, ${scheme}`, () => {
+        const ground = tokenOf(tokens, under)
+        expect(
+          contrast(tokenOf(tokens, '--warning'), tokenOf(tokens, '--warning-tint'), ground)
+        ).toBeGreaterThanOrEqual(4.5)
+      })
+    }
+  }
+})
+
 describe('the tinted pill', () => {
   // The key colour as words on 12 % of itself, 16 under the pointer, and 17 and 21 in dark: as strong as approved, and
   // no stronger under the pointer than AA allows on either ground a row lies on.
@@ -248,20 +268,29 @@ describe('a card over white art', () => {
   const grey = Math.round(numberIn(/brightness\(([\d.]+)\)/) * 255)
   const alpha = numberIn(/opacity:\s*([\d.]+)/)
 
-  /** The grounds a card stands on: the key colour, and the lightest one each hue is allowed. */
-  const TINTS = ['oklch(0.48 0.0855 198.88)', 'oklch(1 0 0)', 'oklch(0.9 0.17 95)', 'oklch(0.7 0.2 40)'].map(
-    (colour) => tintPair(colour)?.tint ?? ''
-  )
+  /** The grounds a card stands on: the stylesheet's own, which nothing darkens, and the lightest each hue is allowed. */
+  const TINTS = [
+    tokenOf(tokensOf(css, 'light'), '--tint'),
+    ...['oklch(0.48 0.0855 198.88)', 'oklch(1 0 0)', 'oklch(0.9 0.17 95)', 'oklch(0.7 0.2 40)'].map(
+      (colour) => tintPair(colour)?.tint ?? ''
+    )
+  ]
+
+  const card = readFileSync(join(root, 'apps/web/components/storefront/editorial-card.tsx'), 'utf8')
+  const wordsOf = (slot: string): string =>
+    `oklch(1 0 0 / ${Number(new RegExp(`slot='${slot}'[^>]*text-white/(\\d+)`).exec(card)?.[1]) / 100})`
 
   const underWords = (tint: string, shade: number): string => {
     const wash = flatten(`rgb(${grey} ${grey} ${grey} / ${alpha})`, tint)
     return flatten(`oklch(0 0 0 / ${shade})`, wash)
   }
 
-  it('its eyebrow, its headline and its line reach AA where the shade is thinnest', () => {
+  it('its eyebrow reaches AA where the shade is thinnest, and its line where it starts', () => {
     // A fifth of black is what is left of the shade behind the eyebrow, at the top of the words.
     for (const tint of TINTS) {
-      expect(contrast('oklch(1 0 0 / 0.8)', underWords(tint, 0.2)), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(wordsOf('editorial-card-eyebrow'), underWords(tint, 0.2)), tint).toBeGreaterThanOrEqual(4.5)
+      // The line is under the headline, in the lower three fifths, where the shade is a third at least.
+      expect(contrast(wordsOf('editorial-card-blurb'), underWords(tint, 0.34)), tint).toBeGreaterThanOrEqual(4.5)
     }
   })
 

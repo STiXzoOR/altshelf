@@ -21,6 +21,8 @@ colors:
   accent: oklch(0 0 0 / 0.09)
   accent-foreground: oklch(0 0 0 / 0.88)
   destructive: oklch(0.6542 0.2321 28.66)
+  warning: oklch(0.52 0.13 55)
+  warning-tint: oklch(0.75 0.16 75 / 0.16)
   border: oklch(0 0 0 / 0.12)
   input: oklch(0 0 0 / 0.15)
   ring: oklch(0.48 0.0855 198.88)
@@ -114,6 +116,8 @@ in `brand.css`. Every value is a measurement of iOS or of AltStore, or one the r
 | `accent`                     | `oklch(0 0 0 / 0.09)`                 | `oklch(1 0 0 / 0.16)`                | a selected row                                      |
 | `accent-foreground`          | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on it                                          |
 | `destructive`                | `oklch(0.6542 0.2321 28.66)`          | `oklch(0.6633 0.2236 28.29)`         | iOS red, never the only signal                      |
+| `warning`                    | `oklch(0.52 0.13 55)`                 | `oklch(0.82 0.14 75)`                | a label that warns: mature, tweaked, jailbreak      |
+| `warning-tint`               | `oklch(0.75 0.16 75 / 0.16)`          | `oklch(0.8 0.15 75 / 0.16)`          | the ground those words lie on                       |
 | `border`                     | `oklch(0 0 0 / 0.12)`                 | `oklch(1 0 0 / 0.13)`                | the hairline separator                              |
 | `input`                      | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.15)`                | the search field's border                           |
 | `ring`                       | `oklch(0.48 0.0855 198.88)`           | `oklch(0.7579 0.082 172.68)`         | the focus outline, which is the key colour          |
@@ -149,9 +153,9 @@ Rules that hold:
   publisher colour shows. Text on the tint is solid, never dimmed with opacity: the pair guarantees AA for solid white
   only, and white at 80 % over a ground that just passes composites to about 3:1. The quieter lines are quieter by size
   and weight. A product header and an editorial card are the exception, because both lay a shade over the tint: their
-  quieter lines are white at 80 % and their controls clear glass. A control on a bare tint is an outline in the
-  foreground; never glass, which sits at 3:1 there, and never the key colour, which vanishes on a ground that is the key
-  colour.
+  quieter lines are white at 80 %, a card's eyebrow at 85, and their controls clear glass. A control on a bare tint is
+  an outline in the foreground; never glass, which sits at 3:1 there, and never the key colour, which vanishes on a
+  ground that is the key colour.
 - Over artwork whose colour nobody can predict — a screenshot, an icon blurred into a header — the words are white on a
   shade to black, and the pill is clear glass: `text-white`, `to-black/72`, `material-clear`. That is the one place a
   fixed colour is right, because the ground under it is not ours. Clear glass carries 35 % of black inside its own
@@ -385,7 +389,7 @@ and desktop. The story is `Storefront/<name>`.
 | `info-grid`       | The Information section: a `dl` that is iOS's flat list with hairlines on a phone and `apps.apple.com`'s two- and three-column grid at 24 × 20 from `lg`, the term at body in the secondary label 4px over the value at body                                                                                                                                                                                                                                |
 | `intent-link`     | A link that has no look of its own and prefetches when a pointer, the focus or a finger reaches it, rather than on sight; every card, row and inline link is one, and the bars' own destinations are not                                                                                                                                                                                                                                                    |
 | `lightbox`        | `ResponsiveDialog` holding one screenshot at full size, named by what it shows                                                                                                                                                                                                                                                                                                                                                                              |
-| `lockup`          | The one app row: a 64, 56 or 48px icon, the name at title-3 semibold on one line, the line under it at callout, what there is to know about the copy as badges beneath, a rank after the icon when the shelf is ranked, and the pill at the end. The row is the link; an action, or the control that lifts the blur on a mature icon, stands beside the link and over it. `on-colour` turns its words white over artwork                                    |
+| `lockup`          | The one app row: a 64, 56 or 48px icon, the name at title-3 semibold on one line, the line under it at callout, what there is to know about the copy as badges beneath, in amber where it warns, a rank after the icon when the shelf is ranked, and the pill at the end. The row is the link; an action, or the control that lifts the blur on a mature icon, stands beside the link and over it. `on-colour` turns its words white over artwork           |
 | `lockup-columns`  | The App Store's Top Free shelf: a `shelf` whose children are columns of three `lockup`s, snapping per column, a hairline between the rows, numbered across the columns when ranked                                                                                                                                                                                                                                                                          |
 | `news-card`       | `apps.apple.com`'s event card: the date above the card in the key colour, the card white and rounded at 17 on the small shadow, its media sixteen by nine on the item's colour through the tint pair with the artwork covering it and the title at title-3 over the shaded foot, and the app the item names in the chin as a `lockup` outside the link                                                                                                      |
 | `notice-gate`     | A dismissible notice for one label class, with a glyph, under the hero and inside the page as the App Store's own; remembered in localStorage, and it fails towards showing again rather than towards silence                                                                                                                                                                                                                                               |

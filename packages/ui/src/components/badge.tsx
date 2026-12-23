@@ -18,7 +18,9 @@ const badgeVariants = cva(
         /** Who publishes a source: the key colour as words on a tint of itself. */
         trust: 'rounded-full bg-primary/12 text-subhead font-bold text-primary dark:bg-primary/17',
         /** What there is to know about one copy of an app. */
-        label: 'rounded-full bg-muted text-subhead font-bold text-muted-foreground'
+        label: 'rounded-full bg-muted text-subhead font-bold text-muted-foreground',
+        /** What a reader may want to refuse a copy for: amber words on a tint of amber. */
+        warning: 'rounded-full bg-warning-tint text-subhead font-bold text-warning'
       }
     },
     defaultVariants: {

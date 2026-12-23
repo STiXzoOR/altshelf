@@ -10,6 +10,9 @@ export const LABELS = ['mature', 'tweaked', 'jailbreak', 'beta', 'pal-only', 'pa
 
 export type Label = (typeof LABELS)[number]
 
+/** The labels a reader may want to refuse a copy for. The other three are facts, and are not said in amber. */
+export const WARNING_LABELS: readonly Label[] = ['mature', 'tweaked', 'jailbreak']
+
 /** What is known about one copy: its source's two facts, then the listing's own three. */
 export interface LabelFacts {
   /** What a reviewer said about the source. */

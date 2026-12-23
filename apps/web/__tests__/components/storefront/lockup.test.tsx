@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { Listing } from '@altshelf/constants/catalog'
-import type { Label } from '@altshelf/constants/labels'
+import { type Label, LABELS } from '@altshelf/constants/labels'
 import { DELTA, DELTA_BETA, DOLPHIN, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { Lockup } from '@/components/storefront/lockup'
 import { render } from '../../helpers/render'
@@ -185,8 +185,22 @@ describe('lockup', () => {
       const badges = [...labels.querySelectorAll('[data-slot="lockup-label"]')]
 
       expect(badges.map((badge) => badge.textContent)).toEqual(['Tweaked build', 'Beta', 'Patreon'])
-      expect(badges.map((badge) => badge.getAttribute('data-variant'))).toEqual(['label', 'label', 'label'])
+      expect(badges.map((badge) => badge.getAttribute('data-variant'))).toEqual(['warning', 'label', 'label'])
       expect(slotIn(view.container, 'lockup-subtitle').nextElementSibling).toBe(labels)
+    })
+
+    it('warns in amber of what a reader may want to refuse, and states the other three', () => {
+      const view = render(<Lockup listing={labelled([...LABELS])} size={56} labelWords={LABEL_WORDS} />)
+      const badges = [...view.container.querySelectorAll('[data-slot="lockup-label"]')]
+
+      expect(badges.map((badge) => badge.getAttribute('data-variant'))).toEqual([
+        'warning',
+        'warning',
+        'warning',
+        'label',
+        'label',
+        'label'
+      ])
     })
 
     it('renders no row of labels for an app with none', () => {
@@ -264,6 +278,20 @@ describe('lockup', () => {
     expect(slotIn(view.container, 'lockup-subtitle')).not.toHaveClass('text-muted-foreground')
     expect(slotIn(view.container, 'lockup-label')).toHaveClass('bg-white/12', 'text-white')
     expect(slotIn(view.container, 'lockup-label')).not.toHaveClass('bg-muted')
+    // On a publisher's colour a warning is as white as the rest: amber would be a third colour nobody chose.
+    const warned = render(
+      <Lockup
+        listing={labelled(['mature'])}
+        size={48}
+        tone='on-colour'
+        pill='View'
+        labelWords={LABEL_WORDS}
+        href='/apps/delta'
+      />
+    )
+    expect(slotIn(warned.container, 'lockup-label')).toHaveClass('bg-white/12', 'text-white')
+    expect(slotIn(warned.container, 'lockup-label')).not.toHaveClass('text-warning')
+    warned.unmount()
     // Clear glass is a control on artwork; the key colour on a publisher's would vanish.
     expect(slotIn(view.container, 'lockup-action')).toHaveClass('material-clear', 'text-white')
   })

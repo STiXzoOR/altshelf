@@ -390,10 +390,11 @@ describe("the token vocabulary is shadcn's", () => {
    * is the second (ADR 0042): `apps.apple.com` paints its footer a step off the page, and no shadcn name is that.
    * The ribbon's figures are the third (ADR 0042, measured 2026-09-05): the product page's ribbon sets its values
    * in `--systemGray3` from the opposite scheme, #48484a on the light page and #c7c7cc on the dark — a step stronger
-   * than the secondary label, a step quieter than the primary, and no shadcn name is either. A fifth name here is a
-   * decision with a record behind it, not an addition.
+   * than the secondary label, a step quieter than the primary, and no shadcn name is either. The warning pair is the
+   * fifth (ADR 0036, amended 2026-12-24): shadcn names what destroys and nothing that only warns. A sixth name here is
+   * a decision with a record behind it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar', 'warning', 'warning-tint']
 
   /**
    * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
