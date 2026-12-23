@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import RootLayout, { metadata } from '@/app/[locale]/layout'
+import RootLayout, { metadata, viewport } from '@/app/[locale]/layout'
 import { PREFERENCE_SCRIPT_ID } from '@/modules/shell/preference-script'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 
@@ -71,6 +71,18 @@ describe('the root shell', () => {
   it('titles the shelf and says what it is', () => {
     expect(metadata.title).toEqual({ default: 'AltShelf', template: '%s · AltShelf' })
     expect(metadata.description).toBeTruthy()
+  })
+
+  it('colours the browser’s bars as the page’s ground in each scheme', () => {
+    expect(viewport.themeColor).toEqual([
+      { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+      { media: '(prefers-color-scheme: dark)', color: '#000000' }
+    ])
+  })
+
+  it('reaches every edge of the screen, and runs under the status bar once installed', () => {
+    expect(viewport.viewportFit).toBe('cover')
+    expect(metadata.appleWebApp).toEqual({ capable: true, title: 'AltShelf', statusBarStyle: 'black-translucent' })
   })
 })
 

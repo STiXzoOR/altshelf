@@ -5,7 +5,8 @@
  * DOM behind it. One card for the site, a source and an app: three different subtitles over the same lockup, so
  * a link to any page on AltShelf is recognisable as AltShelf before it is read.
  */
-import { container, type Node, rgba, text } from '@takumi-rs/helpers'
+import { container, image, type Node, rgba, text } from '@takumi-rs/helpers'
+import { brandIconSvg } from '@altshelf/ui/brand/icon'
 
 /** §7.7 fixes the size. Every scraper crops to its own aspect ratio from this one. */
 export const OG_SIZE = { width: 1200, height: 630 } as const
@@ -18,6 +19,12 @@ export const OG_SIZE = { width: 1200, height: 630 } as const
  * two drift, which is what keeps the stylesheet authoritative.
  */
 export const KEY_COLOUR = '#007276'
+
+/** The side of the icon that stands before the words. */
+const ICON_SIZE = 120
+
+const ICON_SVG = brandIconSvg({ appearance: 'default', shape: 'squircle', samples: 64 })
+const ICON_SRC = `data:image/svg+xml;base64,${Buffer.from(ICON_SVG).toString('base64')}`
 
 /** How long a title may be before it is cut. Beyond this it wraps into the subtitle and the card stops reading. */
 const TITLE_LIMIT = 60
@@ -56,15 +63,23 @@ export function ogCard(props: OgCardProps): Node {
       width: OG_SIZE.width,
       height: OG_SIZE.height,
       backgroundColor: colour(props.tint ?? KEY_COLOUR),
-      flexDirection: 'column',
-      justifyContent: 'flex-end',
+      // Takumi lays a container out as running text until it is told to be a flex one.
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'flex-end',
       padding: 72,
-      gap: 16
+      gap: 40
     },
     children: [
-      text(truncate(props.title), { fontSize: 84, lineHeight: 1.05, color: rgba(255, 255, 255, 255) }),
-      text(props.subtitle, { fontSize: 36, color: rgba(255, 255, 255, 214) }),
-      text('altshelf.app', { fontSize: 28, color: rgba(255, 255, 255, 168) })
+      image({ src: ICON_SRC, width: ICON_SIZE, height: ICON_SIZE, style: { flexShrink: 0 } }),
+      container({
+        style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, gap: 16 },
+        children: [
+          text(truncate(props.title), { fontSize: 84, lineHeight: 1.05, color: rgba(255, 255, 255, 255) }),
+          text(props.subtitle, { fontSize: 36, color: rgba(255, 255, 255, 214) }),
+          text('altshelf.app', { fontSize: 28, color: rgba(255, 255, 255, 168) })
+        ]
+      })
     ]
   })
 }

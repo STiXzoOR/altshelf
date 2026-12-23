@@ -943,7 +943,10 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
 **Interfaces.** Produces the head the PWA (Tasks 56–59) builds on: `viewport.viewportFit` `'cover'`, the theme colour
 per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
 
-- [ ] Failing tests:
+**As built (2026-12-23).** The card now sets `display: 'flex'`, so its three lines no longer run together. That was the
+first of Task 54a's tests, and it is written here.
+
+- [x] Failing tests:
   - **`manifest.test.ts`.** `manifest()` returns `theme_color: '#f5f5f7'`, `background_color: '#f5f5f7'`,
     `display: 'standalone'`, and these `icons`:
     - `{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }`
@@ -964,7 +967,7 @@ per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
     - `GET /manifest.webmanifest` lists the three icons, and each returns 200 with `image/png`.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/app __tests__/modules/hub/og-card.test.ts` and
       `pnpm e2e head.spec.ts`. They fail.
-- [ ] Implement:
+- [x] Implement:
   - The manifest. Its comment's "Milestone 7 draws the real one" becomes a pointer to Task 10.
   - `export const viewport: Viewport` in the layout.
   - `appleWebApp` in `metadata`.
@@ -972,7 +975,7 @@ per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
     are unchanged.
 - [ ] Run them again. They pass.
 - [ ] `pnpm check`, then commit `feat(web): the manifest, the head and the share card carry the cabinet`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 12: Phase C gate
 

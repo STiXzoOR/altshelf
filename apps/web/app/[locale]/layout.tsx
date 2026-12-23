@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
@@ -22,7 +22,19 @@ export const metadata: Metadata = {
   // variables when it is missing, and leaves the canonical relative, so a copy elsewhere would vouch for itself.
   metadataBase: new URL(siteUrl('/')),
   title: { default: 'AltShelf', template: '%s · AltShelf' },
-  description: 'Every AltStore source, on one shelf.'
+  description: 'Every AltStore source, on one shelf.',
+  // Added to a Home Screen, the page runs under the status bar rather than below a bar of another colour.
+  appleWebApp: { capable: true, title: 'AltShelf', statusBarStyle: 'black-translucent' }
+}
+
+export const viewport: Viewport = {
+  // The page's own ground on a phone, light and dark, so the browser's bars continue it. Hex, because the bars are
+  // drawn by the browser and not from the stylesheet.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' }
+  ],
+  viewportFit: 'cover'
 }
 
 /**

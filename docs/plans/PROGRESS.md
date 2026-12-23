@@ -106,7 +106,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | C | 8. the mark's geometry | 3/6 |
 | 4e | C | 9. `LogoMark` and the wordmark | 0/10 |
 | 4e | C | 10. the icon and the raster assets | 5/8 |
-| 4e | C | 11. the manifest, the head and the Open Graph card | 0/6 |
+| 4e | C | 11. the manifest, the head and the Open Graph card | 3/6 |
 | 4e | C | 12. Phase C gate | 0/4 |
 | 4e | D | 16a. spike — where the proxy runs, and what the edge will cache | 0/6 |
 | 4e | D | 16b. the store in the path (milestone 4d's Task 16) | 0/4 |
