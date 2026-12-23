@@ -1,24 +1,18 @@
 /**
- * What a submission is allowed to say, once.
+ * What a submission is allowed to say, as the server reads it.
  *
- * The same object validates in the browser through the resolver and again inside the server action. Two schemas
- * drift, and the one that drifts is always the server's (`docs/patterns/forms.md`, spec §10). Every rule here is a
- * refusal the action would otherwise have to make later and more expensively: a non-HTTPS URL would be refused by
- * the fetcher after a DNS query, a URL in the handle field would end up in a pull request body as a name.
+ * The server action parses every submission with this, whatever the browser made of it. Every rule here is a refusal
+ * the action would otherwise have to make later and more expensively: a non-HTTPS URL would be refused by the fetcher
+ * after a DNS query, a URL in the handle field would end up in a pull request body as a name (spec §10).
  *
- * `zod/mini` rather than `zod`: this is the one schema that ships to the browser, and the method-chaining surface
- * of the full build is forty kilobytes the visitor would download to validate four fields. Mini is the same core
- * with functions instead of methods, so the action parses the same object it always did.
+ * The browser takes only its types from here. Its own check is `check.ts`, from the same `rules.ts`, because the
+ * library is forty kilobytes the visitor would download to validate four fields.
  *
  * Optional fields accept the empty string an untouched form control sends, and turn it into "absent", so neither
  * side has to remember which of the two spellings means nothing was said.
  */
 import * as z from 'zod/mini'
-
-/** GitHub's own rule: alphanumerics and single interior hyphens, at most 39 characters. No `@`, no URL. */
-const GITHUB_HANDLE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
-
-export const RELATIONSHIPS = ['developer', 'community', 'found'] as const
+import { FEED_HOSTNAME, FEED_PROTOCOL, GITHUB_HANDLE, NOTES_LIMIT, REFUSALS, RELATIONSHIPS } from './rules.ts'
 
 /** An optional text field: the empty string an untouched control sends becomes `undefined`. */
 const optionalText = <T extends z.ZodMiniType<string>>(schema: T) =>
@@ -29,15 +23,13 @@ const optionalText = <T extends z.ZodMiniType<string>>(schema: T) =>
 
 export const submitSchema = z.strictObject({
   url: z.url({
-    protocol: /^https$/,
-    hostname: z.regexes.domain,
-    error: 'must be an HTTPS address, like https://example.com/source.json'
+    protocol: FEED_PROTOCOL,
+    hostname: FEED_HOSTNAME,
+    error: REFUSALS.url
   }),
-  handle: optionalText(
-    z.string().check(z.regex(GITHUB_HANDLE, 'must be a GitHub username on its own, without @ or a link'))
-  ),
-  relationship: z.enum(RELATIONSHIPS, { error: 'choose one' }),
-  notes: optionalText(z.string().check(z.maxLength(500, 'must be five hundred characters or fewer')))
+  handle: optionalText(z.string().check(z.regex(GITHUB_HANDLE, REFUSALS.handle))),
+  relationship: z.enum(RELATIONSHIPS, { error: REFUSALS.relationship }),
+  notes: optionalText(z.string().check(z.maxLength(NOTES_LIMIT, REFUSALS.notes)))
 })
 
 /** What the action receives: the parsed shape, optional fields absent rather than empty. */

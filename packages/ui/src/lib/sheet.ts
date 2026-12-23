@@ -31,3 +31,8 @@ export const SHEET_BODY_CLASSNAME =
 export const SHEET_TITLE_CLASSNAME = 'text-base font-medium text-foreground'
 
 export const SHEET_DESCRIPTION_CLASSNAME = 'text-sm text-balance text-muted-foreground'
+
+export const SHEET_HEADER_CLASSNAME =
+  'flex shrink-0 flex-col gap-0.5 p-4 pb-0 group-data-[side=bottom]/drawer-popup:text-center group-data-[side=top]/drawer-popup:text-center md:gap-1.5 md:text-start'
+
+export const SHEET_FOOTER_CLASSNAME = 'mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0'

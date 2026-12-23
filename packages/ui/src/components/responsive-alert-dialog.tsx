@@ -18,11 +18,12 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@altshelf/ui/components/dialog'
-import { DrawerFooter, DrawerHeader } from '@altshelf/ui/components/drawer'
 import {
   DialogStateProvider,
   PhoneSheet,
   PhoneSheetDescription,
+  PhoneSheetFooter,
+  PhoneSheetHeader,
   PhoneSheetTitle,
   type ResponsiveContentProps,
   useDialogContext
@@ -109,7 +110,7 @@ export function ResponsiveAlertDialogContent(props: ResponsiveContentProps) {
 }
 
 export function ResponsiveAlertDialogHeader(props: React.ComponentProps<'div'>) {
-  const Header = useDialogContext().isDrawer ? DrawerHeader : AlertDialogHeader
+  const Header = useDialogContext().isDrawer ? PhoneSheetHeader : AlertDialogHeader
 
   return <Header {...props} />
 }
@@ -142,7 +143,7 @@ export function ResponsiveAlertDialogDescription({
 
 export function ResponsiveAlertDialogFooter(props: React.ComponentProps<'div'>) {
   const isDrawer = useDialogContext().isDrawer
-  const Footer = isDrawer ? DrawerFooter : AlertDialogFooter
+  const Footer = isDrawer ? PhoneSheetFooter : AlertDialogFooter
 
   return <Footer {...props} className={cn(isDrawer && 'flex-col-reverse', props.className)} />
 }
