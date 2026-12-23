@@ -4,7 +4,7 @@ import { contrast, parseTint, toOklchParts } from '@altshelf/core/colors'
 /**
  * The one way a publisher's colour reaches a page (ADR 0040, spec §19.5).
  *
- * A feed's `tintColor` is stored as canonical oklch. A hero, a feature card without artwork or a news card paints it
+ * A feed's `tintColor` is stored as canonical oklch. A hero, an editorial card or a news card paints it
  * through the `--tint` / `--tint-foreground` pair, and this is what decides the pair: the foreground is white, as
  * the App Store's hero text is, and where white does not reach AA on the transparent pill over the tint the tint is
  * moved along L alone — hue and chroma untouched — towards black until it does. A darkened orange is still that

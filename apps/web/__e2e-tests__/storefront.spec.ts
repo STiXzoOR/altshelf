@@ -126,7 +126,7 @@ test("the home is the App Store's Today: a row of cards first, then at least thr
   const row = page.locator('[data-slot="today-row"]').first()
 
   await expect(row).toBeVisible()
-  await expect(row.locator('[data-slot="feature-card"]').first()).toBeVisible()
+  await expect(row.locator('[data-slot="editorial-card"]').first()).toBeVisible()
 
   const headings = await page.getByRole('heading', { level: 2 }).allTextContents()
   expect(headings.length).toBeGreaterThanOrEqual(4)

@@ -95,7 +95,7 @@ export const DELTA_BETA: Listing = {
   kinds: ['ipa']
 }
 
-/** A subtitle and a tint, but no screenshot at all: the feature card has nothing to show but the icon on the colour. */
+/** A subtitle and a tint, but no screenshot at all: an editorial card has nothing to show but the icon on the colour. */
 export const PROVENANCE: Listing = {
   app: {
     bundleId: 'org.provenance-emu.provenance',

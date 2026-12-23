@@ -75,6 +75,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
           label={t('shelfFeatured')}
           eyebrowFor={() => props.title}
           hrefFor={hrefFor}
+          labelWords={labelWordsOf(labels)}
           actionLabel={t('view')}
           revealLabel={notices('reveal')}
           // 45 under the card to the first shelf's title, as the grouping dump has: 15 here and the 30 between sections.

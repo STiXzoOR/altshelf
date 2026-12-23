@@ -22,8 +22,8 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  */
 /**
  * The corner is `rounded-icon` at every size — the iOS mask ratio (ADR 0040) — because a radius from the length
- * scale is the right corner at one size and the wrong one at every other. The sizes are §19.3's: the row's icon,
- * the feature card's lockup, the hero tile at 128 and 192, and the 64 px tile a chart card and a lockup share.
+ * scale is the right corner at one size and the wrong one at every other. The sizes are 64 under a page's title, 56 in
+ * a list, 48 in a card, and the hero tile at 128 and 194.
  *
  * Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and the tile
  * under it has to show through both. `deferred-images` marks such an image `data-broken` — after one retry with

@@ -39,12 +39,12 @@ describe('the home page', () => {
     const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
     expect(row).toHaveClass('today-row')
-    const cards = row.querySelectorAll('[data-slot="feature-card"]')
+    const cards = row.querySelectorAll('[data-slot="editorial-card"]')
     expect(cards.length).toBeGreaterThan(0)
     expect(cards.length).toBeLessThanOrEqual(2)
-    expect(cards[0]).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
-    expect(cards[0]).toHaveClass('xl:h-full')
-    expect(view.container.querySelector('[data-slot="today-row"] [data-slot="feature-card-row"]')).not.toBeNull()
+    expect(cards[0]?.querySelector('a')).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(cards[0]).toHaveClass('grid', 'h-full')
+    expect(view.container.querySelector('[data-slot="today-row"] [data-slot="lockup"]')).not.toBeNull()
   })
 
   it("spaces its sections by the App Store's 30px from sm, and 48 after the Today row", async () => {
@@ -122,8 +122,8 @@ describe('the home page', () => {
     await screen.findByRole('main')
     const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
-    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).toHaveTextContent('Featured')
-    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).not.toHaveTextContent('Other')
+    expect(row.querySelector('[data-slot="editorial-card-eyebrow"]')).toHaveTextContent('Featured')
+    expect(row.querySelector('[data-slot="editorial-card-eyebrow"]')).not.toHaveTextContent('Other')
   })
 
   it('counts the catalogue in a numbers strip, with how fresh it is', async () => {

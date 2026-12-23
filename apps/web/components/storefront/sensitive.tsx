@@ -25,7 +25,7 @@ interface SensitiveProps {
   children: React.ReactNode
   /** What the control will reveal, in the caller's words. */
   revealLabel: string
-  /** Show the words beside the glyph. For a surface with room: a hero, a feature card. */
+  /** Show the words beside the glyph. For a surface with room: a hero, an editorial card. */
   labelled?: boolean | undefined
   className?: string | undefined
 }

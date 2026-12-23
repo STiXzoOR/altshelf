@@ -222,8 +222,7 @@ describe('an empty query', () => {
     const view = render(await results(), { searchParams: '' })
 
     const featured = await screen.findByRole('group', { name: 'Featured' })
-    expect(featured.querySelector('[data-slot="hero-card"]')).toHaveClass('rounded-none', 'sm:rounded-xl')
-    expect(featured.querySelector('[data-slot="hero-card-ground"]')).toHaveClass('lg:aspect-[1100/540]')
+    expect(featured.querySelector('[data-slot="editorial-card"]')).toHaveAttribute('data-variant', 'expanded')
     // The ambient background sits behind the page's top, outside the strip; the old glow is gone.
     expect(view.container.querySelector('[data-slot="ambient"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="shelf"] [data-slot="ambient"]')).toBeNull()

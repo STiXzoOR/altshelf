@@ -1,5 +1,6 @@
 import type { Listing } from '@altshelf/constants/catalog'
-import { HeroCard } from '@/components/storefront/hero-card'
+import type { Label } from '@altshelf/constants/labels'
+import { EditorialCard } from '@/components/storefront/editorial-card'
 import { HeroStrip } from '@/components/storefront/hero-strip'
 
 /**
@@ -20,6 +21,8 @@ interface HeroCarouselProps {
   hrefFor: (bundleId: string) => string
   /** The pill's words. */
   actionLabel: string
+  /** What each label is called, in the reader's words. */
+  labelWords: Readonly<Record<Label, string>>
   /** What lifts the blur on artwork from a flagged source. */
   revealLabel?: string | undefined
   /** The heading level each card's title sits at in the page's outline. */
@@ -47,12 +50,14 @@ export function HeroCarousel(props: HeroCarouselProps) {
       <HeroStrip artworks={props.listings.map(ambientArt)} label={props.label}>
         {props.listings.map((listing, index) => (
           <div key={listing.app.bundleId}>
-            <HeroCard
+            <EditorialCard
+              variant='expanded'
               listing={listing}
               priority={index === 0}
               level={props.level ?? 2}
               eyebrow={props.eyebrowFor(listing)}
-              actionLabel={props.actionLabel}
+              pill={props.actionLabel}
+              labelWords={props.labelWords}
               href={props.hrefFor(listing.app.bundleId)}
               revealLabel={props.revealLabel}
             />

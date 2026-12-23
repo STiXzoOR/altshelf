@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { tintPair } from '@/lib/tint'
 import { blockIn, contrast, flatten, srgb, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
@@ -228,6 +229,49 @@ describe('the materials', () => {
       }
     })
   }
+})
+
+/**
+ * White words on a card's own wash, over the worst picture a publisher can send: a white one (the plan's amendment 35).
+ * The wash darkens it, the publisher's colour shows through, and the shade rises from the card's foot to 62 % black.
+ */
+describe('a card over white art', () => {
+  const fill = blockIn(stripComments(css), '@utility hero-fill')
+  const numberIn = (pattern: RegExp): number => Number(pattern.exec(fill)?.[1])
+  const grey = Math.round(numberIn(/brightness\(([\d.]+)\)/) * 255)
+  const alpha = numberIn(/opacity:\s*([\d.]+)/)
+
+  /** The grounds a card stands on: the key colour, and the lightest one each hue is allowed. */
+  const TINTS = ['oklch(0.48 0.0855 198.88)', 'oklch(1 0 0)', 'oklch(0.9 0.17 95)', 'oklch(0.7 0.2 40)'].map(
+    (colour) => tintPair(colour)?.tint ?? ''
+  )
+
+  const underWords = (tint: string, shade: number): string => {
+    const wash = flatten(`rgb(${grey} ${grey} ${grey} / ${alpha})`, tint)
+    return flatten(`oklch(0 0 0 / ${shade})`, wash)
+  }
+
+  it('its eyebrow, its headline and its line reach AA where the shade is thinnest', () => {
+    // A fifth of black is what is left of the shade behind the eyebrow, at the top of the words.
+    for (const tint of TINTS) {
+      expect(contrast('oklch(1 0 0 / 0.8)', underWords(tint, 0.2)), tint).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it("its lockup's labels and its clear pill reach AA at the foot", () => {
+    const clear = blockIn(stripComments(css), '@utility material-clear')
+    const shade = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''
+    const stops = (/--material-fill:\s*([^;]+);/.exec(clear)?.[1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+
+    expect(stops).toHaveLength(2)
+    for (const tint of TINTS) {
+      const foot = underWords(tint, 0.5)
+      expect(contrast('oklch(1 0 0)', 'oklch(1 0 0 / 0.12)', foot), tint).toBeGreaterThanOrEqual(4.5)
+      for (const stop of stops) {
+        expect(contrast('oklch(1 0 0)', stop, flatten(shade, foot)), tint).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
 })
 
 /**

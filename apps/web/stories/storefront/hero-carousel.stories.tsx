@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 
 /**
@@ -24,6 +24,7 @@ const meta: Meta<typeof HeroCarousel> = {
     eyebrowFor: () => 'Featured',
     hrefFor: (bundleId) => `/apps/${bundleId}`,
     actionLabel: 'View',
+    labelWords: LABEL_WORDS,
     revealLabel: 'Show this artwork'
   }
 }

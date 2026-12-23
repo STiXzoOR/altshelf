@@ -41,7 +41,7 @@ describe('/categories/[category]', () => {
       'href',
       `/apps/${encodeURIComponent(DELTA.app.bundleId)}`
     )
-    expect(view.container.querySelector('[data-slot="hero-card"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="editorial-card"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="ambient"]')).not.toBeNull()
   })
 
@@ -144,6 +144,6 @@ describe('/categories/[category] under a reader’s store (ADR 0043)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
     expect(screen.queryByRole('region', { name: 'New and updated' })).toBeNull()
-    expect(view.container.querySelector('[data-slot="hero-card"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
   })
 })

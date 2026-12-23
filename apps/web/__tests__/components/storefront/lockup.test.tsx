@@ -148,6 +148,15 @@ describe('lockup', () => {
       expect(view.container.querySelector('button')).toBeNull()
     })
 
+    it('lets a press through a pill that is only words, in a card that is the link', () => {
+      const card = render(<Lockup listing={DELTA} size={48} pill='View' labelWords={LABEL_WORDS} />)
+      expect(slotIn(card.container, 'lockup-action')).toHaveClass('pointer-events-none')
+      card.unmount()
+
+      const row = render(<Lockup listing={DELTA} size={56} pill='View' labelWords={LABEL_WORDS} href='/apps/delta' />)
+      expect(slotIn(row.container, 'lockup-action')).not.toHaveClass('pointer-events-none')
+    })
+
     it('shows neither when it was given neither, and the action when it was given both', () => {
       const none = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} />)
       expect(none.container.querySelector('[data-slot="lockup-action"]')).toBeNull()

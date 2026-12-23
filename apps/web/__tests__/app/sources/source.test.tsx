@@ -151,7 +151,7 @@ describe('the source page as the product page', () => {
     // The product page's order: the strip, the description, what is new, the rest, Information, the report link.
     // A featured card's name is a heading at the sections' level, as News and Apps are.
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      'Delta',
+      'Classic games, one app',
       'News',
       'Apps',
       'Information'
@@ -162,7 +162,7 @@ describe('the source page as the product page', () => {
     const view = render(await SourcePage(params()))
     const featured = screen.getByRole('region', { name: 'Featured' })
 
-    expect(featured.querySelectorAll('[data-slot="feature-card"]')).toHaveLength(1)
+    expect(featured.querySelectorAll('[data-slot="editorial-card"]')).toHaveLength(1)
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toBeNull()
     expect(view.container.querySelector('[data-slot="ambient"]')).toBeNull()
   })

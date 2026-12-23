@@ -5,8 +5,8 @@ import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { CategoryTile } from '@/components/storefront/category-tile'
+import { EditorialCard } from '@/components/storefront/editorial-card'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { FeatureCard } from '@/components/storefront/feature-card'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
@@ -141,13 +141,15 @@ async function Front(props: FrontProps) {
     return (
       <div data-slot='today-row' className='today-row sm:pb-4.5'>
         {rowProps.listings.map((listing, index) => (
-          <FeatureCard
+          <EditorialCard
             key={listing.app.bundleId}
+            variant='today'
             listing={listing}
             level={rowProps.level}
             stretch={index === 0}
             eyebrow={eyebrowFor(listing)}
-            actionLabel={t('view')}
+            pill={t('view')}
+            labelWords={labelWordsOf(labels)}
             href={hrefFor(listing.app.bundleId)}
             revealLabel={notices('reveal')}
           />

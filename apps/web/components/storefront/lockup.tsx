@@ -94,6 +94,7 @@ export function Lockup(props: LockupProps) {
   const isOnColour = props.tone === 'on-colour'
   const isMature = app.sensitive === true
   const isSplit = props.action !== undefined || (isMature && props.href !== undefined)
+  const line = app.subtitle ?? app.developer
   const NameTag = props.heading === true ? 'h1' : 'p'
 
   const icon = (
@@ -129,22 +130,28 @@ export function Lockup(props: LockupProps) {
         >
           {app.name}
         </NameTag>
-        <p
-          data-slot='lockup-subtitle'
-          className={cn(
-            'text-callout',
-            props.size === 48 ? 'line-clamp-1' : 'line-clamp-2',
-            isOnColour ? 'text-white/80' : 'text-muted-foreground'
-          )}
-        >
-          {app.subtitle ?? app.developer}
-        </p>
+        {line === undefined ? null : (
+          <p
+            data-slot='lockup-subtitle'
+            className={cn(
+              'text-callout',
+              props.size === 48 ? 'line-clamp-1' : 'line-clamp-2',
+              isOnColour ? 'text-white/80' : 'text-muted-foreground'
+            )}
+          >
+            {line}
+          </p>
+        )}
         <LabelBadges labels={app.labels} labelWords={props.labelWords} tone={props.tone} />
       </ItemContent>
       {props.pill === undefined || props.action !== undefined ? null : (
         <span
           data-slot='lockup-action'
-          className={buttonVariants({ variant: isOnColour ? 'glass' : 'pill', size: 'pill' })}
+          className={cn(
+            buttonVariants({ variant: isOnColour ? 'glass' : 'pill', size: 'pill' }),
+            // Words in a card that is the link itself: the press goes through them.
+            props.href === undefined && 'pointer-events-none'
+          )}
         >
           {props.pill}
         </span>
@@ -163,6 +170,8 @@ export function Lockup(props: LockupProps) {
       GAP,
       // A list's row, with room for a second line under the name. In a card the row is as tall as its icon.
       props.size === 56 && 'min-h-18.5 py-3 desktop:min-h-19',
+      // What lifts the blur stands over the link, this row's or the card's around it.
+      isMature && '[&_[data-slot=sensitive-reveal]]:z-1',
       props.rule === true && [
         'before:absolute before:end-0 before:bottom-0 before:h-[0.5px] before:bg-border',
         RULE[props.size][props.rank === undefined ? 'plain' : 'ranked']
@@ -189,7 +198,7 @@ export function Lockup(props: LockupProps) {
   }
 
   return (
-    <div {...row} className={cn('flex items-center [&_[data-slot=sensitive-reveal]]:z-1', row.className)}>
+    <div {...row} className={cn('flex items-center', row.className)}>
       {isMature ? icon : null}
       <Item
         data-slot='lockup-link'

@@ -2,7 +2,7 @@ import type * as React from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { Listing } from '@altshelf/constants/catalog'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { FeatureCard } from '@/components/storefront/feature-card'
+import { EditorialCard } from '@/components/storefront/editorial-card'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
@@ -205,13 +205,15 @@ export function SourceDetailView(props: SourceDetailViewProps) {
               <Shelf label={t('featured')} columns={FEATURE_COLUMNS}>
                 {props.featured.map((listing) => (
                   <div key={listing.app.bundleId}>
-                    <FeatureCard
+                    <EditorialCard
+                      variant='today'
                       listing={listing}
                       // A featured app is a section of this page in its own right, at the level News and Apps sit
                       // at; a level under the hero's h1 with nothing at 2 above it is a hole in the outline.
                       level={2}
                       eyebrow={eyebrowFor(listing)}
-                      actionLabel={hub('view')}
+                      pill={hub('view')}
+                      labelWords={labelWords}
                       href={props.hrefFor(listing.app.bundleId)}
                       revealLabel={notices('reveal')}
                     />

@@ -413,18 +413,11 @@ describe("the token vocabulary is shadcn's", () => {
     expect(declarations).toContain('--color-chip: var(--chip);')
   })
 
-  it("paints the hero card's fill and a fifth of black in its gradient's corner (2026-09-07)", () => {
-    // `hero-fill`: the screenshot blurred and saturated to cover the card, at 1.2 so the blur's edges never show.
-    expect(declarations).toMatch(
-      /@utility hero-fill \{\s*filter: blur\(40px\) saturate\(1\.3\);\s*transform: scale\(1\.2\);/
+  it("paints a card's wash as its own picture blurred, and dark enough for white words whatever the picture", () => {
+    // At 1.2 so the blur's edges never show. `token-contrast.test.ts` works out what is left for the words.
+    expect(flat(utilityBlock('hero-fill'))).toBe(
+      'filter: blur(40px) saturate(1.35) brightness(0.6); transform: scale(1.2); opacity: 0.6;'
     )
-    // The words' corner: the tint's quarter over black at .65 fading across the card, so white on the black-quarter
-    // pill reaches AA on white art.
-    const gradient = declarations.slice(
-      declarations.indexOf('@utility hero-gradient'),
-      declarations.indexOf('@utility hero-fill')
-    )
-    expect(gradient).toContain('rgb(0 0 0 / 0.65) 0, transparent 100%')
   })
 
   it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room and the rem’s scale', () => {
@@ -543,9 +536,7 @@ describe("the token vocabulary is shadcn's", () => {
       'material-clear',
       'material-tinted',
       'material-thumb',
-      'protection-card',
       'product-wash',
-      'hero-gradient',
       'hero-fill',
       'ambient-layer',
       'ambient-art',
@@ -710,10 +701,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
     expect(declarations).not.toContain('-webkit-backdrop-filter')
   })
 
-  it('keeps the two frosts that are not glass, under names that say what they do', () => {
-    expect(flat(utilityBlock('protection-card'))).toBe(
-      'backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);'
-    )
+  it('keeps the one frost that is not glass, under a name that says what it does', () => {
     expect(flat(utilityBlock('product-wash'))).toBe('backdrop-filter: blur(100px) saturate(1.5);')
     expect(declarations).not.toContain('backdrop-material')
   })

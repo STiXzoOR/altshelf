@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import { NEWS } from '@altshelf/constants/test-support/catalog'
+import { DELTA, LABEL_WORDS, NEWS } from '@altshelf/constants/test-support/catalog'
+import { Lockup } from '@/components/storefront/lockup'
 import { NewsCard } from '@/components/storefront/news-card'
 import { render } from '../../helpers/render'
 
@@ -140,6 +141,19 @@ describe('news-card', () => {
       expect(chin).toHaveClass('px-3', 'py-3')
       expect(view.container.querySelector('[data-slot="news-card-body"]')?.contains(chin)).toBe(true)
       expect(row.closest('a')).toBeNull()
+    })
+
+    it('shows its app as a lockup', () => {
+      const view = render(
+        <NewsCard
+          item={WITH_LINK!}
+          app={<Lockup listing={DELTA} size={48} pill='View' labelWords={LABEL_WORDS} href='/apps/delta' />}
+        />
+      )
+      const chin = view.container.querySelector('[data-slot="news-card-app"]')
+
+      expect(chin?.querySelector('[data-slot="lockup"]')).toHaveAttribute('href', '/apps/delta')
+      expect(chin?.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
     })
 
     it('renders no chin when the item names no app', () => {

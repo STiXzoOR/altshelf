@@ -120,8 +120,8 @@
   --ribbon-foreground: oklch(0.4024 0.0033 286.25); /* #48484a — --systemGray3-onDark */
 
   /* ---------- publisher colour, ADR 0040 ---------- */
-  /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero, a
-     feature card without artwork, a news card — as an inline style from `tintPair`, which chooses a foreground that
+  /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero,
+     an editorial card, a news card — as an inline style from `tintPair`, which chooses a foreground that
      reaches AA. The defaults are the key colour pair, so a page with no tint is AltShelf's own. */
   --tint: oklch(0.48 0.0855 198.88); /* #006c70 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
@@ -771,38 +771,20 @@ button:not(:disabled),
   }
 }
 
-/* `.today-card .protection-layer`: the frost behind a Today card's words and chin, over the artwork's foot. */
-@utility protection-card {
-  backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);
-}
-
 /* The product header's `.blur`: the artwork behind an app's lockup washed into its own colours (§20.9). */
 @utility product-wash {
   backdrop-filter: blur(100px) saturate(1.5);
 }
 
 /*
- * The expanded-media card's `.gradient` (§20.6), read from apps.apple.com on 2026-09-06: a 40px backdrop blur
- * painted with the artwork's colour at a quarter from the words' corner, under `saturate(1.5) brightness(.9)`, and
- * masked to that corner — an ellipse at the bottom-left and a 51° fade — so it protects the words and nothing else.
- * Below `lg` the words are centred at the foot, and the gradient rises straight from it.
+ * A card's own wash: its picture, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
+ * darkened and laid over the publisher's colour at three fifths, so white words read on it whatever the picture. The
+ * pictures in front of it keep their own light. The opacity is never animated.
  */
-@utility hero-gradient {
-  --hero-rotation: 0deg;
-  backdrop-filter: blur(40px);
-  /* The tint's quarter over black at .65 fading across the whole card (2026-09-07): with the screenshot filling
-     the card the lockup sits on arbitrary art, and this under the black-quarter pill is what holds AA on white. */
-  background:
-    linear-gradient(var(--hero-rotation), oklch(from var(--tint) l c h / 0.25) 0, transparent 50%),
-    linear-gradient(var(--hero-rotation), rgb(0 0 0 / 0.65) 0, transparent 100%);
-  filter: saturate(1.5) brightness(0.9);
-  mask-image: linear-gradient(var(--hero-rotation), #000 28%, transparent 56%);
-  @media (width >= theme(--breakpoint-lg)) {
-    --hero-rotation: 55deg;
-    mask-image:
-      radial-gradient(ellipse 127% 130% at 5% 100%, #000 18%, #000 24%, rgb(0 0 0 / 0.66) 32%, transparent 40%),
-      linear-gradient(51deg, #000, transparent 55%);
-  }
+@utility hero-fill {
+  filter: blur(40px) saturate(1.35) brightness(0.6);
+  transform: scale(1.2);
+  opacity: 0.6;
 }
 
 /*
@@ -813,17 +795,6 @@ button:not(:disabled),
  * veil element, so Apple's `background-size` is the picture's own scale. Its `--veil` is hsl(0 0% 94% / .65) on the
  * light page and black at .5 on the dark; `--pageBg` is the page ground.
  */
-/*
- * The expanded-media card's own wash (2026-09-07): Apple's editorial art covers its card, and a feed's portrait
- * screenshot left 78 % of ours flat tint at 1440. Under the sharp picture the same screenshot — or the icon, when
- * there is none, as the product icon glows — blurred and saturated to cover the card, at 1.2 so the blur's edges
- * never show, over the tint that paints while it loads.
- */
-@utility hero-fill {
-  filter: blur(40px) saturate(1.3);
-  transform: scale(1.2);
-}
-
 @utility ambient-layer {
   --ambient-speed: 0.66s;
   position: absolute;

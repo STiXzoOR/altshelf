@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, DOLPHIN, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -15,7 +15,8 @@ const props = {
   label: 'Featured',
   eyebrowFor: () => 'Featured',
   hrefFor: (bundleId: string) => `/apps/${bundleId}`,
-  actionLabel: 'View'
+  actionLabel: 'View',
+  labelWords: LABEL_WORDS
 }
 
 const listOf = (container: HTMLElement) => container.querySelector('[data-slot="shelf-list"]') as HTMLElement
@@ -29,7 +30,7 @@ describe('hero-carousel', () => {
     const strip = within(screen.getByRole('group', { name: 'Featured' }))
 
     expect(strip.getAllByRole('link')).toHaveLength(2)
-    expect(view.container.querySelectorAll('[data-slot="hero-card"]')).toHaveLength(2)
+    expect(view.container.querySelectorAll('[data-slot="editorial-card"]')).toHaveLength(2)
     expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="ambient-glow"]')).toBeNull()
   })

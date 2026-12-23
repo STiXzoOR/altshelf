@@ -2190,15 +2190,17 @@ it('orders labels as LABELS does', () =>
     `EditorialCardProps { variant: 'expanded' | 'today'; listing: Listing; eyebrow: string; title?: string; blurb?: string; image?: string; tint?: React.CSSProperties; href: string; action?: React.ReactNode; pill?: string; labelWords: Readonly<Record<Label, string>>; level?: 2 | 3 | 4; revealLabel?: string; priority?: boolean; stretch?: boolean; className?: string }`.
   - `image` and `title`/`blurb` let Task 46's feature card show a news item's image and words over its app.
 
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
-- [ ] Failing tests. Port the behaviours of `hero-card.test.tsx` and `feature-card.test.tsx` into
+- [x] Failing tests. Port the behaviours of `hero-card.test.tsx` and `feature-card.test.tsx` into
       `editorial-card.test.tsx` under `describe('expanded')` and `describe('today')`, then add:
   - `'is a Luma card: 32px corners from tablet, 28 on a phone, the card ring and shadow'`: `rounded-4xl` and
     `phone:rounded-3xl`.
   - `'keeps the words' protection layer (recipe B) as a masked blur that is the only backdrop filter in the card'`. In
     the protection layer: `backdrop-blur-[40px]` and a `mask-image`. The chin's pill and action carry no
-    `material-glass`. This is spec §4.2 rule 2.
+    `material-glass`. This is spec §4.2 rule 2. (2026-12-23: the approved card has no such layer. Its pictures stand
+    above its words on a wash that is already blurred, so the words' protection is a shade from the foot to 62 % black,
+    and the test holds that nothing in the card but the clear pill has a backdrop filter.)
   - `'is one stretched link, with the action laid over it as a sibling'`: `a::after` covers the card (`after:inset-0`);
     the action sits outside the `a` with `relative`, and no `z-` class wraps the protection layer. This is rule 3.
   - `'blurs its art only for mature listings'`.
@@ -2206,11 +2208,11 @@ it('orders labels as LABELS does', () =>
     `img` is gone from the tree, the card keeps its `tint` style, and the title and the lockup are still present. The
     art takes an `onError` that swaps to the `Fill`; Task 46's spotlight header image does the same.
   - `news-card.test.tsx`, `'shows its app as a lockup'`.
-- [ ] Run them; they fail.
-- [ ] Implement `EditorialCard`, keeping each variant's anatomy and art handling (`Art` and `Fill`) from the two
+- [x] Run them; they fail.
+- [x] Implement `EditorialCard`, keeping each variant's anatomy and art handling (`Art` and `Fill`) from the two
       sources. Migrate the three importers; delete the two components.
-- [ ] The tests pass. Stories: both variants with art, tint-only, and mature, in both schemes.
-- [ ] `pnpm check`; commit `feat(web): one editorial card for the hero and Today`; `pnpm plan:status`.
+- [x] The tests pass. Stories: both variants with art, tint-only, and mature, in both schemes.
+- [x] `pnpm check`; commit `feat(web): one editorial card for the hero and Today`; `pnpm plan:status`.
 
 ### Task 33: the controls are glass: segmented, chips and search
 

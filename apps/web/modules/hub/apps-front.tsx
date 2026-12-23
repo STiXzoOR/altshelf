@@ -110,6 +110,7 @@ export async function AppsFront(props: AppsFrontProps) {
           label={t('shelfFeatured')}
           eyebrowFor={eyebrowFor}
           hrefFor={hrefFor}
+          labelWords={labelWordsOf(labels)}
           actionLabel={t('view')}
           revealLabel={notices('reveal')}
           // 45 under the card to the next shelf's title, as the Apps and grouping dumps both have: 15 here and the 30
