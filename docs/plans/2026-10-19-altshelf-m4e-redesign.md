@@ -3190,6 +3190,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - Produces: `VersionsOverlay(props: { title: string; closeLabel: string; children: ReactNode })`, a client component
   that closes with `router.back()`.
 
+- [ ] A failing test, then the fix: a landscape screenshot is asked for at the width it is drawn at. `screenshots.tsx`
+      asks for 256 px whatever the shape, so wide ones are soft on every screen.
 - [ ] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
       until the reader reveals them. They never were (found on 2026-12-23; spec §7.8 blurs "icon, screenshots and
       artwork").
