@@ -14,7 +14,7 @@ catalog:
   '@commitlint/cli': 21.2.2
   '@commitlint/config-conventional': 21.2.2
   '@google/design.md': 0.4.0
-  '@hookform/resolvers': 5.9.1
+  '@hookform/resolvers': 7.0.25
   '@hugeicons/core-free-icons': 4.3.0
   '@hugeicons/react': 1.1.10
   '@lhci/cli': 0.15.1
@@ -29,15 +29,15 @@ catalog:
   '@storybook/react': 10.6.0
   '@t3-oss/env-nextjs': 0.13.11
   '@tailwindcss/postcss': 4.3.3
-  '@takumi-rs/core': 2.13.5
-  '@takumi-rs/helpers': 2.13.5
-  '@tanstack/react-query': 5.102.8
-  # 1.2.3 rather than the current 1.2.5: `trustPolicy: no-downgrade` refuses both later releases as a possible
-  # takeover, and `trustPolicyIgnoreAfter` only forgives a downgrade once the version is thirty days old. 1.2.4
-  # matures on 2026-09-06 and 1.2.5 on 2026-09-10; bump then, once the policy has stopped objecting.
+  '@takumi-rs/core': 2.23.2
+  '@takumi-rs/helpers': 2.23.2
+  '@tanstack/react-query': 5.108.9
   '@vercel/analytics': 2.0.1
-  '@vercel/firewall': 1.2.3
-  '@vercel/speed-insights': 2.0.0
+  # 1.2.6 rather than the current 2.0.2: `trustPolicy: no-downgrade` refuses both 2.x releases as a possible
+  # takeover, and `trustPolicyIgnoreAfter` only forgives a downgrade once the version is thirty days old. 2.0.2
+  # matures on 2027-01-15; bump then. Its one breaking change is a Node 22 minimum.
+  '@vercel/firewall': 1.2.6
+  '@vercel/speed-insights': 2.1.1
   '@testing-library/dom': 10.4.1
   '@testing-library/jest-dom': 7.0.1
   '@testing-library/react': 16.3.3
@@ -50,37 +50,37 @@ catalog:
   '@vitejs/plugin-react': 6.1.1
   '@vitest/browser-playwright': 4.1.11
   babel-plugin-react-compiler: 1.0.0
-  botid: 1.5.11
+  botid: 1.5.17
   bottleneck: 2.19.5
-  bplist-parser: 0.3.2
+  bplist-parser: 0.9.0
   class-variance-authority: 0.7.1
   axe-core: 4.13.0
   cmdk: 1.1.1
   cn: 0.2.4
   culori: 4.0.2
   dayjs: 1.11.23
-  drizzle-orm: 0.45.2
+  drizzle-orm: 0.45.4
   eslint-plugin-simple-import-sort: 14.0.0
   eslint-plugin-turbo: 2.11.17
-  fflate: 0.8.3
-  image-size: 2.0.2
+  fflate: 0.8.4
+  image-size: 2.4.0
   jsdom: 30.0.1
   json5: 2.2.3
   knip: 6.34.0
   lefthook: 2.1.12
   msw: 2.15.0
-  next-intl: 4.14.2
-  nuqs: 2.10.1
+  next-intl: 4.17.4
+  nuqs: 2.10.3
   next-themes: 0.4.6
   next: 16.3.4
-  octokit: 5.0.5
+  octokit: 5.0.7
   oxfmt: 0.66.0
   oxlint-tsgolint: 7.0.2001
   oxlint: 1.81.0
   picomatch: 4.0.7
-  plist: 5.0.0
+  plist: 6.0.1
   react-dom: 19.2.8
-  react-hook-form: 7.87.0
+  react-hook-form: 7.94.0
   react: 19.2.8
   shadcn: 4.20.1
   size-limit: 13.0.3
@@ -96,8 +96,8 @@ catalog:
   vite: 8.2.2
   vitest-axe: 0.1.0
   vitest: 4.1.11
-  yaml: 2.9.0
-  zod: 4.5.4
+  yaml: 2.9.1
+  zod: 4.6.7
 
 linkWorkspacePackages: true
 
