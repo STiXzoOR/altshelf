@@ -2,9 +2,9 @@
  * Reports which vendored components have drifted from the shadcn registry, ignoring formatting.
  *
  * `pnpm ui:diff` alone cannot answer this. The registry ships prettier's output — double quotes, its own import
- * order, its own wrapping — and this repository formats with oxfmt, so a raw diff flags all thirty-three
- * components on every run and the signal is lost entirely. Both sides are therefore passed through the same import sort and formatter before
- * being compared, which leaves only the divergence a reviewer would care about.
+ * order, its own wrapping — and this repository formats with oxfmt, so a raw diff flags every
+ * component on every run and the signal is lost entirely. Both sides are therefore passed through the same import
+ * sort and formatter before being compared, which leaves only the divergence a reviewer would care about.
  *
  * §8.1 requires this on pull requests that touch `src/components/`, and drift without a matching
  * `docs/ui-drift/<component>.md` entry is a failure: the ledger is the record, and a ledger nobody is forced to
@@ -26,13 +26,7 @@ const repoRoot = new URL('../../../', import.meta.url).pathname
  * Components we author rather than install; the registry knows nothing about them, and asking it would fail.
  * `vendored-components.test.ts` holds the same list and asserts the two agree.
  */
-const HAND_WRITTEN = new Set([
-  'confirm-dialog',
-  'icon',
-  'responsive-alert-dialog',
-  'responsive-dialog',
-  'view-transition'
-])
+const HAND_WRITTEN = new Set(['icon', 'responsive-alert-dialog', 'responsive-dialog', 'view-transition'])
 
 const ANSI = /\[[0-9;]*m/g
 
@@ -111,7 +105,7 @@ export function recordedComponents(): Set<string> {
 /**
  * Both sides go through the same two passes the repository applies to its own source: oxlint's import sort, then
  * oxfmt. The sort matters as much as the formatting — the registry ships its imports in authoring order and
- * `pnpm lint:fix` reorders ours, which on its own makes twenty-nine of thirty-three components look changed.
+ * `pnpm lint:fix` reorders ours, which on its own makes nearly every component look changed.
  *
  * The scratch directory lives inside the repository because oxlint resolves `.oxlintrc.json` from the file's own
  * path, and a file in the system temp directory would be linted with default rules.

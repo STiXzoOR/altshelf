@@ -906,9 +906,8 @@ Base UI suppresses a nested popup's backdrop structurally and a swap flow would 
 branch sets `--drawer-content-max-height: 92dvh` as a variable the primitive reads, not an overriding class. `Content`
 sets no width; a dialog that wants one says so in its own `className` with `sm:max-w-*`, which is inert in the drawer's
 range. `Footer` adds `flex-col-reverse` on the drawer so buttons stack in the same order in both shells. `Close` routes
-through the shared context. `preventOutsideClose` lets a dirty form route every close through one confirmation.
-`confirm-dialog` is the assembled two-answer question on top, reached for before composing a confirmation by hand.
-Motion is the M8 sheet contract: `--ease-sheet`, 400 ms, the iOS curve.
+through the shared context. `preventOutsideClose` lets a dirty form route every close through one confirmation. Motion
+is the M8 sheet contract: `--ease-sheet`, 400 ms, the iOS curve.
 
 `components/view-transition` delegates to React's `ViewTransition` when present and renders children through when it is
 not, so jsdom suites never see an invalid element type.

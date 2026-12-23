@@ -94,7 +94,7 @@
      that is supposed to be the single source of truth. `pnpm ui:add chart` brings its own if that ever changes. */
 
   /* ---------- shape ---------- */
-  /* Kept for the registry components that read it by name (sonner). The scale itself is the App Store's six
+  /* Kept for the registry components that read it by name. The scale itself is the App Store's six
      radii, declared in `@theme` below (§20.3); nothing is derived from this number any more. */
   --radius: 17px;
 }

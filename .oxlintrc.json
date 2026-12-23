@@ -191,7 +191,6 @@
     },
     {
       "files": [
-        "packages/ui/src/components/confirm-dialog.tsx",
         "packages/ui/src/components/icon.tsx",
         "packages/ui/src/components/responsive-alert-dialog.tsx",
         "packages/ui/src/components/responsive-dialog.tsx",

@@ -265,10 +265,10 @@ Moved here from Task 63, so nothing is migrated only to be deleted.
 entries, and the dependencies only they used (`cmdk`, `sonner`). Keep `popover`, `spinner`, `switch` and
 `view-transition`: later tasks use them.
 
-- [ ] Confirm each has no importer outside itself (`rg "components/<name>'"`, the stories and the app). One that has an
+- [x] Confirm each has no importer outside itself (`rg "components/<name>'"`, the stories and the app). One that has an
       importer stays, and is migrated in Task 1b or 1c.
-- [ ] Delete them. `pnpm check` (knip reports nothing new), `pnpm test`, `pnpm size-limit`; record the number.
-- [ ] Commit `chore(ui): delete the vendored components nothing uses`. Then `pnpm plan:status`.
+- [x] Delete them. `pnpm check` (knip reports nothing new), `pnpm test`, `pnpm size-limit`; record the number.
+- [x] Commit `chore(ui): delete the vendored components nothing uses`. Then `pnpm plan:status`.
 
 ### Task 1b: the controls on UI SDK
 

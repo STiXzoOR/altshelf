@@ -19,13 +19,7 @@ const root = join(import.meta.dirname, '../../../..')
 const components = join(root, 'packages/ui/src/components')
 
 /** Components authored here rather than installed from the registry. Kept in sync with the override below. */
-const HAND_WRITTEN = [
-  'confirm-dialog.tsx',
-  'icon.tsx',
-  'responsive-alert-dialog.tsx',
-  'responsive-dialog.tsx',
-  'view-transition.tsx'
-]
+const HAND_WRITTEN = ['icon.tsx', 'responsive-alert-dialog.tsx', 'responsive-dialog.tsx', 'view-transition.tsx']
 
 const HOUSE_RULES = ['altshelf-style/no-inline-object-type', 'altshelf-style/no-object-destructuring']
 
