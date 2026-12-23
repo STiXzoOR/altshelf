@@ -1,7 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@altshelf/ui/components/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger
+} from '@altshelf/ui/components/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@altshelf/ui/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@altshelf/ui/components/tooltip'
 
@@ -47,30 +55,61 @@ it('a popover keeps 5px from the edge, and what it is told to', async () => {
   await waitFor(() => expect(room('far')).toBe(`${SCREEN - OFFSET - 20}px`))
 })
 
-it('a menu keeps 5px from the edge', async () => {
+it.each([
+  ['5px', {}, 5],
+  ['what it is told to', { collisionPadding: 20 }, 20]
+])('a menu keeps %s from the edge', async (_margin, props, padding) => {
   render(
     <DropdownMenu>
       <DropdownMenuTrigger>Store</DropdownMenuTrigger>
-      <DropdownMenuContent>words</DropdownMenuContent>
+      <DropdownMenuContent {...props}>words</DropdownMenuContent>
     </DropdownMenu>
   )
 
   await userEvent.click(screen.getByRole('button', { name: 'Store' }))
 
-  await waitFor(() => expect(room('dropdown-menu-content')).toBe(`${SCREEN - OFFSET - 5}px`))
+  await waitFor(() => expect(room('dropdown-menu-content')).toBe(`${SCREEN - OFFSET - padding}px`))
 })
 
-it('a tooltip keeps 5px from the edge, and its arrow 5px from its corner', async () => {
+it('a submenu keeps 5px from the edge, above it and below, since it opens to the side', async () => {
+  render(
+    <DropdownMenu>
+      <DropdownMenuTrigger>Store</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuItem>AltStore Classic</DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  screen.getByRole('button', { name: 'Store' }).focus()
+  await userEvent.keyboard('{Enter}')
+  await waitFor(() => expect(screen.getByRole('menuitem', { name: 'More' })).toHaveFocus())
+  await userEvent.keyboard('{ArrowRight}')
+
+  await waitFor(() => expect(room('dropdown-menu-sub-content')).toBe(`${SCREEN - 5 * 2}px`))
+})
+
+it.each([
+  ['5px from the edge, and its arrow 5px from its corner', {}, 5, 5],
+  ['what it is told to, and so does its arrow', { collisionPadding: 20, arrowPadding: 12 }, 20, 12]
+])('a tooltip keeps %s', async (_margin, props, padding, arrow) => {
   render(
     <Tooltip delay={0}>
       <TooltipTrigger>Settings</TooltipTrigger>
-      <TooltipContent side='bottom'>words</TooltipContent>
+      <TooltipContent side='bottom' {...props}>
+        words
+      </TooltipContent>
     </Tooltip>
   )
 
   await userEvent.hover(screen.getByRole('button', { name: 'Settings' }))
 
-  await waitFor(() => expect(room('tooltip-content')).toBe(`${SCREEN - OFFSET - 5}px`))
+  await waitFor(() => expect(room('tooltip-content')).toBe(`${SCREEN - OFFSET - padding}px`))
   const tooltip = document.querySelector<HTMLElement>('[data-slot="tooltip-content"]')
-  expect(tooltip?.style.getPropertyValue('--arrow-offset')).toBe('5px')
+  expect(tooltip?.style.getPropertyValue('--arrow-offset')).toBe(`${arrow}px`)
 })
