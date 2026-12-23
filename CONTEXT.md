@@ -49,11 +49,17 @@ which deep-link scheme a Get button uses and which listings a store shows.
 
 ## Store
 
-The client a reader installs with: AltStore PAL, AltStore Classic or SideStore, or all of them when no choice has been
-made. A store can install the kinds it understands — PAL the `pal` kind, Classic and SideStore the `ipa` kind — and the
+The client a reader installs with: AltStore PAL, AltStore Classic, SideStore, Feather or LiveContainer, or all of them
+when no choice has been made. Feather signs an app with the reader's own certificate; LiveContainer runs apps inside
+itself. A store can install the kinds it understands — PAL the `pal` kind, the other four the `ipa` kind — and the
 reader's store decides what every page contains: a listing, a source, a news item or a count is in the store when the
-store can install it. The choice is the reader's, kept as a cookie the server reads (ADR 0043). _Avoid_: client (for the
-choice itself), store switch, store filter, platform.
+store can install it. The choice is the reader's, kept as a cookie the server reads (ADR 0043).
+
+Get works in one of two modes, and the store decides which. In **source mode** — PAL, Classic and SideStore — Get adds
+the source that carries the app, so its updates keep arriving. In **install mode** — Feather and LiveContainer — Get
+hands over the app itself.
+
+_Avoid_: client (for the choice itself), store switch, store filter, platform.
 
 ## Trust
 

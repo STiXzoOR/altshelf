@@ -1027,7 +1027,7 @@ test `packages/constants/__tests__/stores.test.ts`.
   - `getModeFor(store: StoreId): 'source' | 'install'`.
   - `canAddSource(store: StoreId, source: { hasPalApp: boolean }): boolean`.
 
-- [ ] Failing tests. `storesFor(['ipa'])` now equals `['classic', 'sidestore', 'feather', 'livecontainer']`; the "both
+- [x] Failing tests. `storesFor(['ipa'])` now equals `['classic', 'sidestore', 'feather', 'livecontainer']`; the "both
       kinds" case lists all five; and:
 
 ```ts
@@ -1052,13 +1052,13 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
 })
 ```
 
-- [ ] Run `pnpm --filter @altshelf/constants test` and see it fail.
-- [ ] Implement. `KINDS_PER_STORE` gains `feather: ['ipa']` and `livecontainer: ['ipa']`, and the doc comment names the
+- [x] Run `pnpm --filter @altshelf/constants test` and see it fail.
+- [x] Implement. `KINDS_PER_STORE` gains `feather: ['ipa']` and `livecontainer: ['ipa']`, and the doc comment names the
       five clients. `CONTEXT.md` § Store gains Feather (signs with the reader's own certificate) and LiveContainer (runs
       apps inside itself), and defines "install mode" and "source mode".
-- [ ] Run it and see it pass; `pnpm typecheck` lists every `Record<StoreId, …>` that now misses two keys. Those are Task
+- [x] Run it and see it pass; `pnpm typecheck` lists every `Record<StoreId, …>` that now misses two keys. Those are Task
       15's.
-- [ ] Commit `feat(constants): Feather and LiveContainer join the stores`. Then `pnpm plan:status`.
+- [x] Commit `feat(constants): Feather and LiveContainer join the stores`. Then `pnpm plan:status`.
 
 ### Task 15: the web knows five stores
 

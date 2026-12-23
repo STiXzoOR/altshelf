@@ -13,7 +13,7 @@
 import type { Kind } from '@altshelf/core/kinds'
 
 /** A client a visitor can install with. The store switch filters listings by these. */
-export type StoreId = 'pal' | 'classic' | 'sidestore'
+export type StoreId = 'pal' | 'classic' | 'sidestore' | 'feather' | 'livecontainer'
 
 /** One piece of a publisher's artwork. `device` decides which tab of the screenshots component it appears under. */
 export interface Screenshot {

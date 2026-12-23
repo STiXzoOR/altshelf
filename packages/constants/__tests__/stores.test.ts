@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kindsFor, storesFor } from '../src/stores'
+import { canAddSource, clientFor, getModeFor, kindsFor, STORE_IDS, storesFor } from '../src/stores'
 
 /**
  * Which client can install a listing, and which kinds a client installs. The second is what every catalogue read
@@ -12,9 +12,14 @@ describe('kindsFor', () => {
     expect(kindsFor('pal')).toEqual(['pal'])
   })
 
-  it('names the archive kind for both sideloading clients', () => {
+  it('names the archive kind for AltStore Classic and SideStore', () => {
     expect(kindsFor('classic')).toEqual(['ipa'])
     expect(kindsFor('sidestore')).toEqual(['ipa'])
+  })
+
+  it('names the archive kind for Feather and LiveContainer', () => {
+    expect(kindsFor('feather')).toEqual(['ipa'])
+    expect(kindsFor('livecontainer')).toEqual(['ipa'])
   })
 })
 
@@ -23,15 +28,41 @@ describe('storesFor', () => {
     expect(storesFor(['pal'])).toEqual(['pal'])
   })
 
-  it('offers both sideloading clients for an ipa listing', () => {
-    expect(storesFor(['ipa'])).toEqual(['classic', 'sidestore'])
+  it('offers every sideloading client for an ipa listing', () => {
+    expect(storesFor(['ipa'])).toEqual(['classic', 'sidestore', 'feather', 'livecontainer'])
   })
 
   it('offers every client for a listing carrying both kinds', () => {
-    expect(storesFor(['pal', 'ipa'])).toEqual(['pal', 'classic', 'sidestore'])
+    expect(storesFor(['pal', 'ipa'])).toEqual(['pal', 'classic', 'sidestore', 'feather', 'livecontainer'])
   })
 
   it('offers none when the feed said nothing that could be read', () => {
     expect(storesFor([])).toEqual([])
+  })
+})
+
+describe('clientFor', () => {
+  it.each([
+    ['pal', 'altstore-pal'],
+    ['classic', 'altstore-classic'],
+    ['sidestore', 'sidestore'],
+    ['feather', 'feather'],
+    ['livecontainer', 'livecontainer']
+  ] as const)('installs %s with the %s client', (store, client) => {
+    expect(clientFor(store)).toBe(client)
+  })
+})
+
+describe('getModeFor', () => {
+  it('adds the source for the AltStore family and SideStore, and sends the app itself to the other two', () => {
+    expect(STORE_IDS.map(getModeFor)).toEqual(['source', 'source', 'source', 'install', 'install'])
+  })
+})
+
+describe('canAddSource', () => {
+  it('keeps Feather away from a source holding one PAL app, and nobody else', () => {
+    expect(canAddSource('feather', { hasPalApp: true })).toBe(false)
+    expect(canAddSource('feather', { hasPalApp: false })).toBe(true)
+    expect(canAddSource('livecontainer', { hasPalApp: true })).toBe(true)
   })
 })
