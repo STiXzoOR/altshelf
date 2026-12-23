@@ -53,8 +53,8 @@ describe('the home page', () => {
 
     const stack = view.container.querySelector('[data-slot="front-stack"]')
     // apps.apple.com: the Today row 8px under the title box on a phone, 16 from lg.
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'pt-2', 'sm:pt-6', 'lg:pt-4')
-    expect(stack).not.toHaveClass('lg:gap-10', 'px-4', 'sm:px-6')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-(--gutter)', 'pt-2', 'sm:pt-6', 'lg:pt-4')
+    expect(stack).not.toHaveClass('lg:gap-10', 'px-6.25', 'lg:px-10')
     expect(view.container.querySelector('[data-slot="today-row"]')).toHaveClass('sm:pb-4.5')
   })
 
