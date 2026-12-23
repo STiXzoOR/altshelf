@@ -125,7 +125,8 @@ task below that says otherwise is out of date: follow this section.
     `autocomplete`, `toast`, `toggle`, `radio`, `switch` and `tabs` → the parts of the same name; the segmented control
     → `segmented-control`. `ResponsivePopover` and `ResponsiveDialog` are thin wrappers that set `presentation` from the
     phone query, not two trees. Only `packages/ui` imports UI SDK. A test that pinned a Base UI attribute pins the UI
-    SDK one.
+    SDK one. **2026-12-23:** `sheet` stays on `dialog` for Task 1c, where the look may not change. Its menu bar goes in
+    Task 26, and Task 27 builds the floating sidebar panel, on `drawer` with `side` if the panel is to follow a finger.
 21. **The approved material values** replace Task 3's where they differ:
     - `material-glass`, light fill `linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.6))`; dark
       `linear-gradient(180deg, oklch(0.34 0 0 / 0.72), oklch(0.22 0 0 / 0.66))`; `blur(22px) saturate(180%)` in both.
