@@ -3,6 +3,9 @@
 **Diverges:** five variants the registry does not ship — `pill`, `filled`, `glass`, `dark` and `tint` — two sizes —
 `pill` and `pill-sm` — and the press translate removed from the base.
 
+The button is UI SDK's `Button` (ADR 0049), named `button` through `slotted` in `lib/slot.ts`. A link in `render` stays
+a link to a reader, where Base UI called it a button.
+
 **Why:** the five are `apps.apple.com`'s `.get-button` (spec §20.6): `pill` is `.gray`, the key colour as words on 6 %
 of itself, 10 % under the pointer, 7 % pressed, the alphas a third higher in dark; `filled` is `.blue`, the key colour
 under white, a shade darker under the pointer; `glass` is `.transparent`, white at a quarter on the App Store's

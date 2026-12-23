@@ -285,15 +285,15 @@ entries, and the dependencies only they used (`cmdk`, `sonner`). Keep `popover`,
 classes. `render` stays the way to change the element. `useRender` and `mergeProps` come from UI SDK's `primitive`
 export. State attributes follow UI SDK's (`data-checked`, `data-selected`); classes and consumers move with them.
 
-- [ ] Read `node_modules/@ui-sdk/react/docs/` for each primitive first: `rendering.md`, `custom-parts.md`,
+- [x] Read `node_modules/@ui-sdk/react/docs/` for each primitive first: `rendering.md`, `custom-parts.md`,
       `parts-and-composition.md`, `server-rendering.md` and the component's own page.
-- [ ] Failing tests: for each component, one that pins its keyboard behaviour, its accessible role and name, its
+- [x] Failing tests: for each component, one that pins its keyboard behaviour, its accessible role and name, its
       `data-slot`s and `render` with a link. Where the test passes on Base UI already, that is the contract the move has
       to keep; add a conventions test, `'no component imports @base-ui/react'`, listing the ones still to move.
-- [ ] Move them one at a time, running that component's tests after each.
-- [ ] A server component that renders one of these still renders on the server: `button` and `item` gain no
+- [x] Move them one at a time, running that component's tests after each.
+- [x] A server component that renders one of these still renders on the server: `button` and `item` gain no
       `'use client'` they did not have.
-- [ ] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`. Commit `feat(ui): the controls on UI SDK`.
+- [x] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`. Commit `feat(ui): the controls on UI SDK`.
       Then `pnpm plan:status`.
 
 ### Task 1c: the overlays on UI SDK, and Base UI leaves

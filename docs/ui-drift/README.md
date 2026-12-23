@@ -25,15 +25,24 @@ directory in a committed file is a leak.
 | Component      | Diverges in                                                                                                                                                                        |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `alert-dialog` | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
-| `button`       | the App Store's pill: five variants, two sizes, no press translate                                                                                                                 |
+| `badge`        | on UI SDK (ADR 0049)                                                                                                                                                               |
+| `button-group` | on UI SDK (ADR 0049)                                                                                                                                                               |
+| `button`       | the App Store's pill: five variants, two sizes, no press translate; on UI SDK (ADR 0049)                                                                                           |
 | `dialog`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
 | `drawer`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; the popup at `rounded-2xl`, full-bleed (`--drawer-inset` 0) and square at the foot, as an iOS sheet (2026-09-07) |
 | `input-group`  | the rings, which do not yet exclude a control inside a popup                                                                                                                       |
-| `item`         | the padding for a menu whose slot this package does not use                                                                                                                        |
+| `input`        | on UI SDK (ADR 0049)                                                                                                                                                               |
+| `item`         | the padding for a menu whose slot this package does not use; on UI SDK (ADR 0049)                                                                                                  |
+| `radio-group`  | on UI SDK (ADR 0049)                                                                                                                                                               |
+| `separator`    | on UI SDK (ADR 0049)                                                                                                                                                               |
 | `sheet`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
-| `sidebar`      | no cookie, `usePreference` instead, and a 260px width                                                                                                                              |
+| `sidebar`      | no cookie, `usePreference` instead, and a 260px width; on UI SDK (ADR 0049)                                                                                                        |
 | `spinner`      | the props type, for `exactOptionalPropertyTypes` and Hugeicons                                                                                                                     |
-| `tabs`         | the inactive trigger keeps the primary label colour, for AA                                                                                                                        |
+| `switch`       | on UI SDK (ADR 0049)                                                                                                                                                               |
+| `tabs`         | the inactive trigger keeps the primary label colour, for AA; on UI SDK (ADR 0049)                                                                                                  |
+| `toggle-group` | on UI SDK (ADR 0049)                                                                                                                                                               |
+| `toggle`       | on UI SDK (ADR 0049)                                                                                                                                                               |
+| `tooltip`      | on UI SDK (ADR 0049); no portal, positioner or provider; rendered into the body                                                                                                    |
 
 ## Four registry items deliberately not used
 

@@ -1,18 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Button } from '@altshelf/ui/components/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@altshelf/ui/components/tooltip'
-
-/** jsdom has neither, and a popup placed beside its trigger asks for both. */
-beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Element.prototype.getAnimations ??= () => []
-})
 
 const settings = (onClick = vi.fn()) =>
   render(

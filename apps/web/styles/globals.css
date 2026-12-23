@@ -5,12 +5,12 @@
  * to inference gets an order that depends on import order — and a component class starts losing to a utility, or
  * winning over one, in ways that look random from the screen rather than traceable to a file. The bare statement
  * fixes it. CSS allows exactly one thing before `@import`, which is this, so the order of the two lines is the
- * whole point of the file.
+ * whole point of the file. UI SDK's layer is named first, because everything here has to win over it.
  *
  * No token is declared here. `packages/ui/src/styles/globals.css` is the only definition of one (§8.3).
  */
 
-@layer theme, base, components, utilities;
+@layer ui-sdk, theme, base, components, utilities;
 
 @import '@altshelf/ui/styles/globals.css';
 

@@ -49,6 +49,9 @@ catalog:
   '@types/picomatch': 4.0.3
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
+  # Behaviours for every component in packages/ui (ADR 0049). A beta that ships often: the two move together, exactly.
+  '@ui-sdk/core': 0.1.0-beta.26
+  '@ui-sdk/react': 0.1.0-beta.26
   '@vitejs/plugin-react': 6.4.0
   '@vitest/browser-playwright': 5.1.2
   babel-plugin-react-compiler: 1.0.0

@@ -1,5 +1,6 @@
-import { Button as ButtonPrimitive } from '@base-ui/react/button'
+import { Button as ButtonPrimitive, type ButtonProps } from '@ui-sdk/react/button'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
 const buttonVariants = cva(
@@ -68,9 +69,17 @@ function Button({
   className,
   variant = 'default',
   size = 'default',
+  render,
+  'data-slot': slot = 'button',
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return <ButtonPrimitive data-slot='button' className={cn(buttonVariants({ variant, size, className }))} {...props} />
+}: ButtonProps & SlotProps & VariantProps<typeof buttonVariants>) {
+  return (
+    <ButtonPrimitive
+      render={slotted('button', slot, render)}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
 }
 
 export { Button, buttonVariants }

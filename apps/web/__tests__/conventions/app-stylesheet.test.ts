@@ -17,12 +17,18 @@ const declarations = stripComments(css).trim()
 
 describe('the app stylesheet', () => {
   it('opens with the bare layer statement, before anything else', () => {
-    expect(declarations.split('\n')[0]).toBe('@layer theme, base, components, utilities;')
+    expect(declarations.split('\n')[0]).toBe('@layer ui-sdk, theme, base, components, utilities;')
   })
 
-  it('names the layers in Tailwind 4 order, so utilities still win', () => {
+  it('names the layers in Tailwind 4 order under UI SDK’s, so utilities still win over both', () => {
     const statement = /@layer ([^;{]+);/.exec(declarations)?.[1] ?? ''
-    expect(statement.split(',').map((name) => name.trim())).toEqual(['theme', 'base', 'components', 'utilities'])
+    expect(statement.split(',').map((name) => name.trim())).toEqual([
+      'ui-sdk',
+      'theme',
+      'base',
+      'components',
+      'utilities'
+    ])
   })
 
   it('imports the token stylesheet after the statement and nothing before it', () => {

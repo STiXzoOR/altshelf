@@ -9,27 +9,7 @@ import { expect, it } from 'vitest'
 
 const components = join(import.meta.dirname, '../../../../packages/ui/src/components')
 
-const STILL_TO_MOVE = [
-  'alert-dialog.tsx',
-  'badge.tsx',
-  'button-group.tsx',
-  'button.tsx',
-  'dialog.tsx',
-  'drawer.tsx',
-  'dropdown-menu.tsx',
-  'input.tsx',
-  'item.tsx',
-  'popover.tsx',
-  'radio-group.tsx',
-  'separator.tsx',
-  'sheet.tsx',
-  'sidebar.tsx',
-  'switch.tsx',
-  'tabs.tsx',
-  'toggle-group.tsx',
-  'toggle.tsx',
-  'tooltip.tsx'
-]
+const STILL_TO_MOVE = ['alert-dialog.tsx', 'dialog.tsx', 'drawer.tsx', 'dropdown-menu.tsx', 'popover.tsx', 'sheet.tsx']
 
 it('no component imports @base-ui/react', () => {
   const importers = readdirSync(components).filter((name) =>

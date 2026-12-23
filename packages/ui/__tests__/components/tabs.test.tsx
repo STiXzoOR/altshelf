@@ -59,6 +59,15 @@ describe('the tabs', () => {
     expect(screen.queryByText('Phone shots')).not.toBeInTheDocument()
   })
 
+  it('say which one is chosen in the attribute its classes read', () => {
+    devices()
+
+    const [chosen, other] = screen.getAllByRole('tab')
+    expect(chosen).toHaveAttribute('data-selected')
+    expect(chosen).toHaveClass('data-selected:bg-background')
+    expect(other).not.toHaveAttribute('data-selected')
+  })
+
   it('move with the arrow keys, and wait for Enter to change the panel', async () => {
     devices()
 

@@ -1,6 +1,7 @@
 # sidebar
 
-**Diverges:** three changes, all in `SidebarProvider`.
+**Diverges:** three changes in `SidebarProvider`, and `renderElement` and `mergeProps` from UI SDK in place of Base UI's
+`useRender` and `mergeProps` (ADR 0049).
 
 1. `SIDEBAR_COOKIE_NAME`, `SIDEBAR_COOKIE_MAX_AGE` and the `document.cookie` write in `setOpen` are gone.
 2. Nothing replaces it. Open state is the caller's, through the `open` and `onOpenChange` props the registry already

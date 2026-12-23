@@ -7,7 +7,7 @@ import { stripComments, tokenOf, tokensOf } from './helpers/css'
  * The shape of `packages/ui/src/styles/globals.css`, as fixed by spec §8.3.
  *
  * Two things here are load-bearing in a way that fails quietly rather than loudly, which is why they are pinned:
- * the import order, because `shadcn/tailwind.css` declares the `data-*` custom variants every Base UI component
+ * the import order, because `shadcn/tailwind.css` declares the `data-*` custom variants every component
  * styles itself with; and the scope of the pointer rule, because widening it is a one-word edit that no reviewer
  * would notice and that changes the cursor on every link and every run of text.
  *
@@ -22,10 +22,16 @@ const css = readFileSync(stylesheet, 'utf8')
 const declarations = stripComments(css)
 
 describe('import order', () => {
-  it('is tailwindcss, then tw-animate-css, then shadcn/tailwind.css, with nothing between them', () => {
+  it('is UI SDK’s layer, then tailwindcss, tw-animate-css and shadcn/tailwind.css, with nothing between them', () => {
     const imports = [...css.matchAll(/^@import\s+'([^']+)';/gm)].map((match) => match[1] ?? '')
 
-    expect(imports).toEqual(['tailwindcss', 'tw-animate-css', 'shadcn/tailwind.css'])
+    expect(imports).toEqual(['@ui-sdk/core/layer.css', 'tailwindcss', 'tw-animate-css', 'shadcn/tailwind.css'])
+  })
+
+  it('reads the selected state as UI SDK writes it, which the registry’s own variant does not', () => {
+    expect(declarations.replaceAll(/\s+/g, ' ')).toContain(
+      "@custom-variant data-selected { &:where([data-selected]:not([data-selected='false'])) { @slot; } }"
+    )
   })
 
   it('declares the dark variant after the imports and before the tokens', () => {

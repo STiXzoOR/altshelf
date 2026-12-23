@@ -13,16 +13,25 @@
  * and `shadow-sm` and means what `apps.apple.com` means by 1000px, 17px and `0 3px 9px`. Type roles are
  * `@utility text-<role>`: the App Store's size and line height at every width — the website uses one scale.
  *
- * The import order below is load-bearing and nothing may be inserted between the three: `shadcn/tailwind.css`
- * declares the `data-*` custom variants the Base UI components depend on, and the `scroll-fade` and `no-scrollbar`
- * utilities the storefront composes with.
+ * The import order below is load-bearing and nothing may be inserted between the four. UI SDK's sheet comes first
+ * because it only names its layer and what keeps a closed popup hidden: before Tailwind, every class here wins over
+ * it. `shadcn/tailwind.css` declares the `data-*` custom variants the components style themselves with, and the
+ * `scroll-fade` and `no-scrollbar` utilities the storefront composes with.
  */
 
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
+
+/* The registry's own reads `data-selected="true"`; UI SDK writes the attribute bare, as it does every other state. */
+@custom-variant data-selected {
+  &:where([data-selected]:not([data-selected='false'])) {
+    @slot;
+  }
+}
 
 /* The package names its own components as a Tailwind source. A consumer that imports this file alone scans its own
    tree and not this one, and every primitive's utility would then exist only while some file of theirs happened to
