@@ -193,6 +193,14 @@ task below that says otherwise is out of date: follow this section.
     paint 6 % larger than approved. The type roles and the spacing unit carry a factor of 16/17 there. A page title is
     34 px on an iPhone at the default text size, and still grows with the reader's setting.
 
+38. **Words on glass read over any page** (2026-12-23). Content of every brightness scrolls behind the bars, so each
+    word on them reaches 4.5:1 and each glyph 3:1 with pure black and with pure white behind the glass, by a test that
+    computes it from the stylesheet. `material-glass` itself stays as approved. The desktop sidebar has a fill of its
+    own: light, white at 0.8 to 0.78; dark, `oklch(0.304 0 0 / 0.86)` to `oklch(0.193 0 0 / 0.86)`. The iPad's sidebar
+    panel is thick glass. Where the key colour falls short as a word on glass (the current tab, "every store"), the word
+    takes `--foreground` and its weight says it is current, while the glyph keeps the key colour. If a bar still falls
+    short, it gets a fill of its own, the smallest that passes (Tasks 25, 27, 28 and 29).
+
 ## Global Constraints
 
 - TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
@@ -1831,6 +1839,8 @@ it('orders labels as LABELS does', () =>
   - `TabItem { href: string; label: string; icon: IconSvgElement; current: boolean }`.
   - `TabLink { href: string; label: string; current: boolean }`.
 
+- [ ] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
+      both schemes.
 - [ ] Failing tests in `tab-bar.test.tsx`:
   - `'is one navigation landmark named by its label'`: `getByRole('navigation', { name: 'Tabs' })`.
   - `'marks the current tab and only it'`: exactly one link has `aria-current="page"`.
@@ -1972,6 +1982,8 @@ it('orders labels as LABELS does', () =>
   - `SidebarPanel(props: { label: string; toggleLabel: string; children: React.ReactNode })`. The toggle it renders is
     what the top `TabBar` receives as `sidebarToggle`.
 
+- [ ] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
+      both schemes.
 - [ ] Failing tests, `sidebar.test.tsx`:
   - `'floats as a glass panel 12px from the window with 28px corners and no border'`: the rail carries `material-glass`,
     `m-3`, `rounded-3xl`, `sticky` and `top-3`, and no `border-e`.
