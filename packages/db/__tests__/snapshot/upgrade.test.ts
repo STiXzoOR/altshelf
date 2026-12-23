@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -42,6 +42,14 @@ const olderSnapshot = (): string => {
   return path
 }
 
+/** What the only feed in `olderSnapshot` last answered. */
+const validatorsOf = (path: string) => {
+  const file = new DatabaseSync(path, { readOnly: true })
+  const row = { ...file.prepare('select etag, last_modified, content_hash from sources').get() }
+  file.close()
+  return row
+}
+
 describe('upgradeSnapshot', () => {
   it('gives an older snapshot every table and column a new one has, and keeps its rows', () => {
     const path = olderSnapshot()
@@ -58,22 +66,47 @@ describe('upgradeSnapshot', () => {
 
   // The feed's column is empty until the feed is read again, and an unchanged feed would answer 304 for ever.
   it('forgets what each feed last answered when a feed’s own table gained a column, and only then', () => {
-    const validators = (path: string) => {
-      const file = new DatabaseSync(path, { readOnly: true })
-      const row = { ...file.prepare('select etag, last_modified, content_hash from sources').get() }
-      file.close()
-      return row
-    }
     const path = olderSnapshot()
     upgradeSnapshot(path)
-    expect(validators(path)).toEqual({ etag: null, last_modified: null, content_hash: null })
+    expect(validatorsOf(path)).toEqual({ etag: null, last_modified: null, content_hash: null })
 
     const file = new DatabaseSync(path)
     file.exec("update sources set etag = 'W/two', last_modified = 'Wed', content_hash = 'hash-two'")
     file.exec('alter table catalog drop column emulator')
     file.close()
     upgradeSnapshot(path)
-    expect(validators(path)).toEqual({ etag: 'W/two', last_modified: 'Wed', content_hash: 'hash-two' })
+    expect(validatorsOf(path)).toEqual({ etag: 'W/two', last_modified: 'Wed', content_hash: 'hash-two' })
+  })
+
+  // Half an upgrade would never be finished: the next one finds the column there and does not clear the validators, so
+  // the unchanged feeds answer 304 and the column stays empty with nothing to say why.
+  it('leaves nothing behind when it is interrupted, so the next one does all of it', () => {
+    const path = olderSnapshot()
+    const before = shapeOf(path)
+    const file = new DatabaseSync(path)
+    file.exec("create trigger interrupt before update on sources begin select raise(abort, 'interrupted'); end")
+
+    expect(() => upgradeSnapshot(path)).toThrow('interrupted')
+    expect(shapeOf(path)).toEqual(before)
+    expect(validatorsOf(path)).toEqual({ etag: 'W/one', last_modified: 'Tue', content_hash: 'hash' })
+
+    file.exec('drop trigger interrupt')
+    file.close()
+    upgradeSnapshot(path)
+    expect(shapeOf(path)['apps']).toContain('beta')
+    expect(shapeOf(path)).toHaveProperty('category_overrides')
+    expect(validatorsOf(path)).toEqual({ etag: null, last_modified: null, content_hash: null })
+  })
+
+  // SQLite opens a 0-byte file as an empty database. A download that went wrong leaves one, and a run that started from
+  // it would publish a catalogue without every source that happens to be offline.
+  it('refuses a 0-byte file, and leaves it as it was', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'altshelf-upgrade-')), 'empty.db')
+    writeFileSync(path, '')
+
+    expect(() => upgradeSnapshot(path)).toThrow(/is empty, not a snapshot/)
+    expect(() => openForWriting(path)).toThrow(/is empty, not a snapshot/)
+    expect(statSync(path).size).toBe(0)
   })
 
   it('happens when a run opens the snapshot it wrote last time', async () => {
