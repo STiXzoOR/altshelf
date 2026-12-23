@@ -43,7 +43,7 @@ test('a phone chooses its store from the pill in a page’s title', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).click()
-  await page.getByRole('dialog', { name: 'Get opens' }).getByText('Classic', { exact: true }).click()
+  await page.getByRole('dialog', { name: 'Get opens' }).getByText('AltStore Classic', { exact: true }).click()
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('button', { name: 'Store: Classic' })).toBeVisible()
@@ -57,7 +57,7 @@ test('a store chosen from the settings leaves no sheet behind, and the page it a
   await page.goto('/')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Store: Every store' }).click()
-  await page.getByRole('dialog', { name: 'Get opens' }).getByText('Classic', { exact: true }).click()
+  await page.getByRole('dialog', { name: 'Get opens' }).getByText('AltStore Classic', { exact: true }).click()
 
   await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Classic')
   await expect(page.getByRole('dialog')).toHaveCount(0)

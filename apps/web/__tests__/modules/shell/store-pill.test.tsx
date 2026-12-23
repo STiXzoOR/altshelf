@@ -31,6 +31,9 @@ describe('store-pill', () => {
     ]
 
     expect(sheet.getAllByRole('radio')).toHaveLength(6)
+    // The rows have the stores' full names, and the pill the short ones.
+    expect(sheet.getByRole('radio', { name: 'AltStore PAL' })).toBeInTheDocument()
+    expect(sheet.getByRole('radio', { name: 'AltStore Classic' })).toBeInTheDocument()
     expect(
       order.toSorted((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     ).toEqual(order)

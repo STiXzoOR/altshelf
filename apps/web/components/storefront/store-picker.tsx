@@ -20,8 +20,8 @@ import { type StoreFilter, useStore } from '@/hooks/use-store'
 import type { StoreOption } from '@/modules/shell/store-options'
 
 /**
- * The store switcher where there is no sidebar to hold it (redesign §7.2): the menu's stores in the menu's words, as a
- * sheet, each with the one line on what Get does with it.
+ * The store switcher where there is no sidebar to hold it (redesign §7.2): the menu's stores by their full names, as
+ * a sheet, each with the one line on what Get does with it.
  *
  * It is a radio group, whose arrows move the check from store to store. Moving is not choosing: a choice asks the server
  * for the whole page again (ADR 0048), so it is made by a press, Space or Enter, and the sheet closes behind it. One
@@ -32,6 +32,8 @@ interface StorePickerProps {
   trigger: React.ReactElement
   title: string
   options: readonly StoreOption[]
+  /** Each store by its full name, which a row has the room for and the trigger has not. */
+  names: Readonly<Record<StoreFilter, string>>
   /** What Get does with each store. */
   lines: Readonly<Record<StoreFilter, string>>
   /** What choosing one changes. */
@@ -92,7 +94,7 @@ export function StorePicker(props: StorePickerProps) {
                 </ItemMedia>
                 <ItemContent className='gap-0'>
                   <ItemTitle id={`${id}-${option.value}`} className='text-body font-semibold'>
-                    {option.label}
+                    {props.names[option.value]}
                   </ItemTitle>
                   <ItemDescription id={`${id}-${option.value}-line`} className='line-clamp-none text-callout'>
                     {props.lines[option.value]}
@@ -139,7 +141,7 @@ const TONES = {
 
 /**
  * The store pill: its icon, its name, a chevron. In a title's accessory it drops the name when the title leaves it less
- * than the longest one needs, 164px. What opens the picker hands it its behaviour, so it passes that on.
+ * than the longest one needs: 10.25rem, which is 164px, or 174 in an iPhone's own text size. What opens the picker hands it its behaviour, so it passes that on.
  */
 export function StorePickerButton({ label, option, tone = 'glass', className, ...props }: StorePickerButtonProps) {
   return (

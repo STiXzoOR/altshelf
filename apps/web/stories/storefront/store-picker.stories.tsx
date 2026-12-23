@@ -23,6 +23,14 @@ const meta: Meta<typeof StorePicker> = {
     title: 'Get opens',
     closeLabel: 'Close',
     options: OPTIONS,
+    names: {
+      all: 'Every store',
+      pal: 'AltStore PAL',
+      classic: 'AltStore Classic',
+      sidestore: 'SideStore',
+      feather: 'Feather',
+      livecontainer: 'LiveContainer'
+    },
     lines: {
       all: 'Shows every app, and asks which store each time you tap Get.',
       pal: 'Adds the source to AltStore PAL, which installs from it.',

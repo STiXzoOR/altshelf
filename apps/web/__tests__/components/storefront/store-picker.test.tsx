@@ -26,6 +26,9 @@ const WORDS = {
   livecontainer: 'LiveContainer'
 }
 
+/** A row has the room for the whole of it. */
+const NAMES = { ...WORDS, pal: 'AltStore PAL', classic: 'AltStore Classic' }
+
 const LINES = {
   all: 'Asks each time.',
   pal: 'Adds the source to PAL.',
@@ -45,6 +48,7 @@ async function openPicker(more?: React.ReactNode) {
       title='Get opens'
       closeLabel='Close'
       options={OPTIONS}
+      names={NAMES}
       lines={LINES}
       note='Choosing a store lists only what it can install.'
     >
@@ -65,14 +69,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('store-picker', () => {
-  it('lists the same stores as the switcher, in its words and order, each with its line, the chosen one checked', async () => {
+  it('lists the same stores as the switcher in its order, each by its full name with its line, the chosen one checked', async () => {
     const opened = await openPicker()
     const radios = within(within(opened.sheet).getByRole('radiogroup', { name: 'Get opens' })).getAllByRole('radio')
 
     expect(OPTIONS.map((option) => option.value)).toEqual(STORE_FILTERS)
     expect(radios).toHaveLength(STORE_FILTERS.length)
     for (const [index, option] of OPTIONS.entries()) {
-      expect(radios[index]).toHaveAccessibleName(option.label)
+      expect(radios[index]).toHaveAccessibleName(NAMES[option.value])
       expect(radios[index]).toHaveAccessibleDescription(LINES[option.value])
     }
     expect(radios[0]).toHaveAccessibleName('Every store')
@@ -96,7 +100,7 @@ describe('store-picker', () => {
     screen.getByRole('radio', { name: 'Every store' }).focus()
 
     await opened.user.keyboard('{ArrowDown}{ArrowDown}')
-    expect(screen.getByRole('radio', { name: 'Classic' })).toHaveFocus()
+    expect(screen.getByRole('radio', { name: 'AltStore Classic' })).toHaveFocus()
     expect(document.cookie).not.toContain('altshelf-store')
     expect(refresh).not.toHaveBeenCalled()
 

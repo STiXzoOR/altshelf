@@ -19,6 +19,7 @@ interface StoreChoiceProps {
 /** The store picker in the reader's words, behind a button that says which store is chosen. */
 export function StoreChoice(props: StoreChoiceProps) {
   const t = useTranslations('settings')
+  const clients = useTranslations('app')
   const options = useStoreOptions()
   const [store] = useStore(props.known)
   const chosen = options.find((option) => option.value === store)
@@ -33,6 +34,14 @@ export function StoreChoice(props: StoreChoiceProps) {
       title={t('storePickerTitle')}
       closeLabel={t('close')}
       options={options}
+      names={{
+        all: t('storeAll'),
+        pal: clients('clientPal'),
+        classic: clients('clientClassic'),
+        sidestore: clients('clientSidestore'),
+        feather: clients('clientFeather'),
+        livecontainer: clients('clientLivecontainer')
+      }}
       lines={{
         all: t(STORE_LINE_KEYS.all),
         pal: t(STORE_LINE_KEYS.pal),
