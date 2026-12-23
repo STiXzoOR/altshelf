@@ -7,7 +7,7 @@ import { fetchFeed as realFetchFeed } from '../src/fetcher.ts'
 const LOOKUP = 'https://itunes.apple.com/lookup'
 const server = setupServer()
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
