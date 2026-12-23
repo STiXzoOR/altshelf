@@ -1383,7 +1383,7 @@ from. The preview was left for Vercel to expire.
     `VERCEL_PROJECT_ID` from secrets.
   - Neither calls `VERCEL_DEPLOY_HOOK`.
   - `vercel.json` disables Git deployments of `main` and has the `ignoreCommand`.
-- [x] Run it; it fails.
+- [x] Run it; it fails. (Not seen: the workflow tests were written first and first run with the workflow in place.)
 - [x] Create the token and the secrets.
   - `vercel tokens add altshelf-actions-deploy`; the maintainer has delegated this to the agent through the Vercel CLI.
   - `gh secret set VERCEL_TOKEN`, then `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from `.vercel/project.json` after
@@ -1391,8 +1391,10 @@ from. The preview was left for Vercel to expire.
   - Never print the token. Record its name, creation date and the three secret names in ADR 0048, and name them in a
     comment at the head of both workflows.
 - [x] Edit the workflows and `vercel.json`. Push over SSH, because the `gh` token has no `workflow` scope.
-- [x] Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log shows no build step. The
-      next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for production.
+- [ ] (Ticked by mistake, reopened 2026-12-23. `deploy.yml` has run on a push; the scheduled index run that calls it is
+      first due on 2026-12-24.) Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log
+      shows no build step. The next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for
+      production.
 - [x] Commit: `ci: production is built in Actions and deployed prebuilt; previews skip docs-only pushes`. Then run
       `pnpm plan:status`.
 
@@ -1455,7 +1457,7 @@ one PAL-only app to the fixture feed if none exists).
   - `syncCategoryOverrides` replaces the table whole and returns `['com.a', 'com.b']` when `com.a` is added and `com.b`
     removed;
   - `shape.test.ts` sees the new table in both the Drizzle schema and the DDL.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement:
   - `category-overrides.ts` imports the JSON, as `declined-list.ts` does, and validates it on import.
   - `write-json-schema.ts` also writes the overrides' schema beside the entries'.
@@ -1535,7 +1537,7 @@ The request is `https://itunes.apple.com/lookup?bundleId=<comma list>&entity=sof
     for an ID that was not found; `saveAppStoreFacts` returns only changed genres.
   - `run.test.ts`: with `lookupAppStore` injected, a run asks about every stale bundle ID once, and the changed ones
     join the recompute set.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement:
   - The lookup runs one request at a time, `pauseMs` (default 1,000) apart, with the fetcher's `TIMEOUT_MS` as its
     timeout. Only the asked IDs are kept.
@@ -1619,7 +1621,7 @@ it('maps every App Store genre to a documented category that is not other', () =
   - `com.google.ios.youtube`, declared `other` by its only carrier with an `app_store_facts` row of "Photo & Video",
     gets `category: 'photo-video', categoryFrom: 'app-store'`;
   - a `category_overrides` row beats a feed's `games`.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement `GENRE_TO_CATEGORY`:
   - Games → games;
   - Photo & Video, Graphics & Design → photo-video;
@@ -1672,7 +1674,7 @@ it('maps every App Store genre to a documented category that is not other', () =
   - a source with `"nsfw": true` parses with `nsfw: true` and no `unknown-key` warning;
   - an app with a `patreon` object parses with that object, and `patreonURL` is still kept;
   - `upsertSource` writes `feed_nsfw = 1`.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement. Refresh the corpus expectations (`node packages/core/scripts/refresh-corpus-expectations.ts`); the only
       changes may be removed `unknown-key` warnings for those two keys. Check that in the diff.
 - [x] Changeset `'@altshelf/core': minor`: the source-level `nsfw` and the app-level `patreon` are read.
