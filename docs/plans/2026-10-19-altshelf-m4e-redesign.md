@@ -1212,15 +1212,18 @@ from. The preview was left for Vercel to expire.
 - [x] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
       `has: [{ type: 'cookie', key: 'altshelf-store', value: 'pal' }]`, plus a `redirects` entry with `has` on
       `accept-language` and `missing` on the `NEXT_LOCALE` cookie for the `de` redirect.
-- [x] Deploy a third preview, then confirm that the first preview's cached URL misses on the new one: a deployment
-      purges the cache.
+- [ ] Deploy a third preview, then confirm that the first preview's cached URL misses on the new one: a deployment
+      purges the cache. **Owed: never measured.** It takes two production deployments that both carry this. After the
+      first, ask for `/about`, `/sources` and `/api/v1/sources` until each is a `HIT`. After the second, the first
+      answer from each must be a `MISS`. Until then nothing shows that a deployment ends the year these are kept for.
 - [x] Decide by the numbers, in ADR 0048:
   - **Mechanism.** B if a dynamic page with `Vercel-CDN-Cache-Control` hits and stays per store, because it caches every
     address including its query and adds nothing to the build. Otherwise A.
   - **Routing.** Keep the proxy if a hit carries no function hop and the proxy adds under 10 ms. Otherwise use the
     config rewrites.
-- [x] Delete the branch and the previews (`vercel rm`). Commit the ADR: `docs: ADR 0048, every page from the edge`. Then
-      run `pnpm plan:status`.
+- [ ] Delete the branch and the previews (`vercel rm`). **Owed: the spike's preview still exists**, and its commit stays
+      in this branch's history until the milestone is squashed. Deleting it is the maintainer's.
+- [x] Commit the ADR: `docs: ADR 0048, every page from the edge`. Then run `pnpm plan:status`.
 
 ### Task 16b: the store in the path (milestone 4d's Task 16)
 
