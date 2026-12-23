@@ -170,10 +170,10 @@ task below that says otherwise is out of date: follow this section.
 32. **Task 16f is done**, on `main`, on 2026-12-23 (ADR 0044's amendment): `deploy.yml` builds production and deploys it
     prebuilt through a Vercel OIDC policy, with no token. It does not lower the bill, as measured there.
 
-33. **Tests run on GitHub, not on the maintainer's Mac** (the maintainer, 2026-12-23). Tests are still written before
-    the code they cover. Nobody runs vitest, Playwright, Storybook or a production build locally: a pushed branch with a
-    draft pull request runs `check` and `playwright`, and a task is done when they pass there. A step below that says to
-    run a command and see it fail or pass means that run. `oxfmt` on changed files is fine.
+33. **Where tests run** (the maintainer, 2026-12-23). Tests are still written before the code they cover. They run on
+    the maintainer's Mac when the maintainer says it is free, and not on GitHub: its CI, E2E and Lighthouse workflows
+    are switched off until the included minutes allow them again. A step below that says to run a command means that
+    run. Glass is looked at in Safari on the iOS simulator, because Playwright's WebKit draws no backdrop filter at all.
 34. **Search, share images and the installable app are complete** (the maintainer, 2026-12-23): Tasks 54a, 54b, 58a and
     58b. The favicon, the touch icon and the install icons are Task 10's.
 
@@ -1812,11 +1812,16 @@ it('orders labels as LABELS does', () =>
 ### Task 24: Phase E gate
 
 - [ ] `pnpm check`, `pnpm test`.
-- [ ] Run `pnpm indexer:run` once against a copy of the published snapshot (network on, so the App Store is asked). Then
+- [x] Run `pnpm indexer:run` once against a copy of the published snapshot (network on, so the App Store is asked). Then
       record, under this task, the share of the catalogue still `other` and the count by `category_from`:
       `select category_from, count(*) from catalog group by 1`. The 2026-10-18 baseline is 3,359 of 3,711 `other`.
-- [ ] `pnpm indexer:health` prints the flag suggestions. Record how many, and read five by hand for false positives;
+  - 2026-12-23, on a copy of the September snapshot: 807 of 3,545 apps are still `other` (22.8 %, from 91 %). By
+    `category_from`: `app-store` 1,862, `none` 807, `feed` 676, `other-source` 110, `keywords` 90. The App Store
+    answered for all 3,545 apps. 174 of 285 sources answered; 97 were already failing in September.
+- [x] `pnpm indexer:health` prints the flag suggestions. Record how many, and read five by hand for false positives;
       tune the threshold of three if most are wrong.
+  - 15 suggestions. Four of seven read by hand were wrong: a developer's own source, under a slightly different name.
+    The names are compared more loosely since; the threshold stays at three.
 - [ ] Capture Apps and two category pages at the three review sizes in both schemes; the category shelves are no longer
       near-empty.
 - [ ] Commit `docs: phase E measured — categories decided and flags suggested`. Then `pnpm plan:status`.
