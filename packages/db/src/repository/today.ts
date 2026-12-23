@@ -13,7 +13,7 @@ import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
-import { catalogLabels, isMatureSource, type LabelledRow } from './listing-labels.ts'
+import { catalogLabels, isMatureSource, isUnread, type LabelledRow } from './listing-labels.ts'
 import { inScope, type StoreScope } from './scope.ts'
 
 /** A news item with a picture, and the app it is about as its own source lists it. */
@@ -62,6 +62,13 @@ const FEATURED_SHOWN = 5
 
 /** How many featured apps make a list worth a card. */
 const PICKS_MINIMUM = 3
+
+/**
+ * Whether a source is mature, or may be with nobody having said: its feed's own word is not known yet, and no reviewer
+ * has given a trust or a flag that would stand in for it. A hidden card is allowed and a mature one is not.
+ */
+const mayBeMature = (source: SourceRow): boolean =>
+  isMatureSource(source) || (isUnread(source) && source.trust === 'unverified' && source.flags.length === 0)
 
 const isMatureRow = (row: LabelledRow | null): boolean => row !== null && catalogLabels(row).includes('mature')
 
@@ -212,7 +219,7 @@ export const today = {
       .orderBy(desc(newsTable.date), asc(sourcesTable.slug), asc(newsTable.identifier))
 
     const eligible = rows
-      .filter((row) => !isMatureSource(row.source) && !isMatureRow(row.row))
+      .filter((row) => !mayBeMature(row.source) && !isMatureRow(row.row))
       .map((row) => ({ item: row.item, source: row.source, app: { ...row.app, category: row.category } }))
     const recent = eligible.filter((candidate) => (candidate.item.date?.getTime() ?? 0) >= since(WINDOW).getTime())
 
@@ -235,7 +242,7 @@ export const today = {
         )
       )
       .orderBy(asc(sourcesTable.slug))
-    const eligible = rows.filter((row) => !isMatureSource(row.source))
+    const eligible = rows.filter((row) => !mayBeMature(row.source))
     const apps = await appsForCards(
       db,
       eligible.map((row) => row.source),
@@ -265,7 +272,7 @@ export const today = {
         and(eq(sourcesTable.blocked, false), sql`json_array_length(${sourcesTable.featuredApps}) >= ${PICKS_MINIMUM}`)
       )
       .orderBy(asc(sourcesTable.slug))
-    const eligible = rows.filter((source) => !isMatureSource(source))
+    const eligible = rows.filter((source) => !mayBeMature(source))
     const apps = await appsForCards(db, eligible, featuredOf, options.scope)
 
     return eligible

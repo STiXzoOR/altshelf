@@ -2729,7 +2729,8 @@ it('orders labels as LABELS does', () =>
   answer it as `instant()`. `toNewsView` requires it, so every page that shows news passes it, and `news.recent` takes
   it to leave out what is pinned.
 - "Mature" is read in TypeScript, from `listing-labels.ts`, not in SQL: there is one rule. An app is mature by its
-  catalogue row too, which holds while its labels are undecided.
+  catalogue row too, which holds while its labels are undecided. A source whose feed has not been read since an upgrade,
+  and that no reviewer has trusted or flagged, is on no card: its own `nsfw` is not known (review, I1).
 - A source that features apps of which none can be shown falls back to its first five, and a source with nothing to show
   is no candidate. A picks card holds at most five, as AltStore shows.
 - `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;

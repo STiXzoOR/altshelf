@@ -43,3 +43,10 @@ export const isMatureSource = (source: LabellingSource): boolean =>
   labelsOf({ flags: source.flags, feedNsfw: source.feedNsfw, beta: false, kinds: [], patreon: false }).includes(
     'mature'
   )
+
+/**
+ * Whether an upgrade has asked for this feed to be read again and no run has managed to (`snapshot/upgrade.ts`). Its
+ * `feed_nsfw` is then the column's default and not the feed's word.
+ */
+export const isUnread = (source: Pick<SourceRow, 'contentHash' | 'lastChangedAt'>): boolean =>
+  source.contentHash === null && source.lastChangedAt !== null

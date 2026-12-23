@@ -376,6 +376,50 @@ describe('today.picksCandidates', () => {
   })
 })
 
+/**
+ * An upgrade forgets every feed's hash and keeps the date it last changed, so `feedNsfw` is the column's default until
+ * the feed is read again (`snapshot/upgrade.ts`). A feed that keeps failing stays that way.
+ */
+describe('a source whose feed has not been read since an upgrade', () => {
+  const UNREAD = { contentHash: null, lastChangedAt: daysBefore(20), trust: 'unverified' } as const
+
+  const cardsWith = async (options: Partial<SourceInsert>) =>
+    withTestDb(async (db) => {
+      const bundleIds = ['com.one', 'com.two', 'com.three']
+      await seedSource(db, 'one', {
+        headerUrl: 'https://cdn.example.invalid/header.png',
+        featuredApps: bundleIds,
+        ...options
+      })
+      for (const bundleId of bundleIds) {
+        await seedApp(db, 'one', bundleId)
+      }
+      await seedNews(db, 'one', 'fresh', daysBefore(1), { appBundleId: 'com.one' })
+
+      return {
+        feature: (await today.featureCandidates(db, { now: NOW })).length,
+        spotlight: (await today.spotlightCandidates(db, {})).length,
+        picks: (await today.picksCandidates(db, {})).length
+      }
+    })
+
+  it('is on none of the cards when no reviewer has said anything about it', async () => {
+    expect(await cardsWith(UNREAD)).toEqual({ feature: 0, spotlight: 0, picks: 0 })
+  })
+
+  it('is on every card when a reviewer flagged it tweaked, and could have flagged it mature', async () => {
+    expect(await cardsWith({ ...UNREAD, flags: ['tweaked'] })).toEqual({ feature: 1, spotlight: 1, picks: 1 })
+  })
+
+  it('is on every card when a reviewer trusts it', async () => {
+    expect(await cardsWith({ ...UNREAD, trust: 'official' })).toEqual({ feature: 1, spotlight: 1, picks: 1 })
+  })
+
+  it('is on every card once it has been read', async () => {
+    expect(await cardsWith({ ...UNREAD, contentHash: 'abc' })).toEqual({ feature: 1, spotlight: 1, picks: 1 })
+  })
+})
+
 describe('today.newAndUpdated', () => {
   const found = async (db: TestDatabase, limit = 10, scope?: StoreScope) =>
     (await today.newAndUpdated(db, { limit, ...(scope === undefined ? {} : { scope }) })).map((row) => row.bundleId)

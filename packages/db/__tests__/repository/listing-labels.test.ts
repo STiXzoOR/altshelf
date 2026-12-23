@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogLabels, isMatureSource, listingLabels } from '../../src/repository/listing-labels.ts'
+import { catalogLabels, isMatureSource, isUnread, listingLabels } from '../../src/repository/listing-labels.ts'
 
 const APP = { beta: false, kinds: ['ipa'], patreon: null }
 const SOURCE = { flags: [], feedNsfw: false }
@@ -50,5 +50,15 @@ describe('isMatureSource', () => {
     expect(isMatureSource({ flags: ['nsfw'], feedNsfw: false })).toBe(true)
     expect(isMatureSource({ flags: [], feedNsfw: true })).toBe(true)
     expect(isMatureSource({ flags: ['tweaked', 'jailbreak'], feedNsfw: false })).toBe(false)
+  })
+})
+
+describe('isUnread', () => {
+  const CHANGED = new Date('2026-09-01T00:00:00.000Z')
+
+  it('is a feed that was read once and whose hash an upgrade has forgotten', () => {
+    expect(isUnread({ contentHash: null, lastChangedAt: CHANGED })).toBe(true)
+    expect(isUnread({ contentHash: 'abc', lastChangedAt: CHANGED })).toBe(false)
+    expect(isUnread({ contentHash: null, lastChangedAt: null })).toBe(false)
   })
 })
