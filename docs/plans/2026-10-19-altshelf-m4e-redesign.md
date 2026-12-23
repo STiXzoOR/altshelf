@@ -217,6 +217,11 @@ task below that says otherwise is out of date: follow this section.
     AA needs, and the field's own saturation is raised instead, which changes nothing for white. A field that is off
     screen costs no paint.
 
+41. **The image hosts come from the images** (2026-12-24, with Task 54a). `images:sync` ranked the hosts of the
+    registry's feeds, and icons and screenshots mostly live elsewhere: 27.6 % of the catalogue's icons and 6.7 % of its
+    first screenshots went through the image route, and the rest arrived at full size from their own hosts. It ranks the
+    hosts of the catalogue's own artwork now, which covers 98.5 % and 98.6 % within the same fifty patterns.
+
 ## Global Constraints
 
 - TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
