@@ -74,6 +74,10 @@ describe('the ranking of the hosts', () => {
     expect(patternsFrom([icon('https://external-content.duckduckgo.com/iu/?u=https://example.com/1.png')])).toEqual([])
   })
 
+  it('leaves out a host that answers a browser and refuses the image route, where no reader would get the picture', () => {
+    expect(patternsFrom([icon('https://fastsign.dev/tg-icon/1.png')])).toEqual([])
+  })
+
   it('stops at the limit Next enforces', () => {
     const many = Array.from({ length: 80 }, (_, index) => icon(`https://host${index}.example/1.png`))
 

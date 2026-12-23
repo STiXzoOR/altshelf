@@ -45,6 +45,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   asked.length = 0
+  server.resetHandlers()
   vi.restoreAllMocks()
 })
 
@@ -53,7 +54,8 @@ afterAll(() => {
 })
 
 const picture = () => new HttpResponse(png, { headers: { 'content-type': 'image/png' } })
-const app = (url?: string): OgCard => ({
+type AppCard = Extract<OgCard, { shape: 'app' }>
+const app = (url?: string): AppCard => ({
   shape: 'app',
   icon: { name: 'Delta', ...(url === undefined ? {} : { url }) },
   name: 'Delta',
@@ -94,6 +96,36 @@ describe('an icon on a share card', () => {
     await renderOgCard({ ...card, icons } as OgCard)
 
     expect(asked).toHaveLength(room)
+  })
+
+  it('that does not come leaves its place on a shelf to the next one, and the card is whole', async () => {
+    const icons = Array.from({ length: 12 }, (_, index) => ({ name: `App ${index}`, url: `${ICON}?${index}` }))
+    const list = (some: typeof icons): OgCard => ({ shape: 'list', title: 'Games', icons: some })
+    answer = picture
+    const whole = await bytesOf(await renderOgCard(list(icons)))
+    server.use(
+      http.get('https://altshelf.app/_next/image', (info) =>
+        /\?[02]$/.test(new URL(info.request.url).searchParams.get('url') ?? '')
+          ? new HttpResponse(null, { status: 403 })
+          : picture()
+      )
+    )
+    const response = await renderOgCard(list(icons))
+
+    expect(response.headers.get('cache-control')).toBe(KEPT)
+    expect(await bytesOf(response)).toBe(whole)
+  })
+
+  it('that does not come stays on the shelf as its letter where there is no other', async () => {
+    answer = () => new HttpResponse(null, { status: 403 })
+    const icons = [{ name: 'Delta', url: ICON }]
+    const response = await renderOgCard({ shape: 'list', title: 'Games', icons })
+
+    expect(response.headers.get('cache-control')).toBe(BRIEFLY)
+    expect(asked).toHaveLength(1)
+    expect(await bytesOf(response)).not.toBe(
+      await bytesOf(await renderOgCard({ shape: 'list', title: 'Games', icons: [] }))
+    )
   })
 
   it('is not asked for from a host the route does not know, and that is not a failure', async () => {

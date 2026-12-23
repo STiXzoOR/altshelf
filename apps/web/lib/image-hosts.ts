@@ -29,7 +29,6 @@ export const IMAGE_PATTERNS: readonly string[] = [
   'github.com',
   '**.github.io',
   '**.altstore.io',
-  'fastsign.dev',
   '**.sidestore.io',
   '**.cizzuk.net',
   '**.stux.me',
@@ -66,7 +65,8 @@ export const IMAGE_PATTERNS: readonly string[] = [
   '**.finanze.me',
   '**.getutm.app',
   '**.hpota.to',
-  '**.moga.moe'
+  '**.moga.moe',
+  '**.radiojhero.com'
 ]
 
 /**

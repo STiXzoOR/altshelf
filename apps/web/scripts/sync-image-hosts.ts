@@ -49,6 +49,12 @@ const COUNTRY_SUFFIX = /\.(?:ac|co|com|edu|gov|net|org)\.[a-z]{2}$/
  */
 const OPEN_PROXIES = ['duckduckgo.com']
 
+/**
+ * Hosts that answer a browser and refuse a server (seen 2026-12-24: 200 to a phone, 403 to anything else). On the list,
+ * their pictures would reach nobody. Off it, a page loads them from the host itself, and only a share card goes without.
+ */
+const BROWSERS_ONLY = ['fastsign.dev']
+
 /** An app's page shows this many of its screenshots before anybody scrolls. */
 const SCREENSHOTS = 3
 
@@ -90,7 +96,7 @@ export function patternsFrom(artwork: readonly Artwork[]): string[] {
   for (const picture of artwork) {
     const hostname = hostOf(picture.url)
     const domain = hostname === undefined ? undefined : domainOf(hostname)
-    if (domain !== undefined && !OPEN_PROXIES.includes(domain)) {
+    if (domain !== undefined && ![...OPEN_PROXIES, ...BROWSERS_ONLY].includes(domain)) {
       const pattern = hostname === domain ? domain : `**.${domain}`
       weight.set(pattern, (weight.get(pattern) ?? 0) + picture.weight)
     }

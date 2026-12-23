@@ -38,9 +38,18 @@ async function withPicture(icon: OgIcon, width: OgIconWidth): Promise<OgIcon> {
   return picture === null ? icon : { ...icon, picture }
 }
 
-/** The icons a shelf has room for, so that no other is asked for. */
-const onShelf = (icons: readonly OgIcon[], room: number): Promise<OgIcon[]> =>
-  Promise.all(icons.slice(0, room).map((icon) => withPicture(icon, 128)))
+/**
+ * The icons a shelf has room for, and no other is asked for unless one of those does not come. The ones after it then
+ * take its place, once, because a crawler is waiting. A letter stands on the shelf only where there is no other icon.
+ */
+async function onShelf(icons: readonly OgIcon[], room: number): Promise<OgIcon[]> {
+  const first = await Promise.all(icons.slice(0, room).map((icon) => withPicture(icon, 128)))
+  const lost = first.filter((icon) => icon.picture === undefined)
+  const next = await Promise.all(icons.slice(room, room + lost.length).map((icon) => withPicture(icon, 128)))
+  const pictured = [...first, ...next].filter((icon) => icon.picture !== undefined)
+
+  return [...pictured, ...lost].slice(0, room)
+}
 
 async function withPictures(card: OgCard): Promise<OgCard> {
   switch (card.shape) {
