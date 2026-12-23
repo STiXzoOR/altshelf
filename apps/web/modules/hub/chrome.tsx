@@ -13,6 +13,7 @@ import { routing } from '@/i18n/routing'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { Settings } from '@/modules/shell/settings'
+import { useReturnedFocus } from '@/modules/shell/switch-focus'
 import { GAMES_HREF, type HubTab, hubTabs } from '@/modules/shell/tabs'
 import { useStoreOptions } from '@/modules/shell/use-store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
@@ -56,6 +57,7 @@ export function HubChrome(props: HubChromeProps) {
   const locale = useLocale()
   const pathname = usePathname()
   const stores = useStoreOptions()
+  useReturnedFocus()
 
   // The App Store's footer rows (§20.5): every locale this deployment serves, as the same page in that language,
   // and the site's own links.

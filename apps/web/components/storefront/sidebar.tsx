@@ -290,7 +290,13 @@ interface SidebarSettingsRowProps extends Omit<React.ComponentProps<typeof Sideb
 /** The last row. What opens the settings hands it its behaviour, so it passes that on. */
 export function SidebarSettingsRow({ label, className, ...props }: SidebarSettingsRowProps) {
   return (
-    <SidebarMenuButton type='button' {...props} className={cn(ROW, QUIET_ROW, className)}>
+    <SidebarMenuButton
+      type='button'
+      {...props}
+      // Its own name and not the trigger's, for the focus to find it after a store switch.
+      data-slot='sidebar-settings-row'
+      className={cn(ROW, QUIET_ROW, className)}
+    >
       <Icon icon={Settings01Icon} strokeWidth={1.7} className='text-muted-foreground' />
       <span>{label}</span>
     </SidebarMenuButton>

@@ -66,6 +66,76 @@ test('a store chosen from the settings leaves no sheet behind, and the page it a
   await expect(page).toHaveURL(/\/sources$/)
 })
 
+/** The switch brings the page again with every control made anew, and a reader at a keyboard stays where they were. */
+test.describe('the focus after a store switch', () => {
+  test.skip(({ browserName }) => browserName === 'webkit', 'Safari leaves buttons out of the Tab order')
+
+  const chooseByKeyboard = async (page: Page): Promise<void> => {
+    const picker = page.getByRole('dialog', { name: 'Get opens' })
+    await expect(picker).toBeVisible()
+    await picker.getByRole('radio', { name: 'Every store' }).focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(picker.getByRole('radio', { name: 'AltStore Classic' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
+  test('returns to the pill, from its picker and from the settings behind it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/sources/stix/apps')
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).focus()
+    await page.keyboard.press('Enter')
+    await chooseByKeyboard(page)
+
+    // Clip is a PAL app: its going says that this is the new page.
+    await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
+    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Classic' })
+    await expect(pill).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await page.getByRole('dialog', { name: 'Get opens' }).getByRole('button', { name: 'Settings' }).press('Enter')
+    await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Store: Classic' }).press('Enter')
+    // The last of two: the picker the settings came from is still there, inert, under them.
+    await page.getByRole('radio', { name: 'AltStore Classic' }).last().press('ArrowUp')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]').first()).toBeVisible()
+    await expect(page.getByRole('main').getByRole('button', { name: 'Store: PAL' })).toBeFocused()
+  })
+
+  test('returns on a desktop to the switcher, and to Settings where it was chosen there', async ({ page }) => {
+    await page.goto('/sources/stix/apps')
+    const clip = page.locator('a[href$="/apps/com.rileytestut.Clip"]')
+    await page.getByRole('button', { name: 'Settings', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await page
+      .getByRole('dialog', { name: 'Settings' })
+      .getByRole('button', { name: 'Store: Every store' })
+      .press('Enter')
+    await chooseByKeyboard(page)
+    await expect(clip).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused()
+
+    const switcher = page.locator('[data-slot="store-menu-trigger"]')
+    await switcher.focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitemradio', { name: 'PAL' }).press('Enter')
+    await expect(clip.first()).toBeVisible()
+    await expect(switcher).toBeFocused()
+  })
+
+  test('returns on an iPad to the button of the panel the switcher is in', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await page.goto('/sources/stix/apps')
+    const toggle = page.getByRole('button', { name: 'Show sidebar' })
+    await toggle.press('Enter')
+    await page.getByRole('dialog', { name: 'Sidebar' }).locator('[data-slot="store-menu-trigger"]').press('Enter')
+    await page.getByRole('menuitemradio', { name: 'Classic' }).press('Enter')
+    await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+  })
+})
+
 test('the store choice survives a reload, because it is a cookie', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await chooseStore(page, 'Classic')

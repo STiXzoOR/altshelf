@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { useRouter } from '@/i18n/navigation'
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
 import { storeCookie, storeFromCookies, storeOf } from '@/modules/shell/store-cookie'
+import { rememberOpener } from '@/modules/shell/switch-focus'
 
 export { STORE_FILTERS, type StoreFilter }
 
@@ -45,6 +46,7 @@ export function useStore(known?: StoreFilter): [StoreFilter, (value: StoreFilter
 
   const setStore = React.useCallback(
     (value: StoreFilter) => {
+      rememberOpener()
       document.cookie = storeCookie(value, { secure: window.location.protocol === 'https:' })
       for (const listener of listeners) {
         listener()

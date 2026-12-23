@@ -147,8 +147,9 @@ const TONES = {
 export function StorePickerButton({ label, option, tone = 'glass', className, ...props }: StorePickerButtonProps) {
   return (
     <button
-      data-slot='store-picker-button'
       {...props}
+      // Its own name and not the trigger's, for the focus to find it on the page a choice brings.
+      data-slot='store-picker-button'
       type='button'
       aria-label={`${label}: ${option.label}`}
       className={cn(
