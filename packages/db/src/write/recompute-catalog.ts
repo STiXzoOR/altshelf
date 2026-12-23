@@ -9,12 +9,16 @@
  * offering it. Taking only the winner's would let a clean developer listing hide that the same binary is also
  * served by a piracy source, which is exactly what the notice dialog exists to prevent.
  *
+ * Labels are the opposite: they describe the recommended copy and nothing else, so another source's changed build
+ * does not label the developer's own (ADR 0047).
+ *
  * The category is decided rather than copied, from the feeds and from what the snapshot holds beside them: the
  * reviewed overrides and the App Store's genres (`decide-category.ts`).
  */
 import { count, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
 import { normalizeCategory } from '@altshelf/core/categories'
 import type { Db } from '../database.ts'
+import { listingLabels } from '../repository/listing-labels.ts'
 import { appStoreFactsTable } from '../schema/app-store-facts.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -68,6 +72,7 @@ const EXCLUDED = {
   kinds: sql`excluded.kinds`,
   latestDate: sql`excluded.latest_date`,
   flags: sql`excluded.flags`,
+  labels: sql`excluded.labels`,
   minTrustRank: sql`excluded.min_trust_rank`
 }
 
@@ -176,6 +181,7 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
       kinds: [...kinds],
       latestDate: latestDate ?? null,
       flags: [...flags],
+      labels: listingLabels(winner.app, winner.source),
       minTrustRank: Math.min(...group.map((carrier) => rankOf(carrier.source)))
     })
   }

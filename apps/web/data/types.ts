@@ -11,6 +11,7 @@
  */
 import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
+import { type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
 import type { SourceDetailRow } from '@altshelf/db/repository/sources'
 import { archiveUrl } from '@altshelf/db/repository/versions'
 import type { AppRow } from '@altshelf/db/schema/apps'
@@ -189,7 +190,8 @@ export function toSourceDetail(row: SourceDetailRow): SourceDetail {
   }
 }
 
-function toAppView(row: AppRow): AppView {
+function toAppView(row: AppRow, source: LabellingSource): AppView {
+  const labels = listingLabels(row, source)
   return {
     bundleId: row.bundleId,
     name: row.name,
@@ -200,11 +202,17 @@ function toAppView(row: AppRow): AppView {
     ...(row.category === null ? {} : { category: row.category }),
     ...(row.tint === null ? {} : { tint: row.tint }),
     beta: row.beta,
+    labels,
+    ...(labels.includes('mature') ? { sensitive: true } : {}),
     screenshots: asScreenshots(row.screenshots)
   }
 }
 
-export const toListing = (row: AppRow): Listing => ({ app: toAppView(row), kinds: asKinds(row.kinds) })
+/** One source's copy of an app. The source is asked for because it is what labels the copy. */
+export const toListing = (row: AppRow, source: LabellingSource): Listing => ({
+  app: toAppView(row, source),
+  kinds: asKinds(row.kinds)
+})
 
 export function toVersionView(row: VersionRow): VersionView {
   const downloadUrl = archiveUrl(row)
@@ -222,10 +230,10 @@ export function toVersionView(row: VersionRow): VersionView {
   }
 }
 
-export function toAppDetail(app: AppRow, versions: readonly VersionRow[]): AppDetail {
+export function toAppDetail(app: AppRow, source: LabellingSource, versions: readonly VersionRow[]): AppDetail {
   const latest = versions[0]
   return {
-    listing: toListing(app),
+    listing: toListing(app, source),
     ...(app.description === null ? {} : { description: app.description }),
     ...(app.tint === null ? {} : { tint: app.tint }),
     beta: app.beta,

@@ -33,6 +33,9 @@ const APP: AppRow = {
   localized: null
 }
 
+/** A source nobody flagged, whose feed claims nothing. */
+const SOURCE = { flags: [], feedNsfw: false }
+
 const NEWS: NewsRow = {
   sourceId: 'stix.example',
   identifier: 'delta-1-7',
@@ -48,13 +51,25 @@ const NEWS: NewsRow = {
 
 describe('toListing', () => {
   it('carries the beta flag, so a row can say what tells two same-named apps apart', () => {
-    expect(toListing(APP).app.beta).toBe(true)
-    expect(toListing({ ...APP, beta: false }).app.beta).toBe(false)
+    expect(toListing(APP, SOURCE).app.beta).toBe(true)
+    expect(toListing({ ...APP, beta: false }, SOURCE).app.beta).toBe(false)
   })
 
   it("carries the publisher's tint as stored, and omits it when the feed had none", () => {
-    expect(toListing(APP).app.tint).toBe('oklch(0.6 0.2 20)')
-    expect(toListing({ ...APP, tint: null }).app).not.toHaveProperty('tint')
+    expect(toListing(APP, SOURCE).app.tint).toBe('oklch(0.6 0.2 20)')
+    expect(toListing({ ...APP, tint: null }, SOURCE).app).not.toHaveProperty('tint')
+  })
+
+  it('labels the copy by its own source, and blurs a mature one', () => {
+    const app = toListing(APP, { flags: [], feedNsfw: true }).app
+    expect(app.labels).toEqual(['mature', 'beta'])
+    expect(app.sensitive).toBe(true)
+  })
+
+  it('blurs nothing that is only tweaked', () => {
+    const app = toListing(APP, { flags: ['tweaked'], feedNsfw: false }).app
+    expect(app.labels).toEqual(['tweaked', 'beta'])
+    expect(app).not.toHaveProperty('sensitive')
   })
 })
 

@@ -52,6 +52,7 @@ describe('the canonical app page', () => {
             source: { ...CANONICAL.carriers[0]!.source, slug: 'other', name: 'Other Apps' },
             version: '1.6',
             canonical: false,
+            labels: [],
             installHref: `/sources/other/apps/${BUNDLE_ID}`,
             feedUrl: 'https://other.example/apps.json'
           }

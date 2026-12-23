@@ -32,13 +32,14 @@ vi.mock('@/data/database', async (importOriginal) => {
 const SECOND_ID = 'other.example'
 const SECOND_SLUG = 'other'
 
-const seedSecondSource = async (db: Parameters<Parameters<typeof withCatalogDb>[0]>[0]) => {
+const seedSecondSource = async (db: Parameters<Parameters<typeof withCatalogDb>[0]>[0], feedNsfw = false) => {
   await db.insert(sourcesTable).values({
     id: SECOND_ID,
     slug: SECOND_SLUG,
     url: `https://${SECOND_ID}/apps.json`,
     trust: 'community',
     name: 'Other Apps',
+    feedNsfw,
     appCount: 1,
     status: 'ok'
   })
@@ -488,6 +489,83 @@ describe('the hub reads under a reader’s store (ADR 0043)', () => {
 
       expect((await newsOf(10, 'pal'))[0]?.listing).toBeUndefined()
       expect((await newsOf(10, 'all'))[0]?.listing?.app.name).toBe('Delta')
+    })
+  })
+})
+
+describe('the hub’s labels', () => {
+  const row = {
+    bundleId: BUNDLE_ID,
+    canonicalSourceId: 'stix.example',
+    sourceIds: ['stix.example'],
+    sourceCount: 1,
+    name: 'Delta',
+    kinds: ['ipa']
+  }
+  const found = async () => (await searchOf({ q: '' })).listings[0]?.app
+
+  it('shows the labels the run decided, and blurs only a mature app', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, labels: ['mature', 'beta'] })
+
+      expect(await found()).toMatchObject({ labels: ['mature', 'beta'], sensitive: true })
+    })
+
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, labels: ['tweaked'] })
+
+      const app = await found()
+      expect(app?.labels).toEqual(['tweaked'])
+      expect(app?.sensitive).toBeUndefined()
+    })
+  })
+
+  it('does not blur the recommended copy for what another carrier is flagged with', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, flags: ['nsfw'], labels: [] })
+
+      const app = await found()
+      expect(app?.labels).toEqual([])
+      expect(app?.sensitive).toBeUndefined()
+    })
+  })
+
+  // The build that follows a release reads a snapshot an earlier one wrote, and its rows have no labels yet.
+  it('keeps the blur of a flagged app no run has decided about', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, flags: ['nsfw'] })
+
+      expect(await found()).toMatchObject({ labels: ['mature'], sensitive: true })
+    })
+  })
+
+  it('gives a canonical app its own source’s labels, and every carrier the labels of its copy', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [] })
+      await seedSecondSource(db, true)
+      await seedApp(db)
+      await seedApp(db, { sourceId: SECOND_ID })
+      await db.insert(catalogTable).values({ ...row, sourceIds: ['stix.example', SECOND_ID], sourceCount: 2 })
+
+      const app = await canonicalAppOf(BUNDLE_ID)
+
+      expect(app?.listing.app.labels).toEqual([])
+      expect(app?.listing.app.sensitive).toBeUndefined()
+      expect(app?.carriers.map((carrier) => carrier.labels)).toEqual([[], ['mature']])
+    })
+  })
+
+  it('labels the app under a news item by the source that published it', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['nsfw'] })
+      await seedApp(db)
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await newsOf(10, 'all'))[0]?.listing?.app).toMatchObject({ labels: ['mature'], sensitive: true })
     })
   })
 })

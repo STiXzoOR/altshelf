@@ -32,8 +32,8 @@ const page = (search: Record<string, string> = {}) => ({
 const results = async (search: Record<string, string> = {}) => BrowseResults({ searchParams: Promise.resolve(search) })
 
 const TWO = [
-  { app: { bundleId: 'com.a', name: 'Alpha', screenshots: [] }, kinds: ['ipa'] as const },
-  { app: { bundleId: 'com.b', name: 'Bravo', screenshots: [] }, kinds: ['pal'] as const }
+  { app: { bundleId: 'com.a', name: 'Alpha', labels: [], screenshots: [] }, kinds: ['ipa'] as const },
+  { app: { bundleId: 'com.b', name: 'Bravo', labels: [], screenshots: [] }, kinds: ['pal'] as const }
 ]
 
 beforeEach(() => {
@@ -360,7 +360,7 @@ describe('the chips row and the shadows in it', () => {
 
 describe('the rest of the results', () => {
   const MORE = {
-    results: [{ bundleId: 'com.c', name: 'Charlie', beta: false, kinds: ['ipa'], screenshots: [] }],
+    results: [{ bundleId: 'com.c', name: 'Charlie', beta: false, labels: [], kinds: ['ipa'], screenshots: [] }],
     total: 3,
     nextOffset: null
   }

@@ -12,11 +12,13 @@
  * mangles most of them.
  */
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import type { Label } from '@altshelf/constants/labels'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { versionsTable } from '../schema/versions.ts'
+import { listingLabels } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, similarBundleIds } from './similar.ts'
 import { sources } from './sources.ts'
@@ -53,6 +55,8 @@ export interface Carrier {
   version: string | null
   /** Whether this is the listing whose words and artwork the canonical page shows (spec §6). */
   canonical: boolean
+  /** The labels of this source's copy. */
+  labels: Label[]
   /** The archive of the newest version, or `null` when that version is not an archive or there is none. */
   downloadUrl: string | null
 }
@@ -289,7 +293,7 @@ export const catalog = {
     }
 
     const rows = await db
-      .select({ source: sourcesTable, version: appsTable.latestVersion, newest: versionsTable })
+      .select({ source: sourcesTable, app: appsTable, newest: versionsTable })
       .from(sourcesTable)
       .innerJoin(appsTable, and(eq(appsTable.sourceId, sourcesTable.id), eq(appsTable.bundleId, bundleId)))
       // Position 0 is the newest: the writer numbers a feed's versions in the feed's own order.
@@ -306,8 +310,9 @@ export const catalog = {
     return rows
       .map((row) => ({
         source: row.source,
-        version: row.version,
+        version: row.app.latestVersion,
         canonical: row.source.id === entry.canonicalSourceId,
+        labels: listingLabels(row.app, row.source),
         downloadUrl: row.newest === null ? null : archiveUrl(row.newest)
       }))
       .sort((left, right) => Number(right.canonical) - Number(left.canonical))

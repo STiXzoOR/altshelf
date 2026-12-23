@@ -84,6 +84,7 @@ const TABLES = [
     kinds text not null default '[]',
     latest_date integer,
     flags text not null default '[]',
+    labels text,
     min_trust_rank integer not null default 3
   )`,
   `create table news (

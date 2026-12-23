@@ -112,6 +112,7 @@ export function Browse(props: BrowseProps) {
         ...(result.tint === undefined ? {} : { tint: result.tint }),
         ...(result.iconUrl === undefined ? {} : { iconUrl: result.iconUrl }),
         ...(result.category === undefined ? {} : { category: result.category }),
+        labels: result.labels,
         ...(result.sensitive === true ? { sensitive: true } : {}),
         screenshots: result.screenshots.map(toScreenshot)
       },

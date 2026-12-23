@@ -114,7 +114,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | D | 16d. the API and the Open Graph images, cached the same way | 0/4 |
 | 4e | D | 16e. links prefetch on intent, not on sight | 0/4 |
 | 4e | D | 17. Phase D gate | 0/4 |
-| 4e | E | 22. labels for every app | 0/6 |
+| 4e | E | 22. labels for every app | 4/6 |
 | 4e | E | 23. flag suggestions, never applied | 0/4 |
 | 4e | E | 24. Phase E gate | 0/5 |
 | 4e | F | 25. `tab-bar` is the iOS 26 floating tab bar | 0/5 |

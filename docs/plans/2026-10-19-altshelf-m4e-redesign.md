@@ -1666,7 +1666,7 @@ it('maps every App Store genre to a documented category that is not other', () =
   - `AppView.labels: readonly Label[]`.
 - `AppView.sensitive` becomes `labels.includes('mature')`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
 
 ```ts
 const quiet = { flags: [], feedNsfw: false, beta: false, kinds: ['ipa'], patreon: false } as const
@@ -1686,14 +1686,14 @@ it('orders labels as LABELS does', () =>
   ).toEqual(['mature', 'jailbreak', 'beta', 'pal-only', 'patreon']))
 ```
 
-- [ ] More failing tests:
-  - the recompute writes the union across carriers: a source's `feed_nsfw` makes the app `mature`, and `beta` and
-    `patreon` come from the canonical listing;
+- [x] More failing tests:
+  - the recompute writes the canonical copy's labels, never the union of the carriers' (decision 22): its source's
+    `feed_nsfw` makes the app `mature`, and `beta`, `pal-only` and `patreon` come from its listing;
   - the web mapping sets `sensitive` for `mature` only. A `tweaked`-only app is not blurred, by the maintainer's rule of
     2026-10-19 that only mature content blurs.
 - [ ] Run them and see them fail.
-- [ ] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
-- [ ] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
+- [x] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
+- [x] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
       `labels.beta` "Beta", `labels.palOnly` "AltStore PAL only" and `labels.patreon` "Patreon", with the German
       alongside. Showing them is Phase G's (`Lockup`'s `labelWords`).
 - [ ] Run them and see them pass. Commit `feat(constants): one label vocabulary, decided per app at index time`. Then

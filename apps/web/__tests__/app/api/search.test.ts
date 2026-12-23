@@ -137,6 +137,23 @@ describe('the line under the name', () => {
   })
 })
 
+describe("a listing's labels", () => {
+  it('publishes them, because a search result is a lockup and a lockup shows its labels', async () => {
+    stubHub({
+      search: () =>
+        Promise.resolve({
+          listings: [{ ...DELTA, app: { ...DELTA.app, labels: ['tweaked', 'beta'] } }],
+          total: 1,
+          nextOffset: null
+        })
+    })
+
+    const body = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delta'))))
+
+    expect(body.results[0]?.labels).toEqual(['tweaked', 'beta'])
+  })
+})
+
 describe("a listing's screenshots", () => {
   interface Body {
     results: { bundleId: string; screenshots: { url: string; device?: string }[] }[]

@@ -351,3 +351,47 @@ describe('recomputeCatalog and what it decides', () => {
     })
   })
 })
+
+describe('recomputeCatalog and the labels of the recommended copy', () => {
+  it('labels an app mature when its feed says so, though no reviewer has', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example' })
+      await db.update(sourcesTable).set({ feedNsfw: true })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'X' })
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect(await row(db, 'com.x')).toMatchObject({ labels: ['mature'], flags: [] })
+    })
+  })
+
+  // The official Delta was labelled "Tweaked · Jailbreak" because other sources carry changed copies (ADR 0047).
+  it('takes every label from the canonical copy, and none from the other carriers', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'developer.example', trust: 'developer' })
+      await givenSource(db, { id: 'community.example', trust: 'community', flags: ['tweaked', 'nsfw'] })
+      await db.insert(appsTable).values([
+        { sourceId: 'developer.example', bundleId: 'com.x', name: 'X', kinds: ['pal'], beta: true },
+        { sourceId: 'community.example', bundleId: 'com.x', name: 'X', kinds: ['ipa'], patreon: { pledge: 3 } }
+      ])
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.labels).toEqual(['beta', 'pal-only'])
+    })
+  })
+
+  it('writes the labels again on a row that already exists', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example', flags: ['tweaked'] })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'X' })
+      await recomputeCatalog(db, ['com.x'])
+      expect((await row(db, 'com.x'))?.labels).toEqual(['tweaked'])
+
+      await db.update(sourcesTable).set({ flags: [] })
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.labels).toEqual([])
+    })
+  })
+})

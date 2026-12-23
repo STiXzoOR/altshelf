@@ -53,6 +53,9 @@ interface SeedSourceOptions {
   consecutiveFailures?: number
   appCount?: number
   lastFetchedAt?: Date
+  flags?: ('nsfw' | 'tweaked' | 'jailbreak')[]
+  /** What the feed says of itself, which is not a reviewer's flag. */
+  feedNsfw?: boolean
 }
 
 export async function seedSource(db: TestDatabase, options: SeedSourceOptions = {}): Promise<void> {
@@ -61,7 +64,8 @@ export async function seedSource(db: TestDatabase, options: SeedSourceOptions = 
     slug: options.slug ?? SLUG,
     url: `https://${SOURCE_ID}/apps.json`,
     trust: 'developer',
-    flags: ['tweaked'],
+    flags: options.flags ?? ['tweaked'],
+    feedNsfw: options.feedNsfw ?? false,
     blocked: options.blocked ?? false,
     name: options.name === undefined ? 'STiX Apps' : options.name,
     subtitle: 'Apps by STiX',
