@@ -1842,9 +1842,9 @@ it('orders labels as LABELS does', () =>
   - `TabItem { href: string; label: string; icon: IconSvgElement; current: boolean }`.
   - `TabLink { href: string; label: string; current: boolean }`.
 
-- [ ] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
+- [x] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
       both schemes.
-- [ ] Failing tests in `tab-bar.test.tsx`:
+- [x] Failing tests in `tab-bar.test.tsx`:
   - `'is one navigation landmark named by its label'`: `getByRole('navigation', { name: 'Tabs' })`.
   - `'marks the current tab and only it'`: exactly one link has `aria-current="page"`.
   - `'renders search as its own round button beside the capsule, not as a fifth tab'`: the search link sits outside the
@@ -1859,8 +1859,8 @@ it('orders labels as LABELS does', () =>
     `material-*` and no `backdrop-*`.
   - `'is server-rendered: no hooks'`: the module has no `'use client'`.
   - `'has no axe violations'`.
-- [ ] `pnpm --filter @altshelf/web test __tests__/components/storefront/tab-bar.test.tsx` fails on the missing module.
-- [ ] Implement `TabBar` as a server component:
+- [x] `pnpm --filter @altshelf/web test __tests__/components/storefront/tab-bar.test.tsx` fails on the missing module.
+- [x] Implement `TabBar` as a server component:
   - a `nav` holding a `ul` of `Link`s with icon above label;
   - label in `text-caption` (10/12), weight 600 when current;
   - the current tab's glyph in `text-primary`;
@@ -1870,8 +1870,14 @@ it('orders labels as LABELS does', () =>
   The search `Link` is a separate 56 px `material-glass rounded-full` circle, and `sidebarToggle` renders before the
   capsule. Words arrive as props.
 
-- [ ] The tests pass. Add the story: bottom and top placements, with Search current, in both schemes, at 390 and 1180.
+- [x] The tests pass. Add the story: bottom and top placements, with Search current, in both schemes, at 390 and 1180.
 - [ ] `pnpm check`; commit `feat(web): the floating tab bar, bottom on a phone and top on a tablet`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The approved design's measures replace the ones above: the phone's bar floats 14 px over the
+foot, or 8 px into the home indicator's inset, at most 440 px wide between the gutters, with a 62 px capsule and a 62 px
+Search; the iPad's is a 48 px capsule of words alone. `material-glass` leaves the current glyph at 1.9:1 over a black
+page, so the bars have a sixth material, `material-bar`, with the sidebar's fill from amendment 38: white at 0.78 is the
+thinnest light foot that keeps that glyph at 3:1.
 
 ### Task 26: the chrome is chosen by device class, and the menu bar goes
 

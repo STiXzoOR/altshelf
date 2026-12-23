@@ -110,6 +110,7 @@ describe('the sections the design pass owed', () => {
     for (const material of [
       '`material-glass`',
       '`material-glass-thick`',
+      '`material-bar`',
       '`material-clear`',
       '`material-tinted`',
       '`material-thumb`'

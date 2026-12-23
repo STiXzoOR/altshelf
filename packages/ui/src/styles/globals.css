@@ -626,7 +626,8 @@ button:not(:disabled),
 /**
  * The materials (redesign §4.2). Glass is the floating control layer and content stays solid.
  *
- * - `material-glass`: bars, the sidebar, round buttons, chips, search fields and segmented tracks.
+ * - `material-glass`: round buttons, chips, search fields and segmented tracks, on the page.
+ * - `material-bar`: the tab bar and the sidebar, which every page scrolls behind.
  * - `material-glass-thick`: a surface with words to read — a sheet, a dialog, a popover, a menu, a toast, the product
  *   bar.
  * - `material-clear`: a control on artwork, with white words. Its fill only lightens, so it carries a third of black
@@ -692,6 +693,16 @@ button:not(:disabled),
   --material-fill: linear-gradient(180deg, oklch(0.985 0.002 286 / 0.9), oklch(0.965 0.003 286 / 0.86));
   &:is(.dark *) {
     --material-fill: linear-gradient(180deg, oklch(0.27 0 0 / 0.86), oklch(0.21 0 0 / 0.86));
+  }
+}
+
+/* The same glass for the bars and the sidebar, which a page of any brightness scrolls behind. Its fill is the thinnest
+   that keeps a word on it at 4.5:1 and a glyph in the key colour at 3:1 over black and over white. */
+@utility material-bar {
+  @apply material-glass;
+  --material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.78));
+  &:is(.dark *) {
+    --material-fill: linear-gradient(180deg, oklch(0.304 0 0 / 0.86), oklch(0.193 0 0 / 0.86));
   }
 }
 

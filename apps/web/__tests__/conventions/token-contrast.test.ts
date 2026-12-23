@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blockIn, contrast, flatten, srgb, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
+import {
+  alphaOf,
+  blockIn,
+  contrast,
+  flatten,
+  srgb,
+  stripComments,
+  tokenOf,
+  tokensInMedia,
+  tokensOf
+} from './helpers/css'
 
 /**
  * Token contrast, per spec §8.3 and §7.11.
@@ -214,6 +224,43 @@ describe('the materials', () => {
         expect(contrast(label, stop), stop).toBeGreaterThanOrEqual(4.5)
       }
     })
+  }
+
+  /**
+   * The bars and the sidebar (the plan's amendment 38). A page of any brightness scrolls behind them, so every word on
+   * one reaches 4.5:1 and every glyph 3:1 with black and with white behind the glass. The sidebar's panel on an iPad
+   * is the same sidebar in thick glass.
+   */
+  /** A Tailwind colour with an opacity, `bg-foreground/10`: a share of the token's own alpha. */
+  const shareOf = (colour: string, share: number): string =>
+    colour.replace(/( \/ [\d.]+)?\)$/, ` / ${alphaOf(colour) * share})`)
+
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const material of ['material-bar', 'material-glass-thick']) {
+      const tokens = tokensOf(css, scheme)
+      const foreground = tokenOf(tokens, '--foreground')
+      const PARTS = [
+        { name: 'a word at rest', colour: foreground, ground: 0, floor: 4.5 },
+        { name: 'the current word on its selection', colour: foreground, ground: 0.1, floor: 4.5 },
+        { name: 'a quiet word', colour: shareOf(foreground, 0.75), ground: 0, floor: 4.5 },
+        { name: 'the search field’s placeholder', colour: shareOf(foreground, 0.75), ground: 0.06, floor: 4.5 },
+        { name: 'a glyph in the key colour', colour: tokenOf(tokens, '--primary'), ground: 0, floor: 3 },
+        { name: 'the current glyph on its selection', colour: tokenOf(tokens, '--primary'), ground: 0.1, floor: 3 },
+        { name: 'a quiet glyph', colour: tokenOf(tokens, '--muted-foreground'), ground: 0.1, floor: 3 }
+      ]
+
+      for (const part of PARTS) {
+        it(`${part.name} on ${material} reads over white and over black, ${scheme}`, () => {
+          for (const stop of stopsOf(localOf(material, '--material-fill', scheme))) {
+            for (const behind of ['#ffffff', '#000000']) {
+              const glass = flatten(stop, behind)
+              const ground = shareOf(foreground, part.ground)
+              expect(contrast(part.colour, ground, glass), `${stop} over ${behind}`).toBeGreaterThanOrEqual(part.floor)
+            }
+          }
+        })
+      }
+    }
   }
 
   // The two shades the design lays over artwork (the plan's amendment 35): a card's stops at 62 % black, and a header's

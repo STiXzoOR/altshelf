@@ -61,7 +61,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4e | C — the brand: the cabinet in code | 5 | 0 | 🔨 |
 | 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
 | 4e | E — a category and labels for every app | 7 | 4 | 🔨 |
-| 4e | F — the chrome | 6 | 0 | ⬜ |
+| 4e | F — the chrome | 6 | 0 | 🔨 |
 | 4e | G — the furniture | 10 | 0 | ⬜ |
 | 4e | H — Get, from anywhere | 5 | 0 | ⬜ |
 | 4e | I — the pages | 13 | 0 | 🔨 |
@@ -117,7 +117,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | E | 22. labels for every app | 4/6 |
 | 4e | E | 23. flag suggestions, never applied | 2/4 |
 | 4e | E | 24. Phase E gate | 0/5 |
-| 4e | F | 25. `tab-bar` is the iOS 26 floating tab bar | 0/6 |
+| 4e | F | 25. `tab-bar` is the iOS 26 floating tab bar | 5/6 |
 | 4e | F | 26. the chrome is chosen by device class, and the menu bar goes | 0/9 |
 | 4e | F | 27. the sidebar is a floating glass panel, headed by the store switcher | 0/8 |
 | 4e | F | 28. `settings-sheet` holds the preferences on every device | 0/7 |

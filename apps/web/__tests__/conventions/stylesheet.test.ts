@@ -505,7 +505,7 @@ describe("the token vocabulary is shadcn's", () => {
     // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
-    // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
+    // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
     // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
     // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
     // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top
@@ -533,6 +533,7 @@ describe("the token vocabulary is shadcn's", () => {
       'artwork-stroke',
       'material-glass',
       'material-glass-thick',
+      'material-bar',
       'material-clear',
       'material-tinted',
       'material-thumb',
@@ -593,6 +594,15 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
         '--material-edge: oklch(1 0 0 / 0.08);',
         '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);'
       ].join(' ')
+    )
+  })
+
+  it("a bar's glass is the same glass with a fill its words read on, whatever scrolls behind it", () => {
+    expect(lightOf('material-bar')).toBe(
+      '@apply material-glass; --material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.78));'
+    )
+    expect(darkOf('material-bar')).toBe(
+      '--material-fill: linear-gradient(180deg, oklch(0.304 0 0 / 0.86), oklch(0.193 0 0 / 0.86));'
     )
   })
 
@@ -684,18 +694,22 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
   for (const name of [
     'material-glass',
     'material-glass-thick',
+    'material-bar',
     'material-clear',
     'material-tinted',
     'material-thumb'
   ]) {
     it(`${name} composes with a ring, so a control made of it still shows its focus`, () => {
       // A ring utility sets `--tw-ring-shadow` and writes this same list. Whichever of the two sorts last, both paint.
-      // Thick glass is the thin one with another fill, and takes its depth from it.
-      const block = flat(utilityBlock(name === 'material-glass-thick' ? 'material-glass' : name))
+      // Thick glass and a bar's are the thin one with another fill, and take their depth from it.
+      const REFILLED = ['material-glass-thick', 'material-bar']
+      const block = flat(utilityBlock(REFILLED.includes(name) ? 'material-glass' : name))
 
       expect(block).toMatch(/--tw-shadow: (var\(--material-rim\), )?var\(--material-shadow\);/)
       expect(block.match(/box-shadow: [^;]+;/g)).toEqual([`box-shadow: ${COMPOSED};`])
-      expect(flat(utilityBlock('material-glass-thick'))).toMatch(/^@apply material-glass;(?!.*box-shadow)/)
+      for (const refilled of REFILLED) {
+        expect(flat(utilityBlock(refilled)), refilled).toMatch(/^@apply material-glass;(?!.*box-shadow)/)
+      }
     })
   }
 
