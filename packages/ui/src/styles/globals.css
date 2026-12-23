@@ -192,6 +192,17 @@
 }
 
 /**
+ * The dark page follows the chrome (redesign §4.2): black under the iPhone's and the iPad's, as in the iOS App Store,
+ * and `apps.apple.com`'s measured #151515, above, under the desktop's. The condition is the desktop class negated.
+ * Cards and rows keep their dark values, and the light page is one ground everywhere.
+ */
+@media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
+  .dark {
+    --background: oklch(0 0 0); /* #000000 — the iOS App Store's dark page */
+  }
+}
+
+/**
  * The room a page is laid out in (redesign, amended 2026-12-23): the gutter beside the content, the dock the desktop's
  * sidebar floats in, the measure the content keeps to, and what a wider screen leaves over on each side of it.
  * `bleed` and `flood` are how a page reaches the edges of the screen from inside that measure.

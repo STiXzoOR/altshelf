@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blockIn, contrast, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
+import { blockIn, contrast, srgb, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
  * Token contrast, per spec §8.3 and §7.11.
@@ -26,6 +26,9 @@ const css = readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8
 
 /** The page ground per scheme, which every translucent surface is resolved against. */
 const PAGE = { light: '#f5f5f7', dark: '#151515' } as const
+
+/** The dark page under the iPhone and iPad chromes (redesign §4.2). */
+const PHONE_DARK = '#000000'
 
 /** Pairs the interface actually paints. Scoring combinations nothing renders would fail and mean nothing. */
 const AA_PAIRS = [
@@ -93,6 +96,33 @@ describe.each(['light', 'dark'] as const)('%s scheme', (scheme) => {
       })
     }
   })
+})
+
+describe('the dark scheme under the iPhone and iPad chromes', () => {
+  // The same dark tokens on a black page. The pairs on `--background` change their ground outright, and the ones on a
+  // translucent card, chip or fill change what shows through it, so every pair is scored again.
+  const tokens = {
+    ...tokensOf(css, 'dark'),
+    ...tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')
+  }
+
+  it('paints the page black', () => {
+    expect(srgb(tokenOf(tokens, '--background'))).toEqual(srgb(PHONE_DARK))
+  })
+
+  for (const [foreground, background] of AA_PAIRS) {
+    it(`${foreground} on ${background}`, () => {
+      expect(contrast(tokenOf(tokens, foreground), tokenOf(tokens, background), PHONE_DARK)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
+  for (const pair of IOS_FLOOR) {
+    it(`${pair.foreground} on ${pair.background}, held to 3:1`, () => {
+      expect(
+        contrast(tokenOf(tokens, pair.foreground), tokenOf(tokens, pair.background), PHONE_DARK)
+      ).toBeGreaterThanOrEqual(3)
+    })
+  }
 })
 
 describe('the tinted pill', () => {

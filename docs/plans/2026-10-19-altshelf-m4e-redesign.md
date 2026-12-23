@@ -534,17 +534,17 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 **Interfaces.** Consumes the desktop query from Task 2. Produces a black dark ground under the iPhone and iPad chromes;
 Task 11's `themeColor` and the chromes (Task 26) read the same value.
 
-- [ ] Failing stylesheet test, "paints one page ground per scheme per chrome". It replaces "…at every width" and
+- [x] Failing stylesheet test, "paints one page ground per scheme per chrome". It replaces "…at every width" and
       asserts:
   - `tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')['--background']` is
     `'oklch(0 0 0)'`.
   - That media query is the negation of the desktop variant's query, read from the `@custom-variant desktop` block.
   - `tokensInMedia(css, <same>, 'light')` is `{}`: the light ground is one value everywhere.
   - No other `@media` block declares `--background`.
-- [ ] Failing contrast test. Every AA pair whose ground is `--background` also reaches AA on `#000000`, resolving the
+- [x] Failing contrast test. Every AA pair whose ground is `--background` also reaches AA on `#000000`, resolving the
       translucent foregrounds against black. The dark page constant gains `PHONE_DARK: '#000000'`.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions`. It fails.
-- [ ] Add the block, with a comment citing redesign §4.2 (the iOS App Store's dark page is black; the desktop keeps
+- [x] Add the block, with a comment citing redesign §4.2 (the iOS App Store's dark page is black; the desktop keeps
       `apps.apple.com`'s measured `#151515`):
 
 ```css

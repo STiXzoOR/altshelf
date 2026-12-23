@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blockIn, stripComments, tokenOf, tokensOf } from './helpers/css'
+import { blockIn, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
  * The shape of `packages/ui/src/styles/globals.css`, as fixed by spec §8.3.
@@ -230,11 +230,21 @@ describe('what the stylesheet must not contain', () => {
     expect(declarations).not.toMatch(/calc\(var\(--radius\)/)
   })
 
-  it('paints one page ground per scheme, at every width', () => {
-    // §8.3 once gave the desktop a different dark ground from the phone through a `64rem` media block. The App
-    // Store's page ground is one value per scheme (§20.2), so the block is gone and nothing may bring it back.
+  it('paints one page ground per scheme per chrome', () => {
+    // Black under the iPhone and iPad chromes, as in the iOS App Store, and the measured #151515 under the desktop's
+    // (redesign §4.2, which replaces §20.2's one ground at every width). The condition is the desktop class negated
+    // and never a width, so the ground and the chrome cannot disagree about which device this is.
+    const desktop = flat(blockAt('@custom-variant desktop')).replace(/^@media (.+) \{ @slot; \}$/, '$1')
+    const notDesktop = `not (${desktop})`
+
+    expect(notDesktop).toBe('not ((width >= 1000px) and (hover: hover) and (pointer: fine))')
+    expect(tokensInMedia(css, notDesktop, 'dark')).toEqual({ '--background': 'oklch(0 0 0)' })
+    expect(tokensInMedia(css, notDesktop, 'light')).toEqual({})
+    expect(tokenOf(tokensOf(css, 'dark'), '--background')).toBe('oklch(0.1957 0 0)')
+
+    // `:root`, `.dark` and that one block. A fourth would be a ground some screen paints and nothing here knows of.
+    expect([...declarations.matchAll(/--background:/g)]).toHaveLength(3)
     expect(declarations).not.toContain('64rem')
-    expect(declarations).not.toMatch(/@media \(width >= [^)]*\)\s*\{\s*:root\s*\{[^}]*--background:/)
   })
 
   /**

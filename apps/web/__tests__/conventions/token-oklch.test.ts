@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { alphaOf, colourTokensOf, srgb, tokenOf, tokensOf } from './helpers/css'
+import { alphaOf, colourTokensOf, srgb, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
  * The tokens are the App Store's measurements, stored in OKLCH (ADR 0033, ADR 0042).
@@ -104,6 +104,16 @@ describe.each(['light', 'dark'] as const)('%s tokens paint the colour they were 
       expect(alphaOf(value)).toBeCloseTo(alphaOf(measured), 4)
     })
   }
+})
+
+describe('the dark page under the iPhone and iPad chromes', () => {
+  it('--background is the iOS App Store’s black, and nothing else changes', () => {
+    const ground = tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')
+
+    expect(Object.keys(ground)).toEqual(['--background'])
+    expect(tokenOf(ground, '--background')).toMatch(/^oklch\(/)
+    expect(srgb(tokenOf(ground, '--background'))).toEqual(srgb('#000000'))
+  })
 })
 
 describe('the notation itself', () => {
