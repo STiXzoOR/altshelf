@@ -3,8 +3,8 @@
  *
  * The vocabulary is shadcn's: the thirty-two names the registry's own theme declares less the five `--chart-*`,
  * plus `--radius`, plus four of our own with a record behind each — the publisher pair (ADR 0040), the footer
- * ground and the ribbon's figures (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s stylesheet was read and its
- * grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
+ * ground and the ribbon's figures (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s
+ * stylesheet was read and its grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
  * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair. The key
  * colour, the card, the popover, the border, the two quiet fills and the secondary label are the redesign's, as
  * approved on 2026-12-23 (redesign §4.2).
@@ -60,10 +60,11 @@
   }
 }
 
-/* The package names its own components as a Tailwind source. A consumer that imports this file alone scans its own
-   tree and not this one, and every primitive's utility would then exist only while some file of theirs happened to
-   use the same class — which is how Storybook's primary buttons once lost their foreground. */
+/* The package names its own components, and its mark, as Tailwind sources. A consumer that imports this file alone
+   scans its own tree and not this one, and every primitive's utility would then exist only while some file of theirs
+   happened to use the same class — which is how Storybook's primary buttons once lost their foreground. */
 @source '../components/**/*.{ts,tsx}';
+@source '../brand/**/*.{ts,tsx}';
 
 :root {
   color-scheme: light;
@@ -209,10 +210,11 @@
 /**
  * The room a page is laid out in (redesign, amended 2026-12-23): the gutter beside the content, the dock the desktop's
  * sidebar floats in, the measure the content keeps to, and what a wider screen leaves over on each side of it.
- * `bleed` and `flood` are how a page reaches the edges of the screen from inside that measure.
+ * `bleed` and `flood` are how a page reaches the edges of the screen from inside that measure. On a phone held sideways
+ * the gutter grows to clear the camera, on both sides alike, and `bleed` with it.
  */
 :root {
-  --gutter: 20px;
+  --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   --dock: 0px;
   --measure: 1260px;
   --spare: max(0px, (100vw - var(--dock) - var(--measure)) / 2);
@@ -220,13 +222,13 @@
 
 @media (width >= 740px) {
   :root {
-    --gutter: 28px;
+    --gutter: max(28px, env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
 
 @media (width >= 900px) {
   :root {
-    --gutter: 40px;
+    --gutter: max(40px, env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
 

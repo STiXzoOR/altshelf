@@ -103,8 +103,8 @@ describe.each(['light', 'dark'] as const)('%s scheme', (scheme) => {
 })
 
 describe('the dark scheme under the iPhone and iPad chromes', () => {
-  // The dark tokens on a black page. The pairs on `--background` and `--card` change their ground outright, and the ones
-  // on a translucent fill change what shows through it, so every pair is scored again.
+  // The dark tokens on a black page. The pairs on `--background` and `--card` change their ground outright, and the
+  // ones on a translucent fill change what shows through it, so every pair is scored again.
   const tokens = {
     ...tokensOf(css, 'dark'),
     ...tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')

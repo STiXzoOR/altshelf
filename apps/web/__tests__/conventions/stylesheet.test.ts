@@ -100,14 +100,20 @@ describe('the device classes', () => {
 describe('the room a page has', () => {
   it('is a gutter, the sidebar, a measure, and what a wider screen leaves on each side', () => {
     expect(flat(declarations)).toContain(
-      ':root { --gutter: 20px; --dock: 0px; --measure: 1260px; --spare: max(0px, (100vw - var(--dock) - var(--measure)) / 2); }'
+      ':root { --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); --dock: 0px; --measure: 1260px; --spare: max(0px, (100vw - var(--dock) - var(--measure)) / 2); }'
     )
   })
 
-  it('widens the gutter to 28 from 740 and 40 from 900', () => {
+  it('widens the gutter to 28 from 740 and 40 from 900, and never lets it be narrower than a side the screen hides', () => {
+    // A phone on its side has the camera over one edge. The gutter grows to clear it, so `bleed`, which is made of the
+    // gutter, still reaches the edge itself. No browser under test has an inset, so the declaration is what is held.
+    const gutter = (width: number): string =>
+      `:root { --gutter: max(${width}px, env(safe-area-inset-left), env(safe-area-inset-right)); }`
+
     expect(flat(declarations)).toContain(
-      '@media (width >= 740px) { :root { --gutter: 28px; } } @media (width >= 900px) { :root { --gutter: 40px; } }'
+      `@media (width >= 740px) { ${gutter(28)} } @media (width >= 900px) { ${gutter(40)} }`
     )
+    expect(declarations.match(/--gutter:/g)).toHaveLength(3)
   })
 
   it('leaves room for the sidebar on a desktop, and gives it a wider measure', () => {
@@ -136,6 +142,10 @@ describe('the room a page has', () => {
 describe('the stylesheet declares its own sources', () => {
   it("names the package's components as a Tailwind source", () => {
     expect(css).toMatch(/^@source '\.\.\/components\/\*\*\/\*\.\{ts,tsx\}';$/m)
+  })
+
+  it('names the brand beside them, whose mark is a component with classes of its own', () => {
+    expect(css).toMatch(/^@source '\.\.\/brand\/\*\*\/\*\.\{ts,tsx\}';$/m)
   })
 
   it('is loaded by Storybook through the app stylesheet, which names every source the app renders', () => {
@@ -363,7 +373,8 @@ describe("the token vocabulary is shadcn's", () => {
 
   it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
     // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
-    // dark card, white at a tenth until 2026-12-23, is what made the bar see-through and the chips unreadable over the wash.
+    // dark card, white at a tenth until 2026-12-23, is what made the bar see-through and the chips unreadable over the
+    // wash.
     const light = tokensOf(css, 'light')
     const dark = tokensOf(css, 'dark')
     expect(tokenOf(light, '--bar')).toBe('oklch(1 0 0)')
@@ -472,8 +483,8 @@ describe("the token vocabulary is shadcn's", () => {
     // that keeps a card's shadow out of the clip and the mask that fades the strip's edges — and the Today row,
     // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
-    // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size. The artwork stroke is the 0.5px
-    // inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
+    // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
+    // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
     // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
     // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
     // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top

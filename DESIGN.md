@@ -216,7 +216,8 @@ page, on `apps.apple.com`'s breakpoints under Tailwind's names: `sm` 484, `md` 7
 to the screen's edge. What is read keeps to a measure. Four lengths in `globals.css` are the room a page has:
 `--gutter`, `--dock` for the sidebar, `--measure` for the content, and `--spare`, what a wider screen leaves on each
 side of it. `bleed` is for a shelf inside the gutter: it reaches the edge and rests in line with the content. `flood` is
-for colour outside it: the ground reaches both edges and what is on it keeps to the measure.
+for colour outside it: the ground reaches both edges and what is on it keeps to the measure. On a phone held sideways
+the gutter is the camera's inset when that is the wider.
 
 | Measure                | iPhone                                          | iPad                   | Desktop                                           | App Store measured             |
 | ---------------------- | ----------------------------------------------- | ---------------------- | ------------------------------------------------- | ------------------------------ |
