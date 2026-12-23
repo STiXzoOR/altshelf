@@ -51,3 +51,59 @@ test('the menu drawer is how a phone reaches the preferences, as the website’s
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
 })
+
+test('the page behind a dialog keeps its place, and the focus goes back to what opened it', async ({ page }) => {
+  await page.setViewportSize(DESKTOP)
+  await page.goto('/sources/stix')
+
+  const opener = page.getByRole('button', { name: 'Add this source' })
+  await opener.focus()
+  await page.keyboard.press('Enter')
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toBeVisible()
+  await expect.poll(() => sheet.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+
+  const before = await page.evaluate(() => window.scrollY)
+  await page.mouse.move(DESKTOP.width / 2, DESKTOP.height - 20)
+  await page.mouse.wheel(0, 600)
+  // A wheel is handled after the call returns, so a page that would have moved is given the time to.
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBe(before)
+
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(opener).toBeFocused()
+})
+
+test('a press outside a dialog closes it', async ({ page }) => {
+  await page.setViewportSize(DESKTOP)
+  await page.goto('/sources/stix')
+
+  await page.getByRole('button', { name: 'Add this source' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toBeVisible()
+
+  await page.mouse.click(10, 10)
+  await expect(sheet).toBeHidden()
+})
+
+test('a phone sheet closes when it is pulled down', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await page.goto('/sources/stix')
+
+  await page.getByRole('button', { name: 'Add this source' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toBeVisible()
+  // It has to be at rest before it is taken hold of: a box read on its way up is where the title no longer is.
+  await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(800)
+
+  const title = await sheet.getByRole('heading').boundingBox()
+  const x = title!.x + title!.width / 2
+  const y = title!.y + title!.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + 250, { steps: 10 })
+  await page.mouse.up()
+
+  await expect(sheet).toBeHidden()
+})
