@@ -31,6 +31,8 @@ A working prototype of this design was built and approved. It settles these poin
 8. **The tagline is "Every AltStore source, on one shelf."** (§8).
 9. **The materials' values are the approved ones** (§4.2, Appendix A), and `globals.css` holds them. Under Increased
    Contrast glass is solid, with a 1 px line in the words' own colour.
+10. **Four desktop type roles are the approved ones, not §20.4's** (§4.2): the large title 28/34, a section title 20/26,
+    body 15/22 and a subtitle 13/17. The other seven keep §20.4's, and the phone's and iPad's are as written below.
 
 ## 1. Intent
 

@@ -100,7 +100,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | B | 3. the materials | 6/10 |
 | 4e | B | 4. the radii — the stale comment and the sheet's corner | 2/6 |
 | 4e | B | 5. the dark page ground follows the chrome | 3/7 |
-| 4e | B | 6. the type roles follow the chrome | 0/7 |
+| 4e | B | 6. the type roles follow the chrome | 2/7 |
 | 4e | B | 7. Phase B gate and `DESIGN.md` | 0/6 |
 | 4e | C | 8. the mark's geometry | 0/6 |
 | 4e | C | 9. `LogoMark` and the wordmark | 0/10 |

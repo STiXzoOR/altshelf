@@ -585,11 +585,14 @@ the iPhone and iPad chromes, and `apps.apple.com`'s under `desktop:`.
 | `footnote`    | 10/12                   | 10/13                                         | tab labels                            |
 | `caption`     | 10/12                   | 10/13                                         | —                                     |
 
-- [ ] Failing tests. The `ROLES` table becomes `{ role: { base: [px, px], desktop: [px, px] } }` with the values above.
+**As built (2026-12-23).** Four desktop pairs are the approved ones, not §20.4's: `large-title` 28/34, `title-2` 20/26,
+`body` 15/22 and `callout` 13/17 (redesign spec, amendment 10).
+
+- [x] Failing tests. The `ROLES` table becomes `{ role: { base: [px, px], desktop: [px, px] } }` with the values above.
       For each role, the block's base declares `font-size` and `line-height` in rem from `base`, and contains
       `@variant desktop {` with the `desktop` pair. "Sets no weight" stays.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
-- [ ] Rewrite the eleven role utilities: base values, then `@variant desktop { … }`. If Tailwind rejects `@variant`
+- [x] Rewrite the eleven role utilities: base values, then `@variant desktop { … }`. If Tailwind rejects `@variant`
       inside `@utility`, use the desktop media query from Task 2 literally, and pin that string in the test instead.
       Rewrite the header comment's "the website uses one scale" sentence to cite redesign §4.2.
 - [ ] Run it again. It passes.

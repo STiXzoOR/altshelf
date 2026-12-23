@@ -457,8 +457,8 @@ describe("the token vocabulary is shadcn's", () => {
     // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows, the 15px bleed
     // that keeps a card's shadow out of the clip and the mask that fades the strip's edges — and the Today row,
     // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
-    // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are the App
-    // Store's scale (§20.4), one class per role so a component never names a size. The artwork stroke is the 0.5px
+    // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
+    // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size. The artwork stroke is the 0.5px
     // inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
     // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
     // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
@@ -644,34 +644,34 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
 })
 
 /**
- * The type roles (§20.4). Each is `apps.apple.com`'s size and line height at every width — the website uses one scale
- * at 390 as at 1440 (Task 31) — in rem so Dynamic Type still scales them, and a component names the role rather than
- * either number.
+ * The type roles (redesign §4.2): iOS's sizes under the iPhone and iPad chromes, the desktop's own under `desktop`. All
+ * are in rem, so Dynamic Type still scales them, and a component names the role rather than any of the four numbers.
+ *
+ * Four desktop pairs are the approved design's (2026-12-23) and not §20.4's: `large-title` was 26/32, `title-2` 17/22,
+ * `body` 13/16 and `callout` 12/15. The rest of the desktop's are §20.4's.
  */
 describe('the type roles', () => {
   const ROLES = {
-    header: [34, 40],
-    'large-title': [26, 32],
-    'title-1': [22, 26],
-    'title-2': [17, 22],
-    'title-3': [15, 20],
-    headline: [13, 16],
-    body: [13, 16],
-    callout: [12, 15],
-    subhead: [11, 14],
-    footnote: [10, 13],
-    caption: [10, 13]
+    header: { base: [28, 32], desktop: [34, 40] },
+    'large-title': { base: [34, 41], desktop: [28, 34] },
+    'title-1': { base: [20, 25], desktop: [22, 26] },
+    'title-2': { base: [22, 28], desktop: [20, 26] },
+    'title-3': { base: [16, 21], desktop: [15, 20] },
+    headline: { base: [15, 20], desktop: [13, 16] },
+    body: { base: [15, 20], desktop: [15, 22] },
+    callout: { base: [13, 17], desktop: [13, 17] },
+    subhead: { base: [11, 13], desktop: [11, 14] },
+    footnote: { base: [10, 12], desktop: [10, 13] },
+    caption: { base: [10, 12], desktop: [10, 13] }
   } as const
 
   const rem = (px: number): string => `${px / 16}rem`
+  const pair = (sizes: readonly [number, number]): string =>
+    `font-size: ${rem(sizes[0])}; line-height: ${rem(sizes[1])};`
 
   for (const [role, sizes] of Object.entries(ROLES)) {
-    it(`text-${role} is the App Store's ${sizes.join('/')} at every width`, () => {
-      const block = utilityBlock(`text-${role}`)
-
-      expect(block).not.toContain('@media')
-      expect(block).toContain(`font-size: ${rem(sizes[0])};`)
-      expect(block).toContain(`line-height: ${rem(sizes[1])};`)
+    it(`text-${role} is ${sizes.base.join('/')} on a phone and a tablet, and ${sizes.desktop.join('/')} on a desktop`, () => {
+      expect(flat(utilityBlock(`text-${role}`))).toBe(`${pair(sizes.base)} @variant desktop { ${pair(sizes.desktop)} }`)
     })
   }
 
