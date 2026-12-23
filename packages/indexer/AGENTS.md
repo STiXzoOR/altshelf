@@ -8,6 +8,10 @@ The only thing in this project that fetches a third-party feed. It runs on a Ver
 each source under strict rules, parses with `@altshelf/core`, writes through `@altshelf/db`, invalidates the cache
 tags it touched, and records failures so a source that has been down for a week becomes an issue.
 
+One request is not for a feed. `app-store.ts` asks Apple's lookup endpoint for the genre and the publisher of each app
+the feeds carry, a hundred apps to a request and each app once a week. It goes through the same fetcher and is written
+to the snapshot. A lookup that fails leaves the last answer in place, never fails the run, and has its reason counted in the report.
+
 This package is **not** reachable from a page, and its cron route is not linked anywhere — it requires a bearer
 secret.
 

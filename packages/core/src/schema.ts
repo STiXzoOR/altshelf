@@ -78,6 +78,16 @@ export const versionSchema = z
   })
   .strict()
 
+/** What a patron has to give to download the app. Meeting any one is enough, and none at all means any paid pledge. */
+export const patreonSchema = z
+  .object({
+    pledge: z.number().optional(),
+    currency: z.string().optional(),
+    benefit: z.string().optional(),
+    tiers: z.array(z.string()).optional()
+  })
+  .strict()
+
 export const appSchema = z
   .object({
     bundleIdentifier: z.string().min(1),
@@ -95,6 +105,7 @@ export const appSchema = z
     marketplaceID: z.string().optional(),
     website: url.optional(),
     patreonURL: url.optional(),
+    patreon: patreonSchema.optional(),
     localized: localized.optional()
   })
   .strict()
@@ -129,6 +140,8 @@ export const sourceSchema = z
     /** What the feed claimed its own URL was, kept for display when it disagrees with where we fetched it. */
     sourceURL: url.optional(),
     featuredApps: z.array(z.string()).optional(),
+    /** The feed's own claim to carry adult apps. A claim, which a reviewer's flag is separate from. */
+    nsfw: z.boolean().optional(),
     localized: localized.optional()
   })
   .strict()
@@ -136,6 +149,7 @@ export const sourceSchema = z
 export type Screenshot = z.infer<typeof screenshotSchema>
 export type Permissions = z.infer<typeof permissionsSchema>
 export type Version = z.infer<typeof versionSchema>
+export type Patreon = z.infer<typeof patreonSchema>
 export type App = z.infer<typeof appSchema>
 export type News = z.infer<typeof newsSchema>
 export type Source = z.infer<typeof sourceSchema>

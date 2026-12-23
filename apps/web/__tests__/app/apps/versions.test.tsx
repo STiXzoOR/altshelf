@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import VersionsPage from '@/app/[locale]/(hub)/apps/[bundleId]/versions/page'
+import VersionsPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/versions/page'
 import { resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -13,7 +13,7 @@ vi.mock('@/data/hub', async () => {
 const BUNDLE_ID = 'com.rileytestut.Delta'
 
 const paramsFor = (bundleId: string) => ({
-  params: Promise.resolve({ locale: 'en-GB', bundleId: encodeURIComponent(bundleId) }),
+  params: Promise.resolve({ locale: 'en-GB', store: 'all', bundleId: encodeURIComponent(bundleId) }),
   searchParams: Promise.resolve({})
 })
 

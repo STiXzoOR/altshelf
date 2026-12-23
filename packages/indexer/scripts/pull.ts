@@ -10,6 +10,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
+import { upgradeSnapshot } from '@altshelf/db/snapshot/upgrade'
 import { REPOSITORY } from '../src/github-app.ts'
 import { snapshotCredential } from '../src/snapshot-credential.ts'
 
@@ -57,5 +58,8 @@ if (!download.ok) {
 
 const bytes = Buffer.from(await download.arrayBuffer())
 writeFileSync(path, bytes)
+
+// The run that wrote it may be older than this checkout, whose pages read columns it did not have.
+upgradeSnapshot(path)
 
 process.stdout.write(`pulled ${ASSET} (${Math.round(bytes.length / 1024)} KB) to ${path}\n`)

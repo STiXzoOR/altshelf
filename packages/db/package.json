@@ -9,13 +9,17 @@
     "./database": "./src/database.ts",
     "./repository/apps": "./src/repository/apps.ts",
     "./repository/catalog": "./src/repository/catalog.ts",
+    "./repository/listing-labels": "./src/repository/listing-labels.ts",
     "./repository/news": "./src/repository/news.ts",
     "./repository/scope": "./src/repository/scope.ts",
     "./repository/sources": "./src/repository/sources.ts",
     "./repository/versions": "./src/repository/versions.ts",
+    "./schema/app-store-facts": "./src/schema/app-store-facts.ts",
     "./schema/apps": "./src/schema/apps.ts",
     "./schema/catalog": "./src/schema/catalog.ts",
+    "./schema/category-overrides": "./src/schema/category-overrides.ts",
     "./schema/columns": "./src/schema/columns.ts",
+    "./schema/emulator-overrides": "./src/schema/emulator-overrides.ts",
     "./schema/enums": "./src/schema/enums.ts",
     "./schema/fetch-log": "./src/schema/fetch-log.ts",
     "./schema/image-health": "./src/schema/image-health.ts",
@@ -26,7 +30,11 @@
     "./snapshot/locate": "./src/snapshot/locate.ts",
     "./snapshot/open": "./src/snapshot/open.ts",
     "./snapshot/publish": "./src/snapshot/publish.ts",
+    "./snapshot/upgrade": "./src/snapshot/upgrade.ts",
     "./test": "./src/test.ts",
+    "./write/app-store-facts": "./src/write/app-store-facts.ts",
+    "./write/category-overrides": "./src/write/category-overrides.ts",
+    "./write/emulator-overrides": "./src/write/emulator-overrides.ts",
     "./write/recompute-catalog": "./src/write/recompute-catalog.ts",
     "./write/sync-registry": "./src/write/sync-registry.ts",
     "./write/upsert-source": "./src/write/upsert-source.ts"
@@ -44,6 +52,7 @@
     "vitest": "catalog:"
   },
   "dependencies": {
+    "@altshelf/constants": "workspace:*",
     "@altshelf/core": "workspace:*",
     "drizzle-orm": "catalog:"
   }

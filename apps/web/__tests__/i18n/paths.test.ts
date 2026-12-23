@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { localePath } from '@/i18n/paths'
+import { localePath, readerPath } from '@/i18n/paths'
 
 /**
  * The one place a path is prefixed by hand: a form's `action`, which the locale-aware `Link` cannot own. It has to
@@ -13,5 +13,20 @@ describe('localePath', () => {
   it('prefixes every other locale', () => {
     expect(localePath('de', '/apps')).toBe('/de/apps')
     expect(localePath('de', '/sources/stix/apps')).toBe('/de/sources/stix/apps')
+  })
+})
+
+/** The store is a segment between the locale and the page that only the server sees (ADR 0048). */
+describe('readerPath', () => {
+  it('takes the store out of the path the server renders at, so its markup says what the browser will', () => {
+    expect(readerPath('/pal/apps')).toBe('/apps')
+    expect(readerPath('/all/sources/stix/apps')).toBe('/sources/stix/apps')
+    expect(readerPath('/feather')).toBe('/')
+  })
+
+  it("leaves the reader's own address alone", () => {
+    expect(readerPath('/')).toBe('/')
+    expect(readerPath('/apps')).toBe('/apps')
+    expect(readerPath('/sources/pal')).toBe('/sources/pal')
   })
 })

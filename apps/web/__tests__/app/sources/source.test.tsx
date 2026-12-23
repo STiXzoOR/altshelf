@@ -2,10 +2,9 @@ import { type RenderResult, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
-import SourcePage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/page'
+import SourcePage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/page'
 import type { CatalogRepository } from '@/data/repository'
 import { BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, SOURCE, stubCatalog } from '../../helpers/catalog'
-import { givenStore } from '../../helpers/cookies.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -25,8 +24,8 @@ const LOCALE = 'en-GB'
 
 const TRUST_WORDS = { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' }
 
-const params = (slug = SLUG) => ({
-  params: Promise.resolve({ locale: LOCALE, slug }),
+const params = (slug = SLUG, store = 'all') => ({
+  params: Promise.resolve({ locale: LOCALE, store, slug }),
   searchParams: Promise.resolve({})
 })
 
@@ -202,6 +201,13 @@ describe('the source page as the product page', () => {
     expect(labels).toEqual(['Trust', 'Apps', 'PAL', 'Sideload'])
   })
 
+  it('blurs the header artwork of a source that calls itself nsfw, though no reviewer has flagged it', async () => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, flags: [], sensitive: true }) })
+    const view = render(await SourcePage(params()))
+
+    expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="hero-art"]')).not.toBeNull()
+  })
+
   it("shows what a reviewer flagged as Content in the ribbon, the words joined by ·, at the product page's badge geometry", async () => {
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust: 'unverified', flags: ['nsfw', 'tweaked'] }) })
     const view = render(await SourcePage(params()))
@@ -364,12 +370,11 @@ describe('the source page as the product page', () => {
 })
 
 describe('the source storefront under a reader’s store (ADR 0043)', () => {
-  it('reads the listings for the cookie’s store and counts them, in the hero, the ribbon and the sidebar', async () => {
-    givenStore('pal')
+  it('reads the listings for the path’s store and counts them, in the hero, the ribbon and the sidebar', async () => {
     const listings = vi.fn<CatalogRepository['listings']>(() => Promise.resolve([DELTA, CLIP, DOLPHIN]))
     stubCatalog({ listings })
 
-    const view = render(await SourcePage(params()))
+    const view = render(await SourcePage(params(SLUG, 'pal')))
 
     expect(listings).toHaveBeenCalledWith(SLUG, 'pal')
     // The feed says 42; under a store the count is what the store can install, and the three are what it answered.
@@ -388,20 +393,18 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     ['listings', [DELTA]],
     ['nothing in it', []]
   ] as const)('offers Feather no Add for a source holding a PAL app, with %s', async (_case, listings) => {
-    givenStore('feather')
     stubCatalog({
       source: () => Promise.resolve({ ...SOURCE, hasPalApp: true }),
       listings: () => Promise.resolve(listings)
     })
-    const view = render(await SourcePage(params()))
+    const view = render(await SourcePage(params(SLUG, 'feather')))
 
     expect(view.container.querySelector('[data-slot="install-link"]')).toBeNull()
   })
 
   it('adds the source to LiveContainer from the hero and from the empty state', async () => {
-    givenStore('livecontainer')
     stubCatalog({ listings: () => Promise.resolve([]), news: () => Promise.resolve([]) })
-    const view = render(await SourcePage(params()))
+    const view = render(await SourcePage(params(SLUG, 'livecontainer')))
     const hrefs = [...view.container.querySelectorAll('[data-slot="install-link"]')].map((link) =>
       link.getAttribute('href')
     )

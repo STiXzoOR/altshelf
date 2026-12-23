@@ -1,7 +1,7 @@
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { tintStyle } from '@/lib/tint'
 
 /**
@@ -28,7 +28,7 @@ const HOVER_SCRIM =
 
 export function CategoryTile(props: CategoryTileProps) {
   return (
-    <Link
+    <IntentLink
       data-slot='category-tile'
       href={props.href}
       style={tintStyle(props.tint)}
@@ -50,6 +50,6 @@ export function CategoryTile(props: CategoryTileProps) {
       <span data-slot='category-tile-label' className='relative truncate text-title-2 font-bold'>
         {props.label}
       </span>
-    </Link>
+    </IntentLink>
   )
 }

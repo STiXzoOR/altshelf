@@ -1,7 +1,7 @@
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * The Information section (§19.6): what a feed says about a version, as a definition list.
@@ -57,7 +57,7 @@ export function InfoGrid(props: InfoGridProps) {
             ) : (
               // The foreground with a chevron rather than the key colour: on the inset list's ground the key
               // colour measures 4.33:1, and a chevron says "this leads somewhere" on any ground.
-              <Link
+              <IntentLink
                 href={entry.href}
                 className='inline-flex items-center gap-1 text-foreground underline-offset-2 hover:underline'
               >
@@ -65,7 +65,7 @@ export function InfoGrid(props: InfoGridProps) {
                 <span data-slot='info-grid-chevron' aria-hidden='true' className='text-muted-foreground'>
                   <Icon icon={ArrowRight01Icon} size={14} strokeWidth={2.5} />
                 </span>
-              </Link>
+              </IntentLink>
             )}
           </dd>
         </div>

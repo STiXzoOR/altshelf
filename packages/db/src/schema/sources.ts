@@ -30,6 +30,8 @@ export const sourcesTable = sqliteTable(
     featuredApps: jsonArray<string>('featured_apps')
       .notNull()
       .$defaultFn(() => []),
+    /** The feed's own `nsfw`, which is a claim. `flags` holds what a reviewer decided. */
+    feedNsfw: integer('feed_nsfw', { mode: 'boolean' }).notNull().default(false),
     kind: text('kind').$type<SourceKind>().notNull().default('unknown'),
     appCount: integer('app_count').notNull().default(0),
     localized: jsonDoc<unknown>('localized'),

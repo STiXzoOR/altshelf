@@ -3,8 +3,8 @@ import { expect, type Page, test } from '@playwright/test'
 /**
  * The reader's preferences, seen from the outside.
  *
- * Each of them fails in a way a unit test cannot see: the store is a cookie the server reads and the page is
- * re-rendered for it (ADR 0043), the appearance is a class the boot script and next-themes both write, and a
+ * Each of them fails in a way a unit test cannot see: the store is a cookie that chooses which copy of a page
+ * the reader is given (ADR 0048), the appearance is a class the boot script and next-themes both write, and a
  * dismissed notice has to survive a reload or it is not a preference at all.
  */
 test.beforeEach(async ({ page }) => {
@@ -39,18 +39,72 @@ test('choosing a store asks the server for the page again, with only what that s
   await expect(page.locator('html')).not.toHaveAttribute('data-store')
 })
 
-test('the store choice survives a reload, because it is a cookie the server reads', async ({ page }) => {
+test('the store choice survives a reload, because it is a cookie', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await chooseStore(page, 'Classic')
   await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
 
   await page.reload()
 
-  // The server read the cookie, so the first paint is already the store's: the row is never briefly there.
+  // The cookie chose the page, so the first paint is already the store's: the row is never briefly there.
   await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]')).toBeVisible()
   await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
   await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Classic')
 })
+
+test('a store switch reaches the next page', async ({ page }) => {
+  // The page is in the router's cache for every store before the switch, so a stale one would be shown after it.
+  const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/categories/utilities')
+  await page.goto('/')
+  const utilities = page.getByRole('navigation').getByRole('link', { name: 'Utilities', exact: true })
+  await utilities.hover()
+  await prefetched
+
+  await chooseStore(page, 'Feather')
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Feather')
+  await utilities.click()
+
+  // Clip is the category's one app, and PAL only.
+  await expect(page).toHaveURL(/\/categories\/utilities$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Utilities' })).toBeVisible()
+  await expect(page.locator('[data-slot="empty-state"]')).toBeVisible()
+  await expect(page.locator('a[href*="com.rileytestut.Clip"]')).toHaveCount(0)
+})
+
+// One page kept after its first render and one kept by its header: the two ways ADR 0048 has.
+for (const path of ['/sources/stix', '/sources/stix/apps']) {
+  test(`${path} is each reader's own store at one address, and says so nowhere`, async ({ request, baseURL }) => {
+    const read = async (store?: string) => {
+      const response = await request.get(
+        path,
+        store === undefined ? {} : { headers: { cookie: `altshelf-store=${store}` } }
+      )
+      expect(response.url()).toBe(`${baseURL}${path}`)
+      return (await response.text()).replace(/<script[\s\S]*?<\/script>/gu, '')
+    }
+    const clip = '/apps/com.rileytestut.Clip"'
+    const delta = '/apps/com.rileytestut.Delta"'
+
+    // Twice each and alternately, so a copy kept for one store would be handed to the next.
+    for (const round of ['first', 'second']) {
+      const every = await read()
+      expect(every, `every store, ${round}`).toContain(clip)
+      expect(every, `every store, ${round}`).toContain(delta)
+
+      const pal = await read('pal')
+      expect(pal, `PAL, ${round}`).toContain(clip)
+      expect(pal, `PAL, ${round}`).not.toContain(delta)
+
+      const classic = await read('classic')
+      expect(classic, `Classic, ${round}`).not.toContain(clip)
+      expect(classic, `Classic, ${round}`).toContain(delta)
+
+      // The store is a segment only the server sees: no link and no canonical carries it.
+      expect(pal).not.toMatch(/(?:href|action)="[^"]*\/pal(?:\/|")/)
+      expect(pal).toContain(`rel="canonical" href="https://altshelf.app${path}"`)
+    }
+  })
+}
 
 test('the appearance choice writes the class the tokens key off', async ({ page }) => {
   await page.goto('/sources/stix')

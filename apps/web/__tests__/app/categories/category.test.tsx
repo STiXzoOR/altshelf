@@ -2,9 +2,8 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
-import CategoryPage, { generateMetadata } from '@/app/[locale]/(hub)/categories/[category]/page'
+import CategoryPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/categories/[category]/page'
 import type { HubRepository } from '@/data/hub-types'
-import { givenStore } from '../../helpers/cookies.ts'
 import { GAMES_FRONT, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -19,8 +18,8 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
-const page = (category = 'games') => ({
-  params: Promise.resolve({ locale: 'en-GB', category }),
+const page = (category = 'games', store = 'all') => ({
+  params: Promise.resolve({ locale: 'en-GB', store, category }),
   searchParams: Promise.resolve({})
 })
 
@@ -126,23 +125,21 @@ describe('the category page’s wash (2026-09-07)', () => {
 })
 
 describe('/categories/[category] under a reader’s store (ADR 0043)', () => {
-  it('asks for the category under the cookie’s store', async () => {
-    givenStore('classic')
+  it('asks for the category under the path’s store', async () => {
     const categoryFront = vi.fn<HubRepository['categoryFront']>(() => Promise.resolve(GAMES_FRONT))
     stubHub({ categoryFront })
 
-    render(await CategoryPage(page()))
+    render(await CategoryPage(page('games', 'classic')))
 
     expect(categoryFront).toHaveBeenCalledWith('games', 'classic')
   })
 
   it('shows the title and one empty state when the store has nothing in the category, rather than a 404', async () => {
-    givenStore('pal')
     stubHub({
       categoryFront: () => Promise.resolve({ category: 'games', featured: [], recent: [], popular: [], sources: [] })
     })
 
-    const view = render(await CategoryPage(page()))
+    const view = render(await CategoryPage(page('games', 'pal')))
 
     expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()

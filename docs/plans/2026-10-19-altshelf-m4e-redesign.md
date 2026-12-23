@@ -125,7 +125,8 @@ task below that says otherwise is out of date: follow this section.
     `autocomplete`, `toast`, `toggle`, `radio`, `switch` and `tabs` → the parts of the same name; the segmented control
     → `segmented-control`. `ResponsivePopover` and `ResponsiveDialog` are thin wrappers that set `presentation` from the
     phone query, not two trees. Only `packages/ui` imports UI SDK. A test that pinned a Base UI attribute pins the UI
-    SDK one.
+    SDK one. **2026-12-23:** `sheet` stays on `dialog` for Task 1c, where the look may not change. Its menu bar goes in
+    Task 26, and Task 27 builds the floating sidebar panel, on `drawer` with `side` if the panel is to follow a finger.
 21. **The approved material values** replace Task 3's where they differ:
     - `material-glass`, light fill `linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.6))`; dark
       `linear-gradient(180deg, oklch(0.34 0 0 / 0.72), oklch(0.22 0 0 / 0.66))`; `blur(22px) saturate(180%)` in both.
@@ -1190,32 +1191,40 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
 
 A throwaway branch, `spike/edge-cache`, deleted when the decision is written. Nothing from it is merged.
 
+**Done on 2026-12-23** on one preview that Vercel built from the branch, with all the variants side by side, and not
+with `vercel deploy`. ADR 0048 holds the numbers. The routing is config rewrites. The mechanism is A without
+prerendering, and B only for the pages that read a query, because B alone renders a page once per page it is reached
+from. The preview was left for Vercel to expire.
+
 **Files.** The spike only; then `docs/adr/0048-every-page-from-the-edge.md` (its measurements and decision).
 
-- [ ] On the spike branch, give `/sources` the store from a path segment (`all` and `pal`) and deploy two previews with
+- [x] On the spike branch, give `/sources` the store from a path segment (`all` and `pal`) and deploy two previews with
       `vercel deploy`:
   - **(A) prerendered:** `generateStaticParams` over the two stores, the page static.
   - **(B) rendered once and cached:** the page dynamic, with `Vercel-CDN-Cache-Control: max-age=31536000` set on its
     response through `next.config.ts` `headers()`.
-- [ ] On each preview, run the probe from the redesign spec §7.10 (curl twice per URL, with and without
+- [x] On each preview, run the probe from the redesign spec §7.10 (curl twice per URL, with and without
       `altshelf-store=pal`). Record:
   - `x-vercel-cache` on the second request;
   - whether `x-vercel-id` shows a function hop (`fra1::iad1`) on a hit;
   - whether the `pal` and `all` responses differ, which proves the cache is keyed on the rewritten path and never serves
     one store's page to another;
   - the time to first byte.
-- [ ] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
+- [x] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
       `has: [{ type: 'cookie', key: 'altshelf-store', value: 'pal' }]`, plus a `redirects` entry with `has` on
       `accept-language` and `missing` on the `NEXT_LOCALE` cookie for the `de` redirect.
 - [ ] Deploy a third preview, then confirm that the first preview's cached URL misses on the new one: a deployment
-      purges the cache.
-- [ ] Decide by the numbers, in ADR 0048:
+      purges the cache. **Owed: never measured.** It takes two production deployments that both carry this. After the
+      first, ask for `/about`, `/sources` and `/api/v1/sources` until each is a `HIT`. After the second, the first
+      answer from each must be a `MISS`. Until then nothing shows that a deployment ends the year these are kept for.
+- [x] Decide by the numbers, in ADR 0048:
   - **Mechanism.** B if a dynamic page with `Vercel-CDN-Cache-Control` hits and stays per store, because it caches every
     address including its query and adds nothing to the build. Otherwise A.
   - **Routing.** Keep the proxy if a hit carries no function hop and the proxy adds under 10 ms. Otherwise use the
     config rewrites.
-- [ ] Delete the branch and the previews (`vercel rm`). Commit the ADR: `docs: ADR 0048, every page from the edge`. Then
-      run `pnpm plan:status`.
+- [ ] Delete the branch and the previews (`vercel rm`). **Owed: the spike's preview still exists**, and its commit stays
+      in this branch's history until the milestone is squashed. Deleting it is the maintainer's.
+- [x] Commit the ADR: `docs: ADR 0048, every page from the edge`. Then run `pnpm plan:status`.
 
 ### Task 16b: the store in the path (milestone 4d's Task 16)
 
@@ -1235,20 +1244,22 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
 
 **Interfaces.**
 
+- `data/store.ts` is gone: a page calls `storeOf` from `modules/shell/store-cookie.ts` on its own segment. The rewrites
+  are in `lib/store-routes.ts`, and the proxy keeps the language alone.
 - Produces: the internal path `/<locale>/<store>/…`, where `store` is one of `STORE_FILTERS`, and
   `storeOf(value: string | undefined): StoreFilter`, which falls back to `'all'`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - Routing: with no cookie, `/apps` resolves to `/en-GB/all/apps`; `altshelf-store=pal` resolves to `/en-GB/pal/apps`;
     an unknown value resolves to `all`; `/de/apps` with `feather` resolves to `/de/feather/apps`. The address the reader
     sees never carries the store.
   - `no-request-reads.test.ts`, `'no page under [store] reads cookies() or headers()'`, by scanning the source.
   - E2E, `'a store switch reaches the next page'`: choose Feather, then follow a link to a category. The list is
     Feather's, so the client router cache was cleared by `router.refresh()`.
-- [ ] Run them; they fail.
-- [ ] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
-- [ ] Run them and see them pass, then `pnpm e2e`. Commit:
-      `feat(web): the store is a hidden part of the path, so a page     depends on its address alone`. Then run
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
+- [x] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
+- [x] Run them and see them pass, then `pnpm e2e`. Commit:
+      `feat(web): the store is a hidden part of the path, so a page depends on its address alone`. Then run
       `pnpm plan:status`.
 
 ### Task 16c: every page cached at the edge until the next deployment
@@ -1261,7 +1272,7 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
   - `apps/web/__tests__/conventions/edge-cache.test.ts` (new);
   - `apps/web/__e2e-tests__/cache.spec.ts` (new).
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `edge-cache.test.ts`, `'every page under [store] is cached until the next deployment'`.
     - Under B: `headers()` gives `/:locale/:store/:path*` `Vercel-CDN-Cache-Control: max-age=31536000` and the browser
       `Cache-Control: public, max-age=0, must-revalidate`.
@@ -1270,12 +1281,19 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
       leaf exports `dynamicParams = true` and `revalidate = false`.
   - `cache.spec.ts`, against `next build && next start`: `/sources` and `/apps/com.rileytestut.Delta` answer with the
     cache header above, and never with `private` or `no-store`.
-- [ ] Run them; they fail.
-- [ ] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
+- [x] As built, by ADR 0048: a page its path describes exports `dynamic = 'error'`, and no page exports
+      `generateStaticParams`, because `static-params.test.ts` forbids it and the build must not grow. The pages that
+      read a query export `dynamic = 'force-dynamic'` and get mechanism B's headers. A page of Today says a date where
+      it said "two hours ago".
+- [x] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
       `/categories/[category]?sort=`, `/sources?trust=&page=`) stay rendered per request; ADR 0048 lists them.
-- [ ] Run them and see them pass. Deploy a preview. Run the probe: the second request for each review URL is
-      `x-vercel-cache: HIT`, and its time to first byte is within 50 ms of `/robots.txt` on the same connection.
-- [ ] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
+- [x] Run them and see them pass (run 51415646149 for the unit tests, 51415645752 for the end-to-end ones, at e9a460b).
+- [ ] Still owed: the times on one connection, which `vercel curl` cannot make, and the same address on the next
+      deployment as a `MISS`. ADR 0048 has the times on separate connections.
+- [ ] Deploy a preview. Run the probe: the second request for each review URL is `x-vercel-cache: HIT`, and its time to
+      first byte is within 50 ms of `/robots.txt` on the same connection.
+- [x] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
 
 ### Task 16d: the API and the Open Graph images, cached the same way
 
@@ -1285,13 +1303,15 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
   42 creates it.
 - Test: `apps/web/__tests__/app/api/cache-headers.test.ts` (new).
 
-- [ ] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
+- [x] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
       handler's response carries `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`. Search
       answers are included, keyed by their full address. `api/health` stays `no-store`.
-- [ ] Run it; it fails.
-- [ ] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
+- [ ] Run it; it fails. Not seen: tests ran only on GitHub, with the code already there.
+- [x] Left for Task 42: `api/qr/route.ts` does not exist yet. `cache-headers.test.ts` lists every handler in the tree,
+      so it fails until the new one is added there.
+- [x] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
       handler.
-- [ ] Run it and see it pass. Commit: `perf(web): the API and the share images are cached at the edge`. Then run
+- [x] Run it and see it pass. Commit: `perf(web): the API and the share images are cached at the edge`. Then run
       `pnpm plan:status`.
 
 ### Task 16e: links prefetch on intent, not on sight
@@ -1310,16 +1330,21 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
 - Produces: `IntentLink(props: ComponentProps<typeof Link>)`. It is `Link` with `prefetch={false}`, and it calls
   `router.prefetch(href)` on `pointerenter`, `focus` and `touchstart`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `intent-link.test.tsx`:
     - `'does not prefetch when it scrolls into view'`;
     - `'prefetches once on pointer enter, focus or touch start'` (`router.prefetch` called once for three events).
   - `cache.spec.ts`, `'one Today visit makes at most eight page requests besides the document'`. Count the RSC requests
     after load and two scrolls, without hovering. The tab bar's own links may still prefetch.
-- [ ] Run them; they fail.
-- [ ] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
-- [ ] Run them and see them pass. Commit:
-      `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run `pnpm plan:status`.
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
+- [x] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
+- [x] As built: the sidebar's own destinations keep `Link`, but its Categories group and a source's sections use
+      `IntentLink`, because eight categories alone would spend the visit's eight requests. A link with a `locale` keeps
+      `Link`. `Lockup` and `EditorialCard` do not exist yet: Tasks 31 and 32 use `IntentLink` when they create them.
+- [ ] See `intent-link.test.tsx` pass. `cache.spec.ts` passed at e9a460b in both browsers. The unit test's on-sight case
+      failed there because it watched the wrong thing, and its correction has not run.
+- [x] Commit: `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run
+      `pnpm plan:status`.
 
 ### Task 16f: production is built in GitHub Actions and deployed prebuilt
 
@@ -1407,19 +1432,19 @@ one PAL-only app to the fixture feed if none exists).
   - `syncCategoryOverrides(db: Db, overrides: Readonly<Record<string, Category>>): Promise<string[]>`, which returns the
     bundle IDs whose override was added, changed or removed.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - the schema accepts `{ "com.example.app": "games" }`, and refuses `"emulators"` and an empty key;
   - the lint reports a new rule `unsorted-overrides` when the keys are not in code-point order;
   - `syncCategoryOverrides` replaces the table whole and returns `['com.a', 'com.b']` when `com.a` is added and `com.b`
     removed;
   - `shape.test.ts` sees the new table in both the Drizzle schema and the DDL.
-- [ ] Run them and see them fail.
-- [ ] Implement:
+- [x] Run them and see them fail.
+- [x] Implement:
   - `category-overrides.ts` imports the JSON, as `declined-list.ts` does, and validates it on import.
   - `write-json-schema.ts` also writes the overrides' schema beside the entries'.
   - Both indexer scripts call `syncCategoryOverrides` after `syncRegistry` and hand the changed IDs to `indexAll` as
     `alsoRecompute` (Task 20).
-- [ ] Run them and see them pass. Commit `feat(registry): reviewed category overrides, synced into the snapshot`. Then
+- [x] Run them and see them pass. Commit `feat(registry): reviewed category overrides, synced into the snapshot`. Then
       `pnpm plan:status`.
 
 ### Task 19: the App Store's own genre, looked up in the indexer
@@ -1454,7 +1479,7 @@ one PAL-only app to the fixture feed if none exists).
   - `IndexDeps.lookupAppStore?: (bundleIds: readonly string[]) => Promise<ReadonlyMap<string, AppStoreFacts>>` and
     `IndexDeps.alsoRecompute?: readonly string[]`.
 
-- [ ] Failing MSW tests in `app-store.test.ts`:
+- [x] Failing MSW tests in `app-store.test.ts`:
 
 ```ts
 it('asks in batches of a hundred', async () => {
@@ -1488,20 +1513,20 @@ it('gives up on a failing batch without throwing', async () => {
 
 The request is `https://itunes.apple.com/lookup?bundleId=<comma list>&entity=software&country=us`.
 
-- [ ] Further failing tests:
+- [x] Further failing tests:
   - `app-store-facts.test.ts`: a row checked 8 days ago is stale, and one checked 6 days ago is not; saving a null genre
     for an ID that was not found; `saveAppStoreFacts` returns only changed genres.
   - `run.test.ts`: with `lookupAppStore` injected, a run asks about every stale bundle ID once, and the changed ones
     join the recompute set.
-- [ ] Run them and see them fail.
-- [ ] Implement:
+- [x] Run them and see them fail.
+- [x] Implement:
   - The lookup runs one request at a time, `pauseMs` (default 1,000) apart, with the fetcher's `TIMEOUT_MS` as its
     timeout. Only the asked IDs are kept.
   - `indexAll` runs before `recomputeCatalog`: `staleAppStoreFacts` over `apps.bundleIds`, then `lookupAppStore`, then
     `saveAppStoreFacts`, and the recompute set gains the changed IDs and `alsoRecompute`.
   - `scripts/run.ts` injects `(ids) => lookupAppStore(ids, { fetch })`.
   - This is the only third-party request outside the feed fetcher. Record that in `packages/indexer/AGENTS.md`.
-- [ ] Run them and see them pass. Commit `feat(indexer): ask the App Store for each app's genre, weekly`. Then
+- [x] Run them and see them pass. Commit `feat(indexer): ask the App Store for each app's genre, weekly`. Then
       `pnpm plan:status`.
 
 ### Task 20: a category decided for every app
@@ -1527,7 +1552,7 @@ The request is `https://itunes.apple.com/lookup?bundleId=<comma list>&entity=sof
   `KEYWORD_RULES: readonly { pattern: RegExp; category: Category }[]`.
 - `catalog.category_from` (text, not null), alongside the existing `catalog.category`.
 
-- [ ] Failing tests, with real apps:
+- [x] Failing tests, with real apps:
 
 ```ts
 const none = { declared: 'other', othersDeclared: [] } as const
@@ -1573,12 +1598,12 @@ it('maps every App Store genre to a documented category that is not other', () =
 })
 ```
 
-- [ ] `recompute-catalog.test.ts` adds:
+- [x] `recompute-catalog.test.ts` adds:
   - `com.google.ios.youtube`, declared `other` by its only carrier with an `app_store_facts` row of "Photo & Video",
     gets `category: 'photo-video', categoryFrom: 'app-store'`;
   - a `category_overrides` row beats a feed's `games`.
-- [ ] Run them and see them fail.
-- [ ] Implement `GENRE_TO_CATEGORY`:
+- [x] Run them and see them fail.
+- [x] Implement `GENRE_TO_CATEGORY`:
   - Games → games;
   - Photo & Video, Graphics & Design → photo-video;
   - Social Networking → social;
@@ -1587,16 +1612,16 @@ it('maps every App Store genre to a documented category that is not other', () =
   - Utilities, Productivity, Business, Finance, Reference, Navigation, Weather, Education → utilities;
   - Lifestyle, Health & Fitness, Food & Drink, Travel, Shopping, Medical → lifestyle. An unknown genre falls through to
     the keywords.
-- [ ] `KEYWORD_RULES`, first match wins, matched case-insensitively against the name and subtitle:
+- [x] `KEYWORD_RULES`, first match wins, matched case-insensitively against the name and subtitle:
   - `emulat|\bnes\b|\bsnes\b|game ?boy|\bgba\b|\bn64\b|\bpsp\b|playstation|nintendo|retroarch` → games;
   - `\b(terminal|ssh|shell|jit|debugger|compiler|ide|python|git)\b` → developer;
   - `\b(youtube|music|video player|anime|manga|movies|podcast|radio)\b` → entertainment;
   - `\b(discord|twitter|reddit|telegram|whatsapp|tiktok|instagram|messenger)\b` → social;
   - `\b(camera|photo|wallpaper)\b` → photo-video;
   - `\b(vpn|file manager|keyboard|signer|sideload)\b` → utilities.
-- [ ] `recomputeCatalog` reads `category_overrides` and `app_store_facts` for its batch, feeds `decideCategory`, with
+- [x] `recomputeCatalog` reads `category_overrides` and `app_store_facts` for its batch, feeds `decideCategory`, with
       `othersDeclared` taken from the group's other carriers, and writes both columns. `EXCLUDED` gains `categoryFrom`.
-- [ ] Run them and see them pass. Commit `feat(db): every catalogue app gets a decided category`. Then
+- [x] Run them and see them pass. Commit `feat(db): every catalogue app gets a decided category`. Then
       `pnpm plan:status`.
 
 ### Task 21: the feed's own `nsfw` and `patreon`, kept
@@ -1621,19 +1646,20 @@ it('maps every App Store genre to a documented category that is not other', () =
 - `Source.nsfw?: boolean`;
 - `App.patreon?: { pledge?: number; currency?: string; benefit?: string }`;
 - `sources.feed_nsfw` (integer boolean, default 0);
-- `apps.patreon`, which now stores `{ url?, pledge?, currency?, benefit? }`.
+- `apps.patreon`, which now stores `{ url?, terms? }`: the campaign's link, and the `patreon` object as the feed gave
+  it, kept apart so that an empty one survives beside a link.
 
-- [ ] Read AltStore's documented app-level `patreon` object (faq.altstore.io, "Make a Source") and the corpus bodies
+- [x] Read AltStore's documented app-level `patreon` object (faq.altstore.io, "Make a Source") and the corpus bodies
       that carry it. Record the field names it actually uses in the test's comment before writing the schema.
-- [ ] Failing tests:
+- [x] Failing tests:
   - a source with `"nsfw": true` parses with `nsfw: true` and no `unknown-key` warning;
   - an app with a `patreon` object parses with that object, and `patreonURL` is still kept;
   - `upsertSource` writes `feed_nsfw = 1`.
-- [ ] Run them and see them fail.
-- [ ] Implement. Refresh the corpus expectations (`node packages/core/scripts/refresh-corpus-expectations.ts`); the only
+- [x] Run them and see them fail.
+- [x] Implement. Refresh the corpus expectations (`node packages/core/scripts/refresh-corpus-expectations.ts`); the only
       changes may be removed `unknown-key` warnings for those two keys. Check that in the diff.
-- [ ] Changeset `'@altshelf/core': minor`: the source-level `nsfw` and the app-level `patreon` are read.
-- [ ] Run them and see them pass. Commit `feat(core): keep the feed's own nsfw claim and Patreon terms`. Then
+- [x] Changeset `'@altshelf/core': minor`: the source-level `nsfw` and the app-level `patreon` are read.
+- [x] Run them and see them pass. Commit `feat(core): keep the feed's own nsfw claim and Patreon terms`. Then
       `pnpm plan:status`.
 
 ### Task 22: labels for every app
@@ -1666,7 +1692,7 @@ it('maps every App Store genre to a documented category that is not other', () =
   - `AppView.labels: readonly Label[]`.
 - `AppView.sensitive` becomes `labels.includes('mature')`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
 
 ```ts
 const quiet = { flags: [], feedNsfw: false, beta: false, kinds: ['ipa'], patreon: false } as const
@@ -1686,14 +1712,14 @@ it('orders labels as LABELS does', () =>
   ).toEqual(['mature', 'jailbreak', 'beta', 'pal-only', 'patreon']))
 ```
 
-- [ ] More failing tests:
-  - the recompute writes the union across carriers: a source's `feed_nsfw` makes the app `mature`, and `beta` and
-    `patreon` come from the canonical listing;
+- [x] More failing tests:
+  - the recompute writes the canonical copy's labels, never the union of the carriers' (decision 22): its source's
+    `feed_nsfw` makes the app `mature`, and `beta`, `pal-only` and `patreon` come from its listing;
   - the web mapping sets `sensitive` for `mature` only. A `tweaked`-only app is not blurred, by the maintainer's rule of
     2026-10-19 that only mature content blurs.
 - [ ] Run them and see them fail.
-- [ ] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
-- [ ] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
+- [x] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
+- [x] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
       `labels.beta` "Beta", `labels.palOnly` "AltStore PAL only" and `labels.patreon` "Patreon", with the German
       alongside. Showing them is Phase G's (`Lockup`'s `labelWords`).
 - [ ] Run them and see them pass. Commit `feat(constants): one label vocabulary, decided per app at index time`. Then
@@ -1718,7 +1744,7 @@ it('orders labels as LABELS does', () =>
 - `FLAG_ISSUE_TITLE = 'Flags to review'`, `flagIssueBody(suggestions, now)` and
   `syncFlagIssue(client, suggestions, now)`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - A feed declaring `nsfw` without the registry's `nsfw` gives
     `{ flag: 'nsfw', evidence: 'the feed declares nsfw: true' }`.
   - An unflagged, unverified source carrying three App Store bundle IDs whose feed developer differs from the App Store
@@ -1731,7 +1757,7 @@ it('orders labels as LABELS does', () =>
   - `syncFlagIssue` closes the issue when the list is empty.
   - The body escapes publisher text with `escapeMarkdown`.
 - [ ] Run them and see them fail.
-- [ ] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
+- [x] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
       `health.ts --issue` syncs both issues. Nothing writes to the registry: a reviewer opens the pull request (ADR
       0001).
 - [ ] Run them and see them pass. Commit `feat(indexer): propose flags from evidence, in an issue a reviewer reads`.
@@ -1836,6 +1862,10 @@ it('orders labels as LABELS does', () =>
 
   - `HubChrome`'s `section` prop becomes `HubTab | 'search'`. `'news'` is gone: News is reached from Today.
 
+- [ ] Failing tests first for the top of the screen (added on 2026-12-23; no task built it): with
+      `env(safe-area-inset-top)` above zero, the phone and tablet chromes, a page's title and the product page's buttons
+      start below it, as the approved design does with `max(…, env(safe-area-inset-top))`, and the sides clear a notch
+      in landscape. Nothing that takes a tap sits under the clock or the Dynamic Island.
 - [ ] Failing tests:
   - `tabs.test.ts`, `'lists Today, Apps, Games and Sources in that order, with their glyphs'`: hrefs
     `['/', '/apps', GAMES_HREF, '/sources']`; icons `Home01Icon`, `DashboardSquare01Icon`, `GameController01Icon` and
@@ -2996,6 +3026,9 @@ it('orders labels as LABELS does', () =>
 - Produces: `VersionsOverlay(props: { title: string; closeLabel: string; children: ReactNode })`, a client component
   that closes with `router.back()`.
 
+- [ ] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
+      until the reader reveals them. They never were (found on 2026-12-23; spec §7.8 blurs "icon, screenshots and
+      artwork").
 - [ ] Failing tests:
   - `canonical.test.tsx`: "the product page is, in order:
     - the header (recipe C), with the glowing icon, name, subtitle, the source · trust link, Get with
@@ -3194,6 +3227,8 @@ it('orders labels as LABELS does', () =>
   - It shows two lockups with their Get, or nothing.
   - Its loading state is allowed, because a pathname is request-shaped (§3).
 
+- [ ] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
+      list and on its own page. It never was (found on 2026-12-23).
 - [ ] Failing tests:
   - `not-found.test.tsx`: "an unknown address shows the mark, `This page isn't on the shelf`, closest matches for its
     last segment, and Today and Search buttons". axe clean.

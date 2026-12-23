@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogTable } from '@altshelf/db/schema/catalog'
-import { sourcesTable } from '@altshelf/db/schema/sources'
+import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
+import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import {
   canonicalAppOf,
   categoriesOf,
@@ -13,7 +14,17 @@ import {
   topSourcesOf,
   versionsOf
 } from '@/data/db/hub'
-import { BUNDLE_ID, seedApp, seedNews, seedSource, seedVersion, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
+import { toApiListing } from '@/lib/api/views'
+import {
+  BUNDLE_ID,
+  seedApp,
+  seedDecided,
+  seedNews,
+  seedSource,
+  seedVersion,
+  SLUG,
+  withCatalogDb
+} from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
@@ -23,7 +34,10 @@ vi.mock('@/data/database', async (importOriginal) => {
 const SECOND_ID = 'other.example'
 const SECOND_SLUG = 'other'
 
-const seedSecondSource = async (db: Parameters<Parameters<typeof withCatalogDb>[0]>[0]) => {
+const seedSecondSource = async (
+  db: Parameters<Parameters<typeof withCatalogDb>[0]>[0],
+  options: Pick<SourceInsert, 'feedNsfw' | 'flags'> = {}
+) => {
   await db.insert(sourcesTable).values({
     id: SECOND_ID,
     slug: SECOND_SLUG,
@@ -31,7 +45,8 @@ const seedSecondSource = async (db: Parameters<Parameters<typeof withCatalogDb>[
     trust: 'community',
     name: 'Other Apps',
     appCount: 1,
-    status: 'ok'
+    status: 'ok',
+    ...options
   })
 }
 
@@ -129,8 +144,7 @@ describe('the hub reads the catalogue', () => {
       expect(await statsOf()).toEqual({
         sources: 1,
         apps: 1,
-        lastIndexedAt: '2026-09-04T12:00:00.000Z',
-        readAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/)
+        lastIndexedAt: '2026-09-04T12:00:00.000Z'
       })
     })
   })
@@ -245,6 +259,28 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
+  // YouTube stood under Photo & Video while its own page said Other and linked to it.
+  it('gives a canonical app the category its shelf has, not the one its feed declared', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+
+      expect((await canonicalAppOf(BUNDLE_ID))?.listing.app.category).toBe('photo-video')
+    })
+  })
+
+  it('ranks a category’s sources by the category the hub decided', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+
+      expect((await categoryFrontOf('photo-video', 'all'))?.sources.map((source) => source.slug)).toEqual([SLUG])
+      expect((await categoryFrontOf('photo-video', 'classic'))?.sources.map((source) => source.slug)).toEqual([SLUG])
+    })
+  })
+
   it('returns nothing for a bundle id nobody carries', async () => {
     await withCatalogDb(async () => {
       expect(await canonicalAppOf('com.example.nothing')).toBeNull()
@@ -317,6 +353,17 @@ describe('the news and the apps they name', () => {
       const items = await newsOf(10, 'all')
 
       expect(items[0]?.listing?.app.bundleId).toBe(BUNDLE_ID)
+    })
+  })
+
+  it('gives that listing the category the hub decided', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await newsOf(10, 'all'))[0]?.listing?.app.category).toBe('photo-video')
     })
   })
 
@@ -446,6 +493,133 @@ describe('the hub reads under a reader’s store (ADR 0043)', () => {
 
       expect((await newsOf(10, 'pal'))[0]?.listing).toBeUndefined()
       expect((await newsOf(10, 'all'))[0]?.listing?.app.name).toBe('Delta')
+    })
+  })
+})
+
+describe('the hub’s labels', () => {
+  const row = {
+    bundleId: BUNDLE_ID,
+    canonicalSourceId: 'stix.example',
+    sourceIds: ['stix.example'],
+    sourceCount: 1,
+    name: 'Delta',
+    kinds: ['ipa']
+  }
+  const found = async () => (await searchOf({ q: '' })).listings[0]?.app
+
+  it('shows the labels the run decided, and blurs only a mature app', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, labels: ['mature', 'beta'] })
+
+      expect(await found()).toMatchObject({ labels: ['mature', 'beta'], sensitive: true })
+    })
+
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, labels: ['tweaked'] })
+
+      const app = await found()
+      expect(app?.labels).toEqual(['tweaked'])
+      expect(app?.sensitive).toBeUndefined()
+    })
+  })
+
+  it('answers a search with one word on whether an app is a beta', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values([
+        { ...row, name: 'Beta build', labels: ['beta'] },
+        { ...row, bundleId: 'com.example.release', name: 'Release', labels: [] }
+      ])
+
+      const page = await searchOf({ q: '', sort: 'name' })
+
+      expect(page.listings.map(toApiListing)).toMatchObject([
+        { name: 'Beta build', beta: true, labels: ['beta'] },
+        { name: 'Release', beta: false, labels: [] }
+      ])
+    })
+  })
+
+  it('does not blur the recommended copy for what another carrier is flagged with', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, flags: ['nsfw'], labels: [] })
+
+      const app = await found()
+      expect(app?.labels).toEqual([])
+      expect(app?.sensitive).toBeUndefined()
+    })
+  })
+
+  // The build that follows a release reads a snapshot an earlier one wrote, and its rows have no labels yet.
+  it('keeps the blur of a flagged app no run has decided about', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values({ ...row, flags: ['nsfw'] })
+
+      expect(await found()).toMatchObject({ labels: ['mature'], sensitive: true })
+    })
+  })
+
+  // The page reads the recommended copy, and until its feed is read again nothing on that copy says it is mature.
+  it('keeps that blur on the app’s own page, beside the copy’s own labels', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [] })
+      await seedSecondSource(db, { flags: ['nsfw'] })
+      await seedApp(db, { kinds: ['pal'] })
+      await seedApp(db, { sourceId: SECOND_ID })
+      await db
+        .insert(catalogTable)
+        .values({ ...row, sourceIds: ['stix.example', SECOND_ID], sourceCount: 2, flags: ['nsfw'] })
+
+      expect((await found())?.sensitive).toBe(true)
+      expect((await canonicalAppOf(BUNDLE_ID))?.listing.app).toMatchObject({
+        labels: ['mature', 'pal-only'],
+        sensitive: true
+      })
+    })
+  })
+
+  it('keeps it on the shelf and the page after a run that could not read the recommended feed', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [], lastChangedAt: new Date('2026-09-01T00:00:00.000Z') })
+      await seedSecondSource(db, { flags: ['nsfw'] })
+      await seedApp(db)
+      await seedApp(db, { sourceId: SECOND_ID })
+
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      expect(await found()).toMatchObject({ labels: ['mature'], sensitive: true })
+      expect((await canonicalAppOf(BUNDLE_ID))?.listing.app).toMatchObject({ labels: ['mature'], sensitive: true })
+    })
+  })
+
+  it('gives a canonical app its own source’s labels, and every carrier the labels of its copy', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [] })
+      await seedSecondSource(db, { feedNsfw: true })
+      await seedApp(db)
+      await seedApp(db, { sourceId: SECOND_ID })
+      await db.insert(catalogTable).values({ ...row, sourceIds: ['stix.example', SECOND_ID], sourceCount: 2 })
+
+      const app = await canonicalAppOf(BUNDLE_ID)
+
+      expect(app?.listing.app.labels).toEqual([])
+      expect(app?.listing.app.sensitive).toBeUndefined()
+      expect(app?.carriers.map((carrier) => carrier.labels)).toEqual([[], ['mature']])
+    })
+  })
+
+  it('labels the app under a news item by the source that published it', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['nsfw'] })
+      await seedApp(db)
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await newsOf(10, 'all'))[0]?.listing?.app).toMatchObject({ labels: ['mature'], sensitive: true })
     })
   })
 })

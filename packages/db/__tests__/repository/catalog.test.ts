@@ -331,6 +331,18 @@ describe('catalog.carriers', () => {
     })
   })
 
+  it('labels each copy by its own source', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db
+        .update(sourcesTable)
+        .set({ flags: ['tweaked'] })
+        .where(eq(sourcesTable.id, 'community.example'))
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.labels)).toEqual([[], ['tweaked']])
+    })
+  })
+
   it('excludes a blocked source, because a blocked source is invisible to every read', async () => {
     await withTestDb(async (db) => {
       await given(db)

@@ -365,3 +365,41 @@ describe('sources under a store’s scope', () => {
     })
   })
 })
+
+describe('sources.forFlagReview', () => {
+  it('gives each source with its flags, its feed’s claim and who it says made each app', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await db
+        .update(sourcesTable)
+        .set({ flags: ['tweaked'], feedNsfw: true })
+        .where(eq(sourcesTable.id, 'a.example'))
+      await db.insert(appsTable).values([
+        { sourceId: 'a.example', bundleId: 'com.two', name: 'Two' },
+        { sourceId: 'a.example', bundleId: 'com.one', name: 'One', developer: 'Someone' }
+      ])
+
+      expect(await sources.forFlagReview(db)).toEqual([
+        {
+          slug: 'alpha',
+          trust: 'unverified',
+          flags: ['tweaked'],
+          feedNsfw: true,
+          apps: [
+            { bundleId: 'com.one', developer: 'Someone' },
+            { bundleId: 'com.two', developer: null }
+          ]
+        },
+        { slug: 'bravo', trust: 'community', flags: [], feedNsfw: false, apps: [] }
+      ])
+    })
+  })
+
+  it('leaves out a blocked source, which is on no page and needs no label', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'x.example', blocked: true })
+      expect(await sources.forFlagReview(db)).toEqual([])
+    })
+  })
+})

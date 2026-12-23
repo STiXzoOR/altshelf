@@ -3,8 +3,8 @@ import type { Listing } from '@altshelf/constants/catalog'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { Sensitive } from '@/components/storefront/sensitive'
-import { Link } from '@/i18n/navigation'
 import { isOptimisableImage } from '@/lib/image-hosts'
 import { tintStyle } from '@/lib/tint'
 
@@ -74,7 +74,7 @@ export function FeatureCard(props: FeatureCardProps) {
     )
 
   return (
-    <Link
+    <IntentLink
       data-slot='feature-card'
       href={props.href}
       className={cn(
@@ -155,6 +155,6 @@ export function FeatureCard(props: FeatureCardProps) {
           </div>
         </div>
       </div>
-    </Link>
+    </IntentLink>
   )
 }

@@ -783,6 +783,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@altshelf/constants':
+        specifier: workspace:*
+        version: link:../constants
       '@altshelf/core':
         specifier: workspace:*
         version: link:../core

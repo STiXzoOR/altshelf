@@ -2,8 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA, DELTA_BETA } from '@altshelf/constants/test-support/catalog'
-import AppPage from '@/app/[locale]/(hub)/apps/[bundleId]/page'
-import { givenStore } from '../../helpers/cookies.ts'
+import AppPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/page'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render, renderPage } from '../../helpers/render'
@@ -21,8 +20,8 @@ vi.mock('@/data/repository', async () => {
 
 const BUNDLE_ID = 'com.rileytestut.Delta'
 
-const paramsFor = (bundleId: string) => ({
-  params: Promise.resolve({ locale: 'en-GB', bundleId: encodeURIComponent(bundleId) }),
+const paramsFor = (bundleId: string, store = 'all') => ({
+  params: Promise.resolve({ locale: 'en-GB', store, bundleId: encodeURIComponent(bundleId) }),
   searchParams: Promise.resolve({})
 })
 
@@ -52,6 +51,7 @@ describe('the canonical app page', () => {
             source: { ...CANONICAL.carriers[0]!.source, slug: 'other', name: 'Other Apps' },
             version: '1.6',
             canonical: false,
+            labels: [],
             installHref: `/sources/other/apps/${BUNDLE_ID}`,
             feedUrl: 'https://other.example/apps.json'
           }
@@ -78,7 +78,12 @@ describe('the canonical app page', () => {
         localized: { de: { description: 'Eine Beschreibung des Emulators.' } }
       })
     })
-    render(await AppPage({ ...paramsFor(BUNDLE_ID), params: Promise.resolve({ locale: 'de', bundleId: BUNDLE_ID }) }))
+    render(
+      await AppPage({
+        ...paramsFor(BUNDLE_ID),
+        params: Promise.resolve({ locale: 'de', store: 'all', bundleId: BUNDLE_ID })
+      })
+    )
 
     expect(screen.getByText(/Beschreibung/)).toHaveAttribute('lang', 'de')
   })
@@ -261,13 +266,12 @@ describe('the canonical app page’s ribbon', () => {
 
 describe('the canonical app page under a reader’s store (ADR 0043)', () => {
   it('says the app is not available on a store that cannot install it, where Get was', async () => {
-    givenStore('classic')
     // Clip is PAL only.
     stubHub({
       canonicalApp: () => Promise.resolve({ ...CANONICAL, listing: { ...CANONICAL.listing, kinds: ['pal'] as const } })
     })
 
-    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const view = render(await AppPage(paramsFor(BUNDLE_ID, 'classic')))
     const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
 
     expect(within(hero).queryByRole('button', { name: 'Get' })).toBeNull()
@@ -279,7 +283,6 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
   })
 
   it('hands Feather the recommended source’s app, and each carrier’s own under Available from', async () => {
-    givenStore('feather')
     const [carrier] = CANONICAL.carriers
     stubHub({
       canonicalApp: async () => ({
@@ -296,7 +299,7 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
       })
     })
 
-    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const view = render(await AppPage(paramsFor(BUNDLE_ID, 'feather')))
     const hrefs = [...view.container.querySelectorAll('[data-slot="install-link"]')].map((link) =>
       link.getAttribute('href')
     )
@@ -309,9 +312,7 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
   })
 
   it("gets from the reader's store directly when it can install the app", async () => {
-    givenStore('sidestore')
-
-    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    const view = render(await AppPage(paramsFor(BUNDLE_ID, 'sidestore')))
     const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
     const get = within(hero).getByRole('link', { name: 'Get' })
 

@@ -17,7 +17,7 @@ import {
 import { Input } from '@altshelf/ui/components/input'
 import { RadioGroup, RadioGroupItem } from '@altshelf/ui/components/radio-group'
 import { Textarea } from '@altshelf/ui/components/textarea'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
 import { RELATIONSHIPS, type SubmitFormValues, type SubmitInput, submitSchema } from './schema.ts'
 
@@ -154,9 +154,9 @@ export function SubmitForm(props: SubmitFormProps) {
     return (
       <div data-slot='submit-duplicate' className='flex flex-col gap-3 rounded-2xl bg-muted p-6'>
         <h2 className='text-lg font-semibold'>{t('duplicateTitle')}</h2>
-        <Link href={`/sources/${outcome.slug}`} className='self-start font-medium text-primary hover:underline'>
+        <IntentLink href={`/sources/${outcome.slug}`} className='self-start font-medium text-primary hover:underline'>
           {t('duplicateLink')}
-        </Link>
+        </IntentLink>
       </div>
     )
   }

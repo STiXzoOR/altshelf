@@ -21,6 +21,7 @@ import {
   SidebarProvider
 } from '@altshelf/ui/components/sidebar'
 import { cn } from '@altshelf/ui/lib/utils'
+import { IntentLink } from '@/components/storefront/intent-link'
 import type { SegmentedOption } from '@/components/storefront/segmented'
 import { StoreMenu } from '@/components/storefront/store-menu'
 import { ThemeToggle } from '@/components/storefront/theme-toggle'
@@ -139,10 +140,13 @@ interface NavGroupProps {
   items: readonly SidebarNavItem[]
   /** `false` for a group that must not be a landmark of its own. */
   landmark?: boolean
+  /** The site's own destinations, prefetched on sight. A longer list waits for the reader to reach a row. */
+  primary?: boolean
 }
 
 function NavGroup(props: NavGroupProps) {
   const Group = props.landmark === false ? 'div' : 'nav'
+  const Row = props.primary === true ? Link : IntentLink
 
   return (
     <Group aria-label={props.label}>
@@ -150,7 +154,7 @@ function NavGroup(props: NavGroupProps) {
         {props.items.map((item) => (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
-              render={<Link href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
+              render={<Row href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
               isActive={item.current === true}
               className={ROW}
             >
@@ -310,7 +314,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
         {props.search === undefined ? null : <SearchForm search={props.search} />}
 
         <SidebarContent className='gap-0 px-6 pt-2.25'>
-          <NavGroup label={props.navLabel} items={props.items} />
+          <NavGroup label={props.navLabel} items={props.items} primary />
 
           {props.sections === undefined ? null : (
             <SidebarGroup data-slot='sidebar-sections' className='p-0'>

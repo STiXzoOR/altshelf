@@ -4,6 +4,9 @@ import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
+import { saveAppStoreFacts } from '../../src/write/app-store-facts.ts'
+import { syncCategoryOverrides } from '../../src/write/category-overrides.ts'
+import { syncEmulatorOverrides } from '../../src/write/emulator-overrides.ts'
 import { recomputeCatalog } from '../../src/write/recompute-catalog.ts'
 
 type Trust = 'official' | 'developer' | 'community' | 'unverified'
@@ -226,6 +229,205 @@ describe('recomputeCatalog over the whole catalogue', () => {
       expect(await recomputeCatalog(db, bundleIds)).toBe(620)
       const count = await db.select({ count: sql<number>`count(*)` }).from(catalogTable)
       expect(count[0]?.count).toBe(620)
+    })
+  })
+})
+
+describe('recomputeCatalog and what it decides', () => {
+  it('takes the App Store’s genre for an app whose only feed never says', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example' })
+      await givenApp(db, {
+        sourceId: 'a.example',
+        bundleId: 'com.google.ios.youtube',
+        name: 'YouTube',
+        category: 'other'
+      })
+      await saveAppStoreFacts(
+        db,
+        ['com.google.ios.youtube'],
+        new Map([['com.google.ios.youtube', { genre: 'Photo & Video', artist: 'Google' }]]),
+        new Date()
+      )
+
+      await recomputeCatalog(db, ['com.google.ios.youtube'])
+
+      expect(await row(db, 'com.google.ios.youtube')).toMatchObject({
+        category: 'photo-video',
+        categoryFrom: 'app-store'
+      })
+    })
+  })
+
+  it('lets a reviewed override beat a feed’s games, on a row that already exists', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example' })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'X', category: 'games' })
+      await recomputeCatalog(db, ['com.x'])
+      expect(await row(db, 'com.x')).toMatchObject({ category: 'games', categoryFrom: 'feed' })
+
+      await syncCategoryOverrides(db, { 'com.x': 'utilities' })
+      await recomputeCatalog(db, ['com.x'])
+
+      expect(await row(db, 'com.x')).toMatchObject({ category: 'utilities', categoryFrom: 'override' })
+    })
+  })
+
+  it('borrows the category from a source that is not the canonical one', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'developer.example', trust: 'developer' })
+      await givenSource(db, { id: 'community.example', trust: 'community' })
+      await givenApp(db, { sourceId: 'developer.example', bundleId: 'com.x', name: 'X', category: 'other' })
+      await givenApp(db, { sourceId: 'community.example', bundleId: 'com.x', name: 'X', category: 'social' })
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect(await row(db, 'com.x')).toMatchObject({ category: 'social', categoryFrom: 'other-source' })
+    })
+  })
+
+  // In the snapshot of 2026-12-23 one source gives 359 apps the same subtitle, an invitation to its Telegram group.
+  // Read as a description, it made a VPN, a calculator and a scanner social.
+  it('reads nothing into a subtitle a source gives to ten apps or more', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example' })
+      const stamped = Array.from({ length: 10 }, (_, index) => `com.stamped${index}`)
+      await db.insert(appsTable).values([
+        ...stamped.map((bundleId) => ({
+          sourceId: 'a.example',
+          bundleId,
+          name: 'Scanner',
+          subtitle: 'Join our group on Telegram',
+          category: 'other'
+        })),
+        {
+          sourceId: 'a.example',
+          bundleId: 'com.own',
+          name: 'Swiftgram',
+          subtitle: 'A Telegram client',
+          category: 'other'
+        }
+      ])
+
+      await recomputeCatalog(db, [...stamped, 'com.own'])
+
+      expect((await row(db, 'com.stamped0'))?.category).toBe('other')
+      expect((await row(db, 'com.stamped0'))?.subtitle).toBe('Join our group on Telegram')
+      expect((await row(db, 'com.own'))?.category).toBe('social')
+    })
+  })
+
+  it('leaves the listing’s own category as the feed declared it', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example' })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'PSP emulator', category: 'other' })
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.category).toBe('games')
+      expect((await db.select().from(appsTable))[0]?.category).toBe('other')
+    })
+  })
+
+  it('marks an emulator, and a reviewer can say it is not one', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example' })
+      await db.insert(appsTable).values({
+        sourceId: 'a.example',
+        bundleId: 'com.x',
+        name: 'Delta',
+        description: 'Delta is an all-in-one emulator.',
+        category: 'games'
+      })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.y', name: 'Chess', category: 'games' })
+
+      await recomputeCatalog(db, ['com.x', 'com.y'])
+      expect((await row(db, 'com.x'))?.emulator).toBe(true)
+      expect((await row(db, 'com.y'))?.emulator).toBe(false)
+
+      await syncEmulatorOverrides(db, { 'com.x': false })
+      await recomputeCatalog(db, ['com.x'])
+      expect((await row(db, 'com.x'))?.emulator).toBe(false)
+    })
+  })
+})
+
+describe('recomputeCatalog and the labels of the recommended copy', () => {
+  it('labels an app mature when its feed says so, though no reviewer has', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example' })
+      await db.update(sourcesTable).set({ feedNsfw: true })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'X' })
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect(await row(db, 'com.x')).toMatchObject({ labels: ['mature'], flags: [] })
+    })
+  })
+
+  // The official Delta was labelled "Tweaked · Jailbreak" because other sources carry changed copies (ADR 0047).
+  it('takes every label from the canonical copy, and none from the other carriers', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'developer.example', trust: 'developer' })
+      await givenSource(db, { id: 'community.example', trust: 'community', flags: ['tweaked', 'nsfw'] })
+      await db.insert(appsTable).values([
+        { sourceId: 'developer.example', bundleId: 'com.x', name: 'X', kinds: ['pal'], beta: true },
+        {
+          sourceId: 'community.example',
+          bundleId: 'com.x',
+          name: 'X',
+          kinds: ['ipa'],
+          patreon: { terms: { pledge: 3 } }
+        }
+      ])
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.labels).toEqual(['beta', 'pal-only'])
+    })
+  })
+
+  // An upgrade forgets every hash, and a feed that is offline on the next run has still not said whether it is nsfw.
+  it('stays mature by the carriers’ flags until the canonical feed has been read again', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'developer.example', trust: 'developer' })
+      await givenSource(db, { id: 'community.example', trust: 'community', flags: ['tweaked', 'nsfw'] })
+      await db.update(sourcesTable).set({ lastChangedAt: new Date('2026-09-01T00:00:00Z') })
+      await givenApp(db, { sourceId: 'developer.example', bundleId: 'com.x', name: 'X' })
+      await givenApp(db, { sourceId: 'community.example', bundleId: 'com.x', name: 'X' })
+
+      await recomputeCatalog(db, ['com.x'])
+      expect((await row(db, 'com.x'))?.labels).toEqual(['mature'])
+
+      await db.update(sourcesTable).set({ contentHash: 'read' })
+      await recomputeCatalog(db, ['com.x'])
+      expect((await row(db, 'com.x'))?.labels).toEqual([])
+    })
+  })
+
+  it('does not call an unread app mature when no carrier is flagged for it', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example', flags: ['tweaked'] })
+      await db.update(sourcesTable).set({ lastChangedAt: new Date('2026-09-01T00:00:00Z') })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'X' })
+
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.labels).toEqual(['tweaked'])
+    })
+  })
+
+  it('writes the labels again on a row that already exists', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'a.example', flags: ['tweaked'] })
+      await givenApp(db, { sourceId: 'a.example', bundleId: 'com.x', name: 'X' })
+      await recomputeCatalog(db, ['com.x'])
+      expect((await row(db, 'com.x'))?.labels).toEqual(['tweaked'])
+
+      await db.update(sourcesTable).set({ flags: [] })
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.labels).toEqual([])
     })
   })
 })

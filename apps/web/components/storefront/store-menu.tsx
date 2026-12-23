@@ -18,7 +18,7 @@ import { type StoreFilter, useStore } from '@/hooks/use-store'
  *
  * The App Store's sidebar header reads "App Store for iPhone ⌄" and drops a menu of platforms. AltShelf has one
  * platform and five stores, so the lockup reads "AltShelf for AltStore PAL ⌄" and the menu chooses the reader's
- * store. Choosing writes the cookie the server reads and asks for the page again (ADR 0043); nothing is hidden here.
+ * store. Choosing writes the cookie and asks for the page again (ADR 0048); nothing is hidden here.
  *
  * The menu is UI SDK's, through the registry's dropdown-menu: roving focus, typeahead, the arrow keys and
  * `menuitemradio` come from the primitive. The trigger's visible words are the connective and the current store;

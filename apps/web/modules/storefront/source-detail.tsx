@@ -107,7 +107,7 @@ export function SourceHero(props: SourceHeroProps) {
       meta={[trust[source.trust], health[source.health], t('appCount', { count: props.appCount })].join(' · ')}
       tint={source.tint}
       art={heroArt(source, props.listings)}
-      sensitive={source.flags.includes('nsfw')}
+      sensitive={source.sensitive}
       revealLabel={notices('reveal')}
       icon={<SourceIcon source={source} size='hero' className='size-full' />}
       actions={props.actions}

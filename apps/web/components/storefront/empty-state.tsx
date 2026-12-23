@@ -11,7 +11,7 @@ import {
 } from '@altshelf/ui/components/empty'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * What a list says when it has nothing in it.
@@ -46,9 +46,9 @@ export function EmptyState(props: EmptyStateProps) {
       </EmptyHeader>
       {props.actionHref === undefined || props.actionLabel === undefined ? null : (
         <EmptyContent>
-          <Link href={props.actionHref} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
+          <IntentLink href={props.actionHref} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
             {props.actionLabel}
-          </Link>
+          </IntentLink>
         </EmptyContent>
       )}
       {props.action === undefined ? null : <EmptyContent>{props.action}</EmptyContent>}

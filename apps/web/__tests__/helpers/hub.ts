@@ -46,6 +46,7 @@ export const CANONICAL: CanonicalApp = {
       source: STIX,
       version: '1.7.1',
       canonical: true,
+      labels: [],
       installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}`,
       feedUrl: 'https://stix.example/apps.json'
     }
@@ -77,8 +78,7 @@ const RESULTS: SearchResult = { listings: [DELTA], total: 1, nextOffset: null }
 const STATS: Stats = {
   sources: 2,
   apps: 3,
-  lastIndexedAt: '2026-09-03T00:00:00.000Z',
-  readAt: '2026-09-04T00:00:00.000Z'
+  lastIndexedAt: '2026-09-03T00:00:00.000Z'
 }
 
 /** What a page reads when the test has not said otherwise. */
@@ -133,5 +133,5 @@ export const EMPTY: Partial<HubRepository> = {
   lastIndexedAt: () => Promise.resolve(null),
   bundleIds: () => Promise.resolve([]),
   topSources: () => Promise.resolve([]),
-  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null, readAt: '2026-09-04T00:00:00.000Z' })
+  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null })
 }

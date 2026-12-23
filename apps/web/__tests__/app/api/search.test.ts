@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import type { Listing } from '@altshelf/constants/catalog'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { searchQueryFrom, searchResponseSchema } from '@/lib/api/search-schema'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
@@ -79,11 +80,11 @@ describe('GET /api/v1/search', () => {
     expect((await route.GET(request('/api/v1/search?limit=lots'))).status).toBe(400)
   })
 
-  it('caches at the edge for a minute and serves stale for five', async () => {
-    // §7.2: the one uncached read on the site. A query string is not a tag, so the header is the cache.
+  it('is kept by the edge until the next deployment, by its full address', async () => {
+    // §7.2: the snapshot it reads changes only with a deployment (ADR 0048).
     const response = await route.GET(request('/api/v1/search?q=delta'))
 
-    expect(response.headers.get('cache-control')).toBe('public, s-maxage=60, stale-while-revalidate=300')
+    expect(response.headers.get('cache-control')).toBe('public, s-maxage=31536000, stale-while-revalidate=86400')
   })
 
   it('allows any origin, because the API is public', async () => {
@@ -134,6 +135,17 @@ describe('the line under the name', () => {
     expect(first?.['developer']).toBe('Riley Testut')
     expect(first?.['beta']).toBe(false)
     expect(typeof first?.['tint']).toBe('string')
+  })
+})
+
+describe("a listing's labels", () => {
+  it('publishes them, because a search result is a lockup and a lockup shows its labels', async () => {
+    const listing: Listing = { ...DELTA, app: { ...DELTA.app, labels: ['tweaked', 'beta'] } }
+    stubHub({ search: () => Promise.resolve({ listings: [listing], total: 1, nextOffset: null }) })
+
+    const body = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delta'))))
+
+    expect(body.results[0]?.labels).toEqual(['tweaked', 'beta'])
   })
 })
 

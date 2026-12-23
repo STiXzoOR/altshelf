@@ -120,6 +120,20 @@ describe('lintRegistry', () => {
     expect(report.summary).toContain('did not respond')
   })
 
+  // A sorted file is one where two pull requests adding different apps do not both append to the last line.
+  it('reports overrides whose bundle ids are not in code-point order, naming the first one out of place', async () => {
+    const report = await lintRegistry([], { overrides: { 'categories.json': ['com.b', 'com.c', 'com.a'] } })
+    expect(rules(report)).toEqual(['unsorted-overrides'])
+    expect(report.ok).toBe(false)
+    expect(report.problems[0]?.message).toContain('categories.json')
+    expect(report.problems[0]?.message).toContain('com.a')
+  })
+
+  it('orders overrides by code point, so a capital sorts before every lower-case letter', async () => {
+    const report = await lintRegistry([], { overrides: { 'categories.json': ['com.Zed', 'com.alpha'] } })
+    expect(report.problems).toEqual([])
+  })
+
   it('says so plainly when there is nothing wrong', async () => {
     const report = await lintRegistry([entry('utm', 'https://alt.getutm.app')], {})
     expect(report.summary).toContain('1 source')

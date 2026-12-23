@@ -53,7 +53,8 @@ The client a reader installs with: AltStore PAL, AltStore Classic, SideStore, Fe
 when no choice has been made. Feather signs an app with the reader's own certificate; LiveContainer runs apps inside
 itself. A store can install the kinds it understands — PAL the `pal` kind, the other four the `ipa` kind — and the
 reader's store decides what every page contains: a listing, a source, a news item or a count is in the store when the
-store can install it. The choice is the reader's, kept as a cookie the server reads (ADR 0043).
+store can install it. The choice is the reader's, kept as a cookie that becomes a hidden part of the page's path (ADR
+0043, ADR 0048).
 
 Get works in one of two modes, and the store decides which. In **source mode** — PAL, Classic and SideStore — Get adds
 the source that carries the app, so its updates keep arriving. In **install mode** — Feather and LiveContainer — Get
@@ -73,10 +74,42 @@ a feed says about itself can raise its own trust.
 ## Flag
 
 A content label on a source, set by a reviewer: `nsfw`, `tweaked` (modified or cracked apps) or `jailbreak` (jailbreak
-tools). Flags are facts in a page's ribbon, drive the notice line under it, and blur sensitive artwork.
+tools). Flags are facts in a page's ribbon, drive the notice line under it, and label every copy the source offers.
 
-A feed's own `nsfw` field is recorded as a hint in the pull request and never trusted as the flag itself. Separately,
-`blocked` removes a source from the site in one deploy and carries a reason and a date.
+A feed's own `nsfw` field is recorded as a hint in the pull request and kept beside the source as the feed's claim. It
+is never the flag itself. A **flag suggestion** is a flag the indexer has evidence for and a reviewer has not decided;
+it goes in an issue and changes nothing (ADR 0001). Separately, `blocked` removes a source from the site in one deploy
+and carries a reason and a date.
+
+## Label
+
+What a reader is told about one copy of an app: `mature`, `tweaked`, `jailbreak`, `beta`, `pal-only` or `patreon`. The
+first three come from the source that offers the copy: its flags, and for `mature` the feed's own `nsfw` as well. The
+rest come from the listing: a pre-release build, an app that only AltStore PAL can install, and an app a Patreon pledge
+unlocks.
+
+A label belongs to a copy, so the same app can carry different ones in two sources. Where the hub shows an app once, it
+shows the labels of the copy it recommends, decided on every index run. Only `mature` blurs artwork.
+
+_Avoid_: tag, badge (for the fact itself), warning.
+
+## Category
+
+One of the eight shelves an app can stand on: developer, entertainment, games, lifestyle, other, photo and video, social
+and utilities. The word covers two facts, and code says which one it means.
+
+The **declared category** is what a feed says about its own listing, normalised to the eight, and `other` when the feed
+says nothing. It stays on the listing as the feed said it.
+
+The **decided category** is the hub's own answer for the app, worked out on every index run. The first that knows wins:
+a reviewed override in the registry, the canonical listing's feed, another source that carries the app, the App Store's
+genre for the same bundle ID, and keywords in the name and subtitle. Otherwise it is `other`. Pages read this one. Where
+it came from is recorded and never shown.
+
+## Emulator
+
+A game that runs other systems' games. Decided on every index run, by a reviewed override or by the listing's own words.
+It is a shelf and a list inside Games, not a category.
 
 ## Origin
 

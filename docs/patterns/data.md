@@ -32,30 +32,32 @@ export default function SourcePage() {
 }
 ```
 
-## Cache with `use cache` and invalidate by tag
+## A page depends on its address alone
 
-Cache components are what make tens of thousands of pages affordable. A cached function declares the tags it belongs to,
-and the indexer invalidates those tags when it writes. Never cache with a time-to-live where a tag would do — a stale
-page that nothing can invalidate is worse than an uncached one.
+The edge keeps one copy of a page per address and hands it to everybody until the next deployment (ADR 0048). So a page
+never reads `cookies()` or `headers()`, calls `setRequestLocale` before anything that translates, in `generateMetadata`
+too, and takes the store from its own path. It says which way it is kept: `dynamic = 'error'` when the path describes
+it, or `dynamic = 'force-dynamic'` and a line in `QUERY_PAGES` (`apps/web/lib/store-routes.ts`) when it reads the query.
+Nothing on it is worded relative to now, because it is read up to a day later.
 
 ### GOOD
 
-```ts
-export async function appsForSource(sourceId: string) {
-  'use cache'
-  cacheTag(`source:${sourceId}`)
-  cacheLife('days')
-  return db.query.apps.findMany({ where: eq(apps.sourceId, sourceId) })
+```tsx
+export const dynamic = 'error'
+
+export default async function NewsPage(props: PageProps<'/[locale]/[store]/news'>) {
+  const params = await props.params
+  setRequestLocale(params.locale)
+  const items = await hub().news(PAGE_SIZE, storeOf(params.store))
 }
 ```
 
 ### BAD
 
-```ts
-export async function appsForSource(sourceId: string) {
-  'use cache'
-  cacheLife({ revalidate: 60 })
-  return db.query.apps.findMany({ where: eq(apps.sourceId, sourceId) })
+```tsx
+export default async function NewsPage() {
+  const jar = await cookies()
+  const items = await hub().news(PAGE_SIZE, storeOf(jar.get(STORE_COOKIE)?.value))
 }
 ```
 

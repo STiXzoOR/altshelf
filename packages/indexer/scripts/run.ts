@@ -11,8 +11,13 @@ import { rmSync } from 'node:fs'
 import { normalizeSourceId } from '@altshelf/core/source-id'
 import { openForWriting, requirePath } from '@altshelf/db/snapshot/locate'
 import { rebuildSearchIndex, vacuumInto } from '@altshelf/db/snapshot/publish'
+import { syncCategoryOverrides } from '@altshelf/db/write/category-overrides'
+import { syncEmulatorOverrides } from '@altshelf/db/write/emulator-overrides'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
+import { CATEGORY_OVERRIDES } from '@altshelf/registry/category-overrides'
+import { EMULATOR_OVERRIDES } from '@altshelf/registry/emulator-overrides'
 import { loadRegistry } from '@altshelf/registry/load'
+import { appStoreSummary, lookupAppStore } from '../src/app-store.ts'
 import { fetchFeed } from '../src/fetcher.ts'
 import { indexAll } from '../src/run.ts'
 
@@ -44,11 +49,20 @@ const db = openForWriting(path)
 
 // The registry folder is present here, so this is where a merged entry becomes rows.
 await syncRegistry(db, entries)
+const overridden = [
+  ...(await syncCategoryOverrides(db, CATEGORY_OVERRIDES)),
+  ...(await syncEmulatorOverrides(db, EMULATOR_OVERRIDES))
+]
 
 const report = await indexAll({
   db,
   entries,
   fetchFeed,
+  lookupAppStore: (bundleIds) => lookupAppStore(bundleIds, { fetchFeed }),
+  alsoRecompute: overridden,
+  // A category depends on rules in this repository as much as on the feeds, so a changed rule has to reach the apps
+  // whose feeds did not change. It costs little: one read and a few batches, in a local file.
+  recompute: 'all',
   now: () => new Date(),
   // Nothing to invalidate: a deployment replaces every cached page at once (ADR 0044), and the deployment is what
   // this run asks for when it has finished writing.
@@ -67,5 +81,6 @@ if (publish !== undefined) {
 
 process.stdout.write(
   `attempted ${report.attempted}, ok ${report.ok}, unchanged ${report.unchanged}, ` +
-    `failed ${report.failed}, in ${Math.round(report.durationMs / 1000)}s\n`
+    `failed ${report.failed}, in ${Math.round(report.durationMs / 1000)}s\n` +
+    `${appStoreSummary(report.appStore)}\n`
 )

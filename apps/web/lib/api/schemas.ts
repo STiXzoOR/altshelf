@@ -6,6 +6,7 @@
  * what stops the documentation describing a field the API does not return.
  */
 import { z } from 'zod'
+import { LABELS } from '@altshelf/constants/labels'
 
 /** One app, as every endpoint lists it. Deliberately the catalogue's own view: one row per bundle id. */
 /** One of a publisher's pictures, as the feed sent it: the size when known, the device when tagged. */
@@ -28,7 +29,9 @@ export const listingSchema = z.object({
   tint: z.string().optional(),
   iconUrl: z.string().optional(),
   category: z.string().optional(),
-  /** Whether a source carrying it is flagged `nsfw`, so a client can blur its artwork as the site does. */
+  /** What to tell a reader about this copy. `CONTEXT.md` — Label. */
+  labels: z.array(z.enum(LABELS)),
+  /** Whether `labels` has `mature`, so a client can blur its artwork as the site does. */
   sensitive: z.boolean().optional(),
   /** What a client can install: `pal` for an ADP directory, `ipa` for a signed archive. */
   kinds: z.array(z.enum(['pal', 'ipa'])),

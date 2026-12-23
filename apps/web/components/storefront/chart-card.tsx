@@ -2,7 +2,7 @@ import type * as React from 'react'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Card } from '@altshelf/ui/components/card'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * `apps.apple.com`'s Top Charts card (spec §20.6), read from the charts dump at three widths on 2026-09-06.
@@ -61,7 +61,7 @@ export function ChartCard(props: ChartCardProps) {
   const data = Object.fromEntries(Object.entries(props.dataset ?? {}).map(([key, value]) => [`data-${key}`, value]))
 
   return (
-    <Link
+    <IntentLink
       data-slot={props.slot ?? 'chart-card'}
       {...data}
       href={props.href}
@@ -106,6 +106,6 @@ export function ChartCard(props: ChartCardProps) {
           {props.actionLabel}
         </span>
       </Card>
-    </Link>
+    </IntentLink>
   )
 }

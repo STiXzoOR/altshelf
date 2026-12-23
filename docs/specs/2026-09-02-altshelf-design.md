@@ -635,36 +635,31 @@ memory-mapped at module scope, so a page's data costs under three milliseconds a
 
 `cacheComponents` is off. It exists to let a page start streaming before its data answers and to cache what is slow;
 with the catalogue in a local file there is nothing slow, and the only thing its boundaries still bought was the
-skeleton a reader saw for a quarter of a second. So a page that reads the store's cookie is simply dynamic, renders
-whole, and the CDN caches the response. There is no `use cache` around a catalogue read, no `loading.tsx`, and no
-Suspense boundary over data anywhere: a page awaits its own body rather than streaming it.
+skeleton a reader saw for a quarter of a second. There is no `use cache` around a catalogue read, no `loading.tsx`, and
+no Suspense boundary over data anywhere: a page awaits its own body rather than streaming it.
 
-| Route                                         | Rendered                                                                                                    |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `/about`, `/submit` and the other static ones | prerendered at build                                                                                        |
-| Every page that reads the catalogue           | per request from the snapshot, in about three milliseconds, then cached until the next deployment           |
-| Search                                        | the route handler reads the snapshot's FTS5 index; `Cache-Control: s-maxage=60, stale-while-revalidate=300` |
+A page depends on its address alone (ADR 0048, 2026-12-23). An answer that can carry an error inside a 200, which is the
+router's request to one of the three pages that read a query, is kept for a minute instead. The reader's store is still
+a cookie (ADR 0043), and a rewrite in `next.config.ts` turns it into a segment under `[locale]` that the reader never
+sees. So each of the six choices has its own copy of a page at the edge, no `Vary` is needed, and one reader's store
+cannot be served to another. No page reads `cookies()` or `headers()`.
 
-Freshness is a deployment. The indexer writes a new snapshot on its schedule and asks Vercel for a build, so a source
-that updates shows when that build finishes; `revalidateTag` is gone with the database it invalidated, because a
-deployment replaces every cached page at once.
+| Route                                              | Rendered                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Every page its path describes                      | the first time it is asked for, then kept until the next deployment: `dynamic = 'error'`               |
+| `/apps`, `/sources` and `/sources/<slug>/apps`     | per address and query, then kept at the edge by `Vercel-CDN-Cache-Control`: their state is their query |
+| `/api/v1/*`, search included, and the share images | by a handler, then kept at the edge for a year by `Cache-Control`, keyed by the full address           |
 
-The reader's store (ADR 0043) is still a cookie and still a server-side filter. Reading it is what makes a page dynamic,
-which costs a local render rather than a round trip.
-
-Those responses are not cached at the edge, and cannot be until the store leaves the cookie. Measured on 2026-09-08:
-Next replaces `Vary` on a dynamic response, so neither `next.config.ts`'s `headers()` nor middleware can add
-`Vary: Cookie` — middleware can set `Cache-Control`, but a `public` one without that `Vary` would let the CDN serve one
-reader's store to another. The fix is the store in the request's own path rather than its cookie: a route segment under
-`[locale]`, chosen by a middleware rewrite so the address a reader sees and shares stays clean, which gives each of the
-four stores its own cache entry and needs no `Vary` at all.
+Freshness is a deployment. The indexer writes a new snapshot on its schedule and the deployment that follows starts with
+an empty cache, so it replaces every kept page at once. Nothing on a page is worded relative to now.
 
 No page is enumerated in `generateStaticParams`: a render is a local read, so the first request after a deployment costs
-what every other one does. Measured on 2026-09-07 against the built site — a click paints the destination's heading in
-111 ms with no intermediate state, where `apps.apple.com` takes 137 ms and the same page took 391 ms behind seventeen
-skeletons the day before.
+little, and a build does not grow with the catalogue. Measured on 2026-09-07 against the built site — a click paints the
+destination's heading in 111 ms with no intermediate state, where `apps.apple.com` takes 137 ms and the same page took
+391 ms behind seventeen skeletons the day before.
 
-Navigation: `<Link>` prefetch is on for shells; React's `ViewTransition`, enabled through Next's
+Navigation: the tab bar and the sidebar's own destinations prefetch on sight; every other link prefetches when a
+pointer, a finger or the focus reaches it. React's `ViewTransition`, enabled through Next's
 `experimental.viewTransition` flag while it is experimental and reached through the `view-transition` wrapper in §8.2,
 wraps the icon and title on rows and the hero so list to detail animates where supported, with the document View
 Transitions API that today's Astro site uses as the fallback; `prefers-reduced-motion` turns it off, as in M8.
@@ -719,8 +714,9 @@ count, the AltShelf mark. `sitemap.ts` lists sources, canonical apps and news; `
 ### 7.8 Public API
 
 `/api/v1/*` returns JSON validated by zod response schemas shared with the docs page at `/about#api`. Responses carry
-`Cache-Control: public, s-maxage=300, stale-while-revalidate=3600` and `Access-Control-Allow-Origin: *`. Rate limited
-per IP through `@vercel/firewall` `checkRateLimit`. No write endpoints.
+`Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`, which lasts until the next deployment (ADR
+0048), and `Access-Control-Allow-Origin: *`. Rate limited per IP through `@vercel/firewall` `checkRateLimit`. No write
+endpoints.
 
 ### 7.9 Single-source mode
 
@@ -1267,9 +1263,11 @@ locale is available to every server component without a context provider or a cl
 
 - `localePrefix: 'as-needed'` in the routing config. The default locale never appears in a URL, so no existing link
   breaks and nothing needs redirecting.
-- `proxy.ts` (the file Next.js 16 renamed middleware to) runs `next-intl`'s matcher, negotiating from `Accept-Language`
-  and a `NEXT_LOCALE` cookie, and skips `/api`, `/feeds`, `/design.md`, `/brand.css` and static assets. Feeds and the
-  public API are not localised: they are data, and a feed that changed shape by locale would be a different feed.
+- `proxy.ts` (the file Next.js 16 renamed middleware to) runs `next-intl`, negotiating from `Accept-Language` and a
+  `NEXT_LOCALE` cookie. Since ADR 0048 it runs only for a request it will redirect, because it runs before the edge's
+  cache is asked; the rewrites in `next.config.ts` add the locale and the store. Both skip `/api`, `/feeds`,
+  `/design.md`, `/brand.css` and static assets. Feeds and the public API are not localised: they are data, and a feed
+  that changed shape by locale would be a different feed.
 - `setRequestLocale` in each layout so pages stay statically renderable. A page that opts out of static rendering to
   read a locale has given up the thing that makes the catalogue affordable.
 

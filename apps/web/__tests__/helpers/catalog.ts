@@ -24,6 +24,7 @@ export const SOURCE: SourceDetail = {
   featuredApps: [BUNDLE_ID],
   feedUrl: 'https://stix.example/apps.json',
   hasPalApp: false,
+  sensitive: false,
   lastIndexedAt: '2026-09-03T00:00:00.000Z'
 }
 

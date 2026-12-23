@@ -1,6 +1,6 @@
 /** One app as the catalogue knows it, and every source that carries it. */
 import { hub } from '@/data/hub'
-import { apiError, apiJson, apiRateLimited, PUBLIC_CACHE, withinRateLimit } from '@/lib/api/respond'
+import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
 import { appSchema } from '@/lib/api/schemas'
 import { toApiListing } from '@/lib/api/views'
 
@@ -33,5 +33,5 @@ export async function GET(request: Request, context: Context): Promise<Response>
     })
   }
 
-  return apiJson(body, PUBLIC_CACHE)
+  return apiJson(body)
 }

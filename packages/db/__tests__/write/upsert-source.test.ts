@@ -216,3 +216,60 @@ describe('upsertSource with a feed that repeats itself', () => {
     })
   })
 })
+
+describe('upsertSource and what the feed says of itself', () => {
+  it('writes the feed’s own nsfw beside the reviewed flags, and takes it back when the feed does', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const declared = parsed([app('com.a.one', 'One')])
+      await upsertSource(db, facts, { ...declared, source: { ...declared.source, nsfw: true } })
+      expect((await db.select().from(sourcesTable))[0]).toMatchObject({ feedNsfw: true, flags: [] })
+
+      await upsertSource(db, { ...facts, contentHash: 'hash-two' }, declared)
+      expect((await db.select().from(sourcesTable))[0]?.feedNsfw).toBe(false)
+    })
+  })
+
+  it('writes an app’s Patreon terms beside the campaign’s link, and keeps empty ones', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      await upsertSource(
+        db,
+        facts,
+        parsed([
+          { ...app('com.a.both', 'Both'), patreonURL: 'https://patreon.com/a', patreon: { pledge: 3, benefit: '1' } },
+          { ...app('com.b.any', 'Any'), patreon: {} },
+          { ...app('com.c.linked', 'Linked'), patreonURL: 'https://patreon.com/c', patreon: {} },
+          { ...app('com.d.link', 'Link'), patreonURL: 'https://patreon.com/d' },
+          app('com.e.free', 'Free')
+        ])
+      )
+
+      const rows = await db.select().from(appsTable).orderBy(appsTable.bundleId)
+      expect(rows.map((row) => row.patreon)).toEqual([
+        { url: 'https://patreon.com/a', terms: { pledge: 3, benefit: '1' } },
+        { terms: {} },
+        { url: 'https://patreon.com/c', terms: {} },
+        { url: 'https://patreon.com/d' },
+        null
+      ])
+    })
+  })
+
+  // `last_changed_at` is what the storefront shows as "updated". Reading every feed again because this project
+  // gained a column is not an update to any of them.
+  it('rewrites a source whose hash was forgotten without moving the date it last changed', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      await upsertSource(db, facts, parsed([app('com.a.one', 'One')]))
+      await db.update(sourcesTable).set({ contentHash: null })
+
+      const later = { ...facts, fetchedAt: new Date('2026-12-23T00:00:00Z') }
+      const result = await upsertSource(db, later, parsed([app('com.a.one', 'Renamed')]))
+
+      expect(result.changed).toBe(true)
+      expect((await db.select().from(appsTable))[0]?.name).toBe('Renamed')
+      const source = (await db.select().from(sourcesTable))[0]
+      expect(source?.lastChangedAt).toEqual(facts.fetchedAt)
+      expect(source?.lastFetchedAt).toEqual(later.fetchedAt)
+      expect(source?.contentHash).toBe(facts.contentHash)
+    })
+  })
+})

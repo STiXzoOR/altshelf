@@ -1,5 +1,5 @@
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * The information strip under an app's header: size, version, requirement, developer, category (§19.6).
@@ -61,9 +61,12 @@ export function Ribbon(props: RibbonProps) {
             {item.href === undefined ? (
               item.value
             ) : (
-              <Link href={item.href} className={props.onTint === true ? 'underline underline-offset-4' : undefined}>
+              <IntentLink
+                href={item.href}
+                className={props.onTint === true ? 'underline underline-offset-4' : undefined}
+              >
                 {item.value}
-              </Link>
+              </IntentLink>
             )}
           </dd>
           {item.sub === undefined ? null : (

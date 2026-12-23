@@ -4,9 +4,9 @@ import { fromHandle, type Snapshot } from './open.ts'
 /**
  * The snapshot's shape, as SQL (ADR 0044).
  *
- * Written by hand rather than generated: there are no migrations any more, because a snapshot is built whole on
- * every run and never altered in place. The shape here is the one `src/schema/*.ts` declares, and the schema test
- * holds the two together.
+ * Written by hand rather than generated: there are no migrations any more. A change here reaches a snapshot that is
+ * already published through `upgrade.ts`, which adds whatever the file lacks. The shape here is the one
+ * `src/schema/*.ts` declares, and the schema test holds the two together.
  */
 const TABLES = [
   `create table sources (
@@ -27,6 +27,7 @@ const TABLES = [
     website text,
     patreon_url text,
     featured_apps text not null default '[]',
+    feed_nsfw integer not null default 0,
     kind text not null default 'unknown',
     app_count integer not null default 0,
     localized text,
@@ -78,9 +79,12 @@ const TABLES = [
     icon_url text,
     tint text,
     category text,
+    category_from text not null default 'none',
+    emulator integer not null default 0,
     kinds text not null default '[]',
     latest_date integer,
     flags text not null default '[]',
+    labels text,
     min_trust_rank integer not null default 3
   )`,
   `create table news (
@@ -131,6 +135,20 @@ const TABLES = [
     content_type text,
     width integer,
     height integer
+  )`,
+  `create table category_overrides (
+    bundle_id text primary key,
+    category text not null
+  )`,
+  `create table emulator_overrides (
+    bundle_id text primary key,
+    emulator integer not null
+  )`,
+  `create table app_store_facts (
+    bundle_id text primary key,
+    genre text,
+    artist text,
+    checked_at integer not null
   )`
 ]
 

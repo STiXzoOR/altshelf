@@ -30,6 +30,7 @@ export function toApiListing(listing: Listing) {
     ...(listing.app.tint === undefined ? {} : { tint: listing.app.tint }),
     ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
     ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
+    labels: [...listing.app.labels],
     ...(listing.app.sensitive === true ? { sensitive: true } : {}),
     kinds: [...listing.kinds],
     screenshots: cardScreenshots(listing.app.screenshots).map(toApiScreenshot)

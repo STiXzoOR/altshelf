@@ -6,20 +6,22 @@ import { Icon } from '@altshelf/ui/components/icon'
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { HealthLabels } from '@/components/storefront/health-dot'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { Pagination } from '@/components/storefront/pagination'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
-import { currentStore } from '@/data/store'
-import { Link } from '@/i18n/navigation'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
+import type { StoreFilter } from '@/modules/shell/preferences'
 
 const params = createSearchParamsCache(directoryParsers)
 
 export interface DirectoryResultsProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
+  /** The reader's store, from the page's path (ADR 0048). */
+  store: StoreFilter
 }
 
 /** The address of one page of the directory, with nothing at its default in it. */
@@ -49,7 +51,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
   const page = Math.max(1, state.page)
   const directory = await hub().directory(
     { ...(state.trust === 'all' ? {} : { trust: state.trust }), page },
-    await currentStore()
+    props.store
   )
 
   const t = await getTranslations('hub')
@@ -134,7 +136,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       <Item
         data-slot='submit-source'
         variant='muted'
-        render={<Link href='/sources?submit=true' />}
+        render={<IntentLink href='/sources?submit=true' />}
         className='transition-colors hover:bg-muted'
       >
         <ItemMedia variant='icon' className='text-primary'>
