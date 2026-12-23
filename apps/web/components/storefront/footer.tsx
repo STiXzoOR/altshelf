@@ -3,8 +3,9 @@ import { IntentLink } from '@/components/storefront/intent-link'
 import { Link } from '@/i18n/navigation'
 
 /**
- * `apps.apple.com`'s footer (spec §20.5), from `sm`, where the sidebar is: a phone has the settings sheet instead,
- * which is where the App Store puts the same information, and a footer under a tab bar is a footer nobody reaches.
+ * `apps.apple.com`'s footer (spec §20.5), on a desktop, where the sidebar is: an iPhone and an iPad have the settings
+ * sheet instead, which is where the App Store puts the same information, and a footer under a tab bar is one nobody
+ * reaches.
  *
  * Three rows on the footer ground at callout size in the secondary label: the locales first, each entry parted
  * from the next by a hairline; the line of small print; the links. Every word is a prop (§18), and the rows a
@@ -53,7 +54,10 @@ export function Footer(props: FooterProps) {
   return (
     <footer
       data-slot='footer'
-      className={cn('hidden bg-footer px-6 py-8 text-callout text-muted-foreground sm:block lg:px-10', props.className)}
+      className={cn(
+        'hidden bg-footer px-(--gutter) py-8 text-callout text-muted-foreground desktop:block',
+        props.className
+      )}
     >
       {hasLocales ? (
         <ul data-slot='footer-locales' aria-label={props.localesLabel} className={cn(ROW, 'mb-4')}>

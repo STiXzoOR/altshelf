@@ -1,11 +1,12 @@
 {
   "hub": {
-    "home": "Heute",
+    "today": "Heute",
     "sourceHome": "Start",
     "apps": "Apps",
+    "games": "Spiele",
     "sources": "Quellen",
     "news": "Neuigkeiten",
-    "menu": "Menü",
+    "tabs": "Tabs",
     "settings": "Einstellungen",
     "sections": "Bereiche",
     "skip": "Zum Inhalt springen",

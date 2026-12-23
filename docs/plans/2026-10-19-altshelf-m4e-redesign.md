@@ -1916,12 +1916,12 @@ thinnest light foot that keeps that glyph at 3:1.
 
   - `HubChrome`'s `section` prop becomes `HubTab | 'search'`. `'news'` is gone: News is reached from Today.
 
-- [ ] Failing tests first for the top of the screen (added on 2026-12-23; no task built it): with
+- [x] Failing tests first for the top of the screen (added on 2026-12-23; no task built it): with
       `env(safe-area-inset-top)` above zero, the phone and tablet chromes, a page's title and the product page's buttons
       start below it, as the approved design does with `max(…, env(safe-area-inset-top))`, and the sides, whose inset is
       part of `--gutter`, clear a notch in landscape. Nothing that takes a tap sits under the clock or the Dynamic
       Island.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `tabs.test.ts`, `'lists Today, Apps, Games and Sources in that order, with their glyphs'`: hrefs
     `['/', '/apps', GAMES_HREF, '/sources']`; icons `Home01Icon`, `DashboardSquare01Icon`, `GameController01Icon` and
     `LibraryIcon`.
@@ -1933,7 +1933,7 @@ thinnest light foot that keeps that glyph at 3:1.
   - `'makes the chrome root the one isolated group, and main a plain block'`, which pins spec §4.2 rule 3: the root has
     `relative isolate`, and `main#main` has neither `isolate` nor any `z-` class.
   - The same three assertions in the storefront chrome's test.
-- [ ] Write `support/device-classes.ts`. `layout.spec.ts`: rewrite the matrix as one case per `DEVICE_CLASSES` entry,
+- [x] Write `support/device-classes.ts`. `layout.spec.ts`: rewrite the matrix as one case per `DEVICE_CLASSES` entry,
       with `test.use` taking the entry's viewport, `hasTouch` and `isMobile`:
   - `phone`: the phone tab bar only.
   - `tablet`: the top tab bar only.
@@ -1948,11 +1948,11 @@ thinnest light foot that keeps that glyph at 3:1.
   `'exactly one navigation is on screen'` per case. The reading-order test becomes skip link, then content, then tab bar
   on the phone.
 
-- [ ] `sheets.spec.ts`: the menu-drawer test is deleted here and replaced in Task 28.
-- [ ] `docs/patterns/storefront-review.md`: its three review sizes become a phone at 390 × 844 with touch, a tablet at
+- [x] `sheets.spec.ts`: the menu-drawer test is deleted here and replaced in Task 28.
+- [x] `docs/patterns/storefront-review.md`: its three review sizes become a phone at 390 × 844 with touch, a tablet at
       1180 × 820 with touch and a desktop at 1440 × 900 with a mouse, citing `DEVICE_CLASSES` (redesign §4.1).
 - [ ] Run the unit tests and `pnpm e2e layout.spec.ts`; they fail.
-- [ ] Implement:
+- [x] Implement:
   - Both chromes render `<TabBar placement='bottom' className='hidden phone:flex' …/>`,
     `<TabBar placement='top' className='hidden tablet:flex' …/>` and the sidebar `hidden desktop:flex`.
   - The tabs come from `hubTabs`; search links to `/apps` until Task 51 moves it to `/search`.
@@ -1961,6 +1961,13 @@ thinnest light foot that keeps that glyph at 3:1.
   - Content gets `phone:pb-28` so the floating bar never covers the last row, and `tablet:pt-23`.
 - [ ] Unit and e2e tests pass in Chromium and WebKit.
 - [ ] `pnpm check`; commit `feat(web): one chrome per device class, and the menu bar retires`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The glyphs are amendment 29's. An iPad's page starts at the bar's own offset and 72 px, which
+is `pt-23` where the status bar takes nothing and more where it does. `--gutter` replaces 25 and 40 px as the inset of
+every page but Today, whose body is the Today tasks' to rewrite; the shelves keep their own bleed until theirs. The
+`--bar` token went with the menu bar, its one user. `DEVICE_CLASSES` also says which class a screen is, because a phone
+on its side is one. The unit tests render under one device class at a time (`helpers/device-class.ts`), as a reader
+does.
 
 ### Task 27: the sidebar is a floating glass panel, headed by the store switcher
 

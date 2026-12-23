@@ -381,7 +381,7 @@ describe("the token vocabulary is shadcn's", () => {
    * than the secondary label, a step quieter than the primary, and no shadcn name is either. A fifth name here is a
    * decision with a record behind it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar', 'chip']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'chip']
 
   /**
    * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
@@ -392,18 +392,18 @@ describe("the token vocabulary is shadcn's", () => {
   /** A number: what a rem is multiplied by, so a root of 17px paints what a root of 16 does. */
   const SCALE = ['rem-scale']
 
-  it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
-    // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
-    // dark card, white at a tenth until 2026-12-23, is what made the bar see-through and the chips unreadable over the
-    // wash.
+  it("declares the chip's ground, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
+    // White, and #363638 dark. It is not a shadcn name, and the dark card, white at a tenth until 2026-12-23, is what
+    // made the chips unreadable over the wash.
     const light = tokensOf(css, 'light')
     const dark = tokensOf(css, 'dark')
-    expect(tokenOf(light, '--bar')).toBe('oklch(1 0 0)')
-    expect(tokenOf(dark, '--bar')).toBe('oklch(0.3012 0 0)')
     expect(tokenOf(light, '--chip')).toBe('oklch(1 0 0)')
     expect(tokenOf(dark, '--chip')).toBe('oklch(0.3336 0.0035 286.21)')
-    expect(declarations).toContain('--color-bar: var(--bar);')
     expect(declarations).toContain('--color-chip: var(--chip);')
+  })
+
+  it('has no ground for an opaque phone bar, which went with the menu bar', () => {
+    expect(declarations).not.toMatch(/--(color-)?bar\b/)
   })
 
   it("paints the hero card's fill and a fifth of black in its gradient's corner (2026-09-07)", () => {

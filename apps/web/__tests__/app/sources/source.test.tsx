@@ -61,7 +61,7 @@ describe('the source storefront', () => {
     const view = render(await SourcePage(params()))
 
     const stack = view.container.querySelector('[data-slot="source-detail"]')
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'lg:px-10')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-(--gutter)')
     expect(stack).not.toHaveClass('lg:gap-10', 'px-4')
   })
 
@@ -143,7 +143,7 @@ describe('the source page as the product page', () => {
     const view = render(await SourcePage(params()))
     const stack = view.container.querySelector('[data-slot="source-detail"]')
 
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'pt-3', 'pb-6', 'lg:px-10', 'lg:pb-8')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-(--gutter)', 'pt-3', 'pb-6', 'lg:pb-8')
     expect(view.container.querySelector('[data-slot="hero"] [data-slot="ribbon"]')).toBeNull()
     // The ribbon and the line under it share the box, so the strip keeps its 16 whether the line shows or not.
     expect(ribbonOf(view).parentElement).toHaveClass('pt-3.75', 'pb-4', 'gap-4')

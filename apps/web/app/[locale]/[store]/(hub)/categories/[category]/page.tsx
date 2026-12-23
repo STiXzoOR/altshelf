@@ -73,13 +73,20 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
 
   return (
     <HubChrome category={category}>
-      {/* Not positioned: the overlaid title and the ambient background both measure against the chrome's `main`, so
-          the wash is the whole area right of the sidebar as apps.apple.com's is, not the centred column with hard
-          edges on a wide screen (2026-09-07). */}
-      <div data-slot='category-body' className='mx-auto max-w-7xl px-6.25 pb-6 lg:px-10 lg:pb-8'>
+      {/* Not positioned: the overlaid title and the ambient background both measure against the chrome, so the
+          wash runs to both edges and under the sidebar, and is not the centred column with hard edges on a wide
+          screen (2026-09-07). */}
+      <div data-slot='category-body' className='mx-auto max-w-7xl px-(--gutter) pb-6 lg:pb-8'>
         <div
           data-slot='category-title'
-          className={cn(overlaid && cn('absolute inset-x-0 top-0 z-10 sm:static', PAGE_TITLE_INSET, 'sm:px-0 lg:px-0'))}
+          className={cn(
+            overlaid &&
+              cn(
+                'absolute inset-x-0 top-[env(safe-area-inset-top)] z-10 sm:static',
+                PAGE_TITLE_INSET,
+                'sm:px-0 lg:px-0'
+              )
+          )}
         >
           <header data-slot='page-title' className={overlaid ? 'pt-3 sm:py-2.75' : 'py-2.75'}>
             <h1

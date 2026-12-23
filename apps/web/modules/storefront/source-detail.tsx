@@ -184,7 +184,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
       : app(categoryKey(listing.app.category))
 
   return (
-    <div data-slot='source-detail' className='flex flex-col gap-8 px-6.25 pt-3 pb-6 sm:gap-7.5 lg:px-10 lg:pb-8'>
+    <div data-slot='source-detail' className='flex flex-col gap-8 px-(--gutter) pt-3 pb-6 sm:gap-7.5 lg:pb-8'>
       {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the strip, no line (§20.9) — and under the
           ribbon, the one line that explains its Trust and Content (§9), 16 below it. */}
       <div data-slot='source-facts' className='flex flex-col gap-4 pt-3.75 pb-4'>

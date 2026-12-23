@@ -2,15 +2,17 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Store01Icon } from '@hugeicons/core-free-icons'
+import { Layers01Icon, News01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
-import { MenuBar } from '@/components/storefront/menu-bar'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
+import { TabBar } from '@/components/storefront/tab-bar'
 import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
+import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { storeOptions } from '@/modules/shell/store-options'
+import { hubTabs } from '@/modules/shell/tabs'
 import { REPOSITORY } from '@/modules/storefront/report'
 
 /**
@@ -18,18 +20,12 @@ import { REPOSITORY } from '@/modules/storefront/report'
  *
  * The hub stays the hub. A developer page on the App Store never replaces the App Store's own sidebar, and a
  * reader who opened a source from the directory could not see where they were once the lockup, the search and
- * every section had become the source's. So the sidebar keeps AltShelf's lockup and its four sections, with
- * Sources current, and lists the source's own pages as a group named for it underneath; the tab bar is the hub's;
- * and the phone's nav bar offers a way back — to the directory from the source's front, and to wherever the page
- * says from its inner pages — as a pushed page has on iOS. The search under the lockup still searches this
- * source's apps, because that is what a reader inside a source is most likely looking for.
+ * every section had become the source's. So the sidebar keeps AltShelf's lockup and its four destinations, with
+ * Sources current, and lists the source's own pages as a group named for it underneath; the tab bars are the hub's.
+ * The search under the lockup still searches this source's apps, because that is what a reader inside a source is most
+ * likely looking for.
  *
- * It is one client component rather than several because the three pieces share one fact: whether the large title
- * has scrolled away. The nav bar takes the title over when it has, and the observer that decides is a hook, so the
- * sentinel and the bar have to sit inside the same boundary. `hero` exists for exactly that — the page hands its
- * large title in, and the sentinel goes directly under it.
- *
- * Everything below the sentinel stays a server component. `children` is rendered on the server and passed through,
+ * The page stays a server component. `hero` and `children` are rendered on the server and passed through,
  * so composing a page inside this costs nothing in the browser bundle.
  */
 type Section = 'home' | 'apps' | 'news'
@@ -40,7 +36,7 @@ interface StorefrontChromeProps {
   sourceName: string
   appCount: number
   section: Section
-  /** The large title block, above the fold and above the sentinel. */
+  /** The large title block, above the fold. */
   hero: React.ReactNode
   /**
    * The publisher's colour as the `--tint` pair, when the hero carries one, so the nav bar is tinted with it
@@ -92,13 +88,10 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
     { value: 'dark', label: preferences('appearanceDark') }
   ] as const
 
-  // §7.1 fixes the hub's destinations. Inside a source the reader is in Sources.
-  const items = [
-    { href: '/', label: nav('home'), icon: Home01Icon },
-    { href: '/apps', label: nav('apps'), icon: Search01Icon },
-    { href: '/sources', label: nav('sources'), icon: LibraryIcon, current: true },
-    { href: '/news', label: nav('news'), icon: News01Icon }
-  ]
+  // Inside a source the reader is in Sources, whichever chrome says so.
+  const tabs = hubTabs(nav, 'sources')
+  // The results are the Apps page until Search has one of its own.
+  const search = { href: '/apps', label: nav('searchPlaceholder'), current: false }
 
   const home = `/sources/${props.slug}`
   const sections = {
@@ -108,7 +101,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
       {
         href: `${home}/apps`,
         label: nav('apps'),
-        icon: Search01Icon,
+        icon: Layers01Icon,
         current: props.section === 'apps',
         badge: t('appCount', { count: props.appCount })
       },
@@ -120,7 +113,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
     homeHref: '/',
     name: 'AltShelf',
     navLabel: nav('sections'),
-    items,
+    items: tabs,
     sections,
     store: storeMenu,
     appearance: { label: preferences('appearanceLabel'), options: appearanceOptions },
@@ -133,19 +126,12 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
   }
 
   return (
-    <div data-slot='storefront-chrome' style={props.tintStyle}>
+    <div data-slot='storefront-chrome' className='relative isolate' style={props.tintStyle}>
       <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
-          <MenuBar
-            menuLabel={nav('menu')}
-            homeHref='/'
-            name='AltShelf'
-            drawer={<StorefrontSidebar {...sidebar} variant='drawer' />}
-          />
+          <TabBar placement='top' tabs={tabs} search={search} label={nav('tabs')} className='hidden tablet:flex' />
 
-          {/* Positioned and isolated, so the ambient background behind a hero carousel measures itself against the
-              column and its negative z-index stays under the column's content. */}
-          <main id='main' className='relative isolate flex-1'>
+          <main id='main' className={CONTENT_CLEARANCE}>
             {props.hero}
             {props.children}
           </main>
@@ -157,6 +143,9 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
             linksLabel={nav('footerLinks')}
             links={footerLinks}
           />
+
+          {/* Last in the document, so a reader reaches the page before the bar under it. */}
+          <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
         </div>
       </StorefrontSidebar>
     </div>

@@ -38,20 +38,6 @@ test('the install sheet opens and closes on a phone', async ({ page }) => {
   await expect(sheet).toBeHidden()
 })
 
-test('the menu drawer is how a phone reaches the preferences, as the website’s sidebar is', async ({ page }) => {
-  await page.setViewportSize(PHONE)
-  await page.goto('/sources/stix')
-
-  await page.getByRole('button', { name: 'Menu' }).click()
-  const drawer = page.getByRole('dialog', { name: 'Menu' })
-  await expect(drawer).toBeVisible()
-  await expect(drawer.getByRole('button', { name: 'Dark', exact: true })).toBeVisible()
-  await expect(drawer.getByRole('searchbox', { name: 'Search apps' })).toBeVisible()
-
-  await page.keyboard.press('Escape')
-  await expect(drawer).toBeHidden()
-})
-
 test('the page behind a dialog keeps its place, and the focus goes back to what opened it', async ({ page }) => {
   await page.setViewportSize(DESKTOP)
   await page.goto('/sources/stix')

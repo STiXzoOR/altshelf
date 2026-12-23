@@ -76,9 +76,7 @@
   --card-foreground: oklch(0 0 0 / 0.88);
   --popover: oklch(0.985 0.002 286); /* #fafafb — menus and sheets */
   --popover-foreground: oklch(0 0 0 / 0.88);
-  /* The drawer under the phone bar, and the category chip: opaque grounds of apps.apple.com's own, measured live on
-     2026-09-07. */
-  --bar: oklch(1 0 0); /* #ffffff — nav.navigation on a phone */
+  /* The category chip: an opaque ground of apps.apple.com's own, measured live on 2026-09-07. */
   --chip: oklch(1 0 0); /* #ffffff — the chip over the wash */
   --muted: oklch(0 0 0 / 0.06); /* rgba(0, 0, 0, 0.06) — a quiet fill */
   --muted-foreground: oklch(0 0 0 / 0.6); /* rgba(0, 0, 0, 0.6) — the secondary label; 5.60 on the page */
@@ -145,7 +143,6 @@
   --card-foreground: oklch(1 0 0 / 0.92);
   --popover: oklch(0.235 0 0); /* #1e1e1e — menus and sheets */
   --popover-foreground: oklch(1 0 0 / 0.92);
-  --bar: oklch(0.3012 0 0); /* rgb(46, 46, 46) — nav.navigation on a phone, dark */
   --chip: oklch(0.3336 0.0035 286.21); /* #363638 — the chip over the wash, dark */
   --muted: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
   --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.95 on the page */
@@ -345,7 +342,6 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-  --color-bar: var(--bar);
   --color-chip: var(--chip);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);

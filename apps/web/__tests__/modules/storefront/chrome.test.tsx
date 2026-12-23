@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
+import type { DeviceClass } from '../../helpers/device-class'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -11,11 +12,12 @@ import { render } from '../../helpers/render'
  * never replaces the App Store's own sidebar, and a reader who opened a source from the directory has to be able
  * to see where they are and get back.
  */
-function renderChrome(section: 'home' | 'apps' | 'news' = 'home') {
+function renderChrome(section: 'home' | 'apps' | 'news' = 'home', device: DeviceClass = 'desktop') {
   return render(
     <StorefrontChrome slug='stix' sourceName='STiX Apps' appCount={3} section={section} hero={<h1>STiX Apps</h1>}>
       the page
-    </StorefrontChrome>
+    </StorefrontChrome>,
+    { device }
   )
 }
 
@@ -46,17 +48,38 @@ describe('the storefront chrome, inside the hub', () => {
     expect(group).toHaveTextContent('3 apps')
   })
 
-  it("shows the website's phone chrome: the menu bar, and the source's sections inside the drawer", async () => {
-    const user = userEvent.setup()
+  it('renders the phone tab bar, the tablet tab bar and the sidebar, each under its own device class', () => {
     const view = renderChrome()
 
-    expect(view.container.querySelector('[data-slot="menu-bar"]')).not.toBeNull()
-    expect(view.container.querySelector('[data-slot="tab-bar"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="nav-bar"]')).toBeNull()
+    expect(view.container.querySelector('[data-placement="bottom"]')).toHaveClass('hidden', 'phone:flex')
+    expect(view.container.querySelector('[data-placement="top"]')).toHaveClass('hidden', 'tablet:flex')
+    expect(view.container.querySelector('[data-slot="storefront-sidebar"]')).toHaveClass('hidden', 'desktop:flex')
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Menu' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog.querySelector('[data-slot="sidebar-sections"]')).not.toBeNull()
+  it('lights Sources in the tab bar, and Search is the hub’s', () => {
+    renderChrome('apps', 'phone')
+    const tabs = screen.getByRole('navigation', { name: 'Tabs' })
+
+    expect(within(tabs).getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getByRole('link', { name: 'Apps' })).not.toHaveAttribute('aria-current')
+    expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/apps')
+  })
+
+  it('has no menu bar', () => {
+    const view = renderChrome()
+
+    expect(view.container.querySelector('[data-slot="menu-bar"]')).toBeNull()
+  })
+
+  it('makes the chrome root the one isolated group, and main a plain block below the status bar', () => {
+    const view = renderChrome()
+    const main = screen.getByRole('main')
+
+    expect(view.container.querySelector('[data-slot="storefront-chrome"]')).toHaveClass('relative', 'isolate')
+    expect(main).not.toHaveClass('relative')
+    expect(main.className).not.toMatch(/\bisolate\b|(^|\s|:)-?z-/)
+    expect(main).toHaveClass('phone:pt-[env(safe-area-inset-top)]', 'phone:pb-28')
+    expect(main).toHaveClass('tablet:pt-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*18)]')
   })
 
   it('searches this source’s apps from the sidebar', () => {

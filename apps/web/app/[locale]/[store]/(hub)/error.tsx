@@ -20,7 +20,7 @@ export default function HubError(props: HubErrorProps) {
   const t = useTranslations('hub')
 
   return (
-    <div className='mx-auto max-w-7xl px-6.25 py-16 lg:px-10'>
+    <div className='mx-auto max-w-7xl px-(--gutter) py-16'>
       <EmptyState
         title={t('errorTitle')}
         body={t('errorBody')}

@@ -1,11 +1,12 @@
 {
   "hub": {
-    "home": "Today",
+    "today": "Today",
     "sourceHome": "Home",
     "apps": "Apps",
+    "games": "Games",
     "sources": "Sources",
     "news": "News",
-    "menu": "Menu",
+    "tabs": "Tabs",
     "settings": "Settings",
     "sections": "Sections",
     "skip": "Skip to content",

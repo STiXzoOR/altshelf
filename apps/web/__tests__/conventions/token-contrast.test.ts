@@ -64,9 +64,7 @@ const AA_PAIRS = [
   ['--muted-foreground', '--footer'],
   ['--ribbon-foreground', '--background'],
   ['--primary', '--card'],
-  // The phone bar and the chip (2026-09-07): the wordmark and the chip's words on their opaque grounds, and the
-  // chip's glyph in the key colour.
-  ['--foreground', '--bar'],
+  // The chip (2026-09-07): its words on its opaque ground, and its glyph in the key colour.
   ['--foreground', '--chip'],
   ['--primary', '--chip'],
   // The publisher-colour pair at its default, which is what a hero with no tint paints (ADR 0040). A page that sets
@@ -315,13 +313,6 @@ describe('a control stands out from what is behind it', () => {
       expect(contrast(tokenOf(tokens, '--muted'), sidebar)).toBeGreaterThanOrEqual(1.2)
     })
   }
-
-  it('the search field on the phone’s menu, dark', () => {
-    const tokens = tokensOf(css, 'dark')
-    const menu = flatten(tokenOf(tokens, '--sidebar'), tokenOf(tokens, '--bar'))
-
-    expect(contrast(tokenOf(tokens, '--muted'), menu)).toBeGreaterThanOrEqual(1.2)
-  })
 })
 
 describe('the accessible path', () => {

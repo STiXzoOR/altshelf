@@ -48,7 +48,7 @@ export default async function BrowsePage(props: PageProps<'/[locale]/[store]/app
       <div
         data-slot='browse-body'
         // The Apps dump: the chips 3 under the title box on a phone and a tablet, 11 from lg.
-        className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-0.75 pb-6 lg:px-10 lg:pt-2.75 lg:pb-8'
+        className='mx-auto flex max-w-7xl flex-col gap-6 px-(--gutter) pt-0.75 pb-6 lg:pt-2.75 lg:pb-8'
       >
         {await BrowseResults({ searchParams: props.searchParams, store: storeOf(routeParams.store) })}
       </div>

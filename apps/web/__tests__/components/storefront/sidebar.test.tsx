@@ -101,21 +101,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the shell', () => {
-  it('is 260px wide, on the sidebar ground, with a hairline on its inline end, and appears from sm', () => {
+  it('is 260px wide, on the sidebar ground, with a hairline on its inline end, and is a desktop’s alone', () => {
     const view = renderSidebar()
 
-    expect(sidebar(view.container)).toHaveClass('w-65', 'hidden', 'sm:flex', 'border-e', 'border-sidebar-border')
-    expect(sidebar(view.container)).not.toHaveClass('lg:flex')
-  })
-})
-
-describe('the shell as a drawer', () => {
-  it('fills the sheet it is opened in on a phone: no sticky, no hidden, the full width', () => {
-    const view = renderSidebar({ variant: 'drawer' })
-    const root = sidebar(view.container)
-
-    expect(root).toHaveClass('flex', 'w-full', 'h-full')
-    expect(root).not.toHaveClass('hidden', 'sticky', 'sm:flex', 'w-65')
+    expect(sidebar(view.container)).toHaveClass('w-65', 'hidden', 'desktop:flex', 'border-e', 'border-sidebar-border')
+    expect(sidebar(view.container)).not.toHaveClass('sm:flex')
   })
 })
 
@@ -150,15 +140,6 @@ describe('the lockup', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(document.documentElement.dataset.store).toBeUndefined()
     expect(await screen.findByRole('button', { name: /AltStore PAL/ })).toBeInTheDocument()
-  })
-
-  it('fills the drawer it is given and no more, so its foot is not cut off under the bar (2026-09-07)', () => {
-    const view = renderSidebar({ variant: 'drawer' })
-    const wrapper = view.container.querySelector('[data-slot="sidebar-wrapper"]')
-
-    // The registry's provider is `min-h-svh`, the whole viewport; inside a drawer that starts under a 44px bar the
-    // appearance control at the foot sat 44px below the screen's edge.
-    expect(wrapper).toHaveClass('h-full', 'min-h-0')
   })
 
   it('no longer lists the stores as a group of rows in the body', () => {

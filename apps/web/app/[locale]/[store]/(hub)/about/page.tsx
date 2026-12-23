@@ -49,7 +49,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
 
   return (
     <HubChrome>
-      <div className='mx-auto flex max-w-3xl flex-col gap-10 px-6.25 py-6 lg:px-10 lg:py-10'>
+      <div className='mx-auto flex max-w-3xl flex-col gap-10 px-(--gutter) py-6 lg:py-10'>
         <PageTitle title={t('title')} lede={t('lede')} />
 
         <section className='flex flex-col gap-3'>

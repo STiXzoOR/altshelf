@@ -68,7 +68,9 @@ describe('/categories/[category]', () => {
 
     // `.default-page-container.with-overlaid-title h1.overlaid.on-dark-background`: absolute at 25 / 25 in white
     // .92 over the card on a phone; the ordinary title box from sm.
-    expect(title).toHaveClass('absolute', 'inset-x-0', 'top-0', 'z-10', 'sm:static')
+    expect(title).toHaveClass('absolute', 'inset-x-0', 'z-10', 'sm:static')
+    // Measured against the chrome, whose top is the screen's own: the clock is there.
+    expect(title).toHaveClass('top-[env(safe-area-inset-top)]')
     expect(title?.querySelector('h1')).toHaveClass('text-white/92', 'sm:text-foreground')
   })
 
@@ -114,7 +116,7 @@ describe('/categories/[category]', () => {
 })
 
 describe('the category page’s wash (2026-09-07)', () => {
-  it("measures its ambient background against the chrome's main, so the wash is the whole area right of the sidebar", async () => {
+  it('measures its ambient background against the chrome, so the wash runs to both edges, under the sidebar too', async () => {
     const view = render(await CategoryPage(page()))
 
     // The Apps page's wash is 2088 × 1080 at 2000 wide, apps.apple.com's to the pixel; the category page's was

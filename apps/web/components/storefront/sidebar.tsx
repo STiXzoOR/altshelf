@@ -30,7 +30,7 @@ import type { StoreFilter } from '@/hooks/use-store'
 import { Link, usePathname } from '@/i18n/navigation'
 
 /**
- * `apps.apple.com`'s navigation, from `sm` (spec §20.5). Below it the phone's bars do this job.
+ * `apps.apple.com`'s navigation, on a desktop (spec §20.5). An iPhone's and an iPad's tab bars do this job there.
  *
  * 260px on the sidebar ground with a hairline on its inline end. The header is the lockup — the site's name as a
  * link home, then "for <store> ⌄", which is the App Store's platform switcher with the store filter behind it —
@@ -107,11 +107,6 @@ interface StorefrontSidebarProps {
   sections?: SidebarGroupItems | undefined
   /** The Categories group under the sections. */
   categories?: SidebarGroupItems | undefined
-  /**
-   * `rail`, the default: the 260px column beside the page from `sm`, hidden below it. `drawer`: the same column
-   * filling the sheet the phone's menu bar opens, with no page beside it.
-   */
-  variant?: 'rail' | 'drawer' | undefined
   linkHref?: string
   linkLabel?: string
   className?: string
@@ -289,16 +284,12 @@ function SearchForm(props: SearchFormProps) {
 
 export function StorefrontSidebar(props: StorefrontSidebarProps) {
   return (
-    // The registry's provider is the viewport's height; inside a drawer that starts under the 44px bar it is the
-    // drawer's, or the appearance control at its foot sits below the screen's edge (2026-09-07).
-    <SidebarProvider className={props.variant === 'drawer' ? 'h-full min-h-0' : undefined}>
+    <SidebarProvider>
       <Sidebar
         collapsible='none'
         data-slot='storefront-sidebar'
         className={cn(
-          props.variant === 'drawer'
-            ? 'flex h-full w-full'
-            : 'sticky top-0 hidden h-dvh w-65 shrink-0 self-start border-e border-sidebar-border sm:flex',
+          'sticky top-0 hidden h-dvh w-65 shrink-0 self-start border-e border-sidebar-border desktop:flex',
           props.className
         )}
       >

@@ -323,10 +323,10 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
 
   return (
     <HubChrome
-      section='home'
+      section='today'
       hero={
         <div className={PAGE_TITLE_INSET}>
-          <PageTitle title={t('home')} />
+          <PageTitle title={t('today')} />
         </div>
       }
     >

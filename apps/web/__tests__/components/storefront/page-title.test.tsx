@@ -10,8 +10,8 @@ import { render } from '../../helpers/render'
  */
 
 describe('page-title', () => {
-  it("names the page's inset: the App Store's gutters, 25 to lg and 40 from it, and nothing above the title, whose own 11px is the whole offset", () => {
-    expect(PAGE_TITLE_INSET).toBe('px-6.25 lg:px-10')
+  it("names the page's inset: the gutter, which clears a notch, and nothing above the title, whose own 11px is the whole offset", () => {
+    expect(PAGE_TITLE_INSET).toBe('px-(--gutter)')
   })
 
   it('is the page heading, at the large-title role', () => {
