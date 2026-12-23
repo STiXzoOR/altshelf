@@ -9,8 +9,10 @@
 import { and, asc, desc, eq, getTableColumns, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
+import { catalogTable } from '../schema/catalog.ts'
 import type { Trust as TrustValue } from '../schema/enums.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { decidedCategory } from './decided-category.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 
 const visible = eq(sourcesTable.blocked, false)
@@ -164,7 +166,8 @@ export const sources = {
         .select({ row: sourcesTable })
         .from(sourcesTable)
         .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
-        .where(and(visible, eq(appsTable.category, category)))
+        .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
+        .where(and(visible, eq(decidedCategory, category)))
         .groupBy(sourcesTable.id)
         .orderBy(sql`count(*) desc`, ...ranked)
         .limit(limit)
@@ -187,7 +190,8 @@ export const sources = {
       .select(scopedColumns(scope))
       .from(sourcesTable)
       .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
-      .where(and(visible, eq(appsTable.category, category), inScope(appsTable.kinds, scope)))
+      .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
+      .where(and(visible, eq(decidedCategory, category), inScope(appsTable.kinds, scope)))
       .groupBy(sourcesTable.id)
       .orderBy(sql`count(*) desc`, ...rankedBy(count))
       .limit(limit)

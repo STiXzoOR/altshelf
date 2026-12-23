@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { appOf, listingsOf, versionsOf } from '@/data/db/app'
-import { BUNDLE_ID, seedApp, seedSource, seedVersion, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
+import {
+  BUNDLE_ID,
+  seedApp,
+  seedDecided,
+  seedSource,
+  seedVersion,
+  SLUG,
+  withCatalogDb
+} from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
@@ -43,6 +51,25 @@ describe('listingsOf', () => {
     })
   })
 
+  it('shows the category the hub decided, not the one the feed declared', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+
+      expect((await listingsOf(SLUG, 'all'))[0]?.app.category).toBe('photo-video')
+    })
+  })
+
+  it('shows the feed’s word for an app no run has decided about', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'games' })
+
+      expect((await listingsOf(SLUG, 'all'))[0]?.app.category).toBe('games')
+    })
+  })
+
   it('returns nothing for a blocked source', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { blocked: true })
@@ -67,6 +94,16 @@ describe('appOf', () => {
       expect(detail?.entitlements).toEqual(['com.apple.developer.jit'])
       expect(detail?.privacy).toEqual({ NSCameraUsageDescription: 'To scan.' })
       expect(detail?.screenshots).toHaveLength(1)
+    })
+  })
+
+  it('shows the category the hub decided, not the one the feed declared', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+
+      expect((await appOf(SLUG, BUNDLE_ID))?.listing.app.category).toBe('photo-video')
     })
   })
 

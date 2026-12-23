@@ -10,6 +10,7 @@
  */
 import type { Db } from '@altshelf/db/database'
 import { appsTable } from '@altshelf/db/schema/apps'
+import { catalogTable } from '@altshelf/db/schema/catalog'
 import { newsTable } from '@altshelf/db/schema/news'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { versionsTable } from '@altshelf/db/schema/versions'
@@ -79,6 +80,8 @@ interface SeedAppOptions {
   bundleId?: string
   name?: string
   kinds?: string[]
+  /** What the feed says about it, which is not always what the hub decided. */
+  category?: string
   /** Which source lists it. The hub's reads need the same app carried by two sources. */
   sourceId?: string
 }
@@ -93,12 +96,24 @@ export async function seedApp(db: TestDatabase, options: SeedAppOptions = {}): P
     description: 'An all-in-one emulator.',
     iconUrl: 'https://cdn.example.invalid/delta.png',
     iconBlur: 'data:image/jpeg;base64,abc',
-    category: 'games',
+    category: options.category ?? 'games',
     tint: 'oklch(0.6 0.2 20)',
     kinds: options.kinds ?? ['ipa', 'nonsense'],
     beta: false,
     screenshots: [{ device: 'iphone', url: 'https://cdn.example.invalid/1.png', width: 100, height: 200 }],
     permissions: { entitlements: ['com.apple.developer.jit'], privacy: { NSCameraUsageDescription: 'To scan.' } }
+  })
+}
+
+/** The catalogue's row for the app `seedApp` lists, with the category an index run decided for it. */
+export async function seedDecided(db: TestDatabase, category: string): Promise<void> {
+  await db.insert(catalogTable).values({
+    bundleId: BUNDLE_ID,
+    canonicalSourceId: SOURCE_ID,
+    sourceIds: [SOURCE_ID],
+    sourceCount: 1,
+    name: 'Delta',
+    category
   })
 }
 

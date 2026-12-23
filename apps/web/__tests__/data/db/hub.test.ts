@@ -13,7 +13,16 @@ import {
   topSourcesOf,
   versionsOf
 } from '@/data/db/hub'
-import { BUNDLE_ID, seedApp, seedNews, seedSource, seedVersion, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
+import {
+  BUNDLE_ID,
+  seedApp,
+  seedDecided,
+  seedNews,
+  seedSource,
+  seedVersion,
+  SLUG,
+  withCatalogDb
+} from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
   const helpers = await import('../../helpers/catalog-db.ts')
@@ -245,6 +254,28 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
+  // YouTube stood under Photo & Video while its own page said Other and linked to it.
+  it('gives a canonical app the category its shelf has, not the one its feed declared', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+
+      expect((await canonicalAppOf(BUNDLE_ID))?.listing.app.category).toBe('photo-video')
+    })
+  })
+
+  it('ranks a category’s sources by the category the hub decided', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+
+      expect((await categoryFrontOf('photo-video', 'all'))?.sources.map((source) => source.slug)).toEqual([SLUG])
+      expect((await categoryFrontOf('photo-video', 'classic'))?.sources.map((source) => source.slug)).toEqual([SLUG])
+    })
+  })
+
   it('returns nothing for a bundle id nobody carries', async () => {
     await withCatalogDb(async () => {
       expect(await canonicalAppOf('com.example.nothing')).toBeNull()
@@ -317,6 +348,17 @@ describe('the news and the apps they name', () => {
       const items = await newsOf(10, 'all')
 
       expect(items[0]?.listing?.app.bundleId).toBe(BUNDLE_ID)
+    })
+  })
+
+  it('gives that listing the category the hub decided', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { category: 'other' })
+      await seedDecided(db, 'photo-video')
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await newsOf(10, 'all'))[0]?.listing?.app.category).toBe('photo-video')
     })
   })
 
