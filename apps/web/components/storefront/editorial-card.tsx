@@ -195,15 +195,19 @@ export function EditorialCard(props: EditorialCardProps) {
       )}
     >
       {fill === undefined || fill === '' ? null : (
-        <Image
-          data-slot='editorial-card-fill'
-          src={fill}
-          alt=''
-          fill
-          sizes={FILL_SIZES}
-          unoptimized={!isOptimisableImage(fill)}
-          className='-z-1 hero-fill object-fill data-broken:invisible'
-        />
+        // Off screen it costs no paint. On a box of its own, because the containment would clip the card's shadow and its
+        // focus ring.
+        <span aria-hidden='true' className='absolute inset-0 -z-1 overflow-hidden [content-visibility:auto]'>
+          <Image
+            data-slot='editorial-card-fill'
+            src={fill}
+            alt=''
+            fill
+            sizes={FILL_SIZES}
+            unoptimized={!isOptimisableImage(fill)}
+            className='hero-fill object-fill data-broken:invisible'
+          />
+        </span>
       )}
       {isMature && hasPictures ? (
         <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} labelled>

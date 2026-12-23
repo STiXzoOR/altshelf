@@ -48,7 +48,10 @@ interface ShelfProps {
   /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
   pagesLabel?: string
   pageLabel?: (page: number) => string
-  /** Told which card the strip is on whenever that changes, so something outside the strip can follow it. */
+  /**
+   * Told which card the strip has come to rest on, so something outside it can follow. Not told of the cards it passes:
+   * what follows may be a blur, and one for each would be painted while the strip moves.
+   */
   onPageChange?: ((index: number) => void) | undefined
   className?: string | undefined
 }
@@ -77,6 +80,9 @@ const GAP = 'shelf-gap-2.5 lg:shelf-gap-5'
 /** At most seven dots in view, 24px apart, the list scrolled to keep the current one in. */
 const DOTS_IN_VIEW = 7
 const DOT = 24
+
+/** How long without a scroll is a rest. `scrollend` is not in every Safari we support. */
+const REST = 100
 
 const defaultPageLabel = (page: number): string => `Page ${page}`
 
@@ -140,6 +146,13 @@ export function Shelf(props: ShelfProps) {
       return
     }
     let reported: number | undefined
+    let rest: ReturnType<typeof setTimeout> | undefined
+    const report = (index: number) => {
+      if (index !== reported) {
+        reported = index
+        onPageChange?.(index)
+      }
+    }
     const follow = () => {
       const overflows = list.scrollWidth > list.clientWidth
       const end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1
@@ -149,9 +162,11 @@ export function Shelf(props: ShelfProps) {
       // A strip that has not been laid out measures nothing, and is taken to scroll.
       setScrolls(overflows || list.clientWidth === 0)
       setEdges({ start: list.scrollLeft <= 0, end })
-      if (index !== reported) {
-        reported = index
-        onPageChange?.(index)
+      clearTimeout(rest)
+      if (reported === undefined) {
+        report(index)
+      } else {
+        rest = setTimeout(() => report(index), REST)
       }
     }
     follow()
@@ -159,6 +174,7 @@ export function Shelf(props: ShelfProps) {
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(follow)
     observer?.observe(list)
     return () => {
+      clearTimeout(rest)
       list.removeEventListener('scroll', follow)
       observer?.disconnect()
     }
@@ -223,7 +239,8 @@ export function Shelf(props: ShelfProps) {
                 <span
                   aria-hidden='true'
                   className={cn(
-                    'h-1.75 rounded-full transition-[width,scale,background-color] duration-300 motion-reduce:transition-none',
+                    // Its width and its colour change at once: moving either lays out and paints the glass every frame.
+                    'h-1.75 rounded-full transition-[scale] duration-300 motion-reduce:transition-none',
                     scaleOf(index),
                     index === current
                       ? 'w-4.5 bg-foreground'

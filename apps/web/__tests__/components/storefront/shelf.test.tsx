@@ -20,7 +20,10 @@ function listIn(container: HTMLElement): HTMLElement {
 }
 
 beforeEach(() => stubMatchMediaAtWidth(1280))
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('shelf', () => {
   it('renders its children in a scroll container', () => {
@@ -182,7 +185,8 @@ describe('shelf', () => {
       expect(discs()[11]).toHaveClass('scale-100')
     })
 
-    it('tells its caller which card is current as the strip scrolls', () => {
+    it('tells its caller which card is current once the strip is at rest, and not one for each card it passes', () => {
+      vi.useFakeTimers()
       const onPageChange = vi.fn<(index: number) => void>()
       const view = render(
         <Shelf label='Featured' columns='shelf-cols-1' dots onPageChange={onPageChange}>
@@ -198,9 +202,26 @@ describe('shelf', () => {
 
       act(() => {
         list.dispatchEvent(new Event('scroll'))
+        vi.advanceTimersByTime(50)
       })
+      Object.defineProperty(list, 'scrollLeft', { value: 2000, configurable: true })
+      act(() => {
+        list.dispatchEvent(new Event('scroll'))
+        vi.advanceTimersByTime(50)
+      })
+      expect(onPageChange.mock.calls).toEqual([[0]])
 
-      expect(onPageChange).toHaveBeenLastCalledWith(1)
+      act(() => vi.advanceTimersByTime(100))
+      expect(onPageChange.mock.calls).toEqual([[0], [2]])
+      vi.useRealTimers()
+    })
+
+    it('lays out and paints nothing for a dot but its new size, because it lies on glass that moves with no strip', () => {
+      const paged = renderPaged()
+      const disc = paged.view.container.querySelector('[data-slot="shelf-dot"] > span')
+
+      expect(disc).toHaveClass('transition-[scale]')
+      expect(disc?.className).not.toMatch(/transition-\[[^\]]*(width|color)/)
     })
 
     it('moves the current dot as the strip scrolls', () => {

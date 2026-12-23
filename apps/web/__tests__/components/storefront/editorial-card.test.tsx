@@ -147,6 +147,18 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(slotIn(view.container, 'editorial-card-fill').getAttribute('src')).toContain(encodeURIComponent(image))
   })
 
+  it('costs no paint for a wash that is off screen, and clips neither its shadow nor its focus ring for it', () => {
+    const view = render(<EditorialCard {...props} variant={variant} />)
+
+    expect(slotIn(view.container, 'editorial-card-fill').parentElement).toHaveClass(
+      '[content-visibility:auto]',
+      'absolute',
+      'inset-0',
+      '-z-1'
+    )
+    expect(slotIn(view.container, 'editorial-card')).not.toHaveClass('[content-visibility:auto]')
+  })
+
   it("washes itself in the app's icon, whole and stretched, and not in a screenshot, which has every colour in it", () => {
     const view = render(<EditorialCard {...props} variant={variant} />)
     const fill = slotIn(view.container, 'editorial-card-fill')

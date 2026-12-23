@@ -42,7 +42,7 @@ export function Ambient(props: AmbientProps) {
         <div
           data-slot='ambient'
           aria-hidden='true'
-          className='pointer-events-none absolute inset-x-0 top-0 -z-10 h-160 overflow-hidden'
+          className='pointer-events-none absolute inset-x-0 top-0 -z-10 h-160 overflow-hidden [content-visibility:auto]'
         >
           {props.artworks.map((artwork, index) =>
             artwork === undefined || Math.abs(index - current) > AROUND ? null : (

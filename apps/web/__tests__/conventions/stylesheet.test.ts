@@ -418,7 +418,7 @@ describe("the token vocabulary is shadcn's", () => {
   it("paints a card's wash as its own picture blurred, and dark enough for white words whatever the picture", () => {
     // At 1.2 so the blur's edges never show. `token-contrast.test.ts` works out what is left for the words.
     expect(flat(utilityBlock('hero-fill'))).toBe(
-      'filter: blur(40px) saturate(3) brightness(0.6); transform: scale(1.2); opacity: 0.6;'
+      'filter: blur(40px) saturate(3) brightness(0.6); transform: scale(1.2); will-change: transform; opacity: 0.6;'
     )
   })
 

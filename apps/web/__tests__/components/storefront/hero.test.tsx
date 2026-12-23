@@ -134,6 +134,8 @@ describe('hero', () => {
     const art = view.container.querySelector('[data-slot="hero-art"]')
 
     expect(field).toHaveAttribute('aria-hidden', 'true')
+    // Scrolled away, it costs no paint.
+    expect(field).toHaveClass('[content-visibility:auto]')
     // The whole icon, stretched: cropped to a band, a header takes the colour of the glyph and not of the icon.
     expect(art).toHaveClass('blur-[50px]', 'scale-120', 'object-fill')
     expect(art).not.toHaveClass('object-cover')

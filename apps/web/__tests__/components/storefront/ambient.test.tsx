@@ -29,14 +29,17 @@ function renderAmbient(artworks: readonly (string | undefined)[] = [ONE, TWO]) {
   return { view, box, layers }
 }
 
-/** The strip on another card. jsdom lays nothing out, so a card is as wide as the strip. */
+/** The strip at rest on another card. jsdom lays nothing out, so a card is as wide as the strip. */
 function scrollToCard(index: number): void {
   const list = screen.getByRole('group', { name: 'Featured' })
   Object.defineProperty(list, 'clientWidth', { value: 1000, configurable: true })
   Object.defineProperty(list, 'scrollLeft', { value: index * 1000, configurable: true })
+  vi.useFakeTimers()
   act(() => {
     list.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersByTime(200)
   })
+  vi.useRealTimers()
 }
 
 const isPositioned = (element: Element): boolean => /(^| )(relative|absolute|fixed|sticky)( |$)/.test(element.className)
@@ -59,6 +62,10 @@ describe('ambient', () => {
     expect(shown.layers().map((layer) => layer.hasAttribute('data-active'))).toEqual([true, false])
     scrollToCard(1)
     expect(shown.layers().map((layer) => layer.hasAttribute('data-active'))).toEqual([false, true])
+  })
+
+  it('costs no paint once it has scrolled away', () => {
+    expect(renderAmbient().box).toHaveClass('[content-visibility:auto]')
   })
 
   it('is as tall as the approved wash, and not the page', () => {

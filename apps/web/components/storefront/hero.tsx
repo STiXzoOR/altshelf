@@ -78,7 +78,7 @@ export function Hero(props: HeroProps) {
         data-slot='hero-field'
         aria-hidden='true'
         className={cn(
-          'pointer-events-none absolute inset-0 overflow-hidden',
+          'pointer-events-none absolute inset-0 overflow-hidden [content-visibility:auto]',
           hasTint ? 'saturate-275' : 'saturate-200'
         )}
       >
