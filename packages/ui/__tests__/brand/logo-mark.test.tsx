@@ -34,6 +34,11 @@ describe('the shape', () => {
     expect(mark({ size: 28, variant: 'full' }).frame).toHaveAttribute('d', markPaths('full').frame)
   })
 
+  it('says which it is, because its paths do not', () => {
+    expect(mark({ size: 28 }).svg).toHaveAttribute('data-variant', 'small')
+    expect(mark({ size: 96 }).svg).toHaveAttribute('data-variant', 'full')
+  })
+
   it('leaves the cabinet open, so the shelves show', () => {
     expect(mark({ size: 28 }).frame).toHaveAttribute('fill-rule', 'evenodd')
   })

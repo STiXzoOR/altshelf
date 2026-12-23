@@ -63,7 +63,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/[store]/sourc
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto max-w-7xl px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         <NewsList
           items={items}
           listings={listings}

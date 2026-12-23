@@ -1,3 +1,5 @@
+import { renderToString } from 'react-dom/server'
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '@/hooks/use-store'
@@ -32,6 +34,19 @@ describe('useStore', () => {
   it('reads the store the cookie names', () => {
     document.cookie = 'altshelf-store=classic; path=/'
     expect(renderHook(() => useStore()).result.current[0]).toBe('classic')
+  })
+
+  it('is the store of the page’s own path in the server’s markup, where there is no cookie to read', () => {
+    const Store = () => useStore()[0]
+    const at = (params: Record<string, string>) =>
+      renderToString(
+        <PathParamsContext.Provider value={params}>
+          <Store />
+        </PathParamsContext.Provider>
+      )
+
+    expect(at({ locale: 'en-GB', store: 'pal' })).toBe('pal')
+    expect(at({ locale: 'en-GB' })).toBe('all')
   })
 
   it('writes the cookie and refreshes the page when a store is chosen', () => {

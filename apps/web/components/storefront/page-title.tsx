@@ -2,46 +2,72 @@ import type * as React from 'react'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
- * Every hub page's large title — `apps.apple.com`'s `.header-container` (spec §20.6).
- *
- * The App Store's page title is bold with 11px above and below it, at every width its sidebar shows; on a phone
- * and a tablet it is iOS's large title, and the chrome's nav bar takes it over as it scrolls away.
- * Both are the `large-title` role, so the component names neither size. The lede sits under it at body size in
- * the secondary label. The trailing control — a search field, a filter — sits beside the title from `sm` and under
- * it on a phone, which has no room beside a large title for anything.
- *
- * It is a server component with no state: the chrome owns the sentinel that decides when the nav bar takes over,
- * exactly as it does for a storefront's hero, so there is one mechanism and two chromes.
+ * The inset of a page's title block, for the pages that open with one: the gutter, which clears a notch. The room above
+ * the title is the title's own.
  */
-/**
- * The inset of a page's title block, for the pages that open with one: the App Store's gutters (25 to `lg`, 40 from
- * it) and nothing above the title — the header's own 11px is the whole distance from the top of the column, or
- * from the phone's bar, to the `h1`, as on `apps.apple.com` at every width.
- */
-export const PAGE_TITLE_INSET = 'px-6.25 lg:px-10'
+export const PAGE_TITLE_INSET = 'px-(--gutter)'
 
+/**
+ * Where the title starts, from the top of the room the chrome leaves (`CONTENT_CLEARANCE`): 20px from the top of an
+ * iPhone's screen or 8 under its clock, 96 from the top of an iPad's, which has a bar there, and 36 on a desktop.
+ */
+const TOP = 'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-inset-top)))] tablet:pt-1 desktop:pt-9'
+
+/**
+ * Every hub page's large title (spec §20.6), at the `large-title` role on every device, so it names no size.
+ *
+ * The lede sits under it at body size in the secondary label. The accessory is the store pill, at the end of the title
+ * itself on a phone and an iPad; a desktop has the switcher in its sidebar. It is given what the title leaves, so it is
+ * the first to give way. The trailing control, a field or an action, sits beside the title from `sm`, or under both
+ * where there is an accessory, until a desktop has room for it.
+ *
+ * It is a server component with no state.
+ */
 interface PageTitleProps {
   title: string
   /** One sentence under the title, in the caller's words. */
   lede?: string
-  /** A control that belongs to the page: the search field on browse, the submit link on the directory. */
+  /** A control that belongs to the page: the submit link on the directory. */
   trailing?: React.ReactNode
+  /** The store pill. */
+  accessory?: React.ReactNode
   className?: string | undefined
+  /** For a title that lies over artwork. */
+  headingClassName?: string | undefined
 }
 
 export function PageTitle(props: PageTitleProps) {
+  const hasAccessory = props.accessory !== undefined
+
   return (
     <header
       data-slot='page-title'
       className={cn(
-        'flex flex-col gap-4 py-2.75 sm:flex-row sm:items-end sm:justify-between sm:gap-6',
+        'flex flex-col gap-4 pb-2.75',
+        TOP,
+        hasAccessory
+          ? 'desktop:flex-row desktop:items-end desktop:justify-between desktop:gap-6'
+          : 'sm:flex-row sm:items-end sm:justify-between sm:gap-6',
         props.className
       )}
     >
       <div className='min-w-0'>
-        <h1 data-slot='page-title-heading' className='text-large-title font-bold'>
-          {props.title}
-        </h1>
+        <div data-slot='page-title-row' className='flex items-end gap-4'>
+          <h1
+            data-slot='page-title-heading'
+            className={cn('min-w-0 text-large-title font-bold', props.headingClassName)}
+          >
+            {props.title}
+          </h1>
+          {hasAccessory ? (
+            <div
+              data-slot='page-title-accessory'
+              className='@container/accessory mb-0.5 flex shrink-0 grow basis-15 justify-end desktop:hidden'
+            >
+              {props.accessory}
+            </div>
+          ) : null}
+        </div>
         {props.lede === undefined ? null : (
           <p data-slot='page-title-lede' className='mt-1 text-body text-muted-foreground'>
             {props.lede}
@@ -49,7 +75,10 @@ export function PageTitle(props: PageTitleProps) {
         )}
       </div>
       {props.trailing === undefined ? null : (
-        <div data-slot='page-title-trailing' className='flex shrink-0 sm:w-80 sm:justify-end'>
+        <div
+          data-slot='page-title-trailing'
+          className={cn('flex shrink-0 desktop:w-80 desktop:justify-end', !hasAccessory && 'sm:w-80 sm:justify-end')}
+        >
           {props.trailing}
         </div>
       )}

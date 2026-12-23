@@ -7,6 +7,7 @@ import { act, render as renderWithoutProviders, type RenderOptions, type RenderR
 import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
 import { QueryProvider } from '../../modules/hub/query-provider.tsx'
+import { type DeviceClass, paintAs } from './device-class.ts'
 import { formats, locale, messages, timeZone } from './intl.ts'
 
 /**
@@ -121,12 +122,15 @@ interface AltshelfRenderOptions extends RenderOptions {
   pathname?: string
   /** Told of every write to the address and the options it was written under: whether it was shallow, above all. */
   onUrlUpdate?: OnUrlUpdateFunction
+  /** The device whose chrome is on screen. A desktop by default. */
+  device?: DeviceClass
 }
 
 export function render(ui: React.ReactNode, options?: AltshelfRenderOptions): RenderResult {
   searchParams = options?.searchParams ?? ''
   pathname = options?.pathname ?? HOME
   onUrlUpdate = options?.onUrlUpdate
+  paintAs(options?.device ?? 'desktop')
   return renderWithoutProviders(ui, { wrapper: Providers, ...options })
 }
 

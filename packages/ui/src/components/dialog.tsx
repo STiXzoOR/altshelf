@@ -59,18 +59,48 @@ function DialogOverlay({
   )
 }
 
+/** A dialog's own Close: a circle of 32px that a finger finds at 44, with its word for a reader who listens. */
+function DialogCloseButton({
+  label,
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogClose> & { label: string }) {
+  return (
+    <DialogClose
+      aria-label={label}
+      render={
+        <Button
+          variant='ghost'
+          size='icon-sm'
+          className={cn(
+            "absolute top-4 end-4 rounded-full bg-muted text-muted-foreground after:absolute after:-inset-1.5 after:content-['']",
+            className
+          )}
+        />
+      }
+      {...props}
+    >
+      <HugeiconsIcon icon={Cancel01Icon} size={15} strokeWidth={2.6} />
+    </DialogClose>
+  )
+}
+
+/** A Close and its word come together: the package knows no language to say it in. */
+type CloseProps = { showCloseButton?: true; closeLabel: string } | { showCloseButton: false; closeLabel?: undefined }
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeLabel,
   overlayProps,
   render,
   'data-slot': slot = 'dialog-content',
   ...props
 }: Omit<React.ComponentProps<typeof DialogContentPrimitive>, 'children'> &
-  SlotProps & {
+  SlotProps &
+  CloseProps & {
     children?: React.ReactNode
-    showCloseButton?: boolean
     /** Passed through to the backdrop, so a nested shell can force its own. See `responsive-dialog`. */
     overlayProps?: React.ComponentProps<typeof DialogOverlay> | undefined
   }) {
@@ -90,12 +120,7 @@ function DialogContent({
         {...props}
       >
         {children}
-        {showCloseButton && (
-          <DialogClose render={<Button variant='ghost' className='absolute top-4 end-4 bg-secondary' size='icon-sm' />}>
-            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-            <span className='sr-only'>Close</span>
-          </DialogClose>
-        )}
+        {showCloseButton && closeLabel !== undefined && <DialogCloseButton label={closeLabel} />}
       </DialogContentPrimitive>
     </>
   )
@@ -105,23 +130,13 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot='dialog-header' className={cn('flex flex-col gap-1.5', className)} {...props} />
 }
 
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<'div'> & {
-  showCloseButton?: boolean
-}) {
+function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='dialog-footer'
       className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
-    >
-      {children}
-      {showCloseButton && <DialogClose render={<Button variant='outline' />}>Close</DialogClose>}
-    </div>
+    />
   )
 }
 
@@ -161,6 +176,7 @@ function DialogDescription({
 export {
   Dialog,
   DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogDescription,
   DialogFooter,

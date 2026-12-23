@@ -14,8 +14,9 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * optimiser at a thumbnail's width with the rules — `ambient-layer`, `ambient-art`, `ambient-veil`,
  * `ambient-overlay` in `globals.css` — expressing Apple's `background-size` and `background-position` as transforms.
  *
- * The box needs a positioned ancestor to measure against: the chrome's `main` is `relative isolate`, so this lands at
- * the column's top wherever in the page the carousel sits, and its negative z-index stays under the column's content.
+ * The box needs a positioned ancestor to measure against: the chrome's root is `relative isolate` and nothing between is
+ * positioned, so this lands at the screen's top wherever in the page the carousel sits, runs under the sidebar and the
+ * bars, and its negative z-index stays under all of them.
  */
 interface AmbientBackgroundProps {
   /** One picture per card, in the strip's order — or nothing for a card whose artwork must not be painted. */

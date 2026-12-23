@@ -38,18 +38,83 @@ test('the install sheet opens and closes on a phone', async ({ page }) => {
   await expect(sheet).toBeHidden()
 })
 
-test('the menu drawer is how a phone reaches the preferences, as the website’s sidebar is', async ({ page }) => {
-  await page.setViewportSize(PHONE)
-  await page.goto('/sources/stix')
+test.describe('on a phone with touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  await page.getByRole('button', { name: 'Menu' }).click()
-  const drawer = page.getByRole('dialog', { name: 'Menu' })
-  await expect(drawer).toBeVisible()
-  await expect(drawer.getByRole('button', { name: 'Dark', exact: true })).toBeVisible()
-  await expect(drawer.getByRole('searchbox', { name: 'Search apps' })).toBeVisible()
+  test('a sheet under another keeps its contents, dimmed and a step back', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+    const picker = page.getByRole('dialog', { name: 'Get opens' })
+    await picker.getByRole('button', { name: 'Settings' }).tap()
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await expect(settings).toBeVisible()
 
-  await page.keyboard.press('Escape')
-  await expect(drawer).toBeHidden()
+    // The first is out of the accessibility tree now, so it is found by its place and not by its role.
+    const under = page.locator('[data-slot="drawer-popup"][data-nested-open]')
+    await expect(under).toHaveCount(1)
+    expect(await under.locator('[data-slot="drawer-content"]').evaluate((body) => getComputedStyle(body).opacity)).toBe(
+      '1'
+    )
+
+    await settings.getByRole('button', { name: 'Close' }).tap()
+    await expect(settings).toBeHidden()
+    await expect(picker).toBeVisible()
+    await picker.getByRole('button', { name: 'Close' }).tap()
+    await expect(picker).toBeHidden()
+  })
+
+  test('the settings sheet is how a phone reaches the preferences', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+    await page.getByRole('dialog', { name: 'Get opens' }).getByRole('button', { name: 'Settings' }).tap()
+
+    const sheet = page.getByRole('dialog', { name: 'Settings' })
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('heading', { name: 'Appearance' })).toBeVisible()
+    // The controls bleed past the body for their shadows, and the sheet must not scroll sideways for it.
+    expect(
+      await sheet
+        .locator('[data-slot="responsive-dialog-body"]')
+        .evaluate((body) => body.scrollWidth - body.clientWidth)
+    ).toBeLessThanOrEqual(0)
+
+    await sheet.getByRole('button', { name: 'Dark', exact: true }).tap()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+  })
+})
+
+/**
+ * An iPhone SE under Safari's bars, where Settings is taller than the screen.
+ *
+ * The sheet's height limit was once a class that no rule stood behind: the sheet grew past the top of the screen with its
+ * title, and nothing in it scrolled.
+ */
+test.describe('on a phone shorter than its settings', () => {
+  test.use({ viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true })
+
+  test('the settings scroll to their last row and back to the first, under a title that stays', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+    await page.getByRole('dialog', { name: 'Get opens' }).getByRole('button', { name: 'Settings' }).tap()
+    const sheet = page.getByRole('dialog', { name: 'Settings' })
+    const title = sheet.getByRole('heading', { name: 'Settings', level: 2 })
+    const first = sheet.getByRole('heading', { name: 'Appearance' })
+    const last = sheet.getByRole('link', { name: 'GitHub' })
+    await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(553)
+
+    const box = await sheet.boundingBox()
+    expect(box!.y).toBeGreaterThanOrEqual(24)
+    await expect(first).toBeInViewport({ ratio: 1 })
+    await expect(last).not.toBeInViewport()
+
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: 1 })
+    await expect(title).toBeInViewport({ ratio: 1 })
+
+    await first.scrollIntoViewIfNeeded()
+    await expect(first).toBeInViewport({ ratio: 1 })
+    await expect(title).toBeInViewport({ ratio: 1 })
+  })
 })
 
 test('the page behind a dialog keeps its place, and the focus goes back to what opened it', async ({ page }) => {

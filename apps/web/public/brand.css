@@ -11,7 +11,6 @@
   --card-foreground: oklch(0 0 0 / 0.88);
   --popover: oklch(0.985 0.002 286);
   --popover-foreground: oklch(0 0 0 / 0.88);
-  --bar: oklch(1 0 0);
   --chip: oklch(1 0 0);
   --muted: oklch(0 0 0 / 0.06);
   --muted-foreground: oklch(0 0 0 / 0.6);
@@ -47,7 +46,6 @@
   --card-foreground: oklch(1 0 0 / 0.92);
   --popover: oklch(0.235 0 0);
   --popover-foreground: oklch(1 0 0 / 0.92);
-  --bar: oklch(0.3012 0 0);
   --chip: oklch(0.3336 0.0035 286.21);
   --muted: oklch(1 0 0 / 0.1);
   --muted-foreground: oklch(1 0 0 / 0.64);

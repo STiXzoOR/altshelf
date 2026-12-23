@@ -18,8 +18,8 @@
  * Where Tailwind looks for classes.
  *
  * Tailwind 4 detects content by walking out from the stylesheet and skips anything under `node_modules` — which is
- * how this app reaches `@altshelf/ui`, because a workspace dependency is a symlink into it. Without the last two
- * lines every class that appears only in a primitive or the logo is absent from the build: the button loses
+ * how this app reaches `@altshelf/ui`, because a workspace dependency is a symlink into it. Without the last
+ * three lines every class that appears only in a primitive, the logo or what they share is absent from the build: the button loses
  * `bg-clip-padding`, `select-none`, its press transform and its focus border, and paints as a coloured rectangle with
  * a border that falls back to `currentColor`.
  *
@@ -35,3 +35,5 @@
 @source '../.storybook/**/*.{ts,tsx}';
 @source '../../../packages/ui/src/components/**/*.{ts,tsx}';
 @source '../../../packages/ui/src/brand/**/*.{ts,tsx}';
+@source '../../../packages/ui/src/lib/**/*.{ts,tsx}';
+@source not '../../../packages/ui/src/lib/cn-tables.ts';

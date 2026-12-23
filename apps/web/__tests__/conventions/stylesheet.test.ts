@@ -386,7 +386,7 @@ describe("the token vocabulary is shadcn's", () => {
    * than the secondary label, a step quieter than the primary, and no shadcn name is either. A fifth name here is a
    * decision with a record behind it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar', 'chip']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'chip']
 
   /**
    * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
@@ -397,18 +397,18 @@ describe("the token vocabulary is shadcn's", () => {
   /** A number: what a rem is multiplied by, so a root of 17px paints what a root of 16 does. */
   const SCALE = ['rem-scale']
 
-  it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
-    // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
-    // dark card, white at a tenth until 2026-12-23, is what made the bar see-through and the chips unreadable over the
-    // wash.
+  it("declares the chip's ground, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
+    // White, and #363638 dark. It is not a shadcn name, and the dark card, white at a tenth until 2026-12-23, is what
+    // made the chips unreadable over the wash.
     const light = tokensOf(css, 'light')
     const dark = tokensOf(css, 'dark')
-    expect(tokenOf(light, '--bar')).toBe('oklch(1 0 0)')
-    expect(tokenOf(dark, '--bar')).toBe('oklch(0.3012 0 0)')
     expect(tokenOf(light, '--chip')).toBe('oklch(1 0 0)')
     expect(tokenOf(dark, '--chip')).toBe('oklch(0.3336 0.0035 286.21)')
-    expect(declarations).toContain('--color-bar: var(--bar);')
     expect(declarations).toContain('--color-chip: var(--chip);')
+  })
+
+  it('has no ground for an opaque phone bar, which went with the menu bar', () => {
+    expect(declarations).not.toMatch(/--(color-)?bar\b/)
   })
 
   it("paints the hero card's fill and a fifth of black in its gradient's corner (2026-09-07)", () => {
@@ -510,7 +510,7 @@ describe("the token vocabulary is shadcn's", () => {
     // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
-    // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
+    // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
     // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
     // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
     // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top
@@ -538,6 +538,7 @@ describe("the token vocabulary is shadcn's", () => {
       'artwork-stroke',
       'material-glass',
       'material-glass-thick',
+      'material-bar',
       'material-clear',
       'material-tinted',
       'material-thumb',
@@ -578,7 +579,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       '--material-solid: oklch(0.99 0.001 286);',
       '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.95), inset 0 -0.5px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.55);',
       '--material-edge: oklch(0 0 0 / 0.07);',
-      '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);',
+      '--material-shadow: 0 var(--material-drop, 10px 30px) oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);',
       'background: var(--material-fill);',
       'backdrop-filter: blur(22px) saturate(180%);',
       'border: 0.5px solid var(--material-edge);',
@@ -596,8 +597,17 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
         '--material-solid: oklch(0.27 0 0);',
         '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -0.5px 0 oklch(1 0 0 / 0.06), inset 0 0 0 0.5px oklch(1 0 0 / 0.14);',
         '--material-edge: oklch(1 0 0 / 0.08);',
-        '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);'
+        '--material-shadow: 0 var(--material-drop, 10px 30px) oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);'
       ].join(' ')
+    )
+  })
+
+  it("a bar's glass is the same glass with a fill its words read on, whatever scrolls behind it", () => {
+    expect(lightOf('material-bar')).toBe(
+      '@apply material-glass; --material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.78));'
+    )
+    expect(darkOf('material-bar')).toBe(
+      '--material-fill: linear-gradient(180deg, oklch(0.304 0 0 / 0.86), oklch(0.193 0 0 / 0.86));'
     )
   })
 
@@ -689,18 +699,22 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
   for (const name of [
     'material-glass',
     'material-glass-thick',
+    'material-bar',
     'material-clear',
     'material-tinted',
     'material-thumb'
   ]) {
     it(`${name} composes with a ring, so a control made of it still shows its focus`, () => {
       // A ring utility sets `--tw-ring-shadow` and writes this same list. Whichever of the two sorts last, both paint.
-      // Thick glass is the thin one with another fill, and takes its depth from it.
-      const block = flat(utilityBlock(name === 'material-glass-thick' ? 'material-glass' : name))
+      // Thick glass and a bar's are the thin one with another fill, and take their depth from it.
+      const REFILLED = ['material-glass-thick', 'material-bar']
+      const block = flat(utilityBlock(REFILLED.includes(name) ? 'material-glass' : name))
 
       expect(block).toMatch(/--tw-shadow: (var\(--material-rim\), )?var\(--material-shadow\);/)
       expect(block.match(/box-shadow: [^;]+;/g)).toEqual([`box-shadow: ${COMPOSED};`])
-      expect(flat(utilityBlock('material-glass-thick'))).toMatch(/^@apply material-glass;(?!.*box-shadow)/)
+      for (const refilled of REFILLED) {
+        expect(flat(utilityBlock(refilled)), refilled).toMatch(/^@apply material-glass;(?!.*box-shadow)/)
+      }
     })
   }
 

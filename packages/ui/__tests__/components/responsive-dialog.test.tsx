@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -55,7 +55,7 @@ afterEach(() => {
 const open = () =>
   render(
     <ResponsiveDialog open>
-      <ResponsiveDialogContent>
+      <ResponsiveDialogContent closeLabel='Schließen'>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Version History</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>Every build of this app.</ResponsiveDialogDescription>
@@ -82,6 +82,58 @@ describe('the shell', () => {
 
     expect(document.querySelector('[data-slot="dialog-content"]')).toBeInTheDocument()
     expect(document.querySelector('[data-slot="drawer-content"]')).not.toBeInTheDocument()
+  })
+})
+
+describe('the way out', () => {
+  it.each([
+    ['drawer', PHONE],
+    ['dialog', DESKTOP]
+  ])('the %s has a Close in the caller’s words, 32px drawn and 44 to a finger', async (_shell, width) => {
+    stubWidth(width)
+    const onOpenChange = vi.fn()
+    render(
+      <ResponsiveDialog open onOpenChange={onOpenChange}>
+        <ResponsiveDialogContent closeLabel='Schließen'>
+          <ResponsiveDialogTitle>Version History</ResponsiveDialogTitle>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+    const close = await screen.findByRole('button', { name: 'Schließen' })
+
+    expect(close).toHaveClass('absolute', 'size-8', 'after:absolute', 'after:-inset-1.5')
+    await userEvent.click(close)
+    expect(onOpenChange.mock.calls[0]?.[0]).toBe(false)
+  })
+
+  it('a drawer says that a finger can move it, and a dialog does not', () => {
+    stubWidth(PHONE)
+    const drawer = open()
+    const grabber = document.querySelector('[data-slot="drawer-grabber"]')
+    expect(grabber).toHaveAttribute('aria-hidden', 'true')
+    expect(grabber).toHaveClass('h-1.25', 'w-9', 'rounded-full')
+    drawer.unmount()
+
+    stubWidth(DESKTOP)
+    open()
+    expect(document.querySelector('[data-slot="drawer-grabber"]')).toBeNull()
+  })
+
+  it('a drawer’s header starts at the start and leaves the Close its room', () => {
+    stubWidth(PHONE)
+    open()
+
+    expect(document.querySelector('[data-slot="drawer-header"]')).toHaveClass(
+      'group-data-[side=bottom]/drawer-popup:text-start',
+      'pe-14'
+    )
+  })
+
+  it('a drawer with another over it keeps its contents, because the one over it may be the shorter', () => {
+    stubWidth(PHONE)
+    open()
+
+    expect(document.querySelector('[data-slot="drawer-content"]')?.className).not.toMatch(/nested-open[^ ]*opacity-0/)
   })
 })
 
@@ -121,7 +173,7 @@ describe('useDialogContext', () => {
   const openWithCloser = (onOpenChange: (next: boolean) => void) =>
     render(
       <ResponsiveDialog open onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Settings</ResponsiveDialogTitle>
           <Closer />
         </ResponsiveDialogContent>
@@ -150,10 +202,10 @@ describe('the nested-shell backdrop', () => {
   function Nested() {
     return (
       <ResponsiveDialog open>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Outer</ResponsiveDialogTitle>
           <ResponsiveDialog open>
-            <ResponsiveDialogContent>
+            <ResponsiveDialogContent closeLabel='Schließen'>
               <ResponsiveDialogTitle>Inner</ResponsiveDialogTitle>
             </ResponsiveDialogContent>
           </ResponsiveDialog>
@@ -171,7 +223,12 @@ describe('the nested-shell backdrop', () => {
     render(<Nested />)
     await screen.findByRole('dialog', { name: 'Inner' })
 
-    const inner = document.querySelector(`[data-slot="${shell}-overlay"][data-nested]`)
+    // The backdrop learns that it is nested after its dialog is there.
+    const inner = await waitFor(() => {
+      const backdrop = document.querySelector(`[data-slot="${shell}-overlay"][data-nested]`)
+      expect(backdrop).not.toBeNull()
+      return backdrop
+    })
     expect(inner).toHaveClass('data-nested:hidden')
     expect(inner).not.toHaveClass('data-nested:block')
   })
@@ -207,7 +264,7 @@ describe('what each shell adds', () => {
     stubWidth(PHONE)
     render(
       <ResponsiveDialog open>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
@@ -226,7 +283,7 @@ describe('what each shell adds', () => {
     stubWidth(PHONE)
     const phone = render(
       <ResponsiveDialog open>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
           <ResponsiveDialogBody>Body</ResponsiveDialogBody>
         </ResponsiveDialogContent>
@@ -238,7 +295,7 @@ describe('what each shell adds', () => {
     stubWidth(DESKTOP)
     render(
       <ResponsiveDialog open>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
           <ResponsiveDialogBody>Body</ResponsiveDialogBody>
         </ResponsiveDialogContent>
@@ -260,7 +317,7 @@ describe('what each shell adds', () => {
     stubWidth(PHONE)
     render(
       <ResponsiveDialog open>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Remove</ResponsiveDialogTitle>
           <ResponsiveDialogFooter>
             <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
@@ -293,7 +350,7 @@ describe('preventOutsideClose', () => {
     const onOpenChange = vi.fn()
     render(
       <ResponsiveDialog open preventOutsideClose onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Add a source</ResponsiveDialogTitle>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
@@ -309,7 +366,7 @@ describe('preventOutsideClose', () => {
     const onOpenChange = vi.fn()
     render(
       <ResponsiveDialog open onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Add a source</ResponsiveDialogTitle>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
@@ -319,5 +376,15 @@ describe('preventOutsideClose', () => {
 
     // UI SDK hands its own details along as a second argument; the caller's handler is free to ignore it.
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
+  })
+
+  it('keeps the foot of a phone sheet out of the home indicator, whatever stands there', () => {
+    stubWidth(PHONE)
+    open()
+
+    // Each part at a sheet's foot pads itself by 16 at least, so the surface adds what the inset has over that.
+    expect(document.querySelector('[data-slot="drawer-popup"]')).toHaveClass(
+      'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*4))]'
+    )
   })
 })

@@ -32,7 +32,14 @@ describe('cn', () => {
     }
   })
 
-  const MATERIALS = ['material-glass', 'material-glass-thick', 'material-clear', 'material-tinted', 'material-thumb']
+  const MATERIALS = [
+    'material-glass',
+    'material-glass-thick',
+    'material-bar',
+    'material-clear',
+    'material-tinted',
+    'material-thumb'
+  ]
 
   for (const first of MATERIALS) {
     for (const second of MATERIALS.filter((material) => material !== first)) {

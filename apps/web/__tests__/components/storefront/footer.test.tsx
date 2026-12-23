@@ -6,8 +6,8 @@ import { render } from '../../helpers/render'
 
 /**
  * `apps.apple.com`'s footer (spec §20.5): the locale row first, each entry parted by a hairline, then the line of
- * small print, then the links row, all at callout size in the secondary label on the footer ground. From `sm`,
- * where the sidebar is; a phone has the settings sheet instead.
+ * small print, then the links row, all at callout size in the secondary label on the footer ground. On a
+ * desktop, where the sidebar is; an iPhone and an iPad have the settings sheet instead.
  */
 
 const LOCALES = [
@@ -26,7 +26,7 @@ describe('footer', () => {
     expect(screen.getByRole('contentinfo')).toHaveTextContent('AltStore PAL installs notarized apps in the EU.')
   })
 
-  it("sits on the App Store's footer ground at callout size, from sm", () => {
+  it("sits on the App Store's footer ground at callout size, on a desktop alone", () => {
     render(<Footer note='A note.' />)
 
     expect(screen.getByRole('contentinfo')).toHaveClass(
@@ -34,9 +34,10 @@ describe('footer', () => {
       'text-callout',
       'text-muted-foreground',
       'hidden',
-      'sm:block'
+      'desktop:block',
+      'px-(--gutter)'
     )
-    expect(screen.getByRole('contentinfo')).not.toHaveClass('lg:block', 'bg-muted')
+    expect(screen.getByRole('contentinfo')).not.toHaveClass('sm:block')
   })
 
   it('lists the locales first, marking the current one, each a link to the same page in that language', () => {

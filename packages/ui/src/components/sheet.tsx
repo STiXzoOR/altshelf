@@ -1,8 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import { Cancel01Icon } from '@hugeicons/core-free-icons'
-import { HugeiconsIcon } from '@hugeicons/react'
 import {
   Dialog as SheetPrimitive,
   DialogBackdrop,
@@ -12,7 +10,6 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@ui-sdk/react/dialog'
-import { Button } from '@altshelf/ui/components/button'
 import { useBody } from '@altshelf/ui/hooks/use-body'
 import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
 import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
@@ -63,7 +60,6 @@ function SheetContent({
   className,
   children,
   side = 'right',
-  showCloseButton = true,
   overlayProps,
   render,
   'data-slot': slot = 'sheet-content',
@@ -72,7 +68,6 @@ function SheetContent({
   SlotProps & {
     children?: React.ReactNode
     side?: 'top' | 'right' | 'bottom' | 'left'
-    showCloseButton?: boolean
     /** The backdrop's own props — a sheet that must not dim what it leaves uncovered passes a class here. */
     overlayProps?: React.ComponentProps<typeof SheetOverlay> | undefined
   }) {
@@ -93,12 +88,6 @@ function SheetContent({
         {...props}
       >
         {children}
-        {showCloseButton && (
-          <SheetClose render={<Button variant='ghost' className='absolute top-4 end-4 bg-secondary' size='icon-sm' />}>
-            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-            <span className='sr-only'>Close</span>
-          </SheetClose>
-        )}
       </DialogContent>
     </>
   )
