@@ -707,22 +707,41 @@ describe('today (redesign spec §7.6)', () => {
     await withCatalogDb(async (db) => {
       await givenThree(db, INDEXED)
       const spotlights = await today.spotlightCandidates(db, {})
-      const picks = await today.picksCandidates(db, {})
       expect(spotlights).toHaveLength(3)
-      expect(picks).toHaveLength(3)
+      expect(await today.picksCandidates(db, {})).toHaveLength(3)
+      // By slug: the repository answers the most recently active first, an order that moves when a source updates.
+      const slugs = spotlights.map((candidate) => candidate.source.slug).toSorted()
 
       for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
         vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
         const features = await today.featureCandidates(db, { now: new Date(`${day}T09:00:00Z`) })
         const front = await todayOf('all')
 
-        const spotlight = pickDaily(spotlights, day)?.source.slug
-        const others = picks.filter((candidate) => candidate.source.slug !== spotlight)
+        const items = features.map((candidate) => candidate.item.identifier).toSorted()
         expect(front.day).toBe(day)
-        expect(front.spotlight?.source.slug).toBe(spotlight)
-        expect(front.feature?.item.id).toBe(pickDaily(features, day)?.item.identifier)
-        expect(front.picks?.source.slug).toBe(pickDaily(others, day)?.source.slug)
-        expect(front.picks?.source.slug).not.toBe(spotlight)
+        expect(front.spotlight?.source.slug).toBe(pickDaily(slugs, day))
+        expect(front.feature?.item.id).toBe(pickDaily(items, day))
+        expect(slugs).toContain(front.picks?.source.slug)
+        expect(front.picks?.source.slug).not.toBe(front.spotlight?.source.slug)
+      }
+    })
+  })
+
+  it('changes all three cards every day while more than one qualifies', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+
+      let yesterday: Awaited<ReturnType<typeof todayOf>> | undefined
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+
+        if (yesterday !== undefined) {
+          expect(front.feature?.item.id).not.toBe(yesterday.feature?.item.id)
+          expect(front.spotlight?.source.slug).not.toBe(yesterday.spotlight?.source.slug)
+          expect(front.picks?.source.slug).not.toBe(yesterday.picks?.source.slug)
+        }
+        yesterday = front
       }
     })
   })

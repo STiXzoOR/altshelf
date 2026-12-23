@@ -13,11 +13,11 @@ import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
 import { catalogLabels } from '@altshelf/db/repository/listing-labels'
 import { news, type NewsWithSource } from '@altshelf/db/repository/news'
 import { sources } from '@altshelf/db/repository/sources'
-import { today } from '@altshelf/db/repository/today'
+import { type FeatureCandidate, type SpotlightCandidate, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
-import { pickDaily } from '@/lib/daily'
+import { pickDaily, pickDailyApart } from '@/lib/daily'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
@@ -308,6 +308,15 @@ const NEW_AND_UPDATED_SIZE = 10
 const TOP_SOURCES_SIZE = 12
 const NEWS_SIZE = 6
 
+/** Text by its code units, which is the order SQLite gives a slug. */
+const inOrder = (left: string, right: string): number => (left === right ? 0 : left < right ? -1 : 1)
+
+// The cards take turns over an order that a new version or a new item does not disturb.
+const spotlightOrder = (left: SpotlightCandidate, right: SpotlightCandidate): number =>
+  inOrder(left.source.slug, right.source.slug)
+const featureOrder = (left: FeatureCandidate, right: FeatureCandidate): number =>
+  inOrder(left.source.slug, right.source.slug) || inOrder(left.item.identifier, right.item.identifier)
+
 type TodayCards = Pick<TodayFront, 'feature' | 'picks' | 'spotlight'>
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
@@ -315,18 +324,16 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
   const db = handle()
   const scope = scopeOf(store)
   const options = scope === undefined ? {} : { scope }
-  const [spotlights, features, lists] = await Promise.all([
+  const [active, recent, lists] = await Promise.all([
     today.spotlightCandidates(db, options),
     today.featureCandidates(db, { ...options, now }),
     today.picksCandidates(db, options)
   ])
 
+  const spotlights = active.toSorted(spotlightOrder)
   const spotlight = pickDaily(spotlights, day)
-  const feature = pickDaily(features, day)
-  const picks = pickDaily(
-    lists.filter((candidate) => candidate.source.id !== spotlight?.source.id),
-    day
-  )
+  const feature = pickDaily(recent.toSorted(featureOrder), day)
+  const picks = pickDailyApart(lists, spotlights, day, (list, other) => list.source.id === other.source.id)
 
   const headerUrl = spotlight?.source.headerUrl ?? null
   const item =

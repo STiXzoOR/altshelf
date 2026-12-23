@@ -2736,6 +2736,10 @@ it('orders labels as LABELS does', () =>
 - A news item that mirrors repeat is one feature candidate, chosen after the mature filter, from the source News
   credits: trust, then slug (review, I2).
 - `newAndUpdated` takes `now: Date | null` and leaves out a version dated more than a day after it (review, I3).
+- `pickDaily` takes turns by the day's number, not by a hash of it: a hash repeats the day before about one day in as
+  many as there are candidates. Spotlights and feature items are put in order of slug, then item, first, because an
+  order by date moves along with the day. `pickDailyApart` picks the picks, since leaving out the spotlight's source
+  moves the turn: never that source, and never yesterday's while two are left (review, I4).
 - `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
   knip refuses an export nobody imports.
 
@@ -2789,6 +2793,7 @@ it('orders labels as LABELS does', () =>
   - "the same day picks the same item".
   - "thirty consecutive days over five items pick at least three different ones".
   - "an empty list picks nothing".
+  - "no two days running give the same item when there are two".
   - "a malformed day throws a `TypeError`".
 - [x] Failing test, `hub.test.ts` (data): "`today` composes §7.6".
   - The spotlight is `pickDaily` over the spotlight candidates.
@@ -2800,8 +2805,7 @@ it('orders labels as LABELS does', () =>
       `pnpm --filter @altshelf/web test __tests__/lib/daily.test.ts __tests__/lib/clock.test.ts __tests__/data/db/hub.test.ts`.
 - [x] `today.ts`: the four reads, as SQL over `news`, `sources`, `apps` and `catalog`, the way `news.recent` is written.
       The windows are measured from `options.now`, never `unixepoch()`. "Mature" is
-      `flags contains 'nsfw' or feed_nsfw`. `pickDaily` hashes the day with FNV-1a 32-bit and takes it modulo the
-      length.
+      `flags contains 'nsfw' or feed_nsfw`. `pickDaily` takes the day's number modulo the length.
 - [x] Failing test, `apps/web/__tests__/lib/clock.test.ts`:
   - "`now()` is `ALTSHELF_NOW` when it is set outside production".
   - "`now()` ignores it in production".
