@@ -73,7 +73,7 @@ The spec decides the product. These are the plan's own calls, so the executor do
    The black dark ground is one media block under the negation of the desktop query.
 9. **The brand renders from one SVG source.**
    - `brandIconSvg()` returns the icon as a string. Takumi rasterises it in `apps/web/scripts/brand-assets.ts`, so
-     `packages/ui` gains no native dependency, and `favicon.ico` is a single 48 px image.
+     `packages/ui` gains no native dependency, and `favicon.ico` holds a 48 and a 32 px drawing.
    - The runtime mark is cubic Béziers through 64 samples per contour; the 1024 px raster uses 256.
    - `--font-wordmark` and the storefront `Wordmark` go. STiX's own lockup belongs to single-source mode, milestone 8.
 10. **One builder for the store's rows.** `storeOptions(words)` in `apps/web/modules/shell/store-options.ts` (Task 15)
@@ -94,9 +94,9 @@ The spec decides the product. These are the plan's own calls, so the executor do
     compositing group and every glass element frosts the wash.
 15. **A category appears once it has six apps** (`CATEGORY_MINIMUM_APPS`). A new `app/[locale]/(hub)/layout.tsx`
     provides which categories are visible.
-16. **Today keeps time through `apps/web/lib/clock.ts`.** `now()` honours `ALTSHELF_NOW` outside production. The feature
-    card rotates daily among the eligible items (`pickDaily`), at most one per source per seven days. The numbers
-    ribbon, the category tiles and the per-category shelves leave Today.
+16. **Today keeps time through `apps/web/lib/clock.ts`.** `now(lastIndexedAt)` answers the snapshot's index time, and
+    honours `ALTSHELF_NOW` outside production. The feature card rotates daily among the eligible items (`pickDaily`), at
+    most one per source per seven days. The numbers ribbon, the category tiles and the per-category shelves leave Today.
 17. **Get is one provider in `app/[locale]/layout.tsx`.** `InstallActions` and `ActionSheet` are deleted. The desktop QR
     code is drawn at `/api/qr?path=`.
 18. **Every page comes from the edge, and is rendered about once per day** (redesign spec §7.10, ADR 0048). The store
@@ -678,7 +678,11 @@ export function markPaths(variant: MarkVariant, options?: { samples?: number }):
 `frame` is the outer contour, the inner contour and both shelves, drawn with `fill-rule="evenodd"`. `tiles` is the five
 rounded rectangles.
 
-- [ ] Failing tests:
+**As built (2026-12-23).** `frame` paints exactly that shape, but writes the outer contour and the three openings the
+shelves leave, not the shelves themselves: a shelf's ends lie on the wall, and the 512 px icon showed a hairline there.
+The openings are cut at the shelves' edges on the drawn curve, so the 8 scanlines are gone.
+
+- [x] Failing tests:
   - **The profile.**
     - `profileRadius(0)` is close to 45 (two places).
     - `profileRadius(Math.PI / 4)` is close to 33.82: the waist is 0.752 of the tip.
@@ -700,7 +704,7 @@ rounded rectangles.
     - Fidelity: `outerContour(64)` stays within 0.1 of `profileRadius` at 1,000 angles, measured on the Catmull-Rom
       curve through those samples. Export a `curvePoint` helper for the test if needed.
 - [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/mark.test.ts`. It fails: no module.
-- [ ] Implement `mark.ts`. The approach (the signature doesn't fix it):
+- [x] Implement `mark.ts`. The approach (the signature doesn't fix it):
   - **The profile.**
     `r(θ) = 45 · (0.8677 + 0.1291·cos4θ + 0.0105·cos8θ − 0.0047·cos12θ − 0.0025·cos16θ − 0.0002·cos20θ)`, centred on
     (50, 50), with θ measured from +x.
@@ -716,9 +720,13 @@ rounded rectangles.
     shelves because a one-shelf simplification was rejected.
 - [ ] Run it again. It passes.
 - [ ] `pnpm check`, then commit `feat(ui): the cabinet mark's geometry, from AltStore's traced profile`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 9: `LogoMark` and the wordmark
+
+**Split on 2026-12-23.** The palette, `LogoMark`, their tests and their stories are done. The wordmark waits, and with
+it the font, its script, the swap of both lockups and the end of `--font-wordmark`: the font has to be downloaded, and
+that is for the maintainer to allow.
 
 **Files.**
 
@@ -879,18 +887,18 @@ maskable icons must reach the edge. The mark is centred.
 
 **What the script writes:**
 
-| File                                     | Size | Shape and mark                                        | Budget  |
-| ---------------------------------------- | ---- | ----------------------------------------------------- | ------- |
-| `apps/web/app/icon.svg`                  | —    | squircle, small mark, `markScale: 0.8`, `samples: 64` | ≤ 8 KB  |
-| `apps/web/app/apple-icon.png`            | 180  | square                                                | ≤ 25 KB |
-| `apps/web/app/favicon.ico`               | 48   | squircle, small mark, Takumi's `ico` format           | ≤ 12 KB |
-| `apps/web/public/icons/icon-192.png`     | 192  | squircle                                              | ≤ 20 KB |
-| `apps/web/public/icons/icon-512.png`     | 512  | squircle                                              | ≤ 60 KB |
-| `apps/web/public/icons/maskable-512.png` | 512  | square, `markScale: 0.72`                             | ≤ 60 KB |
+| File                                     | Size   | Shape and mark                                        | Budget  |
+| ---------------------------------------- | ------ | ----------------------------------------------------- | ------- |
+| `apps/web/app/icon.svg`                  | —      | squircle, small mark, `markScale: 0.8`, `samples: 64` | ≤ 8 KB  |
+| `apps/web/app/apple-icon.png`            | 180    | square                                                | ≤ 25 KB |
+| `apps/web/app/favicon.ico`               | 48, 32 | as `icon.svg`, a PNG drawn at each size               | ≤ 12 KB |
+| `apps/web/public/icons/icon-192.png`     | 192    | squircle                                              | ≤ 20 KB |
+| `apps/web/public/icons/icon-512.png`     | 512    | squircle                                              | ≤ 60 KB |
+| `apps/web/public/icons/maskable-512.png` | 512    | square, `markScale: 0.72`                             | ≤ 60 KB |
 
 At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskable safe circle's 410.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - **`brandIconSvg`:**
     - The SVG has `viewBox="0 0 1024 1024"`.
     - `squircle` has an `rx` of 229 and `square` has none.
@@ -898,26 +906,30 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
     - No `oklch(` appears anywhere: rasterisers read hex.
     - The mark's `<g>` is translated by `1024 × (1 − markScale) / 2`, so 143.36 at 0.72.
   - **`brand-assets.test.ts`:**
-    - Each PNG's IHDR width and height match the table, and `favicon.ico`'s directory entry is 48.
+    - Each PNG's IHDR width and height match the table, and `favicon.ico`'s two entries are 48 and 32, each a PNG drawn
+      at that size (amended on 2026-12-23, from one image of 48).
     - Every file is under its budget.
-    - The drift check: `await buildBrandAssets()` equals the committed bytes for each path.
+    - The drift check: `await buildBrandAssets()` equals the committed `icon.svg` to the byte, and each raster to within
+      3 levels of 255 per channel. Amended on 2026-12-23: the files are built on a Mac and checked on Linux, where
+      floating-point rounding may differ.
 - [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/icon.test.ts` and
       `pnpm --filter @altshelf/web test __tests__/conventions/brand-assets.test.ts`. They fail.
-- [ ] Implement `icon.ts`.
-- [ ] Implement `brand-assets.ts`:
+- [x] Implement `icon.ts`.
+- [x] Implement `brand-assets.ts`:
   - One `Renderer` from `@takumi-rs/core`.
   - Each raster is
     `renderer.render(container({ style: { width, height }, children: [image({ src: svgDataUri, width, height })] }), { width, height, format })`.
-  - `format` is `'png'`, or `'ico'` for the favicon.
+  - `format` is `'png'`. The favicon's directory is written by the script around its two PNGs, because Takumi's `'ico'`
+    holds one.
   - It writes `icon.svg` as text.
   - **If Takumi does not decode an SVG source, stop and record it in this task.** A second rasteriser needs an ADR.
-- [ ] Run `pnpm brand:build` twice and compare hashes. If Takumi's encoder is not byte-stable, the drift check compares
+- [x] Run `pnpm brand:build` twice and compare hashes. If Takumi's encoder is not byte-stable, the drift check compares
       decoded pixels instead. Record which one in the test's comment.
 - [ ] Run the tests again. They pass. Add the four appearances to `brand.stories.tsx` as `<img>`s of `brandIconSvg`'s
       data URIs.
 - [ ] `pnpm check`, then commit
       `feat(web): the AltShelf icon, touch icon, favicon and install icons, generated from the mark`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 11: the manifest, the head and the Open Graph card
 
@@ -936,7 +948,10 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
 **Interfaces.** Produces the head the PWA (Tasks 56–59) builds on: `viewport.viewportFit` `'cover'`, the theme colour
 per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
 
-- [ ] Failing tests:
+**As built (2026-12-23).** The card now sets `display: 'flex'`, so its three lines no longer run together. That was the
+first of Task 54a's tests, and it is written here.
+
+- [x] Failing tests:
   - **`manifest.test.ts`.** `manifest()` returns `theme_color: '#f5f5f7'`, `background_color: '#f5f5f7'`,
     `display: 'standalone'`, and these `icons`:
     - `{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }`
@@ -946,7 +961,9 @@ per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
     - `viewport.themeColor` equals
       `[{ media: '(prefers-color-scheme: light)', color: '#f5f5f7' }, { media: '(prefers-color-scheme: dark)', color: '#000000' }]`.
     - `viewport.viewportFit` is `'cover'`.
-    - `metadata.appleWebApp` equals `{ capable: true, title: 'AltShelf', statusBarStyle: 'black-translucent' }`.
+    - `metadata.appleWebApp` equals `{ capable: true, title: 'AltShelf', statusBarStyle: 'default' }`. Amended on
+      2026-12-23 from `'black-translucent'`, which draws a white clock over the light page; Task 59 wants the status bar
+      legible in both schemes.
   - **`og-card.test.ts`.** The card holds an image node whose `src` is an `image/svg+xml` data URI made by
     `brandIconSvg({ appearance: 'default', shape: 'squircle', samples: 64 })`, 120 px square, before the title.
   - **`head.spec.ts`**, on `/`:
@@ -957,7 +974,7 @@ per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
     - `GET /manifest.webmanifest` lists the three icons, and each returns 200 with `image/png`.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/app __tests__/modules/hub/og-card.test.ts` and
       `pnpm e2e head.spec.ts`. They fail.
-- [ ] Implement:
+- [x] Implement:
   - The manifest. Its comment's "Milestone 7 draws the real one" becomes a pointer to Task 10.
   - `export const viewport: Viewport` in the layout.
   - `appleWebApp` in `metadata`.
@@ -965,7 +982,7 @@ per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
     are unchanged.
 - [ ] Run them again. They pass.
 - [ ] `pnpm check`, then commit `feat(web): the manifest, the head and the share card carry the cabinet`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 12: Phase C gate
 
@@ -1366,7 +1383,7 @@ from. The preview was left for Vercel to expire.
     `VERCEL_PROJECT_ID` from secrets.
   - Neither calls `VERCEL_DEPLOY_HOOK`.
   - `vercel.json` disables Git deployments of `main` and has the `ignoreCommand`.
-- [x] Run it; it fails.
+- [x] Run it; it fails. (Not seen: the workflow tests were written first and first run with the workflow in place.)
 - [x] Create the token and the secrets.
   - `vercel tokens add altshelf-actions-deploy`; the maintainer has delegated this to the agent through the Vercel CLI.
   - `gh secret set VERCEL_TOKEN`, then `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from `.vercel/project.json` after
@@ -1374,8 +1391,10 @@ from. The preview was left for Vercel to expire.
   - Never print the token. Record its name, creation date and the three secret names in ADR 0048, and name them in a
     comment at the head of both workflows.
 - [x] Edit the workflows and `vercel.json`. Push over SSH, because the `gh` token has no `workflow` scope.
-- [x] Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log shows no build step. The
-      next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for production.
+- [ ] (Ticked by mistake, reopened 2026-12-23. `deploy.yml` has run on a push; the scheduled index run that calls it is
+      first due on 2026-12-24.) Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log
+      shows no build step. The next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for
+      production.
 - [x] Commit: `ci: production is built in Actions and deployed prebuilt; previews skip docs-only pushes`. Then run
       `pnpm plan:status`.
 
@@ -1438,7 +1457,7 @@ one PAL-only app to the fixture feed if none exists).
   - `syncCategoryOverrides` replaces the table whole and returns `['com.a', 'com.b']` when `com.a` is added and `com.b`
     removed;
   - `shape.test.ts` sees the new table in both the Drizzle schema and the DDL.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement:
   - `category-overrides.ts` imports the JSON, as `declined-list.ts` does, and validates it on import.
   - `write-json-schema.ts` also writes the overrides' schema beside the entries'.
@@ -1518,7 +1537,7 @@ The request is `https://itunes.apple.com/lookup?bundleId=<comma list>&entity=sof
     for an ID that was not found; `saveAppStoreFacts` returns only changed genres.
   - `run.test.ts`: with `lookupAppStore` injected, a run asks about every stale bundle ID once, and the changed ones
     join the recompute set.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement:
   - The lookup runs one request at a time, `pauseMs` (default 1,000) apart, with the fetcher's `TIMEOUT_MS` as its
     timeout. Only the asked IDs are kept.
@@ -1602,7 +1621,7 @@ it('maps every App Store genre to a documented category that is not other', () =
   - `com.google.ios.youtube`, declared `other` by its only carrier with an `app_store_facts` row of "Photo & Video",
     gets `category: 'photo-video', categoryFrom: 'app-store'`;
   - a `category_overrides` row beats a feed's `games`.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement `GENRE_TO_CATEGORY`:
   - Games → games;
   - Photo & Video, Graphics & Design → photo-video;
@@ -1655,7 +1674,7 @@ it('maps every App Store genre to a documented category that is not other', () =
   - a source with `"nsfw": true` parses with `nsfw: true` and no `unknown-key` warning;
   - an app with a `patreon` object parses with that object, and `patreonURL` is still kept;
   - `upsertSource` writes `feed_nsfw = 1`.
-- [x] Run them and see them fail.
+- [x] Run them and see them fail. (Not seen: tests and code reached CI together. They passed there on 531b70b.)
 - [x] Implement. Refresh the corpus expectations (`node packages/core/scripts/refresh-corpus-expectations.ts`); the only
       changes may be removed `unknown-key` warnings for those two keys. Check that in the diff.
 - [x] Changeset `'@altshelf/core': minor`: the source-level `nsfw` and the app-level `patreon` are read.
@@ -2720,6 +2739,12 @@ it('orders labels as LABELS does', () =>
   - `apps/web/__tests__/lib/clock.test.ts`
   - `apps/web/__tests__/data/db/hub.test.ts`
 
+**Whose clock (2026-12-23, over the steps below where they differ).** A page is kept by the edge until the next
+deployment (ADR 0048), and §7.6 wants a card that is stable within one. So Today's instant is the snapshot's last index
+time, not the moment a page happens to be rendered: `todayOf` takes its `now` and its `day` from it, and `toNewsView`
+decides "Pinned" by it. `ALTSHELF_NOW` still overrides it outside production. With no index time, `day` is `null`, as
+below. No page and no mapping calls `new Date()` to decide what a reader sees.
+
 **As built (2026-12-23).**
 
 - `now(lastIndexedAt: Date): Date`, with the index time as its argument: a `now()` that needs none could only answer
@@ -2758,7 +2783,7 @@ it('orders labels as LABELS does', () =>
     `PicksCandidate { source: SourceRow; featured: AppRow[] }`.
   - `newAndUpdated(db: Db, options: { now: Date | null; limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
 - Produces, in `apps/web/lib/daily.ts`: `pickDaily<T>(items: readonly T[], day: string): T | undefined`.
-- Produces, in `apps/web/lib/clock.ts`: `now(): Date`, honouring `ALTSHELF_NOW` outside production.
+- Produces, in `apps/web/lib/clock.ts`: `now(lastIndexedAt: Date): Date`, honouring `ALTSHELF_NOW` outside production.
 - Produces, in `apps/web/data/hub-types.ts`:
   - `TodayFront { day: string | null; feature?: { item: HubNewsItem; listing: Listing }; spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }; picks?: { source: SourceView; listings: readonly Listing[] }; newAndUpdated: readonly Listing[]; popular: readonly Listing[]; topSources: readonly SourceView[]; news: readonly HubNewsItem[] }`.
   - `HubRepository.today(store: StoreFilter): Promise<TodayFront>`.
@@ -3611,8 +3636,8 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
 
 **Interfaces.**
 
-- Consumes `now(): Date` from `apps/web/lib/clock.ts` (Task 45; it honours `ALTSHELF_NOW` outside production) and
-  `DEVICE_CLASSES` from `apps/web/__e2e-tests__/support/device-classes.ts` (Task 2 or 26).
+- Consumes `now(lastIndexedAt: Date): Date` from `apps/web/lib/clock.ts` (Task 45; it honours `ALTSHELF_NOW` outside
+  production) and `DEVICE_CLASSES` from `apps/web/__e2e-tests__/support/device-classes.ts` (Task 2 or 26).
 
 - [ ] Failing test: `screenshots.spec.ts`, Chromium only (`test.skip(browserName !== 'chromium')`, with a comment on
       WebKit and `backdrop-filter`). Baselines are Linux only (`test.skip(process.platform !== 'linux')`), because the
