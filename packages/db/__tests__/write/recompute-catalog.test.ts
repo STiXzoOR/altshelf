@@ -372,7 +372,13 @@ describe('recomputeCatalog and the labels of the recommended copy', () => {
       await givenSource(db, { id: 'community.example', trust: 'community', flags: ['tweaked', 'nsfw'] })
       await db.insert(appsTable).values([
         { sourceId: 'developer.example', bundleId: 'com.x', name: 'X', kinds: ['pal'], beta: true },
-        { sourceId: 'community.example', bundleId: 'com.x', name: 'X', kinds: ['ipa'], patreon: { pledge: 3 } }
+        {
+          sourceId: 'community.example',
+          bundleId: 'com.x',
+          name: 'X',
+          kinds: ['ipa'],
+          patreon: { terms: { pledge: 3 } }
+        }
       ])
 
       await recomputeCatalog(db, ['com.x'])

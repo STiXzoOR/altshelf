@@ -1621,7 +1621,8 @@ it('maps every App Store genre to a documented category that is not other', () =
 - `Source.nsfw?: boolean`;
 - `App.patreon?: { pledge?: number; currency?: string; benefit?: string }`;
 - `sources.feed_nsfw` (integer boolean, default 0);
-- `apps.patreon`, which now stores `{ url?, pledge?, currency?, benefit? }`.
+- `apps.patreon`, which now stores `{ url?, terms? }`: the campaign's link, and the `patreon` object as the feed gave
+  it, kept apart so that an empty one survives beside a link.
 
 - [x] Read AltStore's documented app-level `patreon` object (faq.altstore.io, "Make a Source") and the corpus bodies
       that carry it. Record the field names it actually uses in the test's comment before writing the schema.

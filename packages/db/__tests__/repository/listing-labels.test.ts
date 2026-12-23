@@ -21,8 +21,10 @@ describe('listingLabels', () => {
 
   // The parser keeps an empty `patreon` object, because AltStore reads it as "any paying patron".
   it('says Patreon when the feed asks for a pledge, even one with no terms', () => {
-    expect(listingLabels({ ...APP, patreon: { url: 'https://patreon.com/a', pledge: 3 } }, SOURCE)).toEqual(['patreon'])
-    expect(listingLabels({ ...APP, patreon: {} }, SOURCE)).toEqual(['patreon'])
+    const url = 'https://patreon.com/a'
+    expect(listingLabels({ ...APP, patreon: { url, terms: { pledge: 3 } } }, SOURCE)).toEqual(['patreon'])
+    expect(listingLabels({ ...APP, patreon: { terms: {} } }, SOURCE)).toEqual(['patreon'])
+    expect(listingLabels({ ...APP, patreon: { url, terms: {} } }, SOURCE)).toEqual(['patreon'])
   })
 
   it('does not say Patreon for a link to a campaign', () => {

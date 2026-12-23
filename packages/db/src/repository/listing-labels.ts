@@ -11,17 +11,8 @@ export type LabellingSource = Pick<SourceRow, 'feedNsfw' | 'flags'>
 
 const isKind = (value: string): value is Kind => value === 'pal' || value === 'ipa'
 
-/**
- * Whether the feed asks for a pledge. `apps.patreon` also holds the campaign's `url`, and a link alone asks for
- * nothing. An empty object does: AltStore reads it as "any paying patron".
- */
-const needsPledge = (patreon: unknown): boolean => {
-  if (typeof patreon !== 'object' || patreon === null) {
-    return false
-  }
-  const keys = Object.keys(patreon)
-  return keys.length === 0 || keys.some((key) => key !== 'url')
-}
+/** Whether the feed asks for a pledge, which `apps.patreon` keeps apart from the campaign's link (`upsert-source.ts`). */
+const needsPledge = (patreon: unknown): boolean => typeof patreon === 'object' && patreon !== null && 'terms' in patreon
 
 /** The labels of one source's copy of an app (redesign spec §7.8, ADR 0047). */
 export const listingLabels = (app: LabelledApp, source: LabellingSource): Label[] =>
