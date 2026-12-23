@@ -22,6 +22,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@altshelf/ui/components
 const SCREEN = 768
 const OFFSET = 4
 
+/** Named, because a table of literals would give its empty row an `undefined` that the components refuse. */
+interface Margins {
+  collisionPadding?: number
+  arrowPadding?: number
+}
+
 beforeEach(() => {
   vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(SCREEN)
 })
@@ -55,7 +61,7 @@ it('a popover keeps 5px from the edge, and what it is told to', async () => {
   await waitFor(() => expect(room('far')).toBe(`${SCREEN - OFFSET - 20}px`))
 })
 
-it.each([
+it.each<[string, Margins, number]>([
   ['5px', {}, 5],
   ['what it is told to', { collisionPadding: 20 }, 20]
 ])('a menu keeps %s from the edge', async (_margin, props, padding) => {
@@ -94,7 +100,7 @@ it('a submenu keeps 5px from the edge, above it and below, since it opens to the
   await waitFor(() => expect(room('dropdown-menu-sub-content')).toBe(`${SCREEN - 5 * 2}px`))
 })
 
-it.each([
+it.each<[string, Margins, number, number]>([
   ['5px from the edge, and its arrow 5px from its corner', {}, 5, 5],
   ['what it is told to, and so does its arrow', { collisionPadding: 20, arrowPadding: 12 }, 20, 12]
 ])('a tooltip keeps %s', async (_margin, props, padding, arrow) => {
