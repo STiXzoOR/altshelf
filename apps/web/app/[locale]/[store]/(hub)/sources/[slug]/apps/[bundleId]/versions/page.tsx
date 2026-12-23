@@ -9,6 +9,9 @@ import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
 
+/** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
+export const dynamic = 'error'
+
 const idOf = (raw: string): string => decodeURIComponent(raw)
 
 export async function generateMetadata(

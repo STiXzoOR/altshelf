@@ -15,6 +15,9 @@ import { InstallActions } from '@/modules/storefront/install-actions'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 
+/** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
+export const dynamic = 'error'
+
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
 

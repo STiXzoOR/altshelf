@@ -15,6 +15,9 @@ import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail'
 
+/** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
+export const dynamic = 'error'
+
 /** How many Today cards a source's Featured shelf holds when the publisher chose none. */
 const FEATURED_FALLBACK = 6
 

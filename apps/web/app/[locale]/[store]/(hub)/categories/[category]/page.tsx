@@ -12,6 +12,9 @@ import { HubChrome } from '@/modules/hub/chrome'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
+/** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
+export const dynamic = 'error'
+
 /** A category the catalogue documents, or nothing for a word somebody typed into the address. */
 function known(category: string): string | undefined {
   return CATEGORIES.includes(category as (typeof CATEGORIES)[number]) ? category : undefined

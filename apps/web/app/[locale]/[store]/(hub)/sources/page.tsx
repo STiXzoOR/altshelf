@@ -14,6 +14,9 @@ import { storeOf } from '@/modules/shell/store-cookie'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { SubmitDialog } from '@/modules/submit/submit-dialog'
 
+/** The address is the page's state, so it is rendered per query, and the edge keeps each (ADR 0048). */
+export const dynamic = 'force-dynamic'
+
 export async function generateMetadata(props: PageProps<'/[locale]/[store]/sources'>): Promise<Metadata> {
   const params = await props.params
   setRequestLocale(params.locale)

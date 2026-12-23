@@ -9,6 +9,9 @@ import { AppList } from '@/modules/storefront/app-list'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
+/** The address is the page's state, so it is rendered per query, and the edge keeps each (ADR 0048). */
+export const dynamic = 'force-dynamic'
+
 export async function generateMetadata(props: PageProps<'/[locale]/[store]/sources/[slug]/apps'>): Promise<Metadata> {
   const params = await props.params
   setRequestLocale(params.locale)

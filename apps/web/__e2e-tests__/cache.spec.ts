@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test'
+
+/**
+ * What the built site tells the edge (ADR 0048).
+ *
+ * A build decides whether a page is kept, not the source, so this asks the server that will be deployed. `private` or
+ * `no-store` on any of these is a render for every reader.
+ */
+
+/** Rendered the first time and kept by the server itself. */
+const KEPT_BY_PATH = [
+  '/',
+  '/de',
+  '/about',
+  '/news',
+  '/categories/games',
+  '/sources/stix',
+  '/sources/stix/news',
+  '/sources/stix/apps/com.rileytestut.Delta',
+  '/sources/stix/apps/com.rileytestut.Delta/versions',
+  '/apps/com.rileytestut.Delta',
+  '/apps/com.rileytestut.Delta/versions'
+]
+
+/** Rendered per address and query, and kept by the edge. */
+const KEPT_BY_QUERY = [
+  '/apps',
+  '/apps?q=delta',
+  '/sources',
+  '/de/sources?trust=developer',
+  '/sources/stix/apps?q=delta'
+]
+
+for (const path of KEPT_BY_PATH) {
+  test(`${path} is rendered once and kept until the next deployment`, async ({ request }) => {
+    await request.get(path)
+    const response = await request.get(path)
+
+    expect(response.status()).toBe(200)
+    expect(response.headers()['cache-control']).toMatch(/s-maxage=31536000/)
+    expect(response.headers()['cache-control']).not.toMatch(/private|no-store/)
+    expect(response.headers()['x-nextjs-cache']).toBe('HIT')
+  })
+}
+
+for (const path of KEPT_BY_QUERY) {
+  test(`${path} may be kept by the edge until the next deployment`, async ({ request }) => {
+    const response = await request.get(path)
+
+    expect(response.status()).toBe(200)
+    expect(response.headers()['vercel-cdn-cache-control']).toBe('max-age=31536000')
+    expect(response.headers()['cache-control']).toBe('public, max-age=0, must-revalidate')
+  })
+}

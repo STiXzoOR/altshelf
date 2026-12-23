@@ -162,8 +162,7 @@ export async function statsOf(): Promise<Stats> {
   return {
     sources: stats.sources,
     apps: stats.apps,
-    lastIndexedAt: stats.lastIndexedAt?.toISOString() ?? null,
-    readAt: new Date().toISOString()
+    lastIndexedAt: stats.lastIndexedAt?.toISOString() ?? null
   }
 }
 

@@ -9,6 +9,9 @@ import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { NewsList } from '@/modules/storefront/news-list'
 
+/** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
+export const dynamic = 'error'
+
 export async function generateMetadata(props: PageProps<'/[locale]/[store]/sources/[slug]/news'>): Promise<Metadata> {
   const params = await props.params
   setRequestLocale(params.locale)

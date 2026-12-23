@@ -2,7 +2,7 @@ import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
-import { STORE_REWRITES } from './lib/store-routes.ts'
+import { EDGE_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
 import './env.ts'
@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
    * local file now: nothing a page reads is slow, and the only thing the boundaries it demanded still bought was
    * the skeleton a reader saw for a quarter of a second.
    */
+  headers: async () => [...EDGE_HEADERS],
   /**
    * The store in the path (ADR 0048). After the files, so BotID's own rewrites, which `withBotId` puts before them, are
    * asked first.

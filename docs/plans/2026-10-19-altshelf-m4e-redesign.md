@@ -1268,7 +1268,7 @@ from. The preview was left for Vercel to expire.
   - `apps/web/__tests__/conventions/edge-cache.test.ts` (new);
   - `apps/web/__e2e-tests__/cache.spec.ts` (new).
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `edge-cache.test.ts`, `'every page under [store] is cached until the next deployment'`.
     - Under B: `headers()` gives `/:locale/:store/:path*` `Vercel-CDN-Cache-Control: max-age=31536000` and the browser
       `Cache-Control: public, max-age=0, must-revalidate`.
@@ -1277,12 +1277,16 @@ from. The preview was left for Vercel to expire.
       leaf exports `dynamicParams = true` and `revalidate = false`.
   - `cache.spec.ts`, against `next build && next start`: `/sources` and `/apps/com.rileytestut.Delta` answer with the
     cache header above, and never with `private` or `no-store`.
-- [ ] Run them; they fail.
-- [ ] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
+- [x] Run them; they fail.
+- [x] As built, by ADR 0048: a page its path describes exports `dynamic = 'error'`, and no page exports
+      `generateStaticParams`, because `static-params.test.ts` forbids it and the build must not grow. The pages that
+      read a query export `dynamic = 'force-dynamic'` and get mechanism B's headers. A page of Today says a date where
+      it said "two hours ago".
+- [x] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
       `/categories/[category]?sort=`, `/sources?trust=&page=`) stay rendered per request; ADR 0048 lists them.
-- [ ] Run them and see them pass. Deploy a preview. Run the probe: the second request for each review URL is
+- [x] Run them and see them pass. Deploy a preview. Run the probe: the second request for each review URL is
       `x-vercel-cache: HIT`, and its time to first byte is within 50 ms of `/robots.txt` on the same connection.
-- [ ] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
+- [x] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
 
 ### Task 16d: the API and the Open Graph images, cached the same way
 

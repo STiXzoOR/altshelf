@@ -8,6 +8,9 @@ import { HubChrome } from '@/modules/hub/chrome'
 import { CONTACT_ADDRESS } from '@/modules/hub/contact'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
+/** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
+export const dynamic = 'error'
+
 export async function generateMetadata(props: PageProps<'/[locale]/[store]/about'>): Promise<Metadata> {
   const params = await props.params
   setRequestLocale(params.locale)

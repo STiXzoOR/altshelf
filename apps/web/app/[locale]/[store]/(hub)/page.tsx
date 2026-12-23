@@ -25,6 +25,9 @@ import { toNewsView } from '@/modules/hub/news-view'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 
+/** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
+export const dynamic = 'error'
+
 /** The title and the description are the site's own, from the root layout. */
 export const metadata: Metadata = { alternates: { canonical: '/' } }
 
@@ -165,7 +168,8 @@ async function Front(props: FrontProps) {
       : [
           {
             label: t('numbersUpdated'),
-            value: format.relativeTime(new Date(stats.lastIndexedAt), new Date(stats.readAt))
+            // A date rather than "two hours ago": the page is kept for a day, and only a date stays true (ADR 0048).
+            value: format.dateTime(new Date(stats.lastIndexedAt), 'short')
           }
         ])
   ]

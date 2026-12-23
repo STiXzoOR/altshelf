@@ -9,6 +9,7 @@ import { STORE_IDS } from '@altshelf/constants/stores'
 import { routing } from '../i18n/routing.ts'
 import { STORE_COOKIE } from '../modules/shell/store-cookie.ts'
 
+type Header = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>[number]
 type Rewrite = Extract<Awaited<ReturnType<NonNullable<NextConfig['rewrites']>>>, unknown[]>[number]
 
 const PREFIXES = routing.locales.toReversed().map((locale) => `${locale}(?:/|$)`)
@@ -42,3 +43,25 @@ export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((local
     ? [...byStore('/', locale, ''), ...byStore(`/:path(${UNPREFIXED})`, locale, '/:path')]
     : [...byStore(`/${locale}`, locale, ''), ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')]
 )
+
+/**
+ * The pages whose state is their query, which a path cannot describe.
+ *
+ * Next renders them for every request and says `no-store`. Vercel's own header overrules that at the edge, where the full
+ * address is the key, so `?q=delta` is rendered once. In front of the rewrites, because a header is matched against the
+ * address the reader sent.
+ */
+const QUERY_PAGES = ['/apps', '/sources', '/sources/:slug/apps']
+
+export const EDGE_HEADERS: readonly Header[] = routing.locales
+  .map((locale) => (locale === routing.defaultLocale ? '' : `/${locale}`))
+  .flatMap((prefix) =>
+    QUERY_PAGES.map((page) => ({
+      source: `${prefix}${page}`,
+      headers: [
+        // A year, which is Vercel's longest. A deployment has a cache of its own, so the next one starts empty.
+        { key: 'Vercel-CDN-Cache-Control', value: 'max-age=31536000' },
+        { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }
+      ]
+    }))
+  )

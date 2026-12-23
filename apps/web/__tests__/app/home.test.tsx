@@ -136,6 +136,8 @@ describe('the home page', () => {
     expect(within(numbers).getByText('Apps')).toBeInTheDocument()
     expect(within(numbers).getByText('3')).toBeInTheDocument()
     expect(within(numbers).getByText('Updated')).toBeInTheDocument()
+    // A date, because the page is kept until the next deployment and "yesterday" would not stay true.
+    expect(within(numbers).getByText('3 September 2026')).toBeInTheDocument()
   })
 
   it('shows the empty state when the catalogue is empty rather than an empty shelf', async () => {
