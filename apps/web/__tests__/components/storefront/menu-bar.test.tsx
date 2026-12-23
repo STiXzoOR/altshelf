@@ -21,7 +21,10 @@ describe('menu-bar', () => {
 
     // Glass brings its own fill and shadow (redesign §4.2), so the bar's ground and its 1px shadow are not beside it.
     expect(bar).toHaveClass('h-11', 'material-glass', 'sm:hidden', 'sticky', 'top-0')
-    expect(bar).not.toHaveClass('bg-card', 'bg-bar/80', 'shadow-xs')
+    // One at a time: given several, `not.toHaveClass` passes as long as a single one is missing.
+    for (const gone of ['bg-card', 'bg-bar/80', 'shadow-xs']) {
+      expect(bar, gone).not.toHaveClass(gone)
+    }
   })
 
   it('puts the hamburger 12px in at 44 × 44 with two bars in the key colour, and the wordmark home link centred', () => {

@@ -330,7 +330,10 @@ describe('shelf', () => {
           'top-1/2',
           '-translate-y-1/2'
         )
-        expect(paddle).not.toHaveClass('-left-9', '-right-9', 'shadow-md', 'bg-card/50')
+        // One at a time: given several, `not.toHaveClass` passes as long as a single one is missing.
+        for (const gone of ['-left-9', '-right-9', 'shadow-md', 'bg-card/50']) {
+          expect(paddle, gone).not.toHaveClass(gone)
+        }
       }
       expect(back).toHaveClass('left-1.5')
       expect(forward).toHaveClass('right-1.5')

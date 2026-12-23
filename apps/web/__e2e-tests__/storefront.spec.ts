@@ -58,6 +58,27 @@ for (const scheme of SCHEMES) {
   }
 }
 
+/**
+ * The page clips what runs off its side, so a title that is too long for a phone is cut without the page growing any
+ * wider, and the check above stays green. This one measures the words themselves, in German, whose words are longer.
+ */
+for (const target of PAGES) {
+  test(`${target.name} keeps its German title on a 320px screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.goto(target.path === '/' ? '/de' : `/de${target.path}`)
+    const title = page.getByRole('heading', { level: 1 }).first()
+    await expect(title).toBeVisible()
+
+    // The text and not the heading's box, which stays as wide as its column when a long word runs out of it.
+    const right = await title.evaluate((heading) => {
+      const words = document.createRange()
+      words.selectNodeContents(heading)
+      return words.getBoundingClientRect().right
+    })
+    expect(right).toBeLessThanOrEqual(320)
+  })
+}
+
 test('a source nobody has publishes nothing', async ({ page }) => {
   await page.goto('/sources/nobody')
   await expect(page.getByText('This page could not be found.')).toBeVisible()

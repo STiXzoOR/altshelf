@@ -86,7 +86,6 @@ for (const screen of SCREENS) {
       expect((await edges(testId)).left, testId).toBeCloseTo(screen.start, 0)
     }
 
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(screen.width)
     await context.close()
   })
 }
