@@ -5,7 +5,7 @@ import { ActionSheet } from '@/components/storefront/action-sheet'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
-/** The iOS action sheet: a grouped list of things to do, and Cancel on its own. */
+/** The iOS action sheet: a grouped list of things to do, and a Close in its corner. */
 
 beforeEach(() => stubMatchMediaAtWidth(1280))
 afterEach(() => vi.unstubAllGlobals())
@@ -23,7 +23,7 @@ function renderSheet(props: Record<string, unknown> = {}) {
       onOpenChange={vi.fn()}
       title='Get Delta'
       actions={ACTIONS}
-      cancelLabel='Cancel'
+      closeLabel='Close'
       copiedLabel='Copied'
       {...props}
     />
@@ -41,6 +41,25 @@ describe('action-sheet', () => {
     expect(popup).not.toBeNull()
     expect(popup).toHaveClass('rounded-2xl')
     expect(popup).not.toHaveClass('rounded-4xl')
+  })
+
+  it('scrolls its rows on a phone, with 16px around them', async () => {
+    // Bare in the sheet, its last row stood on the screen's edge, and rows past the height limit were out of reach.
+    stubMatchMediaAtWidth(390)
+    renderSheet()
+    const body = (await screen.findByRole('button', { name: 'Copy source URL' })).closest(
+      '[data-slot="responsive-dialog-body"]'
+    )
+
+    expect(body).toHaveClass('overflow-y-auto', 'p-4')
+    expect(body).toContainElement(screen.getByRole('link', { name: 'Install with AltStore PAL' }))
+  })
+
+  it('leaves its rows the room for their focus ring in the dialog, whose body scrolls and would clip it', () => {
+    renderSheet()
+    const body = screen.getByRole('button', { name: 'Copy source URL' }).closest('[data-slot="responsive-dialog-body"]')
+
+    expect(body).toHaveClass('sm:-mx-2.5', 'sm:px-2.5', 'sm:-my-1', 'sm:py-1')
   })
 
   it('renders an action with a destination as a link and one without as a button', () => {
@@ -69,17 +88,17 @@ describe('action-sheet', () => {
     )
   })
 
-  it('offers Cancel as its own row, apart from the actions', () => {
+  it('offers one way out, a Close apart from the actions', () => {
     renderSheet()
 
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 
   it('closes through the sheet rather than keeping a second idea of open', async () => {
     const onOpenChange = vi.fn()
 
     renderSheet({ onOpenChange })
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     // UI SDK hands the reason along with the state, so only the first argument is the contract here.
     expect(onOpenChange.mock.calls[0]?.[0]).toBe(false)

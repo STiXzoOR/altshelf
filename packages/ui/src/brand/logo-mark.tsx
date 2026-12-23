@@ -31,13 +31,15 @@ interface LogoMarkProps {
 
 /** The cabinet on its own, without the icon's ground. */
 export function LogoMark(props: LogoMarkProps) {
-  const paths = markPaths(props.variant ?? (props.size < FULL_FROM ? 'small' : 'full'))
+  const variant = props.variant ?? (props.size < FULL_FROM ? 'small' : 'full')
+  const paths = markPaths(variant)
   const paint = TONES[props.tone ?? 'key']
   const naming = props.title === undefined ? { 'aria-hidden': true } : { role: 'img', 'aria-label': props.title }
 
   return (
     <svg
       data-slot='logo-mark'
+      data-variant={variant}
       viewBox={paths.viewBox}
       width={props.size}
       height={props.size}

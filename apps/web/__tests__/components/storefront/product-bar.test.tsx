@@ -14,7 +14,8 @@ function renderBar() {
       back={{ href: '/apps', label: 'Back' }}
       icon={<AppIcon app={DELTA.app} size='card' className='size-8' />}
       action={<button type='button'>Get</button>}
-    />
+    />,
+    { device: 'phone' }
   )
   return { view, bar: view.container.querySelector('[data-slot="product-bar"]') as HTMLElement }
 }

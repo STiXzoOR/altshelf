@@ -12,28 +12,13 @@ function isDisplayed(element: Element | null): boolean {
  * layer, so showing and hiding are left to the `hidden` attribute the parts carry, and a popup that is open has to
  * be told apart from jsdom's own rule that a `popover` nobody showed is not displayed. A menu also scrolls the item the
  * keyboard reaches into view, and a dialog asks which of its buttons are visible before it focuses the first. jsdom lays
- * nothing out, so that is answered from the styles it does compute. A sheet that refuses to close is nudged by an animation
- * and comes to rest when that finishes, which here is as soon as the code that started it is done. Every entry gives way to jsdom's own the day it ships
+ * nothing out, so that is answered from the styles it does compute. Every entry gives way to jsdom's own the day it ships
  * one. A file that asks for the node environment has no `document` and needs none.
  */
 if (typeof document !== 'undefined') {
   HTMLElement.prototype.showPopover ??= () => {}
   HTMLElement.prototype.hidePopover ??= () => {}
   Element.prototype.getAnimations ??= () => []
-  Element.prototype.animate ??= () => {
-    const animation = {
-      startTime: null,
-      currentTime: null,
-      onfinish: null,
-      pause: () => {},
-      cancel: () => {}
-    } as unknown as Animation
-    animation.cancel = () => {
-      animation.onfinish = null
-    }
-    queueMicrotask(() => animation.onfinish?.(new Event('finish') as AnimationPlaybackEvent))
-    return animation
-  }
   Element.prototype.scrollIntoView ??= () => {}
   Element.prototype.checkVisibility ??= function (this: Element, options) {
     const isSeen = options?.visibilityProperty !== true || getComputedStyle(this).visibility === 'visible'

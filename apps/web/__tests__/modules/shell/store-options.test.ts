@@ -6,7 +6,7 @@ import de from '../../../messages/de.json' with { type: 'json' }
 import en from '../../../messages/en-GB.json' with { type: 'json' }
 
 const WORDS = {
-  all: 'every store',
+  all: 'Every store',
   pal: 'PAL',
   classic: 'Classic',
   sidestore: 'SideStore',
@@ -20,6 +20,19 @@ describe('storeOptions', () => {
 
     expect(options.map((option) => option.value)).toEqual(STORE_FILTERS)
     expect(options.map((option) => option.label)).toEqual([
+      'Every store',
+      'PAL',
+      'Classic',
+      'SideStore',
+      'Feather',
+      'LiveContainer'
+    ])
+  })
+
+  it('says every store in the words of a phrase too, for a line that reads "for every store"', () => {
+    const options = storeOptions(WORDS, 'every store')
+
+    expect(options.map((option) => option.inPhrase ?? option.label)).toEqual([
       'every store',
       'PAL',
       'Classic',
@@ -38,6 +51,19 @@ describe('storeOptions', () => {
 })
 
 describe('the words for each store', () => {
+  it('capitalise every store where it stands alone, and put it in the case its phrase asks for', () => {
+    expect([en.settings.storeAll, en.settings.storeConnective, en.settings.storeAny]).toEqual([
+      'Every store',
+      'for',
+      'every store'
+    ])
+    expect([de.settings.storeAll, de.settings.storeConnective, de.settings.storeAny]).toEqual([
+      'Jeder Store',
+      'für',
+      'jeden Store'
+    ])
+  })
+
   it.each([
     ['en-GB', en.settings],
     ['de', de.settings]

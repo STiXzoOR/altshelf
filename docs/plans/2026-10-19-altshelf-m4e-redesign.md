@@ -217,6 +217,11 @@ task below that says otherwise is out of date: follow this section.
     AA needs, and the field's own saturation is raised instead, which changes nothing for white. A field that is off
     screen costs no paint.
 
+41. **The image hosts come from the images** (2026-12-24, with Task 54a). `images:sync` ranked the hosts of the
+    registry's feeds, and icons and screenshots mostly live elsewhere: 27.6 % of the catalogue's icons and 6.7 % of its
+    first screenshots went through the image route, and the rest arrived at full size from their own hosts. It ranks the
+    hosts of the catalogue's own artwork now, which covers 98.5 % and 98.6 % within the same fifty patterns.
+
 ## Global Constraints
 
 - TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
@@ -1863,9 +1868,9 @@ it('orders labels as LABELS does', () =>
   - `TabItem { href: string; label: string; icon: IconSvgElement; current: boolean }`.
   - `TabLink { href: string; label: string; current: boolean }`.
 
-- [ ] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
+- [x] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
       both schemes.
-- [ ] Failing tests in `tab-bar.test.tsx`:
+- [x] Failing tests in `tab-bar.test.tsx`:
   - `'is one navigation landmark named by its label'`: `getByRole('navigation', { name: 'Tabs' })`.
   - `'marks the current tab and only it'`: exactly one link has `aria-current="page"`.
   - `'renders search as its own round button beside the capsule, not as a fifth tab'`: the search link sits outside the
@@ -1880,8 +1885,8 @@ it('orders labels as LABELS does', () =>
     `material-*` and no `backdrop-*`.
   - `'is server-rendered: no hooks'`: the module has no `'use client'`.
   - `'has no axe violations'`.
-- [ ] `pnpm --filter @altshelf/web test __tests__/components/storefront/tab-bar.test.tsx` fails on the missing module.
-- [ ] Implement `TabBar` as a server component:
+- [x] `pnpm --filter @altshelf/web test __tests__/components/storefront/tab-bar.test.tsx` fails on the missing module.
+- [x] Implement `TabBar` as a server component:
   - a `nav` holding a `ul` of `Link`s with icon above label;
   - label in `text-caption` (10/12), weight 600 when current;
   - the current tab's glyph in `text-primary`;
@@ -1891,8 +1896,14 @@ it('orders labels as LABELS does', () =>
   The search `Link` is a separate 56 px `material-glass rounded-full` circle, and `sidebarToggle` renders before the
   capsule. Words arrive as props.
 
-- [ ] The tests pass. Add the story: bottom and top placements, with Search current, in both schemes, at 390 and 1180.
+- [x] The tests pass. Add the story: bottom and top placements, with Search current, in both schemes, at 390 and 1180.
 - [ ] `pnpm check`; commit `feat(web): the floating tab bar, bottom on a phone and top on a tablet`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The approved design's measures replace the ones above: the phone's bar floats 14 px over the
+foot, or 8 px into the home indicator's inset, at most 440 px wide between the gutters, with a 62 px capsule and a 62 px
+Search; the iPad's is a 48 px capsule of words alone. `material-glass` leaves the current glyph at 1.9:1 over a black
+page, so the bars have a sixth material, `material-bar`, with the sidebar's fill from amendment 38: white at 0.78 is the
+thinnest light foot that keeps that glyph at 3:1.
 
 ### Task 26: the chrome is chosen by device class, and the menu bar goes
 
@@ -1931,12 +1942,12 @@ it('orders labels as LABELS does', () =>
 
   - `HubChrome`'s `section` prop becomes `HubTab | 'search'`. `'news'` is gone: News is reached from Today.
 
-- [ ] Failing tests first for the top of the screen (added on 2026-12-23; no task built it): with
+- [x] Failing tests first for the top of the screen (added on 2026-12-23; no task built it): with
       `env(safe-area-inset-top)` above zero, the phone and tablet chromes, a page's title and the product page's buttons
       start below it, as the approved design does with `max(…, env(safe-area-inset-top))`, and the sides, whose inset is
       part of `--gutter`, clear a notch in landscape. Nothing that takes a tap sits under the clock or the Dynamic
       Island.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `tabs.test.ts`, `'lists Today, Apps, Games and Sources in that order, with their glyphs'`: hrefs
     `['/', '/apps', GAMES_HREF, '/sources']`; icons `Home01Icon`, `DashboardSquare01Icon`, `GameController01Icon` and
     `LibraryIcon`.
@@ -1948,7 +1959,7 @@ it('orders labels as LABELS does', () =>
   - `'makes the chrome root the one isolated group, and main a plain block'`, which pins spec §4.2 rule 3: the root has
     `relative isolate`, and `main#main` has neither `isolate` nor any `z-` class.
   - The same three assertions in the storefront chrome's test.
-- [ ] Write `support/device-classes.ts`. `layout.spec.ts`: rewrite the matrix as one case per `DEVICE_CLASSES` entry,
+- [x] Write `support/device-classes.ts`. `layout.spec.ts`: rewrite the matrix as one case per `DEVICE_CLASSES` entry,
       with `test.use` taking the entry's viewport, `hasTouch` and `isMobile`:
   - `phone`: the phone tab bar only.
   - `tablet`: the top tab bar only.
@@ -1963,11 +1974,11 @@ it('orders labels as LABELS does', () =>
   `'exactly one navigation is on screen'` per case. The reading-order test becomes skip link, then content, then tab bar
   on the phone.
 
-- [ ] `sheets.spec.ts`: the menu-drawer test is deleted here and replaced in Task 28.
-- [ ] `docs/patterns/storefront-review.md`: its three review sizes become a phone at 390 × 844 with touch, a tablet at
+- [x] `sheets.spec.ts`: the menu-drawer test is deleted here and replaced in Task 28.
+- [x] `docs/patterns/storefront-review.md`: its three review sizes become a phone at 390 × 844 with touch, a tablet at
       1180 × 820 with touch and a desktop at 1440 × 900 with a mouse, citing `DEVICE_CLASSES` (redesign §4.1).
 - [ ] Run the unit tests and `pnpm e2e layout.spec.ts`; they fail.
-- [ ] Implement:
+- [x] Implement:
   - Both chromes render `<TabBar placement='bottom' className='hidden phone:flex' …/>`,
     `<TabBar placement='top' className='hidden tablet:flex' …/>` and the sidebar `hidden desktop:flex`.
   - The tabs come from `hubTabs`; search links to `/apps` until Task 51 moves it to `/search`.
@@ -1976,6 +1987,13 @@ it('orders labels as LABELS does', () =>
   - Content gets `phone:pb-28` so the floating bar never covers the last row, and `tablet:pt-23`.
 - [ ] Unit and e2e tests pass in Chromium and WebKit.
 - [ ] `pnpm check`; commit `feat(web): one chrome per device class, and the menu bar retires`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The glyphs are amendment 29's. An iPad's page starts at the bar's own offset and 72 px, which
+is `pt-23` where the status bar takes nothing and more where it does. `--gutter` replaces 25 and 40 px as the inset of
+every page but Today, whose body is the Today tasks' to rewrite; the shelves keep their own bleed until theirs. The
+`--bar` token went with the menu bar, its one user. `DEVICE_CLASSES` also says which class a screen is, because a phone
+on its side is one. The unit tests render under one device class at a time (`helpers/device-class.ts`), as a reader
+does.
 
 ### Task 27: the sidebar is a floating glass panel, headed by the store switcher
 
@@ -2006,9 +2024,9 @@ it('orders labels as LABELS does', () =>
   - `SidebarPanel(props: { label: string; toggleLabel: string; children: React.ReactNode })`. The toggle it renders is
     what the top `TabBar` receives as `sidebarToggle`.
 
-- [ ] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
+- [x] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
       both schemes.
-- [ ] Failing tests, `sidebar.test.tsx`:
+- [x] Failing tests, `sidebar.test.tsx`:
   - `'floats as a glass panel 12px from the window with 28px corners and no border'`: the rail carries `material-glass`,
     `m-3`, `rounded-3xl`, `sticky` and `top-3`, and no `border-e`.
   - `'heads itself with the store switcher: the small mark, the wordmark, then "for every store ⌄"'`: inside
@@ -2019,25 +2037,32 @@ it('orders labels as LABELS does', () =>
   - `'lists the categories the provider says are visible, without games'`.
   - `'shows the source's own group only inside a source'` (the existing `sections` prop, restyled).
   - `'keeps Settings at its foot'`: `[data-slot=sidebar-settings]` appears last. Task 28 fills it.
-- [ ] Failing test, `visible-categories.test.tsx`:
+- [x] Failing test, `visible-categories.test.tsx`:
       `'keeps the categories with at least CATEGORY_MINIMUM_APPS apps, leaving out games and other'`. Given counts
       `{ utilities: 252, games: 137, entertainment: 48, social: 39, 'photo-video': 18, lifestyle: 5, developer: 2, other: 3515 }`,
       it gives `['utilities', 'entertainment', 'social', 'photo-video']`.
-- [ ] Failing test, `sidebar-panel.test.tsx`:
+- [x] Failing test, `sidebar-panel.test.tsx`:
   - `'opens the sidebar as a floating glass panel from the start edge'`: Base UI `Sheet` side `left`; the popup carries
     `material-glass` and `rounded-4xl`; it is inset `--spacing(3)`; it renders in a portal (its closest
     `[data-slot=hub-chrome]` is null).
   - `'closes on navigation and on Escape'`.
   - `'has no axe violations'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - `(hub)/layout.tsx` (server): `const counts = await hub().categories('all')`, wrapped in `VisibleCategoriesProvider`.
   - The sidebar restyle, with the lockup's `Link` around `LogoMark` and `Wordmark` and `aria-label={props.name}`.
   - `SidebarPanel` on the vendored `sheet`.
   - Both chromes pass
     `sidebarToggle={<SidebarPanel …><StorefrontSidebar {...sidebar} variant='panel' /></SidebarPanel>}` to the top bar.
-- [ ] The tests pass. Stories: sidebar in both schemes over a page with the wash; the panel open at 1180.
+- [x] The tests pass. Stories: sidebar in both schemes over a page with the wash; the panel open at 1180.
 - [ ] `pnpm check`; commit `feat(web): the sidebar floats in glass under the store switcher`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The rail's glass is `material-bar`, whose fill is amendment 38's, and the panel's is
+`material-glass-thick` at the rail's 28 px corners, on UI SDK's drawer, so a finger can push it back. The selected row
+is a tenth of the label colour in both, because the accent leaves its glyph at 2.6:1 in dark; the quiet words and the
+placeholder are the label colour at 75 %, because the secondary label is short of AA on glass. Rows are 34 and 30 px
+under a pointer and 44 under a finger. `VisibleCategoriesProvider` takes the counts and `useCategoryGroup` puts them in
+words, for both chromes. The Wordmark is the one the site has until Task 9's face is chosen.
 
 ### Task 28: `settings-sheet` holds the preferences on every device
 
@@ -2065,7 +2090,7 @@ it('orders labels as LABELS does', () =>
     `SettingsSheetProps { trigger: React.ReactElement; words: SettingsWords; appearance: readonly SegmentedOption<'system' | 'light' | 'dark'>[]; locales: readonly { label: string; href: string; locale: string; current: boolean }[]; store: React.ReactNode; links: readonly { label: string; href: string; external?: boolean }[] }`.
   - `SettingsButton({ label })`: a 44 px `material-glass` circle holding `Settings01Icon`, used as the trigger.
 
-- [ ] Failing tests, `settings-sheet.test.tsx`:
+- [x] Failing tests, `settings-sheet.test.tsx`:
   - `'lists spec §9's rows in order: appearance, language, store, sensitive content, notices, about'`: the row headings
     come in that order.
   - `'switches the theme through next-themes'`.
@@ -2074,16 +2099,21 @@ it('orders labels as LABELS does', () =>
   - `'shows every locale as the same page in that language'`.
   - `'is a drawer on a phone and a dialog elsewhere'`, using `__tests__/helpers/match-media.ts`.
   - `'has no axe violations'`.
-- [ ] Failing test, `page-title.test.tsx`: `'puts an accessory at the trailing end of the large title'`.
+- [x] Failing test, `page-title.test.tsx`: `'puts an accessory at the trailing end of the large title'`.
 - [ ] Failing e2e, `sheets.spec.ts`: `'the settings sheet is how a phone reaches the preferences'` at 390 with touch. It
       taps the settings button in Today's title, sees "Appearance", picks Dark, and `html` gains `class="dark"`.
 - [ ] Run them; they fail.
-- [ ] Implement the sheet on `ResponsiveDialog`, with its words as props. Fold `ThemeToggle` into it. The sidebar foot
+- [x] Implement the sheet on `ResponsiveDialog`, with its words as props. Fold `ThemeToggle` into it. The sidebar foot
       renders `SettingsSheet` with a text-row trigger; Today's `PageTitle` gets
       `accessory={<SettingsSheet trigger={<SettingsButton …/>} …/>}`.
 - [ ] Unit and e2e tests pass. Story: the sheet open on a phone and on a desktop, in both schemes.
 - [ ] `pnpm check`; commit `feat(web): one settings sheet, from Today's title and the sidebar's foot`;
       `pnpm plan:status`.
+
+**As built (2026-12-23).** `modules/shell/settings.tsx` puts the sheet in the reader's words once, for Today's title and
+both sidebars, and `use-store-options.ts` does the same for the stores. The button stands in Today's title on an iPhone
+and an iPad; a desktop has the row at its sidebar's foot. A language's link carries its prefix even for the default one,
+which is how the proxy learns the reader chose it. `hub.settings`, which nothing read, went.
 
 ### Task 29: `store-picker` is the store switcher's sheet on a phone
 
@@ -2106,20 +2136,35 @@ it('orders labels as LABELS does', () =>
 - Produces:
   `StorePicker(props: { trigger: React.ReactElement; title: string; options: readonly StoreOption[]; lines: Readonly<Record<StoreFilter, string>>; note: string })`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `store-picker.test.tsx`,
     `'lists the same stores as the switcher, in its words and order, each with its line, the chosen one checked'`: given
     `storeOptions(words)`, the values equal `STORE_FILTERS` and the first label is `'every store'`.
   - `'choosing a store writes the cookie and asks for the page again'`: mock `router.refresh`.
   - `'is a drawer'` (a phone sheet).
   - `'has no axe violations'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - `StorePicker` on `ResponsiveDialog`, with rows as `Item render=<button role='menuitemradio'>`;
   - the Today chip as a `buttonVariants({ variant: 'glass' })` pill reading "for every store ⌄", rendered under `phone:`
     only (the tablet and desktop use the switcher).
-- [ ] The tests pass. Story: the picker on a phone, in both schemes.
+- [x] The tests pass. Story: the picker on a phone, in both schemes.
 - [ ] `pnpm check`; commit `feat(web): the store picker, the switcher's words as a phone sheet`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The rows are a radio group and not `menuitemradio` buttons: that role belongs in a menu,
+whose arrow keys nothing here would answer, and the primitive has a radio's. The arrows move the check and a press,
+Space or Enter chooses, because a choice asks for the whole page again. The pill is `material-glass` and not the `glass`
+button, which is clear glass under white words, for artwork. `modules/shell/store-choice.tsx` puts the picker in the
+reader's words for both places it opens from. The switch works as `StoreMenu` does it, through `useStore`.
+
+**After its review (2026-12-24).** Amendment 39 holds: one pill at the end of the title on Today, Apps, every category,
+Sources and a source's apps, and one sheet behind it; News, About and the version pages have none, as approved. The
+settings circle and the chip under Today's title are gone. A store's icon is AltShelf's mark for every store and the
+site's glyph on the key colour for the rest, because no page has a store app's artwork at hand. The iPad's panel is on
+the dialog's engine, since `ceff265` keeps the drawer's off every page: it no longer follows a finger, and has a Close.
+The phone's bar keeps its size while text grows, its words stop at 12 px, and its shadow ends in the 14 px under it. The
+hub's error page stands at `[store]/`, above the layout that counts the categories. Other is the sidebar's last
+category, and its rows are 44 px wherever a finger can be, a laptop's touch screen included.
 
 ### Task 30: Phase F gate
 
@@ -2361,6 +2406,9 @@ it('orders labels as LABELS does', () =>
     is a Base UI Popover except on a phone, where it is a Base UI Drawer with `snapPoints={[0.5, 1]}`.
   - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, as the registry ships them.
 
+- [ ] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
+      the store picker shows the picker behind it today. Phone sheets float at the approved 8 px, clear of the home
+      indicator.
 - [ ] Failing tests:
   - `device-class.test.ts`, `'states the same three conditions as the stylesheet's custom variants'`: it reads
     `globals.css` and asserts each `@custom-variant` body contains the exported query.
@@ -3333,7 +3381,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `apps/web/app/[locale]/[...rest]/page.tsx`, next-intl's catch-all that calls `notFound()`
   - `apps/web/modules/hub/closest-matches.tsx`
 - Modify:
-  - `apps/web/app/[locale]/(hub)/error.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/error.tsx`
+  - `apps/web/app/[locale]/[store]/error.tsx` and `apps/web/app/[locale]/[store]/(hub)/sources/[slug]/error.tsx`
   - `apps/web/app/[locale]/(hub)/news/page.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/news/page.tsx`
   - `apps/web/app/sitemap.ts` (`/status`)
   - the `hub` messages

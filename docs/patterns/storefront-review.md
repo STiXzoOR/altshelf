@@ -28,13 +28,19 @@ The path is machine-local and must never enter a commit.
 
 ## The three sizes
 
-The App Store is three interfaces, not one that shrinks. A component is reviewed at all three or it is not reviewed.
+AltShelf is three interfaces, not one that shrinks, and CSS chooses between them by the class of device (redesign §4.1).
+A component is reviewed on all three or it is not reviewed. `DEVICE_CLASSES`, in
+`apps/web/__e2e-tests__/support/device-classes.ts`, holds the screens; the layout spec and the captures read the same
+list.
 
-| Size    | Range         | What the App Store does there                                                      |
-| ------- | ------------- | ---------------------------------------------------------------------------------- |
-| Phone   | below 484px   | `apps.apple.com`'s phone: the 44px bar with the hamburger, the sidebar as a drawer |
-| Tablet  | 484–999px     | The sidebar beside the page at 25px gutters; the hero 10px in from the column      |
-| Desktop | 1000px and up | The apps.apple.com lockup: a sidebar, small rows in a grid, no chrome at the edges |
+| Size    | Screen                   | What is around the page                               |
+| ------- | ------------------------ | ----------------------------------------------------- |
+| Phone   | 390 × 844, with touch    | a floating tab bar at the foot, with Search beside it |
+| Tablet  | 1180 × 820, with touch   | the same bar across the top, words alone              |
+| Desktop | 1440 × 900, with a mouse | the sidebar, and a footer under the page              |
+
+The pointer is part of the size. A 1180 px screen with a mouse is a desktop, so a review without touch looks at the
+wrong chrome.
 
 ## The checklist
 

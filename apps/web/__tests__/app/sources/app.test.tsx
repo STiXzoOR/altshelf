@@ -92,7 +92,7 @@ describe('an app page', () => {
 /** Milestone 4b (§19.7): the source's app page is the canonical product page, with Get from this source. */
 describe("the source's app page as the product page", () => {
   it('opens with the hero as the chrome’s large title, with Get from this source and Share, and no carriers', async () => {
-    const view = render(await AppPage(params()))
+    const view = render(await AppPage(params()), { device: 'phone' })
     const hero = view.container.querySelector<HTMLElement>('[data-slot="hero"]')
     const body = view.container.querySelector<HTMLElement>('[data-slot="app-detail"]')
 

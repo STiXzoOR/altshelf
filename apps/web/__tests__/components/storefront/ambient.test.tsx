@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { Ambient } from '@/components/storefront/ambient'
+import { HubChrome } from '@/modules/hub/chrome'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -62,6 +63,23 @@ describe('ambient', () => {
     expect(shown.layers().map((layer) => layer.hasAttribute('data-active'))).toEqual([true, false])
     scrollToCard(1)
     expect(shown.layers().map((layer) => layer.hasAttribute('data-active'))).toEqual([false, true])
+  })
+
+  it('measures against the root of the hub it is on, so it runs under the sidebar and behind the bars', () => {
+    const view = render(
+      <HubChrome section='apps'>
+        <Ambient artworks={[ONE]} label='Featured'>
+          <div>Card</div>
+        </Ambient>
+      </HubChrome>
+    )
+    let ancestor = view.container.querySelector('[data-slot="ambient"]')?.parentElement ?? null
+    while (ancestor !== null && !isPositioned(ancestor)) {
+      ancestor = ancestor.parentElement
+    }
+
+    expect(ancestor).toHaveAttribute('data-slot', 'hub-chrome')
+    expect(ancestor).toContainElement(view.container.querySelector('[data-slot="storefront-sidebar"]'))
   })
 
   it('costs no paint once it has scrolled away', () => {

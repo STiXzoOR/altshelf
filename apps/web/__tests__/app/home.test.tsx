@@ -53,8 +53,8 @@ describe('the home page', () => {
 
     const stack = view.container.querySelector('[data-slot="front-stack"]')
     // apps.apple.com: the Today row 8px under the title box on a phone, 16 from lg.
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'lg:px-10', 'pt-2', 'sm:pt-6', 'lg:pt-4')
-    expect(stack).not.toHaveClass('lg:gap-10', 'px-4', 'sm:px-6')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-(--gutter)', 'pt-2', 'sm:pt-6', 'lg:pt-4')
+    expect(stack).not.toHaveClass('lg:gap-10', 'px-6.25', 'lg:px-10')
     expect(view.container.querySelector('[data-slot="today-row"]')).toHaveClass('sm:pb-4.5')
   })
 
@@ -166,6 +166,28 @@ describe('the home page', () => {
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+describe('the front’s title', () => {
+  for (const device of ['phone', 'tablet'] as const) {
+    it(`has the store pill at its end on a ${device}, already saying whose page it is`, async () => {
+      document.cookie = 'altshelf-store=pal; path=/'
+      await renderPage(await Home(at('pal')), { device })
+      const main = within(screen.getByRole('main'))
+      const accessory = main.getByRole('button', { name: 'Store: PAL' }).closest('[data-slot="page-title-accessory"]')
+
+      expect(accessory?.parentElement).toContainElement(main.getByRole('heading', { level: 1, name: 'Today' }))
+      // One pill and one sheet (amendment 39): no circle for the settings beside it, and no chip on a line below.
+      expect(main.getAllByRole('button', { name: /^Store:|settings/i })).toHaveLength(1)
+      document.cookie = 'altshelf-store=; path=/; max-age=0'
+    })
+  }
+
+  it('has none on a desktop, whose sidebar has the switcher and the settings', async () => {
+    await renderPage(await Home(params))
+
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: /^Store:/ })).toBeNull()
   })
 })
 

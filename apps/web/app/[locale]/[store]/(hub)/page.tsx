@@ -25,6 +25,7 @@ import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { StorePill } from '@/modules/shell/store-pill'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -337,16 +338,16 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
 
   return (
     <HubChrome
-      section='home'
+      section='today'
       hero={
-        <div className={PAGE_TITLE_INSET}>
-          <PageTitle title={t('home')} />
+        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+          <PageTitle title={t('today')} accessory={<StorePill known={storeOf(params.store)} />} />
         </div>
       }
     >
       <div
         data-slot='front-stack'
-        className='mx-auto flex max-w-7xl flex-col gap-8 px-6.25 pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:px-10 lg:pt-4 lg:pb-8'
+        className='mx-auto flex max-w-7xl flex-col gap-8 px-(--gutter) pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:pt-4 lg:pb-8'
       >
         {await Front({ store: storeOf(params.store) })}
       </div>

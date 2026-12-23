@@ -1,19 +1,18 @@
 /**
- * Captures every page §19.7 names at the three review widths in both schemes, for the pass that closes milestone 4b
- * (§19.10): each capture is looked at beside the App Store's own from 2026-09-04 at the same width and scheme.
+ * Captures every page §19.7 names on each class of device in both schemes, for the review that closes a milestone.
  *
  * Run against a local build over the end-to-end database, the way `pnpm e2e` does:
  *
  *   node --experimental-strip-types scripts/capture-pages.ts <out-dir> [base-url]
  *
- * The output is never committed. The widths are the review contract's, not the end-to-end suite's: 390 is the
- * phone the App Store designs for, 834 the tablet, 1440 the desktop.
+ * The output is never committed. The screens are the review's, and the layout spec's: a phone, a phone on its side and a
+ * tablet with touch, and a desktop with a mouse, because the pointer is part of what chooses the chrome.
  */
 import { chromium } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { DEVICE_CLASSES } from '../__e2e-tests__/support/device-classes.ts'
 
-const WIDTHS = [390, 834, 1440] as const
 const SCHEMES = ['light', 'dark'] as const
 
 /** Every page in §19.7, named for the file it becomes. */
@@ -44,16 +43,18 @@ await mkdir(outDir, { recursive: true })
 const browser = await chromium.launch()
 
 for (const scheme of SCHEMES) {
-  for (const width of WIDTHS) {
+  for (const device of DEVICE_CLASSES) {
     const context = await browser.newContext({
-      viewport: { width, height: width < 640 ? 844 : width < 1024 ? 1194 : 900 },
+      viewport: device.viewport,
+      hasTouch: device.hasTouch,
+      isMobile: device.isMobile,
       colorScheme: scheme,
       deviceScaleFactor: 2
     })
     const page = await context.newPage()
     for (const target of PAGES) {
       await page.goto(`${baseUrl}${target.path}`, { waitUntil: 'networkidle' })
-      const file = join(outDir, `${target.slug}-${width}-${scheme}.png`)
+      const file = join(outDir, `${target.slug}-${device.name}-${scheme}.png`)
       await page.screenshot({ path: file, fullPage: true })
       process.stdout.write(`${file}\n`)
     }

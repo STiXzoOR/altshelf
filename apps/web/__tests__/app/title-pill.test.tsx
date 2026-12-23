@@ -1,0 +1,48 @@
+import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import About from '@/app/[locale]/[store]/(hub)/about/page'
+import Apps from '@/app/[locale]/[store]/(hub)/apps/page'
+import Category from '@/app/[locale]/[store]/(hub)/categories/[category]/page'
+import News from '@/app/[locale]/[store]/(hub)/news/page'
+import Sources from '@/app/[locale]/[store]/(hub)/sources/page'
+import { resetHub } from '../helpers/hub.ts'
+import { stubMatchMediaAtWidth } from '../helpers/match-media'
+import { renderPage } from '../helpers/render'
+
+vi.mock('@/data/hub', async () => {
+  const helpers = await import('../helpers/hub.ts')
+  return { hub: helpers.currentHub }
+})
+
+const page = {
+  params: Promise.resolve({ locale: 'en-GB', store: 'all', category: 'games' }),
+  searchParams: Promise.resolve({})
+}
+
+beforeEach(() => stubMatchMediaAtWidth(390))
+afterEach(() => resetHub())
+
+/** The store pill at the title's end (the plan's amendment 39), on the pages whose apps the store decides. */
+describe('the store pill in a page’s title', () => {
+  it.each([
+    ['Apps', () => Apps(page)],
+    ['Games', () => Category(page)],
+    ['Sources', () => Sources(page)]
+  ])('is on %s', async (title, build) => {
+    await renderPage(await build(), { device: 'phone' })
+    const pill = screen.getByRole('button', { name: 'Store: Every store' })
+
+    expect(pill.closest('[data-slot="page-title-row"]')).toContainElement(
+      screen.getByRole('heading', { level: 1, name: title })
+    )
+  })
+
+  it.each([
+    ['News', () => News(page)],
+    ['About', () => About(page)]
+  ])('is not on %s, which the approved design leaves without', async (_title, build) => {
+    await renderPage(await build(), { device: 'phone' })
+
+    expect(screen.queryByRole('button', { name: /^Store:/ })).toBeNull()
+  })
+})

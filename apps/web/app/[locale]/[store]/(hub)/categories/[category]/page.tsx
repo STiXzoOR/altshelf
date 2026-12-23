@@ -2,14 +2,14 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CATEGORIES } from '@altshelf/core/categories'
-import { cn } from '@altshelf/ui/lib/utils'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { PAGE_TITLE_INSET } from '@/components/storefront/page-title'
+import { PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { categoryKey } from '@/modules/hub/categories'
 import { CategoryFrontView } from '@/modules/hub/category-front'
 import { HubChrome } from '@/modules/hub/chrome'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { StorePill } from '@/modules/shell/store-pill'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -67,13 +67,9 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
     <HubChrome category={category}>
       {/* Not positioned: the wash measures against the chrome's root, and a positioned body would clip it to the centred
           column. */}
-      <div data-slot='category-body' className='mx-auto max-w-7xl px-6.25 pb-6 lg:px-10 lg:pb-8'>
+      <div data-slot='category-body' className='mx-auto max-w-7xl px-(--gutter) pb-6 lg:pb-8'>
         <div data-slot='category-title'>
-          <header data-slot='page-title' className='py-2.75'>
-            <h1 data-slot='page-title-heading' className='text-large-title font-bold'>
-              {title}
-            </h1>
-          </header>
+          <PageTitle title={title} accessory={<StorePill known={storeOf(params.store)} />} />
         </div>
         <div className='pt-3.25'>{view}</div>
       </div>

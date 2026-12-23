@@ -5,6 +5,7 @@ import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { Hero } from '@/components/storefront/hero'
 import { SourceIcon } from '@/components/storefront/source-icon'
+import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { render } from '../../helpers/render'
 
 /**
@@ -77,8 +78,10 @@ describe('hero', () => {
 
     expect(content).toHaveClass('min-h-100', 'tablet:min-h-85', 'desktop:min-h-71.5')
     // It takes back the room the chrome leaves for the clock, and for an iPad's bar.
-    expect(heroIn(view.container).className).toMatch(/(^| )phone:-mt-\[env\(safe-area-inset-top\)\]( |$)/)
-    expect(heroIn(view.container).className).toMatch(/(^| )tablet:-mt-\[calc\(/)
+    // What the chrome leaves above a page, taken back to the pixel: the header lies behind the clock and the bar.
+    const rooms = CONTENT_CLEARANCE.match(/(phone|tablet):pt-\S+/g) ?? []
+    expect(rooms).toHaveLength(2)
+    expect(heroIn(view.container)).toHaveClass(...rooms.map((room) => room.replace(':pt-', ':-mt-')))
   })
 
   it('runs under the floating sidebar on a desktop, and keeps its words clear of it', () => {
@@ -316,7 +319,9 @@ describe('hero', () => {
   })
 
   it('has a way back in the other corner, on a phone alone', () => {
-    const view = render(<Hero variant='app' title='Delta' back={{ href: '/apps', label: 'Back' }} icon={<span />} />)
+    const view = render(<Hero variant='app' title='Delta' back={{ href: '/apps', label: 'Back' }} icon={<span />} />, {
+      device: 'phone'
+    })
     const back = within(heroIn(view.container)).getByRole('link', { name: 'Back' })
 
     expect(back).toHaveAttribute('href', '/apps')

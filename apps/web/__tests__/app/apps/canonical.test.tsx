@@ -137,7 +137,7 @@ describe('the canonical app page as the product page', () => {
   })
 
   it('opens with the hero: the name, the subtitle, the meta line, Get and Share', async () => {
-    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)), { device: 'phone' })
     const hero = view.container.querySelector('[data-slot="hero"]')
 
     expect(hero?.querySelector('h1')).toHaveTextContent('Delta')
@@ -150,7 +150,7 @@ describe('the canonical app page as the product page', () => {
   })
 
   it('has a bar for a phone once the header has gone, with the name and the same Get, outside the header', async () => {
-    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)), { device: 'phone' })
     const bar = view.container.querySelector('[data-slot="product-bar"]') as HTMLElement
 
     // The header clips what is in it, and a bar inside would leave with it.

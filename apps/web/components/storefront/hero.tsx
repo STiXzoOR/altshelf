@@ -7,6 +7,7 @@ import { BackLink, type BackTarget } from '@/components/storefront/back-link'
 import { fourCornerGradient } from '@/lib/four-corner'
 import { isOptimisableImage } from '@/lib/image-hosts'
 import { tintPair, tintStyle } from '@/lib/tint'
+import { UNDER_CLEARANCE } from '@/modules/shell/clearance'
 
 /**
  * The product header (redesign §4.3, recipe C): an app's or a source's icon blurred into a field of its own colours,
@@ -52,10 +53,6 @@ interface HeroProps {
 /** A field blurred by 50 holds no more detail than a thumbnail. */
 const ART_SIZES = '128px'
 
-/** What the chrome leaves for the clock on a phone and for the bar on an iPad, taken back. */
-const FROM_THE_TOP =
-  'phone:-mt-[env(safe-area-inset-top)] tablet:-mt-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*18)]'
-
 /** To the screen's left edge under the sidebar, with what is on it kept to the measure. */
 const EDGE_TO_EDGE = '-ms-(--dock) ps-[calc(var(--dock)+var(--spare))] pe-(--spare)'
 
@@ -70,7 +67,12 @@ export function Hero(props: HeroProps) {
       data-slot='hero'
       data-variant={props.variant}
       style={tintStyle(props.tint)}
-      className={cn('relative isolate overflow-hidden bg-tint text-white', FROM_THE_TOP, EDGE_TO_EDGE, props.className)}
+      className={cn(
+        'relative isolate overflow-hidden bg-tint text-white',
+        UNDER_CLEARANCE,
+        EDGE_TO_EDGE,
+        props.className
+      )}
     >
       {/* The filter is outside the shade, so it gives back the colour that black takes from the icon. A grey has none
           to give back: a white icon stays exactly as dark as the shade and the veil leave it. */}

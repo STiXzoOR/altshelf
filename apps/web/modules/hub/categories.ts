@@ -71,6 +71,9 @@ const TINTS: Record<Category, string | undefined> = {
   utilities: 'oklch(0.7 0.17 55)'
 }
 
+/** How many apps a category needs for a row in the sidebar: a shelf's worth. */
+export const CATEGORY_MINIMUM_APPS = 6
+
 /** English names for a story, which has no locale. A page uses the `app` namespace through `categoryKey`. */
 export const CATEGORY_LABELS: Record<Category, string> = {
   developer: 'Developer Tools',
