@@ -1,7 +1,11 @@
+import { Renderer } from '@takumi-rs/core'
+import { container, image } from '@takumi-rs/helpers'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { buildBrandAssets } from '../../scripts/brand-assets.ts'
+import { brandIconSvg } from '@altshelf/ui/brand/icon'
+import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
+import { buildBrandAssets, rasterise } from '../../scripts/brand-assets.ts'
 
 /**
  * The icons are generated from the mark (`pnpm brand:build`) and committed, so two things can go wrong in silence: a
@@ -52,14 +56,86 @@ describe('the committed icons', () => {
   })
 })
 
+const renderer = new Renderer()
+
+/** The PNG inside a generated file: the file itself, or what an icon file holds after its 22 bytes of directory. */
+const pngOf = (path: string, bytes: Uint8Array): Buffer =>
+  Buffer.from(path.endsWith('.ico') ? bytes.subarray(22) : bytes)
+
+/** A PNG's pixels as RGBA, at the size its own header states. */
+async function pixelsOf(png: Buffer): Promise<Uint8Array> {
+  const box = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
+  return renderer.render(container({ style: box, children: [image({ src: new Uint8Array(png), ...box })] }), {
+    ...box,
+    format: 'raw'
+  })
+}
+
+/** The most that any channel of any pixel differs by, out of 255. Two sizes are as different as can be. */
+async function difference(one: Buffer, other: Buffer): Promise<number> {
+  const before = await pixelsOf(one)
+  const after = await pixelsOf(other)
+  if (before.length !== after.length) {
+    return Number.POSITIVE_INFINITY
+  }
+  return before.reduce((most, value, index) => Math.max(most, Math.abs(value - (after[index] ?? 0))), 0)
+}
+
+/**
+ * How far apart two builds of one icon may be.
+ *
+ * The files are built on whatever machine a maintainer has and checked on Linux. Rasterising is floating-point work, so
+ * another processor may round an edge or a step of the gradient differently, and rebuilding would never settle it. The
+ * bytes of a PNG are therefore not compared. `icon.svg` is text, is compared exactly, and is painted from the same
+ * palette, so a colour nudged by less than this still fails.
+ */
+const TOLERANCE = 3
+
 describe('a fresh build', () => {
-  // Bytes rather than decoded pixels: two builds in a row gave the same hashes (2026-12-23), so the encoder is stable.
-  it('writes exactly what is committed', async () => {
+  it('has the files that are committed, and no others', async () => {
     const assets = await buildBrandAssets()
 
     expect([...assets.keys()].toSorted()).toEqual(BUDGETS.map((budget) => budget.path).toSorted())
-    for (const [path, bytes] of assets) {
-      expect(committed(path).equals(bytes), `${path} is stale: run pnpm brand:build`).toBe(true)
+  })
+
+  it('writes the SVG that is committed, to the byte', async () => {
+    const assets = await buildBrandAssets()
+
+    expect(committed('apps/web/app/icon.svg').toString()).toBe(
+      new TextDecoder().decode(assets.get('apps/web/app/icon.svg'))
+    )
+  })
+
+  it('draws the rasters that are committed', async () => {
+    for (const [path, bytes] of await buildBrandAssets()) {
+      if (!path.endsWith('.svg')) {
+        const drift = await difference(pngOf(path, committed(path)), pngOf(path, bytes))
+        expect(drift, `${path} is stale: run pnpm brand:build`).toBeLessThanOrEqual(TOLERANCE)
+      }
     }
+  })
+})
+
+describe('the tolerance', () => {
+  const path = 'apps/web/public/icons/icon-512.png'
+  const icon = brandIconSvg({ appearance: 'default', shape: 'squircle' })
+
+  it.each([
+    {
+      change: 'a mark one hundredth larger',
+      svg: brandIconSvg({ appearance: 'default', shape: 'squircle', markScale: 0.73 }),
+      size: 512
+    },
+    {
+      change: 'the other mark',
+      svg: brandIconSvg({ appearance: 'default', shape: 'squircle', variant: 'small' }),
+      size: 512
+    },
+    { change: 'a slightly different mint', svg: icon.replace(BRAND_PALETTE.default.frame.hex, '#b0f9de'), size: 512 },
+    { change: 'another size', svg: icon, size: 511 }
+  ])('still refuses $change', async ({ svg, size }) => {
+    const changed = Buffer.from(await rasterise(renderer, svg, size))
+
+    expect(await difference(committed(path), changed)).toBeGreaterThan(TOLERANCE)
   })
 })

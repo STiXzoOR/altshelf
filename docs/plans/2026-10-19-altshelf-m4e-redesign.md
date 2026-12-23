@@ -907,7 +907,9 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
   - **`brand-assets.test.ts`:**
     - Each PNG's IHDR width and height match the table, and `favicon.ico`'s directory entry is 48.
     - Every file is under its budget.
-    - The drift check: `await buildBrandAssets()` equals the committed bytes for each path.
+    - The drift check: `await buildBrandAssets()` equals the committed `icon.svg` to the byte, and each raster to within
+      3 levels of 255 per channel. Amended on 2026-12-23: the files are built on a Mac and checked on Linux, where
+      floating-point rounding may differ.
 - [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/icon.test.ts` and
       `pnpm --filter @altshelf/web test __tests__/conventions/brand-assets.test.ts`. They fail.
 - [x] Implement `icon.ts`.

@@ -45,6 +45,18 @@ const RASTERS: readonly RasterAsset[] = [
   { path: 'apps/web/public/icons/maskable-512.png', size: 512, format: 'png', svg: square }
 ]
 
+/** One SVG drawn as a square image. */
+export async function rasterise(
+  renderer: Renderer,
+  svg: string,
+  size: number,
+  format: RasterAsset['format'] = 'png'
+): Promise<Uint8Array> {
+  const box = { width: size, height: size }
+  const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+  return renderer.render(container({ style: box, children: [image({ src, ...box })] }), { ...box, format })
+}
+
 /** Every generated file, by its path from the repository's root. */
 export async function buildBrandAssets(): Promise<ReadonlyMap<string, Uint8Array>> {
   const renderer = new Renderer()
@@ -53,10 +65,7 @@ export async function buildBrandAssets(): Promise<ReadonlyMap<string, Uint8Array
   ])
 
   for (const raster of RASTERS) {
-    const box = { width: raster.size, height: raster.size }
-    const src = `data:image/svg+xml;base64,${Buffer.from(raster.svg).toString('base64')}`
-    const node = container({ style: box, children: [image({ src, ...box })] })
-    assets.set(raster.path, await renderer.render(node, { ...box, format: raster.format }))
+    assets.set(raster.path, await rasterise(renderer, raster.svg, raster.size, raster.format))
   }
 
   return assets
