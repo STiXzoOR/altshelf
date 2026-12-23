@@ -719,10 +719,10 @@ describe("the root's scale", () => {
  */
 describe('the type roles', () => {
   const ROLES = {
-    header: { base: [28, 32], desktop: [34, 40] },
-    'large-title': { base: [34, 41], desktop: [28, 34] },
+    header: { base: [28, 32], desktop: [34, 40], spacing: '-0.014em' },
+    'large-title': { base: [34, 41], desktop: [28, 34], spacing: '-0.014em' },
     'title-1': { base: [20, 25], desktop: [22, 26] },
-    'title-2': { base: [22, 28], desktop: [20, 26] },
+    'title-2': { base: [22, 28], desktop: [20, 26], spacing: '-0.008em' },
     'title-3': { base: [16, 21], desktop: [15, 20] },
     headline: { base: [15, 20], desktop: [13, 16] },
     body: { base: [15, 20], desktop: [15, 22] },
@@ -738,7 +738,11 @@ describe('the type roles', () => {
 
   for (const [role, sizes] of Object.entries(ROLES)) {
     it(`text-${role} is ${sizes.base.join('/')} on a phone and a tablet, and ${sizes.desktop.join('/')} on a desktop`, () => {
-      expect(flat(utilityBlock(`text-${role}`))).toBe(`${pair(sizes.base)} @variant desktop { ${pair(sizes.desktop)} }`)
+      const spacing = 'spacing' in sizes ? ` letter-spacing: ${sizes.spacing};` : ''
+
+      expect(flat(utilityBlock(`text-${role}`))).toBe(
+        `${pair(sizes.base)}${spacing} @variant desktop { ${pair(sizes.desktop)} }`
+      )
     })
   }
 

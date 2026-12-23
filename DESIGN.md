@@ -168,6 +168,10 @@ reader's chosen text size. That root is 17 px at iOS's default setting, so every
 `--rem-scale`, 16/17 there and 1 elsewhere, and an iPhone paints the sizes below. The weight stays `font-*`: 700 on a
 title and 600 on everything else that is emphasised.
 
+Three roles are set a little tighter, at both sizes: `text-header` and `text-large-title` at `-0.014em`, and
+`text-title-2` at `-0.008em`. The role carries it, so a component adds no `tracking-*` of its own; the product's name in
+its header is the exception, at `-0.02em`.
+
 | Role               | iPhone and iPad | Desktop | Where                                              |
 | ------------------ | --------------- | ------- | -------------------------------------------------- |
 | `text-header`      | 28 / 32         | 34 / 40 | a product's name; a hero card's title              |
