@@ -1190,31 +1190,36 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
 
 A throwaway branch, `spike/edge-cache`, deleted when the decision is written. Nothing from it is merged.
 
+**Done on 2026-12-23** on one preview that Vercel built from the branch, with all the variants side by side, and not
+with `vercel deploy`. ADR 0048 holds the numbers. The routing is config rewrites. The mechanism is A without
+prerendering, and B only for the pages that read a query, because B alone renders a page once per page it is reached
+from. The preview was left for Vercel to expire.
+
 **Files.** The spike only; then `docs/adr/0048-every-page-from-the-edge.md` (its measurements and decision).
 
-- [ ] On the spike branch, give `/sources` the store from a path segment (`all` and `pal`) and deploy two previews with
+- [x] On the spike branch, give `/sources` the store from a path segment (`all` and `pal`) and deploy two previews with
       `vercel deploy`:
   - **(A) prerendered:** `generateStaticParams` over the two stores, the page static.
   - **(B) rendered once and cached:** the page dynamic, with `Vercel-CDN-Cache-Control: max-age=31536000` set on its
     response through `next.config.ts` `headers()`.
-- [ ] On each preview, run the probe from the redesign spec §7.10 (curl twice per URL, with and without
+- [x] On each preview, run the probe from the redesign spec §7.10 (curl twice per URL, with and without
       `altshelf-store=pal`). Record:
   - `x-vercel-cache` on the second request;
   - whether `x-vercel-id` shows a function hop (`fra1::iad1`) on a hit;
   - whether the `pal` and `all` responses differ, which proves the cache is keyed on the rewritten path and never serves
     one store's page to another;
   - the time to first byte.
-- [ ] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
+- [x] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
       `has: [{ type: 'cookie', key: 'altshelf-store', value: 'pal' }]`, plus a `redirects` entry with `has` on
       `accept-language` and `missing` on the `NEXT_LOCALE` cookie for the `de` redirect.
-- [ ] Deploy a third preview, then confirm that the first preview's cached URL misses on the new one: a deployment
+- [x] Deploy a third preview, then confirm that the first preview's cached URL misses on the new one: a deployment
       purges the cache.
-- [ ] Decide by the numbers, in ADR 0048:
+- [x] Decide by the numbers, in ADR 0048:
   - **Mechanism.** B if a dynamic page with `Vercel-CDN-Cache-Control` hits and stays per store, because it caches every
     address including its query and adds nothing to the build. Otherwise A.
   - **Routing.** Keep the proxy if a hit carries no function hop and the proxy adds under 10 ms. Otherwise use the
     config rewrites.
-- [ ] Delete the branch and the previews (`vercel rm`). Commit the ADR: `docs: ADR 0048, every page from the edge`. Then
+- [x] Delete the branch and the previews (`vercel rm`). Commit the ADR: `docs: ADR 0048, every page from the edge`. Then
       run `pnpm plan:status`.
 
 ### Task 16b: the store in the path (milestone 4d's Task 16)

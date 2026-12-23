@@ -1,7 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from './i18n/routing.ts'
-import { STORE_COOKIE, storeOf } from './modules/shell/store-cookie.ts'
 
 /**
  * Locale negotiation, and nothing else.
@@ -11,16 +9,7 @@ import { STORE_COOKIE, storeOf } from './modules/shell/store-cookie.ts'
  *
  * Milestone 8 adds the single-source mode decision here (ADR 0038) — a branch above this call, on the same request.
  */
-const intl = createMiddleware(routing)
-
-export default function proxy(request: NextRequest) {
-  if (!request.nextUrl.pathname.startsWith('/spike-')) {
-    return intl(request)
-  }
-  const url = request.nextUrl.clone()
-  url.pathname = `/en-GB/${storeOf(request.cookies.get(STORE_COOKIE)?.value)}${url.pathname}`
-  return NextResponse.rewrite(url)
-}
+export default createMiddleware(routing)
 
 export const config = {
   /**
@@ -32,6 +21,6 @@ export const config = {
    * the catalogue is a 404.
    */
   matcher: [
-    '/((?!api|cfg-|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)'
+    '/((?!api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)'
   ]
 }
