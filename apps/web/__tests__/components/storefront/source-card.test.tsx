@@ -85,7 +85,7 @@ describe('source-card', () => {
   it('shows no flags at all for a source that carries none', () => {
     const view = renderCard()
 
-    expect(view.container.querySelector('[data-slot="chart-card-meta"]')).toHaveTextContent(/^Developer$/)
+    expect(view.container.querySelector('[data-slot="chart-card-meta"]')?.textContent).toMatch(/^Developer$/)
   })
 
   it('has no axe violations', async () => {

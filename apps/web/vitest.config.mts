@@ -63,8 +63,7 @@ export default defineConfig({
         plugins: [storybookTest({ configDir: path.join(root, '.storybook') })],
         test: {
           name: 'storybook',
-          browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }] },
-          setupFiles: ['.storybook/vitest.setup.ts']
+          browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }] }
         }
       }
     ]
