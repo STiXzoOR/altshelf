@@ -2996,6 +2996,9 @@ it('orders labels as LABELS does', () =>
 - Produces: `VersionsOverlay(props: { title: string; closeLabel: string; children: ReactNode })`, a client component
   that closes with `router.back()`.
 
+- [ ] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
+      until the reader reveals them. They never were (found on 2026-12-23; spec §7.8 blurs "icon, screenshots and
+      artwork").
 - [ ] Failing tests:
   - `canonical.test.tsx`: "the product page is, in order:
     - the header (recipe C), with the glowing icon, name, subtitle, the source · trust link, Get with
@@ -3194,6 +3197,8 @@ it('orders labels as LABELS does', () =>
   - It shows two lockups with their Get, or nothing.
   - Its loading state is allowed, because a pathname is request-shaped (§3).
 
+- [ ] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
+      list and on its own page. It never was (found on 2026-12-23).
 - [ ] Failing tests:
   - `not-found.test.tsx`: "an unknown address shows the mark, `This page isn't on the shelf`, closest matches for its
     last segment, and Today and Search buttons". axe clean.
