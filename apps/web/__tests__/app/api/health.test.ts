@@ -51,6 +51,8 @@ describe('the health route', () => {
     // Production is built where its secrets are not, so the first place that can miss one is the running site. The
     // deploy workflow asks this route before it calls a deployment good.
     vi.resetModules()
+    // Continuous integration sets the escape for the whole job; a deployment never does.
+    vi.stubEnv('SKIP_ENV_VALIDATION', undefined)
     vi.stubEnv('GITHUB_APP_ID', undefined)
     const logged = vi.spyOn(console, 'error').mockReturnValue()
     const response = await (await import('@/app/api/health/route')).GET()
