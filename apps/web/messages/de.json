@@ -1,5 +1,6 @@
 {
   "hub": {
+    "ogCount": "{apps, plural, one {# App} other {# Apps}} aus {sources, plural, one {# Quelle} other {# Quellen}}",
     "home": "Heute",
     "sourceHome": "Start",
     "apps": "Apps",

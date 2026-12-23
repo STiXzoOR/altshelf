@@ -3373,7 +3373,7 @@ Home, app and source pages have one today. Every other page is shared without a 
 one line). All are 1200 × 630, carry the mark and "AltShelf", and sit on the publisher's colour or the ink ground of
 Task 10.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - the title, the subtitle and the site name are each on a line of their own. Today they run together, because the card
     never sets `display: 'flex'`;
   - each shape puts its words and pictures on the card, white words on a ground that reaches AA against them;
@@ -3384,9 +3384,9 @@ Task 10.
     page cannot be shared blank;
   - `head.spec.ts`: on each page type `og:image`, its `alt`, width and height, `og:title`, `og:description`, `og:url`,
     `og:site_name` and `twitter:card=summary_large_image` are there, and the image answers 200 as a PNG under 300 KB.
-- [ ] Implement. The images are cached at the edge by Task 16d's rule.
-- [ ] Look at one card of each shape at full size, and at the 300 px width a chat shows it at.
-- [ ] Commit `feat(web): every page has a share image of its own`; `pnpm plan:status`.
+- [x] Implement. The images are cached at the edge by Task 16d's rule.
+- [x] Look at one card of each shape at full size, and at the 300 px width a chat shows it at.
+- [x] Commit `feat(web): every page has a share image of its own`; `pnpm plan:status`.
 
 ### Task 54b: what a search engine reads
 

@@ -59,8 +59,16 @@ describe('the proxy matcher', () => {
     expect(runs('/en-GB/apps/com.rileytestut.Delta')).toBe(true)
   })
 
-  it("leaves a share image's address alone, which carries the prefix because Next writes it", () => {
-    expect(runs('/en-GB/all/apps/com.rileytestut.Delta/opengraph-image-1b4ryn')).toBe(false)
+  it.each([
+    '/opengraph-image',
+    '/apps/com.rileytestut.Delta/opengraph-image',
+    '/de/apps/com.rileytestut.Delta/opengraph-image',
+    // What Next writes for a page that names no image of its own: the file's place in the tree.
+    '/en-GB/all/opengraph-image'
+  ])('leaves the share image at %s alone, so a page and its picture are in one language', (address) => {
+    expect(runs(address)).toBe(false)
+    expect(runs(address, { headers: GERMAN })).toBe(false)
+    expect(runs(address, { cookies: { NEXT_LOCALE: 'de' } })).toBe(false)
   })
 
   it.each([

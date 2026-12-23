@@ -1,0 +1,270 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CLIP, DELTA, DELTA_BETA, DOLPHIN, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
+import type { SearchQuery } from '@/data/hub-types'
+import {
+  aboutCard,
+  appCard,
+  appsCard,
+  categoryCard,
+  homeCard,
+  newsCard,
+  sourceAppCard,
+  sourceAppsCard,
+  sourceCard,
+  sourceNewsCard,
+  sourcesCard
+} from '@/modules/hub/og-subjects'
+import { APP, BUNDLE_ID, resetCatalog, SLUG, SOURCE, stubCatalog } from '../../helpers/catalog.ts'
+import { CANONICAL, EMPTY, GAMES_FRONT, resetHub, stubHub } from '../../helpers/hub.ts'
+import { resetShare, withhold } from '../../helpers/share.ts'
+
+vi.mock('@/data/hub', async () => ({ hub: (await import('../../helpers/hub.ts')).currentHub }))
+vi.mock('@/data/repository', async () => ({
+  repository: (await import('../../helpers/catalog.ts')).currentRepository
+}))
+vi.mock('@/data/share', async () => ({ share: (await import('../../helpers/share.ts')).currentShare }))
+
+afterEach(() => {
+  resetHub()
+  resetCatalog()
+  resetShare()
+})
+
+const LOCALE = 'en-GB'
+
+const MATURE = { ...DELTA, app: { ...DELTA.app, labels: ['mature' as const], sensitive: true } }
+const icon = { name: 'Delta', url: DELTA.app.iconUrl }
+
+/** Everything a card would draw a picture from. */
+const urlsIn = (card: unknown): string[] => JSON.stringify(card).match(/https?:[^"]+/g) ?? []
+
+describe('the site’s own pages', () => {
+  it('Today says what AltShelf is, and how much of it there is', async () => {
+    expect(await homeCard(LOCALE)).toEqual({
+      shape: 'page',
+      title: 'Every AltStore source, on one shelf.',
+      line: '3 apps from 2 sources'
+    })
+  })
+
+  it('Today, before anything is indexed, claims no numbers', async () => {
+    stubHub(EMPTY)
+    expect(await homeCard(LOCALE)).toEqual({
+      shape: 'page',
+      title: 'Every AltStore source, on one shelf.',
+      line: 'Every app across every source AltShelf indexes.'
+    })
+  })
+
+  it('News and About are a title and a line', async () => {
+    expect(await newsCard(LOCALE)).toMatchObject({ shape: 'page', title: 'News' })
+    expect(await aboutCard(LOCALE)).toMatchObject({ shape: 'page', title: 'About AltShelf' })
+  })
+
+  it('Apps is the most carried ones, and how many there are', async () => {
+    stubHub({ shelves: () => Promise.resolve([{ kind: 'popular', listings: [DELTA, PROVENANCE] }]) })
+    expect(await appsCard(LOCALE)).toEqual({
+      shape: 'list',
+      title: 'Apps',
+      count: '3 apps',
+      icons: [icon, { name: 'Provenance', url: PROVENANCE.app.iconUrl }]
+    })
+  })
+
+  it('the directory is its top sources, and how many there are', async () => {
+    const url = 'https://raw.githubusercontent.com/example/altsource/main/icon.png'
+    stubHub({ topSources: () => Promise.resolve([{ ...STIX, iconUrl: url }]) })
+    expect(await sourcesCard(LOCALE)).toEqual({
+      shape: 'list',
+      title: 'Sources',
+      count: '2 sources',
+      icons: [{ name: STIX.name, url }]
+    })
+  })
+})
+
+describe('the words of a card', () => {
+  it('are in the language of the address it was asked for at, and English where German has none', async () => {
+    expect(await homeCard('de')).toMatchObject({ line: '3 Apps aus 2 Quellen' })
+    expect(await sourceCard('de', SLUG)).toMatchObject({ trust: 'Entwickler · 42 apps' })
+    expect(await appCard('de', BUNDLE_ID, 'versions')).toMatchObject({ subtitle: 'Versionsverlauf' })
+  })
+})
+
+describe('the icons on a shelf', () => {
+  const shelf = async (...listings: (typeof DELTA)[]) => {
+    stubHub({
+      shelves: () => Promise.resolve([{ kind: 'popular', listings }]),
+      search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null })
+    })
+    const card = await appsCard(LOCALE)
+    return card.shape === 'list' ? card.icons.map((entry) => entry.name) : []
+  }
+
+  it('are ones that can be fetched, because a row of letters says nothing', async () => {
+    expect(await shelf(CLIP, DOLPHIN, DELTA)).toEqual(['Delta'])
+  })
+
+  it('go on with the newest where too few of the most carried have one', async () => {
+    const asked: SearchQuery[] = []
+    stubHub({
+      shelves: () => Promise.resolve([{ kind: 'popular', listings: [CLIP] }]),
+      categoryFront: () => Promise.resolve({ ...GAMES_FRONT, popular: [CLIP] }),
+      search: (query) => {
+        asked.push(query)
+        return Promise.resolve({ listings: [DELTA, PROVENANCE], total: 2, nextOffset: null })
+      }
+    })
+
+    expect(await appsCard(LOCALE)).toMatchObject({ icons: [{ name: 'Delta' }, { name: 'Provenance' }] })
+    expect(await categoryCard(LOCALE, 'games')).toMatchObject({ icons: [{ name: 'Delta' }, { name: 'Provenance' }] })
+    expect(asked).toMatchObject([
+      { q: '', sort: 'recent' },
+      { q: '', sort: 'recent', category: 'games' }
+    ])
+  })
+
+  it('show one picture once, whoever else uses it', async () => {
+    expect(await shelf(DELTA, DELTA_BETA)).toEqual(['Delta'])
+  })
+
+  it('leave out what is mature, and what may not be shown', async () => {
+    expect(await shelf(MATURE, PROVENANCE)).toEqual(['Provenance'])
+    withhold(PROVENANCE.app.bundleId)
+    expect(await shelf(DELTA, PROVENANCE)).toEqual(['Delta'])
+  })
+})
+
+describe('a category', () => {
+  it('is its name, its most carried apps and how many there are', async () => {
+    stubHub({ categoryFront: () => Promise.resolve({ ...GAMES_FRONT, popular: [CLIP, DELTA] }) })
+    expect(await categoryCard(LOCALE, 'games')).toEqual({
+      shape: 'list',
+      title: 'Games',
+      count: '2 apps',
+      icons: [icon]
+    })
+  })
+
+  it('is nothing for a word somebody typed, or one with nothing in it', async () => {
+    expect(await categoryCard(LOCALE, 'nonsense')).toBeNull()
+    expect(await categoryCard(LOCALE, 'social')).toBeNull()
+  })
+})
+
+describe('an app', () => {
+  it('is its icon, its words, its category and the source it is recommended from', async () => {
+    expect(await appCard(LOCALE, BUNDLE_ID)).toEqual({
+      shape: 'app',
+      icon,
+      name: 'Delta',
+      subtitle: 'Classic games, one app',
+      source: STIX.name,
+      category: 'Games',
+      tint: 'oklch(0.6 0.2 20)'
+    })
+  })
+
+  it('names no category for one filed under Other', async () => {
+    const listing = { ...DELTA, app: { ...DELTA.app, category: 'other' } }
+    stubHub({ canonicalApp: () => Promise.resolve({ ...CANONICAL, listing }) })
+    expect(await appCard(LOCALE, BUNDLE_ID)).not.toHaveProperty('category')
+  })
+
+  it('says it is the version history when it is', async () => {
+    expect(await appCard(LOCALE, BUNDLE_ID, 'versions')).toMatchObject({ name: 'Delta', subtitle: 'Version history' })
+    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID, 'versions')).toMatchObject({ subtitle: 'Version history' })
+  })
+
+  it('that is mature is a page: its name and one line, with no artwork', async () => {
+    stubHub({ canonicalApp: () => Promise.resolve({ ...CANONICAL, listing: MATURE }) })
+    const card = await appCard(LOCALE, BUNDLE_ID)
+
+    expect(card).toEqual({ shape: 'page', title: 'Delta', line: 'Available from 1 source' })
+    expect(urlsIn(card)).toEqual([])
+  })
+
+  it('that may not be shown is one too', async () => {
+    withhold(BUNDLE_ID)
+    expect(await appCard(LOCALE, BUNDLE_ID)).toMatchObject({ shape: 'page', title: 'Delta' })
+    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID)).toEqual({ shape: 'page', title: 'Delta', line: SOURCE.name })
+  })
+
+  it('in one source is that source’s copy', async () => {
+    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID)).toMatchObject({
+      shape: 'app',
+      name: 'Delta',
+      source: SOURCE.name
+    })
+  })
+
+  it('in a source whose artwork may not be shown has none either, whatever the catalogue says of the app', async () => {
+    withhold(SLUG)
+    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID)).toMatchObject({ shape: 'page' })
+  })
+
+  it('that is mature in one source is a page there', async () => {
+    stubCatalog({ app: () => Promise.resolve({ ...APP, listing: MATURE }) })
+    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID)).toMatchObject({ shape: 'page' })
+  })
+
+  it('nobody carries is nothing', async () => {
+    expect(await appCard(LOCALE, 'com.example.nobody')).toBeNull()
+    expect(await sourceAppCard(LOCALE, SLUG, 'com.example.nobody')).toBeNull()
+    expect(await sourceAppCard(LOCALE, 'nobody', BUNDLE_ID)).toBeNull()
+  })
+})
+
+describe('a source', () => {
+  it('is its icon, its trust and the apps it puts first', async () => {
+    stubCatalog({
+      source: () => Promise.resolve({ ...SOURCE, appCount: 12, featuredApps: [PROVENANCE.app.bundleId] }),
+      listings: () => Promise.resolve([DELTA, PROVENANCE])
+    })
+    expect(await sourceCard(LOCALE, SLUG)).toEqual({
+      shape: 'source',
+      icon: { name: SOURCE.name, ...(SOURCE.iconUrl === undefined ? {} : { url: SOURCE.iconUrl }) },
+      name: SOURCE.name,
+      trust: 'Developer · 12 apps',
+      icons: [{ name: 'Provenance', url: PROVENANCE.app.iconUrl }, icon],
+      tint: 'oklch(0.7 0.1 200)'
+    })
+  })
+
+  it('has a list of its apps under its own name', async () => {
+    expect(await sourceAppsCard(LOCALE, SLUG)).toMatchObject({
+      shape: 'list',
+      title: SOURCE.name,
+      icons: [icon],
+      tint: 'oklch(0.7 0.1 200)'
+    })
+  })
+
+  it('has a page for its news', async () => {
+    expect(await sourceNewsCard(LOCALE, SLUG)).toEqual({
+      shape: 'page',
+      title: 'News',
+      line: `What ${SOURCE.name} has announced, newest first.`,
+      tint: 'oklch(0.7 0.1 200)'
+    })
+  })
+
+  it('that may not be shown has no artwork on any of its cards', async () => {
+    withhold(SLUG)
+    const cards = [
+      await sourceCard(LOCALE, SLUG),
+      await sourceAppsCard(LOCALE, SLUG),
+      await sourceNewsCard(LOCALE, SLUG)
+    ]
+
+    expect(cards.flatMap((card) => urlsIn(card))).toEqual([])
+    expect(cards[0]).toMatchObject({ shape: 'page', title: SOURCE.name })
+    expect(cards[1]).toMatchObject({ shape: 'page', title: SOURCE.name })
+  })
+
+  it('nobody has is nothing', async () => {
+    for (const card of [sourceCard, sourceAppsCard, sourceNewsCard]) {
+      expect(await card(LOCALE, 'nobody')).toBeNull()
+    }
+  })
+})

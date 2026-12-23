@@ -707,9 +707,10 @@ per icon.
 ### 7.7 Metadata and Open Graph
 
 `generateMetadata` on every page: title, description, canonical, Open Graph and Twitter cards, `themeColor` per scheme.
-Open Graph images are generated per app and per source with Takumi (`takumi-js`, native on Vercel's Node runtime)
-rendering ogimagecn-style components: icon on the tint, name, developer, "Available from N sources" or the source's app
-count, the AltShelf mark. `sitemap.ts` lists sources, canonical apps and news; `robots.ts` disallows `/api/`.
+Every page has an Open Graph image of its own, drawn with Takumi (native on Vercel's Node runtime) in one of four
+shapes: an app, a source, a list or a page, on the publisher's colour or the brand's ink, with the AltShelf mark. Mature
+artwork never reaches one (redesign plan, Task 54a). `sitemap.ts` lists sources, canonical apps and news; `robots.ts`
+disallows `/api/`.
 
 ### 7.8 Public API
 

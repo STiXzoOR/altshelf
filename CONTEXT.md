@@ -139,6 +139,12 @@ per page on the element that paints it — a hero, a feature card without artwor
 to reach AA. It is never painted as a literal and never applied to text, and it is not the key colour: the Get pill is
 AltShelf's teal on every page whatever the publisher chose.
 
+## Share image
+
+The picture a link to a page shows in a chat or a feed, drawn from the catalogue when it is first asked for. What it
+draws is a **share card**, in one of four shapes: an app, a source, a list or a page. It leaves AltShelf, where nobody
+can lift a blur, so artwork that is mature, or from a feed not read since an upgrade, is never on one.
+
 ## Featured
 
 The apps a page puts first. A source's featured apps are the bundle ids its feed lists as `featuredApps`, in the

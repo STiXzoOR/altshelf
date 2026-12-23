@@ -14,7 +14,12 @@ describe("the site's address", () => {
     expect(String(metadata.metadataBase)).toBe('https://altshelf.app/')
   })
 
-  it('is what the home page calls itself', () => {
-    expect(home).toHaveProperty('metadata.alternates.canonical', '/')
+  it('is what the home page calls itself, and where its picture is', async () => {
+    const props = { params: Promise.resolve({ locale: 'en-GB', store: 'all' }), searchParams: Promise.resolve({}) }
+
+    expect(await home.generateMetadata(props)).toMatchObject({
+      alternates: { canonical: '/' },
+      openGraph: { url: '/', images: [{ url: '/opengraph-image' }] }
+    })
   })
 })

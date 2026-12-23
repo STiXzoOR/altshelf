@@ -1,7 +1,10 @@
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { globSync } from 'tinyglobby'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { expectNotFound } from '../../helpers/catalog.ts'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 
 /**
@@ -20,6 +23,18 @@ vi.mock('@/data/repository', async () => {
   return { repository: helpers.currentRepository }
 })
 
+vi.mock('@/data/share', async () => ({ share: (await import('../../helpers/share.ts')).currentShare }))
+
+/** The site's own image route, which a card asks for its icons. */
+let icon = () => new HttpResponse(PNG, { headers: { 'content-type': 'image/png' } })
+const server = setupServer(http.get('https://altshelf.app/_next/image', () => icon()))
+
+/** One pixel. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64'
+)
+
 const CACHED = 'public, s-maxage=31536000, stale-while-revalidate=86400'
 
 const search = await import('@/app/api/v1/search/route')
@@ -27,9 +42,22 @@ const sources = await import('@/app/api/v1/sources/route')
 const source = await import('@/app/api/v1/sources/[slug]/route')
 const app = await import('@/app/api/v1/apps/[bundleId]/route')
 const health = await import('@/app/api/health/route')
-const hubImage = await import('@/app/[locale]/[store]/(hub)/opengraph-image')
-const sourceImage = await import('@/app/[locale]/[store]/(hub)/sources/[slug]/opengraph-image')
-const appImage = await import('@/app/[locale]/[store]/(hub)/apps/[bundleId]/opengraph-image')
+
+type Params = Record<'bundleId' | 'category' | 'locale' | 'slug' | 'store', string>
+type ImageModule = { default: (props: { params: Promise<Params> }) => Promise<Response> }
+
+/** Every share image there is, by its file, so that one added tomorrow is asked too. */
+const images = Object.entries(
+  import.meta.glob<ImageModule>('../../../app/**/opengraph-image.tsx', { eager: true })
+).map(([file, module]) => [file.replace('../../../', ''), module] as const)
+
+const subject = Promise.resolve({
+  locale: 'en-GB',
+  store: 'all',
+  slug: 'stix',
+  bundleId: 'com.rileytestut.Delta',
+  category: 'games'
+})
 
 const request = (path: string): Request => new Request(`https://altshelf.app${path}`)
 const slug = Promise.resolve({ locale: 'en-GB', slug: 'stix' })
@@ -42,14 +70,19 @@ const HANDLERS: Record<string, () => Promise<Response>> = {
   'app/api/v1/sources/[slug]/route.ts': () => source.GET(request('/api/v1/sources/stix'), { params: slug }),
   'app/api/v1/apps/[bundleId]/route.ts': () =>
     app.GET(request('/api/v1/apps/com.rileytestut.Delta'), { params: bundleId }),
-  'app/[locale]/[store]/(hub)/opengraph-image.tsx': () =>
-    hubImage.default({ params: Promise.resolve({ locale: 'en-GB' }) }),
-  'app/[locale]/[store]/(hub)/sources/[slug]/opengraph-image.tsx': () => sourceImage.default({ params: slug }),
-  'app/[locale]/[store]/(hub)/apps/[bundleId]/opengraph-image.tsx': () => appImage.default({ params: bundleId })
+  ...Object.fromEntries(images.map(([file, module]) => [file, () => module.default({ params: subject })]))
 }
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' })
+})
 
 afterEach(() => {
   resetHub()
+})
+
+afterAll(() => {
+  server.close()
 })
 
 describe('every public API response and Open Graph image is cacheable until the next deployment', () => {
@@ -69,6 +102,32 @@ describe('every public API response and Open Graph image is cacheable until the 
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe(CACHED)
   })
+
+  it('keeps a card whose icon did not come for a minute, so the next one may have it', async () => {
+    const whole = icon
+    icon = () => new HttpResponse(null, { status: 502 })
+    const answer = HANDLERS['app/[locale]/[store]/apps/[bundleId]/opengraph-image.tsx']
+    const response = await answer?.()
+    icon = whole
+
+    expect(response?.status).toBe(200)
+    expect(response?.headers.get('cache-control')).toBe('public, s-maxage=60')
+  })
+
+  it.each(images.filter(([file]) => /\[(bundleId|category|slug)\]/.test(file)))(
+    '%s is a 404 where its page is, which the edge does not keep',
+    async (_file, module) => {
+      const nobody = {
+        locale: 'en-GB',
+        store: 'all',
+        slug: 'nobody',
+        bundleId: 'com.example.nobody',
+        category: 'nonsense'
+      }
+
+      await expectNotFound(() => module.default({ params: Promise.resolve(nobody) }))
+    }
+  )
 
   it('leaves a refusal out: a mistake in a query is answered again', async () => {
     const response = await search.GET(request('/api/v1/search?sort=nonsense'))
