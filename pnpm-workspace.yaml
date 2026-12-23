@@ -130,7 +130,7 @@ allowBuilds:
   '@parcel/watcher': true # native file watching used by Storybook and Tailwind
   esbuild: true # native binary download
   '@takumi-rs/core': true # native renderer, milestone 5
-  oxlint-tsgolint: 7.1.2000
+  oxlint-tsgolint: true # native tsgo binary
   lefthook: true # installs git hooks on postinstall
-  msw: 3.0.13
+  msw: false # only used through msw/node; its postinstall writes a browser service worker we never serve
   '@swc/core': false # next-intl's plugin pulls it in; the native binding ships as a platform package, not from this script
