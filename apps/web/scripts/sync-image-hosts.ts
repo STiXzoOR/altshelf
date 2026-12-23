@@ -29,15 +29,35 @@ const outPath = join(import.meta.dirname, '../lib/image-hosts.ts')
 export const PATTERN_LIMIT = 50
 
 /** Suffixes that are a registrar's, not a publisher's, so the label in front of them is the site. */
-const PUBLIC_SUFFIXES = [
-  'github.io',
-  'githubusercontent.com',
-  'pages.dev',
-  'vercel.app',
+const PUBLIC_SUFFIXES = ['github.io', 'githubusercontent.com']
+
+/**
+ * Domains on which anybody can run a server or put one in front of theirs. A wildcard over one of these is
+ * `hostname: '**'` by another name, because such a server can answer with any picture, or send the route to one.
+ * GitHub's two above only keep files.
+ */
+const STRANGERS_SERVERS = [
+  'amazonaws.com',
+  'azurewebsites.net',
+  'b-cdn.net',
+  'cloudfront.net',
+  'cloudfunctions.net',
+  'deno.dev',
+  'firebaseapp.com',
+  'fly.dev',
+  'glitch.me',
+  'herokuapp.com',
   'netlify.app',
-  'workers.dev',
+  'on.aws',
+  'onrender.com',
+  'pages.dev',
+  'railway.app',
+  'replit.app',
+  'run.app',
+  'trycloudflare.com',
+  'vercel.app',
   'web.app',
-  'firebaseapp.com'
+  'workers.dev'
 ]
 
 /** A country's registrar that sells names under a second word, such as `com.br` and `co.uk`. */
@@ -50,10 +70,12 @@ const COUNTRY_SUFFIX = /\.(?:ac|co|com|edu|gov|net|org)\.[a-z]{2}$/
 const OPEN_PROXIES = ['duckduckgo.com']
 
 /**
- * Hosts that answer a browser and refuse a server (seen 2026-12-24: 200 to a phone, 403 to anything else). On the list,
- * their pictures would reach nobody. Off it, a page loads them from the host itself, and only a share card goes without.
+ * Hosts that answer a browser and refuse a server (seen 2026-12-24: 200 to a phone, 403 to anything else). A page would
+ * ask the route in vain and then the host itself, so it asks the host at once. Only a share card goes without.
  */
 const BROWSERS_ONLY = ['fastsign.dev']
+
+const LEFT_OUT = new Set([...STRANGERS_SERVERS, ...OPEN_PROXIES, ...BROWSERS_ONLY])
 
 /** An app's page shows this many of its screenshots before anybody scrolls. */
 const SCREENSHOTS = 3
@@ -78,7 +100,7 @@ function domainOf(hostname: string): string {
 function hostOf(url: string): string | undefined {
   const parsed = URL.parse(url)
 
-  return parsed?.protocol === 'https:' && parsed.port === '' ? parsed.hostname : undefined
+  return parsed?.protocol === 'https:' && parsed.port === '' && parsed.search === '' ? parsed.hostname : undefined
 }
 
 const covers = (pattern: string, hostname: string): boolean =>
@@ -96,7 +118,7 @@ export function patternsFrom(artwork: readonly Artwork[]): string[] {
   for (const picture of artwork) {
     const hostname = hostOf(picture.url)
     const domain = hostname === undefined ? undefined : domainOf(hostname)
-    if (domain !== undefined && ![...OPEN_PROXIES, ...BROWSERS_ONLY].includes(domain)) {
+    if (domain !== undefined && !LEFT_OUT.has(domain)) {
       const pattern = hostname === domain ? domain : `**.${domain}`
       weight.set(pattern, (weight.get(pattern) ?? 0) + picture.weight)
     }
@@ -173,10 +195,11 @@ export function fileFrom(patterns: readonly string[]): string {
  * is on GitHub. So anybody can have a picture they put there resized through this domain. That is accepted: GitHub
  * alone allows it, the catalogue cannot do without GitHub, and the others add no way in that it does not give. The
  * route answers with pictures only, at the widths and the quality this site uses, and keeps each for 30 days, so
- * asking again for the same one costs nothing. Asking for many is a matter for the firewall and not for this list.
+ * asking again for the same one costs nothing. An address with a query is refused, because \`?n=1\`, \`?n=2\` would buy
+ * the same picture again. Asking for many pictures is a matter for the firewall and not for this list.
  *
- * A host that fetches any address it is given is not accepted, because it would make the list meaningless.
- * \`images:sync\` leaves those out by name.
+ * A host that fetches any address it is given is not accepted, nor a domain on which anybody can run a server, because
+ * either would make the list meaningless. \`images:sync\` leaves those out by name.
  */
 export const IMAGE_PATTERNS: readonly string[] = [
 ${patterns.map((pattern) => `  '${pattern}'`).join(',\n')}
@@ -184,7 +207,7 @@ ${patterns.map((pattern) => `  '${pattern}'`).join(',\n')}
 
 /**
  * Whether \`next/image\` may transform this URL, or must pass it through untouched. The route takes https on its own
- * port and nothing else, and refuses any other address with an error where the picture should be.
+ * port, without a query, and refuses any other address with an error where the picture should be.
  */
 export function isOptimisableImage(url: string | undefined): boolean {
   if (url === undefined) {
@@ -197,6 +220,7 @@ export function isOptimisableImage(url: string | undefined): boolean {
     return (
       parsed.protocol === 'https:' &&
       parsed.port === '' &&
+      parsed.search === '' &&
       IMAGE_PATTERNS.some((pattern) =>
         pattern.startsWith('**.') ? parsed.hostname.endsWith(pattern.slice(2)) : parsed.hostname === pattern
       )

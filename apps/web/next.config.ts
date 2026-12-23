@@ -66,8 +66,13 @@ const nextConfig: NextConfig = {
       protocol: 'https' as const,
       hostname,
       port: '',
-      pathname: '/**'
+      pathname: '/**',
+      // None, and not any: Next compares it as it is written. Each query would be a picture to resize and pay for.
+      search: ''
     })),
+    // Next's own without 3840, which costs the most. Only two pictures could ask for it: a page's header art, which is
+    // under a blur, and a landscape screenshot on a hero card, about 1165 px wide, which 2048 gives nearly two for each.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     minimumCacheTTL: 60 * 60 * 24 * 30
   }
 }

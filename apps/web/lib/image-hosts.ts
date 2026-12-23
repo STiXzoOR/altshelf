@@ -11,10 +11,11 @@
  * is on GitHub. So anybody can have a picture they put there resized through this domain. That is accepted: GitHub
  * alone allows it, the catalogue cannot do without GitHub, and the others add no way in that it does not give. The
  * route answers with pictures only, at the widths and the quality this site uses, and keeps each for 30 days, so
- * asking again for the same one costs nothing. Asking for many is a matter for the firewall and not for this list.
+ * asking again for the same one costs nothing. An address with a query is refused, because `?n=1`, `?n=2` would buy
+ * the same picture again. Asking for many pictures is a matter for the firewall and not for this list.
  *
- * A host that fetches any address it is given is not accepted, because it would make the list meaningless.
- * `images:sync` leaves those out by name.
+ * A host that fetches any address it is given is not accepted, nor a domain on which anybody can run a server, because
+ * either would make the list meaningless. `images:sync` leaves those out by name.
  */
 export const IMAGE_PATTERNS: readonly string[] = [
   'delvek.net',
@@ -26,8 +27,8 @@ export const IMAGE_PATTERNS: readonly string[] = [
   '**.thuthuatjb.com',
   '**.archive.org',
   '**.imgur.com',
-  'github.com',
   '**.github.io',
+  'github.com',
   '**.altstore.io',
   '**.sidestore.io',
   '**.cizzuk.net',
@@ -47,12 +48,12 @@ export const IMAGE_PATTERNS: readonly string[] = [
   '**.bruu.eu',
   '**.jvrcruz.games',
   '**.salupovteam.com',
-  '**.twimg.com',
   '**.anneferret.eu',
   '**.as207960.net',
   'theodyssey.dev',
   '**.appfair.net',
   '**.inmystream.it',
+  '**.twimg.com',
   '**.catbox.moe',
   '**.ipa4fun.com',
   '**.manicemu.site',
@@ -60,18 +61,18 @@ export const IMAGE_PATTERNS: readonly string[] = [
   '**.thatfinn.dev',
   'taurine.app',
   '**.woc.earth',
-  '**.discordapp.com',
-  '**.discordapp.net',
   '**.finanze.me',
   '**.getutm.app',
   '**.hpota.to',
   '**.moga.moe',
-  '**.radiojhero.com'
+  '**.radiojhero.com',
+  '**.rateme.lv',
+  'camelus.app'
 ]
 
 /**
  * Whether `next/image` may transform this URL, or must pass it through untouched. The route takes https on its own
- * port and nothing else, and refuses any other address with an error where the picture should be.
+ * port, without a query, and refuses any other address with an error where the picture should be.
  */
 export function isOptimisableImage(url: string | undefined): boolean {
   if (url === undefined) {
@@ -84,6 +85,7 @@ export function isOptimisableImage(url: string | undefined): boolean {
     return (
       parsed.protocol === 'https:' &&
       parsed.port === '' &&
+      parsed.search === '' &&
       IMAGE_PATTERNS.some((pattern) =>
         pattern.startsWith('**.') ? parsed.hostname.endsWith(pattern.slice(2)) : parsed.hostname === pattern
       )

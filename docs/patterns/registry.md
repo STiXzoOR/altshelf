@@ -127,8 +127,9 @@ ALTSHELF_SNAPSHOT=/absolute/path/catalogue.db pnpm --filter @altshelf/web images
 
 It prints how much of the icons, screenshots, source artwork and news pictures the new list covers. Read what it added
 before committing it. A host that keeps files for anybody is accepted, for the reason in the file's own comment. A host
-that fetches any address it is given is not, because it lets anybody send any picture through AltShelf: add it to
-`OPEN_PROXIES` in `apps/web/scripts/sync-image-hosts.ts` and run it again.
+that fetches any address it is given is not, and neither is a domain on which anybody can run a server, because each
+lets anybody send any picture through AltShelf: add it to `OPEN_PROXIES` or `STRANGERS_SERVERS` in
+`apps/web/scripts/sync-image-hosts.ts` and run it again.
 
 ## Correcting an app's category
 

@@ -92,20 +92,26 @@ describe('an icon on a share card', () => {
     ]
   ])('is asked for only if %s has room for it', async (_name, room, card) => {
     answer = picture
-    const icons = Array.from({ length: 12 }, (_, index) => ({ name: 'Delta', url: `${ICON}?${index}` }))
+    const icons = Array.from({ length: 12 }, (_, index) => ({
+      name: 'Delta',
+      url: ICON.replace('delta', `delta${index}`)
+    }))
     await renderOgCard({ ...card, icons } as OgCard)
 
     expect(asked).toHaveLength(room)
   })
 
   it('that does not come leaves its place on a shelf to the next one, and the card is whole', async () => {
-    const icons = Array.from({ length: 12 }, (_, index) => ({ name: `App ${index}`, url: `${ICON}?${index}` }))
+    const icons = Array.from({ length: 12 }, (_, index) => ({
+      name: `App ${index}`,
+      url: ICON.replace('delta', `delta${index}`)
+    }))
     const list = (some: typeof icons): OgCard => ({ shape: 'list', title: 'Games', icons: some })
     answer = picture
     const whole = await bytesOf(await renderOgCard(list(icons)))
     server.use(
       http.get('https://altshelf.app/_next/image', (info) =>
-        /\?[02]$/.test(new URL(info.request.url).searchParams.get('url') ?? '')
+        /delta[02]\.png$/.test(new URL(info.request.url).searchParams.get('url') ?? '')
           ? new HttpResponse(null, { status: 403 })
           : picture()
       )

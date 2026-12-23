@@ -22,7 +22,7 @@ describe('feature-card', () => {
     const art = view.container.querySelector('[data-slot="feature-card-art"]')
 
     // The host is one the registry carries, so the optimiser serves it and `sizes` decides which width a phone
-    // actually downloads rather than handing every device the 3840px variant.
+    // actually downloads rather than handing every device the widest variant.
     expect(art?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
     expect(art).toHaveAttribute('sizes')
   })

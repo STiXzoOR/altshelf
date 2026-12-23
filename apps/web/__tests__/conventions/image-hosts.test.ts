@@ -1,7 +1,9 @@
+import { matchRemotePattern } from 'next/dist/shared/lib/match-remote-pattern'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { IMAGE_PATTERNS, isOptimisableImage } from '../../lib/image-hosts.ts'
+import nextConfig from '../../next.config.ts'
 import { coverageOf, fileFrom, PATTERN_LIMIT, patternsFrom } from '../../scripts/sync-image-hosts.ts'
 
 /**
@@ -59,11 +61,12 @@ describe('the ranking of the hosts', () => {
     ])
   })
 
-  it('leaves out what the image route refuses anyway: no https, a port, no address', () => {
+  it('leaves out what the image route refuses anyway: no https, a port, a query, no address', () => {
     expect(
       patternsFrom([
         icon('http://a.example/1.png'),
         icon('https://b.example:8443/1.png'),
+        icon('https://c.example/1.png?raw=true'),
         icon('icons/1.png'),
         icon('')
       ])
@@ -72,6 +75,23 @@ describe('the ranking of the hosts', () => {
 
   it('leaves out a host that fetches whatever address it is given', () => {
     expect(patternsFrom([icon('https://external-content.duckduckgo.com/iu/?u=https://example.com/1.png')])).toEqual([])
+  })
+
+  it.each([
+    'workers.dev',
+    'pages.dev',
+    'vercel.app',
+    'netlify.app',
+    'cloudfront.net',
+    'web.app',
+    'firebaseapp.com',
+    'b-cdn.net',
+    'herokuapp.com',
+    'onrender.com',
+    'fly.dev'
+  ])('leaves out %s, where anybody can run a server that answers with anything', (domain) => {
+    expect(patternsFrom([icon(`https://shop.${domain}/1.png`), icon(`https://${domain}/1.png`)])).toEqual([])
+    expect(IMAGE_PATTERNS.filter((pattern) => pattern.endsWith(domain))).toEqual([])
   })
 
   it('leaves out a host that answers a browser and refuses the image route, where no reader would get the picture', () => {
@@ -128,5 +148,35 @@ describe('whether a picture goes through the image route', () => {
   it('does not where the route would refuse the address, whoever’s host it is', () => {
     expect(isOptimisableImage('http://raw.githubusercontent.com/x/y/icon.png')).toBe(false)
     expect(isOptimisableImage('https://raw.githubusercontent.com:8443/x/y/icon.png')).toBe(false)
+  })
+
+  it('does not with a query, because each one would buy the same picture again', () => {
+    expect(isOptimisableImage('https://raw.githubusercontent.com/x/y/icon.png?n=1')).toBe(false)
+  })
+
+  // By the function the route itself asks, so that a page and the route never disagree about an address.
+  it.each([
+    'https://raw.githubusercontent.com/x/y/icon.png',
+    'https://raw.githubusercontent.com/x/y/icon.png?n=1',
+    'https://raw.githubusercontent.com/x/.y/icon.png',
+    'https://github.com/x/y/raw/main/icon.png?raw=true',
+    'http://raw.githubusercontent.com/x/y/icon.png',
+    'https://raw.githubusercontent.com:8443/x/y/icon.png',
+    'https://cdn.unknown.invalid/icon.png'
+  ])('is what the route itself says of %s', (address) => {
+    const patterns = nextConfig.images?.remotePatterns ?? []
+    const isAllowed = patterns.some(
+      (pattern) => !(pattern instanceof URL) && matchRemotePattern(pattern, new URL(address))
+    )
+
+    expect(patterns).toHaveLength(IMAGE_PATTERNS.length)
+    expect(isAllowed).toBe(address === 'https://raw.githubusercontent.com/x/y/icon.png' || address.includes('/.y/'))
+    expect(isOptimisableImage(address)).toBe(isAllowed)
+  })
+})
+
+describe('the widths of the image route', () => {
+  it('end at 2048, because the next one costs the most and no picture on a page needs it', () => {
+    expect(Math.max(...(nextConfig.images?.deviceSizes ?? [3840]))).toBe(2048)
   })
 })
