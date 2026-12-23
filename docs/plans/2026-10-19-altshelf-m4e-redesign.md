@@ -201,6 +201,16 @@ task below that says otherwise is out of date: follow this section.
     takes `--foreground` and its weight says it is current, while the glyph keeps the key colour. If a bar still falls
     short, it gets a fill of its own, the smallest that passes (Tasks 25, 27, 28 and 29).
 
+39. **One store pill, one sheet** (2026-12-23, from the approved design; replaces what Tasks 26, 28, 29 and 46 say of
+    Today's title). On a phone and an iPad every hub page's title has the store pill at its trailing end: the store's
+    icon at 24 px, its short name, a chevron, 36 px tall with a 44 px target. There is no store chip under a title and
+    no settings circle beside one. Where the row is too narrow, the pill gives up its name before the title wraps. It
+    opens the store picker: "Get opens", a line that says what the choice does, a row for each store with its icon and
+    what choosing it does, then Appearance, then a "Settings" row. Settings holds everything and stays at the sidebar's
+    foot on a desktop and in the iPad's panel. Opened from Settings, the picker shows the stores alone. A store's name
+    standing by itself is capitalised: "Every store", "Jeder Store". The sidebar lists Other last. Every sheet has a
+    Close.
+
 ## Global Constraints
 
 - TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
@@ -2915,7 +2925,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - Task 31's `Lockup` and `labelWordsOf`, Task 32's `EditorialCard` (its `action` slot and `tint` style) and Task 34's
     `fourCornerGradient`.
   - Task 40's `GetButton`.
-  - `PageTitle`'s `accessory`, already holding Task 28's `SettingsButton` and Task 29's `StorePicker` chip.
+  - `PageTitle`'s `accessory`, already holding the store pill (amendment 39).
 - Produces:
   - `SourceSpotlight(props: { source: SourceView; href: string; headerUrl: string; colours: readonly string[]; listings: readonly Listing[]; eyebrow: string; addButton: ReactNode; labelWords: Readonly<Record<Label, string>> })`.
   - `PicksCard(props: { title: string; href: string; colours: readonly string[]; listings: readonly Listing[]; labelWords: Readonly<Record<Label, string>> })`.
@@ -2929,7 +2939,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - "a card with no candidate is not rendered: no empty headings".
   - "tweaked lockups carry the `Tweaked build` label, and mature ones are blurred".
   - "no numbers ribbon, no category tiles, no per-category shelves".
-  - "the title has the settings button, and on a phone the store chip".
+  - "the title has the store pill on a phone and an iPad, and not on a desktop".
   - axe clean.
 - [ ] Failing tests for `SourceSpotlight` (the header image with `alt=""`, the source lockup with its Add, five lockups,
       the four-corner ground from `colours`) and `PicksCard` ("Picks from AltStore", three lockups, recipe D). axe clean
@@ -3229,6 +3239,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - Consumes: Task 9's `LogoMark`; Task 29's `StorePicker`; Task 15's store names and one-liners.
 - Produces: the route `/guide`; `GuideSection(props: { title: string; children: ReactNode })`, which About also uses.
 
+- [ ] The sidebar's foot gets "How installing works" above Settings, on a desktop and in the iPad's panel, and the store
+      picker's last line links to it, as approved.
 - [ ] Failing tests:
   - `guide.test.tsx`: "the guide is, in order:
     - the mark;
