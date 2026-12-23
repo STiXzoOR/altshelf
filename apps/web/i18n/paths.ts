@@ -1,3 +1,4 @@
+import { STORE_FILTERS } from '../modules/shell/preferences.ts'
 import { routing } from './routing.ts'
 
 /**
@@ -8,4 +9,16 @@ import { routing } from './routing.ts'
  */
 export function localePath(locale: string, path: string): string {
   return locale === routing.defaultLocale ? path : `/${locale}${path}`
+}
+
+/**
+ * The path as the reader has it, out of the one the server renders at.
+ *
+ * The store is a segment only the server sees (ADR 0048). A link or a comparison made from it would put the store in the
+ * markup, and disagree with the browser, which reads its own address.
+ */
+export function readerPath(path: string): string {
+  const [, first, ...rest] = path.split('/')
+
+  return STORE_FILTERS.some((store) => store === first) ? `/${rest.join('/')}` : path
 }

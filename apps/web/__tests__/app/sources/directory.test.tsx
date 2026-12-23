@@ -2,9 +2,8 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { STIX } from '@altshelf/constants/test-support/catalog'
-import Directory from '@/app/[locale]/(hub)/sources/page'
+import Directory from '@/app/[locale]/[store]/(hub)/sources/page'
 import type { HubRepository } from '@/data/hub-types'
-import { givenStore } from '../../helpers/cookies.ts'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { renderPage } from '../../helpers/render'
@@ -14,7 +13,11 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
-const params = { params: Promise.resolve({ locale: 'en-GB' }), searchParams: Promise.resolve({}) }
+const at = (store: string) => ({
+  params: Promise.resolve({ locale: 'en-GB', store }),
+  searchParams: Promise.resolve({})
+})
+const params = at('all')
 
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
@@ -139,11 +142,10 @@ describe('the sources directory as Top Charts', () => {
     expect(within(filter).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('reads the directory for the reader’s store, from the cookie (ADR 0043)', async () => {
-    givenStore('classic')
+  it('reads the directory for the reader’s store, from the path (ADR 0048)', async () => {
     const directory = vi.fn<HubRepository['directory']>(() => Promise.resolve(TWO_PAGES))
     stubHub({ directory })
-    await renderPage(await Directory(params))
+    await renderPage(await Directory(at('classic')))
     await screen.findByRole('group', { name: 'Trust' })
 
     expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }), 'classic')

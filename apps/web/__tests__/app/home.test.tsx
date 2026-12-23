@@ -2,9 +2,8 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
-import Home from '@/app/[locale]/(hub)/page'
+import Home from '@/app/[locale]/[store]/(hub)/page'
 import type { HubRepository } from '@/data/hub-types'
-import { givenStore } from '../helpers/cookies.ts'
 import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { renderPage } from '../helpers/render'
@@ -14,7 +13,11 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
-const params = { params: Promise.resolve({ locale: 'en-GB' }), searchParams: Promise.resolve({}) }
+const at = (store: string) => ({
+  params: Promise.resolve({ locale: 'en-GB', store }),
+  searchParams: Promise.resolve({})
+})
+const params = at('all')
 
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
@@ -133,6 +136,8 @@ describe('the home page', () => {
     expect(within(numbers).getByText('Apps')).toBeInTheDocument()
     expect(within(numbers).getByText('3')).toBeInTheDocument()
     expect(within(numbers).getByText('Updated')).toBeInTheDocument()
+    // A date, because the page is kept until the next deployment and "yesterday" would not stay true.
+    expect(within(numbers).getByText('3 September 2026')).toBeInTheDocument()
   })
 
   it('shows the empty state when the catalogue is empty rather than an empty shelf', async () => {
@@ -177,15 +182,14 @@ describe('the front’s cost', () => {
 })
 
 describe('the home page under a reader’s store (ADR 0043)', () => {
-  it('reads the store from the cookie and asks every read for it', async () => {
-    givenStore('pal')
+  it('reads the store from the path and asks every read for it', async () => {
     const shelves = vi.fn<HubRepository['shelves']>(() => Promise.resolve([]))
     const categories = vi.fn<HubRepository['categories']>(() => Promise.resolve([]))
     const topSources = vi.fn<HubRepository['topSources']>(() => Promise.resolve([]))
     const news = vi.fn<HubRepository['news']>(() => Promise.resolve([]))
     stubHub({ shelves, categories, topSources, news })
 
-    await renderPage(await Home(params))
+    await renderPage(await Home(at('pal')))
     await screen.findByText('Nothing here yet')
 
     expect(shelves).toHaveBeenCalledWith('pal')
@@ -195,7 +199,6 @@ describe('the home page under a reader’s store (ADR 0043)', () => {
   })
 
   it('renders no section for a shelf the store has nothing in, and keeps the ones it has', async () => {
-    givenStore('pal')
     stubHub({
       shelves: () =>
         Promise.resolve([
@@ -208,7 +211,7 @@ describe('the home page under a reader’s store (ADR 0043)', () => {
       news: () => Promise.resolve([])
     })
 
-    const view = await renderPage(await Home(params))
+    const view = await renderPage(await Home(at('pal')))
     await screen.findByRole('group', { name: 'Carried by the most sources' })
 
     expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()

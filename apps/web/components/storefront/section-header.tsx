@@ -1,7 +1,7 @@
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * A section's title row, and the link that opens the whole list — `apps.apple.com`'s `.title-action-wrapper`
@@ -46,7 +46,7 @@ export function SectionHeader(props: SectionHeaderProps) {
       {props.href === undefined || props.linkLabel === undefined ? (
         title
       ) : (
-        <Link
+        <IntentLink
           data-slot='section-header-link'
           href={props.href}
           className='group/link inline-flex items-center self-start rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
@@ -65,7 +65,7 @@ export function SectionHeader(props: SectionHeaderProps) {
           >
             <Icon icon={ArrowRight01Icon} size={12} strokeWidth={2.5} />
           </span>
-        </Link>
+        </IntentLink>
       )}
       {props.lede === undefined ? null : (
         <p data-slot='section-header-lede' className='mt-0.75 text-body text-muted-foreground'>

@@ -1,26 +1,45 @@
+import { type NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from './i18n/routing.ts'
 
+const negotiate = createMiddleware(routing)
+
 /**
- * Locale negotiation, and nothing else.
+ * The reader's language, when it changes the address, and nothing else.
  *
- * It reads `Accept-Language` and the `NEXT_LOCALE` cookie so that a page never has to (§7.2): a page that read
- * either would be dynamic, and the static shell is what makes tens of thousands of catalogue pages affordable.
+ * It reads `Accept-Language` and the `NEXT_LOCALE` cookie so that a page never has to (§7.2). The page an address means
+ * is `next.config.ts`'s to say, because a rewrite there costs a reader nothing and this costs a tenth of a second on
+ * every request it sees, before the edge's cache is asked (ADR 0048). So it runs only for a request it is going to
+ * redirect, and an answer that is not a redirect is dropped: next-intl's own rewrite does not know the store.
  *
  * Milestone 8 adds the single-source mode decision here (ADR 0038) — a branch above this call, on the same request.
  */
-export default createMiddleware(routing)
+export default function proxy(request: NextRequest): NextResponse {
+  const answer = negotiate(request)
+
+  return answer.headers.has('location') ? answer : NextResponse.next()
+}
 
 export const config = {
   /**
-   * Everything except the API, the published feeds, the two design files, Next's own assets and a real file.
+   * The hidden prefix of the default locale, always; and a page without a prefix, for a reader who chose German or whose
+   * browser names it before English. Next reads this without running it, so the pattern is written out twice.
    *
-   * "A real file" is a path *ending* in an asset extension, not — as every next-intl example writes it — any path
-   * with a dot in it. A bundle id is reverse-DNS, so `/sources/stix/apps/com.rileytestut.Delta` is full of dots;
-   * excluding it skips the locale rewrite, the path then matches no route under `[locale]`, and every app page in
-   * the catalogue is a 404.
+   * The pattern is `UNPREFIXED` in `lib/store-routes.ts`, which says what it leaves out and why.
    */
   matcher: [
-    '/((?!api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)'
+    '/en-GB',
+    '/en-GB/((?!.*opengraph-image-).*)',
+    {
+      source:
+        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+      has: [{ type: 'cookie', key: 'NEXT_LOCALE', value: 'de' }]
+    },
+    {
+      source:
+        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+      has: [{ type: 'header', key: 'accept-language', value: '(?:(?!\\ben\\b).)*\\bde\\b.*' }],
+      missing: [{ type: 'cookie', key: 'NEXT_LOCALE' }]
+    }
   ]
 }

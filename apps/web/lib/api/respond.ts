@@ -2,10 +2,12 @@
  * The headers every public endpoint answers with.
  *
  * §7.8 fixes both: any origin, because the API is public and a key would be a key everybody shares, and an edge
- * cache the handler names rather than inherits. They live here so a new endpoint cannot ship with one of them.
+ * cache that lasts until the next deployment, for every answer but a refusal. They live here so a new endpoint cannot
+ * ship with one of them.
  */
 import { checkRateLimit } from '@vercel/firewall'
 import type { z } from 'zod'
+import { withCache } from '../cache-headers.ts'
 import { errorSchema } from './schemas.ts'
 
 export const CORS_HEADERS = {
@@ -38,16 +40,9 @@ export async function withinRateLimit(request: Request): Promise<boolean> {
   }
 }
 
-/**
- * What §7.8 fixes for a cached read: five minutes at the edge, an hour of stale while it refreshes.
- *
- * The search endpoint is the exception and names its own, because it is the one read that is not cached at all.
- */
-export const PUBLIC_CACHE = 'public, s-maxage=300, stale-while-revalidate=3600'
-
-/** A successful answer, cached at the edge for as long as the caller says. */
-export function apiJson(body: unknown, cacheControl: string): Response {
-  return Response.json(body, { headers: { ...CORS_HEADERS, 'cache-control': cacheControl } })
+/** A successful answer, which the edge keeps until the next deployment. */
+export function apiJson(body: unknown): Response {
+  return withCache(Response.json(body, { headers: CORS_HEADERS }))
 }
 
 /**

@@ -16,7 +16,7 @@ const SORTS = ['relevance', 'recent', 'name'] as const
 
 export const searchParsers = {
   q: parseAsString.withDefault(''),
-  // No store here: the store is a cookie the server reads (ADR 0043), so a shared link never carries the sharer's.
+  // No store here: the store is a cookie and a hidden part of the path (ADR 0048), so a shared link never carries the sharer's.
   category: parseAsString,
   source: parseAsString,
   flags: parseAsArrayOf(parseAsStringLiteral(FLAGS)).withDefault([]),

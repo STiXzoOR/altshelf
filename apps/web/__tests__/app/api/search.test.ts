@@ -79,11 +79,11 @@ describe('GET /api/v1/search', () => {
     expect((await route.GET(request('/api/v1/search?limit=lots'))).status).toBe(400)
   })
 
-  it('caches at the edge for a minute and serves stale for five', async () => {
-    // §7.2: the one uncached read on the site. A query string is not a tag, so the header is the cache.
+  it('is kept by the edge until the next deployment, by its full address', async () => {
+    // §7.2: the snapshot it reads changes only with a deployment (ADR 0048).
     const response = await route.GET(request('/api/v1/search?q=delta'))
 
-    expect(response.headers.get('cache-control')).toBe('public, s-maxage=60, stale-while-revalidate=300')
+    expect(response.headers.get('cache-control')).toBe('public, s-maxage=31536000, stale-while-revalidate=86400')
   })
 
   it('allows any origin, because the API is public', async () => {

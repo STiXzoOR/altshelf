@@ -2,19 +2,21 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { createSearchParamsCache } from 'nuqs/server'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
-import { currentStore } from '@/data/store'
 import { toApiListing } from '@/lib/api/views'
 import { AppsFront } from '@/modules/hub/apps-front'
 import { Browse } from '@/modules/hub/browse'
 import { getQueryClient } from '@/modules/hub/query-client'
 import { searchKey } from '@/modules/hub/search-key'
 import { isFront, searchParsers } from '@/modules/hub/search-params'
+import type { StoreFilter } from '@/modules/shell/preferences'
 
 const params = createSearchParamsCache(searchParsers)
 
 /** What the browse page is asked for, which is whatever the address carries. */
 export interface BrowseResultsProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
+  /** The reader's store, from the page's path (ADR 0048): the shelves, the chips and the list are all its. */
+  store: StoreFilter
 }
 
 /**
@@ -25,15 +27,14 @@ export interface BrowseResultsProps {
  */
 export async function BrowseResults(props: BrowseResultsProps) {
   const state = params.parse(await props.searchParams)
-  // The reader's store (ADR 0043), read here inside the boundary: the shelves, the chips and the list are all its.
-  const store = await currentStore()
+  const store = props.store
 
   // Nothing asked for: the Apps page is `apps.apple.com`'s Apps page (§20.8), and no search runs at all. The
   // shelves are rendered here and handed to the island, which shows them until the address says otherwise.
   if (isFront(state)) {
     // Awaited rather than rendered: the front is a server component, and the island it is handed to is a client
     // one, so it arrives as a tree already rendered here rather than as a component the client cannot render.
-    const [categories, front] = await Promise.all([hub().categories(store), AppsFront()])
+    const [categories, front] = await Promise.all([hub().categories(store), AppsFront({ store })])
     return <Browse categories={categories.map((category) => category.id)} front={front} store={store} />
   }
 

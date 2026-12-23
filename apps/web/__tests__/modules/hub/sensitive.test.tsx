@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
-import AppPage from '@/app/[locale]/(hub)/apps/[bundleId]/page'
+import AppPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/page'
 import { AppRow } from '@/components/storefront/app-row'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
@@ -59,7 +59,7 @@ describe('the hub notice gate', () => {
     stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked'] }) })
     render(
       await AppPage({
-        params: Promise.resolve({ locale: 'en-GB', bundleId: 'com.rileytestut.Delta' }),
+        params: Promise.resolve({ locale: 'en-GB', store: 'all', bundleId: 'com.rileytestut.Delta' }),
         searchParams: Promise.resolve({})
       })
     )
@@ -70,7 +70,7 @@ describe('the hub notice gate', () => {
   it('opens no notice for an app nobody flagged', async () => {
     render(
       await AppPage({
-        params: Promise.resolve({ locale: 'en-GB', bundleId: 'com.rileytestut.Delta' }),
+        params: Promise.resolve({ locale: 'en-GB', store: 'all', bundleId: 'com.rileytestut.Delta' }),
         searchParams: Promise.resolve({})
       })
     )

@@ -11,9 +11,10 @@ export { STORE_FILTERS, type StoreFilter }
  * Which client's apps a reader wants to see: the browser's half of ADR 0043.
  *
  * The value is the cookie's, read through `useSyncExternalStore` so the first client render agrees with the server's
- * HTML — the server rendered the shell for every store, and the cookie's answer arrives one render later, which is
+ * HTML — the server cannot read a cookie into a page the edge keeps, and the cookie's answer arrives one render later, which is
  * the cheap render and not a hydration error. Choosing a store writes the cookie and asks the server for the page
- * again, because what the page contains is the server's answer for that store; nothing is hidden in the browser.
+ * again: the cookie decides at the edge which store's page the same address means (ADR 0048), so the answer is another
+ * page. The refresh also empties the router's cache, or a link prefetched before the choice would open the old store.
  */
 const listeners = new Set<() => void>()
 
@@ -31,8 +32,8 @@ const FALLBACK: StoreFilter = STORE_FILTERS[0] ?? 'all'
 /**
  * The reader's store, and a way to change it.
  *
- * `known` is what the server read from the cookie for this render. There is no `document.cookie` on the server, so
- * without it the server snapshot answered "every store" while the page it is inside had already read the reader's
+ * `known` is the store in the path the server rendered at. There is no `document.cookie` on the server, so
+ * without it the server snapshot answered "every store" while the page it is inside was already the reader's
  * own — and an island keyed on the store then looked up a different query from the one the server prepared, so the
  * markup a reader was sent said "Nothing matched" (found on production, 2026-09-08). A caller inside a page that
  * knows the store passes it; one that does not gets the same fallback as before.

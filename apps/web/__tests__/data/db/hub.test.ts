@@ -138,8 +138,7 @@ describe('the hub reads the catalogue', () => {
       expect(await statsOf()).toEqual({
         sources: 1,
         apps: 1,
-        lastIndexedAt: '2026-09-04T12:00:00.000Z',
-        readAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/)
+        lastIndexedAt: '2026-09-04T12:00:00.000Z'
       })
     })
   })

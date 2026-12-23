@@ -1191,32 +1191,40 @@ it('keeps Feather away from a source holding one PAL app, and nobody else', () =
 
 A throwaway branch, `spike/edge-cache`, deleted when the decision is written. Nothing from it is merged.
 
+**Done on 2026-12-23** on one preview that Vercel built from the branch, with all the variants side by side, and not
+with `vercel deploy`. ADR 0048 holds the numbers. The routing is config rewrites. The mechanism is A without
+prerendering, and B only for the pages that read a query, because B alone renders a page once per page it is reached
+from. The preview was left for Vercel to expire.
+
 **Files.** The spike only; then `docs/adr/0048-every-page-from-the-edge.md` (its measurements and decision).
 
-- [ ] On the spike branch, give `/sources` the store from a path segment (`all` and `pal`) and deploy two previews with
+- [x] On the spike branch, give `/sources` the store from a path segment (`all` and `pal`) and deploy two previews with
       `vercel deploy`:
   - **(A) prerendered:** `generateStaticParams` over the two stores, the page static.
   - **(B) rendered once and cached:** the page dynamic, with `Vercel-CDN-Cache-Control: max-age=31536000` set on its
     response through `next.config.ts` `headers()`.
-- [ ] On each preview, run the probe from the redesign spec §7.10 (curl twice per URL, with and without
+- [x] On each preview, run the probe from the redesign spec §7.10 (curl twice per URL, with and without
       `altshelf-store=pal`). Record:
   - `x-vercel-cache` on the second request;
   - whether `x-vercel-id` shows a function hop (`fra1::iad1`) on a hit;
   - whether the `pal` and `all` responses differ, which proves the cache is keyed on the rewritten path and never serves
     one store's page to another;
   - the time to first byte.
-- [ ] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
+- [x] Repeat both with `proxy.ts` replaced by `next.config.ts` rewrites with
       `has: [{ type: 'cookie', key: 'altshelf-store', value: 'pal' }]`, plus a `redirects` entry with `has` on
       `accept-language` and `missing` on the `NEXT_LOCALE` cookie for the `de` redirect.
 - [ ] Deploy a third preview, then confirm that the first preview's cached URL misses on the new one: a deployment
-      purges the cache.
-- [ ] Decide by the numbers, in ADR 0048:
+      purges the cache. **Owed: never measured.** It takes two production deployments that both carry this. After the
+      first, ask for `/about`, `/sources` and `/api/v1/sources` until each is a `HIT`. After the second, the first
+      answer from each must be a `MISS`. Until then nothing shows that a deployment ends the year these are kept for.
+- [x] Decide by the numbers, in ADR 0048:
   - **Mechanism.** B if a dynamic page with `Vercel-CDN-Cache-Control` hits and stays per store, because it caches every
     address including its query and adds nothing to the build. Otherwise A.
   - **Routing.** Keep the proxy if a hit carries no function hop and the proxy adds under 10 ms. Otherwise use the
     config rewrites.
-- [ ] Delete the branch and the previews (`vercel rm`). Commit the ADR: `docs: ADR 0048, every page from the edge`. Then
-      run `pnpm plan:status`.
+- [ ] Delete the branch and the previews (`vercel rm`). **Owed: the spike's preview still exists**, and its commit stays
+      in this branch's history until the milestone is squashed. Deleting it is the maintainer's.
+- [x] Commit the ADR: `docs: ADR 0048, every page from the edge`. Then run `pnpm plan:status`.
 
 ### Task 16b: the store in the path (milestone 4d's Task 16)
 
@@ -1236,20 +1244,22 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
 
 **Interfaces.**
 
+- `data/store.ts` is gone: a page calls `storeOf` from `modules/shell/store-cookie.ts` on its own segment. The rewrites
+  are in `lib/store-routes.ts`, and the proxy keeps the language alone.
 - Produces: the internal path `/<locale>/<store>/…`, where `store` is one of `STORE_FILTERS`, and
   `storeOf(value: string | undefined): StoreFilter`, which falls back to `'all'`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - Routing: with no cookie, `/apps` resolves to `/en-GB/all/apps`; `altshelf-store=pal` resolves to `/en-GB/pal/apps`;
     an unknown value resolves to `all`; `/de/apps` with `feather` resolves to `/de/feather/apps`. The address the reader
     sees never carries the store.
   - `no-request-reads.test.ts`, `'no page under [store] reads cookies() or headers()'`, by scanning the source.
   - E2E, `'a store switch reaches the next page'`: choose Feather, then follow a link to a category. The list is
     Feather's, so the client router cache was cleared by `router.refresh()`.
-- [ ] Run them; they fail.
-- [ ] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
-- [ ] Run them and see them pass, then `pnpm e2e`. Commit:
-      `feat(web): the store is a hidden part of the path, so a page     depends on its address alone`. Then run
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
+- [x] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
+- [x] Run them and see them pass, then `pnpm e2e`. Commit:
+      `feat(web): the store is a hidden part of the path, so a page depends on its address alone`. Then run
       `pnpm plan:status`.
 
 ### Task 16c: every page cached at the edge until the next deployment
@@ -1262,7 +1272,7 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
   - `apps/web/__tests__/conventions/edge-cache.test.ts` (new);
   - `apps/web/__e2e-tests__/cache.spec.ts` (new).
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `edge-cache.test.ts`, `'every page under [store] is cached until the next deployment'`.
     - Under B: `headers()` gives `/:locale/:store/:path*` `Vercel-CDN-Cache-Control: max-age=31536000` and the browser
       `Cache-Control: public, max-age=0, must-revalidate`.
@@ -1271,12 +1281,19 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
       leaf exports `dynamicParams = true` and `revalidate = false`.
   - `cache.spec.ts`, against `next build && next start`: `/sources` and `/apps/com.rileytestut.Delta` answer with the
     cache header above, and never with `private` or `no-store`.
-- [ ] Run them; they fail.
-- [ ] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
+- [x] As built, by ADR 0048: a page its path describes exports `dynamic = 'error'`, and no page exports
+      `generateStaticParams`, because `static-params.test.ts` forbids it and the build must not grow. The pages that
+      read a query export `dynamic = 'force-dynamic'` and get mechanism B's headers. A page of Today says a date where
+      it said "two hours ago".
+- [x] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
       `/categories/[category]?sort=`, `/sources?trust=&page=`) stay rendered per request; ADR 0048 lists them.
-- [ ] Run them and see them pass. Deploy a preview. Run the probe: the second request for each review URL is
-      `x-vercel-cache: HIT`, and its time to first byte is within 50 ms of `/robots.txt` on the same connection.
-- [ ] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
+- [x] Run them and see them pass (run 51415646149 for the unit tests, 51415645752 for the end-to-end ones, at e9a460b).
+- [ ] Still owed: the times on one connection, which `vercel curl` cannot make, and the same address on the next
+      deployment as a `MISS`. ADR 0048 has the times on separate connections.
+- [ ] Deploy a preview. Run the probe: the second request for each review URL is `x-vercel-cache: HIT`, and its time to
+      first byte is within 50 ms of `/robots.txt` on the same connection.
+- [x] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
 
 ### Task 16d: the API and the Open Graph images, cached the same way
 
@@ -1286,13 +1303,15 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
   42 creates it.
 - Test: `apps/web/__tests__/app/api/cache-headers.test.ts` (new).
 
-- [ ] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
+- [x] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
       handler's response carries `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`. Search
       answers are included, keyed by their full address. `api/health` stays `no-store`.
-- [ ] Run it; it fails.
-- [ ] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
+- [ ] Run it; it fails. Not seen: tests ran only on GitHub, with the code already there.
+- [x] Left for Task 42: `api/qr/route.ts` does not exist yet. `cache-headers.test.ts` lists every handler in the tree,
+      so it fails until the new one is added there.
+- [x] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
       handler.
-- [ ] Run it and see it pass. Commit: `perf(web): the API and the share images are cached at the edge`. Then run
+- [x] Run it and see it pass. Commit: `perf(web): the API and the share images are cached at the edge`. Then run
       `pnpm plan:status`.
 
 ### Task 16e: links prefetch on intent, not on sight
@@ -1311,16 +1330,21 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
 - Produces: `IntentLink(props: ComponentProps<typeof Link>)`. It is `Link` with `prefetch={false}`, and it calls
   `router.prefetch(href)` on `pointerenter`, `focus` and `touchstart`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `intent-link.test.tsx`:
     - `'does not prefetch when it scrolls into view'`;
     - `'prefetches once on pointer enter, focus or touch start'` (`router.prefetch` called once for three events).
   - `cache.spec.ts`, `'one Today visit makes at most eight page requests besides the document'`. Count the RSC requests
     after load and two scrolls, without hovering. The tab bar's own links may still prefetch.
-- [ ] Run them; they fail.
-- [ ] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
-- [ ] Run them and see them pass. Commit:
-      `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run `pnpm plan:status`.
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
+- [x] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
+- [x] As built: the sidebar's own destinations keep `Link`, but its Categories group and a source's sections use
+      `IntentLink`, because eight categories alone would spend the visit's eight requests. A link with a `locale` keeps
+      `Link`. `Lockup` and `EditorialCard` do not exist yet: Tasks 31 and 32 use `IntentLink` when they create them.
+- [ ] See `intent-link.test.tsx` pass. `cache.spec.ts` passed at e9a460b in both browsers. The unit test's on-sight case
+      failed there because it watched the wrong thing, and its correction has not run.
+- [x] Commit: `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run
+      `pnpm plan:status`.
 
 ### Task 16f: production is built in GitHub Actions and deployed prebuilt
 

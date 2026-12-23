@@ -108,11 +108,11 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | C | 10. the icon and the raster assets | 0/8 |
 | 4e | C | 11. the manifest, the head and the Open Graph card | 0/6 |
 | 4e | C | 12. Phase C gate | 0/4 |
-| 4e | D | 16a. spike — where the proxy runs, and what the edge will cache | 0/6 |
-| 4e | D | 16b. the store in the path (milestone 4d's Task 16) | 0/4 |
-| 4e | D | 16c. every page cached at the edge until the next deployment | 0/5 |
-| 4e | D | 16d. the API and the Open Graph images, cached the same way | 0/4 |
-| 4e | D | 16e. links prefetch on intent, not on sight | 0/4 |
+| 4e | D | 16a. spike — where the proxy runs, and what the edge will cache | 5/7 |
+| 4e | D | 16b. the store in the path (milestone 4d's Task 16) | 3/4 |
+| 4e | D | 16c. every page cached at the edge until the next deployment | 5/8 |
+| 4e | D | 16d. the API and the Open Graph images, cached the same way | 4/5 |
+| 4e | D | 16e. links prefetch on intent, not on sight | 4/6 |
 | 4e | D | 17. Phase D gate | 0/4 |
 | 4e | E | 22. labels for every app | 0/6 |
 | 4e | E | 23. flag suggestions, never applied | 0/4 |

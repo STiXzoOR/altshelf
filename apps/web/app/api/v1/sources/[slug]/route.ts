@@ -1,6 +1,6 @@
 /** One source, with the feed address and the apps it carries. */
 import { repository } from '@/data/repository'
-import { apiError, apiJson, apiRateLimited, PUBLIC_CACHE, withinRateLimit } from '@/lib/api/respond'
+import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
 import { sourceDetailSchema } from '@/lib/api/schemas'
 import { toApiListing, toApiSource } from '@/lib/api/views'
 
@@ -31,5 +31,5 @@ export async function GET(request: Request, context: Context): Promise<Response>
     })
   }
 
-  return apiJson(body, PUBLIC_CACHE)
+  return apiJson(body)
 }

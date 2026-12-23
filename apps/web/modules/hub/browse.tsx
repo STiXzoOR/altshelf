@@ -35,7 +35,7 @@ interface BrowseProps {
    */
   front?: React.ReactNode
   /**
-   * The store the page read from the cookie for this render. The island keys its query on the store, and on the
+   * The store in the path the page was rendered at (ADR 0048). The island keys its query on the store, and on the
    * server it cannot read a cookie: without this it would key on "every store" and miss what the page prepared.
    */
   store: StoreFilter
@@ -55,7 +55,7 @@ export function Browse(props: BrowseProps) {
   // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
   // replaced entry leaves it going back to whatever page the reader arrived from.
   const [state] = useQueryStates(searchParsers, { history: 'push' })
-  // The reader's store, from the cookie the server also reads (ADR 0043): the same key the server dehydrated the
+  // The reader's store, from the cookie that chose this page (ADR 0048): the same key the server dehydrated the
   // first page under, so the first view fetches nothing. The server's own answer is passed in, because there is no
   // cookie to read while it renders.
   const [store] = useStore(props.store)

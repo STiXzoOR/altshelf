@@ -1,4 +1,5 @@
 import { createNavigation } from 'next-intl/navigation'
+import { readerPath } from './paths.ts'
 import { routing } from './routing.ts'
 
 /**
@@ -13,9 +14,11 @@ import { routing } from './routing.ts'
 const navigation = createNavigation(routing)
 
 export const Link = navigation.Link
-/** The locale-less path of the current page, for a link to the same page in another language. */
-export const usePathname = navigation.usePathname
-/** The router, for a refresh after a preference the server reads has changed (ADR 0043). */
+/** The current page's path without its locale or its store, for a link to the same page in another language. */
+export function usePathname(): string {
+  return readerPath(navigation.usePathname())
+}
+/** The router, for a refresh after the store has changed (ADR 0048). */
 export const useRouter = navigation.useRouter
 /** Sends the reader to a page in their locale. `/submit` (2026-09-07). */
 export const redirect = navigation.redirect

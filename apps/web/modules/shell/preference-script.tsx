@@ -4,8 +4,8 @@
  * §7.3 keeps the blur in localStorage rather than in a cookie: it decides how artwork is painted, not what a page
  * contains, and the server cannot know the answer, so the document boots with the default and this script corrects
  * it before first paint. Waiting for hydration instead would show sensitive artwork plainly for as long as that
- * takes, which is the one moment it must not be. The store is the one preference the server reads, as a cookie
- * (ADR 0043), so the script knows nothing about it.
+ * takes, which is the one moment it must not be. The store is a cookie, because it chooses which page
+ * an address means (ADR 0048), so the script knows nothing about it.
  *
  * Everything about it is shaped by running before anything else: no imports, no framework, no `document.write`,
  * and every read guarded. A throw here does not fail loudly — it stops the script, and the blur goes with it.

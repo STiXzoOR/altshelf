@@ -11,6 +11,8 @@ describe('storeOf', () => {
     expect(storeOf('pal')).toBe('pal')
     expect(storeOf('classic')).toBe('classic')
     expect(storeOf('sidestore')).toBe('sidestore')
+    expect(storeOf('feather')).toBe('feather')
+    expect(storeOf('livecontainer')).toBe('livecontainer')
     expect(storeOf('all')).toBe('all')
   })
 

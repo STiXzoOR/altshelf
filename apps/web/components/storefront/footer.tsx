@@ -1,4 +1,5 @@
 import { cn } from '@altshelf/ui/lib/utils'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { Link } from '@/i18n/navigation'
 
 /**
@@ -84,9 +85,9 @@ export function Footer(props: FooterProps) {
                   {link.label}
                 </a>
               ) : (
-                <Link href={link.href} className='hover:text-foreground'>
+                <IntentLink href={link.href} className='hover:text-foreground'>
                   {link.label}
-                </Link>
+                </IntentLink>
               )}
             </li>
           ))}

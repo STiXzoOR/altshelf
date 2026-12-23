@@ -4,7 +4,7 @@ import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemActions, ItemContent } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * One app, as one source offers it.
@@ -64,7 +64,7 @@ export function AppRow(props: AppRowProps) {
       // lockup at every width: no line, no hover ground; the pill answers the pointer. The grouped grey card was
       // AltStore's row, and is gone.
       className={cn('min-w-0 gap-4 rounded-none border-0 px-0 py-0 [a]:hover:bg-transparent', props.className)}
-      render={props.href === undefined ? undefined : <Link href={props.href} />}
+      render={props.href === undefined ? undefined : <IntentLink href={props.href} />}
     >
       {props.rank === undefined ? null : (
         <span

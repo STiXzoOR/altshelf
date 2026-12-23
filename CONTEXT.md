@@ -53,7 +53,8 @@ The client a reader installs with: AltStore PAL, AltStore Classic, SideStore, Fe
 when no choice has been made. Feather signs an app with the reader's own certificate; LiveContainer runs apps inside
 itself. A store can install the kinds it understands — PAL the `pal` kind, the other four the `ipa` kind — and the
 reader's store decides what every page contains: a listing, a source, a news item or a count is in the store when the
-store can install it. The choice is the reader's, kept as a cookie the server reads (ADR 0043).
+store can install it. The choice is the reader's, kept as a cookie that becomes a hidden part of the page's path (ADR
+0043, ADR 0048).
 
 Get works in one of two modes, and the store decides which. In **source mode** — PAL, Classic and SideStore — Get adds
 the source that carries the app, so its updates keep arriving. In **install mode** — Feather and LiveContainer — Get
