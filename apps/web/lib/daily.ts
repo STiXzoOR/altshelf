@@ -22,28 +22,12 @@ export function pickDaily<T>(items: readonly T[], day: string): T | undefined {
 }
 
 /**
- * The same, beside another card that `pickDaily` picks from `others`: never an item that clashes with the other card's,
- * and never the one the day before had while two are left.
- *
- * What a day may have depends on what the day before had, so the days are walked from the first.
+ * The day's turn over `items`, or the one two turns on when the day's is taken, which among four or more is neither the
+ * day before's nor the day after's. With two it is the other one.
  */
-export function pickDailyApart<T, Other>(
-  items: readonly T[],
-  others: readonly Other[],
-  day: string,
-  clashes: (item: T, other: Other) => boolean
-): T | undefined {
-  const today = numberOf(day)
-  let pick: T | undefined
-  for (let number = 0; number <= today; number += 1) {
-    const other = others[number % others.length]
-    const yesterday = pick
-    const turn = number % items.length
-    const free = [...items.slice(turn), ...items.slice(0, turn)].filter(
-      (item) => other === undefined || !clashes(item, other)
-    )
-    pick = free.find((item) => item !== yesterday) ?? free[0]
-  }
-
-  return pick
+export function pickDailyApart<T>(items: readonly T[], day: string, isTaken: (item: T) => boolean): T | undefined {
+  const number = numberOf(day)
+  return [0, 2, 1]
+    .map((step) => items[(number + step) % items.length])
+    .find((item) => item !== undefined && !isTaken(item))
 }

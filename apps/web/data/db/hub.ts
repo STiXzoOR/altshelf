@@ -331,9 +331,20 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
   ])
 
   const spotlights = active.toSorted(spotlightOrder)
-  const spotlight = pickDaily(spotlights, day)
   const feature = pickDaily(recent.toSorted(featureOrder), day)
-  const picks = pickDailyApart(lists, spotlights, day, (list, other) => list.source.id === other.source.id)
+
+  // The picks take a plain turn, and the spotlight, which has far more to choose from, steps round them.
+  const turn = pickDaily(lists, day)
+  const spotlight =
+    pickDailyApart(spotlights, day, (candidate) => candidate.source.id === turn?.source.id) ?? spotlights[0]
+  // Differs from the turn only when the turn's source is the one source the spotlight can show.
+  const picks =
+    turn !== undefined && turn.source.id === spotlight?.source.id
+      ? pickDaily(
+          lists.filter((candidate) => candidate !== turn),
+          day
+        )
+      : turn
 
   const headerUrl = spotlight?.source.headerUrl ?? null
   const item =

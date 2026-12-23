@@ -34,25 +34,43 @@ describe('pickDaily', () => {
 })
 
 describe('pickDailyApart', () => {
-  const same = (item: string, other: string) => item === other
-  const over = (items: readonly string[], others: readonly string[]) =>
-    daysFrom(1, 60).map((day) => ({ pick: pickDailyApart(items, others, day, same), other: pickDaily(others, day) }))
+  const over = (items: readonly string[], takenOn: (day: string) => string | undefined) =>
+    daysFrom(1, 60).map((day) => ({
+      taken: takenOn(day),
+      pick: pickDailyApart(items, day, (item) => item === takenOn(day))
+    }))
 
-  // Leaving out the day's other card moves every item after it down by one, so a plain turn can land where it was.
-  it.each([
-    ['the other card goes round the same items', ['a', 'b', 'c'], ['a', 'b', 'c']],
-    ['the other card never changes', ['a', 'b', 'c'], ['a']],
-    ['the other card goes round more', ['a', 'b', 'c', 'd'], ['a', 'c', 'x', 'y', 'z']]
-  ])('never gives the other card’s item, nor yesterday’s, when %s', (_, items, others) => {
-    const days = over(items, others)
+  // Four is the fewest that leaves room for the taken one, the day before's and the day after's.
+  it('gives four items a turn without the taken one or yesterday’s', () => {
+    const items = ['a', 'b', 'c', 'd']
+    const takers = [
+      () => 'a',
+      (day: string) => pickDaily(items, day),
+      (day: string) => pickDaily(['b', 'd', 'elsewhere'], day)
+    ]
 
-    expect(days.filter((day) => day.pick === undefined || day.pick === day.other)).toEqual([])
-    expect(repeats(days.map((day) => day.pick))).toBe(0)
+    for (const takenOn of takers) {
+      const days = over(items, takenOn)
+      expect(days.filter((day) => day.pick === undefined || day.pick === day.taken)).toEqual([])
+      expect(repeats(days.map((day) => day.pick))).toBe(0)
+    }
   })
 
-  it('gives the only one left, and nothing when none is', () => {
-    expect(new Set(over(['a', 'b'], ['a']).map((day) => day.pick))).toEqual(new Set(['b']))
-    expect(pickDailyApart(['a'], ['a'], '2026-10-18', same)).toBeUndefined()
-    expect(pickDailyApart(['a'], [], '2026-10-18', same)).toBe('a')
+  it('never gives the taken one of two or of three', () => {
+    for (const items of [
+      ['a', 'b'],
+      ['a', 'b', 'c']
+    ]) {
+      for (const taken of items) {
+        const days = over(items, () => taken)
+        expect(days.filter((day) => day.pick === undefined || day.pick === taken)).toEqual([])
+      }
+    }
+  })
+
+  it('gives the only one, and nothing when it is taken or there is none', () => {
+    expect(pickDailyApart(['a'], '2026-10-18', () => false)).toBe('a')
+    expect(pickDailyApart(['a'], '2026-10-18', () => true)).toBeUndefined()
+    expect(pickDailyApart([], '2026-10-18', () => false)).toBeUndefined()
   })
 })

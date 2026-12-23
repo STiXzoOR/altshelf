@@ -2786,8 +2786,9 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - `newAndUpdated` takes `now: Date | null` and leaves out a version dated more than a day after it (review, I3).
 - `pickDaily` takes turns by the day's number, not by a hash of it: a hash repeats the day before about one day in as
   many as there are candidates. Spotlights and feature items are put in order of slug, then item, first, because an
-  order by date moves along with the day. `pickDailyApart` picks the picks, since leaving out the spotlight's source
-  moves the turn: never that source, and never yesterday's while two are left (review, I4).
+  order by date moves along with the day. The picks take a plain turn, and `pickDailyApart` steps the spotlight round
+  their source, because it has far more to choose from: never that source, and never yesterday's while four or more
+  qualify (review, I4, and the re-review).
 - A source whose last read failed (`status` `error`, which Source health calls not working) is no spotlight and no
   picks, because those cards invite the reader to add it. Its news can still be the feature (review, M9).
 - `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
@@ -2805,7 +2806,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `picksCandidates(db: Db, options: { scope?: StoreScope }): Promise<PicksCandidate[]>`, where
     `PicksCandidate { source: SourceRow; featured: AppRow[] }`.
   - `newAndUpdated(db: Db, options: { now: Date | null; limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
-- Produces, in `apps/web/lib/daily.ts`: `pickDaily<T>(items: readonly T[], day: string): T | undefined`.
+- Produces, in `apps/web/lib/daily.ts`: `pickDaily<T>(items: readonly T[], day: string): T | undefined`, and
+  `pickDailyApart<T>(items: readonly T[], day: string, isTaken: (item: T) => boolean): T | undefined`.
 - Produces, in `apps/web/lib/clock.ts`: `now(lastIndexedAt: Date): Date`, honouring `ALTSHELF_NOW` outside production.
 - Produces, in `apps/web/data/hub-types.ts`:
   - `TodayFront { day: string | null; feature?: { item: HubNewsItem; listing: Listing }; spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }; picks?: { source: SourceView; listings: readonly Listing[] }; newAndUpdated: readonly Listing[]; popular: readonly Listing[]; topSources: readonly SourceView[]; news: readonly HubNewsItem[] }`.
@@ -2846,8 +2848,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - "no two days running give the same item when there are two".
   - "a malformed day throws a `TypeError`".
 - [x] Failing test, `hub.test.ts` (data): "`today` composes §7.6".
-  - The spotlight is `pickDaily` over the spotlight candidates.
-  - The picks never come from the spotlight's source.
+  - The picks are `pickDaily` over the picks candidates.
+  - The picks never come from the spotlight's source, with none, one, two or three spotlight candidates.
   - The feature is `pickDaily` over the feature candidates.
   - With no snapshot index time, `day` is `null` and the feature, spotlight and picks are absent.
 - [ ] Run them and see them fail:
@@ -2863,8 +2865,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - [x] `clock.ts`; `data/db/hub.ts` (`statsOf`'s read time) and `news-view.ts` read `now()` instead of `new Date()`.
 - [x] `todayOf` takes `now()` as §7.6's "now", and `day` as its UTC date (`toISOString().slice(0, 10)`).
   - It reads the four candidate sets, `catalog.shelf(db, 'popular', 15, scope)`, `topSourcesOf` and `newsOf`.
-  - It picks the spotlight first, then the feature, then the picks with the spotlight's source excluded, all with
-    `pickDaily`.
+  - It picks the feature and the picks with `pickDaily`, and the spotlight with `pickDailyApart`, so that the two cards
+    never show one source.
   - It maps rows through `toListing`, `toSourceView` and `toNewsItem`.
 - [ ] Run them and see them pass; `pnpm check`.
 - [x] Commit: `feat(db): choose today's cards by rule from what feeds publish`, then run `pnpm plan:status`.

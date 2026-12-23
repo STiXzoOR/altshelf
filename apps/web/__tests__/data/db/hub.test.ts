@@ -662,8 +662,12 @@ describe('today (redesign spec §7.6)', () => {
   const INDEXED = new Date('2026-10-18T11:44:00.000Z')
   const SOURCES = ['alpha', 'bravo', 'charlie'] as const
 
-  /** Three sources that each qualify for all three cards, so the day is what decides. */
-  const givenThree = async (db: Db, lastFetchedAt: Date | null) => {
+  /** Three sources that each qualify for all three cards, so the day is what decides, but for what `differs` says. */
+  const givenThree = async (
+    db: Db,
+    lastFetchedAt: Date | null,
+    differs: (index: number) => Partial<SourceInsert> = () => ({})
+  ) => {
     for (const [index, id] of SOURCES.entries()) {
       const bundleIds = ['one', 'two', 'three'].map((name) => `com.${id}.${name}`)
       await db.insert(sourcesTable).values({
@@ -677,7 +681,8 @@ describe('today (redesign spec §7.6)', () => {
         featuredApps: bundleIds,
         appCount: 3,
         status: 'ok',
-        lastFetchedAt
+        lastFetchedAt,
+        ...differs(index)
       })
       for (const bundleId of bundleIds) {
         await db.insert(appsTable).values({ sourceId: id, bundleId, name: bundleId, kinds: ['ipa'] })
@@ -719,10 +724,10 @@ describe('today (redesign spec §7.6)', () => {
 
         const items = features.map((candidate) => candidate.item.identifier).toSorted()
         expect(front.day).toBe(day)
-        expect(front.spotlight?.source.slug).toBe(pickDaily(slugs, day))
+        expect(front.picks?.source.slug).toBe(pickDaily(slugs, day))
         expect(front.feature?.item.id).toBe(pickDaily(items, day))
-        expect(slugs).toContain(front.picks?.source.slug)
-        expect(front.picks?.source.slug).not.toBe(front.spotlight?.source.slug)
+        expect(slugs).toContain(front.spotlight?.source.slug)
+        expect(front.spotlight?.source.slug).not.toBe(front.picks?.source.slug)
       }
     })
   })
@@ -747,6 +752,32 @@ describe('today (redesign spec §7.6)', () => {
         }
         yesterday = front
       }
+    })
+  })
+
+  it.each([0, 1, 2, 3])('never shows one source on both cards, with %i for the spotlight', async (count) => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, (index) => (index < count ? {} : { headerUrl: null }))
+
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+
+        expect(front.spotlight === undefined).toBe(count === 0)
+        expect(front.picks).toBeDefined()
+        expect(front.picks?.source.slug).not.toBe(front.spotlight?.source.slug)
+      }
+    })
+  })
+
+  it('gives the one source there is to the spotlight, and leaves out the picks', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, (index) => (index === 0 ? {} : { blocked: true }))
+
+      const front = await todayOf('all')
+
+      expect(front.spotlight?.source.slug).toBe('alpha')
+      expect(front).not.toHaveProperty('picks')
     })
   })
 
