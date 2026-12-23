@@ -2720,6 +2720,12 @@ it('orders labels as LABELS does', () =>
   - `apps/web/__tests__/lib/clock.test.ts`
   - `apps/web/__tests__/data/db/hub.test.ts`
 
+**Whose clock (2026-12-23, over the steps below where they differ).** A page is kept by the edge until the next
+deployment (ADR 0048), and §7.6 wants a card that is stable within one. So Today's instant is the snapshot's last index
+time, not the moment a page happens to be rendered: `todayOf` takes its `now` and its `day` from it, and `toNewsView`
+decides "Pinned" by it. `ALTSHELF_NOW` still overrides it outside production. With no index time, `day` is `null`, as
+below. No page and no mapping calls `new Date()` to decide what a reader sees.
+
 **Interfaces.**
 
 - Consumes: Task 21's `sourcesTable.feedNsfw`; Task 22's `catalog.labels` (`'mature'` from either flag) and
