@@ -56,7 +56,8 @@ test('a store switch reaches the next page', async ({ page }) => {
   // The page is in the router's cache for every store before the switch, so a stale one would be shown after it.
   const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/categories/utilities')
   await page.goto('/')
-  const utilities = page.getByRole('navigation').getByRole('link', { name: 'Utilities', exact: true })
+  // The tile on Today: the seed has too few of them for a row in the sidebar.
+  const utilities = page.getByRole('main').getByRole('link', { name: 'Utilities', exact: true })
   await utilities.hover()
   await prefetched
 

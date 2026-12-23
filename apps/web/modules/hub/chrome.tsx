@@ -4,12 +4,13 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Footer } from '@/components/storefront/footer'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
+import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
-import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
+import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { storeOptions } from '@/modules/shell/store-options'
 import { GAMES_HREF, type HubTab, hubTabs } from '@/modules/shell/tabs'
@@ -51,7 +52,6 @@ export function HubChrome(props: HubChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const t = useTranslations('source')
-  const words = useTranslations('app')
   const locale = useLocale()
   const pathname = usePathname()
 
@@ -68,15 +68,7 @@ export function HubChrome(props: HubChromeProps) {
     { label: nav('footerGithub'), href: REPOSITORY, external: true }
   ]
 
-  const categories = {
-    label: nav('categories'),
-    items: CATEGORY_ITEMS.map((category) => ({
-      href: `/categories/${category.id}`,
-      label: words(categoryKey(category.id)),
-      icon: category.icon,
-      current: props.category === category.id
-    }))
-  }
+  const categories = useCategoryGroup(props.category)
 
   // The sidebar's lockup reads "AltShelf for <store>" (§20.5), so the first option needs words that follow "for":
   // "every store" rather than the sheet's segment "All".
@@ -127,7 +119,18 @@ export function HubChrome(props: HubChromeProps) {
     <div data-slot='hub-chrome' className='relative isolate' style={props.tintStyle}>
       <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
-          <TabBar placement='top' tabs={tabs} search={search} label={nav('tabs')} className='hidden tablet:flex' />
+          <TabBar
+            placement='top'
+            tabs={tabs}
+            search={search}
+            label={nav('tabs')}
+            sidebarToggle={
+              <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')}>
+                <StorefrontSidebar {...sidebar} variant='panel' />
+              </SidebarPanel>
+            }
+            className='hidden tablet:flex'
+          />
 
           <main id='main' className={CONTENT_CLEARANCE}>
             {props.hero}

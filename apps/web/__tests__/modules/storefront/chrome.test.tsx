@@ -65,6 +65,17 @@ describe('the storefront chrome, inside the hub', () => {
     expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/apps')
   })
 
+  it('has the source’s own pages in the tablet’s panel', async () => {
+    const user = userEvent.setup()
+    renderChrome('apps', 'tablet')
+
+    await user.click(screen.getByRole('button', { name: 'Show sidebar' }))
+    const panel = await screen.findByRole('dialog', { name: 'Sidebar' })
+    const group = panel.querySelector<HTMLElement>('[data-slot="sidebar-sections"]') as HTMLElement
+
+    expect(within(group).getByRole('link', { name: 'News' })).toHaveAttribute('href', '/sources/stix/news')
+  })
+
   it('has no menu bar', () => {
     const view = renderChrome()
 

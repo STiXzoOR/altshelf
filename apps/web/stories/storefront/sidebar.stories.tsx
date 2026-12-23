@@ -1,9 +1,10 @@
 import {
-  GameController01Icon,
-  Home01Icon,
+  Camera01Icon,
+  ClapperboardIcon,
+  GameController03Icon,
+  InternetAntenna02Icon,
   Layers01Icon,
   News01Icon,
-  Search01Icon,
   Store01Icon,
   Wrench01Icon
 } from '@hugeicons/core-free-icons'
@@ -11,21 +12,23 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
 
 /**
- * `apps.apple.com`'s navigation, from `sm`, and never collapsible: a storefront sidebar is always there, so there
- * is no trigger and no state to remember. Below `sm` it renders nothing and the phone's bars take over.
+ * The desktop's sidebar: a floating pane of glass beside the page, with the page's wash running under it. The wash here
+ * goes from one bright colour to another, because every word on the glass has to read over both.
  */
 const meta: Meta<typeof StorefrontSidebar> = {
   title: 'Storefront/Sidebar',
   component: StorefrontSidebar,
+  // A rail is a desktop's alone, and a desktop is 1000px wide with a mouse.
   parameters: { layout: 'fullscreen' },
   args: {
     homeHref: '/',
     name: 'AltShelf',
     navLabel: 'Primary',
     items: [
-      { href: '/', label: 'Home', icon: Home01Icon, current: true },
-      { href: '/apps', label: 'Apps', icon: Search01Icon, badge: '42' },
-      { href: '/news', label: 'News', icon: News01Icon }
+      { href: '/', label: 'Today', icon: News01Icon, current: true },
+      { href: '/apps', label: 'Apps', icon: Layers01Icon },
+      { href: '/categories/games', label: 'Games', icon: GameController03Icon },
+      { href: '/sources', label: 'Sources', icon: InternetAntenna02Icon }
     ],
     store: {
       label: 'Store',
@@ -47,8 +50,9 @@ const meta: Meta<typeof StorefrontSidebar> = {
     categories: {
       label: 'Categories',
       items: [
-        { href: '/apps?category=games', label: 'Games', icon: GameController01Icon },
-        { href: '/apps?category=utilities', label: 'Utilities', icon: Wrench01Icon }
+        { href: '/categories/utilities', label: 'Utilities', icon: Wrench01Icon },
+        { href: '/categories/entertainment', label: 'Entertainment', icon: ClapperboardIcon },
+        { href: '/categories/photo-video', label: 'Photo & Video', icon: Camera01Icon }
       ]
     },
     linkHref: 'https://example.invalid',
@@ -57,7 +61,8 @@ const meta: Meta<typeof StorefrontSidebar> = {
   },
   decorators: [
     (Story) => (
-      <div className='flex h-dvh'>
+      <div className='relative isolate'>
+        <div className='absolute inset-0 -z-10 bg-linear-to-br from-amber-300 via-rose-500 to-indigo-950' />
         <Story />
       </div>
     )
@@ -69,5 +74,16 @@ type Story = StoryObj<typeof StorefrontSidebar>
 
 export const Default: Story = {}
 
-/** A storefront's sidebar: the source's lockup, its sections, the search into its own apps, no categories. */
-export const ForASource: Story = { args: { categories: undefined } }
+/** Inside a source: its own pages are a group named for it, over the categories. */
+export const InsideASource: Story = {
+  args: {
+    sections: {
+      label: 'STiX Apps',
+      items: [
+        { href: '/sources/stix', label: 'Home', icon: Store01Icon, current: true },
+        { href: '/sources/stix/apps', label: 'Apps', icon: Layers01Icon, badge: '42' },
+        { href: '/sources/stix/news', label: 'News', icon: News01Icon }
+      ]
+    }
+  }
+}

@@ -83,15 +83,11 @@ describe('/categories/[category]', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
   })
 
-  it('lights the category in the sidebar, and nothing else', async () => {
-    const view = render(await CategoryPage(page()))
-    const row = view.container.querySelector('[data-slot="sidebar-categories"] a[href="/categories/games"]')
+  it('lights Games in the sidebar for the games category, which has no row of its own', async () => {
+    render(await CategoryPage(page()))
     const sections = within(screen.getByRole('navigation', { name: 'Sections' }))
 
-    expect(row).toHaveAttribute('aria-current', 'page')
-    expect(
-      view.container.querySelector('[data-slot="sidebar-categories"] a[href="/categories/utilities"]')
-    ).not.toHaveAttribute('aria-current')
+    expect(sections.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
     expect(sections.getByRole('link', { name: 'Apps' })).not.toHaveAttribute('aria-current')
   })
 

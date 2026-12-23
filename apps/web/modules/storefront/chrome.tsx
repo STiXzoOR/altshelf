@@ -5,11 +5,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Layers01Icon, News01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
 import { StorefrontSidebar } from '@/components/storefront/sidebar'
+import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 import { TabBar } from '@/components/storefront/tab-bar'
 import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
+import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { storeOptions } from '@/modules/shell/store-options'
 import { hubTabs } from '@/modules/shell/tabs'
@@ -109,6 +111,8 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
     ]
   }
 
+  const categories = useCategoryGroup()
+
   const sidebar = {
     homeHref: '/',
     name: 'AltShelf',
@@ -122,14 +126,26 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
       placeholder: nav('searchPlaceholder'),
       action: localePath(locale, `${home}/apps`),
       path: `${home}/apps`
-    }
+    },
+    categories
   }
 
   return (
     <div data-slot='storefront-chrome' className='relative isolate' style={props.tintStyle}>
       <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
-          <TabBar placement='top' tabs={tabs} search={search} label={nav('tabs')} className='hidden tablet:flex' />
+          <TabBar
+            placement='top'
+            tabs={tabs}
+            search={search}
+            label={nav('tabs')}
+            sidebarToggle={
+              <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')}>
+                <StorefrontSidebar {...sidebar} variant='panel' />
+              </SidebarPanel>
+            }
+            className='hidden tablet:flex'
+          />
 
           <main id='main' className={CONTENT_CLEARANCE}>
             {props.hero}

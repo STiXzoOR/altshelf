@@ -20,6 +20,9 @@ import { type StoreFilter, useStore } from '@/hooks/use-store'
  * platform and five stores, so the lockup reads "AltShelf for AltStore PAL ⌄" and the menu chooses the reader's
  * store. Choosing writes the cookie and asks for the page again (ADR 0048); nothing is hidden here.
  *
+ * It lies on glass, over a page of any brightness, so its words are the label colour and the store is said in weight: the
+ * key colour is short of AA there.
+ *
  * The menu is UI SDK's, through the registry's dropdown-menu: roving focus, typeahead, the arrow keys and
  * `menuitemradio` come from the primitive. The trigger's visible words are the connective and the current store;
  * its accessible name carries the menu's label first, so a reader hears what the control is before what it says.
@@ -43,18 +46,21 @@ export function StoreMenu(props: StoreMenuProps) {
       <DropdownMenuTrigger
         data-slot='store-menu-trigger'
         className={cn(
-          'inline-flex min-w-0 items-center gap-1 rounded-xs text-title-2 whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          // 21px drawn; the rest of the target reaches past it, and under a finger the row itself is 44.
+          'relative inline-flex min-w-0 items-center gap-1 rounded-sm py-0.5 text-callout whitespace-nowrap text-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""] focus-visible:ring-3 focus-visible:ring-ring/30 pointer-coarse:min-h-11',
           props.className
         )}
       >
         <span className='sr-only'>{props.label}: </span>
         {props.connective === undefined ? null : (
-          <span data-slot='store-menu-connective'>{`${props.connective} `}</span>
+          <span data-slot='store-menu-connective' className='text-foreground/75'>
+            {`${props.connective} `}
+          </span>
         )}
-        <span data-slot='store-menu-value' className='truncate'>
+        <span data-slot='store-menu-value' className='truncate font-semibold text-foreground'>
           {current?.label}
         </span>
-        <Icon icon={ArrowDown01Icon} size={12} strokeWidth={2} className='shrink-0 text-muted-foreground' />
+        <Icon icon={ArrowDown01Icon} size={13} strokeWidth={2.6} className='text-foreground/75' />
       </DropdownMenuTrigger>
       <DropdownMenuContent data-slot='store-menu' align='start'>
         <DropdownMenuRadioGroup

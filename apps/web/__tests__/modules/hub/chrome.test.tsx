@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { HubChrome } from '@/modules/hub/chrome'
+import { VisibleCategoriesProvider } from '@/modules/hub/visible-categories'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -181,16 +182,44 @@ describe('the hub chrome’s sidebar', () => {
     ])
   })
 
-  it('lists the eight categories as links into their pages, in the reader’s words', () => {
-    render(<HubChrome section='today'>x</HubChrome>)
-    const sidebar = screen.getByRole('navigation', { name: 'Categories' })
+  it('lists the categories the provider says are visible, without games, and lights the one the page is', () => {
+    const counts = [
+      { id: 'utilities', count: 252 },
+      { id: 'games', count: 137 },
+      { id: 'photo-video', count: 18 }
+    ]
+    render(
+      <VisibleCategoriesProvider categories={counts}>
+        <HubChrome category='photo-video'>x</HubChrome>
+      </VisibleCategoriesProvider>
+    )
+    const group = screen.getByRole('navigation', { name: 'Categories' })
+    const sections = screen.getByRole('navigation', { name: 'Sections' })
 
-    expect(within(sidebar).getAllByRole('link')).toHaveLength(8)
-    expect(within(sidebar).getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/categories/games')
-    expect(within(sidebar).getByRole('link', { name: 'Photo & Video' })).toHaveAttribute(
+    expect(
+      within(group)
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    ).toEqual(['Utilities', 'Photo & Video'])
+    expect(within(group).getByRole('link', { name: 'Photo & Video' })).toHaveAttribute(
       'href',
       '/categories/photo-video'
     )
+    expect(within(group).getByRole('link', { name: 'Photo & Video' })).toHaveAttribute('aria-current', 'page')
+    expect(sections.querySelector('[aria-current="page"]')).toBeNull()
+  })
+
+  it('opens from the top bar on a tablet, as the same sidebar in a panel', async () => {
+    const user = userEvent.setup()
+    const view = render(<HubChrome section='today'>x</HubChrome>, { device: 'tablet' })
+    const toggle = view.container.querySelector('[data-placement="top"] [data-slot="tab-bar-toggle"]') as HTMLElement
+
+    await user.click(within(toggle).getByRole('button', { name: 'Show sidebar' }))
+    const panel = await screen.findByRole('dialog', { name: 'Sidebar' })
+
+    expect(within(panel).getByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
+    expect(within(panel).getByRole('search', { name: 'Search apps' })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: /^Store:/ })).toBeInTheDocument()
   })
 })
 

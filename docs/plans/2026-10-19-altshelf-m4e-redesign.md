@@ -1998,9 +1998,9 @@ does.
   - `SidebarPanel(props: { label: string; toggleLabel: string; children: React.ReactNode })`. The toggle it renders is
     what the top `TabBar` receives as `sidebarToggle`.
 
-- [ ] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
+- [x] Amendment 38 holds here: a failing test computes this bar's words and glyphs over pure black and pure white, in
       both schemes.
-- [ ] Failing tests, `sidebar.test.tsx`:
+- [x] Failing tests, `sidebar.test.tsx`:
   - `'floats as a glass panel 12px from the window with 28px corners and no border'`: the rail carries `material-glass`,
     `m-3`, `rounded-3xl`, `sticky` and `top-3`, and no `border-e`.
   - `'heads itself with the store switcher: the small mark, the wordmark, then "for every store ⌄"'`: inside
@@ -2011,25 +2011,32 @@ does.
   - `'lists the categories the provider says are visible, without games'`.
   - `'shows the source's own group only inside a source'` (the existing `sections` prop, restyled).
   - `'keeps Settings at its foot'`: `[data-slot=sidebar-settings]` appears last. Task 28 fills it.
-- [ ] Failing test, `visible-categories.test.tsx`:
+- [x] Failing test, `visible-categories.test.tsx`:
       `'keeps the categories with at least CATEGORY_MINIMUM_APPS apps, leaving out games and other'`. Given counts
       `{ utilities: 252, games: 137, entertainment: 48, social: 39, 'photo-video': 18, lifestyle: 5, developer: 2, other: 3515 }`,
       it gives `['utilities', 'entertainment', 'social', 'photo-video']`.
-- [ ] Failing test, `sidebar-panel.test.tsx`:
+- [x] Failing test, `sidebar-panel.test.tsx`:
   - `'opens the sidebar as a floating glass panel from the start edge'`: Base UI `Sheet` side `left`; the popup carries
     `material-glass` and `rounded-4xl`; it is inset `--spacing(3)`; it renders in a portal (its closest
     `[data-slot=hub-chrome]` is null).
   - `'closes on navigation and on Escape'`.
   - `'has no axe violations'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - `(hub)/layout.tsx` (server): `const counts = await hub().categories('all')`, wrapped in `VisibleCategoriesProvider`.
   - The sidebar restyle, with the lockup's `Link` around `LogoMark` and `Wordmark` and `aria-label={props.name}`.
   - `SidebarPanel` on the vendored `sheet`.
   - Both chromes pass
     `sidebarToggle={<SidebarPanel …><StorefrontSidebar {...sidebar} variant='panel' /></SidebarPanel>}` to the top bar.
-- [ ] The tests pass. Stories: sidebar in both schemes over a page with the wash; the panel open at 1180.
+- [x] The tests pass. Stories: sidebar in both schemes over a page with the wash; the panel open at 1180.
 - [ ] `pnpm check`; commit `feat(web): the sidebar floats in glass under the store switcher`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The rail's glass is `material-bar`, whose fill is amendment 38's, and the panel's is
+`material-glass-thick` at the rail's 28 px corners, on UI SDK's drawer, so a finger can push it back. The selected row
+is a tenth of the label colour in both, because the accent leaves its glyph at 2.6:1 in dark; the quiet words and the
+placeholder are the label colour at 75 %, because the secondary label is short of AA on glass. Rows are 34 and 30 px
+under a pointer and 44 under a finger. `VisibleCategoriesProvider` takes the counts and `useCategoryGroup` puts them in
+words, for both chromes. The Wordmark is the one the site has until Task 9's face is chosen.
 
 ### Task 28: `settings-sheet` holds the preferences on every device
 
