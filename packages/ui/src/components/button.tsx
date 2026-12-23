@@ -30,9 +30,12 @@ const buttonVariants = cva(
         /** `.get-button.blue`: the key colour under white, a shade darker under the pointer and pressed. */
         filled:
           'rounded-full bg-primary font-bold text-primary-foreground transition-[background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--primary),black_3%)] hover:duration-200 active:bg-[color-mix(in_srgb,var(--primary),black_6%)]',
-        /** `.get-button.transparent`: white at a quarter on the App Store's material, for a publisher's artwork. */
+        /** Clear glass under white words, for a publisher's artwork. The light moves under the pointer, never the glass. */
         glass:
-          'rounded-full bg-white/25 font-bold text-white backdrop-material transition-[background-color] duration-150 ease-out hover:bg-white/15 hover:duration-200 active:bg-white/20',
+          'rounded-full font-bold text-white material-clear transition-[filter] duration-150 ease-out hover:brightness-110 active:brightness-95',
+        /** The key colour as glass: the primary action. */
+        tinted:
+          'rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95',
         /** `.get-button.transparent-on-light`: black at a quarter, for artwork that is light. */
         dark: 'rounded-full bg-black/25 font-bold text-white transition-[background-color] duration-150 ease-out hover:bg-black/33 hover:duration-200 active:bg-black/25',
         /**

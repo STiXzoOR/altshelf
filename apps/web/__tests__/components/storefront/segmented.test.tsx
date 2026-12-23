@@ -69,22 +69,29 @@ describe('segmented', () => {
     const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
     const segments = [...view.container.querySelectorAll('[data-slot="segmented-item"]')]
 
-    // apps.apple.com's segmented control (§20.6): a 30px pill on the secondary fill, the chosen segment a white pill
-    // on the small shadow, the words at body semibold.
+    // apps.apple.com's segmented control (§20.6): a 30px pill on the secondary fill, the chosen segment the raised
+    // thumb of redesign §4.2, the words at body semibold.
     expect(group).toHaveClass('rounded-full', 'bg-secondary', 'p-0.5')
     expect(group).not.toHaveClass('rounded-lg', 'bg-muted')
     expect(group).not.toHaveAttribute('data-spacing', '0')
     for (const segment of segments) {
-      expect(segment).toHaveClass(
-        'rounded-full',
-        'h-7.5',
-        'text-body',
-        'font-semibold',
-        'aria-pressed:bg-card',
-        'aria-pressed:shadow-sm'
-      )
-      expect(segment).not.toHaveClass('rounded-md', 'h-7', 'text-sm', 'aria-pressed:bg-background')
+      expect(segment).toHaveClass('rounded-full', 'h-7.5', 'text-body', 'font-semibold', 'aria-pressed:material-thumb')
+      // One at a time: given several, `not.toHaveClass` passes as long as a single one is missing. The card is opaque
+      // in dark and darker than the track, and the thumb brings its own shadow.
+      for (const gone of ['rounded-md', 'h-7', 'text-sm', 'aria-pressed:bg-card', 'aria-pressed:shadow-sm']) {
+        expect(segment, gone).not.toHaveClass(gone)
+      }
     }
+  })
+
+  it('keeps the focus ring on the chosen segment, which is where a keyboard lands', () => {
+    render(<Segmented label='Appearance' value='system' onValueChange={() => {}} options={OPTIONS} />)
+    const chosen = screen.getByRole('button', { pressed: true })
+
+    // The thumb writes its depth into the list the ring writes, so the two paint together (`stylesheet.test.ts`). A
+    // `shadow-*` or a `ring-0` for the pressed state would take the place of one of them.
+    expect(chosen).toHaveClass('aria-pressed:material-thumb', 'focus-visible:ring-[3px]', 'focus-visible:ring-ring/30')
+    expect(chosen.className).not.toMatch(/aria-pressed:(\S+:)?(ring|shadow)-/)
   })
 
   it('scrolls in a tray on a phone rather than squeezing five segments into one word, and the tray clips no shadow', () => {
@@ -94,7 +101,7 @@ describe('segmented', () => {
 
     // The scroller is a tray around the control, bled by the chosen segment's shadow — 12 below, and by the
     // gutter on a phone so the control runs to the screen's edge — because a scroller clips at its own box and
-    // the control's 2px of padding cannot hold a 3px 9px shadow (2026-09-07).
+    // the control's 2px of padding cannot hold the thumb’s 2px 8px shadow (2026-09-07).
     expect(tray).toHaveClass(
       'overflow-x-auto',
       'no-scrollbar',

@@ -4,8 +4,8 @@ import { cn } from '@altshelf/ui/lib/utils'
 /**
  * Every hub page's large title — `apps.apple.com`'s `.header-container` (spec §20.6).
  *
- * The App Store's page title is 26px bold with 11px above and below it, and the same at every width its
- * sidebar shows; on a phone it is iOS's large title, and the chrome's nav bar takes it over as it scrolls away.
+ * The App Store's page title is bold with 11px above and below it, at every width its sidebar shows; on a phone
+ * and a tablet it is iOS's large title, and the chrome's nav bar takes it over as it scrolls away.
  * Both are the `large-title` role, so the component names neither size. The lede sits under it at body size in
  * the secondary label. The trailing control — a search field, a filter — sits beside the title from `sm` and under
  * it on a phone, which has no room beside a large title for anything.

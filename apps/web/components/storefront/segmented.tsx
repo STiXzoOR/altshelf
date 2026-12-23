@@ -26,8 +26,8 @@ import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
 const segmentedVariants = cva('', {
   variants: {
     variant: {
-      // apps.apple.com's `.segmented-control`: a 30px pill on the secondary fill, the chosen segment white on the
-      // small shadow.
+      // apps.apple.com's `.segmented-control`: a 30px pill on the secondary fill, the chosen segment the raised
+      // thumb, which is lighter than its track in both schemes.
       segmented: 'w-full rounded-full bg-secondary p-0.5',
       /** The sidebar's rows: the same row the primary navigation draws, so the two groups read as one list. */
       rows: 'w-full items-stretch'
@@ -41,7 +41,7 @@ const segmentVariants = cva('', {
     variant: {
       segmented:
         // `.segment`: 13 / 18 semibold at 6 × 16, 30 tall in the 34px selector (the charts dump).
-        'h-7.5 grow shrink-0 rounded-full px-4 text-body font-semibold aria-pressed:bg-card aria-pressed:shadow-sm',
+        'h-7.5 grow shrink-0 rounded-full px-4 text-body font-semibold aria-pressed:material-thumb',
       rows: 'h-8 justify-start gap-2 rounded-md px-3 text-sm font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-pressed:bg-sidebar-accent aria-pressed:font-medium aria-pressed:text-sidebar-accent-foreground'
     }
   },
@@ -69,7 +69,7 @@ interface SegmentedProps<Value extends string> extends VariantProps<typeof segme
 
 /**
  * The scroller around the control, bled by what it would otherwise clip: the chosen segment's shadow — 12px, for the
- * small shadow's 3px 9px — above and below at every width, the gutter on a phone so the tray runs to the screen's
+ * thumb's 2px 8px — above and below at every width, the gutter on a phone so the tray runs to the screen's
  * edge as every strip does, and 10px from `sm` for the shadow's sides. A scroller clips at its own box, and the
  * control's 2px of padding cannot hold a shadow (2026-09-07).
  */

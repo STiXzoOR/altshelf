@@ -86,9 +86,50 @@ describe('the sections the design pass owed', () => {
     }
   })
 
-  it('records the geometry in Tailwind steps', () => {
+  it('gives each type role its size on a phone and a tablet, and its size on a desktop', () => {
+    const rows = section('Typography')
+      .split('\n')
+      .filter((line) => line.startsWith('| `text-'))
+      .map((line) => line.split('|').map((cell) => cell.trim()))
+
+    expect(rows).toHaveLength(11)
+    expect(rows.find((cells) => cells[1] === '`text-large-title`')?.slice(2, 4)).toEqual(['34 / 41', '28 / 34'])
+    expect(rows.find((cells) => cells[1] === '`text-title-3`')?.slice(2, 4)).toEqual(['16 / 21', '15 / 20'])
+  })
+
+  it('names the three device classes and what tells them apart', () => {
     const layout = section('Layout')
-    for (const step of ['w-64', 'max-w-7xl', 'px-10', 'min-h-72', 'size-48']) {
+    for (const variant of ['`phone:`', '`tablet:`', '`desktop:`']) {
+      expect(layout, variant).toContain(variant)
+    }
+    expect(layout).toContain('(hover: hover) and (pointer: fine)')
+  })
+
+  it('names every material in Elevation & Depth, and the rules for layering glass', () => {
+    const elevation = section('Elevation & Depth')
+    for (const material of [
+      '`material-glass`',
+      '`material-glass-thick`',
+      '`material-clear`',
+      '`material-tinted`',
+      '`material-thumb`'
+    ]) {
+      expect(elevation, material).toContain(material)
+    }
+    expect(elevation.split('\n').filter((line) => /^\d\. /.test(line))).toHaveLength(4)
+  })
+
+  it('names the three large corners by what they shape, and one icon corner for apps and sources', () => {
+    const shapes = section('Shapes')
+    for (const step of ['`rounded-3xl`', '`rounded-4xl`', '`rounded-5xl`']) {
+      expect(shapes, step).toContain(step)
+    }
+    expect(shapes).not.toMatch(/Source icon\s*\|\s*`rounded-full`/)
+  })
+
+  it('records the geometry in Tailwind steps, and the room a page has by its names', () => {
+    const layout = section('Layout')
+    for (const step of ['--gutter', '--dock', '--measure', 'bleed', 'flood', 'min-h-72', 'size-48']) {
       // Inside a code span, alone or beside its companions: `size-48 rounded-icon` is still the step.
       expect(layout, step).toMatch(new RegExp(`\`(?:[^\`]*\\s)?${step}(?:\\s[^\`]*)?\``))
     }
@@ -107,7 +148,7 @@ describe('the sections the design pass owed', () => {
 
   it('carries the real key colour rather than the scaffold neutral', () => {
     // The scaffold's table said `primary` was a neutral grey; the stylesheet has said AltStore teal since ADR 0031.
-    expect(section('Colors')).toContain('oklch(0.5 0.08883 198.88)')
+    expect(section('Colors')).toContain('oklch(0.48 0.0855 198.88)')
     expect(section('Colors')).not.toContain('oklch(0.205 0 0)')
   })
 })

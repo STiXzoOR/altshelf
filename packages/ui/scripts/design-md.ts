@@ -54,7 +54,7 @@ const COLOR_TOKENS = [
 ]
 
 /**
- * Tailwind 4's default spacing unit. `globals.css` does not override `--spacing`, so the 4-based scale is the
+ * Tailwind 4's default spacing unit. `globals.css` only multiplies it by the root's scale, so the 4-based scale is the
  * framework's. The measured gutters of the design pass are milestone 4's and are deliberately absent.
  */
 const DEFAULT_SPACING_REM = 0.25

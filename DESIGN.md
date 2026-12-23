@@ -10,21 +10,21 @@ colors:
   foreground: oklch(0 0 0 / 0.88)
   card: oklch(1 0 0)
   card-foreground: oklch(0 0 0 / 0.88)
-  popover: oklch(1 0 0)
+  popover: oklch(0.985 0.002 286)
   popover-foreground: oklch(0 0 0 / 0.88)
-  primary: oklch(0.5 0.08883 198.88)
+  primary: oklch(0.48 0.0855 198.88)
   primary-foreground: oklch(1 0 0)
   secondary: oklch(0 0 0 / 0.1)
   secondary-foreground: oklch(0 0 0 / 0.88)
-  muted: oklch(0 0 0 / 0.05)
-  muted-foreground: oklch(0 0 0 / 0.56)
-  accent: oklch(0 0 0 / 0.05)
+  muted: oklch(0 0 0 / 0.06)
+  muted-foreground: oklch(0 0 0 / 0.6)
+  accent: oklch(0 0 0 / 0.09)
   accent-foreground: oklch(0 0 0 / 0.88)
   destructive: oklch(0.6542 0.2321 28.66)
-  border: oklch(0 0 0 / 0.15)
+  border: oklch(0 0 0 / 0.12)
   input: oklch(0 0 0 / 0.15)
-  ring: oklch(0.5 0.08883 198.88)
-  tint: oklch(0.5 0.08883 198.88)
+  ring: oklch(0.48 0.0855 198.88)
+  tint: oklch(0.48 0.0855 198.88)
   tint-foreground: oklch(1 0 0)
 typography:
   sans:
@@ -47,6 +47,7 @@ rounded:
   2xl: 24px
   3xl: 28px
   4xl: 32px
+  5xl: 38px
 ---
 
 # AltShelf
@@ -69,13 +70,20 @@ restate; the values in it are never written into a component as pixels.
 
 ## Overview
 
-AltShelf is the App Store on a desktop and AltStore on a phone. On a wide screen it is a sidebar, a hero and shelves of
-cards; on a narrow one it is a tab bar, full-bleed artwork and sheets that rise from the bottom edge. The same component
-renders both — the shell changes, the content does not.
+AltShelf is the App Store on every screen: `apps.apple.com` on a desktop, and the App Store app on an iPhone and an
+iPad. There are three chromes, one for each class of device, and CSS alone chooses between them.
 
-The surface language is Luma's: round, spacious, quiet. Corners are generous, borders are hairlines, and the page is
-mostly one flat ground with content resting on it rather than a stack of floating panels. There is exactly one accent
-colour in the interface, and it is used for the thing you are meant to press.
+- **iPhone.** A floating glass tab bar at the bottom — Today, Apps, Games, Sources — with Search as a round glass button
+  beside it. Each tab opens on a large title, and a pushed page has a floating glass back button.
+- **iPad, and a narrow desktop window.** The same tabs in a floating glass bar at the top centre, a button for the
+  sidebar at the start and Search at the end.
+- **Desktop.** A floating glass sidebar, with the page's own colour running underneath it.
+
+The same components are inside all three. The chrome changes; the content does not.
+
+The surface language is Luma's, with glass where iOS and macOS put it. Corners are generous, borders are hairlines, and
+content is solid and rests on one flat ground. **Glass is the floating control layer and nothing else.** There is
+exactly one accent colour in the interface, and it is used for the thing you are meant to press.
 
 A source may carry its own brand — STiX Apps has its own icon and wordmark, and its storefront shows them — but a source
 brand decorates a shelf inside AltShelf; it never replaces the shelf. The chrome stays AltShelf's so that moving between
@@ -86,29 +94,29 @@ the hero that is about that publisher, or that publisher's app, and the cards th
 
 Tokens are declared as `:root` and `.dark` pairs in `packages/ui/src/styles/globals.css` and nowhere else. The
 frontmatter carries the light scheme, because the format has no theme modes; the dark values live in the table below and
-in `brand.css`. Every value is a measurement of iOS or of AltStore, stored in `oklch()` (ADR 0033) with its sRGB value
-in the stylesheet's comment; the key colour is AltStore's teal (ADR 0031).
+in `brand.css`. Every value is a measurement of iOS or of AltStore, or one the redesign settled, stored in `oklch()`
+(ADR 0033) with its sRGB value in the stylesheet's comment; the key colour is AltStore's teal (ADR 0031).
 
 | Token                        | Light                                 | Dark                                 | Means                                               |
 | ---------------------------- | ------------------------------------- | ------------------------------------ | --------------------------------------------------- |
 | `background`                 | `oklch(0.9707 0.0027 286.35)`         | `oklch(0.1957 0 0)`                  | the page                                            |
 | `foreground`                 | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | primary text                                        |
-| `card`                       | `oklch(1 0 0)`                        | `oklch(1 0 0 / 0.1)`                 | the grouped surface: rows on a phone, chart cards   |
+| `card`                       | `oklch(1 0 0)`                        | `oklch(0.255 0 0)`                   | the grouped surface: rows on a phone, chart cards   |
 | `card-foreground`            | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on a card                                      |
-| `popover`                    | `oklch(1 0 0)`                        | `oklch(0.2891 0 0)`                  | a sheet, a dialog, a popover                        |
+| `popover`                    | `oklch(0.985 0.002 286)`              | `oklch(0.235 0 0)`                   | a sheet, a dialog, a popover                        |
 | `popover-foreground`         | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on one                                         |
-| `primary`                    | `oklch(0.5 0.08883 198.88)`           | `oklch(0.7179 0.07698 172.68)`       | the key colour: the Get pill, links, the focus ring |
-| `primary-foreground`         | `oklch(1 0 0)`                        | `oklch(0 0 0)`                       | text on the key colour; it inverts in dark          |
+| `primary`                    | `oklch(0.48 0.0855 198.88)`           | `oklch(0.7579 0.082 172.68)`         | the key colour: the Get pill, links, the focus ring |
+| `primary-foreground`         | `oklch(1 0 0)`                        | `oklch(0.16 0.02 180)`               | text on the key colour; it inverts in dark          |
 | `secondary`                  | `oklch(0 0 0 / 0.1)`                  | `oklch(1 0 0 / 0.1)`                 | the segmented control's track, the search field     |
 | `secondary-foreground`       | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on it                                          |
-| `muted`                      | `oklch(0 0 0 / 0.05)`                 | `oklch(1 0 0 / 0.05)`                | the second surface: the footer, a hover ground      |
-| `muted-foreground`           | `oklch(0 0 0 / 0.56)`                 | `oklch(1 0 0 / 0.64)`                | secondary text; alpha lifted to reach AA in light   |
-| `accent`                     | `oklch(0 0 0 / 0.05)`                 | `oklch(1 0 0 / 0.05)`                | a selected row, a pressed chip                      |
+| `muted`                      | `oklch(0 0 0 / 0.06)`                 | `oklch(1 0 0 / 0.1)`                 | the second surface: the footer, a hover ground      |
+| `muted-foreground`           | `oklch(0 0 0 / 0.6)`                  | `oklch(1 0 0 / 0.64)`                | secondary text                                      |
+| `accent`                     | `oklch(0 0 0 / 0.09)`                 | `oklch(1 0 0 / 0.16)`                | a selected row, a pressed chip                      |
 | `accent-foreground`          | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | text on it                                          |
 | `destructive`                | `oklch(0.6542 0.2321 28.66)`          | `oklch(0.6633 0.2236 28.29)`         | iOS red, never the only signal                      |
-| `border`                     | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                 | the hairline separator                              |
+| `border`                     | `oklch(0 0 0 / 0.12)`                 | `oklch(1 0 0 / 0.13)`                | the hairline separator                              |
 | `input`                      | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.15)`                | the search field's border                           |
-| `ring`                       | `oklch(0.5 0.08883 198.88)`           | `oklch(0.7179 0.07698 172.68)`       | the focus outline, which is the key colour          |
+| `ring`                       | `oklch(0.48 0.0855 198.88)`           | `oklch(0.7579 0.082 172.68)`         | the focus outline, which is the key colour          |
 | `sidebar`                    | `oklch(0.3588 0.01198 285.78 / 0.03)` | `oklch(0.943 0.01339 286.14 / 0.03)` | the sidebar's ground                                |
 | `sidebar-foreground`         | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                | its text                                            |
 | `sidebar-primary`            | as `primary`                          | as `primary`                         | its icons                                           |
@@ -125,8 +133,10 @@ Rules that hold:
 - A colour appears in a component as a token, never as a literal. A literal is a colour that has left the design system:
   it cannot be themed and it will not appear here.
 - Dark is not light inverted. `card` rises above `background` in dark and matches it in light, which is why cards need
-  no shadow in dark mode. Dark is pure black on a phone, where an OLED panel makes it read as depth, and
-  `oklch(0.2393 0 0)` from `lg`, where a field of black on a monitor reads as a hole.
+  no shadow in dark mode.
+- The dark page follows the chrome. It is black under the iPhone's and the iPad's, as in the iOS App Store, and
+  `oklch(0.1957 0 0)` under the desktop's, as on `apps.apple.com`. The card goes with it: `oklch(0.2393 0 0)` on black,
+  and the table's value on the desktop. The light page is one ground everywhere.
 - Every foreground and background pair the interface paints reaches WCAG AA in both schemes, and
   `apps/web/__tests__/conventions/token-contrast.test.ts` holds the pairs. Two measured values are held to 3:1 instead
   and are enumerated there with their reasons; `prefers-contrast: more` lifts the secondary label further.
@@ -142,90 +152,109 @@ Rules that hold:
   AltStore's Get is on a tinted row — or is an outline in the foreground; never glass, which sits at 3:1 on a bare tint,
   and never the key colour, which vanishes on a hero that is the key colour.
 - Over artwork whose colour nobody can predict — a screenshot, a header image — the words are white on a shade to black,
-  and the pill is glass: `text-white`, `to-black/60`, `bg-white/25`. Those are Tailwind's own palette and the one place
-  a fixed colour is right, because the ground under them is not ours.
+  and the pill is clear glass: `text-white`, `to-black/60`, `material-clear`. That is the one place a fixed colour is
+  right, because the ground under it is not ours. Clear glass carries 35 % of black inside its own shape, so white words
+  on it reach AA over white art under the shade a card or a header lays there, 62 % and 72 % of black.
 
 ## Typography
 
 One family: the platform UI stack, `system-ui` first, so nothing downloads before text renders. `font-wordmark` is
 Chakra Petch, for the STiX source's own lockup and nothing else.
 
-The scale is `apps.apple.com`'s, one scale at every width — the website sets its `h1` at 26px on a phone as on a desktop
-— declared as eleven roles in `rem`, and Dynamic Type is honoured by one declaration —
-`html { font: -apple-system-body }` on iOS — so every size follows the reader's chosen text size (ADR 0042, spec §20.4).
-A component names the role and never a size; the weight stays `font-*`, the App Store's "emphasized" being 700 on a
-title and 600 on everything else.
+The scale is eleven roles, and each has two sizes: iOS's under the iPhone and iPad chromes, and the desktop's own under
+the desktop's. A component names the role and never a size, so it says nothing about the device. All are in `rem`, and
+Dynamic Type is honoured by one declaration — `:root { font: -apple-system-body }` on iOS — so every size follows the
+reader's chosen text size. That root is 17 px at iOS's default setting, so every rem in `globals.css` is times
+`--rem-scale`, 16/17 there and 1 elsewhere, and an iPhone paints the sizes below. The weight stays `font-*`: 700 on a
+title and 600 on everything else that is emphasised.
 
-| Role               | Size / line | Where                                                           |
-| ------------------ | ----------- | --------------------------------------------------------------- |
-| `text-header`      | 34 / 40     | the product hero's name; the feature card's title from `lg`     |
-| `text-large-title` | 26 / 32     | every page title, in an 11px band                               |
-| `text-title-1`     | 22 / 26     | the ribbon's figures; the hero card's title below `lg`          |
-| `text-title-2`     | 17 / 22     | section titles; the hero's subtitle                             |
-| `text-title-3`     | 15 / 20     | a row's name; sidebar rows; the hero pill                       |
-| `text-headline`    | 13 / 16     | the pill; chips; the chart card's name                          |
-| `text-body`        | 13 / 16     | publisher text; the row's line under the name at `text-callout` |
-| `text-callout`     | 12 / 15     | a row's subtitle; a card's eyebrow; the footer                  |
-| `text-subhead`     | 11 / 14     | the ribbon's labels; the chart card's pill                      |
-| `text-footnote`    | 10 / 13     | sidebar group labels; the smallest meta                         |
-| `text-caption`     | 10 / 13     | the dots' labels; anything smaller than a footnote              |
+Three roles are set a little tighter, at both sizes: `text-header` and `text-large-title` at `-0.014em`, and
+`text-title-2` at `-0.008em`. The role carries it, so a component adds no `tracking-*` of its own; the product's name in
+its header is the exception, at `-0.02em`.
+
+| Role               | iPhone and iPad | Desktop | Where                                              |
+| ------------------ | --------------- | ------- | -------------------------------------------------- |
+| `text-header`      | 28 / 32         | 34 / 40 | a product's name; a hero card's title              |
+| `text-large-title` | 34 / 41         | 28 / 34 | the page title                                     |
+| `text-title-1`     | 20 / 25         | 22 / 26 | the ribbon's figures; a rank                       |
+| `text-title-2`     | 22 / 28         | 20 / 26 | a section's title; a tile's and a news card's      |
+| `text-title-3`     | 16 / 21         | 15 / 20 | a row's name; the sidebar's rows                   |
+| `text-headline`    | 15 / 20         | 13 / 16 | the pill; chips; a search card's name              |
+| `text-body`        | 15 / 20         | 15 / 22 | publisher text and everything read as a paragraph  |
+| `text-callout`     | 13 / 17         | 13 / 17 | a row's subtitle; an eyebrow; the footer           |
+| `text-subhead`     | 11 / 13         | 11 / 14 | the ribbon's labels; the chart card's pill         |
+| `text-footnote`    | 10 / 12         | 10 / 13 | a tab's label; the sidebar's group labels          |
+| `text-caption`     | 10 / 12         | 10 / 13 | the dots' labels; anything smaller than a footnote |
 
 Rules that hold:
 
 - Headings carry `text-wrap: balance` and paragraphs `text-wrap: pretty`, from the base layer, so nothing has to say so.
 - A number a reader compares — a version, a size, a count, a rank — is `tabular-nums`, so a strip of them does not
   wobble as it scrolls.
-- A role is chosen, never a size. `text-lg` on its own tells the next reader nothing; "the section title on desktop"
-  tells them where to look it up.
+- A role is chosen, never a size. `text-lg` on its own tells the next reader nothing; "the section title" tells them
+  where to look it up.
 - Publisher copy is clamped with a control to expand, never truncated silently, and carries `lang` when the feed said
   what language it is in.
 
 ## Layout
 
-The App Store is three interfaces, not one that shrinks. Below 640 px it is a phone: tinted full-bleed heroes, grouped
-rows, a floating tab bar, sheets from the bottom edge. From 640 to 1023 px it is a tablet: the phone's anatomy in a
-wider column, with sheets as centred dialogs. From 1024 px it is `apps.apple.com`: a sidebar, small lockups in a grid,
-no chrome at the edges. The breakpoints are Tailwind's own — `sm` 640, `lg` 1024, `xl` 1280, `2xl` 1536 — and the lines
-are asserted at every width by the end-to-end matrix.
+The App Store is three interfaces, not one that shrinks. Which one a reader gets is decided by the size of the screen
+and by the pointer, never by the user agent, and exactly one of these three variants matches on any screen:
 
-| Measure                | Phone                                              | Tablet                 | Desktop                                           | App Store measured             |
-| ---------------------- | -------------------------------------------------- | ---------------------- | ------------------------------------------------- | ------------------------------ |
-| Gutter                 | `px-4`                                             | `px-6`                 | `px-10`                                           | 16 / 25 / 40                   |
-| Content width          | fluid                                              | fluid                  | `max-w-7xl`                                       | fluid to 1180 at 1440          |
-| Sidebar                | —                                                  | —                      | `w-64`, `px-6`, sticky, never collapsible         | 260, 25                        |
-| Sidebar row            | —                                                  | —                      | `h-8 rounded-md text-sm`, glyph `size-4.5`        | 207 × 30, radius 6, 15 type    |
-| Vertical rhythm        | sections `gap-8`                                   | `gap-8`                | `gap-10`                                          | 32 / 40                        |
-| Hero height            | content                                            | `min-h-52`             | `min-h-72`, words centred in the band             | 200 / 286                      |
-| Hero icon (app)        | `size-32 rounded-icon`                             | `size-32 rounded-icon` | `size-48 rounded-icon`                            | 128 / 128 / 194                |
-| Hero icon (source)     | `size-24 rounded-full`                             | `size-32 rounded-full` | `size-48 rounded-full`                            | AltStore's source icon         |
-| Hero padding           | `px-4 pt-14 pb-6`                                  | `p-6`                  | `px-10 py-10`                                     | web 25 / 40                    |
-| Row icon               | `size-16 rounded-icon`                             | same                   | same                                              | iOS 64; web 64                 |
-| Row ground             | none; an inset hairline under the words            | same                   | none, no line; `gap-4`                            | iOS list row; web lockup       |
-| Lockup grid            | one column, `gap-2`                                | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps         |
-| Shelf                  | `shelf-gap-4`, bleeds to the edge                  | `shelf-gap-6`          | `shelf-gap-6`, clipped at the column              | whole cards, never a cut       |
-| Lockup columns (shelf) | `shelf-cols-11/10`, three rows                     | `shelf-cols-2`         | `shelf-cols-3`, `2xl:shelf-cols-4`                | the "Top Free" shelf           |
-| Feature card           | `shelf-cols-1`, `aspect-3/4`                       | `shelf-cols-2`         | `shelf-cols-3`, `aspect-3/4`, `rounded-2xl`       | 393 × 526, radius 17           |
-| Feature card lockup    | icon `size-10`, `text-sm` / `text-xs`              | same                   | same                                              | 40 icon, 15 / 12 type          |
-| Hero card (home)       | `shelf-cols-1`, `aspect-3/4`, dots                 | same                   | `aspect-13/6`, `rounded-2xl`, dots, `text-4xl`    | 1054 × 488, radius 17, 34 type |
-| Chart card grid        | `grid-cols-2 gap-3`                                | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440               |
-| Chart card shelf       | `shelf-cols-11/5`                                  | `shelf-cols-3`         | `shelf-cols-4`, `xl:shelf-cols-5`                 | 5 across at 1440               |
-| Category tile          | `grid-cols-2 gap-3`, `aspect-video`                | `grid-cols-3`          | `grid-cols-4 gap-4`, `xl:grid-cols-5`             | the Categories grid            |
-| Chart card             | `Card` `p-4 gap-2`, icon `size-14`, rank `text-sm` | same                   | same                                              | 192 square, 57 icon, 24 pad    |
-| Screenshot             | `h-78 w-auto rounded-xl`                           | same                   | `h-136 w-auto rounded-2xl`                        | one height, 539 at 1440        |
-| Screenshot gap         | `gap-3`                                            | `gap-3`                | `gap-5`                                           | 12 / 20                        |
-| Ribbon                 | snap strip, item `min-w-24`                        | snap strip             | spread, `justify-between`                         | scrolls below 1024             |
-| Information            | inset list, `bg-card rounded-2xl px-4`             | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `xl:grid-cols-3`   | 1 col / 3 cols at 24 × 20      |
-| News card              | `shelf-cols-1`, `aspect-4/5`, art 3:2              | `grid-cols-2`          | `grid-cols-3`                                     | a Today story card             |
-| Nav bar                | `h-11`, material once collapsed                    | same                   | —                                                 | 44                             |
-| Tab bar                | `h-14`, floating, `inset-x-3 bottom-3`             | same                   | —                                                 | 49 above the home indicator    |
+| Variant    | Matches                                                             | Which is                                  |
+| ---------- | ------------------------------------------------------------------- | ----------------------------------------- |
+| `phone:`   | `(width < 740px) or (height < 600px)`, unless `desktop:` matches    | an iPhone, in portrait and in landscape   |
+| `tablet:`  | `(width >= 740px) and (height >= 600px)`, unless `desktop:` matches | an iPad, and a narrow window on a desktop |
+| `desktop:` | `(width >= 1000px) and (hover: hover) and (pointer: fine)`          | a wide window with a mouse or a trackpad  |
+
+The class decides the chrome, the dark page's ground, the type and how an overlay presents: a sheet on an iPhone, a
+popover or a pushed page on an iPad, a popover or a dialog on a desktop. The width alone still decides what is inside a
+page, on `apps.apple.com`'s breakpoints under Tailwind's names: `sm` 484, `md` 740, `lg` 1000, `xl` 1260, `2xl` 1580 and
+`3xl` 1940.
+
+**Edge to edge.** A page's or a header's colour reaches both edges of the screen, under the sidebar too. A shelf scrolls
+to the screen's edge. What is read keeps to a measure. Four lengths in `globals.css` are the room a page has:
+`--gutter`, `--dock` for the sidebar, `--measure` for the content, and `--spare`, what a wider screen leaves on each
+side of it. `bleed` is for a shelf inside the gutter: it reaches the edge and rests in line with the content. `flood` is
+for colour outside it: the ground reaches both edges and what is on it keeps to the measure. On a phone held sideways
+the gutter is the camera's inset when that is the wider.
+
+| Measure                | iPhone                                          | iPad                   | Desktop                                           | App Store measured             |
+| ---------------------- | ----------------------------------------------- | ---------------------- | ------------------------------------------------- | ------------------------------ |
+| `--gutter`             | 20 px                                           | 28 px, 40 from 900     | 40 px                                             | 16 / 25 / 40                   |
+| `--measure`            | fluid                                           | 1260 px                | 1340 px                                           | fluid to 1180 at 1440          |
+| `--dock`               | —                                               | —                      | 260 px, the glass inset 12 px inside it           | 260, 25                        |
+| Navigation             | a tab bar at the bottom, Search beside it       | a tab bar at the top   | the sidebar                                       | 49 above the home indicator    |
+| Sidebar row            | —                                               | —                      | `h-8 rounded-md`, glyph `size-4.5`                | 207 × 30, radius 6, 15 type    |
+| Vertical rhythm        | sections `gap-8`                                | `gap-8`                | `gap-10`                                          | 32 / 40                        |
+| Hero height            | content                                         | `min-h-52`             | `min-h-72`, words centred in the band             | 200 / 286                      |
+| Hero icon (app)        | `size-32 rounded-icon`                          | `size-32 rounded-icon` | `size-48 rounded-icon`                            | 128 / 128 / 194                |
+| Hero icon (source)     | as an app's                                     | as an app's            | as an app's                                       | —                              |
+| Row icon               | `size-16 rounded-icon`                          | same                   | same                                              | iOS 64; web 64                 |
+| Row ground             | none; an inset hairline under the words         | same                   | none, no line; `gap-4`                            | iOS list row; web lockup       |
+| Lockup grid            | one column, `gap-2`                             | `grid-cols-2 gap-x-6`  | `grid-cols-3 gap-x-10 gap-y-6`, `2xl:grid-cols-4` | 353 wide, 40 × 24 gaps         |
+| Shelf                  | `shelf-gap-4`, `bleed`                          | `shelf-gap-6`, `bleed` | `shelf-gap-6`, `bleed`                            | whole cards, never a cut       |
+| Lockup columns (shelf) | `shelf-cols-11/10`, three rows                  | `shelf-cols-2`         | `shelf-cols-3`, `2xl:shelf-cols-4`                | the "Top Free" shelf           |
+| Feature card           | `shelf-cols-1`, `aspect-3/4`                    | `shelf-cols-2`         | `shelf-cols-3`, `aspect-3/4`                      | 393 × 526, radius 17           |
+| Feature card lockup    | icon `size-10`, `text-title-3` / `text-callout` | same                   | same                                              | 40 icon, 15 / 12 type          |
+| Hero card (home)       | `shelf-cols-1`, `aspect-3/4`, dots              | same                   | `aspect-13/6`, dots, `text-header`                | 1054 × 488, radius 17, 34 type |
+| Chart card grid        | `grid-cols-2 gap-3`                             | `grid-cols-3 gap-4`    | `grid-cols-4 gap-6`, `xl:grid-cols-5`             | 5 across at 1440               |
+| Chart card shelf       | `shelf-cols-11/5`                               | `shelf-cols-3`         | `shelf-cols-4`, `xl:shelf-cols-5`                 | 5 across at 1440               |
+| Category tile          | `grid-cols-2 gap-3`, `aspect-video`             | `grid-cols-3`          | `grid-cols-4 gap-4`, `xl:grid-cols-5`             | the Categories grid            |
+| Chart card             | `Card` `p-4 gap-2`, icon `size-14`              | same                   | same                                              | 192 square, 57 icon, 24 pad    |
+| Screenshot             | `h-78 w-auto rounded-xl`                        | same                   | `h-136 w-auto rounded-2xl`                        | one height, 539 at 1440        |
+| Screenshot gap         | `gap-3`                                         | `gap-3`                | `gap-5`                                           | 12 / 20                        |
+| Ribbon                 | snap strip, item `min-w-24`                     | snap strip             | spread, `justify-between`                         | scrolls below 1024             |
+| Information            | inset list, `bg-card rounded-2xl px-4`          | same                   | `grid-cols-2 gap-x-5 gap-y-6`, `xl:grid-cols-3`   | 1 col / 3 cols at 24 × 20      |
+| News card              | `shelf-cols-1`, `aspect-4/5`, art 3:2           | `grid-cols-2`          | `grid-cols-3`                                     | a Today story card             |
 
 Rules that hold:
 
-- The desktop hero is full-bleed across the content column with its content inset by the gutter, as `apps.apple.com`
-  does. On a phone it runs under the transparent nav bar, and the icon, title and Get pill sit in the tinted ground the
-  way AltStore's own app header does.
-- Safe areas are `env()` values set where they apply — the tab bar's bottom, the hero's top — and never a token: a phone
-  with a home indicator needs the bar above it and no other size exists.
+- Chrome is chosen by a device class and never by a width. A component that needs to know which device it is on says
+  `phone:`, `tablet:` or `desktop:`; one that needs to know how much room it has says `sm:` to `3xl:`.
+- An affordance for a mouse, such as a shelf's paddles, also asks for `(hover: hover)`, so an iPad never shows one.
+- Safe areas are `env()` values set where they apply — the tab bar's bottom, the header's top — and never a token: a
+  phone with a home indicator needs the bar above it and no other size exists.
 - A shelf snaps natively. The scrolling is the browser's, because on iOS the momentum is the affordance; `carousel` and
   `scroll-area` are deliberately not used, and `docs/ui-drift/` says so.
 - A grid when the set is large and the items are equal; a shelf when items are browsable at a glance; a river when order
@@ -236,36 +265,56 @@ Rules that hold:
 Elevation is a reason, not a decoration. A surface is raised because it is temporarily above the page — a popover, a
 sheet, a dialog — or because it is a card that a reader picks from a set, and never to make a flat thing look nicer.
 
-| Surface                        | Light                                                             | Dark                                        |
-| ------------------------------ | ----------------------------------------------------------------- | ------------------------------------------- |
-| Chart card, feature card       | `shadow-sm`; `shadow-md` on hover                                 | `shadow-none`; `card` rises on its own      |
-| Hero, row, ribbon, information | none                                                              | none                                        |
-| Nav bar, tab bar               | `bg-background/80` `backdrop-blur-xl`, `shadow-lg` on the tab bar | the same material                           |
-| Sheet, dialog, popover         | Luma's own shadow, on `popover`                                   | the same                                    |
-| Feature card's bottom lockup   | `bg-black/15` `backdrop-blur-xl` over the artwork                 | the same, because the artwork is the ground |
+Content is solid. A card is `card` on a hairline ring and a soft shadow, and in dark it is a lighter grey than the page,
+so it already sits above it.
 
-Dark mode carries almost no elevation because it does not need it: `card` is a lighter grey than `background`, so a card
-already sits above the page, and a shadow on black paints nothing. Under `prefers-reduced-transparency` every material
-becomes its opaque token.
+**Glass is the floating control layer**, in five materials. Each is one utility in `globals.css` with its light and dark
+values inside it, and none is ever written by hand in a component.
+
+| Material               | What it is                                                              | Where                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `material-glass`       | a translucent fill over a 22 px blur, a hairline edge, a light rim      | bars, the sidebar, round buttons on the page, chips, search fields, segmented tracks       |
+| `material-glass-thick` | the same, thick enough that what is behind it is a tint and not a shape | a surface with words to read: sheets, dialogs, popovers, menus, toasts and the product bar |
+| `material-clear`       | a thin white fill on 35 % black, over a 14 px blur, under white words   | a control on artwork: Get, Add and the round buttons on a header or a card                 |
+| `material-tinted`      | the key colour as a gradient, with a rim and a glow, and no blur        | the primary action, and nothing beside it                                                  |
+| `material-thumb`       | a solid fill a step above the track                                     | the chosen segment                                                                         |
+
+Glass frosts only what is painted inside its backdrop root: the nearest ancestor with an opacity, a filter, a mask, a
+clip, a blend or a backdrop filter of its own. Past that ancestor it shows the page sharp, through its tint. Four rules
+keep the root the page:
+
+1. An overlay renders in the browser's top layer, never inside the header, the card or the bar that opened it.
+2. No glass inside glass. A control inside a glass panel is a plain fill.
+3. No `z-index` wrapper around a header's content. The wash comes first in the document instead, so the glass on the
+   header frosts it.
+4. Never animate `opacity` on a glass element or on anything around one. The frost goes out while it fades, so move it,
+   scale it, or fade a layer inside it.
+
+Under `prefers-reduced-transparency`, and in a browser with no backdrop filter, every material that blurs is a solid
+ground with the same edge and shadow. A focus ring paints beside a material's own depth, so a glass control needs
+nothing extra for it, and takes no `shadow-*` or resting `ring-*`. Under `prefers-contrast: more` it is solid with a 1
+px line in the words' own colour. The primary and the secondary label reach AA on each of those grounds, and white words
+reach it on clear glass's.
 
 ## Shapes
 
-Radii are shadcn's, derived from one `--radius` (`0.625rem`) by the Luma preset's own multipliers: `sm` 6, `md` 8, `lg`
-10, `xl` 14, `2xl` 18, `3xl` 22, `4xl` 26 px. A pill is `rounded-full`. The one shape token of our own is
-`--radius-icon: 22.37%`, the ratio of iOS's icon mask, so `rounded-icon` is the corner of every app icon at every size —
-a ratio of the element rather than a length, which is why it has no place on the pixel scale.
+The radii are literals in `@theme`. Up to `2xl` they are the six corners `apps.apple.com` draws: `xs` 4, `sm` 6, `md` 9,
+`lg` 12, `xl` 17 and `2xl` 24 px. Above it are Luma's three, each named for what it shapes: `3xl` 28 for a menu, `4xl`
+32 for a card and `5xl` 38 for the iPhone's sheet. A pill is `rounded-full` and not a step. The one shape token of our
+own is `--radius-icon: 23%`, the ratio of the App Store's icon mask, so `rounded-icon` is the corner of every icon at
+every size, an app's and a source's alike.
 
-| Shape                    | Radius                                                     |
-| ------------------------ | ---------------------------------------------------------- |
-| App icon, any size       | `rounded-icon`                                             |
-| Source icon              | `rounded-full`                                             |
-| Hero icon tile           | `rounded-icon` with `ring-2 ring-white/30` and `shadow-lg` |
-| Chart card               | `rounded-3xl`, white on `shadow-md` in light               |
-| Feature card, story card | `rounded-2xl`                                              |
-| Screenshot               | `rounded-xl` on a phone, `rounded-2xl` from `lg`           |
-| Inset list, information  | `rounded-2xl`                                              |
-| Pill, badge, tab bar     | `rounded-full`                                             |
-| Sheet                    | the iOS curve, `rounded-t-4xl`, with the grabber           |
+| Shape                                                         | Radius                                                           |
+| ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| App icon and source icon, any size                            | `rounded-icon`; a source icon is never a circle                  |
+| Hero icon tile                                                | `rounded-icon` with `ring-2 ring-white/30` and `shadow-lg`       |
+| Content card                                                  | `rounded-3xl` on a phone, `rounded-4xl` on an iPad and a desktop |
+| Menu, popover, autocomplete panel, the sidebar                | `rounded-3xl`                                                    |
+| Dialog                                                        | `rounded-4xl`                                                    |
+| The iPhone's sheet                                            | `rounded-5xl`, floating 8 px inside the screen, with the grabber |
+| Screenshot                                                    | `rounded-xl` on a phone, `rounded-2xl` from `lg`                 |
+| Inset list, information                                       | `rounded-2xl`                                                    |
+| Button, chip, segmented control, search field, tab bar, badge | `rounded-full`                                                   |
 
 Rules that hold:
 
@@ -326,10 +375,10 @@ and desktop. The story is `Storefront/<name>`.
 | `deferred-image`     | An image from a host the optimiser cannot reach, rendered without a source until its tile is near the viewport, with a `noscript` fallback; a server component, so a page of them costs nothing to hydrate                                                                                                                                                                                                                                 |
 | `deferred-images`    | The one observer for the page that gives every deferred image its source as it comes near the viewport, and watches for the ones a later page adds; mounted once in the layout                                                                                                                                                                                                                                                             |
 | `empty-state`        | shadcn `Empty` with a title, a sentence and an optional way out — never a bare "nothing here"                                                                                                                                                                                                                                                                                                                                              |
-| `feature-card`       | `apps.apple.com`'s Today card, layer for layer: the artwork on the tint at three by four, the protection layer on the card material, the eyebrow at callout semibold over the title at the header role, the 80px chin on a fifth of black with the 48px lockup and a glass pill, the soft-light scrim under the pointer                                                                                                                    |
+| `feature-card`       | `apps.apple.com`'s Today card, layer for layer: the artwork on the tint at three by four, the protection layer on `protection-card`, the eyebrow at callout semibold over the title at the header role, the 80px chin on a fifth of black with the 48px lockup and a glass pill, the soft-light scrim under the pointer                                                                                                                    |
 | `footer`             | `apps.apple.com`'s footer from `sm`: the locale row with a hairline between entries, the line of small print, the links row, at callout size on the footer ground; a phone has the settings sheet instead                                                                                                                                                                                                                                  |
 | `health-dot`         | A coloured dot with a text label beside it, never colour alone                                                                                                                                                                                                                                                                                                                                                                             |
-| `hero`               | `apps.apple.com`'s product header: the publisher's colour as the ground through the tint pair, the artwork washed on the hero material and shaded to the foot, the 194px icon, the name as the page `h1` at the header role, the subtitle at title-2 bold, a meta line, the actions and, on a source, the ribbon; 286px from `lg` with the lockup centred                                                                                  |
+| `hero`               | `apps.apple.com`'s product header: the publisher's colour as the ground through the tint pair, the artwork washed by `product-wash` and shaded to the foot, the 194px icon, the name as the page `h1` at the header role, the subtitle at title-2 bold, a meta line, the actions and, on a source, the ribbon; 286px from `lg` with the lockup centred                                                                                     |
 | `hero-card`          | `apps.apple.com`'s expanded-media card: the publisher's colour as the ground on a hairline border, the screenshot standing at the card's height at its own ratio — pinned to the end from `lg`, centred below — under a 40px backdrop blur masked to the words' corner, the eyebrow at the tall callout over the title at the header, the subtitle, a hairline and the 64px lockup with the transparent pill; one link over the whole card |
 | `hero-carousel`      | `apps.apple.com`'s lead on its Apps and category pages: the expanded-media cards as a one-column shelf paged by its dots, under the ambient glow — the first card's artwork blurred at 1.5 scale behind the page's top, clipped to the column                                                                                                                                                                                              |
 | `hero-strip`         | The hero carousel's island: the one-column strip and the ambient background, joined by which card the strip is on; the cards arrive rendered on the server                                                                                                                                                                                                                                                                                 |
@@ -339,8 +388,8 @@ and desktop. The story is `Storefront/<name>`.
 | `lockup-columns`     | The App Store's Top Free shelf: a `shelf` whose children are columns of three `app-row`s, snapping per column, numbered across the columns when ranked                                                                                                                                                                                                                                                                                     |
 | `news-card`          | `apps.apple.com`'s event card: the date above the card in the key colour, the card white and rounded at 17 on the small shadow, its media sixteen by nine on the item's colour through the tint pair with the artwork covering it and the title at title-3 over the shaded foot, and the app the item names in the chin as an `app-row` outside the link                                                                                   |
 | `notice-gate`        | A dismissible notice for one label class, with a glyph, under the hero and inside the page as the App Store's own; remembered in localStorage, and it fails towards showing again rather than towards silence                                                                                                                                                                                                                              |
-| `menu-bar`           | Phone only, below `sm`: `apps.apple.com`'s 44px bar on the card ground under the 1px shadow — the hamburger, a 44 × 44 button with two 20 × 2 bars in the key colour, 12px in; the wordmark centred as the way home; the sidebar opening as a drawer from the inline start, a dialog that closes on Escape, the scrim and any navigation. No tab bar and no nav bar, as the website has none.                                              |
-| `page-title`         | Every hub page's large title at the large-title role — `apps.apple.com`'s 26px with 11px above and below, at every width — the `h1`, an optional lede at body and an optional trailing control beside it from `sm`; the chrome's nav bar takes it over on a phone                                                                                                                                                                          |
+| `menu-bar`           | Phone only, below `sm`: `apps.apple.com`'s 44px bar, of glass — the hamburger, a 44 × 44 button with two 20 × 2 bars in the key colour, 12px in; the wordmark centred as the way home; the sidebar opening as a drawer from the inline start, a dialog that closes on Escape, the scrim and any navigation. No tab bar and no nav bar, as the website has none.                                                                            |
+| `page-title`         | Every hub page's large title at the large-title role, with 11px above and below — the `h1`, an optional lede at body and an optional trailing control beside it from `sm`; the chrome's nav bar takes it over on a phone                                                                                                                                                                                                                   |
 | `pagination`         | Previous, next and the count for the directory, as links so a crawler follows them; the end that has nowhere to go is a disabled `span`; one page renders none                                                                                                                                                                                                                                                                             |
 | `permissions`        | `Card` per group, each row a name and a sentence — never an entitlement key, which `@altshelf/core/permissions` translates first                                                                                                                                                                                                                                                                                                           |
 | `report-link`        | A quiet link to the issue form, with the source prefilled                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -349,10 +398,10 @@ and desktop. The story is `Storefront/<name>`.
 | `search-field`       | `InputGroup` with a debounce, reporting the query once the typing settles                                                                                                                                                                                                                                                                                                                                                                  |
 | `section-header`     | `apps.apple.com`'s title-action-wrapper: the title at title-2 bold and the one link that opens the whole list — iOS's See all at the right on a phone, the title as the link with a 12px chevron that moves a pixel under the pointer from `sm` — a lede at body 3px beneath, 13px to the shelf                                                                                                                                            |
 | `search-card`        | `apps.apple.com`'s search result, and itself the link: the card colour rounded at 28 on the medium shadow with 16 inside, the 48px icon beside the name at headline bold over the line under it, the View pill at the end, and under the row three of the phone's screenshots in thirds at 8 apart — the tablet's in halves when those are all there are, none for a sensitive app                                                         |
-| `segmented`          | `ToggleGroup` that cannot empty itself: `apps.apple.com`'s segmented control — a 30px pill on the secondary fill, the chosen segment white on the small shadow, the words at body semibold — that scrolls on a phone, or the sidebar's rows with a glyph each                                                                                                                                                                              |
+| `segmented`          | `ToggleGroup` that cannot empty itself: `apps.apple.com`'s segmented control — a 30px pill on the secondary fill, the chosen segment `material-thumb`, the words at body semibold — that scrolls on a phone, or the sidebar's rows with a glyph each                                                                                                                                                                                       |
 | `sensitive`          | The blur over flagged artwork, lifted per element and per page by a glyph control whose words are read out, and shown where a hero or a card has room; the blur comes from `html[data-nsfw]` in CSS, so it is never briefly absent                                                                                                                                                                                                         |
 | `share-button`       | The platform's share sheet where there is one, the clipboard where there is not, with a word in a live region; `glass` over a hero, `outline` on the page; the word hidden below `lg`                                                                                                                                                                                                                                                      |
-| `shelf`              | `apps.apple.com`'s shelf-grid: a focusable column-flow grid on `shelf-cols-*`, `shelf-gap-*` and `shelf-rows-*`, bleeding 15px for shadows and masked over that bleed from `lg`, with 28 × 64 paddles on the thick material that fade out at either end, the dots pill at the foot from `xl`, and the strip running under the gutter to the screen edge below `lg`                                                                         |
+| `shelf`              | `apps.apple.com`'s shelf-grid: a focusable column-flow grid on `shelf-cols-*`, `shelf-gap-*` and `shelf-rows-*`, bleeding 15px for shadows and masked over that bleed from `lg`, with 28 × 64 paddles on glass that go away at either end, the dots pill at the foot from `xl`, and the strip running under the gutter to the screen edge below `lg`                                                                                       |
 | `sidebar`            | `apps.apple.com`'s navigation from `sm`, never collapsible: the lockup with the store menu, the bordered search field as a plain GET, the sections, a source's own sections as a group named for it, the Categories, and the appearance control at the foot                                                                                                                                                                                |
 | `source-card`        | A `chart-card` for a publisher: the round mark, the name, how many apps it carries, the trust badge, the health dot and the flags; its link carries `data-trust` and `data-health`                                                                                                                                                                                                                                                         |
 | `source-icon`        | The round mark a source gets, where an app gets a squircle                                                                                                                                                                                                                                                                                                                                                                                 |

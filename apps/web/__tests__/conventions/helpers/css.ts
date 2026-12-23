@@ -20,6 +20,31 @@ export function stripComments(css: string): string {
   return css.replaceAll(/\/\*[\s\S]*?\*\//g, '')
 }
 
+/**
+ * What sits between the braces of the first block that opens with `opener`, nested blocks included: a utility, a
+ * custom variant, or one state inside a utility. Takes CSS whose comments are already stripped.
+ */
+export function blockIn(css: string, opener: string): string {
+  const at = css.indexOf(`${opener} {`)
+  if (at === -1) {
+    throw new Error(`${opener} is missing`)
+  }
+
+  const open = at + opener.length + 1
+  let depth = 1
+  let cursor = open + 1
+  while (cursor < css.length && depth > 0) {
+    if (css[cursor] === '{') {
+      depth += 1
+    }
+    if (css[cursor] === '}') {
+      depth -= 1
+    }
+    cursor += 1
+  }
+  return css.slice(open + 1, cursor - 1)
+}
+
 /** Everything inside `@media`, `@supports` and `@layer` — stripped so the base `:root` is unambiguous. */
 function stripAtBlocks(css: string): string {
   let out = ''
@@ -190,11 +215,10 @@ export function contrast(foreground: string, background: string, page = '#ffffff
 }
 
 /**
- * A translucent ground resolved against the page, so text can be scored over what is actually painted.
- *
- * Not exported: `contrast` is the only caller, and an exported helper with no consumer fails knip.
+ * A translucent ground resolved against the page, so text can be scored over what is actually painted. A ground of
+ * several layers is flattened from the bottom up, one call for each.
  */
-function flatten(colour: string, page: string): string {
+export function flatten(colour: string, page: string): string {
   const top = toRgb(parse(colour))
   const ground = toRgb(parse(page))
   if (top === undefined || ground === undefined) {

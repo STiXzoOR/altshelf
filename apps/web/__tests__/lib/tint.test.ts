@@ -52,7 +52,7 @@ describe('tintPair', () => {
   })
 
   it('darkens a tint white reads on until white on the transparent pill reads too (2026-09-07)', () => {
-    // The key colour's own lightness: white on it scores 5.26, but the hero's pill is white at a quarter over it
+    // A teal white reads on, a step lighter than the key colour: but the hero's pill is white at a quarter over it
     // and white on that scored 2.98 in the audit. The rule is the pill's.
     const teal = 'oklch(0.5 0.0888 198.88)'
     expect(contrast(teal, WHITE)).toBeGreaterThanOrEqual(4.5)

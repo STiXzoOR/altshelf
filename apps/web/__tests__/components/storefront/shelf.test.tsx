@@ -115,8 +115,8 @@ describe('shelf', () => {
       const paged = renderPaged()
       const dots = paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement
 
-      // From xl only, as apps.apple.com's `.pagination-dots.on-dark-background`: white .25 on the material, its foot
-      // 13px above the card's.
+      // From xl only, as apps.apple.com's `.pagination-dots.on-dark-background`: clear glass over the artwork, its
+      // foot 13px above the card's.
       expect(dots).toHaveClass(
         'absolute',
         'hidden',
@@ -125,9 +125,9 @@ describe('shelf', () => {
         'left-1/2',
         '-translate-x-1/2',
         'rounded-full',
-        'bg-white/25',
-        'backdrop-material'
+        'material-clear'
       )
+      expect(dots).not.toHaveClass('bg-white/25')
       expect(within(dots).getAllByRole('button')).toHaveLength(3)
       expect(within(dots).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'true')
       expect(within(dots).getByRole('button', { name: 'Page 3' })).not.toHaveAttribute('aria-current')
@@ -310,7 +310,7 @@ describe('shelf', () => {
       )
     })
 
-    it("draws the App Store's paddles: 28 × 64, rounded at 6, 6px in from the column, on the thick material, from lg", () => {
+    it("draws the App Store's paddles: 28 × 64, rounded at 6, 6px in from the column, on glass, from lg", () => {
       render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
@@ -326,11 +326,14 @@ describe('shelf', () => {
           'h-16',
           'w-7',
           'rounded-sm',
-          'backdrop-material-thick',
+          'material-glass',
           'top-1/2',
           '-translate-y-1/2'
         )
-        expect(paddle).not.toHaveClass('-left-9', '-right-9', 'shadow-md')
+        // One at a time: given several, `not.toHaveClass` passes as long as a single one is missing.
+        for (const gone of ['-left-9', '-right-9', 'shadow-md', 'bg-card/50']) {
+          expect(paddle, gone).not.toHaveClass(gone)
+        }
       }
       expect(back).toHaveClass('left-1.5')
       expect(forward).toHaveClass('right-1.5')
@@ -347,11 +350,13 @@ describe('shelf', () => {
       expect(view.container.querySelector('[data-slot="shelf"]')).toHaveClass('group/shelf')
       for (const paddle of screen.getAllByRole('button')) {
         expect(paddle).toHaveClass(
-          'opacity-0',
-          'group-hover/shelf:not-disabled:opacity-100',
-          'group-focus-within/shelf:not-disabled:opacity-100',
-          'focus-visible:opacity-100'
+          'scale-0',
+          'group-hover/shelf:not-disabled:scale-100',
+          'group-focus-within/shelf:not-disabled:scale-100',
+          'focus-visible:scale-100'
         )
+        // Opacity is never animated on glass: the frost goes out while it fades (redesign §4.2).
+        expect(paddle.className).not.toMatch(/opacity/)
       }
     })
 
@@ -369,7 +374,7 @@ describe('shelf', () => {
       expect(strip).not.toHaveClass('px-6.25', 'scroll-px-6.25')
     })
 
-    it('fades a paddle out when there is nowhere to go that way, and brings it back when there is', () => {
+    it('takes a paddle away when there is nowhere to go that way, and brings it back when there is', () => {
       const view = render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
@@ -385,7 +390,7 @@ describe('shelf', () => {
       act(() => list.dispatchEvent(new Event('scroll')))
       expect(screen.getByRole('button', { name: 'Scroll back' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Scroll forward' })).toBeEnabled()
-      expect(screen.getByRole('button', { name: 'Scroll back' })).toHaveClass('disabled:opacity-0')
+      expect(screen.getByRole('button', { name: 'Scroll back' })).toHaveClass('disabled:scale-0')
 
       scrollLeft = 500
       act(() => list.dispatchEvent(new Event('scroll')))

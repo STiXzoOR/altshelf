@@ -20,8 +20,8 @@ import { cn } from '@altshelf/ui/lib/utils'
  * 16rem is 256px, which is close enough to look right and wrong enough to fail §15.
  */
 const SIDEBAR_WIDTH = '260px'
-const SIDEBAR_WIDTH_MOBILE = '18rem'
-const SIDEBAR_WIDTH_ICON = '3rem'
+const SIDEBAR_WIDTH_MOBILE = 'calc(var(--spacing) * 72)'
+const SIDEBAR_WIDTH_ICON = 'calc(var(--spacing) * 12)'
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
 
 type SidebarContextProps = {

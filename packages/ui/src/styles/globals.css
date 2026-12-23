@@ -3,15 +3,18 @@
  *
  * The vocabulary is shadcn's: the thirty-two names the registry's own theme declares less the five `--chart-*`,
  * plus `--radius`, plus four of our own with a record behind each — the publisher pair (ADR 0040), the footer
- * ground and the ribbon's figures (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s stylesheet was read and its
- * grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
- * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair.
+ * ground and the ribbon's figures (ADR 0042). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s
+ * stylesheet was read and its grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
+ * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair. The key
+ * colour, the card, the popover, the border, the two quiet fills and the secondary label are the redesign's, as
+ * approved on 2026-12-23 (redesign §4.2).
  *
  * Colours are stored in OKLCH (ADR 0033); the sRGB value each was read as is in the comment beside it, and
  * `apps/web/__tests__/conventions/token-oklch.test.ts` asserts every one still paints exactly that. Breakpoints,
  * radii and shadows are declared in `@theme` under Tailwind's own names, so a component says `lg:`, `rounded-xl`
  * and `shadow-sm` and means what `apps.apple.com` means by 1000px, 17px and `0 3px 9px`. Type roles are
- * `@utility text-<role>`: the App Store's size and line height at every width — the website uses one scale.
+ * `@utility text-<role>`: iOS's size and line height under the iPhone and iPad chromes, and the desktop's own under
+ * the desktop's (redesign §4.2).
  *
  * The import order below is load-bearing and nothing may be inserted between the four. UI SDK's sheet comes first
  * because it only names its layer and what keeps a closed popup hidden: before Tailwind, every class here wins over
@@ -26,6 +29,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/**
+ * The three device classes (redesign §4.1), told apart by the size of the screen and by the pointer, never by the user
+ * agent. Exactly one matches on any screen. They decide the chrome, the dark page's ground, the type roles and how an
+ * overlay presents; the width alone still decides columns and gutters.
+ *
+ * An iPhone in landscape is wider than 740px and keeps the phone's chrome, because the tablet class also needs 600px of
+ * height. An iPad in landscape is wider than 1000px and stays a tablet, because its pointer is a finger.
+ */
+@custom-variant phone {
+  @media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) and ((width < 740px) or (height < 600px)) {
+    @slot;
+  }
+}
+@custom-variant tablet {
+  @media (width >= 740px) and (height >= 600px) and (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
+    @slot;
+  }
+}
+@custom-variant desktop {
+  @media (width >= 1000px) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
 /* The registry's own reads `data-selected="true"`; UI SDK writes the attribute bare, as it does every other state. */
 @custom-variant data-selected {
   &:where([data-selected]:not([data-selected='false'])) {
@@ -33,10 +60,11 @@
   }
 }
 
-/* The package names its own components as a Tailwind source. A consumer that imports this file alone scans its own
-   tree and not this one, and every primitive's utility would then exist only while some file of theirs happened to
-   use the same class — which is how Storybook's primary buttons once lost their foreground. */
+/* The package names its own components, and its mark, as Tailwind sources. A consumer that imports this file alone
+   scans its own tree and not this one, and every primitive's utility would then exist only while some file of theirs
+   happened to use the same class — which is how Storybook's primary buttons once lost their foreground. */
 @source '../components/**/*.{ts,tsx}';
+@source '../brand/**/*.{ts,tsx}';
 
 :root {
   color-scheme: light;
@@ -46,43 +74,43 @@
   --foreground: oklch(0 0 0 / 0.88); /* rgba(0, 0, 0, 0.88) — the primary label */
   --card: oklch(1 0 0); /* #ffffff — a chart card, a chip, the search field */
   --card-foreground: oklch(0 0 0 / 0.88);
-  --popover: oklch(1 0 0); /* #ffffff — menus and sheets */
+  --popover: oklch(0.985 0.002 286); /* #fafafb — menus and sheets */
   --popover-foreground: oklch(0 0 0 / 0.88);
-  /* The phone bar and the drawer under it, and the category chip: opaque grounds apps.apple.com paints where the
-     card's dark tenth would show the page through — measured live on 2026-09-07. */
+  /* The drawer under the phone bar, and the category chip: opaque grounds of apps.apple.com's own, measured live on
+     2026-09-07. */
   --bar: oklch(1 0 0); /* #ffffff — nav.navigation on a phone */
   --chip: oklch(1 0 0); /* #ffffff — the chip over the wash */
-  --muted: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) — --shelfBG, --systemQuinary */
-  --muted-foreground: oklch(0 0 0 / 0.56); /* rgba(0, 0, 0, 0.56) — the secondary label; 4.83 on the page */
+  --muted: oklch(0 0 0 / 0.06); /* rgba(0, 0, 0, 0.06) — a quiet fill */
+  --muted-foreground: oklch(0 0 0 / 0.6); /* rgba(0, 0, 0, 0.6) — the secondary label; 5.60 on the page */
 
   /* ---------- fills ---------- */
   --secondary: oklch(0 0 0 / 0.1); /* rgba(0, 0, 0, 0.1) — --systemQuaternary, the pressed paddle */
   --secondary-foreground: oklch(0 0 0 / 0.88);
-  --accent: oklch(0 0 0 / 0.05); /* rgba(0, 0, 0, 0.05) — the paddle under the pointer */
+  --accent: oklch(0 0 0 / 0.09); /* rgba(0, 0, 0, 0.09) — the chosen row, a fill under the pointer */
   --accent-foreground: oklch(0 0 0 / 0.88);
 
   /* ---------- key colour: AltStore teal, ADR 0031 ---------- */
-  /* One step darker in lightness than the site's own #0f7e82 (0.54), which the eye does not tell apart: the App
-     Store's pill is the key colour as words on 6 % of itself, and on the App Store's page ground the site's teal
-     reached 4.48 there where this reaches 4.84, and 4.57 under the pointer's 10 %. Milestone 4c records it. */
-  --primary: oklch(0.5 0.08883 198.88); /* #007276 — 5.26 on the page, 5.72 under white */
+  /* Three steps darker in lightness than the site's own #0f7e82 (0.54), as approved on 2026-12-23. The App Store's pill
+     is the key colour as words on 6 % of itself, and on the page's ground the site's teal reached 4.48 there where this
+     reaches 5.24, and 4.92 under the pointer's 10 %. */
+  --primary: oklch(0.48 0.0855 198.88); /* #006c70 — 5.71 on the page, 6.21 under white */
   --primary-foreground: oklch(1 0 0); /* #ffffff */
-  --ring: oklch(0.5 0.08883 198.88); /* #007276 — the focus outline is the key colour */
+  --ring: oklch(0.48 0.0855 198.88); /* #006c70 — the focus outline is the key colour */
   --destructive: oklch(0.6542 0.2321 28.66); /* #ff3b30 — --systemRed */
 
   /* ---------- lines ---------- */
-  --border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — --labelDivider */
+  --border: oklch(0 0 0 / 0.12); /* rgba(0, 0, 0, 0.12) — the hairline */
   --input: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — --searchBarBorderColor */
 
   /* ---------- sidebar: apps.apple.com's navigation ---------- */
   --sidebar: oklch(0.3588 0.01198 285.78 / 0.03); /* rgba(60, 60, 67, 0.03) — --navSidebarBG */
   --sidebar-foreground: oklch(0 0 0 / 0.88);
-  --sidebar-primary: oklch(0.5 0.08883 198.88); /* #007276 */
+  --sidebar-primary: oklch(0.48 0.0855 198.88); /* #006c70 */
   --sidebar-primary-foreground: oklch(1 0 0); /* #ffffff */
   --sidebar-accent: oklch(0.2393 0 0 / 0.07); /* rgba(31, 31, 31, 0.07) — the selected row, light theme */
   --sidebar-accent-foreground: oklch(0 0 0 / 0.88);
   --sidebar-border: oklch(0 0 0 / 0.15); /* rgba(0, 0, 0, 0.15) — the sidebar's inline-end hairline */
-  --sidebar-ring: oklch(0.5 0.08883 198.88); /* #007276 */
+  --sidebar-ring: oklch(0.48 0.0855 198.88); /* #006c70 */
 
   /* ---------- the footer ground, ADR 0042 ---------- */
   /* apps.apple.com paints its footer a step off the page, and no shadcn name is that. */
@@ -95,7 +123,7 @@
   /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero, a
      feature card without artwork, a news card — as an inline style from `tintPair`, which chooses a foreground that
      reaches AA. The defaults are the key colour pair, so a page with no tint is AltShelf's own. */
-  --tint: oklch(0.5 0.08883 198.88); /* #007276 */
+  --tint: oklch(0.48 0.0855 198.88); /* #006c70 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
 
   /* The preset's --chart-1..5 are deliberately absent. AltShelf renders no charts, `chart` is not in §8.2's
@@ -113,46 +141,46 @@
 
   --background: oklch(0.1957 0 0); /* #151515 — --pageBg, dark */
   --foreground: oklch(1 0 0 / 0.92); /* rgba(255, 255, 255, 0.92) */
-  --card: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) — a chart card on the dark page */
+  --card: oklch(0.255 0 0); /* #232323 — a card on the desktop's dark page */
   --card-foreground: oklch(1 0 0 / 0.92);
-  --popover: oklch(0.2891 0 0); /* #2b2b2b — --opaqueShelfBG */
+  --popover: oklch(0.235 0 0); /* #1e1e1e — menus and sheets */
   --popover-foreground: oklch(1 0 0 / 0.92);
   --bar: oklch(0.3012 0 0); /* rgb(46, 46, 46) — nav.navigation on a phone, dark */
   --chip: oklch(0.3336 0.0035 286.21); /* #363638 — the chip over the wash, dark */
-  --muted: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
-  --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.93 on the page */
+  --muted: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
+  --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.95 on the page */
 
   --secondary: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
   --secondary-foreground: oklch(1 0 0 / 0.92);
-  --accent: oklch(1 0 0 / 0.05); /* rgba(255, 255, 255, 0.05) */
+  --accent: oklch(1 0 0 / 0.16); /* rgba(255, 255, 255, 0.16) */
   --accent-foreground: oklch(1 0 0 / 0.92);
 
-  --primary: oklch(0.7179 0.07698 172.68); /* #6fb49f — AltStore GradientTop, 6.71 on its 8 % pill */
-  /* Dark inverts the pill: the key colour is a light sea green here, so white on it scores 2.41 and black 8.71.
-     AltStore's own deep teal #025267 was the on-brand candidate and reaches only 3.62, so it is not used. */
-  --primary-foreground: oklch(0 0 0); /* #000000 */
-  --ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
+  --primary: oklch(0.7579 0.082 172.68); /* #77c2ab — AltStore's sea green, a step lighter; 7.67 on its 8 % pill */
+  /* Dark inverts the pill: the key colour is a light sea green here, so its words are near-black, at 9.29. AltStore's
+     own deep teal #025267 was the on-brand candidate and reaches only 3.62, so it is not used. */
+  --primary-foreground: oklch(0.16 0.02 180); /* #04100e */
+  --ring: oklch(0.7579 0.082 172.68); /* #77c2ab */
   --destructive: oklch(0.6633 0.2236 28.29); /* #ff453a — --systemRed, dark */
 
-  --border: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) — --labelDivider, dark */
+  --border: oklch(1 0 0 / 0.13); /* rgba(255, 255, 255, 0.13) */
   --input: oklch(1 0 0 / 0.15); /* rgba(255, 255, 255, 0.15) */
 
   --sidebar: oklch(0.943 0.01339 286.14 / 0.03); /* rgba(235, 235, 245, 0.03) */
   --sidebar-foreground: oklch(1 0 0 / 0.92);
-  --sidebar-primary: oklch(0.7179 0.07698 172.68); /* #6fb49f */
-  --sidebar-primary-foreground: oklch(0 0 0); /* #000000 — inverts with --primary-foreground */
+  --sidebar-primary: oklch(0.7579 0.082 172.68); /* #77c2ab */
+  --sidebar-primary-foreground: oklch(0.16 0.02 180); /* #04100e — inverts with --primary-foreground */
   --sidebar-accent: oklch(1 0 0 / 0.08); /* rgba(255, 255, 255, 0.08) — the selected row, dark theme */
   --sidebar-accent-foreground: oklch(1 0 0 / 0.92);
   --sidebar-border: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
-  --sidebar-ring: oklch(0.7179 0.07698 172.68); /* #6fb49f */
+  --sidebar-ring: oklch(0.7579 0.082 172.68); /* #77c2ab */
 
   --footer: oklch(0.3171 0 0); /* #323232 — --footerBg, dark */
   --ribbon-foreground: oklch(0.8312 0.0069 286.25); /* #c7c7cc — --systemGray3-onLight */
 
   /* The tint pair does not follow the inverted pill. A hero, a story card or a category tile with no publisher
      colour is a large ground, and the App Store never paints one mint with black words; deep teal under white
-     reaches 5.72, so the light pair is the dark pair too. The pill on top of it is `tint`'s inversion. */
-  --tint: oklch(0.5 0.08883 198.88); /* #007276 */
+     reaches 6.21, so the light pair is the dark pair too. The pill on top of it is `tint`'s inversion. */
+  --tint: oklch(0.48 0.0855 198.88); /* #006c70 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
 }
 
@@ -168,13 +196,67 @@
 }
 
 /**
+ * The dark page follows the chrome (redesign §4.2): black under the iPhone's and the iPad's, as in the iOS App Store,
+ * and `apps.apple.com`'s measured #151515, above, under the desktop's. The condition is the desktop class negated.
+ * A card is a step darker on it too, and the light page is one ground everywhere.
+ */
+@media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
+  .dark {
+    --background: oklch(0 0 0); /* #000000 — the iOS App Store's dark page */
+    --card: oklch(0.2393 0 0); /* #1f1f1f — a card on it */
+  }
+}
+
+/**
+ * The room a page is laid out in (redesign, amended 2026-12-23): the gutter beside the content, the dock the desktop's
+ * sidebar floats in, the measure the content keeps to, and what a wider screen leaves over on each side of it.
+ * `bleed` and `flood` are how a page reaches the edges of the screen from inside that measure. On a phone held sideways
+ * the gutter grows to clear the camera, on both sides alike, and `bleed` with it.
+ */
+:root {
+  --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --dock: 0px;
+  --measure: 1260px;
+  --spare: max(0px, (100vw - var(--dock) - var(--measure)) / 2);
+}
+
+@media (width >= 740px) {
+  :root {
+    --gutter: max(28px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+@media (width >= 900px) {
+  :root {
+    --gutter: max(40px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+@variant desktop {
+  :root {
+    --dock: 260px;
+    --measure: 1340px;
+  }
+}
+
+/**
  * iOS Dynamic Type, in one declaration.
  *
- * `-apple-system-body` makes the root font follow the reader's chosen text size, and every role below is in rem,
+ * `-apple-system-body` makes the root font follow the reader's chosen text size, and every size below is in rem,
  * so the whole interface scales with it and no size of ours has to know.
+ *
+ * It is 17px at the default setting, where every rem here is written for 16. `--rem-scale` takes the difference back:
+ * a page title is 34px on an iPhone whose reader has changed nothing, and grows in proportion for one who has. So no
+ * rem in this file stands alone. The roles, Tailwind's own text steps, its spacing unit and its maximum widths all
+ * carry the scale, and a primitive writes a length in `--spacing`.
  */
+:root {
+  --rem-scale: 1;
+}
+
 @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
-  html {
+  :root {
+    --rem-scale: calc(16 / 17);
     font: -apple-system-body;
   }
 }
@@ -183,8 +265,8 @@
  * The App Store's scale, under Tailwind's names (ADR 0042, spec §20.1 and §20.3).
  *
  * A breakpoint, a radius or a shadow keeps its Tailwind name and takes apps.apple.com's value, so a component
- * still reads as Tailwind and the layout breaks where Apple's does. Nothing else is added here: a spacing step or
- * an easing is still the framework's own.
+ * still reads as Tailwind and the layout breaks where Apple's does. The spacing unit, the text steps and the
+ * maximum widths are the framework's own values, times the root's scale. An easing is still the framework's own.
  */
 @theme {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -200,9 +282,10 @@
   --breakpoint-2xl: 1580px;
   --breakpoint-3xl: 1940px;
 
-  /* The six corners apps.apple.com draws: the search field, the sidebar row and the paddle, a chip, a category
-     tile, a card and the hero, a chart card. `3xl` is `2xl` and `4xl` — Luma's button base — is the pill, so a
-     registry component keeps its shape. */
+  /* The six corners apps.apple.com draws, `xs` to `2xl`: the search field, the sidebar row and the paddle, a chip, a
+     category tile, a card and the hero, a chart card. Then Luma's three (redesign §4.2). `3xl` is a menu and a
+     popover. `4xl` is a card and a dialog. `5xl` is the iPhone's sheet, which floats 8px inside a screen whose corner
+     is 46. A pill is `rounded-full`. */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 9px;
@@ -211,6 +294,7 @@
   --radius-2xl: 24px;
   --radius-3xl: 28px;
   --radius-4xl: 32px;
+  --radius-5xl: 38px;
 
   /* The icon mask apps.apple.com applies to an app icon: a ratio of the element, so `rounded-icon` is the corner
      of every icon at every size (ADR 0040). */
@@ -222,6 +306,36 @@
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.1);
   --shadow-sm: 0 3px 9px rgb(0 0 0 / 0.08);
   --shadow-md: 0 3px 20px rgb(0 0 0 / 0.08);
+
+  /* Tailwind's own values, times the root's scale. The widths are `--max-width-*` and not `--container-*`, because
+     Tailwind writes a container into a query's condition, where a variable means nothing. */
+  --spacing: calc(0.25rem * var(--rem-scale));
+  --text-xs: calc(0.75rem * var(--rem-scale));
+  --text-sm: calc(0.875rem * var(--rem-scale));
+  --text-base: calc(1rem * var(--rem-scale));
+  --text-lg: calc(1.125rem * var(--rem-scale));
+  --text-xl: calc(1.25rem * var(--rem-scale));
+  --text-2xl: calc(1.5rem * var(--rem-scale));
+  --text-3xl: calc(1.875rem * var(--rem-scale));
+  --text-4xl: calc(2.25rem * var(--rem-scale));
+  --text-5xl: calc(3rem * var(--rem-scale));
+  --text-6xl: calc(3.75rem * var(--rem-scale));
+  --text-7xl: calc(4.5rem * var(--rem-scale));
+  --text-8xl: calc(6rem * var(--rem-scale));
+  --text-9xl: calc(8rem * var(--rem-scale));
+  --max-width-3xs: calc(16rem * var(--rem-scale));
+  --max-width-2xs: calc(18rem * var(--rem-scale));
+  --max-width-xs: calc(20rem * var(--rem-scale));
+  --max-width-sm: calc(24rem * var(--rem-scale));
+  --max-width-md: calc(28rem * var(--rem-scale));
+  --max-width-lg: calc(32rem * var(--rem-scale));
+  --max-width-xl: calc(36rem * var(--rem-scale));
+  --max-width-2xl: calc(42rem * var(--rem-scale));
+  --max-width-3xl: calc(48rem * var(--rem-scale));
+  --max-width-4xl: calc(56rem * var(--rem-scale));
+  --max-width-5xl: calc(64rem * var(--rem-scale));
+  --max-width-6xl: calc(72rem * var(--rem-scale));
+  --max-width-7xl: calc(80rem * var(--rem-scale));
 }
 
 @theme inline {
@@ -273,6 +387,7 @@
 
   body {
     font-family: var(--font-sans);
+    font-size: calc(1rem * var(--rem-scale));
     background: var(--background);
     color: var(--foreground);
     font-optical-sizing: auto;
@@ -294,7 +409,7 @@
     input,
     select,
     textarea {
-      font-size: max(16px, 1rem);
+      font-size: max(16px, calc(1rem * var(--rem-scale)));
     }
   }
 
@@ -361,6 +476,24 @@ button:not(:disabled),
 }
 
 /**
+ * To the edges of the screen (redesign, amended 2026-12-23). `bleed` is for a shelf, inside the gutter: it scrolls to
+ * the screen's edge and rests in line with the content. On a desktop its other edge is the dock's.
+ */
+@utility bleed {
+  --edge: calc(var(--gutter) + var(--spare));
+  margin-inline: calc(var(--edge) * -1);
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+}
+
+/* `flood` is for colour, outside the gutter: it reaches both edges, under the sidebar too, while what is on it keeps
+   to the measure. */
+@utility flood {
+  margin-inline: calc((var(--dock) + var(--spare)) * -1) calc(var(--spare) * -1);
+  padding-inline: calc(var(--dock) + var(--spare)) var(--spare);
+}
+
+/**
  * `.today-card-row` (§20.6): one column of Today cards, and from `xl` a row of two — the first stretched beside a
  * card at the App Store's default 400 × 534 — 16px apart. `today-row-end` puts the fixed card first instead, so
  * rows alternate as the App Store's do.
@@ -375,63 +508,110 @@ button:not(:disabled),
 }
 
 /**
- * The type roles (spec §20.4): apps.apple.com's eleven roles, each its size and line height at every width — the
- * website uses one scale at 390 as at 1440 — in rem so Dynamic Type still scales them. A component names the role and never a size; the weight
- * stays `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.
+ * The type roles (redesign §4.2): iOS's sizes under the iPhone and iPad chromes, and the desktop's own under `desktop`.
+ * All in rem, times the root's scale, so Dynamic Type still scales them. A component names the role and never a size;
+ * the weight stays `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.
  */
 @utility text-header {
-  font-size: 2.125rem; /* 34 */
-  line-height: 2.5rem; /* 40 */
+  font-size: calc(1.75rem * var(--rem-scale)); /* 28 */
+  line-height: calc(2rem * var(--rem-scale)); /* 32 */
+  letter-spacing: -0.014em;
+  @variant desktop {
+    font-size: calc(2.125rem * var(--rem-scale)); /* 34 */
+    line-height: calc(2.5rem * var(--rem-scale)); /* 40 */
+  }
 }
 
 @utility text-large-title {
-  font-size: 1.625rem; /* 26 */
-  line-height: 2rem; /* 32 */
+  font-size: calc(2.125rem * var(--rem-scale)); /* 34 */
+  line-height: calc(2.5625rem * var(--rem-scale)); /* 41 */
+  letter-spacing: -0.014em;
+  @variant desktop {
+    font-size: calc(1.75rem * var(--rem-scale)); /* 28 */
+    line-height: calc(2.125rem * var(--rem-scale)); /* 34 */
+  }
 }
 
 @utility text-title-1 {
-  font-size: 1.375rem; /* 22 */
-  line-height: 1.625rem; /* 26 */
+  font-size: calc(1.25rem * var(--rem-scale)); /* 20 */
+  line-height: calc(1.5625rem * var(--rem-scale)); /* 25 */
+  @variant desktop {
+    font-size: calc(1.375rem * var(--rem-scale)); /* 22 */
+    line-height: calc(1.625rem * var(--rem-scale)); /* 26 */
+  }
 }
 
 @utility text-title-2 {
-  font-size: 1.0625rem; /* 17 */
-  line-height: 1.375rem; /* 22 */
+  font-size: calc(1.375rem * var(--rem-scale)); /* 22 */
+  line-height: calc(1.75rem * var(--rem-scale)); /* 28 */
+  letter-spacing: -0.008em;
+  @variant desktop {
+    font-size: calc(1.25rem * var(--rem-scale)); /* 20 */
+    line-height: calc(1.625rem * var(--rem-scale)); /* 26 */
+  }
 }
 
 @utility text-title-3 {
-  font-size: 0.9375rem; /* 15 */
-  line-height: 1.25rem; /* 20 */
+  font-size: calc(1rem * var(--rem-scale)); /* 16 */
+  line-height: calc(1.3125rem * var(--rem-scale)); /* 21 */
+  @variant desktop {
+    font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+    line-height: calc(1.25rem * var(--rem-scale)); /* 20 */
+  }
 }
 
 @utility text-headline {
-  font-size: 0.8125rem; /* 13 */
-  line-height: 1rem; /* 16 */
+  font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+  line-height: calc(1.25rem * var(--rem-scale)); /* 20 */
+  @variant desktop {
+    font-size: calc(0.8125rem * var(--rem-scale)); /* 13 */
+    line-height: calc(1rem * var(--rem-scale)); /* 16 */
+  }
 }
 
 @utility text-body {
-  font-size: 0.8125rem; /* 13 */
-  line-height: 1rem; /* 16 */
+  font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+  line-height: calc(1.25rem * var(--rem-scale)); /* 20 */
+  @variant desktop {
+    font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+    line-height: calc(1.375rem * var(--rem-scale)); /* 22 */
+  }
 }
 
 @utility text-callout {
-  font-size: 0.75rem; /* 12 */
-  line-height: 0.9375rem; /* 15 */
+  font-size: calc(0.8125rem * var(--rem-scale)); /* 13 */
+  line-height: calc(1.0625rem * var(--rem-scale)); /* 17 */
+  @variant desktop {
+    font-size: calc(0.8125rem * var(--rem-scale)); /* 13 */
+    line-height: calc(1.0625rem * var(--rem-scale)); /* 17 */
+  }
 }
 
 @utility text-subhead {
-  font-size: 0.6875rem; /* 11 */
-  line-height: 0.875rem; /* 14 */
+  font-size: calc(0.6875rem * var(--rem-scale)); /* 11 */
+  line-height: calc(0.8125rem * var(--rem-scale)); /* 13 */
+  @variant desktop {
+    font-size: calc(0.6875rem * var(--rem-scale)); /* 11 */
+    line-height: calc(0.875rem * var(--rem-scale)); /* 14 */
+  }
 }
 
 @utility text-footnote {
-  font-size: 0.625rem; /* 10 */
-  line-height: 0.8125rem; /* 13 */
+  font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+  line-height: calc(0.75rem * var(--rem-scale)); /* 12 */
+  @variant desktop {
+    font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+    line-height: calc(0.8125rem * var(--rem-scale)); /* 13 */
+  }
 }
 
 @utility text-caption {
-  font-size: 0.625rem; /* 10 */
-  line-height: 0.8125rem; /* 13 */
+  font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+  line-height: calc(0.75rem * var(--rem-scale)); /* 12 */
+  @variant desktop {
+    font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+    line-height: calc(0.8125rem * var(--rem-scale)); /* 13 */
+  }
 }
 
 /**
@@ -444,31 +624,146 @@ button:not(:disabled),
 }
 
 /**
- * The App Store's four materials (spec §20.6, §20.9). The thin one sits under a glass pill and the dots pill; the thick
- * one under a shelf paddle, where the artwork behind it is a wash rather than a picture; the card's behind a Today
- * card's words.
+ * The materials (redesign §4.2). Glass is the floating control layer and content stays solid.
+ *
+ * - `material-glass`: bars, the sidebar, round buttons, chips, search fields and segmented tracks.
+ * - `material-glass-thick`: a surface with words to read — a sheet, a dialog, a popover, a menu, a toast, the product
+ *   bar.
+ * - `material-clear`: a control on artwork, with white words. Its fill only lightens, so it carries a third of black
+ *   under it, inside its own shape, and the artwork is not darkened for it. Over white art its words then score 4.61
+ *   under a card's 62 % shade and 5.49 under a header's 72.
+ * - `material-tinted`: the primary action. It blurs nothing.
+ * - `material-thumb`: the chosen segment, on a glass track.
+ *
+ * Glass frosts only what is painted inside its backdrop root, and four rules keep that the page:
+ *
+ * 1. An overlay renders in the top layer, never inside the header, the card or the bar that opened it.
+ * 2. No glass inside glass. A control inside a glass panel is a plain fill.
+ * 3. No `z-index` wrapper around a header's content. The wash comes first in the document instead.
+ * 4. Never animate `opacity` on a glass element, or on anything around one: the frost goes out while it fades.
+ *
+ * Each keeps its light and dark values as locals, so `:root` gains no name. A reader who reduces transparency or asks
+ * for more contrast, and a browser with no backdrop filter, get `--material-solid` instead of the blur.
+ *
+ * The rim and the depth go where Tailwind keeps a shadow, and `box-shadow` is Tailwind's own list, so a focus ring paints
+ * beside them whichever class sorts last. Tailwind registers those variables only when a utility that sets one is used,
+ * hence the fallbacks. A `shadow-*` replaces a material's depth, and `cn` lets a later one of either win.
  */
-@utility backdrop-material {
-  backdrop-filter: saturate(180%) blur(10px);
+@utility material-glass {
+  --material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.6));
+  --material-solid: oklch(0.99 0.001 286);
+  --material-rim:
+    inset 0 1px 0 oklch(1 0 0 / 0.95), inset 0 -0.5px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.55);
+  --material-edge: oklch(0 0 0 / 0.07);
+  --material-shadow: 0 10px 30px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);
+  background: var(--material-fill);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 0.5px solid var(--material-edge);
+  --tw-shadow: var(--material-rim), var(--material-shadow);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  &:is(.dark *) {
+    --material-fill: linear-gradient(180deg, oklch(0.34 0 0 / 0.72), oklch(0.22 0 0 / 0.66));
+    --material-solid: oklch(0.27 0 0);
+    --material-rim:
+      inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -0.5px 0 oklch(1 0 0 / 0.06), inset 0 0 0 0.5px oklch(1 0 0 / 0.14);
+    --material-edge: oklch(1 0 0 / 0.08);
+    --material-shadow: 0 10px 30px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background: var(--material-solid);
+    backdrop-filter: none;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--material-solid);
+    backdrop-filter: none;
+  }
+  @media (prefers-contrast: more) {
+    background: var(--material-solid);
+    backdrop-filter: none;
+    border: 1px solid currentColor;
+  }
 }
 
-@utility backdrop-material-thick {
-  backdrop-filter: saturate(190%) blur(60px);
+/* The same glass, thick enough that what is behind it is a tint and not a shape. */
+@utility material-glass-thick {
+  @apply material-glass;
+  --material-fill: linear-gradient(180deg, oklch(0.985 0.002 286 / 0.9), oklch(0.965 0.003 286 / 0.86));
+  &:is(.dark *) {
+    --material-fill: linear-gradient(180deg, oklch(0.27 0 0 / 0.86), oklch(0.21 0 0 / 0.86));
+  }
 }
 
-/* The phone bar: the iOS App Store's saturated 20px blur under the bar's ground at 80 %, by the user's choice of
-   2026-09-07 — apps.apple.com's own bar is opaque and unblurred, which §20.5 records. */
-@utility backdrop-material-bar {
-  backdrop-filter: saturate(180%) blur(20px);
+@utility material-clear {
+  --material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0.12));
+  --material-shade: oklch(0 0 0 / 0.35);
+  --material-solid: oklch(0.42 0 0);
+  --material-rim: inset 0 1px 0 oklch(1 0 0 / 0.45);
+  --material-edge: oklch(1 0 0 / 0.25);
+  --material-shadow: 0 6px 18px oklch(0 0 0 / 0.18);
+  background: var(--material-fill), var(--material-shade);
+  backdrop-filter: blur(14px) saturate(170%);
+  border: 0.5px solid var(--material-edge);
+  --tw-shadow: var(--material-rim), var(--material-shadow);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  color: oklch(1 0 0);
+  @supports not (backdrop-filter: blur(1px)) {
+    background: var(--material-solid);
+    backdrop-filter: none;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--material-solid);
+    backdrop-filter: none;
+  }
+  @media (prefers-contrast: more) {
+    background: var(--material-solid);
+    backdrop-filter: none;
+    border: 1px solid currentColor;
+  }
+}
+
+/* No border, because a button's transparent one would show the gradient starting over under it. */
+@utility material-tinted {
+  --material-fill: linear-gradient(180deg, oklch(0.55 0.09 196), oklch(0.46 0.088 200));
+  --material-rim: inset 0 1px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.25);
+  --material-shadow: 0 6px 16px oklch(0.5 0.09 199 / 0.3);
+  background: var(--material-fill);
+  border: 0;
+  --tw-shadow: var(--material-rim), var(--material-shadow);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  color: var(--primary-foreground);
+  &:is(.dark *) {
+    --material-fill: linear-gradient(180deg, oklch(0.8 0.08 172), oklch(0.7 0.08 175));
+    --material-rim: inset 0 1px 0 oklch(1 0 0 / 0.5), inset 0 0 0 0.5px oklch(1 0 0 / 0.25);
+    --material-shadow: 0 6px 16px oklch(0.72 0.08 173 / 0.24);
+  }
+}
+
+@utility material-thumb {
+  --material-fill: linear-gradient(180deg, oklch(1 0 0), oklch(0.97 0 0));
+  --material-shadow: 0 2px 8px oklch(0 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.2);
+  background: var(--material-fill);
+  --tw-shadow: var(--material-shadow);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  &:is(.dark *) {
+    --material-fill: linear-gradient(180deg, oklch(0.52 0 0), oklch(0.42 0 0));
+  }
 }
 
 /* `.today-card .protection-layer`: the frost behind a Today card's words and chin, over the artwork's foot. */
-@utility backdrop-material-card {
+@utility protection-card {
   backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);
 }
 
 /* The product header's `.blur`: the artwork behind an app's lockup washed into its own colours (§20.9). */
-@utility backdrop-material-hero {
+@utility product-wash {
   backdrop-filter: blur(100px) saturate(1.5);
 }
 

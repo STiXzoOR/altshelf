@@ -193,7 +193,10 @@ interface SearchFieldProps {
   onSubmit?: ((event: React.FormEvent<HTMLFormElement>) => void) | undefined
 }
 
-/** The form and its field: `.search-input`, white, a hairline border, rounded at 4, 32px tall, a 12px glass 10px in. */
+/**
+ * The form and its field: `.search-input`, white, a hairline border, rounded at 4, 32px tall, a 12px glass 10px in. In
+ * dark it is a translucent step up, because the card is opaque there and nearly the sidebar's own grey.
+ */
 function SearchField(props: SearchFieldProps) {
   // Written on the form so a test can wait for the field to be listening before it types (`search-field` does the same).
   const hydrated = React.useSyncExternalStore(subscribe, onClient, onServer)
@@ -209,7 +212,7 @@ function SearchField(props: SearchFieldProps) {
       className='px-6 py-2.75'
       onSubmit={props.onSubmit}
     >
-      <InputGroup className='h-8 rounded-xs border-input bg-card'>
+      <InputGroup className='h-8 rounded-xs border-input bg-card dark:bg-muted'>
         <InputGroupAddon className='ps-2.5'>
           <Icon icon={Search01Icon} size={12} strokeWidth={2} className='text-foreground/65' />
         </InputGroupAddon>

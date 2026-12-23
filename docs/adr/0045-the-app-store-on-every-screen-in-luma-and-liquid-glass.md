@@ -24,7 +24,8 @@ approved on 2026-12-23, and settled what the boards had left open.
 - Materials are utilities: `material-glass` for the floating control layer, `material-glass-thick` for a surface with
   words to read, `material-clear` on artwork, `material-tinted` for the primary action (redesign §4.2).
 - The dark page is black under the iPhone and iPad chromes and `oklch(0.1957 0 0)` under the desktop's.
-- The type roles are iOS's under the iPhone and iPad chromes and §20.4's under the desktop's.
+- The type roles are iOS's under the iPhone and iPad chromes and §20.4's under the desktop's, except four settled by the
+  approval: the large title 28/34, a section title 20/26, body 15/22 and a subtitle 13/17.
 - Colour that belongs to a page or a header reaches both edges of the screen at every width. Content keeps to its
   measure, and a shelf scrolls to the screen's edge.
 

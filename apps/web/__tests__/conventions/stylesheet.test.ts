@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { stripComments, tokenOf, tokensOf } from './helpers/css'
+import { blockIn, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
  * The shape of `packages/ui/src/styles/globals.css`, as fixed by spec §8.3.
@@ -20,6 +20,13 @@ const css = readFileSync(stylesheet, 'utf8')
 
 /** Comment text mentions these rules by name, so every count below runs over real declarations. */
 const declarations = stripComments(css)
+
+const blockAt = (opener: string): string => blockIn(declarations, opener)
+
+const utilityBlock = (name: string): string => blockAt(`@utility ${name}`)
+
+/** One line, single spaces, so an assertion compares what a rule says and not how the formatter wrapped it. */
+const flat = (text: string): string => text.replaceAll(/\s+/g, ' ').trim()
 
 describe('import order', () => {
   it('is UI SDK’s layer, then tailwindcss, tw-animate-css and shadcn/tailwind.css, with nothing between them', () => {
@@ -61,6 +68,84 @@ describe('import order', () => {
 })
 
 /**
+ * Tailwind 4's own `box-shadow`, layer by layer in its order, as `shadow-*` and `ring-*` write it. Tailwind registers the
+ * variables only once a utility that sets them is used, so each has the registered initial value to fall back on.
+ */
+const COMPOSED = [
+  'var(--tw-inset-shadow, 0 0 #0000)',
+  'var(--tw-inset-ring-shadow, 0 0 #0000)',
+  'var(--tw-ring-offset-shadow, 0 0 #0000)',
+  'var(--tw-ring-shadow, 0 0 #0000)',
+  'var(--tw-shadow)'
+].join(', ')
+
+/**
+ * The three device classes (redesign §4.1). CSS alone chooses the chrome, the dark ground and the type, so exactly one
+ * of the three has to match on every screen. `device-class.spec.ts` asks a browser that; this pins the words of it.
+ */
+describe('the device classes', () => {
+  const DEVICE_CLASSES = {
+    phone: '(not ((width >= 1000px) and (hover: hover) and (pointer: fine))) and ((width < 740px) or (height < 600px))',
+    tablet:
+      '(width >= 740px) and (height >= 600px) and (not ((width >= 1000px) and (hover: hover) and (pointer: fine)))',
+    desktop: '(width >= 1000px) and (hover: hover) and (pointer: fine)'
+  } as const
+
+  for (const [name, query] of Object.entries(DEVICE_CLASSES)) {
+    it(`${name} is redesign §4.1's condition, as a custom variant`, () => {
+      expect(flat(blockAt(`@custom-variant ${name}`))).toBe(`@media ${query} { @slot; }`)
+    })
+
+    it(`${name} is declared after the dark variant and before the tokens`, () => {
+      const position = declarations.indexOf(`@custom-variant ${name} {`)
+
+      expect(position).toBeGreaterThan(declarations.indexOf('@custom-variant dark'))
+      expect(position).toBeLessThan(declarations.indexOf(':root {'))
+    })
+  }
+})
+
+/**
+ * Edge to edge (redesign, amended 2026-12-23): a page's colour and its shelves reach the edges of the screen, and what
+ * is read keeps to its measure. `edge-to-edge.spec.ts` measures the two utilities at seven widths.
+ */
+describe('the room a page has', () => {
+  it('is a gutter, the sidebar, a measure, and what a wider screen leaves on each side', () => {
+    expect(flat(declarations)).toContain(
+      ':root { --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); --dock: 0px; --measure: 1260px; --spare: max(0px, (100vw - var(--dock) - var(--measure)) / 2); }'
+    )
+  })
+
+  it('widens the gutter to 28 from 740 and 40 from 900, and never lets it be narrower than a side the screen hides', () => {
+    // A phone on its side has the camera over one edge. The gutter grows to clear it, so `bleed`, which is made of the
+    // gutter, still reaches the edge itself. No browser under test has an inset, so the declaration is what is held.
+    const gutter = (width: number): string =>
+      `:root { --gutter: max(${width}px, env(safe-area-inset-left), env(safe-area-inset-right)); }`
+
+    expect(flat(declarations)).toContain(
+      `@media (width >= 740px) { ${gutter(28)} } @media (width >= 900px) { ${gutter(40)} }`
+    )
+    expect(declarations.match(/--gutter:/g)).toHaveLength(3)
+  })
+
+  it('leaves room for the sidebar on a desktop, and gives it a wider measure', () => {
+    expect(flat(blockAt('@variant desktop'))).toBe(':root { --dock: 260px; --measure: 1340px; }')
+  })
+
+  it('bleeds a shelf to the edge of the screen, at rest in line with the content', () => {
+    expect(flat(utilityBlock('bleed'))).toBe(
+      '--edge: calc(var(--gutter) + var(--spare)); margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); scroll-padding-inline: var(--edge);'
+    )
+  })
+
+  it('floods colour to both edges, under the sidebar too, and keeps what is on it to the measure', () => {
+    expect(flat(utilityBlock('flood'))).toBe(
+      'margin-inline: calc((var(--dock) + var(--spare)) * -1) calc(var(--spare) * -1); padding-inline: calc(var(--dock) + var(--spare)) var(--spare);'
+    )
+  })
+})
+
+/**
  * Tailwind generates a utility only for a class it finds in a scanned source, and a consumer that imports this file
  * alone — Storybook did, and single-source mode will — scans its own tree and not the package's. Every primitive's
  * class then exists only while some app file happens to use the same one: the primary button lost its foreground
@@ -69,6 +154,10 @@ describe('import order', () => {
 describe('the stylesheet declares its own sources', () => {
   it("names the package's components as a Tailwind source", () => {
     expect(css).toMatch(/^@source '\.\.\/components\/\*\*\/\*\.\{ts,tsx\}';$/m)
+  })
+
+  it('names the brand beside them, whose mark is a component with classes of its own', () => {
+    expect(css).toMatch(/^@source '\.\.\/brand\/\*\*\/\*\.\{ts,tsx\}';$/m)
   })
 
   it('is loaded by Storybook through the app stylesheet, which names every source the app renders', () => {
@@ -108,9 +197,9 @@ describe('the field font-size rule', () => {
     // On a desktop the rule made every field 16px whatever its own size said, and the sidebar's search read a
     // third larger than apps.apple.com's. The zoom it guards against is a touch behaviour.
     expect(declarations).toMatch(
-      /@media \(pointer: coarse\) \{\s*input,\s*select,\s*textarea \{\s*font-size: max\(16px, 1rem\);\s*\}\s*\}/
+      /@media \(pointer: coarse\) \{\s*input,\s*select,\s*textarea \{\s*font-size: max\(16px, calc\(1rem \* var\(--rem-scale\)\)\);\s*\}\s*\}/
     )
-    expect([...declarations.matchAll(/max\(16px, 1rem\)/g)]).toHaveLength(1)
+    expect([...declarations.matchAll(/max\(16px,/g)]).toHaveLength(1)
   })
 })
 
@@ -122,13 +211,13 @@ describe('what the stylesheet must not contain', () => {
   })
 
   /**
-   * The radius scale is the App Store's (ADR 0042, spec §20.3): the seven corners `apps.apple.com` draws — the search
-   * field, the sidebar row, a chip, a category tile, a card, a chart card, a search card — declared as literals under Tailwind's
-   * names, so `rounded-xl` means its 17px here and a component still reads as Tailwind. The shadcn names above
-   * `2xl` are kept so a registry component keeps its shape: `3xl` is the search card's 28 (the search dump,
-   * 2026-09-07), and `4xl` is Tailwind's own 32 — Luma's base for the pill, the dialog, the card and the input
-   * group; an infinite radius there drew the submit dialog as an ellipse (2026-09-07). The icon mask is the ratio
-   * `apps.apple.com` uses.
+   * The radius scale is the App Store's (ADR 0042, spec §20.3): the six corners `apps.apple.com` draws — the search
+   * field, the sidebar row, a chip, a category tile, a card, a chart card — declared as literals under Tailwind's
+   * names, so `rounded-xl` means its 17px here and a component still reads as Tailwind. The three above `2xl` are
+   * Luma's, named for what they shape (redesign §4.2): `3xl` is a menu and a popover, `4xl` a card and a dialog, and
+   * `5xl` the iPhone's sheet, 38 because it floats 8px inside a screen whose own corner is 46. A pill is
+   * `rounded-full` and never a step: an infinite radius at `4xl` drew the submit dialog as an ellipse (2026-09-07).
+   * The icon mask is the ratio `apps.apple.com` uses.
    */
   it("declares the App Store's radii as literals under Tailwind's names", () => {
     const theme = declarations.slice(declarations.indexOf('@theme {'), declarations.indexOf('@theme inline {'))
@@ -145,19 +234,42 @@ describe('what the stylesheet must not contain', () => {
       '2xl': '24px',
       '3xl': '28px',
       '4xl': '32px',
+      '5xl': '38px',
       icon: '23%'
     })
+  })
+
+  it('says what each of the large corners shapes, and never that one of them is the pill', () => {
+    const theme = css.slice(css.indexOf('@theme {'), css.indexOf('@theme inline {'))
+
+    expect(theme).not.toContain('is the pill')
+    for (const step of ['`3xl`', '`4xl`', '`5xl`']) {
+      expect(theme).toContain(step)
+    }
   })
 
   it('derives no radius from --radius any more', () => {
     expect(declarations).not.toMatch(/calc\(var\(--radius\)/)
   })
 
-  it('paints one page ground per scheme, at every width', () => {
-    // §8.3 once gave the desktop a different dark ground from the phone through a `64rem` media block. The App
-    // Store's page ground is one value per scheme (§20.2), so the block is gone and nothing may bring it back.
+  it('paints one page ground per scheme per chrome', () => {
+    // Black under the iPhone and iPad chromes, as in the iOS App Store, and the measured #151515 under the desktop's
+    // (redesign §4.2, which replaces §20.2's one ground at every width). The condition is the desktop class negated
+    // and never a width, so the ground and the chrome cannot disagree about which device this is.
+    const desktop = flat(blockAt('@custom-variant desktop')).replace(/^@media (.+) \{ @slot; \}$/, '$1')
+    const notDesktop = `not (${desktop})`
+
+    expect(notDesktop).toBe('not ((width >= 1000px) and (hover: hover) and (pointer: fine))')
+    expect(tokensInMedia(css, notDesktop, 'dark')).toEqual({
+      '--background': 'oklch(0 0 0)',
+      '--card': 'oklch(0.2393 0 0)'
+    })
+    expect(tokensInMedia(css, notDesktop, 'light')).toEqual({})
+    expect(tokenOf(tokensOf(css, 'dark'), '--background')).toBe('oklch(0.1957 0 0)')
+
+    // `:root`, `.dark` and that one block. A fourth would be a ground some screen paints and nothing here knows of.
+    expect([...declarations.matchAll(/--background:/g)]).toHaveLength(3)
     expect(declarations).not.toContain('64rem')
-    expect(declarations).not.toMatch(/@media \(width >= [^)]*\)\s*\{\s*:root/)
   })
 
   /**
@@ -188,16 +300,31 @@ describe('what the stylesheet must not contain', () => {
    * are decided in one place rather than six.
    */
   it('uses no box-shadow that is not a declared token', () => {
-    const uses = [...declarations.matchAll(/(?<!-)box-shadow:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim())
+    const uses = [...declarations.matchAll(/(?<!-)box-shadow:\s*([^;]+);/g)].map((match) => flat(match[1] ?? ''))
 
-    // The one shape that is not a token is the artwork stroke (§20.3): a hairline inside an icon, drawn in the
-    // divider colour, which is a line rather than a depth.
+    // Two shapes are not tokens. The artwork stroke (§20.3) is a hairline inside an icon, drawn in the divider
+    // colour: a line rather than a depth. A material's depth (redesign §4.2) is declared once, inside its utility, as
+    // locals that change with the scheme, so a `--shadow-*` token would be a second place to decide it; it paints
+    // through Tailwind's own list, and the test below says what it may put there.
+    const ALLOWED = ['inset 0 0 0 0.5px var(--border)', COMPOSED]
     for (const value of uses) {
       expect(
-        value.startsWith('var(--shadow') || value === 'inset 0 0 0 0.5px var(--border)',
+        value.startsWith('var(--shadow') || ALLOWED.includes(value),
         `box-shadow: ${value} is not a declared shadow token`
       ).toBe(true)
     }
+  })
+
+  it('writes Tailwind’s shadow list in the materials alone, and only a material’s own depth into it', () => {
+    const depths = [...declarations.matchAll(/--tw-[\w-]+:\s*[^;]+;/g)].map((match) => flat(match[0]))
+
+    expect(depths.toSorted()).toEqual([
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-shadow);'
+    ])
+    expect(flat(declarations).split(`box-shadow: ${COMPOSED};`)).toHaveLength(5)
   })
 })
 
@@ -256,9 +383,19 @@ describe("the token vocabulary is shadcn's", () => {
    */
   const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar', 'chip']
 
+  /**
+   * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
+   * screen and `calc()` reads them, which a utility class cannot do.
+   */
+  const ROOM = ['gutter', 'dock', 'measure', 'spare']
+
+  /** A number: what a rem is multiplied by, so a root of 17px paints what a root of 16 does. */
+  const SCALE = ['rem-scale']
+
   it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
     // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
-    // dark card — white at a tenth — is what made the bar see-through and the chips unreadable over the wash.
+    // dark card, white at a tenth until 2026-12-23, is what made the bar see-through and the chips unreadable over the
+    // wash.
     const light = tokensOf(css, 'light')
     const dark = tokensOf(css, 'dark')
     expect(tokenOf(light, '--bar')).toBe('oklch(1 0 0)')
@@ -267,8 +404,6 @@ describe("the token vocabulary is shadcn's", () => {
     expect(tokenOf(dark, '--chip')).toBe('oklch(0.3336 0.0035 286.21)')
     expect(declarations).toContain('--color-bar: var(--bar);')
     expect(declarations).toContain('--color-chip: var(--chip);')
-    // The bar's material: the iOS App Store's saturated 20px blur, by the user's choice.
-    expect(declarations).toMatch(/@utility backdrop-material-bar \{\s*backdrop-filter: saturate\(180%\) blur\(20px\);/)
   })
 
   it("paints the hero card's fill and a fifth of black in its gradient's corner (2026-09-07)", () => {
@@ -285,17 +420,18 @@ describe("the token vocabulary is shadcn's", () => {
     expect(gradient).toContain('rgb(0 0 0 / 0.65) 0, transparent 100%')
   })
 
-  it('declares no colour or shape token shadcn does not name, beyond the tint pair', () => {
+  it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room and the rem’s scale', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
-    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS].toSorted())
+    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS, ...ROOM, ...SCALE].toSorted())
   })
 
   it("adds the App Store's scale to the theme: the fonts, the breakpoints, the radii, the shadows, the mask", () => {
     // `@theme` is Tailwind's own extension point. ADR 0042 puts `apps.apple.com`'s scale there under Tailwind's
-    // names — a breakpoint, a radius or a shadow keeps its Tailwind name and takes the App Store's value — and
-    // nothing else: a spacing step or an easing is still the framework's own.
+    // names — a breakpoint, a radius or a shadow keeps its Tailwind name and takes the App Store's value. The spacing
+    // unit, the core text steps and the maximum widths keep the framework's values too, times the rem's scale. An
+    // easing is still the framework's own.
     const theme = declarations.slice(declarations.indexOf('@theme {'), declarations.indexOf('@theme inline {'))
     const declared = [...theme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
@@ -317,10 +453,18 @@ describe("the token vocabulary is shadcn's", () => {
         'radius-2xl',
         'radius-3xl',
         'radius-4xl',
+        'radius-5xl',
         'radius-icon',
         'shadow-xs',
         'shadow-sm',
-        'shadow-md'
+        'shadow-md',
+        'spacing',
+        ...['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'].map(
+          (step) => `text-${step}`
+        ),
+        ...['3xs', '2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl'].map(
+          (step) => `max-width-${step}`
+        )
       ].toSorted()
     )
   })
@@ -358,19 +502,22 @@ describe("the token vocabulary is shadcn's", () => {
   it('declares the utilities §20 names and no other', () => {
     // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows, the 15px bleed
     // that keeps a card's shadow out of the clip and the mask that fades the strip's edges — and the Today row,
-    // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). The eleven type roles are the App Store's
-    // scale with iOS's below `sm` (§20.4), one class per role so a component never names a size. The artwork
-    // stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The four materials are the App
-    // Store's: the thin one under a glass pill and the dots, the thick one under a shelf paddle, the card's
-    // protection layer behind a Today card's words (§20.6), and the hero's wash over an app's artwork (§20.9). The
-    // hero gradient is the expanded-media card's masked blur under its words, and the four ambient rules are the wash
-    // behind the Apps and grouping pages' top (§20.6).
+    // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
+    // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
+    // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
+    // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
+    // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
+    // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
+    // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top
+    // (§20.6).
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
       'shelf-rows-*',
       'shelf-bleed',
       'shelf-mask',
+      'bleed',
+      'flood',
       'today-row',
       'text-header',
       'text-large-title',
@@ -384,11 +531,13 @@ describe("the token vocabulary is shadcn's", () => {
       'text-footnote',
       'text-caption',
       'artwork-stroke',
-      'backdrop-material',
-      'backdrop-material-thick',
-      'backdrop-material-bar',
-      'backdrop-material-card',
-      'backdrop-material-hero',
+      'material-glass',
+      'material-glass-thick',
+      'material-clear',
+      'material-tinted',
+      'material-thumb',
+      'protection-card',
+      'product-wash',
       'hero-gradient',
       'hero-fill',
       'ambient-layer',
@@ -400,52 +549,254 @@ describe("the token vocabulary is shadcn's", () => {
 })
 
 /**
- * The type roles (§20.4). Each is `apps.apple.com`'s size and line height at every width — the website uses one scale
- * at 390 as at 1440 (Task 31) — in rem so Dynamic Type still scales them, and a component names the role rather than
- * either number.
+ * Glass is the floating control layer and content stays solid (redesign §4.2, amended 2026-12-23). A material keeps
+ * its light and dark values inside its own utility, so `:root` gains no name for them, and every one that blurs has a
+ * solid form for a reader or a browser that will not have the blur.
+ */
+describe('the materials (redesign §4.2, Appendix A)', () => {
+  const darkOf = (name: string): string => flat(blockIn(utilityBlock(name), '&:is(.dark *)'))
+  /** The utility without its nested blocks: what a light page paints. */
+  const lightOf = (name: string): string => {
+    const block = utilityBlock(name)
+    return flat(block.slice(0, block.indexOf('&:is(.dark *)')))
+  }
+
+  const REDUCED = '@media (prefers-reduced-transparency: reduce)'
+  const UNSUPPORTED = '@supports not (backdrop-filter: blur(1px))'
+  const CONTRAST = '@media (prefers-contrast: more)'
+
+  it('glass is a translucent white under a rim, an edge and a soft shadow, over a 22px blur', () => {
+    const light = lightOf('material-glass')
+
+    for (const declaration of [
+      '--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.6));',
+      '--material-solid: oklch(0.99 0.001 286);',
+      '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.95), inset 0 -0.5px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.55);',
+      '--material-edge: oklch(0 0 0 / 0.07);',
+      '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);',
+      'background: var(--material-fill);',
+      'backdrop-filter: blur(22px) saturate(180%);',
+      'border: 0.5px solid var(--material-edge);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      `box-shadow: ${COMPOSED};`
+    ]) {
+      expect(light).toContain(declaration)
+    }
+  })
+
+  it('glass is a translucent grey in dark, with the same blur', () => {
+    expect(darkOf('material-glass')).toBe(
+      [
+        '--material-fill: linear-gradient(180deg, oklch(0.34 0 0 / 0.72), oklch(0.22 0 0 / 0.66));',
+        '--material-solid: oklch(0.27 0 0);',
+        '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -0.5px 0 oklch(1 0 0 / 0.06), inset 0 0 0 0.5px oklch(1 0 0 / 0.14);',
+        '--material-edge: oklch(1 0 0 / 0.08);',
+        '--material-shadow: 0 10px 30px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.4);'
+      ].join(' ')
+    )
+  })
+
+  it('thick glass is the same glass with a fill what is behind it can only tint', () => {
+    expect(lightOf('material-glass-thick')).toBe(
+      '@apply material-glass; --material-fill: linear-gradient(180deg, oklch(0.985 0.002 286 / 0.9), oklch(0.965 0.003 286 / 0.86));'
+    )
+    expect(darkOf('material-glass-thick')).toBe(
+      '--material-fill: linear-gradient(180deg, oklch(0.27 0 0 / 0.86), oklch(0.21 0 0 / 0.86));'
+    )
+  })
+
+  it('clear glass is thin and white over a third of black, under white words, and the same in both schemes', () => {
+    const block = flat(utilityBlock('material-clear'))
+
+    for (const declaration of [
+      '--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0.12));',
+      '--material-shade: oklch(0 0 0 / 0.35);',
+      '--material-solid: oklch(0.42 0 0);',
+      '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.45);',
+      '--material-edge: oklch(1 0 0 / 0.25);',
+      '--material-shadow: 0 6px 18px oklch(0 0 0 / 0.18);',
+      'background: var(--material-fill), var(--material-shade);',
+      'backdrop-filter: blur(14px) saturate(170%);',
+      'border: 0.5px solid var(--material-edge);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      `box-shadow: ${COMPOSED};`,
+      'color: oklch(1 0 0);'
+    ]) {
+      expect(block).toContain(declaration)
+    }
+    expect(block).not.toContain('.dark')
+  })
+
+  it('tinted glass is the key colour with a rim and a glow, and blurs nothing', () => {
+    const light = lightOf('material-tinted')
+
+    for (const declaration of [
+      '--material-fill: linear-gradient(180deg, oklch(0.55 0.09 196), oklch(0.46 0.088 200));',
+      '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.4), inset 0 0 0 0.5px oklch(1 0 0 / 0.25);',
+      '--material-shadow: 0 6px 16px oklch(0.5 0.09 199 / 0.3);',
+      'background: var(--material-fill);',
+      'border: 0;',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      `box-shadow: ${COMPOSED};`,
+      'color: var(--primary-foreground);'
+    ]) {
+      expect(light).toContain(declaration)
+    }
+    expect(darkOf('material-tinted')).toBe(
+      [
+        '--material-fill: linear-gradient(180deg, oklch(0.8 0.08 172), oklch(0.7 0.08 175));',
+        '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.5), inset 0 0 0 0.5px oklch(1 0 0 / 0.25);',
+        '--material-shadow: 0 6px 16px oklch(0.72 0.08 173 / 0.24);'
+      ].join(' ')
+    )
+    expect(utilityBlock('material-tinted')).not.toContain('backdrop-filter')
+  })
+
+  it('the thumb is a solid light grey, or a solid mid grey in dark, a step above its track', () => {
+    expect(lightOf('material-thumb')).toBe(
+      [
+        '--material-fill: linear-gradient(180deg, oklch(1 0 0), oklch(0.97 0 0));',
+        '--material-shadow: 0 2px 8px oklch(0 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.2);',
+        'background: var(--material-fill);',
+        '--tw-shadow: var(--material-shadow);',
+        `box-shadow: ${COMPOSED};`
+      ].join(' ')
+    )
+    expect(darkOf('material-thumb')).toBe('--material-fill: linear-gradient(180deg, oklch(0.52 0 0), oklch(0.42 0 0));')
+  })
+
+  for (const name of ['material-glass', 'material-clear']) {
+    it(`${name} is solid with Reduce Transparency on, and where the browser has no backdrop filter`, () => {
+      for (const condition of [REDUCED, UNSUPPORTED]) {
+        expect(flat(blockIn(utilityBlock(name), condition)), condition).toBe(
+          'background: var(--material-solid); backdrop-filter: none;'
+        )
+      }
+    })
+
+    it(`${name} is solid with a full line in the words' own colour under Increased Contrast`, () => {
+      expect(flat(blockIn(utilityBlock(name), CONTRAST))).toBe(
+        'background: var(--material-solid); backdrop-filter: none; border: 1px solid currentColor;'
+      )
+    })
+  }
+
+  for (const name of [
+    'material-glass',
+    'material-glass-thick',
+    'material-clear',
+    'material-tinted',
+    'material-thumb'
+  ]) {
+    it(`${name} composes with a ring, so a control made of it still shows its focus`, () => {
+      // A ring utility sets `--tw-ring-shadow` and writes this same list. Whichever of the two sorts last, both paint.
+      // Thick glass is the thin one with another fill, and takes its depth from it.
+      const block = flat(utilityBlock(name === 'material-glass-thick' ? 'material-glass' : name))
+
+      expect(block).toMatch(/--tw-shadow: (var\(--material-rim\), )?var\(--material-shadow\);/)
+      expect(block.match(/box-shadow: [^;]+;/g)).toEqual([`box-shadow: ${COMPOSED};`])
+      expect(flat(utilityBlock('material-glass-thick'))).toMatch(/^@apply material-glass;(?!.*box-shadow)/)
+    })
+  }
+
+  it('leaves the prefix to Lightning CSS, which writes one set where it finds a pair', () => {
+    expect(declarations).not.toContain('-webkit-backdrop-filter')
+  })
+
+  it('keeps the two frosts that are not glass, under names that say what they do', () => {
+    expect(flat(utilityBlock('protection-card'))).toBe(
+      'backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);'
+    )
+    expect(flat(utilityBlock('product-wash'))).toBe('backdrop-filter: blur(100px) saturate(1.5);')
+    expect(declarations).not.toContain('backdrop-material')
+  })
+})
+
+/**
+ * An iPhone's own text size (the plan's amendment 37). `-apple-system-body` makes the root 17px at the default
+ * setting, so a plain rem paints 6 % larger there than the approved design, which was drawn on a root of 16. A browser
+ * under test skips the block that says so, so what a rem comes to is worked out here instead.
+ */
+describe("the root's scale", () => {
+  const dynamicType = flat(blockAt('@supports (font: -apple-system-body) and (-webkit-touch-callout: none)'))
+
+  it('is one, and sixteen seventeenths where the root is the reader’s own text size', () => {
+    // On `:root` in both places: on `html` the second would be the less specific of the two and never apply.
+    expect(flat(declarations)).toContain(':root { --rem-scale: 1; }')
+    expect(dynamicType).toBe(':root { --rem-scale: calc(16 / 17); font: -apple-system-body; }')
+    expect(declarations.indexOf('--rem-scale: 1;')).toBeLessThan(declarations.indexOf('--rem-scale: calc('))
+  })
+
+  it('brings a page title to 34px on an iPhone at the default text size, and lets it grow from there', () => {
+    const [size] = /[\d.]+(?=rem)/.exec(utilityBlock('text-large-title')) ?? []
+    const [, over, under] = /--rem-scale: calc\((\d+) \/ (\d+)\)/.exec(dynamicType) ?? []
+    const paintedAt = (root: number): number => (root * Number(size) * Number(over)) / Number(under)
+
+    expect(paintedAt(17)).toBeCloseTo(34, 5)
+    // iOS's largest ordinary setting makes body text 23px.
+    expect(paintedAt(23)).toBeCloseTo(46, 5)
+  })
+
+  it('is on every rem in the stylesheet', () => {
+    const rems = [...declarations.matchAll(/[\d.]+rem\b[^;,)]*/g)].map((match) => match[0])
+
+    expect(rems.length).toBeGreaterThan(40)
+    expect(rems.filter((use) => !/^[\d.]+rem \* var\(--rem-scale$/.test(use))).toEqual([])
+  })
+
+  it('reaches text that no role sizes, which inherits the root’s own size', () => {
+    expect(flat(declarations)).toContain(
+      'body { font-family: var(--font-sans); font-size: calc(1rem * var(--rem-scale));'
+    )
+  })
+
+  it('is on every length a primitive writes, which takes the spacing unit rather than a rem', () => {
+    const source = join(root, 'packages/ui/src')
+    const files = readdirSync(source, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file))
+    const offenders = files.flatMap((file) =>
+      [...stripComments(readFileSync(join(source, file), 'utf8')).matchAll(/[\d.]+rem\b/g)].map(
+        (match) => `${file}: ${match[0]}`
+      )
+    )
+
+    expect(files.length).toBeGreaterThan(20)
+    expect(offenders).toEqual([])
+  })
+})
+
+/**
+ * The type roles (redesign §4.2): iOS's sizes under the iPhone and iPad chromes, the desktop's own under `desktop`. All
+ * are in rem, so Dynamic Type still scales them, and a component names the role rather than any of the four numbers.
+ *
+ * Four desktop pairs are the approved design's (2026-12-23) and not §20.4's: `large-title` was 26/32, `title-2` 17/22,
+ * `body` 13/16 and `callout` 12/15. The rest of the desktop's are §20.4's.
  */
 describe('the type roles', () => {
   const ROLES = {
-    header: [34, 40],
-    'large-title': [26, 32],
-    'title-1': [22, 26],
-    'title-2': [17, 22],
-    'title-3': [15, 20],
-    headline: [13, 16],
-    body: [13, 16],
-    callout: [12, 15],
-    subhead: [11, 14],
-    footnote: [10, 13],
-    caption: [10, 13]
+    header: { base: [28, 32], desktop: [34, 40], spacing: '-0.014em' },
+    'large-title': { base: [34, 41], desktop: [28, 34], spacing: '-0.014em' },
+    'title-1': { base: [20, 25], desktop: [22, 26] },
+    'title-2': { base: [22, 28], desktop: [20, 26], spacing: '-0.008em' },
+    'title-3': { base: [16, 21], desktop: [15, 20] },
+    headline: { base: [15, 20], desktop: [13, 16] },
+    body: { base: [15, 20], desktop: [15, 22] },
+    callout: { base: [13, 17], desktop: [13, 17] },
+    subhead: { base: [11, 13], desktop: [11, 14] },
+    footnote: { base: [10, 12], desktop: [10, 13] },
+    caption: { base: [10, 12], desktop: [10, 13] }
   } as const
 
-  const rem = (px: number): string => `${px / 16}rem`
-
-  function utilityBlock(name: string): string {
-    const at = declarations.indexOf(`@utility ${name} {`)
-    expect(at, `@utility ${name} is missing`).toBeGreaterThan(-1)
-    const open = declarations.indexOf('{', at)
-    let depth = 1
-    let cursor = open + 1
-    while (cursor < declarations.length && depth > 0) {
-      if (declarations[cursor] === '{') {
-        depth += 1
-      }
-      if (declarations[cursor] === '}') {
-        depth -= 1
-      }
-      cursor += 1
-    }
-    return declarations.slice(open + 1, cursor - 1)
-  }
+  const rem = (px: number): string => `calc(${px / 16}rem * var(--rem-scale))`
+  const pair = (sizes: readonly [number, number]): string =>
+    `font-size: ${rem(sizes[0])}; line-height: ${rem(sizes[1])};`
 
   for (const [role, sizes] of Object.entries(ROLES)) {
-    it(`text-${role} is the App Store's ${sizes.join('/')} at every width`, () => {
-      const block = utilityBlock(`text-${role}`)
+    it(`text-${role} is ${sizes.base.join('/')} on a phone and a tablet, and ${sizes.desktop.join('/')} on a desktop`, () => {
+      const spacing = 'spacing' in sizes ? ` letter-spacing: ${sizes.spacing};` : ''
 
-      expect(block).not.toContain('@media')
-      expect(block).toContain(`font-size: ${rem(sizes[0])};`)
-      expect(block).toContain(`line-height: ${rem(sizes[1])};`)
+      expect(flat(utilityBlock(`text-${role}`))).toBe(
+        `${pair(sizes.base)}${spacing} @variant desktop { ${pair(sizes.desktop)} }`
+      )
     })
   }
 

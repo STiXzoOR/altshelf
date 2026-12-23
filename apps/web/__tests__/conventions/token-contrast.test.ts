@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { contrast, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
+import { blockIn, contrast, flatten, srgb, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
  * Token contrast, per spec §8.3 and §7.11.
@@ -27,6 +27,9 @@ const css = readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8
 /** The page ground per scheme, which every translucent surface is resolved against. */
 const PAGE = { light: '#f5f5f7', dark: '#151515' } as const
 
+/** The dark page under the iPhone and iPad chromes (redesign §4.2). */
+const PHONE_DARK = '#000000'
+
 /** Pairs the interface actually paints. Scoring combinations nothing renders would fail and mean nothing. */
 const AA_PAIRS = [
   ['--foreground', '--background'],
@@ -43,6 +46,10 @@ const AA_PAIRS = [
   ['--muted-foreground', '--background'],
   ['--muted-foreground', '--card'],
   ['--muted-foreground', '--muted'],
+  ['--muted-foreground', '--accent'],
+  ['--muted-foreground', '--popover'],
+  ['--primary', '--popover'],
+  ['--primary', '--muted'],
   ['--foreground', '--footer'],
   ['--muted-foreground', '--footer'],
   ['--ribbon-foreground', '--background'],
@@ -95,6 +102,33 @@ describe.each(['light', 'dark'] as const)('%s scheme', (scheme) => {
   })
 })
 
+describe('the dark scheme under the iPhone and iPad chromes', () => {
+  // The dark tokens on a black page. The pairs on `--background` and `--card` change their ground outright, and the
+  // ones on a translucent fill change what shows through it, so every pair is scored again.
+  const tokens = {
+    ...tokensOf(css, 'dark'),
+    ...tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')
+  }
+
+  it('paints the page black', () => {
+    expect(srgb(tokenOf(tokens, '--background'))).toEqual(srgb(PHONE_DARK))
+  })
+
+  for (const [foreground, background] of AA_PAIRS) {
+    it(`${foreground} on ${background}`, () => {
+      expect(contrast(tokenOf(tokens, foreground), tokenOf(tokens, background), PHONE_DARK)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
+  for (const pair of IOS_FLOOR) {
+    it(`${pair.foreground} on ${pair.background}, held to 3:1`, () => {
+      expect(
+        contrast(tokenOf(tokens, pair.foreground), tokenOf(tokens, pair.background), PHONE_DARK)
+      ).toBeGreaterThanOrEqual(3)
+    })
+  }
+})
+
 describe('the tinted pill', () => {
   // The App Store's pill is the key colour as words on 6 % of itself, 10 % under the pointer, and the alphas ×1.33
   // in dark (§20.6). AltStore's web teal reached 4.48 on that tint over the App Store's page ground, so the light
@@ -114,6 +148,133 @@ describe('the tinted pill', () => {
       })
     }
   }
+})
+
+/**
+ * The materials (redesign §4.2). A fill is a gradient over something nobody can predict, so each end of it is scored
+ * over pure white and pure black, which no page and no artwork is worse than.
+ */
+describe('the materials', () => {
+  const declarations = stripComments(css)
+
+  /** One of a material's locals, as a scheme sees it. A material with no dark block is the same in both. */
+  function localOf(material: string, name: string, scheme: 'light' | 'dark'): string {
+    const block = blockIn(declarations, `@utility ${material}`)
+    const read = (text: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(text)?.[1]
+    const isPaired = scheme === 'dark' && block.includes('&:is(.dark *)')
+    const value = (isPaired ? read(blockIn(block, '&:is(.dark *)')) : undefined) ?? read(block)
+    if (value === undefined) {
+      throw new Error(`${material} declares no ${name}`)
+    }
+    return value
+  }
+
+  const stopsOf = (fill: string): string[] => fill.match(/oklch\([^)]*\)/g) ?? []
+
+  it('reads both ends of a fill, in both schemes', () => {
+    expect(stopsOf(localOf('material-glass', '--material-fill', 'light'))).toHaveLength(2)
+    expect(localOf('material-glass', '--material-solid', 'dark')).not.toBe(
+      localOf('material-glass', '--material-solid', 'light')
+    )
+  })
+
+  it("every material's solid fallback keeps its words at AA", () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const tokens = tokensOf(css, scheme)
+      const solid = localOf('material-glass', '--material-solid', scheme)
+
+      for (const label of ['--foreground', '--popover-foreground', '--muted-foreground']) {
+        expect(contrast(tokenOf(tokens, label), solid), `${label} on solid glass, ${scheme}`).toBeGreaterThanOrEqual(
+          4.5
+        )
+      }
+    }
+
+    // Opaque, so the artwork under it does not matter: 8.46 over white art as over any other.
+    expect(contrast('oklch(1 0 0)', localOf('material-clear', '--material-solid', 'light'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const material of ['material-glass', 'material-glass-thick']) {
+      it(`--foreground on ${material} reaches AA over white and over black, ${scheme}`, () => {
+        const label = tokenOf(tokensOf(css, scheme), '--foreground')
+
+        for (const stop of stopsOf(localOf(material, '--material-fill', scheme))) {
+          for (const behind of ['#ffffff', '#000000']) {
+            expect(contrast(label, stop, behind), `${stop} over ${behind}`).toBeGreaterThanOrEqual(4.5)
+          }
+        }
+      })
+    }
+
+    it(`--primary-foreground on material-tinted reaches AA at both ends, ${scheme}`, () => {
+      const label = tokenOf(tokensOf(css, scheme), '--primary-foreground')
+
+      for (const stop of stopsOf(localOf('material-tinted', '--material-fill', scheme))) {
+        expect(contrast(label, stop), stop).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+
+  // The two shades the design lays over artwork (the plan's amendment 35): a card's stops at 62 % black, and a header's
+  // foot at 72. White art is the worst there is, and clear glass brings the rest of the dark itself.
+  for (const shade of [0.62, 0.72]) {
+    it(`white words on clear glass reach AA over white art under a ${shade * 100} % shade`, () => {
+      const art = flatten(`oklch(0 0 0 / ${shade})`, '#ffffff')
+      const under = flatten(localOf('material-clear', '--material-shade', 'light'), art)
+
+      for (const stop of stopsOf(localOf('material-clear', '--material-fill', 'light'))) {
+        expect(contrast('oklch(1 0 0)', stop, under), stop).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+})
+
+/**
+ * A surface that has to be seen against what it lies on. The dark card is opaque since 2026-12-23, so it no longer lifts
+ * whatever is under it, and a control that is not on the page itself needs a fill that does.
+ */
+describe('a control stands out from what is behind it', () => {
+  const thumb = blockIn(stripComments(css), '@utility material-thumb')
+  const fills = [...thumb.matchAll(/--material-fill:\s*([^;]+);/g)].map((match) => match[1] ?? '')
+  const stops = (scheme: 'light' | 'dark'): string[] =>
+    (fills[scheme === 'light' ? 0 : 1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+
+  const GROUNDS = [
+    { name: 'light', scheme: 'light', page: PAGE.light },
+    { name: 'dark on a desktop', scheme: 'dark', page: PAGE.dark },
+    { name: 'dark on a phone and a tablet', scheme: 'dark', page: PHONE_DARK }
+  ] as const
+
+  for (const ground of GROUNDS) {
+    const tokens = tokensOf(css, ground.scheme)
+
+    it(`the chosen segment on its track, with its word at AA, ${ground.name}`, () => {
+      const track = flatten(tokenOf(tokens, '--secondary'), ground.page)
+
+      expect(stops(ground.scheme)).toHaveLength(2)
+      for (const stop of stops(ground.scheme)) {
+        expect(contrast(stop, track), stop).toBeGreaterThanOrEqual(1.2)
+        expect(contrast(tokenOf(tokens, '--foreground'), stop), stop).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+
+  for (const ground of GROUNDS.filter((each) => each.scheme === 'dark')) {
+    it(`the search field on the sidebar, ${ground.name}`, () => {
+      const tokens = tokensOf(css, ground.scheme)
+      const sidebar = flatten(tokenOf(tokens, '--sidebar'), ground.page)
+
+      expect(contrast(tokenOf(tokens, '--muted'), sidebar)).toBeGreaterThanOrEqual(1.2)
+    })
+  }
+
+  it('the search field on the phone’s menu, dark', () => {
+    const tokens = tokensOf(css, 'dark')
+    const menu = flatten(tokenOf(tokens, '--sidebar'), tokenOf(tokens, '--bar'))
+
+    expect(contrast(tokenOf(tokens, '--muted'), menu)).toBeGreaterThanOrEqual(1.2)
+  })
 })
 
 describe('the accessible path', () => {

@@ -29,10 +29,15 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  // The page's own ground on a phone, light and dark, so the browser's bars continue it. Hex, because the bars are
-  // drawn by the browser and not from the stylesheet.
+  // The page's own ground, so the browser's bars continue it: one in light, and in dark the desktop's and then black for
+  // everything else, because the first that matches wins. Hex, because the bars are drawn by the browser and not from
+  // the stylesheet.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    {
+      media: '(prefers-color-scheme: dark) and (width >= 1000px) and (hover: hover) and (pointer: fine)',
+      color: '#151515'
+    },
     { media: '(prefers-color-scheme: dark)', color: '#000000' }
   ],
   viewportFit: 'cover'

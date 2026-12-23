@@ -57,7 +57,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4d | G — delivery | 2 | 2 | ✅ |
 | 4d | H — the gate | 3 | 2 | 🔨 |
 | 4e | A — the record | 5 | 2 | 🔨 |
-| 4e | B — the design system: device classes, materials, grounds, type | 6 | 0 | ⬜ |
+| 4e | B — the design system: device classes, materials, grounds, type | 6 | 0 | 🔨 |
 | 4e | C — the brand: the cabinet in code | 5 | 0 | 🔨 |
 | 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
 | 4e | E — a category and labels for every app | 7 | 4 | 🔨 |
@@ -96,12 +96,12 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | A | 1b. the controls on UI SDK | 4/5 |
 | 4e | A | 1c. the overlays on UI SDK, and Base UI leaves | 1/4 |
 | 4e | A | 1d. tsrs, and Cloudflare's oxlint preset | 0/3 |
-| 4e | B | 2. the three device classes | 0/7 |
-| 4e | B | 3. the materials | 0/10 |
-| 4e | B | 4. the radii — the stale comment and the sheet's corner | 0/6 |
-| 4e | B | 5. the dark page ground follows the chrome | 0/7 |
-| 4e | B | 6. the type roles follow the chrome | 0/7 |
-| 4e | B | 7. Phase B gate and `DESIGN.md` | 0/6 |
+| 4e | B | 2. the three device classes | 3/7 |
+| 4e | B | 3. the materials | 6/10 |
+| 4e | B | 4. the radii — the stale comment and the sheet's corner | 2/6 |
+| 4e | B | 5. the dark page ground follows the chrome | 3/7 |
+| 4e | B | 6. the type roles follow the chrome | 2/7 |
+| 4e | B | 7. Phase B gate and `DESIGN.md` | 2/6 |
 | 4e | C | 8. the mark's geometry | 3/6 |
 | 4e | C | 9. `LogoMark` and the wordmark | 0/10 |
 | 4e | C | 10. the icon and the raster assets | 5/8 |

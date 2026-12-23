@@ -14,6 +14,9 @@ beforeEach(() => {
   stubMatchMediaAtWidth(1280)
 })
 
+/** The desktop's device class, as `globals.css` declares it. */
+const DESKTOP = '(width >= 1000px) and (hover: hover) and (pointer: fine)'
+
 describe('the root shell', () => {
   it('puts the skip link first, so a keyboard reader never tabs the whole navigation', async () => {
     const focusable = (await shell()).container.querySelectorAll('a[href], button, input, [tabindex]')
@@ -76,8 +79,15 @@ describe('the root shell', () => {
   it('colours the browser’s bars as the page’s ground in each scheme', () => {
     expect(viewport.themeColor).toEqual([
       { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+      { media: `(prefers-color-scheme: dark) and ${DESKTOP}`, color: '#151515' },
       { media: '(prefers-color-scheme: dark)', color: '#000000' }
     ])
+  })
+
+  it('asks for a desktop as the stylesheet does, whose dark page is the one that is not black', () => {
+    const stylesheet = readFileSync(join(import.meta.dirname, '../../../../packages/ui/src/styles/globals.css'), 'utf8')
+
+    expect(/@custom-variant desktop \{\s*@media ([^{]+?) \{/.exec(stylesheet)?.[1]).toBe(DESKTOP)
   })
 
   it('reaches every edge of the screen', () => {

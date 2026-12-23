@@ -394,14 +394,14 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 }
 ```
 
-- [ ] Failing conventions test, `describe('the device classes')`.
+- [x] Failing conventions test, `describe('the device classes')`.
   - Each of the three `@custom-variant` blocks exists with exactly the query above (compare whitespace-normalised).
   - All three sit after `@custom-variant dark` and before `:root {`.
-- [ ] Failing e2e test, `device-class.spec.ts`:
+- [x] Failing e2e test, `device-class.spec.ts`:
   - **Setup.** It reads the three queries out of `globals.css` with one regex,
     `/@custom-variant (phone|tablet|desktop) \{\s*@media ([^{]+?) \{/g`. For each case it opens a context with
-    `browser.newContext({ viewport, hasTouch, isMobile })`, calls `page.setContent('<!doctype html>')`, and evaluates
-    `matchMedia(query).matches` for all three.
+    `browser.newContext({ viewport, hasTouch, isMobile })`, sets a page that carries the viewport meta (a mobile browser
+    lays out 980 px without it), and evaluates `matchMedia(query).matches` for all three.
   - **Assertion.** Exactly the expected one matches:
     - 390×844 touch: phone
     - 844×390 touch (iPhone landscape): phone
@@ -415,7 +415,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
     with that sentence as the reason. They never skip on Chromium.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts` and
       `pnpm e2e device-class.spec.ts`. Both fail.
-- [ ] Add the three blocks to `globals.css` with a comment citing redesign §4.1. The comment says an iPhone in landscape
+- [x] Add the three blocks to `globals.css` with a comment citing redesign §4.1. The comment says an iPhone in landscape
       keeps the phone chrome because the tablet class needs 600 px of height.
 - [ ] Run both again. They pass.
 - [ ] `pnpm check`, then commit `feat(ui): the three device classes, phone, tablet and desktop, as custom variants`.
@@ -448,7 +448,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 - `protection-card` and `product-wash`: renamed, values unchanged.
 - The `buttonVariants` variant `glass`, now on `material-clear`, and the new variant `tinted`.
 
-- [ ] Failing conventions tests, `describe('the materials (redesign §4.2, Appendix A)')`, reading each utility's block
+- [x] Failing conventions tests, `describe('the materials (redesign §4.2, Appendix A)')`, reading each utility's block
       with the existing `utilityBlock` helper (moved to the top of the file):
   - **`material-glass`, light.** It declares
     `--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.78), oklch(1 0 0 / 0.56));`,
@@ -499,7 +499,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
   - **The box-shadow rule** also allows `var(--material-rim), var(--material-shadow)` and `var(--material-shadow)`, with
     a comment saying why: a material's depth is declared once, inside its utility.
   - **The bar assertion** at line 265 is replaced. The phone bar now paints `material-glass` until Task 26 deletes it.
-- [ ] Failing component tests.
+- [x] Failing component tests.
   - `button.test.tsx`:
     - `glass` contains `material-clear`, `rounded-full`, `font-bold` and `text-white`, and no `bg-white/25`.
     - `tinted` contains `material-tinted`, `rounded-full` and `font-semibold`.
@@ -509,16 +509,16 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
   - The menu bar has `material-glass`.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront`
       and `pnpm --filter @altshelf/ui test __tests__/components/button.test.tsx`. They fail.
-- [ ] Write the four `@utility material-*` blocks in `globals.css`, after `artwork-stroke`. The comment above them cites
+- [x] Write the four `@utility material-*` blocks in `globals.css`, after `artwork-stroke`. The comment above them cites
       redesign §4.2 and its layering rules, and says never to animate `opacity` on a glass element.
-- [ ] Rename `backdrop-material-card` to `protection-card` and `backdrop-material-hero` to `product-wash`, keeping their
+- [x] Rename `backdrop-material-card` to `protection-card` and `backdrop-material-hero` to `product-wash`, keeping their
       values. Delete `backdrop-material`, `-thick` and `-bar`.
-- [ ] Update `button.tsx`:
+- [x] Update `button.tsx`:
   - `glass` becomes
     `rounded-full font-bold text-white material-clear transition-[filter] duration-150 ease-out hover:brightness-110 active:brightness-95`.
   - Add `tinted`:
     `rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95`.
-- [ ] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
+- [x] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
 - [ ] Run both again. They pass. Also run `pnpm --filter @altshelf/web test __tests__/conventions/one-scrim.test.ts`:
       the scrim's `backdrop-blur-sm` is not a material and stays.
 - [ ] `pnpm check`, `pnpm design:sync`, then commit
@@ -533,12 +533,12 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 
 **Interfaces.** Produces `rounded-5xl` (38 px): the iPhone sheet's corner, which Tasks 35 and 40 use.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "declares the App Store's radii" expects `'5xl': '38px'` beside the existing steps.
   - The `@theme` list test includes `radius-5xl`.
   - The `@theme` comment no longer contains the phrase "is the pill".
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
-- [ ] Add `--radius-5xl: 38px;`. Rewrite the comment: `3xl` (28) is Luma's menu and popover corner, `4xl` (32) is its
+- [x] Add `--radius-5xl: 38px;`. Rewrite the comment: `3xl` (28) is Luma's menu and popover corner, `4xl` (32) is its
       card and dialog, and `5xl` (38) is the iPhone sheet, inset 8 px from a 46 px screen corner. Update the matching
       sentence in the test's JSDoc.
 - [ ] Run it again. It passes. Run `pnpm design:sync`.
@@ -558,17 +558,17 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 **Interfaces.** Consumes the desktop query from Task 2. Produces a black dark ground under the iPhone and iPad chromes;
 Task 11's `themeColor` and the chromes (Task 26) read the same value.
 
-- [ ] Failing stylesheet test, "paints one page ground per scheme per chrome". It replaces "…at every width" and
+- [x] Failing stylesheet test, "paints one page ground per scheme per chrome". It replaces "…at every width" and
       asserts:
   - `tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')['--background']` is
     `'oklch(0 0 0)'`.
   - That media query is the negation of the desktop variant's query, read from the `@custom-variant desktop` block.
   - `tokensInMedia(css, <same>, 'light')` is `{}`: the light ground is one value everywhere.
   - No other `@media` block declares `--background`.
-- [ ] Failing contrast test. Every AA pair whose ground is `--background` also reaches AA on `#000000`, resolving the
+- [x] Failing contrast test. Every AA pair whose ground is `--background` also reaches AA on `#000000`, resolving the
       translucent foregrounds against black. The dark page constant gains `PHONE_DARK: '#000000'`.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions`. It fails.
-- [ ] Add the block, with a comment citing redesign §4.2 (the iOS App Store's dark page is black; the desktop keeps
+- [x] Add the block, with a comment citing redesign §4.2 (the iOS App Store's dark page is black; the desktop keeps
       `apps.apple.com`'s measured `#151515`):
 
 ```css
@@ -609,11 +609,14 @@ the iPhone and iPad chromes, and `apps.apple.com`'s under `desktop:`.
 | `footnote`    | 10/12                   | 10/13                                         | tab labels                            |
 | `caption`     | 10/12                   | 10/13                                         | —                                     |
 
-- [ ] Failing tests. The `ROLES` table becomes `{ role: { base: [px, px], desktop: [px, px] } }` with the values above.
+**As built (2026-12-23).** Four desktop pairs are the approved ones, not §20.4's: `large-title` 28/34, `title-2` 20/26,
+`body` 15/22 and `callout` 13/17 (redesign spec, amendment 10).
+
+- [x] Failing tests. The `ROLES` table becomes `{ role: { base: [px, px], desktop: [px, px] } }` with the values above.
       For each role, the block's base declares `font-size` and `line-height` in rem from `base`, and contains
       `@variant desktop {` with the `desktop` pair. "Sets no weight" stays.
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
-- [ ] Rewrite the eleven role utilities: base values, then `@variant desktop { … }`. If Tailwind rejects `@variant`
+- [x] Rewrite the eleven role utilities: base values, then `@variant desktop { … }`. If Tailwind rejects `@variant`
       inside `@utility`, use the desktop media query from Task 2 literally, and pin that string in the test instead.
       Rewrite the header comment's "the website uses one scale" sentence to cite redesign §4.2.
 - [ ] Run it again. It passes.
@@ -629,7 +632,7 @@ the iPhone and iPad chromes, and `apps.apple.com`'s under `desktop:`.
 regenerated by `pnpm design:sync`. Test `apps/web/__tests__/conventions/design-document.test.ts` (heading order
 unchanged).
 
-- [ ] Rewrite the prose:
+- [x] Rewrite the prose:
   - **Overview:** the three chromes by device class.
   - **Layout:** the three variants and their queries; §19.1's 640/1024 split and the sidebar from `sm` are gone.
   - **Typography:** the two columns of roles.
@@ -640,7 +643,7 @@ unchanged).
       anything Phase B broke, and change nothing else.
 - [ ] Capture Today, Apps, an App and a Source at 390 (touch), 1180 (touch) and 1440, in both schemes. On a phone or
       tablet in dark the page is black; on a desktop in dark it is `#151515`.
-- [ ] Commit `docs: DESIGN.md describes the device classes, the materials and the per-chrome type`.
+- [x] Commit `docs: DESIGN.md describes the device classes, the materials and the per-chrome type`.
 - [ ] Run `pnpm plan:status`.
 
 ---

@@ -29,6 +29,10 @@ A working prototype of this design was built and approved. It settles these poin
 7. **"Download the app file" is in the desktop Get popover** (§7.1), for AltServer and Sideloadly. It shows only for a
    copy with an https archive, never for a PAL app, and its size is beside it.
 8. **The tagline is "Every AltStore source, on one shelf."** (§8).
+9. **The materials' values are the approved ones** (§4.2, Appendix A), and `globals.css` holds them. Under Increased
+   Contrast glass is solid, with a 1 px line in the words' own colour.
+10. **Four desktop type roles are the approved ones, not §20.4's** (§4.2): the large title 28/34, a section title 20/26,
+    body 15/22 and a subtitle 13/17. The other seven keep §20.4's, and the phone's and iPad's are as written below.
 
 ## 1. Intent
 
@@ -234,7 +238,10 @@ desktop values). Product titles are tracked −0.02 em. The font stays the syste
 
 **Colour.** The palette is unchanged: AltStore's teal key colour and its dark mint (ADR 0031), publisher colour as ADR
 0040's pair. **The current, measured tokens in `globals.css` win** wherever the canvas's values differ (Appendix A lists
-the canvas's own values, which were approximations). Two things are new:
+the canvas's own values, which were approximations). **Amended on 2026-12-23:** the design approved that day wins over
+both for the key colour and its foreground, the card, the popover, the border, the muted and accent fills and the
+secondary label, light and dark. `globals.css` holds its values, and every pair the contrast tests score reaches AA on
+them. Two things are new:
 
 - the glass values in Appendix A, which have no counterpart today;
 - **the dark page ground follows the device class**: black under the iPhone and iPad chromes, as in the iOS App Store,
