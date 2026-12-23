@@ -172,7 +172,6 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
                 hasPalApp={source.hasPalApp}
                 label={t('addAnyway')}
                 title={installTitle}
-                size='sm'
                 store={store}
               />
             }

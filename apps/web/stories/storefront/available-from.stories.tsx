@@ -41,7 +41,7 @@ export const OneSource: Story = { args: { carriers: CARRIERS.slice(0, 1) } }
 export const WithAnInstallSheet: Story = {
   args: {
     installFor: (carrier) => (
-      <Button variant='pill' size='sm' aria-label={`Get from ${carrier.source.name}`}>
+      <Button variant='pill' size='pill' aria-label={`Get from ${carrier.source.name}`}>
         Get
       </Button>
     )

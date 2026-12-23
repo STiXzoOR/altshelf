@@ -200,7 +200,6 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
                   downloadUrl={carrier.downloadUrl}
                   label={words('get')}
                   title={installTitle}
-                  size='sm'
                   store={store}
                 />
               ) : (

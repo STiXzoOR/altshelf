@@ -28,12 +28,12 @@ const slotsIn = (container: HTMLElement, slot: string): HTMLElement[] => [
 ]
 
 describe.each(['expanded', 'today'] as const)('%s', (variant) => {
-  it('is a Luma card: 32px corners from tablet, 28 on a phone, the card ring and shadow', () => {
+  it('is a Luma card: 32px corners from tablet, 28 on a phone, and the card ring', () => {
     const view = render(<EditorialCard {...props} variant={variant} />)
     const card = slotIn(view.container, 'editorial-card')
 
     expect(card).toHaveClass('rounded-4xl', 'phone:rounded-3xl', 'overflow-hidden')
-    expect(card).toHaveClass('ring-1', 'ring-foreground/5', 'dark:ring-foreground/10', 'shadow-md')
+    expect(card).toHaveClass('ring-1', 'ring-foreground/5', 'dark:ring-foreground/9')
     expect(card).toHaveAttribute('data-variant', variant)
   })
 
@@ -161,6 +161,7 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
 
     expect(slotsIn(view.container, 'editorial-card-shot')).toHaveLength(0)
     expect(icon).toHaveAttribute('data-size', 'hero')
+    expect(icon).toHaveClass('size-36', 'tablet:size-44', 'desktop:size-44')
     expect(slotIn(view.container, 'editorial-card-fill').getAttribute('src')).toContain(
       encodeURIComponent(PROVENANCE.app.iconUrl ?? '')
     )
@@ -263,6 +264,17 @@ describe('the two variants', () => {
       'phone:h-full',
       'phone:min-h-100',
       'phone:max-h-120.5'
+    )
+  })
+
+  it('lift off the page on the approved depth, which in dark is most of what shows its edge', () => {
+    const view = render(<EditorialCard {...props} variant='expanded' />)
+
+    expect(slotIn(view.container, 'editorial-card')).toHaveClass(
+      'shadow-[0_4px_14px_oklch(0_0_0/0.07)]',
+      'dark:shadow-[0_4px_14px_oklch(0_0_0/0.4)]',
+      'ring-foreground/5',
+      'dark:ring-foreground/9'
     )
   })
 

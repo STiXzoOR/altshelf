@@ -157,7 +157,7 @@ function Art(props: EditorialCardProps) {
         <AppIcon
           app={app}
           size='hero'
-          className='shadow-[0_24px_50px_rgb(0_0_0/0.35)] lg:size-44'
+          className='size-36 shadow-[0_24px_50px_rgb(0_0_0/0.35)] tablet:size-44 desktop:size-44'
           {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
         />
       </span>
@@ -186,7 +186,7 @@ export function EditorialCard(props: EditorialCardProps) {
       data-variant={props.variant}
       style={props.tint ?? tintStyle(app.tint)}
       className={cn(
-        'relative isolate flex flex-col overflow-hidden rounded-4xl bg-tint text-white shadow-md ring-1 ring-foreground/5 phone:rounded-3xl dark:ring-foreground/10',
+        'relative isolate flex flex-col overflow-hidden rounded-4xl bg-tint text-white shadow-[0_4px_14px_oklch(0_0_0/0.07)] ring-1 ring-foreground/5 phone:rounded-3xl dark:shadow-[0_4px_14px_oklch(0_0_0/0.4)] dark:ring-foreground/9',
         'transition-[scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] has-[a:active]:scale-[0.985] motion-reduce:transition-none',
         'has-[[data-slot=editorial-card-link]:focus-visible]:ring-3 has-[[data-slot=editorial-card-link]:focus-visible]:ring-ring',
         heightOf(props.variant, hasPictures),

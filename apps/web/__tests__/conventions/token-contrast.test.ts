@@ -129,22 +129,31 @@ describe('the dark scheme under the iPhone and iPad chromes', () => {
 })
 
 describe('the tinted pill', () => {
-  // The App Store's pill is the key colour as words on 6 % of itself, 10 % under the pointer, and the alphas ×1.33
-  // in dark (§20.6). AltStore's web teal reached 4.48 on that tint over the App Store's page ground, so the light
-  // key colour sits one step darker in lightness than the site's own; the eye does not tell them apart, and the
-  // pill reaches AA at rest and under the pointer in both schemes.
-  const ALPHAS = { light: [0.06, 0.1], dark: [0.08, 0.133] } as const
+  // The key colour as words on 12 % of itself, 16 under the pointer, and 17 and 21 in dark: as strong as approved, and
+  // no stronger under the pointer than AA allows on either ground a row lies on.
+  const button = readFileSync(join(root, 'packages/ui/src/components/button.tsx'), 'utf8')
+  const pill = /^ *pill: '(.*bg-primary.*)',$/m.exec(button)?.[1] ?? ''
+  const alphaOf = (pattern: RegExp): number => Number(pattern.exec(pill)?.[1]) / 100
+  const ALPHAS = {
+    light: [alphaOf(/ bg-primary\/(\d+)/), alphaOf(/ hover:bg-primary\/(\d+)/)],
+    dark: [alphaOf(/dark:bg-primary\/(\d+)/), alphaOf(/dark:hover:bg-primary\/(\d+)/)]
+  }
+
+  it('is as strong as approved', () => {
+    expect(ALPHAS).toEqual({ light: [0.12, 0.16], dark: [0.17, 0.21] })
+  })
 
   for (const scheme of ['light', 'dark'] as const) {
     for (const alpha of ALPHAS[scheme]) {
-      it(`--primary on ${alpha} of itself over --background, ${scheme}`, () => {
-        const tokens = tokensOf(css, scheme)
-        const primary = tokenOf(tokens, '--primary')
-        const tint = primary.replace(/\)\s*$/, ` / ${alpha})`)
-        const ground = tokenOf(tokens, '--background')
+      for (const under of ['--background', '--card']) {
+        it(`--primary on ${alpha} of itself over ${under}, ${scheme}`, () => {
+          const tokens = tokensOf(css, scheme)
+          const primary = tokenOf(tokens, '--primary')
+          const tint = primary.replace(/\)\s*$/, ` / ${alpha})`)
 
-        expect(contrast(primary, tint, ground)).toBeGreaterThanOrEqual(4.5)
-      })
+          expect(contrast(primary, tint, tokenOf(tokens, under))).toBeGreaterThanOrEqual(4.5)
+        })
+      }
     }
   }
 })

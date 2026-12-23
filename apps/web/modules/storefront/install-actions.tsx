@@ -37,7 +37,6 @@ interface InstallActionsProps {
   store: StoreFilter
   /** `tint` for clear glass on a header, `filled` beside a page title, the tinted pill anywhere else. */
   tone?: 'tint' | 'filled' | undefined
-  size?: 'sm' | undefined
 }
 
 /** Each client's row in the sheet, in the `source` namespace's words. */
@@ -79,7 +78,6 @@ export function InstallActions(props: InstallActionsProps) {
   const [open, setOpen] = React.useState(false)
   const t = useTranslations('source')
   const variant = props.tone === 'tint' ? 'glass' : props.tone === 'filled' ? 'filled' : 'pill'
-  const size = props.size ?? 'pill'
   // A header's Get is the page's one action, and is drawn larger than a row's.
   const className = props.tone === 'tint' ? 'h-9 min-w-22 text-title-3 desktop:h-9' : undefined
 
@@ -90,7 +88,7 @@ export function InstallActions(props: InstallActionsProps) {
     }
     // A plain anchor on purpose: a custom scheme must not go through the app's own router.
     return (
-      <a data-slot='install-link' href={href} className={cn(buttonVariants({ variant, size }), className)}>
+      <a data-slot='install-link' href={href} className={cn(buttonVariants({ variant, size: 'pill' }), className)}>
         {props.label}
       </a>
     )
@@ -108,7 +106,7 @@ export function InstallActions(props: InstallActionsProps) {
     <>
       <Button
         variant={variant}
-        size={size}
+        size='pill'
         className={cn(className)}
         onClick={() => setOpen(true)}
         aria-haspopup='dialog'

@@ -24,6 +24,11 @@ interface SegmentedProps<Value extends string> {
   onValueChange: (value: Value) => void
   options: readonly SegmentedOption<Value>[]
   /**
+   * What the control lies on. `panel` is a sheet or a dialog, which is glass already and has its own padding: the track
+   * is solid there, and the tray bleeds into nothing.
+   */
+  surface?: 'page' | 'panel' | undefined
+  /**
    * `className` is `| undefined` explicitly: `exactOptionalPropertyTypes` is on, so a consumer forwarding its own
    * optional prop passes an explicit `undefined` rather than omitting one.
    */
@@ -35,11 +40,13 @@ interface SegmentedProps<Value extends string> {
  * with a blur of 30, and the control runs to the screen's edge as every strip does. From `md` every segment fits, so it
  * scrolls nothing and clips nothing.
  */
-const TRAY = 'no-scrollbar -mx-6.25 -mt-5 -mb-10 overflow-x-auto px-6.25 pt-5 pb-10 md:m-0 md:overflow-visible md:p-0'
+const PAGE_TRAY = '-mx-6.25 -mt-5 -mb-10 px-6.25 pt-5 pb-10 md:m-0 md:overflow-visible md:p-0'
 
 export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
+  const isOnPanel = props.surface === 'panel'
+
   return (
-    <div data-slot='segmented-tray' className={TRAY}>
+    <div data-slot='segmented-tray' className={cn('no-scrollbar overflow-x-auto', !isOnPanel && PAGE_TRAY)}>
       <ToggleGroup
         data-slot='segmented'
         aria-label={props.label}
@@ -50,7 +57,11 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
         onValueChange={(next) =>
           props.onValueChange(props.options.find((option) => option.value === next[0])?.value ?? props.value)
         }
-        className={cn('h-10.5 w-full rounded-full p-0.75 material-glass desktop:h-9', props.className)}
+        className={cn(
+          'h-10.5 w-full rounded-full p-0.75 desktop:h-9',
+          isOnPanel ? 'bg-secondary' : 'material-glass',
+          props.className
+        )}
       >
         {props.options.map((option) => (
           <ToggleGroupItem

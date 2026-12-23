@@ -63,6 +63,12 @@ describe('the canonical app page', () => {
 
     // One row per carrier. Each row carries the source's name as a link and its own Get, so links are not rows.
     expect(region.querySelectorAll('[data-slot="available-from-row"]')).toHaveLength(2)
+    // The one pill, as on every row: a 15px word, 30 tall, answering a finger over 44.
+    const gets = region.querySelectorAll('[data-slot="available-from-row"] button')
+    expect(gets).toHaveLength(2)
+    for (const get of gets) {
+      expect(get).toHaveClass('h-7.5', 'text-body', 'after:-inset-2')
+    }
     expect(within(region).getByRole('link', { name: 'Other Apps' })).toHaveAttribute(
       'href',
       `/sources/other/apps/${BUNDLE_ID}`

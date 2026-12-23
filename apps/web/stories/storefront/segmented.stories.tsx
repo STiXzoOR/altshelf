@@ -49,3 +49,16 @@ export const WithIcons: Story = {
     return <Segmented label='Store' value={value} onValueChange={setValue} options={STORES} />
   }
 }
+
+/** In a sheet or a dialog, which is glass already: a solid track, and no bleed past the panel's padding. */
+export const OnAPanel: Story = {
+  render: () => {
+    const [value, setValue] = React.useState<'system' | 'light' | 'dark'>('system')
+
+    return (
+      <div className='max-w-xs rounded-4xl bg-popover p-5'>
+        <Segmented label='Appearance' value={value} onValueChange={setValue} options={APPEARANCE} surface='panel' />
+      </div>
+    )
+  }
+}

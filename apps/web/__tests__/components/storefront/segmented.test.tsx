@@ -135,6 +135,20 @@ describe('segmented', () => {
     expect(view.container.querySelector('[data-slot="segmented-item"]')).not.toHaveClass('flex-1')
   })
 
+  it('on a panel is a solid track with no material and no bleed, because the panel is glass and has its own padding', () => {
+    const view = render(
+      <Segmented label='Appearance' value='light' surface='panel' onValueChange={() => {}} options={OPTIONS} />
+    )
+    const track = view.container.querySelector('[data-slot="segmented"]') as HTMLElement
+    const tray = view.container.querySelector('[data-slot="segmented-tray"]') as HTMLElement
+
+    expect(track).toHaveClass('bg-secondary', 'rounded-full', 'h-10.5')
+    expect(track.className).not.toMatch(/(^|\s)material-/)
+    // It still scrolls where the segments do not fit; it casts nothing that a scroller would clip.
+    expect(tray).toHaveClass('overflow-x-auto', 'no-scrollbar')
+    expect(tray.className).not.toMatch(/(^|[\s:])-?m[xtb]-/)
+  })
+
   it('has no rows variant', () => {
     const view = render(
       // @ts-expect-error — the variant is gone: a list of choices is the settings sheet's radio group

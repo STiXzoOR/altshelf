@@ -13,7 +13,7 @@ import { IntentLink } from '@/components/storefront/intent-link'
  * 12 / 12, `title-1` semibold in the secondary label (`title-3` on a phone). The icon two fifths of the content's
  * width with 4 above — 61 at 1440, 82 on a tablet, 45 on a phone. The name 13px semibold at a 1.1 line height,
  * clamped at two lines (`title-3` at 20 on a tablet); the line `subhead` in the secondary label, 4 under. The pill
- * `subhead` bold at 7 × 16 (the 13 / 18 pill on a tablet). Nothing moves under the pointer or a press.
+ * is the one every row has. Nothing moves under the pointer or a press.
  *
  * The whole card is one link, so the pill is a `span` carrying `buttonVariants` — the link's own words, as on the
  * app row — and a reader hears one link named for the app rather than a card and a button with the same
@@ -51,11 +51,10 @@ const NAME =
   'line-clamp-2 text-center text-headline leading-[1.1] font-semibold break-words sm:text-title-3 sm:leading-5 lg:text-headline lg:leading-[1.1]'
 
 /**
- * `.get-button.gray` on a chart card: 11 / 14 bold at 7 × 16, and the tablet's 13 / 18 at the same padding. Its
- * `margin-top: auto` takes whatever the card has spare, so on the tablet it sits at the foot while the icon and the
- * words stay at the top; where the content fills the card, as at 1440, the margin is nothing and all of it centres.
+ * `margin-top: auto` takes whatever the card has spare, so on the tablet the pill sits at the foot while the icon and
+ * the words stay at the top; where the content fills the card, as at 1440, the margin is nothing and all of it centres.
  */
-const ACTION = 'mt-auto sm:h-8 sm:text-headline lg:h-7 lg:text-subhead'
+const ACTION = 'mt-auto'
 
 export function ChartCard(props: ChartCardProps) {
   const data = Object.fromEntries(Object.entries(props.dataset ?? {}).map(([key, value]) => [`data-${key}`, value]))
@@ -99,10 +98,7 @@ export function ChartCard(props: ChartCardProps) {
             </p>
           )}
         </div>
-        <span
-          data-slot='chart-card-action'
-          className={cn(buttonVariants({ variant: 'pill', size: 'pill-sm' }), ACTION)}
-        >
+        <span data-slot='chart-card-action' className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), ACTION)}>
           {props.actionLabel}
         </span>
       </Card>

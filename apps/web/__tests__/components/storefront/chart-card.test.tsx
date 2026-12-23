@@ -94,7 +94,7 @@ describe('chart-card', () => {
     // below (201 × 201 at 1440, 252 × 280 on the tablet, 160 × 178 on the phone); `.ordinal` absolute at 12 / 12, 22 /
     // 26 semibold in the secondary label (15 / 20 on the phone); the icon two fifths of the content's width with 4
     // above (61 at 1440, 82 on the tablet, 45 on the phone); the name 13px semibold at a 1.1 line height clamped at
-    // two (15 / 20 on the tablet); the line 11 / 14 secondary; the pill 11 / 14 bold at 7 × 16 (13 / 18 on the tablet).
+    // two (15 / 20 on the tablet); the line 11 / 14 secondary; the pill the one every row has.
     const view = render(<ChartCard href='/apps/delta' icon={<span />} name='Delta' rank={1} actionLabel='View' />)
     const body = view.container.querySelector('[data-slot="chart-card-body"]')
 
@@ -118,10 +118,11 @@ describe('chart-card', () => {
     )
     expect(view.container.querySelector('[data-slot="chart-card-line"]')).toBeNull()
     const action = view.container.querySelector('[data-slot="chart-card-action"]')
-    expect(action).toHaveClass('h-7', 'px-4', 'text-subhead', 'sm:h-8', 'sm:text-headline', 'lg:h-7', 'lg:text-subhead')
+    expect(action).toHaveClass('h-7.5', 'desktop:h-7', 'px-4', 'text-body', 'font-bold')
     // `margin-top: auto`: at the foot when the card has room to spare (the tablet), packed with the rest when not.
     expect(action).toHaveClass('mt-auto')
-    expect(action).not.toHaveClass('h-6')
+    // One pill wherever Get appears: nothing here resizes its word or its height.
+    expect(action?.className).not.toMatch(/(sm|lg):(h|text)-/)
   })
 
   it('sets the line at the subhead in the secondary label, 4 under the name', () => {

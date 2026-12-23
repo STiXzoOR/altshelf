@@ -143,7 +143,7 @@ describe('lockup', () => {
 
       expect(pill.tagName).toBe('SPAN')
       expect(pill).toHaveTextContent('View')
-      expect(pill).toHaveClass('rounded-full', 'font-bold', 'text-body', 'bg-primary/6', 'text-primary')
+      expect(pill).toHaveClass('rounded-full', 'font-bold', 'text-body', 'bg-primary/12', 'text-primary')
       expect(screen.getByRole('link').contains(pill)).toBe(true)
       expect(view.container.querySelector('button')).toBeNull()
     })
