@@ -6,7 +6,7 @@
  * blurred card shows nothing, and an app counts as mature when its catalogue row says so too: a source can carry one
  * without saying it does.
  */
-import { and, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
@@ -182,6 +182,13 @@ const newestNews = sql<
   number | null
 >`(select max(${newsTable.date}) from ${newsTable} where ${newsTable.sourceId} = ${sourcesTable.id})`
 
+/**
+ * Whether a source may stand on a card that invites a reader to add it. Of the three statuses, `ok` is what the Source
+ * health page calls working. `error` is a feed that failed when it was last read, once or for weeks, and is out. `never`
+ * is one no run has asked, which nothing is known to be wrong with; `mayBeMature` has its own say about that one.
+ */
+const isAnswering = ne(sourcesTable.status, 'error')
+
 export const today = {
   /**
    * The news items the feature card may show, newest first: each with a picture and an app the same source lists and the
@@ -248,6 +255,7 @@ export const today = {
       .where(
         and(
           eq(sourcesTable.blocked, false),
+          isAnswering,
           isNotNull(sourcesTable.headerUrl),
           sql`${sourcesTable.headerUrl} is not ${sourcesTable.iconUrl}`
         )
@@ -280,7 +288,11 @@ export const today = {
       .select()
       .from(sourcesTable)
       .where(
-        and(eq(sourcesTable.blocked, false), sql`json_array_length(${sourcesTable.featuredApps}) >= ${PICKS_MINIMUM}`)
+        and(
+          eq(sourcesTable.blocked, false),
+          isAnswering,
+          sql`json_array_length(${sourcesTable.featuredApps}) >= ${PICKS_MINIMUM}`
+        )
       )
       .orderBy(asc(sourcesTable.slug))
     const eligible = rows.filter((source) => !mayBeMature(source))

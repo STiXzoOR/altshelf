@@ -2740,6 +2740,8 @@ it('orders labels as LABELS does', () =>
   many as there are candidates. Spotlights and feature items are put in order of slug, then item, first, because an
   order by date moves along with the day. `pickDailyApart` picks the picks, since leaving out the spotlight's source
   moves the turn: never that source, and never yesterday's while two are left (review, I4).
+- A source whose last read failed (`status` `error`, which Source health calls not working) is no spotlight and no
+  picks, because those cards invite the reader to add it. Its news can still be the feature (review, M9).
 - `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
   knip refuses an export nobody imports.
 

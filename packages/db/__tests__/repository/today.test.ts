@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StoreScope } from '../../src/repository/scope.ts'
-import { today } from '../../src/repository/today.ts'
+import { type SpotlightCandidate, today } from '../../src/repository/today.ts'
 import { type AppInsert, appsTable } from '../../src/schema/apps.ts'
 import { type CatalogInsert, catalogTable } from '../../src/schema/catalog.ts'
 import { type NewsInsert, newsTable } from '../../src/schema/news.ts'
@@ -414,6 +414,35 @@ describe('today.picksCandidates', () => {
       await seedRow(db, 'com.undecided.0', 'undecided', { labels: null, flags: ['nsfw'] })
 
       expect(await slugs(db)).toEqual([])
+    })
+  })
+})
+
+describe('a source that is not answering', () => {
+  const seedOn = async (db: TestDatabase, id: string, options: Partial<SourceInsert>) => {
+    const bundleIds = ['one', 'two', 'three'].map((name) => `com.${id}.${name}`)
+    await seedSource(db, id, {
+      headerUrl: 'https://cdn.example.invalid/header.png',
+      featuredApps: bundleIds,
+      ...options
+    })
+    for (const bundleId of bundleIds) {
+      await seedApp(db, id, bundleId)
+    }
+    await seedNews(db, id, id, daysBefore(1), { appBundleId: `com.${id}.one` })
+  }
+
+  it('is on neither card that invites a reader to add it, from its first failure, and its news still is', async () => {
+    await withTestDb(async (db) => {
+      await seedOn(db, 'failing', { status: 'error', consecutiveFailures: 1 })
+      await seedOn(db, 'working', { status: 'ok' })
+      await seedOn(db, 'unasked', { status: 'never' })
+      const slugsOf = (candidates: readonly Pick<SpotlightCandidate, 'source'>[]) =>
+        candidates.map((candidate) => candidate.source.slug).toSorted()
+
+      expect(slugsOf(await today.spotlightCandidates(db, {}))).toEqual(['unasked', 'working'])
+      expect(slugsOf(await today.picksCandidates(db, {}))).toEqual(['unasked', 'working'])
+      expect(slugsOf(await today.featureCandidates(db, { now: NOW }))).toEqual(['failing', 'unasked', 'working'])
     })
   })
 })
