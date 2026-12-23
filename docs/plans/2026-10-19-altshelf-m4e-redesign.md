@@ -2733,6 +2733,8 @@ it('orders labels as LABELS does', () =>
   and that no reviewer has trusted or flagged, is on no card: its own `nsfw` is not known (review, I1).
 - A source that features apps of which none can be shown falls back to its first five, and a source with nothing to show
   is no candidate. A picks card holds at most five, as AltStore shows.
+- A news item that mirrors repeat is one feature candidate, chosen after the mature filter, from the source News
+  credits: trust, then slug (review, I2).
 - `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
   knip refuses an export nobody imports.
 

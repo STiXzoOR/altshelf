@@ -15,6 +15,7 @@ import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
 import { catalogLabels, isMatureSource, isUnread, type LabelledRow } from './listing-labels.ts'
 import { inScope, type StoreScope } from './scope.ts'
+import { trustOrder } from './sources.ts'
 
 /** A news item with a picture, and the app it is about as its own source lists it. */
 export interface FeatureCandidate {
@@ -72,12 +73,16 @@ const mayBeMature = (source: SourceRow): boolean =>
 
 const isMatureRow = (row: LabelledRow | null): boolean => row !== null && catalogLabels(row).includes('mature')
 
-/** The first item of each source in each week back from `now`. The items come newest first. */
-function onePerSourcePerWeek(candidates: readonly FeatureCandidate[], now: Date): FeatureCandidate[] {
+const timeOf = (candidate: FeatureCandidate): number => candidate.item.date?.getTime() ?? 0
+
+/** The first candidate of each key, in order. */
+function firstOfEach(
+  candidates: readonly FeatureCandidate[],
+  keyOf: (candidate: FeatureCandidate) => string
+): FeatureCandidate[] {
   const seen = new Set<string>()
   return candidates.filter((candidate) => {
-    const week = Math.floor((now.getTime() - (candidate.item.date?.getTime() ?? 0)) / WEEK)
-    const key = `${week} ${candidate.source.id}`
+    const key = keyOf(candidate)
     const isFirst = !seen.has(key)
     seen.add(key)
     return isFirst
@@ -179,7 +184,7 @@ export const today = {
   /**
    * The news items the feature card may show, newest first: each with a picture and an app the same source lists and the
    * store can install, at most one per source per week. An item dated after `now` is pinned (CONTEXT.md) and is not
-   * news.
+   * news. One that mirrors repeat is taken once, from the source `news.recent` credits: the most trusted, then by slug.
    */
   async featureCandidates(db: Db, options: FeatureOptions): Promise<FeatureCandidate[]> {
     const since = (days: number) => new Date(options.now.getTime() - days * DAY)
@@ -216,14 +221,18 @@ export const today = {
           lte(newsTable.date, options.now)
         )
       )
-      .orderBy(desc(newsTable.date), asc(sourcesTable.slug), asc(newsTable.identifier))
+      .orderBy(desc(newsTable.date), trustOrder, asc(sourcesTable.slug), asc(newsTable.identifier))
 
     const eligible = rows
       .filter((row) => !mayBeMature(row.source) && !isMatureRow(row.row))
       .map((row) => ({ item: row.item, source: row.source, app: { ...row.app, category: row.category } }))
-    const recent = eligible.filter((candidate) => (candidate.item.date?.getTime() ?? 0) >= since(WINDOW).getTime())
+    const items = firstOfEach(eligible, (candidate) => `${timeOf(candidate)} ${candidate.item.title}`)
+    const recent = items.filter((candidate) => timeOf(candidate) >= since(WINDOW).getTime())
 
-    return onePerSourcePerWeek(recent.length > 0 ? recent : eligible, options.now)
+    return firstOfEach(recent.length > 0 ? recent : items, (candidate) => {
+      const week = Math.floor((options.now.getTime() - timeOf(candidate)) / WEEK)
+      return `${week} ${candidate.source.id}`
+    })
   },
 
   /**

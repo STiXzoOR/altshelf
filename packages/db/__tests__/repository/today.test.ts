@@ -185,6 +185,48 @@ describe('today.featureCandidates', () => {
     })
   })
 
+  it('takes an item a mirror repeats once, from the source the news credits', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'a-mirror', { trust: 'unverified' })
+      await seedSource(db, 'b-mirror', { trust: 'unverified' })
+      await seedSource(db, 'original', { trust: 'developer' })
+      for (const id of ['a-mirror', 'b-mirror', 'original']) {
+        await seedApp(db, id, `com.${id}`)
+        await seedNews(db, id, `${id}-now`, daysBefore(1), { title: 'Out now' })
+      }
+      // The same title on another date, and another title on that date, are items of their own.
+      await seedNews(db, 'b-mirror', 'b-older', daysBefore(9), { title: 'Out now' })
+      await seedNews(db, 'a-mirror', 'a-other', daysBefore(9), { title: 'Another title' })
+
+      expect((await found(db)).toSorted()).toEqual(['a-other', 'b-older', 'original-now'])
+    })
+  })
+
+  it('credits the first by slug between two mirrors a reviewer trusts alike', async () => {
+    await withTestDb(async (db) => {
+      for (const id of ['bravo', 'alpha']) {
+        await seedSource(db, id)
+        await seedApp(db, id, `com.${id}`)
+        await seedNews(db, id, id, daysBefore(1), { title: 'Out now' })
+      }
+
+      expect(await found(db)).toEqual(['alpha'])
+    })
+  })
+
+  it('does not let a mature copy remove a clean one', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'adult', { trust: 'official', flags: ['nsfw'] })
+      await seedSource(db, 'clean')
+      for (const id of ['adult', 'clean']) {
+        await seedApp(db, id, `com.${id}`)
+        await seedNews(db, id, id, daysBefore(1), { title: 'Out now' })
+      }
+
+      expect(await found(db)).toEqual(['clean'])
+    })
+  })
+
   it('honours the store scope on the app', async () => {
     await withTestDb(async (db) => {
       await seedFive(db)
