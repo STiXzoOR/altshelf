@@ -68,7 +68,10 @@ evidence for each:
 - `nsfw`, when the feed declares it and the entry does not have it. The site already labels and blurs that source's
   apps, because caution may follow a publisher's own word.
 - `tweaked`, when a source that is not `official` or `developer` carries three or more App Store apps under a developer
-  name that is not the App Store's.
+  name that is not the App Store's. Two names are one developer's when either contains the other as whole words, without
+  case, punctuation or a company ending such as Inc or GmbH. They have to be the same when the feed's says the app was
+  changed ("modded", "cracked" and the like) or when either is under three characters. An app whose bundle identifier
+  has the developer's name in its first two segments is that developer's own.
 
 A suggestion is evidence and not a decision. Nothing adds the flag by itself (ADR 0001): look at the source, then open a
 pull request that adds the flag to its entry. The row goes when the next index run has read the merged entry. A

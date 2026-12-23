@@ -170,10 +170,10 @@ task below that says otherwise is out of date: follow this section.
 32. **Task 16f is done**, on `main`, on 2026-12-23 (ADR 0044's amendment): `deploy.yml` builds production and deploys it
     prebuilt through a Vercel OIDC policy, with no token. It does not lower the bill, as measured there.
 
-33. **Tests run on GitHub, not on the maintainer's Mac** (the maintainer, 2026-12-23). Tests are still written before
-    the code they cover. Nobody runs vitest, Playwright, Storybook or a production build locally: a pushed branch with a
-    draft pull request runs `check` and `playwright`, and a task is done when they pass there. A step below that says to
-    run a command and see it fail or pass means that run. `oxfmt` on changed files is fine.
+33. **Where tests run** (the maintainer, 2026-12-23). Tests are still written before the code they cover. They run on
+    the maintainer's Mac when the maintainer says it is free, and not on GitHub: its CI, E2E and Lighthouse workflows
+    are switched off until the included minutes allow them again. A step below that says to run a command means that
+    run. Glass is looked at in Safari on the iOS simulator, because Playwright's WebKit draws no backdrop filter at all.
 34. **Search, share images and the installable app are complete** (the maintainer, 2026-12-23): Tasks 54a, 54b, 58a and
     58b. The favicon, the touch icon and the install icons are Task 10's.
 
@@ -200,6 +200,22 @@ task below that says otherwise is out of date: follow this section.
     panel is thick glass. Where the key colour falls short as a word on glass (the current tab, "every store"), the word
     takes `--foreground` and its weight says it is current, while the glyph keeps the key colour. If a bar still falls
     short, it gets a fill of its own, the smallest that passes (Tasks 25, 27, 28 and 29).
+
+39. **One store pill, one sheet** (2026-12-23, from the approved design; replaces what Tasks 26, 28, 29 and 46 say of
+    Today's title). On a phone and an iPad every hub page's title has the store pill at its trailing end: the store's
+    icon at 24 px, its short name, a chevron, 36 px tall with a 44 px target. There is no store chip under a title and
+    no settings circle beside one. Where the row is too narrow, the pill gives up its name before the title wraps. It
+    opens the store picker: "Get opens", a line that says what the choice does, a row for each store with its icon and
+    what choosing it does, then Appearance, then a "Settings" row. Settings holds everything and stays at the sidebar's
+    foot on a desktop and in the iPad's panel. Opened from Settings, the picker shows the stores alone. A store's name
+    standing by itself is capitalised: "Every store", "Jeder Store". The sidebar lists Other last. Every sheet has a
+    Close.
+
+40. **The header's and the card's colour is the approved one** (2026-12-23). There is no glow behind an icon: it is not
+    in the approved design, it paints over the name, and Safari on an iPhone cuts it to a square. This replaces Task
+    34's glow. The coloured field behind an app is as vivid as approved: a white icon keeps the shade and the veil that
+    AA needs, and the field's own saturation is raised instead, which changes nothing for white. A field that is off
+    screen costs no paint.
 
 ## Global Constraints
 
@@ -1812,11 +1828,16 @@ it('orders labels as LABELS does', () =>
 ### Task 24: Phase E gate
 
 - [ ] `pnpm check`, `pnpm test`.
-- [ ] Run `pnpm indexer:run` once against a copy of the published snapshot (network on, so the App Store is asked). Then
+- [x] Run `pnpm indexer:run` once against a copy of the published snapshot (network on, so the App Store is asked). Then
       record, under this task, the share of the catalogue still `other` and the count by `category_from`:
       `select category_from, count(*) from catalog group by 1`. The 2026-10-18 baseline is 3,359 of 3,711 `other`.
-- [ ] `pnpm indexer:health` prints the flag suggestions. Record how many, and read five by hand for false positives;
+  - 2026-12-23, on a copy of the September snapshot: 807 of 3,545 apps are still `other` (22.8 %, from 91 %). By
+    `category_from`: `app-store` 1,862, `none` 807, `feed` 676, `other-source` 110, `keywords` 90. The App Store
+    answered for all 3,545 apps. 174 of 285 sources answered; 97 were already failing in September.
+- [x] `pnpm indexer:health` prints the flag suggestions. Record how many, and read five by hand for false positives;
       tune the threshold of three if most are wrong.
+  - 15 suggestions. Four of seven read by hand were wrong: a developer's own source, under a slightly different name.
+    The names are compared more loosely since; the threshold stays at three.
 - [ ] Capture Apps and two category pages at the three review sizes in both schemes; the category shelves are no longer
       near-empty.
 - [ ] Commit `docs: phase E measured — categories decided and flags suggested`. Then `pnpm plan:status`.
@@ -2290,7 +2311,7 @@ it('orders labels as LABELS does', () =>
   - `'renders no layer for a card whose artwork must not be painted'`.
   - `hero.test.tsx`,
     `'is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a gradient to 80 % black'`.
-  - `'gives the icon its glow: a second copy behind it, blurred 60 at 1.5'`.
+  - `'has no glow behind the icon'` (amendment 40).
   - `'wraps no z-index around its content, so the clear-glass Get and Share frost the field'`, pinning rule 3:
     `[data-slot=hero-content]` and its ancestors inside the hero carry no `z-` class.
   - `'is 286px tall from desktop and starts at the top of the screen on phone and tablet'`.
@@ -2915,7 +2936,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - Task 31's `Lockup` and `labelWordsOf`, Task 32's `EditorialCard` (its `action` slot and `tint` style) and Task 34's
     `fourCornerGradient`.
   - Task 40's `GetButton`.
-  - `PageTitle`'s `accessory`, already holding Task 28's `SettingsButton` and Task 29's `StorePicker` chip.
+  - `PageTitle`'s `accessory`, already holding the store pill (amendment 39).
 - Produces:
   - `SourceSpotlight(props: { source: SourceView; href: string; headerUrl: string; colours: readonly string[]; listings: readonly Listing[]; eyebrow: string; addButton: ReactNode; labelWords: Readonly<Record<Label, string>> })`.
   - `PicksCard(props: { title: string; href: string; colours: readonly string[]; listings: readonly Listing[]; labelWords: Readonly<Record<Label, string>> })`.
@@ -2929,7 +2950,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - "a card with no candidate is not rendered: no empty headings".
   - "tweaked lockups carry the `Tweaked build` label, and mature ones are blurred".
   - "no numbers ribbon, no category tiles, no per-category shelves".
-  - "the title has the settings button, and on a phone the store chip".
+  - "the title has the store pill on a phone and an iPad, and not on a desktop".
   - axe clean.
 - [ ] Failing tests for `SourceSpotlight` (the header image with `alt=""`, the source lockup with its Add, five lockups,
       the four-corner ground from `colours`) and `PicksCard` ("Picks from AltStore", three lockups, recipe D). axe clean
@@ -3229,6 +3250,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - Consumes: Task 9's `LogoMark`; Task 29's `StorePicker`; Task 15's store names and one-liners.
 - Produces: the route `/guide`; `GuideSection(props: { title: string; children: ReactNode })`, which About also uses.
 
+- [ ] The sidebar's foot gets "How installing works" above Settings, on a desktop and in the iPad's panel, and the store
+      picker's last line links to it, as approved.
 - [ ] Failing tests:
   - `guide.test.tsx`: "the guide is, in order:
     - the mark;

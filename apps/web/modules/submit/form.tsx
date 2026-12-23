@@ -3,7 +3,6 @@
 import { useId, useState, useSyncExternalStore } from 'react'
 import { Controller, type FieldError as FormFieldError, useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@altshelf/ui/components/button'
 import {
   Field,
@@ -18,11 +17,13 @@ import { Input } from '@altshelf/ui/components/input'
 import { RadioGroup, RadioGroupItem } from '@altshelf/ui/components/radio-group'
 import { Textarea } from '@altshelf/ui/components/textarea'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { submitResolver } from './check.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
-import { RELATIONSHIPS, type SubmitFormValues, type SubmitInput, submitSchema } from './schema.ts'
+import { RELATIONSHIPS } from './rules.ts'
+import type { SubmitFormValues, SubmitInput } from './schema.ts'
 
 /**
- * The submit form: a URL, an optional handle, a relationship and optional notes, validated by the one schema.
+ * The submit form: a URL, an optional handle, a relationship and optional notes, checked by the schema's own rules.
  *
  * The action arrives as a prop rather than being imported, so the page hands in the server action and a test hands
  * in a spy; the form itself never knows where a submission goes. Every label, description and error is tied to its
@@ -95,7 +96,7 @@ export function SubmitForm(props: SubmitFormProps) {
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'form' })
 
   const form = useForm<SubmitFormValues, unknown, SubmitInput>({
-    resolver: zodResolver(submitSchema),
+    resolver: submitResolver,
     defaultValues: { url: '', handle: '', notes: '' }
   })
   const errors = form.formState.errors
@@ -120,7 +121,7 @@ export function SubmitForm(props: SubmitFormProps) {
       return
     }
     if (result.reason === 'invalid') {
-      // The server ran the same schema and disagreed, which means the browser's copy is stale or bypassed.
+      // The server's schema has the same rules and disagreed, which means the browser's copy is stale or bypassed.
       // Its verdict lands on the same controls, and focus goes where the first one is.
       for (const [name, messages] of Object.entries(result.errors)) {
         const message = messages[0]

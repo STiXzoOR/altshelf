@@ -116,7 +116,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | D | 17. Phase D gate | 0/4 |
 | 4e | E | 22. labels for every app | 4/6 |
 | 4e | E | 23. flag suggestions, never applied | 2/4 |
-| 4e | E | 24. Phase E gate | 0/5 |
+| 4e | E | 24. Phase E gate | 2/5 |
 | 4e | F | 25. `tab-bar` is the iOS 26 floating tab bar | 0/6 |
 | 4e | F | 26. the chrome is chosen by device class, and the menu bar goes | 0/9 |
 | 4e | F | 27. the sidebar is a floating glass panel, headed by the store switcher | 0/8 |
@@ -142,7 +142,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | I | 49. the sources directory and the source page | 0/6 |
 | 4e | I | 50. the app page, and version history as a dialog or a pushed page | 0/8 |
 | 4e | I | 51. the Search tab, and an empty search that helps | 0/7 |
-| 4e | I | 52. How installing works, and About on its layout | 0/6 |
+| 4e | I | 52. How installing works, and About on its layout | 0/7 |
 | 4e | I | 53. source health | 0/6 |
 | 4e | I | 54. not found, errors, and the news pages | 0/7 |
 | 4e | I | 54a. a share image for every page | 0/4 |

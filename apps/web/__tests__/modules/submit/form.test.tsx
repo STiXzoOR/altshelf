@@ -60,6 +60,32 @@ describe('the submit form', () => {
     expect(screen.getByLabelText('Source URL')).toHaveFocus()
   })
 
+  it('says what is wrong with each field on that field, and clears it once it is right', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    const url = screen.getByLabelText('Source URL')
+    const handle = screen.getByLabelText(/GitHub/)
+    await user.type(url, 'http://example.com/source.json')
+    await user.type(handle, '@octocat')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+    expect(url).toHaveAccessibleDescription(/must be an HTTPS address, like https:\/\/example\.com\/source\.json/)
+    expect(handle).toHaveAccessibleDescription(/must be a GitHub username on its own, without @ or a link/)
+    expect(screen.getByRole('radiogroup')).toHaveAccessibleDescription('choose one')
+
+    await user.clear(handle)
+    expect(handle).toHaveAttribute('aria-invalid', 'false')
+    expect(url).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('moves focus past what is right, to the first field that is not', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    await user.type(screen.getByLabelText('Source URL'), 'https://example.com/source.json')
+    await user.type(screen.getByLabelText(/GitHub/), '@octocat')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(screen.getByLabelText(/GitHub/)).toHaveFocus()
+    expect(actionSpy).not.toHaveBeenCalled()
+  })
+
   it('sends the action what the schema parsed — an untouched optional field arrives absent', async () => {
     render(<SubmitForm action={actionSpy} />)
     await submitValid()
