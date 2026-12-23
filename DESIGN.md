@@ -328,21 +328,19 @@ Rules that hold:
 Motion is `transition-[color,background-color,opacity,transform,box-shadow] duration-200 ease-out` on anything that
 responds to a pointer, and nothing else moves on its own.
 
-| Interaction               | What happens                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------- |
-| Press a row or a card     | `active:opacity-70`                                                             |
-| Press a button            | Luma's `active:translate-y-px`                                                  |
-| Hover a feature card      | the artwork darkens by `brightness-95`, the card lifts to `shadow-md`           |
-| Hover a section title     | the chevron moves `translate-x-px`                                              |
-| Page a shelf              | `scroll-smooth`, one viewport per press of the arrow                            |
-| Open a sheet              | 400 ms on the iOS curve, from the bottom edge, with the scrim fading in         |
-| Scroll a large title away | the nav bar's material and title fade in over 200 ms                            |
-| Scroll down past the fold | the tab bar slides away; it returns the moment the reader turns round           |
-| Open an app from a row    | the icon morphs into the hero's icon through a view transition, where supported |
+| Interaction            | What happens                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| Press a row or a card  | `active:opacity-70`                                                             |
+| Press a button         | Luma's `active:translate-y-px`                                                  |
+| Hover a feature card   | the artwork darkens by `brightness-95`, the card lifts to `shadow-md`           |
+| Hover a section title  | the chevron moves `translate-x-px`                                              |
+| Page a shelf           | `scroll-smooth`, one viewport per press of the arrow                            |
+| Open a sheet           | 400 ms on the iOS curve, from the bottom edge, with the scrim fading in         |
+| Open an app from a row | the icon morphs into the hero's icon through a view transition, where supported |
 
-Under `prefers-reduced-motion` every transition is `motion-reduce:transition-none`, the tab bar never hides, the shelf
-pages without smoothing and the view transition is off. A transition that carries meaning has a non-animated equivalent,
-not just a shorter duration.
+Under `prefers-reduced-motion` every transition is `motion-reduce:transition-none`, the shelf pages without smoothing
+and the view transition is off. A transition that carries meaning has a non-animated equivalent, not just a shorter
+duration.
 
 ## Components
 

@@ -2151,6 +2151,9 @@ Sources and a source's apps, and one sheet behind it; News, About and the versio
 settings circle and the chip under Today's title are gone. A store's icon is AltShelf's mark for every store and the
 site's glyph on the key colour for the rest, because no page has a store app's artwork at hand. The iPad's panel is on
 the dialog's engine, since `ceff265` keeps the drawer's off every page: it no longer follows a finger, and has a Close.
+The phone's bar keeps its size while text grows, its words stop at 12 px, and its shadow ends in the 14 px under it. The
+hub's error page stands at `[store]/`, above the layout that counts the categories. Other is the sidebar's last
+category, and its rows are 44 px wherever a finger can be, a laptop's touch screen included.
 
 ### Task 30: Phase F gate
 
@@ -3359,7 +3362,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `apps/web/app/[locale]/[...rest]/page.tsx`, next-intl's catch-all that calls `notFound()`
   - `apps/web/modules/hub/closest-matches.tsx`
 - Modify:
-  - `apps/web/app/[locale]/(hub)/error.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/error.tsx`
+  - `apps/web/app/[locale]/[store]/error.tsx` and `apps/web/app/[locale]/[store]/(hub)/sources/[slug]/error.tsx`
   - `apps/web/app/[locale]/(hub)/news/page.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/news/page.tsx`
   - `apps/web/app/sitemap.ts` (`/status`)
   - the `hub` messages

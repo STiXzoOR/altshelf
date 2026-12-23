@@ -52,7 +52,7 @@ export function StoreMenu(props: StoreMenuProps) {
         data-slot='store-menu-trigger'
         className={cn(
           // 21px drawn; the rest of the target reaches past it, and under a finger the row itself is 44.
-          'relative inline-flex min-w-0 items-center gap-1 rounded-sm py-0.5 text-callout whitespace-nowrap text-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""] focus-visible:ring-3 focus-visible:ring-ring/30 pointer-coarse:min-h-11',
+          'relative inline-flex min-w-0 items-center gap-1 rounded-sm py-0.5 text-callout whitespace-nowrap text-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""] focus-visible:ring-3 focus-visible:ring-ring/30 any-pointer-coarse:min-h-11',
           props.className
         )}
       >

@@ -118,7 +118,7 @@ Everything in `CLAUDE.md` binds this work. The ones a designer is most likely to
   - the exact list of `@utility` names;
   - radii and shadows from the scale only;
   - no `light-dark()`;
-  - only six names of our own (`tint`, `tint-foreground`, `footer`, `ribbon-foreground`, `bar`, `chip`);
+  - only five names of our own (`tint`, `tint-foreground`, `footer`, `ribbon-foreground`, `chip`);
   - type roles with no media query;
   - one page ground per scheme.
 

@@ -20,8 +20,7 @@ import { formatSize } from '@/i18n/size'
 import { categoryKey } from '@/modules/hub/categories'
 
 /**
- * The product page (§19.7), in two halves: the hero, which is the chrome's large title so the nav bar takes the
- * name over when it scrolls away, and the body under it — the ribbon, the screenshots, the description, What's
+ * The product page (§19.7), in two halves: the hero, which the chrome renders first inside `main`, and the body under it — the ribbon, the screenshots, the description, What's
  * New, the carriers a hub page hands in, privacy and permissions, Information, more from the source, the report
  * link.
  *

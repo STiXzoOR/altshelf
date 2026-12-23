@@ -42,7 +42,7 @@ interface StorefrontChromeProps {
   /** The large title block, above the fold. */
   hero: React.ReactNode
   /**
-   * The publisher's colour as the `--tint` pair, when the hero carries one, so the nav bar is tinted with it
+   * The publisher's colour as the `--tint` pair, when the hero carries one, for whatever the page draws in it
    * (§19.6). Built on the server by `tintStyle` and handed in as a style: the pair needs the colour library, and
    * a client component that imported it would ship it to every reader.
    */

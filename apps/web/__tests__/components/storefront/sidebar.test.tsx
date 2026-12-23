@@ -210,7 +210,7 @@ describe('the rows', () => {
 
     expect(screen.getByRole('link', { name: 'Home' })).toHaveClass(
       'h-8.5',
-      'pointer-coarse:h-11',
+      'any-pointer-coarse:h-11',
       'rounded-xl',
       'px-2.5',
       'text-body'
@@ -288,7 +288,7 @@ describe('the groups', () => {
     renderSidebar({ categories: CATEGORIES })
     const row = screen.getByRole('link', { name: 'Utilities' })
 
-    expect(row).toHaveClass('h-7.5', 'pointer-coarse:h-11', 'text-sm', '[&_svg]:size-4.25')
+    expect(row).toHaveClass('h-7.5', 'any-pointer-coarse:h-11', 'text-sm', '[&_svg]:size-4.25')
     expect(row.querySelector('svg')).toHaveClass('text-muted-foreground')
   })
 
@@ -330,12 +330,12 @@ describe('the search field', () => {
     const input = screen.getByRole('searchbox', { name: 'Search apps' })
     const field = input.closest('[data-slot="input-group"]')
 
-    expect(field).toHaveClass('bg-foreground/6', 'rounded-full', 'h-9', 'pointer-coarse:h-11')
+    expect(field).toHaveClass('bg-foreground/6', 'rounded-full', 'h-9', 'any-pointer-coarse:h-11')
     expect(field?.className).not.toMatch(/material-|(^|\s)backdrop-/)
     // The secondary label is short of AA on this fill in dark.
     expect(input).toHaveClass('placeholder:text-foreground/75')
     // Under 16px an iPhone and an iPad zoom the page to the field.
-    expect(input).toHaveClass('text-sm', 'pointer-coarse:text-base')
+    expect(input).toHaveClass('text-sm', 'any-pointer-coarse:text-base')
   })
 
   it('renders none when the caller gives none', () => {
@@ -356,7 +356,7 @@ describe('the foot', () => {
     renderSidebar()
     const row = screen.getByRole('button', { name: 'Settings' })
 
-    expect(row).toHaveClass('h-7.5', 'pointer-coarse:h-11', 'text-sm')
+    expect(row).toHaveClass('h-7.5', 'any-pointer-coarse:h-11', 'text-sm')
     expect(row.querySelector('svg')).toHaveClass('text-muted-foreground')
   })
 })

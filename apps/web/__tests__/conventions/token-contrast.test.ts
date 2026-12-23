@@ -203,6 +203,8 @@ describe('the materials', () => {
   })
 
   for (const scheme of ['light', 'dark'] as const) {
+    // The store pill in a page's title is the first of these two: glass, over a hero's artwork on a phone, with a word and
+    // a chevron in the label colour and nothing else.
     for (const material of ['material-glass', 'material-glass-thick']) {
       it(`--foreground on ${material} reaches AA over white and over black, ${scheme}`, () => {
         const label = tokenOf(tokensOf(css, scheme), '--foreground')

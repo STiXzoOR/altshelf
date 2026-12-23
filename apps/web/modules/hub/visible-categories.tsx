@@ -12,11 +12,11 @@ import { CATEGORY_MINIMUM_APPS, categoryIcon, categoryKey } from '@/modules/hub/
  *
  * The layout counts them once, over every store: a row that came and went with the reader's store would move the ones
  * under it. A category with a handful of apps is left out until it has a shelf's worth. So are Games, which is a
- * destination of its own, and Other, which is where the catalogue keeps what it could not place.
+ * destination of its own. Other, where the catalogue keeps what it could not place, is the last however many it holds.
  */
 const VisibleCategories = React.createContext<readonly Category[]>([])
 
-const LISTED: readonly string[] = CATEGORIES.filter((category) => category !== 'games' && category !== 'other')
+const LISTED: readonly string[] = CATEGORIES.filter((category) => category !== 'games')
 
 const isListed = (id: string): id is Category => LISTED.includes(id)
 
@@ -32,7 +32,8 @@ export function VisibleCategoriesProvider(props: VisibleCategoriesProviderProps)
       props.categories
         .filter((category) => category.count >= CATEGORY_MINIMUM_APPS)
         .map((category) => category.id)
-        .filter(isListed),
+        .filter(isListed)
+        .toSorted((a, b) => Number(a === 'other') - Number(b === 'other')),
     [props.categories]
   )
 

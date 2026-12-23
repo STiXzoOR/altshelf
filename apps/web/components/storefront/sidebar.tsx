@@ -37,7 +37,7 @@ import { Link, usePathname } from '@/i18n/navigation'
  * At the head stands the store switcher: the mark and the name as a link home, then "for <store> ⌄", the App Store's
  * platform switcher with the store filter behind it. Under it the search field, the site's destinations with their glyphs
  * in the key colour, a source's own pages when the reader is inside one, the categories, and the settings at the foot. A
- * row is as tall as a pointer needs, and 44px under a finger. The current one is a tenth of the label colour with its
+ * row is as tall as a pointer needs, and 44px wherever there is a finger, a laptop's touch screen included. The current one is a tenth of the label colour with its
  * word semibold: every word here reads on the glass over a page of any brightness (the plan's amendment 38).
  *
  * It renders `collapsible="none"`, because a storefront sidebar is always there: there is no trigger to collapse
@@ -116,7 +116,7 @@ interface StorefrontSidebarProps {
 
 /** A destination's row and a smaller one's. The registry sizes every glyph in a row, so the row says its own. */
 const ROW =
-  'gap-2.5 rounded-xl px-2.5 py-0 text-foreground hover:bg-muted hover:text-foreground active:bg-muted data-active:bg-foreground/10 data-active:font-semibold data-active:text-foreground data-active:hover:bg-foreground/10 pointer-coarse:h-11'
+  'gap-2.5 rounded-xl px-2.5 py-0 text-foreground hover:bg-muted hover:text-foreground active:bg-muted data-active:bg-foreground/10 data-active:font-semibold data-active:text-foreground data-active:hover:bg-foreground/10 any-pointer-coarse:h-11'
 const PRIMARY_ROW = 'h-8.5 text-body [&_svg]:size-4.75'
 const QUIET_ROW = 'h-7.5 text-sm [&_svg]:size-4.25'
 
@@ -208,7 +208,7 @@ function SearchField(props: SearchFieldProps) {
       className='px-3.5'
       onSubmit={props.onSubmit}
     >
-      <InputGroup className='h-9 rounded-full border-0 bg-foreground/6 pointer-coarse:h-11'>
+      <InputGroup className='h-9 rounded-full border-0 bg-foreground/6 any-pointer-coarse:h-11'>
         <InputGroupAddon className='ps-3'>
           <Icon icon={Search01Icon} size={16} strokeWidth={2.2} className='text-foreground/75' />
         </InputGroupAddon>
@@ -220,7 +220,7 @@ function SearchField(props: SearchFieldProps) {
           autoComplete='off'
           defaultValue={props.defaultValue}
           onChange={props.onChange === undefined ? undefined : (event) => props.onChange?.(event.currentTarget.value)}
-          className='h-full text-sm placeholder:text-foreground/75 pointer-coarse:text-base'
+          className='h-full text-sm placeholder:text-foreground/75 any-pointer-coarse:text-base'
         />
       </InputGroup>
     </form>
@@ -320,7 +320,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           <Link
             href={props.homeHref}
             aria-label={props.name}
-            className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 pointer-coarse:min-h-11'
+            className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 any-pointer-coarse:min-h-11'
           >
             <LogoMark size={28} />
             <Wordmark name={props.name} />

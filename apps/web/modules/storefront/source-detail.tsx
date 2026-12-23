@@ -20,8 +20,8 @@ import { toNewsView } from '@/modules/hub/news-view'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 /**
- * A source's page as the product page (§20.9), in the two halves `app-detail` has: the hero, which is the
- * chrome's large title so the nav bar takes the name over when it scrolls away, and the body under it at the
+ * A source's page as the product page (§20.9), in the two halves `app-detail` has: the hero, which the
+ * chrome renders first inside `main`, and the body under it at the
  * product page's rhythm — the fact ribbon 13 under the hero, the publisher's featured apps as Today cards where the
  * screenshots sit, the description clamped as an app's is, News where What's New is, the apps as the three-row
  * shelf, Information as the grid, the report link.
