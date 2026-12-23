@@ -11,9 +11,12 @@
  */
 import { join } from 'node:path'
 import * as z from 'zod'
+import { categoryOverridesSchema } from './category-overrides-schema.ts'
 import { registryEntryObject } from './schema.ts'
 
 export const JSON_SCHEMA_FILE = join(import.meta.dirname, '../schema/source.schema.json')
+
+export const CATEGORY_OVERRIDES_JSON_SCHEMA_FILE = join(import.meta.dirname, '../schema/categories.schema.json')
 
 export interface SourceJsonSchema {
   $schema: string
@@ -27,4 +30,12 @@ export function toJsonSchema(): SourceJsonSchema {
     ...z.toJSONSchema(registryEntryObject, { io: 'input' }),
     title: 'AltShelf registry source'
   } as SourceJsonSchema
+}
+
+/** The same for `registry/categories.json`, where the closed set is the category. */
+export function toCategoryOverridesJsonSchema(): Record<string, unknown> {
+  return {
+    ...z.toJSONSchema(categoryOverridesSchema, { io: 'input' }),
+    title: 'AltShelf category overrides'
+  }
 }

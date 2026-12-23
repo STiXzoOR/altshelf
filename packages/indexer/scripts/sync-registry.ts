@@ -9,7 +9,10 @@
  */
 import { normalizeSourceId } from '@altshelf/core/source-id'
 import { openForWriting, requirePath } from '@altshelf/db/snapshot/locate'
+import { syncCategoryOverrides } from '@altshelf/db/write/category-overrides'
+import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
+import { CATEGORY_OVERRIDES } from '@altshelf/registry/category-overrides'
 import { loadRegistry } from '@altshelf/registry/load'
 
 const entries = (await loadRegistry()).map((entry) => ({
@@ -23,5 +26,10 @@ const entries = (await loadRegistry()).map((entry) => ({
   ...(entry.group === undefined ? {} : { group: entry.group })
 }))
 
-const written = await syncRegistry(openForWriting(requirePath()), entries)
+const db = openForWriting(requirePath())
+const written = await syncRegistry(db, entries)
+
+// Recomputed here because this is the last anyone hears of the change: the next run finds the table already agreeing
+// with the file, and would leave these rows as they were.
+await recomputeCatalog(db, await syncCategoryOverrides(db, CATEGORY_OVERRIDES))
 process.stdout.write(`synced ${written} registry entries\n`)

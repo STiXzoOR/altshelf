@@ -5,6 +5,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./category-overrides": "./src/category-overrides.ts",
+    "./category-overrides-schema": "./src/category-overrides-schema.ts",
     "./declined": "./src/declined.ts",
     "./declined-list": "./src/declined-list.ts",
     "./declined-schema": "./src/declined-schema.ts",

@@ -4,9 +4,9 @@ import { fromHandle, type Snapshot } from './open.ts'
 /**
  * The snapshot's shape, as SQL (ADR 0044).
  *
- * Written by hand rather than generated: there are no migrations any more, because a snapshot is built whole on
- * every run and never altered in place. The shape here is the one `src/schema/*.ts` declares, and the schema test
- * holds the two together.
+ * Written by hand rather than generated: there are no migrations any more. A change here reaches a snapshot that is
+ * already published through `upgrade.ts`, which adds whatever the file lacks. The shape here is the one
+ * `src/schema/*.ts` declares, and the schema test holds the two together.
  */
 const TABLES = [
   `create table sources (
@@ -131,6 +131,10 @@ const TABLES = [
     content_type text,
     width integer,
     height integer
+  )`,
+  `create table category_overrides (
+    bundle_id text primary key,
+    category text not null
   )`
 ]
 

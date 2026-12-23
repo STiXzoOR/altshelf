@@ -1,0 +1,63 @@
+import { DatabaseSync } from 'node:sqlite'
+import { SCHEMA_SQL } from './create.ts'
+
+interface ColumnInfo {
+  name: string
+  type: string
+  notnull: number
+  dflt_value: string | null
+}
+
+const tablesOf = (file: DatabaseSync): Map<string, string> => {
+  const rows = file.prepare("select name, sql from sqlite_master where type = 'table'").all()
+  return new Map(rows.map((row) => [String(row['name']), String(row['sql'])]))
+}
+
+const columnsOf = (file: DatabaseSync, table: string): ColumnInfo[] =>
+  file
+    .prepare('select name, type, "notnull", dflt_value from pragma_table_info(?)')
+    .all(table) as unknown as ColumnInfo[]
+
+/** The column as `alter table … add column` takes it. SQLite requires a default on one that is not null. */
+const definitionOf = (column: ColumnInfo): string =>
+  [
+    `"${column.name}"`,
+    column.type,
+    ...(column.notnull === 1 ? ['not null'] : []),
+    ...(column.dflt_value === null ? [] : [`default ${column.dflt_value}`])
+  ].join(' ')
+
+/**
+ * Gives a snapshot an earlier release wrote the tables and columns it has gained since.
+ *
+ * The published file outlives the code that wrote it (ADR 0044): the next run opens it because it is the indexer's
+ * memory, and the next build renders from it before any run has written a newer one. Without this, a release that
+ * adds a column fails both. Only additions are made, each with its default, and the next run fills them in.
+ *
+ * What is missing is read off a fresh database built from the same SQL, so there is no list of changes to keep.
+ */
+export function upgradeSnapshot(path: string): void {
+  const current = new DatabaseSync(':memory:')
+  for (const statement of SCHEMA_SQL) {
+    current.exec(statement)
+  }
+
+  const file = new DatabaseSync(path)
+  const existing = tablesOf(file)
+  for (const [table, sql] of tablesOf(current)) {
+    if (!existing.has(table)) {
+      file.exec(sql)
+      continue
+    }
+
+    const present = new Set(columnsOf(file, table).map((column) => column.name))
+    for (const column of columnsOf(current, table)) {
+      if (!present.has(column.name)) {
+        file.exec(`alter table "${table}" add column ${definitionOf(column)}`)
+      }
+    }
+  }
+
+  file.close()
+  current.close()
+}

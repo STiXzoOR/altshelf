@@ -15,6 +15,7 @@
     "./repository/versions": "./src/repository/versions.ts",
     "./schema/apps": "./src/schema/apps.ts",
     "./schema/catalog": "./src/schema/catalog.ts",
+    "./schema/category-overrides": "./src/schema/category-overrides.ts",
     "./schema/columns": "./src/schema/columns.ts",
     "./schema/enums": "./src/schema/enums.ts",
     "./schema/fetch-log": "./src/schema/fetch-log.ts",
@@ -26,7 +27,9 @@
     "./snapshot/locate": "./src/snapshot/locate.ts",
     "./snapshot/open": "./src/snapshot/open.ts",
     "./snapshot/publish": "./src/snapshot/publish.ts",
+    "./snapshot/upgrade": "./src/snapshot/upgrade.ts",
     "./test": "./src/test.ts",
+    "./write/category-overrides": "./src/write/category-overrides.ts",
     "./write/recompute-catalog": "./src/write/recompute-catalog.ts",
     "./write/sync-registry": "./src/write/sync-registry.ts",
     "./write/upsert-source": "./src/write/upsert-source.ts"

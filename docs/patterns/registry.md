@@ -76,3 +76,24 @@ Deleting the file loses the reasoning and lets the crawler re-propose the source
 ```text
 git rm packages/registry/registry/sources/example.json
 ```
+
+## Correcting an app's category
+
+Most feeds never say what category an app is, so the index run decides one for every app (redesign spec §7.8). When it
+decides wrongly, add the app's bundle ID and its category to `packages/registry/registry/categories.json`. The override
+beats everything else, including the feed. Use one of the eight documented categories, and keep the file sorted by
+bundle ID, which the lint checks.
+
+### GOOD
+
+```json
+{ "com.example.notes": "utilities", "com.example.pinball": "games" }
+```
+
+### BAD
+
+```json
+{ "com.example.pinball": "emulators", "com.example.notes": "utilities" }
+```
+
+`emulators` is not a category, and the two are out of order.

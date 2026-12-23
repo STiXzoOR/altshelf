@@ -18,7 +18,13 @@
 import { normalizeSourceId } from '@altshelf/core/source-id'
 import type { RegistryEntry } from './schema.ts'
 
-export type LintRule = 'duplicate-slug' | 'duplicate-url' | 'duplicate-id' | 'group-disagreement' | 'unfetchable'
+export type LintRule =
+  | 'duplicate-slug'
+  | 'duplicate-url'
+  | 'duplicate-id'
+  | 'group-disagreement'
+  | 'unsorted-overrides'
+  | 'unfetchable'
 
 export type LintSeverity = 'error' | 'warning'
 
@@ -40,6 +46,8 @@ export interface LintOptions {
   fetchFeed?: (url: string) => Promise<FeedCheck>
   /** Slugs to fetch. Absent fetches every entry; a pull request passes the ones it touched. */
   only?: readonly string[]
+  /** The bundle ids of each override file, in the order the file lists them. */
+  overrides?: Readonly<Record<string, readonly string[]>>
 }
 
 export interface LintReport {
@@ -103,6 +111,27 @@ function groupDisagreements(entries: readonly RegistryEntry[]): LintProblem[] {
   return problems
 }
 
+/**
+ * An override file is one object many pull requests add a line to. In code-point order, two of them adding different
+ * apps rarely touch the same line, and a reviewer sees at once whether an app is already there.
+ */
+function unsortedOverrides(overrides: Readonly<Record<string, readonly string[]>>): LintProblem[] {
+  return Object.entries(overrides).flatMap(([file, bundleIds]) => {
+    const misplaced = bundleIds.find((bundleId, index) => index > 0 && bundleId < (bundleIds[index - 1] ?? ''))
+    if (misplaced === undefined) {
+      return []
+    }
+    return [
+      {
+        rule: 'unsorted-overrides' as const,
+        severity: 'error' as const,
+        slugs: [],
+        message: `${file} is not sorted by bundle id: "${misplaced}" belongs further up`
+      }
+    ]
+  })
+}
+
 function writeSummary(checked: number, problems: readonly LintProblem[]): string {
   const sources = `${checked} source${checked === 1 ? '' : 's'}`
   const errors = problems.filter((problem) => problem.severity === 'error')
@@ -140,7 +169,8 @@ export async function lintRegistry(entries: readonly RegistryEntry[], options: L
     ...duplicates(entries, 'duplicate-slug', 'slug', (entry) => entry.slug),
     ...duplicates(entries, 'duplicate-url', 'url', (entry) => entry.url),
     ...duplicates(entries, 'duplicate-id', 'source id', (entry) => normalizeSourceId(entry.url)),
-    ...groupDisagreements(entries)
+    ...groupDisagreements(entries),
+    ...unsortedOverrides(options.overrides ?? {})
   ]
 
   let fetched = 0

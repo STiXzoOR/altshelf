@@ -1407,19 +1407,19 @@ one PAL-only app to the fixture feed if none exists).
   - `syncCategoryOverrides(db: Db, overrides: Readonly<Record<string, Category>>): Promise<string[]>`, which returns the
     bundle IDs whose override was added, changed or removed.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - the schema accepts `{ "com.example.app": "games" }`, and refuses `"emulators"` and an empty key;
   - the lint reports a new rule `unsorted-overrides` when the keys are not in code-point order;
   - `syncCategoryOverrides` replaces the table whole and returns `['com.a', 'com.b']` when `com.a` is added and `com.b`
     removed;
   - `shape.test.ts` sees the new table in both the Drizzle schema and the DDL.
-- [ ] Run them and see them fail.
-- [ ] Implement:
+- [x] Run them and see them fail.
+- [x] Implement:
   - `category-overrides.ts` imports the JSON, as `declined-list.ts` does, and validates it on import.
   - `write-json-schema.ts` also writes the overrides' schema beside the entries'.
   - Both indexer scripts call `syncCategoryOverrides` after `syncRegistry` and hand the changed IDs to `indexAll` as
     `alsoRecompute` (Task 20).
-- [ ] Run them and see them pass. Commit `feat(registry): reviewed category overrides, synced into the snapshot`. Then
+- [x] Run them and see them pass. Commit `feat(registry): reviewed category overrides, synced into the snapshot`. Then
       `pnpm plan:status`.
 
 ### Task 19: the App Store's own genre, looked up in the indexer

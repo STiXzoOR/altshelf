@@ -11,7 +11,9 @@ import { rmSync } from 'node:fs'
 import { normalizeSourceId } from '@altshelf/core/source-id'
 import { openForWriting, requirePath } from '@altshelf/db/snapshot/locate'
 import { rebuildSearchIndex, vacuumInto } from '@altshelf/db/snapshot/publish'
+import { syncCategoryOverrides } from '@altshelf/db/write/category-overrides'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
+import { CATEGORY_OVERRIDES } from '@altshelf/registry/category-overrides'
 import { loadRegistry } from '@altshelf/registry/load'
 import { fetchFeed } from '../src/fetcher.ts'
 import { indexAll } from '../src/run.ts'
@@ -44,6 +46,7 @@ const db = openForWriting(path)
 
 // The registry folder is present here, so this is where a merged entry becomes rows.
 await syncRegistry(db, entries)
+await syncCategoryOverrides(db, CATEGORY_OVERRIDES)
 
 const report = await indexAll({
   db,
