@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, screen, userEvent, within } from 'storybook/test'
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import { SettingsRow, SettingsSheet } from '@/components/storefront/settings-sheet'
 
 /**
@@ -57,7 +57,9 @@ export const Closed: Story = {}
 export const Open: Story = {
   play: async (context) => {
     await userEvent.click(within(context.canvasElement).getByRole('button', { name: 'Open settings' }))
-    await expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeVisible()
+    const sheet = await screen.findByRole('dialog', { name: context.args.words.title })
+    // It is there before it has faded in.
+    await waitFor(() => expect(sheet).toBeVisible())
   }
 }
 

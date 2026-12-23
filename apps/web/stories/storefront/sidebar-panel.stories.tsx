@@ -12,6 +12,7 @@ const meta: Meta<typeof SidebarPanel> = {
   args: {
     label: 'Sidebar',
     toggleLabel: 'Show sidebar',
+    closeLabel: 'Close',
     children: (
       <StorefrontSidebar
         variant='panel'
