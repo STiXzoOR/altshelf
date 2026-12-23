@@ -109,6 +109,14 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
   const installTitle = t('addToClientTitle', { name: source.name })
+  /** What Add hands over, on the header and on the bar a phone has once the header has gone. */
+  const add = {
+    feedUrl: source.feedUrl,
+    hasPalApp: source.hasPalApp,
+    label: t('addToClient'),
+    title: installTitle,
+    store
+  }
 
   return (
     <StorefrontChrome
@@ -122,24 +130,16 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
           source={source}
           listings={listings}
           appCount={appCount}
-          actions={
-            <>
-              <InstallActions
-                feedUrl={source.feedUrl}
-                hasPalApp={source.hasPalApp}
-                label={t('addToClient')}
-                title={installTitle}
-                tone='tint'
-                store={store}
-              />
-              <ShareButton
-                tone='tint'
-                url={siteUrl(home)}
-                title={source.name}
-                label={t('share')}
-                copiedLabel={t('copiedLink')}
-              />
-            </>
+          actions={<InstallActions {...add} tone='tint' />}
+          barAction={<InstallActions {...add} />}
+          share={
+            <ShareButton
+              tone='tint'
+              url={siteUrl(home)}
+              title={source.name}
+              label={t('share')}
+              copiedLabel={t('copiedLink')}
+            />
           }
         />
       }

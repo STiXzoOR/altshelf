@@ -140,6 +140,18 @@ describe('the canonical app page as the product page', () => {
     expect(hero?.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('Carried by 1 source')
     expect(within(hero as HTMLElement).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(within(hero as HTMLElement).getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(within(hero as HTMLElement).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/apps')
+  })
+
+  it('has a bar for a phone once the header has gone, with the name and the same Get, outside the header', async () => {
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
+    const bar = view.container.querySelector('[data-slot="product-bar"]') as HTMLElement
+
+    // The header clips what is in it, and a bar inside would leave with it.
+    expect(bar.closest('[data-slot="hero"]')).toBeNull()
+    expect(within(bar).getByText('Delta')).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(bar).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/apps')
   })
 
   it('paints the publisher’s colour on the hero and says Beta for a pre-release build', async () => {
@@ -304,7 +316,9 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
       link.getAttribute('href')
     )
 
+    // The bar's, the header's, then a row for each carrier.
     expect(hrefs).toEqual([
+      'feather://install/https://cdn.example/stix.ipa',
       'feather://install/https://cdn.example/stix.ipa',
       'feather://install/https://cdn.example/stix.ipa',
       'feather://install/https://cdn.example/other.ipa'

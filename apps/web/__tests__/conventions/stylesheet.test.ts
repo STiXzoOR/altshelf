@@ -503,10 +503,9 @@ describe("the token vocabulary is shadcn's", () => {
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The five materials are the glass control layer
-    // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
-    // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
-    // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top
-    // (§20.6).
+    // (redesign §4.2). `hero-fill` is a card's own wash, and the four
+    // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `product-bar` is the bar that
+    // arrives as a phone's header leaves, and `product-corner` where that header's round buttons stand.
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
@@ -533,12 +532,13 @@ describe("the token vocabulary is shadcn's", () => {
       'material-clear',
       'material-tinted',
       'material-thumb',
-      'product-wash',
       'hero-fill',
       'ambient-layer',
       'ambient-art',
       'ambient-veil',
-      'ambient-overlay'
+      'ambient-overlay',
+      'product-bar',
+      'product-corner'
     ])
   })
 })
@@ -698,9 +698,65 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
     expect(declarations).not.toContain('-webkit-backdrop-filter')
   })
 
-  it('keeps the one frost that is not glass, under a name that says what it does', () => {
-    expect(flat(utilityBlock('product-wash'))).toBe('backdrop-filter: blur(100px) saturate(1.5);')
-    expect(declarations).not.toContain('backdrop-material')
+  it('has no frost that is not glass', () => {
+    const outside = declarations.replaceAll(/@utility material-[\w-]+ \{[\s\S]*?\n\}/g, '')
+
+    expect(outside).not.toContain('backdrop-filter')
+  })
+})
+
+/** The page wash, recipe A (redesign §4.3), as numbers a component cannot show. */
+describe('the page wash', () => {
+  it('blurs a layer 24 and saturates it 1.3 at 1.2, and shows one at a time without fading it', () => {
+    const layer = flat(utilityBlock('ambient-layer'))
+
+    expect(layer).toContain('filter: blur(24px) saturate(1.3);')
+    expect(layer).toContain('transform: scale(1.2);')
+    expect(layer).toContain('visibility: hidden;')
+    // A blurred layer is never animated by its opacity.
+    for (const name of ['ambient-layer', 'ambient-art', 'ambient-veil', 'ambient-overlay']) {
+      expect(utilityBlock(name), name).not.toMatch(/transition|animation/)
+    }
+  })
+
+  it('lays the desaturated copy at 30 % in overlay', () => {
+    const overlay = flat(utilityBlock('ambient-overlay'))
+
+    expect(overlay).toContain('mix-blend-mode: overlay;')
+    expect(overlay).toContain('opacity: 0.3;')
+  })
+
+  it('veils it at 65 % light and 50 % dark, and has gone into the page by 80 % of its height', () => {
+    const veil = flat(utilityBlock('ambient-veil'))
+
+    expect(veil).toContain('--ambient-veil: oklch(0.9551 0 0 / 0.65);')
+    expect(veil).toContain('--ambient-veil: oklch(0 0 0 / 0.5);')
+    expect(veil).toContain('linear-gradient(180deg, transparent 30%, var(--background) 80%)')
+  })
+})
+
+/** The phone's product bar (the plan's amendment 25): no script runs for it. */
+describe('the product bar', () => {
+  const bar = flat(utilityBlock('product-bar'))
+  const frames = flat(blockAt('@keyframes product-bar'))
+
+  it('arrives as the page scrolls, by moving and never by fading, because it is glass', () => {
+    expect(bar).toContain('animation-timeline: scroll(root);')
+    expect(bar).toContain('animation-range: 250px 330px;')
+    expect(frames).toContain('visibility: hidden;')
+    expect(frames).toContain('translate: 0 var(--product-bar-from);')
+    expect(frames).not.toContain('opacity')
+  })
+
+  it('is simply there where the browser cannot tie it to the scroll, with the corner buttons under it', () => {
+    // Everything that hides it is inside the condition.
+    expect(bar).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{ animation:/)
+    expect(bar.slice(0, bar.indexOf('@supports'))).not.toMatch(/visibility|animation/)
+    expect(flat(utilityBlock('product-corner'))).toContain('@supports not (animation-timeline: scroll())')
+  })
+
+  it('does not slide for a reader who asked for less motion', () => {
+    expect(bar).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ --product-bar-from: 0px; \}/)
   })
 })
 

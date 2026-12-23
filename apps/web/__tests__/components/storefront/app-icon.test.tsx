@@ -136,8 +136,8 @@ describe('app-icon', () => {
 
   it('renders the hero and tile sizes §19.3 measures', () => {
     const hero = render(<AppIcon app={DELTA.app} size='hero' />)
-    // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
-    expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48.5')
+    // 128 on a phone, 160 on a tablet, 194 on a desktop.
+    expect(iconIn(hero.container)).toHaveClass('size-32', 'tablet:size-40', 'desktop:size-48.5')
     expect(iconIn(hero.container)).not.toHaveClass('lg:size-48')
     hero.unmount()
 

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
@@ -8,9 +8,8 @@ import { SourceIcon } from '@/components/storefront/source-icon'
 import { render } from '../../helpers/render'
 
 /**
- * The product hero (§19.6): the publisher's colour as the ground, the artwork blurred over it, the icon tile, the
- * name as the page heading, and the actions. `apps.apple.com` paints the app's colour full-bleed; AltStore's phone
- * header does the same; this is both.
+ * The product header (redesign §4.3, recipe C): the icon blurred into a field of its own colours, a shade that keeps
+ * white words legible on any of them, the icon with its glow, the name as the page heading, and the actions on glass.
  */
 
 const ART = 'https://raw.githubusercontent.com/example/altsource/main/delta-1.png'
@@ -30,7 +29,7 @@ describe('hero', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Delta' })).toBeInTheDocument()
   })
 
-  it("sets the subtitle and the attributes line at white .6, as the App Store's product header does", () => {
+  it('sets the subtitle and the meta line at white .8, which the shade keeps at AA', () => {
     const view = render(
       <Hero
         variant='app'
@@ -41,8 +40,8 @@ describe('hero', () => {
       />
     )
 
-    expect(view.container.querySelector('[data-slot="hero-subtitle"]')).toHaveClass('text-white/60')
-    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-white/60')
+    expect(view.container.querySelector('[data-slot="hero-subtitle"]')).toHaveClass('text-white/80')
+    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-white/80')
   })
 
   it('paints the publisher’s colour through the tint pair, and nothing else', () => {
@@ -53,7 +52,7 @@ describe('hero', () => {
 
     expect(hero.style.getPropertyValue('--tint')).toBe('oklch(0.4 0.15 260)')
     expect(hero.style.getPropertyValue('--tint-foreground')).toBe('oklch(1 0 0)')
-    expect(hero).toHaveClass('bg-tint', 'text-tint-foreground')
+    expect(hero).toHaveClass('bg-tint', 'text-white')
     expect(hero.style.backgroundColor).toBe('')
   })
 
@@ -65,28 +64,45 @@ describe('hero', () => {
     expect(tile).not.toHaveClass('ring-2')
   })
 
-  it('keeps the ring on a source’s round mark, which has no edge of its own on the tint', () => {
-    const view = render(<Hero variant='source' title='STiX' icon={<span />} />)
+  it('gives a source’s icon the same squircle and the same tile as an app’s', () => {
+    const view = render(<Hero variant='source' title='STiX' icon={<SourceIcon source={STIX} size='hero' />} />)
 
-    expect(view.container.querySelector('[data-slot="hero-icon"]')).toHaveClass('rounded-full', 'ring-2')
+    expect(view.container.querySelector('[data-slot="hero-icon"]')).toHaveClass('rounded-icon', 'shadow-lg')
+    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('rounded-icon')
   })
 
-  it('centres its words in the band from lg, as apps.apple.com centres them in its 286px header', () => {
-    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
-
-    expect(heroIn(view.container)).toHaveClass('lg:flex', 'lg:flex-col', 'lg:justify-center', 'lg:min-h-71.5')
-    expect(heroIn(view.container)).not.toHaveClass('lg:min-h-72')
-  })
-
-  it("lays the lockup out as apps.apple.com's product header: 46px above and below, the icon 26px from the words", () => {
+  it('is 286px tall from desktop and starts at the top of the screen on phone and tablet', () => {
     const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
     const content = view.container.querySelector('[data-slot="hero-content"]')
 
-    expect(content).toHaveClass('lg:px-10', 'lg:py-11.5', 'lg:gap-x-6.5')
-    expect(content).not.toHaveClass('lg:py-10', 'lg:gap-x-8', 'max-w-7xl')
+    expect(content).toHaveClass('min-h-100', 'tablet:min-h-85', 'desktop:min-h-71.5')
+    // It takes back the room the chrome leaves for the clock, and for an iPad's bar.
+    expect(heroIn(view.container).className).toMatch(/(^| )phone:-mt-\[env\(safe-area-inset-top\)\]( |$)/)
+    expect(heroIn(view.container).className).toMatch(/(^| )tablet:-mt-\[calc\(/)
   })
 
-  it('sets the name at the header role, tight, and the subtitle at title-2 bold, the meta at body', () => {
+  it('runs under the floating sidebar on a desktop, and keeps its words clear of it', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+
+    expect(heroIn(view.container)).toHaveClass('-ms-(--dock)', 'ps-[calc(var(--dock)+var(--spare))]', 'pe-(--spare)')
+    expect(view.container.querySelector('[data-slot="hero-content"]')).toHaveClass('px-(--gutter)')
+  })
+
+  it('stacks and centres on a phone, and lays the icon beside the words elsewhere', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+
+    expect(view.container.querySelector('[data-slot="hero-content"]')).toHaveClass(
+      'flex-col',
+      'items-center',
+      'text-center',
+      'tablet:flex-row',
+      'tablet:text-start',
+      'desktop:flex-row',
+      'desktop:text-start'
+    )
+  })
+
+  it('sets the name at the header role, tight, and what is under it at body and callout', () => {
     const view = render(
       <Hero
         variant='app'
@@ -102,9 +118,8 @@ describe('hero', () => {
       'font-bold',
       'tracking-[-0.02em]'
     )
-    expect(view.container.querySelector('[data-slot="hero-title"]')).not.toHaveClass('text-xl', 'lg:text-4xl')
-    expect(view.container.querySelector('[data-slot="hero-subtitle"]')).toHaveClass('text-title-2', 'font-bold')
-    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-body')
+    expect(view.container.querySelector('[data-slot="hero-subtitle"]')).toHaveClass('text-body')
+    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-callout')
   })
 
   it('sets no colour at all without a tint, so the key colour shows through', () => {
@@ -113,58 +128,100 @@ describe('hero', () => {
     expect(heroIn(view.container).getAttribute('style')).toBeNull()
   })
 
-  it("washes the artwork into its own colours and shades it to the foot, as apps.apple.com's header does", () => {
-    const view = render(
-      <Hero
-        variant='app'
-        title='Delta'
-        art='https://cdn.altstore.io/delta.png'
-        icon={<AppIcon app={DELTA.app} size='hero' />}
-      />
-    )
+  it('is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a shade from 40 to 72 % black', () => {
+    const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
+    const field = view.container.querySelector('[data-slot="hero-art"]')
+    const copy = field?.querySelector('[data-slot="hero-art-overlay"]')
 
-    expect(view.container.querySelector('[data-slot="hero-wash"]')).toHaveClass('product-wash')
-    // A veil of .35 black over the wash: a light icon washed light left the title at 2.7 on AltStore's own page
-    // (2026-09-07), and the shade below only covers the foot.
-    expect(view.container.querySelector('[data-slot="hero-veil"]')).toHaveClass('bg-black/35', 'absolute', 'inset-0')
+    // One blur over both pictures, so a header holds one blurred layer the size of the screen.
+    expect(field).toHaveClass('blur-[70px]', 'saturate-150', 'scale-160')
+    expect(field).toHaveAttribute('aria-hidden', 'true')
+    expect(field?.querySelectorAll('img')).toHaveLength(2)
+    expect(copy).toHaveClass('rotate-180', 'saturate-0', 'mix-blend-overlay')
+    // Amended 2026-12-23: 40 % at the top, where the round buttons sit, and 72 % at the foot.
     expect(view.container.querySelector('[data-slot="hero-shade"]')).toHaveClass(
-      'from-transparent',
-      'from-20%',
-      'to-black/60'
+      'bg-linear-to-b',
+      'from-black/40',
+      'to-black/72'
     )
+    expect(view.container.querySelector('[data-slot="hero-veil"]')).toHaveClass('bg-black/25')
   })
 
-  it('paints the artwork behind the words, hidden from a reader and sized for the viewport', () => {
+  it('gives the icon its glow: a second copy behind it, blurred 60 at 1.5', () => {
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
-    const art = view.container.querySelector('[data-slot="hero-art"]')
+    const tile = view.container.querySelector('[data-slot="hero-icon"]')
+    const glow = tile?.querySelector('[data-slot="hero-glow"]')
 
-    expect(art).toHaveAttribute('aria-hidden', 'true')
-    const image = art?.querySelector('img')
-    expect(image).toHaveAttribute('alt', '')
-    expect(image?.getAttribute('sizes')).toBeTruthy()
-    expect(image).toHaveClass('object-cover')
-    expect(image).not.toHaveClass('blur-3xl')
+    expect(glow).toHaveClass('blur-[60px]', 'scale-150')
+    expect(tile?.firstElementChild).toBe(glow)
+  })
+
+  it('paints all three copies from one thumbnail, and leaves the ground when it fails', () => {
+    const view = render(<Hero variant='app' title='Delta' art={ART} icon={<span />} />)
+    const pictures = [...view.container.querySelectorAll('img')]
+
+    expect(pictures).toHaveLength(3)
+    expect(new Set(pictures.map((picture) => picture.getAttribute('src'))).size).toBe(1)
+    for (const picture of pictures) {
+      expect(picture).toHaveAttribute('sizes', '128px')
+      expect(picture).toHaveAttribute('alt', '')
+      expect(picture).toHaveClass('data-broken:invisible')
+    }
+  })
+
+  it('wraps no z-index around its content, so the clear-glass Get and Share frost the field', () => {
+    const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
+    const content = view.container.querySelector('[data-slot="hero-content"]') as HTMLElement
+    const hero = heroIn(view.container)
+    const around: Element[] = []
+    for (let element: Element | null = content; element !== null; element = element.parentElement) {
+      around.push(element)
+      if (element === hero) {
+        break
+      }
+    }
+
+    expect(around.at(-1)).toBe(hero)
+    for (const element of around) {
+      expect(element.className).not.toMatch(/(^|[\s:])-?z-/)
+      // Each of these would be a backdrop root too, and the glass would frost nothing.
+      expect(element.className).not.toMatch(/(^|[\s:])(opacity|blur|saturate|mask|mix-blend|backdrop)-/)
+    }
+    // Painted after the field because it comes after it in the document, and both are positioned.
+    const field = view.container.querySelector('[data-slot="hero-art"]') as HTMLElement
+    expect(field.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(content).toHaveClass('relative')
+  })
+
+  it("lays recipe D from a source's apps over the field at 60 %", () => {
+    const view = render(
+      <Hero variant='source' title='STiX' art={ART} colours={['oklch(0.4 0.15 260)']} icon={<span />} />
+    )
+    const corners = view.container.querySelector('[data-slot="hero-corners"]')
+
+    expect(corners?.getAttribute('style')).toContain('radial-gradient(circle at 3% -50%')
+    expect(corners).toHaveClass('opacity-60')
+    expect(
+      render(<Hero variant='app' title='Delta' icon={<span />} />).container.querySelector('[data-slot="hero-corners"]')
+    ).toBeNull()
   })
 
   it('renders no artwork layer when there is none, so the tint alone is the hero', () => {
     const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
 
     expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="hero-glow"]')).toBeNull()
   })
 
-  it('keeps a flagged source’s artwork behind the blur a reader lifts', () => {
+  it('paints nothing from mature artwork, neither the field nor the glow', () => {
+    // The icon in front keeps its own blur and its own control. A field of the same picture would need a second one.
     const view = render(
-      <Hero
-        variant='app'
-        title='Delta'
-        art={ART}
-        sensitive
-        revealLabel='Show this artwork'
-        icon={<AppIcon app={DELTA.app} size='hero' />}
-      />
+      <Hero variant='app' title='Delta' art={ART} sensitive icon={<AppIcon app={DELTA.app} size='hero' />} />
     )
 
-    expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="hero-art"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="hero-glow"]')).toBeNull()
+    expect(heroIn(view.container)).toHaveClass('bg-tint')
   })
 
   it('says which build it is when the listing is a beta', () => {
@@ -190,17 +247,32 @@ describe('hero', () => {
     expect(view.container.querySelector('[data-slot="hero-actions"]')?.querySelector('button')).toHaveTextContent('Get')
   })
 
-  it('carries a source’s ribbon inside the hero', () => {
+  it('puts Share in the corner of a phone and at the far end of the row elsewhere', () => {
     const view = render(
       <Hero
-        variant='source'
-        title='STiX Apps'
-        icon={<SourceIcon source={STIX} />}
-        ribbon={<dl data-testid='facts'>facts</dl>}
+        variant='app'
+        title='Delta'
+        actions={<button type='button'>Get</button>}
+        share={<button type='button'>Share</button>}
+        icon={<span />}
       />
     )
+    const share = view.container.querySelector('[data-slot="hero-share"]')
 
-    expect(view.container.querySelector('[data-slot="hero"] [data-testid="facts"]')).not.toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(1)
+    expect(share).toHaveClass('phone:absolute', 'phone:product-corner', 'phone:end-4', 'ms-auto')
+    // The corner is the header's, so nothing between the two may be positioned.
+    for (const slot of ['hero-words', 'hero-actions']) {
+      expect(view.container.querySelector(`[data-slot="${slot}"]`)).not.toHaveClass('relative')
+    }
+  })
+
+  it('has a way back in the other corner, on a phone alone', () => {
+    const view = render(<Hero variant='app' title='Delta' back={{ href: '/apps', label: 'Back' }} icon={<span />} />)
+    const back = within(heroIn(view.container)).getByRole('link', { name: 'Back' })
+
+    expect(back).toHaveAttribute('href', '/apps')
+    expect(back).toHaveClass('hidden', 'phone:inline-flex', 'material-clear', 'size-11', 'product-corner', 'absolute')
   })
 
   it('names the icon for the cross-page morph when the caller says so', () => {
@@ -211,18 +283,11 @@ describe('hero', () => {
   })
 
   it("loads its art eagerly, since it is the page's largest paint above the fold", () => {
-    const view = render(
-      <Hero
-        variant='app'
-        title='Delta'
-        art='https://raw.githubusercontent.com/example/altsource/main/delta-1.png'
-        icon={<span />}
-      />
-    )
-    const art = view.container.querySelector('[data-slot="hero-art-image"]')
+    const view = render(<Hero variant='app' title='Delta' art={ART} icon={<span />} />)
 
-    expect(art).not.toBeNull()
-    expect(art).not.toHaveAttribute('loading', 'lazy')
+    for (const picture of view.container.querySelectorAll('img')) {
+      expect(picture).not.toHaveAttribute('loading', 'lazy')
+    }
   })
 
   it('has no axe violations in either scheme', async () => {
@@ -246,23 +311,5 @@ describe('hero', () => {
       expect(results.violations.map((violation) => violation.id)).toEqual([])
       view.unmount()
     }
-  })
-})
-
-describe('the source hero’s ribbon', () => {
-  it('sits on its own row at every width, never beside the words', () => {
-    // Review pass, 2026-09-04: at 1440 the ribbon sat beside the words and squeezed the subtitle and the actions.
-    const view = render(
-      <Hero
-        variant='source'
-        title='STiX Apps'
-        icon={<SourceIcon source={STIX} />}
-        ribbon={<dl data-testid='facts'>facts</dl>}
-      />
-    )
-    const slot = view.container.querySelector('[data-slot="hero-ribbon"]') as HTMLElement
-
-    expect(slot).toHaveClass('basis-full')
-    expect(slot.className).not.toMatch(/max-w/)
   })
 })

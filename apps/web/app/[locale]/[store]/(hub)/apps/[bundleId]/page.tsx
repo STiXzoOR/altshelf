@@ -120,6 +120,17 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
 
   const href = `/apps/${params.bundleId}`
   const installTitle = words('installApp', { name: app.listing.app.name })
+  /** What Get hands over, on the header and on the bar a phone has once the header has gone. */
+  const get =
+    recommended === undefined
+      ? null
+      : {
+          feedUrl: recommended.feedUrl,
+          downloadUrl: recommended.downloadUrl,
+          label: words('get'),
+          title: installTitle,
+          store
+        }
 
   return (
     <HubChrome
@@ -128,30 +139,18 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
       hero={
         <AppHero
           listing={app.listing}
-          screenshots={app.screenshots}
           meta={meta}
-          actions={
-            <>
-              {recommended === undefined ? null : installable ? (
-                <InstallActions
-                  feedUrl={recommended.feedUrl}
-                  downloadUrl={recommended.downloadUrl}
-                  label={words('get')}
-                  title={installTitle}
-                  tone='tint'
-                  store={store}
-                />
-              ) : (
-                unavailable
-              )}
-              <ShareButton
-                tone='tint'
-                url={siteUrl(href)}
-                title={app.listing.app.name}
-                label={t('share')}
-                copiedLabel={t('copiedLink')}
-              />
-            </>
+          backHref='/apps'
+          actions={get === null ? null : installable ? <InstallActions {...get} tone='tint' /> : unavailable}
+          barAction={get === null || !installable ? undefined : <InstallActions {...get} />}
+          share={
+            <ShareButton
+              tone='tint'
+              url={siteUrl(href)}
+              title={app.listing.app.name}
+              label={t('share')}
+              copiedLabel={t('copiedLink')}
+            />
           }
         />
       }

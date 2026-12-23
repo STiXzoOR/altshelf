@@ -21,14 +21,15 @@ describe('source-icon', () => {
     )
   })
 
-  it('is round, and shows the initial under the artwork', () => {
+  it('is a squircle as an app’s icon is, never a circle, and shows the initial under the artwork', () => {
     const view = render(<SourceIcon source={STIX} />)
 
-    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('rounded-full', 'bg-muted')
+    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('rounded-icon', 'bg-muted')
+    expect(view.container.querySelector('[data-slot="source-icon"]')).not.toHaveClass('rounded-full')
     expect(view.container.querySelector('[data-slot="source-icon-fallback"]')?.textContent).toBe('S')
   })
 
-  it('hides itself once it has failed to load, so the disc and the initial under it show in every browser', () => {
+  it('hides itself once it has failed to load, so the tile and the initial under it show in every browser', () => {
     const view = render(<SourceIcon source={STIX} />)
     const image = view.container.querySelector('[data-slot="source-icon-image"]')
 

@@ -247,9 +247,9 @@ describe('an empty query', () => {
     expect(stack).not.toHaveClass('lg:gap-10')
     // The Apps and grouping dumps both put the next shelf's title 45 under the card: 15 here and the 30 between.
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-3.75')
-    // The carousel's strip is the App Store's: full-bleed on a phone with 10 between cards, 20 from lg.
+    // The strip keeps the gutter on a phone, as every other does, with 16 between cards.
     const strip = view.container.querySelector('[data-slot="hero-carousel"] [data-slot="shelf-list"]')
-    expect(strip).toHaveClass('px-0', 'sm:px-6.25', 'shelf-gap-2.5', 'lg:shelf-gap-5')
+    expect(strip).toHaveClass('px-6.25', 'shelf-gap-4')
   })
 
   it('shows the list instead the moment the reader asks for a sort, a category or a word', async () => {

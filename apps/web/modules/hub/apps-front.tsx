@@ -39,7 +39,7 @@ interface AppsFrontProps {
 
 /**
  * `apps.apple.com`'s Apps page (spec §20.8), which is what `/apps` shows until the reader asks for something: the
- * hero carousel of the featured apps under the ambient glow, "New and updated" as a three-row lockup shelf, the
+ * hero carousel of the featured apps over the page wash, "New and updated" as a three-row lockup shelf, the
  * top sources as chart cards, one lockup shelf per large category, and the latest news as event cards.
  *
  * A server component, read once per request under the catalogue's cache tags, and handed to the browse island as

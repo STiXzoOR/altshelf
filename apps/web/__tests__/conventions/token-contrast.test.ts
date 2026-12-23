@@ -273,6 +273,62 @@ describe('a card over white art', () => {
 })
 
 /**
+ * A product header over the worst icon a publisher can send, a white one (the plan's amendment 35). The numbers are read
+ * from the component, so a thinner shade fails here.
+ */
+describe('a header over white art', () => {
+  const header = readFileSync(join(root, 'apps/web/components/storefront/hero.tsx'), 'utf8')
+  const shadeOf = (pattern: RegExp): number => Number(pattern.exec(header)?.[1]) / 100
+  const veil = shadeOf(/bg-black\/(\d+)/)
+  const top = shadeOf(/from-black\/(\d+)/)
+  const foot = shadeOf(/to-black\/(\d+)/)
+
+  /** The ground at a height, 0 at the top and 1 at the foot. */
+  const groundAt = (height: number): string =>
+    flatten(`oklch(0 0 0 / ${top + (foot - top) * height})`, flatten(`oklch(0 0 0 / ${veil})`, '#ffffff'))
+
+  const clear = blockIn(stripComments(css), '@utility material-clear')
+  const under = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''
+  const stops = (/--material-fill:\s*([^;]+);/.exec(clear)?.[1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+
+  it('starts its shade at 40 % and ends it at 72', () => {
+    expect([top, foot]).toEqual([0.4, 0.72])
+  })
+
+  it('a white glyph on a round button reaches 3:1 at the very top', () => {
+    expect(stops).toHaveLength(2)
+    for (const stop of stops) {
+      expect(contrast('oklch(1 0 0)', stop, flatten(under, groundAt(0))), stop).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('the name and the quieter lines under it reach AA from a third of the way down, where a desktop starts them', () => {
+    expect(contrast('oklch(1 0 0)', groundAt(1 / 3))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast('oklch(1 0 0 / 0.8)', groundAt(1 / 3))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('the words on Get reach AA from half way down', () => {
+    for (const stop of stops) {
+      expect(contrast('oklch(1 0 0)', stop, flatten(under, groundAt(0.5))), stop).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
+
+/** The page's title on the wash, over the worst artwork for each scheme: black in light, white in dark. */
+describe('a page title on the wash', () => {
+  const veil = blockIn(stripComments(css), '@utility ambient-veil')
+  const veils = [...veil.matchAll(/--ambient-veil:\s*([^;]+);/g)].map((match) => match[1] ?? '')
+
+  for (const [index, scheme] of (['light', 'dark'] as const).entries()) {
+    it(`reaches 3:1 where the wash is strongest, ${scheme}`, () => {
+      const ground = flatten(veils[index] ?? '', scheme === 'light' ? '#000000' : '#ffffff')
+
+      expect(contrast(tokenOf(tokensOf(css, scheme), '--foreground'), ground)).toBeGreaterThanOrEqual(3)
+    })
+  }
+})
+
+/**
  * A surface that has to be seen against what it lies on. The dark card is opaque since 2026-12-23, so it no longer lifts
  * whatever is under it, and a control that is not on the page itself needs a fill that does.
  */

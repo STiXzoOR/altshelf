@@ -112,6 +112,9 @@ describe('the home page', () => {
     expect(games).toHaveAttribute('href', '/categories/games')
     expect(games).toHaveAttribute('data-slot', 'category-tile')
     expect(main.querySelector('[data-slot="category-tiles"]')).not.toBeNull()
+    // Painted from the apps the page already has in that category.
+    expect(games.querySelector('[data-slot="category-tile-ground"]')).not.toBeNull()
+    expect(games.querySelector('[data-slot="app-icon"]')).not.toBeNull()
   })
 
   it('says Featured on a card whose app has no category worth a tab, rather than Other', async () => {

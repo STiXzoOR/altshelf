@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Flag, Listing } from '@altshelf/constants/catalog'
+import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
@@ -99,6 +99,15 @@ async function Front(props: FrontProps) {
   const featured = listingsOf('featured')
   const recent = listingsOf('recent')
   const popular = listingsOf('popular')
+  /** The apps the page already holds in a category, each once, which are what its tile is painted from. */
+  const appsIn = (category: string): readonly AppView[] => [
+    ...new Map(
+      shelves
+        .flatMap((shelf) => shelf.listings)
+        .filter((listing) => listing.app.category === category)
+        .map((listing) => [listing.app.bundleId, listing.app])
+    ).values()
+  ]
   const byCategory = shelves.flatMap((shelf) =>
     shelf.kind === 'category' && shelf.listings.length > 0
       ? [{ category: shelf.category, listings: shelf.listings }]
@@ -284,7 +293,7 @@ async function Front(props: FrontProps) {
       {categories.length === 0 ? null : (
         <section className={BELOW_FOLD} aria-label={t('browseCategories')}>
           <SectionHeader title={t('browseCategories')} level={2} />
-          {/* The App Store's category tiles, five across on a desktop, for the categories the catalogue holds. */}
+          {/* A tile per category the catalogue holds. */}
           <div
             data-slot='category-tiles'
             className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 xl:grid-cols-5'
@@ -295,6 +304,7 @@ async function Front(props: FrontProps) {
                 label={words(categoryKey(item.id))}
                 href={`/categories/${item.id}`}
                 icon={item.icon}
+                apps={appsIn(item.id)}
                 tint={item.tint}
               />
             ))}

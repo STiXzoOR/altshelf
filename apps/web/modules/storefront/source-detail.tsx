@@ -7,6 +7,7 @@ import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { NewsCard } from '@/components/storefront/news-card'
+import { ProductBar } from '@/components/storefront/product-bar'
 import { ReportLink } from '@/components/storefront/report-link'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { SectionHeader } from '@/components/storefront/section-header'
@@ -33,12 +34,15 @@ import type { StoreFilter } from '@/modules/shell/preferences'
  */
 interface SourceHeroProps {
   source: SourceDetail
-  /** The listings, for the artwork behind the hero when the publisher shipped no header image. */
+  /** The listings, whose colours lie over the header from its corners. */
   listings: readonly Listing[]
   /** How many apps the source has for the reader: the feed's count, or what their store can install (ADR 0043). */
   appCount: number
-  /** Add and Share, built by the page. */
+  /** Add on the header, built by the page. */
   actions: React.ReactNode
+  /** The same Add for the bar a phone has once the header has gone. */
+  barAction: React.ReactNode
+  share: React.ReactNode
 }
 
 interface SourceDetailViewProps {
@@ -76,23 +80,10 @@ const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
 /** Event cards: a fixed 298 below `lg`, as the Apps dump lays them, then three across. */
 const NEWS_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
-/** The artwork behind the hero: the publisher's header, else the first featured screenshot, else the mark. */
-function heroArt(source: SourceDetail, listings: readonly Listing[]): string | undefined {
-  if (source.headerUrl !== undefined) {
-    return source.headerUrl
-  }
-  const shot = listings.find((listing) => (listing.app.screenshots?.length ?? 0) > 0)?.app.screenshots?.[0]?.url
-  if (shot !== undefined) {
-    return shot
-  }
-
-  return source.iconUrl === '' ? undefined : source.iconUrl
-}
-
 export function SourceHero(props: SourceHeroProps) {
   const t = useTranslations('source')
-  const notices = useTranslations('notices')
   const source = props.source
+  const back = { href: '/sources', label: t('back') }
   const trust = {
     official: t('trustOfficial'),
     developer: t('trustDeveloper'),
@@ -102,19 +93,29 @@ export function SourceHero(props: SourceHeroProps) {
   const health = { healthy: t('healthHealthy'), degraded: t('healthDegraded'), unreachable: t('healthUnreachable') }
 
   return (
-    <Hero
-      variant='source'
-      title={source.name}
-      subtitle={source.subtitle}
-      // "Developer · Online · 42 apps", as the product page's "Free · AltStore PAL · Carried by 3 sources".
-      meta={[trust[source.trust], health[source.health], t('appCount', { count: props.appCount })].join(' · ')}
-      tint={source.tint}
-      art={heroArt(source, props.listings)}
-      sensitive={source.sensitive}
-      revealLabel={notices('reveal')}
-      icon={<SourceIcon source={source} size='hero' className='size-full' />}
-      actions={props.actions}
-    />
+    <>
+      <ProductBar
+        title={source.name}
+        back={back}
+        icon={source.sensitive === true ? undefined : <SourceIcon source={source} />}
+        action={props.barAction}
+      />
+      <Hero
+        variant='source'
+        title={source.name}
+        subtitle={source.subtitle}
+        // "Developer · Online · 42 apps", as the product page's "Free · AltStore PAL · Carried by 3 sources".
+        meta={[trust[source.trust], health[source.health], t('appCount', { count: props.appCount })].join(' · ')}
+        tint={source.tint}
+        art={source.iconHealthy === false || source.iconUrl === '' ? undefined : source.iconUrl}
+        colours={props.listings.flatMap((listing) => listing.app.tint ?? [])}
+        sensitive={source.sensitive}
+        icon={<SourceIcon source={source} size='hero' className='size-32 tablet:size-40 desktop:size-48.5' />}
+        actions={props.actions}
+        share={props.share}
+        back={back}
+      />
+    </>
   )
 }
 

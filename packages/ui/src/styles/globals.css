@@ -768,11 +768,6 @@ button:not(:disabled),
   }
 }
 
-/* The product header's `.blur`: the artwork behind an app's lockup washed into its own colours (§20.9). */
-@utility product-wash {
-  backdrop-filter: blur(100px) saturate(1.5);
-}
-
 /*
  * A card's own wash: its picture, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
  * darkened and laid over the publisher's colour at three fifths, so white words read on it whatever the picture. The
@@ -785,71 +780,86 @@ button:not(:disabled),
 }
 
 /*
- * The ambient background behind the Apps and grouping pages' top (§20.6), read from apps.apple.com on 2026-09-06.
- * `.container.loaded`: the artwork — a 400px thumbnail — under the veil and the page ground, blurred 20 and saturated
- * 1.3, at 16:9 of the column scaled 1.2, at opacity 0 until it is the current card, which brings its background from
- * 120 % to 100 % over .66s. Apple paints all of it as one `background-image`; here the artwork is an image under a
- * veil element, so Apple's `background-size` is the picture's own scale. Its `--veil` is hsl(0 0% 94% / .65) on the
- * light page and black at .5 on the dark; `--pageBg` is the page ground.
+ * The page wash behind the top of Apps, Games and a category (redesign §4.3, recipe A). A layer is one card's artwork
+ * with a desaturated copy of itself over it, blurred 24 and saturated 1.3, at 1.2 so the blur's edges never show. One
+ * layer shows at a time, and none of it moves: an animated opacity over a blurred layer repaints the blur every frame.
  */
 @utility ambient-layer {
-  --ambient-speed: 0.66s;
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 900px;
+  inset: 0;
+  isolation: isolate;
   overflow: hidden;
-  filter: blur(20px) saturate(1.3);
+  filter: blur(24px) saturate(1.3);
   transform: scale(1.2);
-  opacity: 0;
-  transition: opacity calc(var(--ambient-speed) * 2) ease-out;
+  visibility: hidden;
   &[data-active] {
-    opacity: 1;
-    transition: opacity calc(var(--ambient-speed) / 2) ease-in;
+    visibility: visible;
   }
 }
 
-/* The artwork, covering the layer at 120 % until its card is current. */
 @utility ambient-art {
   object-fit: cover;
-  transform: scale(1.2);
-  transition: transform var(--ambient-speed) ease-in;
-  [data-active] > & {
-    transform: scale(1);
-  }
 }
 
-/* The veil over the artwork, and the page ground the wash fades into by 80 % of its height. */
+/* One veil over the layers, which leaves the page's own colour by 80 % of the wash's height. */
 @utility ambient-veil {
-  --ambient-veil: hsl(0 0% 94% / 0.65);
+  --ambient-veil: oklch(0.9551 0 0 / 0.65);
   &:is(.dark *) {
-    --ambient-veil: rgb(0 0 0 / 0.5);
+    --ambient-veil: oklch(0 0 0 / 0.5);
   }
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(180deg, transparent 50%, var(--background) 80%),
-    linear-gradient(0deg, var(--ambient-veil) 0, var(--ambient-veil) 80%);
+    linear-gradient(180deg, transparent 30%, var(--background) 80%),
+    linear-gradient(var(--ambient-veil), var(--ambient-veil));
 }
 
-/*
- * `.overlay` inside the layer: the same artwork at 250 % from the far corner, brightened 1.3 and desaturated, blended
- * `overlay` at .3 once its layer is current. Apple drifts it over sixty seconds and pauses the drift on a static
- * page, which is the state every dump showed; the drift is left out.
- */
+/* The same artwork at 250 % from the far corner, which gives the wash its light and shade. */
 @utility ambient-overlay {
   position: absolute;
   inset: 0;
-  z-index: 2;
   overflow: hidden;
   filter: brightness(1.3) saturate(0);
   mix-blend-mode: overlay;
-  opacity: 0;
-  transition: opacity var(--ambient-speed) ease-in;
-  [data-active] > & {
-    opacity: 0.3;
-    transition: opacity calc(var(--ambient-speed) * 2) ease-in calc(var(--ambient-speed) * 2);
+  opacity: 0.3;
+}
+
+/*
+ * A phone's product bar (redesign, amended 2026-12-23): it slides in as the product's header leaves, by the page's own
+ * scroll and with no script. It moves and never fades, because it is glass. Hidden, it holds no tab stop. A browser that
+ * cannot tie an animation to the scroll shows it all the time.
+ */
+@keyframes product-bar {
+  from {
+    visibility: hidden;
+    translate: 0 var(--product-bar-from);
+  }
+  1% {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    translate: 0 0;
+  }
+}
+
+@utility product-bar {
+  --product-bar-from: calc(-100% - 24px);
+  top: max(8px, env(safe-area-inset-top));
+  @supports (animation-timeline: scroll()) {
+    animation: product-bar linear both;
+    animation-timeline: scroll(root);
+    animation-range: 250px 330px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    --product-bar-from: 0px;
+  }
+}
+
+/* Where a header's round buttons stand on a phone: under the clock, and under the product bar where that never leaves. */
+@utility product-corner {
+  top: max(14px, env(safe-area-inset-top));
+  @supports not (animation-timeline: scroll()) {
+    top: calc(max(8px, env(safe-area-inset-top)) + 64px);
   }
 }

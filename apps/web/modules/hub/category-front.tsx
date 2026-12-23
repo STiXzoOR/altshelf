@@ -22,7 +22,7 @@ const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
 
 /**
  * `apps.apple.com`'s grouping page (spec §20.8), read from its DOM on 2026-09-06: the hero carousel of the
- * category's featured apps under the ambient background, then one lockup shelf after another, each with a title
+ * category's featured apps over the page wash, then one lockup shelf after another, each with a title
  * and a way to all of it, and the chart cards at the foot. AltShelf's shelves are the catalogue's own: what is new
  * in the category, what the most sources carry in it, and the sources that carry the most of it.
  *

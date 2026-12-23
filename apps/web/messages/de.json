@@ -70,6 +70,7 @@
   "source": {
     "ribbonTrust": "Vertrauen",
     "get": "Laden",
+    "back": "Zurück",
     "share": "Teilen",
     "copiedLink": "Link kopiert",
     "featured": "Empfohlen",
@@ -112,6 +113,7 @@
   },
   "app": {
     "beta": "Beta",
+    "back": "Zurück",
     "share": "Teilen",
     "copiedLink": "Link kopiert",
     "metaFree": "Gratis",

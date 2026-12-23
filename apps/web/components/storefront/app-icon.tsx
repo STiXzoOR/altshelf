@@ -23,7 +23,7 @@ import { isOptimisableImage } from '@/lib/image-hosts'
 /**
  * The corner is `rounded-icon` at every size — the iOS mask ratio (ADR 0040) — because a radius from the length
  * scale is the right corner at one size and the wrong one at every other. The sizes are 64 under a page's title, 56 in
- * a list, 48 in a card, and the hero tile at 128 and 194.
+ * a list, 48 in a card, and the header's at 128, 160 and 194.
  *
  * Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and the tile
  * under it has to show through both. `deferred-images` marks such an image `data-broken` — after one retry with
@@ -44,8 +44,7 @@ const appIconVariants = cva(
         card: 'size-12',
         // On the hero's tint a muted tile with a grey letter read as a broken image; the monogram sits on a
         // translucent white over the colour, as a source's mark does there.
-        // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
-        hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 lg:size-48.5',
+        hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 tablet:size-40 desktop:size-48.5',
         tile: 'size-16',
         // The chart card's icon is two fifths of the card's content, so the box is the card's and the tile fills it.
         chart: 'size-full'

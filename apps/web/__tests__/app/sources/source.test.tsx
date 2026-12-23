@@ -119,13 +119,13 @@ describe('the source page as the product page', () => {
     return within(hero)
   }
 
-  it("opens as the App Store's product page: the tinted hero with the round mark at hero size, the name at the header role, the subtitle, the meta line, Add and Share on the tint", async () => {
+  it("opens as the App Store's product page: the tinted hero with its icon at hero size, the name at the header role, the subtitle, the meta line, Add and Share on the tint", async () => {
     const view = render(await SourcePage(params()))
     const hero = heroOf(view)
 
     expect(view.container.querySelector('[data-slot="hero"]')).toHaveAttribute('data-variant', 'source')
     expect(hero.getByRole('heading', { level: 1, name: SOURCE.name })).toHaveClass('text-header')
-    expect(hero.getByText('Apps by STiX')).toHaveClass('text-title-2')
+    expect(hero.getByText('Apps by STiX')).toHaveClass('text-body')
     // "Developer · Online · 42 apps", as the product page's "Free · AltStore PAL · Carried by 3 sources".
     expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('Developer · Online · 42 apps')
     expect(
@@ -134,6 +134,11 @@ describe('the source page as the product page', () => {
     expect(hero.getByRole('button', { name: 'Add this source' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(hero.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="source-title"]')).toBeNull()
+    // The way back is the directory, and the bar a phone gets once the header has gone offers the same Add.
+    expect(hero.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources')
+    const bar = within(view.container.querySelector('[data-slot="product-bar"]') as HTMLElement)
+    expect(bar.getByText(SOURCE.name)).toBeInTheDocument()
+    expect(bar.getByRole('button', { name: 'Add this source' })).toBeInTheDocument()
     // The publisher's colour reaches the chrome, so the phone's bar is tinted with it as an app's is.
     const chrome = view.container.querySelector('[data-slot="storefront-chrome"]') as HTMLElement
     expect(chrome.style.getPropertyValue('--tint')).not.toBe('')
@@ -201,11 +206,13 @@ describe('the source page as the product page', () => {
     expect(labels).toEqual(['Trust', 'Apps', 'PAL', 'Sideload'])
   })
 
-  it('blurs the header artwork of a source that calls itself nsfw, though no reviewer has flagged it', async () => {
+  it('paints nothing from the icon of a source that calls itself nsfw, though no reviewer has flagged it', async () => {
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, flags: [], sensitive: true }) })
     const view = render(await SourcePage(params()))
 
-    expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="hero-art"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="hero"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="hero-glow"]')).toBeNull()
   })
 
   it("shows what a reviewer flagged as Content in the ribbon, the words joined by ·, at the product page's badge geometry", async () => {
@@ -410,7 +417,7 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     expect(view.container.querySelector('[data-slot="install-link"]')).toBeNull()
   })
 
-  it('adds the source to LiveContainer from the hero and from the empty state', async () => {
+  it('adds the source to LiveContainer from the header, from a phone’s bar and from the empty state', async () => {
     stubCatalog({ listings: () => Promise.resolve([]), news: () => Promise.resolve([]) })
     const view = render(await SourcePage(params(SLUG, 'livecontainer')))
     const hrefs = [...view.container.querySelectorAll('[data-slot="install-link"]')].map((link) =>
@@ -418,6 +425,6 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     )
 
     const add = `livecontainer://source?url=${encodeURIComponent(SOURCE.feedUrl)}`
-    expect(hrefs).toEqual([add, add])
+    expect(hrefs).toEqual([add, add, add])
   })
 })

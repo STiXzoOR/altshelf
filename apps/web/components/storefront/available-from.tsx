@@ -60,7 +60,7 @@ export function AvailableFrom(props: AvailableFromProps) {
             data-slot='available-from-row'
             className='flex-nowrap gap-3 rounded-none border-0 border-b-[0.5px] border-border px-0 py-3 desktop:gap-3.5'
           >
-            <ItemMedia variant='image' className='size-12 self-center rounded-full'>
+            <ItemMedia variant='image' className='size-12 self-center rounded-icon'>
               <SourceIcon source={carrier.source} />
             </ItemMedia>
             <ItemContent className='min-w-0 gap-0'>

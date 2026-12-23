@@ -67,13 +67,16 @@ describe('share-button', () => {
   })
 })
 
-describe('the share pill on a publisher’s artwork (2026-09-07)', () => {
-  it("is the App Store's black-quarter pill on a hero, because a feed's art is light as often as not", () => {
+describe('on a header', () => {
+  it('is a round button of clear glass, 44px on a phone, and keeps its word for a reader', () => {
     const view = render(
       <ShareButton tone='tint' url='https://altshelf.app/x' title='Delta' label='Share' copiedLabel='Copied' />
     )
+    const button = screen.getByRole('button', { name: 'Share' })
 
-    expect(screen.getByRole('button', { name: 'Share' })).toHaveClass('bg-black/25')
-    expect(screen.getByRole('button', { name: 'Share' })).not.toHaveClass('bg-white/25')
+    expect(button).toHaveClass('material-clear', 'size-11', 'desktop:size-10', 'text-white')
+    expect(button).toHaveClass('after:absolute', 'after:-inset-0.5')
+    expect(button).not.toHaveClass('bg-black/25')
+    expect(view.container.querySelector('[data-slot="share-button-label"]')).not.toHaveClass('lg:not-sr-only')
   })
 })

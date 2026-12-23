@@ -129,7 +129,7 @@ describe('the sections the design pass owed', () => {
 
   it('records the geometry in Tailwind steps, and the room a page has by its names', () => {
     const layout = section('Layout')
-    for (const step of ['--gutter', '--dock', '--measure', 'bleed', 'flood', 'min-h-72', 'size-48']) {
+    for (const step of ['--gutter', '--dock', '--measure', 'bleed', 'flood', 'min-h-71.5', 'size-48.5']) {
       // Inside a code span, alone or beside its companions: `size-48 rounded-icon` is still the step.
       expect(layout, step).toMatch(new RegExp(`\`(?:[^\`]*\\s)?${step}(?:\\s[^\`]*)?\``))
     }

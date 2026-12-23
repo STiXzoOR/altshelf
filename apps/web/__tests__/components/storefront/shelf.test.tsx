@@ -96,7 +96,7 @@ describe('shelf', () => {
     expect(screen.getByRole('button', { name: 'Reculer' })).toBeInTheDocument()
   })
 
-  /** The App Store's Apps tab leads with one hero card at a time, paged by the dots in its corner. */
+  /** The App Store's Apps tab leads with one hero card at a time, paged by the dots under it. */
   describe('with paging dots', () => {
     function renderPaged() {
       const view = render(
@@ -111,23 +111,14 @@ describe('shelf', () => {
       return { view, list }
     }
 
-    it('draws one dot per card, over the strip, with the first current', () => {
+    it('draws one dot per card, under the strip on a pill of glass, with the first current', () => {
       const paged = renderPaged()
       const dots = paged.view.container.querySelector('[data-slot="shelf-dots"]') as HTMLElement
 
-      // From xl only, as apps.apple.com's `.pagination-dots.on-dark-background`: clear glass over the artwork, its
-      // foot 13px above the card's.
-      expect(dots).toHaveClass(
-        'absolute',
-        'hidden',
-        'xl:flex',
-        'bottom-3.25',
-        'left-1/2',
-        '-translate-x-1/2',
-        'rounded-full',
-        'material-clear'
-      )
-      expect(dots).not.toHaveClass('bg-white/25')
+      expect(dots).toHaveClass('h-7', 'rounded-full', 'material-glass')
+      // Under the cards at every width, never on them.
+      expect(dots).not.toHaveClass('absolute')
+      expect(dots).not.toHaveClass('hidden')
       expect(within(dots).getAllByRole('button')).toHaveLength(3)
       expect(within(dots).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'true')
       expect(within(dots).getByRole('button', { name: 'Page 3' })).not.toHaveAttribute('aria-current')
@@ -147,7 +138,7 @@ describe('shelf', () => {
       expect(scrollTo).toHaveBeenCalledWith({ left: 2000, behavior: 'smooth' })
     })
 
-    it("caps the dots at seven in the App Store's 160px list, and shrinks the one at an edge with more beyond it", () => {
+    it('caps the dots at seven, and shrinks the one at an edge with more beyond it', () => {
       const view = render(
         <Shelf label='Featured' columns='shelf-cols-1' dots>
           {Array.from({ length: 12 }, (_, index) => (
@@ -158,11 +149,11 @@ describe('shelf', () => {
       const list = view.container.querySelector('[data-slot="shelf-dots-list"]') as HTMLElement
       const discs = () => [...view.container.querySelectorAll('[data-slot="shelf-dot"] > span')]
 
-      expect(list).toHaveClass('max-w-40', 'overflow-hidden')
+      expect(list).toHaveClass('max-w-43', 'overflow-hidden')
       expect(within(list).getAllByRole('button')).toHaveLength(12)
       // On the first card the window is dots one to seven: the seventh shrinks, the first does not.
-      expect(discs()[0]).toHaveClass('scale-45')
-      expect(discs()[6]).toHaveClass('scale-30')
+      expect(discs()[0]).toHaveClass('scale-100')
+      expect(discs()[6]).toHaveClass('scale-60')
 
       const strip = listIn(view.container)
       Object.defineProperty(strip, 'clientWidth', { value: 1000, configurable: true })
@@ -171,8 +162,8 @@ describe('shelf', () => {
         strip.dispatchEvent(new Event('scroll'))
       })
       // On the tenth card the window ends at the last dot: the sixth shrinks at its start, the twelfth does not.
-      expect(discs()[5]).toHaveClass('scale-30')
-      expect(discs()[11]).toHaveClass('scale-45')
+      expect(discs()[5]).toHaveClass('scale-60')
+      expect(discs()[11]).toHaveClass('scale-100')
     })
 
     it('tells its caller which card is current as the strip scrolls', () => {
@@ -206,6 +197,43 @@ describe('shelf', () => {
 
       expect(dots.getByRole('button', { name: 'Page 3' })).toHaveAttribute('aria-current', 'true')
       expect(dots.getByRole('button', { name: 'Page 1' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('counts cards rather than screens where two stand side by side, and ends on the last', async () => {
+      const paged = renderPaged()
+      const cards = [...paged.list.children]
+      for (const [index, card] of cards.entries()) {
+        Object.defineProperty(card, 'offsetLeft', { value: 40 + index * 508, configurable: true })
+      }
+      Object.defineProperty(paged.list, 'scrollWidth', { value: 1508, configurable: true })
+      const current = () => paged.view.container.querySelector('[aria-current="true"]')?.getAttribute('aria-label')
+
+      Object.defineProperty(paged.list, 'scrollLeft', { value: 0, configurable: true })
+      act(() => paged.list.dispatchEvent(new Event('scroll')))
+      expect(current()).toBe('Page 1')
+
+      // The second card is as far as the strip goes, with the third beside it.
+      Object.defineProperty(paged.list, 'scrollLeft', { value: 508, configurable: true })
+      act(() => paged.list.dispatchEvent(new Event('scroll')))
+      expect(current()).toBe('Page 3')
+
+      const scrollTo = vi.fn()
+      paged.list.scrollTo = scrollTo
+      await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+      expect(scrollTo).toHaveBeenCalledWith({ left: 508, behavior: 'smooth' })
+    })
+
+    it('answers a finger over 44px, though a dot is 7', () => {
+      const paged = renderPaged()
+
+      expect(paged.view.container.querySelector('[data-slot="shelf-dot"]')).toHaveClass(
+        'relative',
+        'h-6',
+        'after:absolute',
+        'after:-inset-y-2.5'
+      )
+      // The list clips what overflows it, so it holds the target in its own padding.
+      expect(paged.view.container.querySelector('[data-slot="shelf-dots-list"]')).toHaveClass('-my-2.5', 'py-2.5')
     })
 
     it('draws no dots unless asked, and none for a single card', () => {
@@ -358,20 +386,6 @@ describe('shelf', () => {
         // Opacity is never animated on glass: the frost goes out while it fades (redesign §4.2).
         expect(paddle.className).not.toMatch(/opacity/)
       }
-    })
-
-    it("runs full-bleed on a phone and under the gutter from sm when it holds the hero, as the App Store's does", () => {
-      // The grouping dump: the tablet's card is 524 wide at 285 — the gutter's 25 from the column — and the 554 at 270
-      // an earlier pass matched was the list item with its 15px shadow bleed.
-      const view = render(
-        <Shelf label='Featured' columns='shelf-cols-1' inset='hero'>
-          <div>Delta</div>
-        </Shelf>
-      )
-      const strip = listIn(view.container)
-
-      expect(strip).toHaveClass('-mx-6.25', 'px-0', 'scroll-px-0', 'sm:px-6.25', 'sm:scroll-px-6.25', 'lg:shelf-bleed')
-      expect(strip).not.toHaveClass('px-6.25', 'scroll-px-6.25')
     })
 
     it('takes a paddle away when there is nowhere to go that way, and brings it back when there is', () => {

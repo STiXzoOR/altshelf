@@ -100,6 +100,7 @@ describe("the source's app page as the product page", () => {
     expect(within(hero as HTMLElement).getByRole('heading', { level: 1, name: 'Delta' })).toBeInTheDocument()
     expect(within(hero as HTMLElement).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(within(hero as HTMLElement).getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(within(hero as HTMLElement).getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/sources/${SLUG}`)
     // The hero is the chrome's large title, so the sentinel under it decides when the nav bar takes the name over.
     expect(
       (hero as HTMLElement).compareDocumentPosition(body as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -111,9 +112,10 @@ describe("the source's app page as the product page", () => {
     stubCatalog({
       app: () => Promise.resolve({ ...APP, latest: { version: '1.7.1', downloadUrl: 'https://cdn.example/delta.ipa' } })
     })
-    render(await AppPage(params(SLUG, BUNDLE_ID, 'livecontainer')))
+    const view = render(await AppPage(params(SLUG, BUNDLE_ID, 'livecontainer')))
+    const hero = within(view.container.querySelector('[data-slot="hero"]') as HTMLElement)
 
-    expect(screen.getByRole('link', { name: 'Get' })).toHaveAttribute(
+    expect(hero.getByRole('link', { name: 'Get' })).toHaveAttribute(
       'href',
       'livecontainer://install?url=https%3A%2F%2Fcdn.example%2Fdelta.ipa'
     )

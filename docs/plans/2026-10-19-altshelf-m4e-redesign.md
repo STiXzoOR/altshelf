@@ -2273,9 +2273,9 @@ it('orders labels as LABELS does', () =>
     merged island.
   - `fourCornerGradient(colours: readonly string[]): string | undefined`.
 
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `four-corner.test.ts`, `'sorts the colours darkest first onto bottom-left, top-right, bottom-right and top-left'`:
     given four oklch strings, the result is exactly
     `radial-gradient(circle at 3% -50%, C4 20%, transparent 70%), radial-gradient(circle at -50% 120%, C1 40%, transparent 80%), radial-gradient(circle at 140% -50%, C2 60%, transparent 80%), radial-gradient(circle at 62% 100%, C3 50%, transparent 100%), C1`,
@@ -2285,7 +2285,8 @@ it('orders labels as LABELS does', () =>
   - `'drops near-black and greys (chroma < 0.02) as Apple does'`.
   - `ambient.test.tsx`, `'lays the wash in the chrome root behind everything and the strip follows its page'`: the wash
     box is `absolute inset-x-0 top-0 -z-10`, and its nearest positioned ancestor in a rendered `HubChrome` is the chrome
-    root, so it runs under the sidebar.
+    root, so it runs under the sidebar. (2026-12-23: Task 26 makes the root positioned and `main` not. Until the two
+    branches meet, the test stands a root of its own in for `HubChrome`'s.)
   - `'renders no layer for a card whose artwork must not be painted'`.
   - `hero.test.tsx`,
     `'is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a gradient to 80 % black'`.
@@ -2294,15 +2295,15 @@ it('orders labels as LABELS does', () =>
     `[data-slot=hero-content]` and its ancestors inside the hero carry no `z-` class.
   - `'is 286px tall from desktop and starts at the top of the screen on phone and tablet'`.
   - `category-tile.test.tsx`, `'paints recipe D from its apps' colours'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - `Ambient` merges `HeroStrip` and `AmbientBackground`; the box measures against the chrome root (Task 26).
   - Rework `Hero` to recipe C. Its glass actions use `buttonVariants({ variant: 'glass' })`, which Task 3 points at
     `material-clear`.
   - `fourCornerGradient` uses `@altshelf/core/colors`.
-- [ ] The tests pass. Stories: the wash on Apps behind the floating sidebar, and an app and a source header, in both
+- [x] The tests pass. Stories: the wash on Apps behind the floating sidebar, and an app and a source header, in both
       schemes.
-- [ ] `pnpm check`; commit `feat(web): the ambient wash, the product header and the four-corner gradient`;
+- [x] `pnpm check`; commit `feat(web): the ambient wash, the product header and the four-corner gradient`;
       `pnpm plan:status`.
 
 ### Task 35: overlays are glass in the top layer, and the toast arrives
