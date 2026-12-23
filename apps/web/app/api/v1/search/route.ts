@@ -1,9 +1,8 @@
 /**
- * The search endpoint, and the only uncached read on the site.
+ * The search endpoint.
  *
- * §7.2's table: a query string is not a cache tag, so there is no `use cache` here and the edge header is the
- * cache instead. A minute is short enough that a newly indexed app appears quickly and long enough that a burst of
- * identical queries costs one database read.
+ * The full address is the edge's key, so each query is read once per deployment (ADR 0048). A newly indexed app cannot
+ * appear sooner than that: it arrives with the deployment, in the snapshot.
  */
 import type { z } from 'zod'
 import { hub } from '@/data/hub'
@@ -57,5 +56,5 @@ export async function GET(request: Request): Promise<Response> {
 
   // Validated on the way out, not just typed: the schema is what `/about#api` publishes and what the browse
   // island trusts instead of re-parsing, so a field that stopped being returned has to fail here.
-  return apiJson(searchResponseSchema.parse(body), 'public, s-maxage=60, stale-while-revalidate=300')
+  return apiJson(searchResponseSchema.parse(body))
 }

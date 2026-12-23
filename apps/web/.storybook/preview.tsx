@@ -1,4 +1,5 @@
 import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { NextIntlClientProvider } from 'next-intl'
 import { withThemeByClassName } from '@storybook/addon-themes'
 import type { Preview } from '@storybook/nextjs-vite'
@@ -63,7 +64,10 @@ const preview: Preview = {
     ),
     (Story) => (
       <AppRouterContext.Provider value={router}>
-        <Story />
+        {/* A page always has a path; a story is on the home, as the unit tests' render helper is. */}
+        <PathnameContext.Provider value='/'>
+          <Story />
+        </PathnameContext.Provider>
       </AppRouterContext.Provider>
     )
   ]

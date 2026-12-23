@@ -1296,13 +1296,15 @@ from. The preview was left for Vercel to expire.
   42 creates it.
 - Test: `apps/web/__tests__/app/api/cache-headers.test.ts` (new).
 
-- [ ] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
+- [x] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
       handler's response carries `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`. Search
       answers are included, keyed by their full address. `api/health` stays `no-store`.
-- [ ] Run it; it fails.
-- [ ] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
+- [x] Run it; it fails.
+- [x] Left for Task 42: `api/qr/route.ts` does not exist yet. `cache-headers.test.ts` lists every handler in the tree,
+      so it fails until the new one is added there.
+- [x] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
       handler.
-- [ ] Run it and see it pass. Commit: `perf(web): the API and the share images are cached at the edge`. Then run
+- [x] Run it and see it pass. Commit: `perf(web): the API and the share images are cached at the edge`. Then run
       `pnpm plan:status`.
 
 ### Task 16e: links prefetch on intent, not on sight

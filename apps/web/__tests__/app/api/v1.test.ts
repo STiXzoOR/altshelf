@@ -47,7 +47,7 @@ describe('the public API', () => {
   ])('%s carries the cache and CORS headers §7.8 fixes', async (_path, call) => {
     const response = await call()
 
-    expect(response.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=3600')
+    expect(response.headers.get('cache-control')).toBe('public, s-maxage=31536000, stale-while-revalidate=86400')
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
 
