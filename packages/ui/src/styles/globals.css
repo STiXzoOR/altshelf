@@ -60,11 +60,14 @@
   }
 }
 
-/* The package names its own components, and its mark, as Tailwind sources. A consumer that imports this file alone
+/* The package names its own components, its mark and the class names they share, as Tailwind sources. A consumer that imports this file alone
    scans its own tree and not this one, and every primitive's utility would then exist only while some file of theirs
    happened to use the same class — which is how Storybook's primary buttons once lost their foreground. */
 @source '../components/**/*.{ts,tsx}';
 @source '../brand/**/*.{ts,tsx}';
+@source '../lib/**/*.{ts,tsx}';
+/* Every class Tailwind has, as `cn` merges them: names in a table and not on an element. */
+@source not '../lib/cn-tables.ts';
 
 :root {
   color-scheme: light;

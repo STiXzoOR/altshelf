@@ -60,6 +60,39 @@ test.describe('on a phone with touch', () => {
   })
 })
 
+/**
+ * An iPhone SE under Safari's bars, where Settings is taller than the screen.
+ *
+ * The sheet's height limit was once a class that no rule stood behind: the sheet grew past the top of the screen with its
+ * title, and nothing in it scrolled.
+ */
+test.describe('on a phone shorter than its settings', () => {
+  test.use({ viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true })
+
+  test('the settings scroll to their last row and back to the first, under a title that stays', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Open settings' }).tap()
+    const sheet = page.getByRole('dialog', { name: 'Settings' })
+    const title = sheet.getByRole('heading', { name: 'Settings', level: 2 })
+    const first = sheet.getByRole('heading', { name: 'Appearance' })
+    const last = sheet.getByRole('link', { name: 'GitHub' })
+    await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(553)
+
+    const box = await sheet.boundingBox()
+    expect(box!.y).toBeGreaterThanOrEqual(24)
+    await expect(first).toBeInViewport({ ratio: 1 })
+    await expect(last).not.toBeInViewport()
+
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: 1 })
+    await expect(title).toBeInViewport({ ratio: 1 })
+
+    await first.scrollIntoViewIfNeeded()
+    await expect(first).toBeInViewport({ ratio: 1 })
+    await expect(title).toBeInViewport({ ratio: 1 })
+  })
+})
+
 test('the page behind a dialog keeps its place, and the focus goes back to what opened it', async ({ page }) => {
   await page.setViewportSize(DESKTOP)
   await page.goto('/sources/stix')
