@@ -307,6 +307,14 @@ describe('the source page as the product page', () => {
     expect(news.getByRole('link', { name: /See all/ })).toHaveAttribute('href', `/sources/${SLUG}/news`)
   })
 
+  // The page is kept until the next deployment, so its clock is the index's (ADR 0048).
+  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
+    stubCatalog({ news: () => Promise.resolve([{ id: 'x', title: 'X', date: '2026-09-04T00:00:00.000Z' }]) })
+    render(await SourcePage(params()))
+
+    expect(within(screen.getByRole('region', { name: 'News' })).getByText('Pinned')).toBeInTheDocument()
+  })
+
   it('shelves no news when there is none', async () => {
     stubCatalog({ news: () => Promise.resolve([]) })
     render(await SourcePage(params()))

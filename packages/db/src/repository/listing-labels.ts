@@ -1,6 +1,7 @@
 import { type Label, labelsOf } from '@altshelf/constants/labels'
 import type { Kind } from '@altshelf/core/kinds'
 import type { AppRow } from '../schema/apps.ts'
+import type { CatalogRow } from '../schema/catalog.ts'
 import type { SourceRow } from '../schema/sources.ts'
 
 /** The columns of a listing that earn it a label. */
@@ -23,3 +24,22 @@ export const listingLabels = (app: LabelledApp, source: LabellingSource): Label[
     kinds: app.kinds.filter(isKind),
     patreon: needsPledge(app.patreon)
   })
+
+/** The columns of a catalogue row that say what its recommended copy is labelled. */
+export type LabelledRow = Pick<CatalogRow, 'flags' | 'kinds' | 'labels'>
+
+/**
+ * The labels the run decided for a row's recommended copy.
+ *
+ * A build can render a snapshot older than the column, whose rows have no answer yet. The carriers' joined flags stand
+ * in until the next run: that labels too much, and too little would show mature artwork without its blur.
+ */
+export const catalogLabels = (row: LabelledRow): readonly Label[] =>
+  row.labels ??
+  labelsOf({ flags: row.flags, feedNsfw: false, beta: false, kinds: row.kinds.filter(isKind), patreon: false })
+
+/** Whether a source labels everything it carries mature. */
+export const isMatureSource = (source: LabellingSource): boolean =>
+  labelsOf({ flags: source.flags, feedNsfw: source.feedNsfw, beta: false, kinds: [], patreon: false }).includes(
+    'mature'
+  )

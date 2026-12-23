@@ -64,7 +64,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4e | F — the chrome | 6 | 0 | ⬜ |
 | 4e | G — the furniture | 10 | 0 | ⬜ |
 | 4e | H — Get, from anywhere | 5 | 0 | ⬜ |
-| 4e | I — the pages | 13 | 0 | ⬜ |
+| 4e | I — the pages | 13 | 0 | 🔨 |
 | 4e | J — the PWA | 6 | 0 | ⬜ |
 | 4e | K — the review loop and the gate | 5 | 0 | ⬜ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
@@ -137,7 +137,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | H | 42. the desktop popover — a QR code drawn on the server | 0/8 |
 | 4e | H | 43. not for your store | 0/6 |
 | 4e | H | 44. Phase H gate | 0/4 |
-| 4e | I | 45. Today's data, by rule from the feeds | 0/11 |
+| 4e | I | 45. Today's data, by rule from the feeds | 9/11 |
 | 4e | I | 46. the Today page | 0/9 |
 | 4e | I | 47. Apps and Games | 0/7 |
 | 4e | I | 48. the category page | 0/6 |

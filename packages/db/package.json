@@ -13,6 +13,7 @@
     "./repository/news": "./src/repository/news.ts",
     "./repository/scope": "./src/repository/scope.ts",
     "./repository/sources": "./src/repository/sources.ts",
+    "./repository/today": "./src/repository/today.ts",
     "./repository/versions": "./src/repository/versions.ts",
     "./schema/app-store-facts": "./src/schema/app-store-facts.ts",
     "./schema/apps": "./src/schema/apps.ts",

@@ -60,7 +60,7 @@ const directoryWhere = (filter: DirectoryFilter) => {
  * enum by its declaration order, which is right but silent. Written out so the ordering is readable here rather
  * than inferred from a migration.
  */
-const trustOrder = sql`case ${sourcesTable.trust}
+export const trustOrder = sql`case ${sourcesTable.trust}
   when 'official' then 0 when 'developer' then 1 when 'community' then 2 else 3 end`
 
 /**

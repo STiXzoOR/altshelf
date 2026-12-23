@@ -2720,6 +2720,21 @@ it('orders labels as LABELS does', () =>
   - `apps/web/__tests__/lib/clock.test.ts`
   - `apps/web/__tests__/data/db/hub.test.ts`
 
+**As built (2026-12-23).**
+
+- `now(lastIndexedAt: Date): Date`, with the index time as its argument: a `now()` that needs none could only answer
+  with the moment of rendering. Production is `VERCEL_ENV`, because the end-to-end suite runs `next start`, which sets
+  `NODE_ENV` to production.
+- `instantOf()` in `apps/web/data/db/instant.ts` is that instant, or `null` before the first run. Both repositories
+  answer it as `instant()`. `toNewsView` requires it, so every page that shows news passes it, and `news.recent` takes
+  it to leave out what is pinned.
+- "Mature" is read in TypeScript, from `listing-labels.ts`, not in SQL: there is one rule. An app is mature by its
+  catalogue row too, which holds while its labels are undecided.
+- A source that features apps of which none can be shown falls back to its first five, and a source with nothing to show
+  is no candidate. A picks card holds at most five, as AltStore shows.
+- `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
+  knip refuses an export nobody imports.
+
 **Interfaces.**
 
 - Consumes: Task 21's `sourcesTable.feedNsfw`; Task 22's `catalog.labels` (`'mature'` from either flag) and
@@ -2738,7 +2753,7 @@ it('orders labels as LABELS does', () =>
   - `TodayFront { day: string | null; feature?: { item: HubNewsItem; listing: Listing }; spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }; picks?: { source: SourceView; listings: readonly Listing[] }; newAndUpdated: readonly Listing[]; popular: readonly Listing[]; topSources: readonly SourceView[]; news: readonly HubNewsItem[] }`.
   - `HubRepository.today(store: StoreFilter): Promise<TodayFront>`.
 
-- [ ] Failing tests, `today.test.ts`. Fixed `now = 2026-10-18T11:44:00Z`; fixture sources `clean`, `tweaked` (flags
+- [x] Failing tests, `today.test.ts`. Fixed `now = 2026-10-18T11:44:00Z`; fixture sources `clean`, `tweaked` (flags
       `['tweaked']`), `mature` (flags `['nsfw']`), `declared` (`feedNsfw: true`) and `blocked`.
   - `featureCandidates`:
     - "keeps an item with an image and an app the same source lists, dated in the last 30 days".
@@ -2764,14 +2779,14 @@ it('orders labels as LABELS does', () =>
     - "the newest `latest_date` first, at most one per canonical source, limit 10": twelve rows over three sources, at
       most one per source.
     - "keeps tweaked and mature rows", because labels and blur handle them.
-- [ ] Failing test, `news.test.ts`: "`recent` drops a second item with the same title and date from a mirror, keeping
+- [x] Failing test, `news.test.ts`: "`recent` drops a second item with the same title and date from a mirror, keeping
       the more trusted source's".
-- [ ] Failing tests, `daily.test.ts`:
+- [x] Failing tests, `daily.test.ts`:
   - "the same day picks the same item".
   - "thirty consecutive days over five items pick at least three different ones".
   - "an empty list picks nothing".
   - "a malformed day throws a `TypeError`".
-- [ ] Failing test, `hub.test.ts` (data): "`today` composes §7.6".
+- [x] Failing test, `hub.test.ts` (data): "`today` composes §7.6".
   - The spotlight is `pickDaily` over the spotlight candidates.
   - The picks never come from the spotlight's source.
   - The feature is `pickDaily` over the feature candidates.
@@ -2779,22 +2794,22 @@ it('orders labels as LABELS does', () =>
 - [ ] Run them and see them fail:
       `pnpm --filter @altshelf/db test __tests__/repository/today.test.ts __tests__/repository/news.test.ts`, then
       `pnpm --filter @altshelf/web test __tests__/lib/daily.test.ts __tests__/lib/clock.test.ts __tests__/data/db/hub.test.ts`.
-- [ ] `today.ts`: the four reads, as SQL over `news`, `sources`, `apps` and `catalog`, the way `news.recent` is written.
+- [x] `today.ts`: the four reads, as SQL over `news`, `sources`, `apps` and `catalog`, the way `news.recent` is written.
       The windows are measured from `options.now`, never `unixepoch()`. "Mature" is
       `flags contains 'nsfw' or feed_nsfw`. `pickDaily` hashes the day with FNV-1a 32-bit and takes it modulo the
       length.
-- [ ] Failing test, `apps/web/__tests__/lib/clock.test.ts`:
+- [x] Failing test, `apps/web/__tests__/lib/clock.test.ts`:
   - "`now()` is `ALTSHELF_NOW` when it is set outside production".
   - "`now()` ignores it in production".
   - "`now()` throws on an unparseable value".
-- [ ] `clock.ts`; `data/db/hub.ts` (`statsOf`'s read time) and `news-view.ts` read `now()` instead of `new Date()`.
-- [ ] `todayOf` takes `now()` as §7.6's "now", and `day` as its UTC date (`toISOString().slice(0, 10)`).
+- [x] `clock.ts`; `data/db/hub.ts` (`statsOf`'s read time) and `news-view.ts` read `now()` instead of `new Date()`.
+- [x] `todayOf` takes `now()` as §7.6's "now", and `day` as its UTC date (`toISOString().slice(0, 10)`).
   - It reads the four candidate sets, `catalog.shelf(db, 'popular', 15, scope)`, `topSourcesOf` and `newsOf`.
   - It picks the spotlight first, then the feature, then the picks with the spotlight's source excluded, all with
     `pickDaily`.
   - It maps rows through `toListing`, `toSourceView` and `toNewsItem`.
 - [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(db): Today's cards chosen by rule from what feeds publish`, then run `pnpm plan:status`.
+- [x] Commit: `feat(db): choose today's cards by rule from what feeds publish`, then run `pnpm plan:status`.
 
 ### Task 46: the Today page
 
@@ -3579,7 +3594,6 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
 - Modify:
   - `apps/web/playwright.config.ts` (`webServer.env.ALTSHELF_NOW: '2026-10-19T09:00:00Z'`; a `toHaveScreenshot` default
     of `{ animations: 'disabled', caret: 'hide' }`);
-  - `apps/web/data/db/hub.ts` and `apps/web/modules/hub/news-view.ts` (`new Date()` → `now()`);
   - `.github/workflows/e2e.yml` (a `workflow_dispatch` input, `update-screenshots`).
 
 **Interfaces.**
@@ -3614,8 +3628,8 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
 - [ ] Make the images deterministic. Before each `goto`, `page.route` fulfils every `/_next/image**` request and every
       cross-origin image with `placeholder.png`, so no capture depends on a publisher's host. Mask nothing else.
 - [ ] Run it and see it fail for want of baselines: `pnpm --filter @altshelf/web build && pnpm e2e screenshots.spec.ts`.
-- [ ] Move `data/db/hub.ts`'s `readAt` and `news-view.ts`'s default `now` onto `now()`, so relative dates render the
-      same under `ALTSHELF_NOW`. The existing unit tests stay green.
+- [ ] Every page's instant already goes through `now()` (Task 45), so dates render the same under `ALTSHELF_NOW`. The
+      existing unit tests stay green.
 - [ ] Add the `update-screenshots` input to `e2e.yml`. When it is true, the job runs
       `pnpm e2e screenshots.spec.ts --update-snapshots` and uploads `apps/web/__e2e-tests-snapshots__` as an artifact.
       Trigger it over SSH-pushed changes (the gh token has no `workflow` scope), download the artifact, look at every

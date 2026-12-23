@@ -6,7 +6,7 @@ import BrowsePage from '@/app/[locale]/[store]/(hub)/apps/page'
 import { BrowseResults } from '@/modules/hub/browse-results'
 import { SearchResults } from '@/modules/hub/search-results'
 import type { StoreFilter } from '@/modules/shell/preferences'
-import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
+import { EMPTY, NEWS, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -387,5 +387,14 @@ describe('the rest of the results', () => {
 
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('the Apps page’s clock (ADR 0048)', () => {
+  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
+    stubHub({ news: () => Promise.resolve([{ ...NEWS[0]!, date: '2026-09-04T00:00:00.000Z' }]) })
+    render(await results())
+
+    expect(await screen.findByText('Pinned')).toBeInTheDocument()
   })
 })

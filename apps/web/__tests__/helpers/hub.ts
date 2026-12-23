@@ -15,7 +15,8 @@ import type {
   HubRepository,
   SearchResult,
   Shelf,
-  Stats
+  Stats,
+  TodayFront
 } from '@/data/hub-types'
 import type { VersionView } from '@/data/types'
 
@@ -91,7 +92,26 @@ export const GAMES_FRONT: CategoryFront = {
   sources: [STIX]
 }
 
+/** Today with every card in it: the feature, the spotlight, another source's picks, and the shelves. */
+const TODAY: TodayFront = {
+  day: '2026-09-03',
+  feature: { item: NEWS[0]!, listing: DELTA },
+  spotlight: {
+    source: STIX,
+    headerUrl: 'https://cdn.example.invalid/header.png',
+    tint: 'oklch(0.7 0.1 200)',
+    featured: [DELTA, CLIP, DOLPHIN]
+  },
+  picks: { source: FRINGE, listings: [DOLPHIN, DELTA_BETA, PROVENANCE] },
+  newAndUpdated: [DELTA, CLIP],
+  popular: [DOLPHIN],
+  topSources: [STIX, FRINGE],
+  news: NEWS
+}
+
 const FULL: HubRepository = {
+  today: () => Promise.resolve(TODAY),
+  instant: () => Promise.resolve(new Date('2026-09-03T00:00:00.000Z')),
   shelves: () => Promise.resolve(SHELVES),
   categoryFront: (category) => Promise.resolve(category === 'games' ? GAMES_FRONT : null),
   categories: () => Promise.resolve(CATEGORIES),
@@ -122,6 +142,8 @@ export function resetHub(): void {
 
 /** An empty catalogue: nothing is indexed, which is what a fresh deployment looks like. */
 export const EMPTY: Partial<HubRepository> = {
+  today: () => Promise.resolve({ day: null, newAndUpdated: [], popular: [], topSources: [], news: [] }),
+  instant: () => Promise.resolve(null),
   shelves: () => Promise.resolve([]),
   categoryFront: () => Promise.resolve(null),
   categories: () => Promise.resolve([]),

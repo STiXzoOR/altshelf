@@ -19,9 +19,11 @@ import {
   searchOf,
   shelvesOf,
   statsOf,
+  todayOf,
   topSourcesOf,
   versionsOf
 } from './db/hub.ts'
+import { instantOf } from './db/instant.ts'
 import type { HubRepository } from './hub-types.ts'
 
 /**
@@ -32,6 +34,7 @@ import type { HubRepository } from './hub-types.ts'
  */
 export function hub(): HubRepository {
   return {
+    today: todayOf,
     shelves: shelvesOf,
     categoryFront: categoryFrontOf,
     categories: categoriesOf,
@@ -41,6 +44,7 @@ export function hub(): HubRepository {
     news: newsOf,
     search: searchOf,
     lastIndexedAt: lastIndexedAtOf,
+    instant: instantOf,
     bundleIds: bundleIdsOf,
     topSources: topSourcesOf,
     stats: statsOf

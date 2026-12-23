@@ -24,6 +24,8 @@ interface NewsListProps {
   source: SourceView
   /** Where a lockup goes: the bundle id is encoded and appended. */
   hrefBase: string
+  /** When the catalogue was last indexed, which says what is pinned. */
+  now: Date | null
 }
 
 export function NewsList(props: NewsListProps) {
@@ -43,7 +45,7 @@ export function NewsList(props: NewsListProps) {
         return (
           <NewsCard
             key={item.id}
-            item={toNewsView(format, item, { pinned: t('newsPinned') })}
+            item={toNewsView(format, item, { pinned: t('newsPinned'), now: props.now })}
             icon={
               item.imageUrl !== undefined ? undefined : listing === undefined ? (
                 <SourceIcon source={props.source} size='hero' />

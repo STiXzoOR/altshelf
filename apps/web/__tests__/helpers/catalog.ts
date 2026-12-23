@@ -71,8 +71,12 @@ const NEWS_ITEMS: readonly NewsItem[] = [
   { id: 'pal-open', title: 'AltStore PAL is open in France', date: '2026-08-28T00:00:00.000Z' }
 ]
 
+/** When the catalogue was last indexed, which is a page's now (ADR 0048). */
+const INSTANT = new Date('2026-09-03T00:00:00.000Z')
+
 /** What a page reads when the test has not said otherwise. */
 const FULL: CatalogRepository = {
+  instant: () => Promise.resolve(INSTANT),
   source: (slug) => Promise.resolve(slug === SLUG ? SOURCE : null),
   listings: (slug) => Promise.resolve(slug === SLUG ? LISTINGS : []),
   app: (slug, bundleId) => Promise.resolve(slug === SLUG && bundleId === BUNDLE_ID ? APP : null),
@@ -96,6 +100,7 @@ export function resetCatalog(): void {
 
 /** An empty catalogue: every slug is absent, which is what makes a page call `notFound`. */
 export const NOTHING: Partial<CatalogRepository> = {
+  instant: () => Promise.resolve(null),
   source: () => Promise.resolve(null),
   listings: () => Promise.resolve([]),
   app: () => Promise.resolve(null),

@@ -1,0 +1,428 @@
+import { describe, expect, it } from 'vitest'
+import type { StoreScope } from '../../src/repository/scope.ts'
+import { today } from '../../src/repository/today.ts'
+import { type AppInsert, appsTable } from '../../src/schema/apps.ts'
+import { type CatalogInsert, catalogTable } from '../../src/schema/catalog.ts'
+import { type NewsInsert, newsTable } from '../../src/schema/news.ts'
+import { type SourceInsert, sourcesTable } from '../../src/schema/sources.ts'
+import { type TestDatabase, withTestDb } from '../../src/test.ts'
+
+/** The rules of redesign spec §7.6, over rows small enough to read. */
+const NOW = new Date('2026-10-18T11:44:00Z')
+const PAL = { kinds: ['pal'] } as const
+
+const daysBefore = (days: number): Date => new Date(NOW.getTime() - days * 86_400_000)
+
+const seedSource = async (db: TestDatabase, id: string, options: Partial<SourceInsert> = {}) =>
+  db
+    .insert(sourcesTable)
+    .values({ id, slug: id, url: `https://${id}.example/apps.json`, trust: 'community', ...options })
+
+const seedApp = async (
+  db: TestDatabase,
+  sourceId: string,
+  bundleId: string,
+  options: Partial<Omit<AppInsert, 'bundleId' | 'sourceId'>> = {}
+) => db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, kinds: ['ipa'], ...options })
+
+const seedNews = async (
+  db: TestDatabase,
+  sourceId: string,
+  identifier: string,
+  date: Date | null,
+  options: Partial<Omit<NewsInsert, 'date' | 'identifier' | 'sourceId'>> = {}
+) =>
+  db.insert(newsTable).values({
+    sourceId,
+    identifier,
+    date,
+    title: identifier,
+    imageUrl: 'https://cdn.example.invalid/news.png',
+    appBundleId: `com.${sourceId}`,
+    ...options
+  })
+
+const seedRow = async (
+  db: TestDatabase,
+  bundleId: string,
+  canonicalSourceId: string,
+  options: Partial<Omit<CatalogInsert, 'bundleId' | 'canonicalSourceId'>> = {}
+) =>
+  db.insert(catalogTable).values({
+    bundleId,
+    canonicalSourceId,
+    sourceIds: [canonicalSourceId],
+    sourceCount: 1,
+    name: bundleId,
+    kinds: ['ipa'],
+    ...options
+  })
+
+/** The five sources the rules tell apart, each with one app of its own. */
+const seedFive = async (db: TestDatabase, options: Partial<SourceInsert> = {}) => {
+  await seedSource(db, 'clean', options)
+  await seedSource(db, 'tweaked', { ...options, flags: ['tweaked'] })
+  await seedSource(db, 'mature', { ...options, flags: ['nsfw'] })
+  await seedSource(db, 'declared', { ...options, feedNsfw: true })
+  await seedSource(db, 'blocked', { ...options, blocked: true })
+  for (const id of ['clean', 'tweaked', 'mature', 'declared', 'blocked']) {
+    await seedApp(db, id, `com.${id}`)
+  }
+}
+
+describe('today.featureCandidates', () => {
+  const found = async (db: TestDatabase, scope?: StoreScope) =>
+    (await today.featureCandidates(db, { now: NOW, ...(scope === undefined ? {} : { scope }) })).map(
+      (candidate) => candidate.item.identifier
+    )
+
+  it('keeps an item with an image and an app the same source lists, dated in the last 30 days', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.clean', 'clean', { category: 'games', labels: [] })
+      await seedNews(db, 'clean', 'fresh', daysBefore(2))
+
+      const candidates = await today.featureCandidates(db, { now: NOW })
+
+      expect(candidates).toHaveLength(1)
+      expect(candidates[0]?.item.identifier).toBe('fresh')
+      expect(candidates[0]?.source.slug).toBe('clean')
+      expect(candidates[0]?.app.bundleId).toBe('com.clean')
+      // The category the hub decided, as every other read answers.
+      expect(candidates[0]?.app.category).toBe('games')
+    })
+  })
+
+  it('widens to 90 days only when nothing qualifies in 30', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedNews(db, 'clean', 'ancient', daysBefore(91))
+      await seedNews(db, 'clean', 'old', daysBefore(45))
+      expect(await found(db)).toEqual(['old'])
+
+      await seedNews(db, 'clean', 'recent', daysBefore(10))
+      expect(await found(db)).toEqual(['recent'])
+    })
+  })
+
+  it('excludes an item dated after now, and an undated one', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedNews(db, 'clean', 'pinned', daysBefore(-1))
+      await seedNews(db, 'clean', 'undated', null)
+
+      expect(await found(db)).toEqual([])
+    })
+  })
+
+  it('excludes an item without an image, and one naming an app the source does not list', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedNews(db, 'clean', 'bare', daysBefore(1), { imageUrl: null })
+      await seedNews(db, 'clean', 'elsewhere', daysBefore(9), { appBundleId: 'com.tweaked' })
+      await seedNews(db, 'clean', 'general', daysBefore(16), { appBundleId: null })
+
+      expect(await found(db)).toEqual([])
+    })
+  })
+
+  it('excludes mature sources, by flag and by the feed’s own word, but keeps tweaked ones', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      for (const id of ['tweaked', 'mature', 'declared']) {
+        await seedNews(db, id, id, daysBefore(1))
+      }
+
+      expect(await found(db)).toEqual(['tweaked'])
+    })
+  })
+
+  it('excludes a mature app its own source does not say is one, whether or not a run has labelled it', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedApp(db, 'clean', 'com.undecided')
+      await seedRow(db, 'com.clean', 'mature', { labels: ['mature'] })
+      await seedRow(db, 'com.undecided', 'clean', { labels: null, flags: ['nsfw'] })
+      await seedNews(db, 'clean', 'decided', daysBefore(1))
+      await seedNews(db, 'clean', 'undecided', daysBefore(9), { appBundleId: 'com.undecided' })
+
+      expect(await found(db)).toEqual([])
+    })
+  })
+
+  it('keeps an app only another carrier is flagged for, once a run has labelled it', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.clean', 'clean', { labels: [], flags: ['nsfw'] })
+      await seedNews(db, 'clean', 'fine', daysBefore(1))
+
+      expect(await found(db)).toEqual(['fine'])
+    })
+  })
+
+  it('keeps at most one item per source per 7-day bucket, the newest', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedNews(db, 'clean', 'three', daysBefore(3))
+      await seedNews(db, 'clean', 'two', daysBefore(2))
+      expect(await found(db)).toEqual(['two'])
+
+      await seedNews(db, 'clean', 'nine', daysBefore(9))
+      await seedNews(db, 'tweaked', 'other', daysBefore(4))
+      expect(await found(db)).toEqual(['two', 'other', 'nine'])
+    })
+  })
+
+  it('does not let a mature app take its source’s place for the week', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedApp(db, 'clean', 'com.adult')
+      await seedRow(db, 'com.adult', 'mature', { labels: ['mature'] })
+      await seedNews(db, 'clean', 'adult', daysBefore(1), { appBundleId: 'com.adult' })
+      await seedNews(db, 'clean', 'fine', daysBefore(2))
+
+      expect(await found(db)).toEqual(['fine'])
+    })
+  })
+
+  it('honours the store scope on the app', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedApp(db, 'clean', 'com.market', { kinds: ['pal'] })
+      await seedNews(db, 'clean', 'archive', daysBefore(1))
+      await seedNews(db, 'clean', 'market', daysBefore(2), { appBundleId: 'com.market' })
+
+      expect(await found(db, PAL)).toEqual(['market'])
+    })
+  })
+
+  it('drops blocked sources', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedNews(db, 'blocked', 'gone', daysBefore(1))
+
+      expect(await found(db)).toEqual([])
+    })
+  })
+})
+
+describe('today.spotlightCandidates', () => {
+  const HEADER = {
+    headerUrl: 'https://cdn.example.invalid/header.png',
+    iconUrl: 'https://cdn.example.invalid/icon.png'
+  }
+  const slugs = async (db: TestDatabase, scope?: StoreScope) =>
+    (await today.spotlightCandidates(db, scope === undefined ? {} : { scope })).map(
+      (candidate) => candidate.source.slug
+    )
+
+  it('requires a header image that differs from the icon', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'same', { headerUrl: HEADER.iconUrl, iconUrl: HEADER.iconUrl })
+      await seedSource(db, 'none', { iconUrl: HEADER.iconUrl })
+      await seedSource(db, 'iconless', { headerUrl: HEADER.headerUrl })
+      await seedSource(db, 'both', HEADER)
+      for (const id of ['same', 'none', 'iconless', 'both']) {
+        await seedApp(db, id, `com.${id}`)
+      }
+
+      expect(await slugs(db)).toEqual(['both', 'iconless'])
+    })
+  })
+
+  it('excludes mature and blocked sources, and keeps tweaked ones', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db, HEADER)
+
+      expect(await slugs(db)).toEqual(['clean', 'tweaked'])
+    })
+  })
+
+  const featured = async (db: TestDatabase, scope?: StoreScope) =>
+    (await today.spotlightCandidates(db, scope === undefined ? {} : { scope }))[0]?.featured.map((app) => app.bundleId)
+
+  it('carries the featured apps in feed order, the first five that resolve', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'clean', { ...HEADER, featuredApps: ['f', 'missing', 'b', 'f', 'e', 'a', 'd', 'c'] })
+      for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
+        await seedApp(db, 'clean', id)
+      }
+
+      expect(await featured(db)).toEqual(['f', 'b', 'e', 'a', 'd'])
+    })
+  })
+
+  it('falls back to the source’s first five apps in feed order when it lists none', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'clean', HEADER)
+      for (const id of ['z', 'y', 'x', 'w', 'v', 'u']) {
+        await seedApp(db, 'clean', id)
+      }
+
+      expect(await featured(db)).toEqual(['z', 'y', 'x', 'w', 'v'])
+    })
+  })
+
+  it('shows what the store can install, and drops a source with nothing for it', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'archives', HEADER)
+      await seedApp(db, 'archives', 'com.archive')
+      await seedSource(db, 'market', { ...HEADER, featuredApps: ['com.ipa'] })
+      await seedApp(db, 'market', 'com.ipa')
+      await seedApp(db, 'market', 'com.pal', { kinds: ['pal'] })
+
+      expect(await slugs(db, PAL)).toEqual(['market'])
+      expect(await featured(db, PAL)).toEqual(['com.pal'])
+    })
+  })
+
+  it('never shows a mature app, whether or not a run has labelled it', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'clean', { ...HEADER, featuredApps: ['decided', 'undecided', 'fine'] })
+      for (const id of ['decided', 'undecided', 'fine']) {
+        await seedApp(db, 'clean', id)
+      }
+      await seedRow(db, 'decided', 'mature', { labels: ['mature'] })
+      await seedRow(db, 'undecided', 'clean', { labels: null, flags: ['nsfw'] })
+
+      expect(await featured(db)).toEqual(['fine'])
+    })
+  })
+
+  it('orders by latest activity: the newer of the newest app version and the newest news item', async () => {
+    await withTestDb(async (db) => {
+      for (const id of ['quiet', 'released', 'announced', 'undated']) {
+        await seedSource(db, id, HEADER)
+      }
+      await seedApp(db, 'quiet', 'com.quiet', { latestDate: daysBefore(50) })
+      await seedApp(db, 'released', 'com.released', { latestDate: daysBefore(5) })
+      await seedApp(db, 'released', 'com.older', { latestDate: daysBefore(80) })
+      await seedNews(db, 'released', 'older', daysBefore(60))
+      await seedApp(db, 'announced', 'com.announced', { latestDate: daysBefore(70) })
+      await seedNews(db, 'announced', 'newer', daysBefore(1))
+      await seedApp(db, 'undated', 'com.undated')
+
+      const candidates = await today.spotlightCandidates(db, {})
+
+      expect(candidates.map((candidate) => [candidate.source.slug, candidate.lastActivity])).toEqual([
+        ['announced', daysBefore(1)],
+        ['released', daysBefore(5)],
+        ['quiet', daysBefore(50)],
+        ['undated', null]
+      ])
+    })
+  })
+})
+
+describe('today.picksCandidates', () => {
+  const seedPicks = async (db: TestDatabase, id: string, count: number, options: Partial<SourceInsert> = {}) => {
+    const bundleIds = Array.from({ length: count }, (_, index) => `com.${id}.${index}`)
+    await seedSource(db, id, { featuredApps: bundleIds, ...options })
+    for (const bundleId of bundleIds) {
+      await seedApp(db, id, bundleId)
+    }
+  }
+  const slugs = async (db: TestDatabase, scope?: StoreScope) =>
+    (await today.picksCandidates(db, scope === undefined ? {} : { scope })).map((candidate) => candidate.source.slug)
+
+  it('requires three or more featured apps that resolve', async () => {
+    await withTestDb(async (db) => {
+      await seedPicks(db, 'three', 3)
+      await seedPicks(db, 'two', 2)
+      await seedSource(db, 'ghosts', { featuredApps: ['com.ghost.a', 'com.ghost.b', 'com.ghosts'] })
+      await seedApp(db, 'ghosts', 'com.ghosts')
+
+      const candidates = await today.picksCandidates(db, {})
+
+      expect(candidates.map((candidate) => candidate.source.slug)).toEqual(['three'])
+      expect(candidates[0]?.featured.map((app) => app.bundleId)).toEqual(['com.three.0', 'com.three.1', 'com.three.2'])
+    })
+  })
+
+  it('counts only what the store can install', async () => {
+    await withTestDb(async (db) => {
+      await seedPicks(db, 'archives', 3)
+      await seedSource(db, 'market', { featuredApps: ['com.a', 'com.b', 'com.c', 'com.d'] })
+      for (const id of ['com.a', 'com.b', 'com.c']) {
+        await seedApp(db, 'market', id, { kinds: ['pal'] })
+      }
+      await seedApp(db, 'market', 'com.d')
+
+      expect(await slugs(db, PAL)).toEqual(['market'])
+      expect(await slugs(db)).toEqual(['archives', 'market'])
+    })
+  })
+
+  it('excludes mature and blocked sources, and keeps tweaked ones', async () => {
+    await withTestDb(async (db) => {
+      await seedPicks(db, 'mature', 3, { flags: ['nsfw'] })
+      await seedPicks(db, 'declared', 3, { feedNsfw: true })
+      await seedPicks(db, 'blocked', 3, { blocked: true })
+      await seedPicks(db, 'tweaked', 3, { flags: ['tweaked'] })
+
+      expect(await slugs(db)).toEqual(['tweaked'])
+    })
+  })
+
+  it('does not count a mature app, whether or not a run has labelled it', async () => {
+    await withTestDb(async (db) => {
+      await seedPicks(db, 'decided', 3)
+      await seedRow(db, 'com.decided.0', 'mature', { labels: ['mature'] })
+      await seedPicks(db, 'undecided', 3)
+      await seedRow(db, 'com.undecided.0', 'undecided', { labels: null, flags: ['nsfw'] })
+
+      expect(await slugs(db)).toEqual([])
+    })
+  })
+})
+
+describe('today.newAndUpdated', () => {
+  const found = async (db: TestDatabase, limit = 10, scope?: StoreScope) =>
+    (await today.newAndUpdated(db, { limit, ...(scope === undefined ? {} : { scope }) })).map((row) => row.bundleId)
+
+  it('answers the newest first, at most one per canonical source', async () => {
+    await withTestDb(async (db) => {
+      for (const id of ['a', 'b', 'c']) {
+        await seedSource(db, id)
+      }
+      // Twelve rows, the newest first: a, b, c, a, b, c, and so on.
+      for (let index = 0; index < 12; index += 1) {
+        const source = ['a', 'b', 'c'][index % 3] ?? 'a'
+        await seedRow(db, `com.${source}.${index}`, source, { latestDate: daysBefore(index) })
+      }
+
+      expect(await found(db)).toEqual(['com.a.0', 'com.b.1', 'com.c.2'])
+      expect(await found(db, 2)).toEqual(['com.a.0', 'com.b.1'])
+    })
+  })
+
+  it('keeps tweaked and mature rows, because labels and the blur handle them', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.tweaked', 'tweaked', { latestDate: daysBefore(1), labels: ['tweaked'] })
+      await seedRow(db, 'com.mature', 'mature', { latestDate: daysBefore(2), labels: ['mature'] })
+
+      expect(await found(db)).toEqual(['com.tweaked', 'com.mature'])
+    })
+  })
+
+  it('leaves out an app no feed dated, and one whose source is blocked', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.clean', 'clean')
+      await seedRow(db, 'com.blocked', 'blocked', { latestDate: daysBefore(1) })
+
+      expect(await found(db)).toEqual([])
+    })
+  })
+
+  it('takes each source’s newest the store can install', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.archive', 'clean', { latestDate: daysBefore(1) })
+      await seedRow(db, 'com.market', 'clean', { latestDate: daysBefore(2), kinds: ['pal'] })
+
+      expect(await found(db, 10, PAL)).toEqual(['com.market'])
+    })
+  })
+})

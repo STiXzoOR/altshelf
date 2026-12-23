@@ -157,3 +157,13 @@ describe('a card without a picture on the hub (2026-09-07)', () => {
     expect(icons[1]?.querySelector('[data-slot="source-icon"]')).not.toBeNull()
   })
 })
+
+describe('the hub news page’s clock (ADR 0048)', () => {
+  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
+    stubHub({ news: () => Promise.resolve([{ ...NEWS[0]!, date: '2026-09-04T00:00:00.000Z' }]) })
+    render(await News(params))
+
+    expect(await screen.findByText('Pinned')).toBeInTheDocument()
+    expect(screen.queryByText('4 September 2026')).toBeNull()
+  })
+})

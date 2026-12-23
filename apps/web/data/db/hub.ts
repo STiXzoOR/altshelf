@@ -6,16 +6,18 @@
  * goes stale for one visitor and never for anyone else.
  */
 import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
-import { type Label, labelsOf } from '@altshelf/constants/labels'
 import { kindsFor } from '@altshelf/constants/stores'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
-import { news } from '@altshelf/db/repository/news'
+import { catalogLabels } from '@altshelf/db/repository/listing-labels'
+import { news, type NewsWithSource } from '@altshelf/db/repository/news'
 import { sources } from '@altshelf/db/repository/sources'
+import { today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
+import { pickDaily } from '@/lib/daily'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
@@ -29,7 +31,8 @@ import {
   type SearchQuery,
   type SearchResult,
   type Shelf,
-  type Stats
+  type Stats,
+  type TodayFront
 } from '../hub-types.ts'
 import {
   asScreenshots,
@@ -40,6 +43,7 @@ import {
   toVersionView,
   type VersionView
 } from '../types.ts'
+import { instantOf } from './instant.ts'
 import { scopeOf } from './store-scope.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
@@ -60,15 +64,6 @@ const SEARCH_PAGE_SIZE = 24
 /** `pal` and `ipa` are the whole set; anything else in the column was written by a schema that has moved on. */
 const asKinds = (values: readonly string[]): readonly Kind[] =>
   values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
-
-/**
- * The labels the run decided for a row's recommended copy.
- *
- * A build can render a snapshot older than the column, whose rows have no answer yet. The carriers' joined flags stand
- * in until the next run: that labels too much, and too little would show mature artwork without its blur.
- */
-const catalogLabels = (row: CatalogRow): readonly Label[] =>
-  row.labels ?? labelsOf({ flags: row.flags, feedNsfw: false, beta: false, kinds: asKinds(row.kinds), patreon: false })
 
 /**
  * A catalogue row as a row on a shelf.
@@ -286,25 +281,112 @@ export async function versionsOf(bundleId: string): Promise<readonly VersionView
   return (await versions.forApp(db, source.id, bundleId)).map(toVersionView)
 }
 
-export async function newsOf(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]> {
-  const rows = await news.recent(handle(), limit, scopeOf(store))
+/** An item with the source that published it and the app it names, or `null` when the row cannot be shown. */
+function toHubNewsItem(row: NewsWithSource): HubNewsItem | null {
+  const item = toNewsItem(row)
+  // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
+  // than a blank byline offers.
+  return item === null
+    ? null
+    : {
+        ...item,
+        sourceSlug: row.sourceSlug,
+        sourceName: row.sourceName ?? row.sourceSlug,
+        source: toSourceView(row.source),
+        ...(row.app === null ? {} : { listing: toListing(row.app, row.source) })
+      }
+}
 
-  return rows.flatMap((row) => {
-    const item = toNewsItem(row)
-    // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
-    // than a blank byline offers.
-    return item === null
-      ? []
-      : [
-          {
-            ...item,
-            sourceSlug: row.sourceSlug,
-            sourceName: row.sourceName ?? row.sourceSlug,
-            source: toSourceView(row.source),
-            ...(row.app === null ? {} : { listing: toListing(row.app, row.source) })
+export async function newsOf(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]> {
+  const rows = await news.recent(handle(), limit, scopeOf(store), (await instantOf()) ?? undefined)
+
+  return rows.map(toHubNewsItem).filter((item) => item !== null)
+}
+
+/** How many apps, sources and news items Today's shelves hold. */
+const NEW_AND_UPDATED_SIZE = 10
+const TOP_SOURCES_SIZE = 12
+const NEWS_SIZE = 6
+
+type TodayCards = Pick<TodayFront, 'feature' | 'picks' | 'spotlight'>
+
+/** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
+async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
+  const db = handle()
+  const scope = scopeOf(store)
+  const options = scope === undefined ? {} : { scope }
+  const [spotlights, features, lists] = await Promise.all([
+    today.spotlightCandidates(db, options),
+    today.featureCandidates(db, { ...options, now }),
+    today.picksCandidates(db, options)
+  ])
+
+  const spotlight = pickDaily(spotlights, day)
+  const feature = pickDaily(features, day)
+  const picks = pickDaily(
+    lists.filter((candidate) => candidate.source.id !== spotlight?.source.id),
+    day
+  )
+
+  const headerUrl = spotlight?.source.headerUrl ?? null
+  const item =
+    feature === undefined
+      ? null
+      : toHubNewsItem({
+          ...feature.item,
+          sourceSlug: feature.source.slug,
+          sourceName: feature.source.name,
+          source: feature.source,
+          app: feature.app
+        })
+
+  return {
+    ...(feature === undefined || item === null
+      ? {}
+      : { feature: { item, listing: toListing(feature.app, feature.source) } }),
+    ...(spotlight === undefined || headerUrl === null
+      ? {}
+      : {
+          spotlight: {
+            source: toSourceView(spotlight.source),
+            headerUrl,
+            ...(spotlight.source.tint === null ? {} : { tint: spotlight.source.tint }),
+            featured: spotlight.featured.map((app) => toListing(app, spotlight.source))
           }
-        ]
-  })
+        }),
+    ...(picks === undefined
+      ? {}
+      : {
+          picks: {
+            source: toSourceView(picks.source),
+            listings: picks.featured.map((app) => toListing(app, picks.source))
+          }
+        })
+  }
+}
+
+/** Today's page, by the rules of redesign spec §7.6. Its day is the catalogue's, so it holds until the next deployment. */
+export async function todayOf(store: StoreFilter): Promise<TodayFront> {
+  const db = handle()
+  const scope = scopeOf(store)
+  const now = await instantOf()
+  const day = now === null ? null : now.toISOString().slice(0, 10)
+  const [cards, newest, popular, topSources, items] = await Promise.all([
+    now === null || day === null ? {} : cardsOf(now, day, store),
+    today.newAndUpdated(db, { limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
+    catalog.shelf(db, 'popular', SHELF_SIZE, scope),
+    topSourcesOf(TOP_SOURCES_SIZE, store),
+    newsOf(NEWS_SIZE, store)
+  ])
+
+  return {
+    day,
+    ...cards,
+    newAndUpdated: newest.map(toCatalogListing),
+    popular: popular.map(toCatalogListing),
+    topSources,
+    news: items
+  }
 }
 
 /**

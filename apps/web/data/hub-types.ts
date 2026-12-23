@@ -82,6 +82,26 @@ export interface HubNewsItem extends NewsItem {
   listing?: Listing
 }
 
+/**
+ * Today, chosen by rule from what the feeds publish (redesign spec §7.6). A card nothing qualifies for is absent, and
+ * nothing here is chosen by the moment the page is rendered.
+ */
+export interface TodayFront {
+  /** The UTC day of the last index run, which picks the three cards. `null` before the first, and then there are none. */
+  day: string | null
+  /** A news item with a picture, and the app it is about. Never mature. */
+  feature?: { item: HubNewsItem; listing: Listing }
+  /** One source and the apps it puts first. Never mature. */
+  spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }
+  /** The apps a second source chose, three to five of them. Never mature, never the spotlight's source. */
+  picks?: { source: SourceView; listings: readonly Listing[] }
+  newAndUpdated: readonly Listing[]
+  /** What the most sources carry. */
+  popular: readonly Listing[]
+  topSources: readonly SourceView[]
+  news: readonly HubNewsItem[]
+}
+
 /** A page of search results, and where the next one starts. */
 export interface SearchResult {
   listings: readonly Listing[]
@@ -121,6 +141,7 @@ export interface DirectoryQuery {
  */
 export interface HubRepository {
   /** Every read that answers with listings, sources, news or counts takes the reader's store (ADR 0043). */
+  today(store: StoreFilter): Promise<TodayFront>
   shelves(store: StoreFilter): Promise<readonly Shelf[]>
   categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
   categories(store: StoreFilter): Promise<readonly CategoryCount[]>
@@ -132,6 +153,8 @@ export interface HubRepository {
   search(query: SearchQuery): Promise<SearchResult>
   /** When a run last read any feed successfully, as an ISO instant. `null` on a deployment nothing has indexed. */
   lastIndexedAt(): Promise<string | null>
+  /** What a page measures an item's date against: `lastIndexedAt`, or what stands in for it under test. */
+  instant(): Promise<Date | null>
   /** Every bundle id the catalogue holds, capped. The sitemap's read, and nothing else's. */
   bundleIds(limit: number): Promise<readonly string[]>
   /** The home page's top sources, in the directory's order (§19.7). */

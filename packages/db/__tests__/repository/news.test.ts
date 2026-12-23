@@ -183,3 +183,67 @@ describe('news.recent and the source that published each item', () => {
     })
   })
 })
+
+describe('news.recent and mirrors (redesign spec §7.6)', () => {
+  const DATE = new Date('2026-09-01T00:00:00.000Z')
+  const MIRROR = 'mirror.example'
+
+  const given = async (db: TestDatabase) => {
+    await db
+      .insert(sourcesTable)
+      .values({ id: MIRROR, slug: 'a-mirror', url: `https://${MIRROR}`, trust: 'unverified' })
+    await seedSource(db)
+  }
+
+  it('drops a second item with the same title and date from a mirror, keeping the more trusted source’s', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.insert(newsTable).values({ sourceId: MIRROR, identifier: 'copy', title: 'Out now', date: DATE })
+      await db.insert(newsTable).values({ sourceId: SOURCE, identifier: 'original', title: 'Out now', date: DATE })
+
+      expect((await news.recent(db, 20)).map((row) => row.identifier)).toEqual(['original'])
+      // Counted before the limit, so a mirror never costs the page a card.
+      await seed(db, 'older', new Date('2026-08-01T00:00:00.000Z'))
+      expect((await news.recent(db, 2)).map((row) => row.identifier)).toEqual(['original', 'older'])
+    })
+  })
+
+  it('keeps the same title on another date, and two of one source’s own', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.insert(newsTable).values([
+        { sourceId: SOURCE, identifier: 'one', title: 'Update', date: DATE },
+        { sourceId: SOURCE, identifier: 'two', title: 'Update', date: DATE },
+        { sourceId: MIRROR, identifier: 'earlier', title: 'Update', date: new Date('2026-08-01T00:00:00.000Z') }
+      ])
+
+      expect((await news.recent(db, 20)).map((row) => row.identifier).toSorted()).toEqual(['earlier', 'one', 'two'])
+    })
+  })
+
+  it('keeps the mirror’s when the store can install nothing of the other source’s', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.insert(appsTable).values({ sourceId: SOURCE, bundleId: 'com.ipa', name: 'Archive', kinds: ['ipa'] })
+      await db.insert(appsTable).values({ sourceId: MIRROR, bundleId: 'com.pal', name: 'Market', kinds: ['pal'] })
+      await db.insert(newsTable).values({ sourceId: MIRROR, identifier: 'copy', title: 'Out now', date: DATE })
+      await db.insert(newsTable).values({ sourceId: SOURCE, identifier: 'original', title: 'Out now', date: DATE })
+
+      expect((await news.recent(db, 20, { kinds: ['pal'] })).map((row) => row.identifier)).toEqual(['copy'])
+    })
+  })
+})
+
+describe('news.recent and whose clock decides what is pinned', () => {
+  it('measures from the instant it is given', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await seed(db, 'before', new Date('2026-09-01T00:00:00.000Z'))
+      await seed(db, 'after', new Date('2026-09-03T00:00:00.000Z'))
+
+      const rows = await news.recent(db, 20, undefined, new Date('2026-09-02T00:00:00.000Z'))
+
+      expect(rows.map((row) => row.identifier)).toEqual(['before'])
+    })
+  })
+})
