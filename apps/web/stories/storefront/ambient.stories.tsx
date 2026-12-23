@@ -11,7 +11,7 @@ const meta: Meta<typeof Ambient> = {
   title: 'Storefront/Ambient',
   component: Ambient,
   parameters: { layout: 'fullscreen' },
-  args: { artworks: [DELTA.app.screenshots?.[0]?.url, CLIP.app.iconUrl], label: 'Featured' },
+  args: { artworks: [DELTA.app.iconUrl, CLIP.app.iconUrl], label: 'Featured' },
   decorators: [
     (Story) => (
       <div className='relative isolate flex min-h-svh'>
@@ -31,6 +31,7 @@ const meta: Meta<typeof Ambient> = {
             variant='expanded'
             listing={listing}
             priority={index === 0}
+            level={2}
             eyebrow='Featured'
             pill='View'
             labelWords={LABEL_WORDS}
@@ -48,4 +49,4 @@ type Story = StoryObj<typeof Ambient>
 export const Default: Story = {}
 
 /** The first card's artwork is mature, so the page has no wash until the strip is on the second. */
-export const NothingToPaintFirst: Story = { args: { artworks: [undefined, DELTA.app.screenshots?.[0]?.url] } }
+export const NothingToPaintFirst: Story = { args: { artworks: [undefined, CLIP.app.iconUrl] } }

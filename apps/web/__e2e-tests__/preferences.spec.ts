@@ -146,16 +146,20 @@ test('a button carries the styles the preset gives it', async ({ page }) => {
     return {
       radius: computed.borderRadius,
       select: property('user-select'),
-      clip: property('background-clip'),
-      background: computed.backgroundColor
+      colour: computed.color,
+      ground: computed.backgroundImage,
+      frost: property('backdrop-filter')
     }
   })
 
   // Luma's base: a 26px round on a control 36px tall, which is why the registry's own button is the Get pill.
   expect(Number.parseFloat(style.radius)).toBeGreaterThan(20)
   expect(style.select).toBe('none')
-  expect(style.clip).toBe('padding-box')
-  expect(style.background).not.toBe('rgba(0, 0, 0, 0)')
+  // A header's Get is clear glass, and its ground is the material's: a fill in a gradient, the frost behind it, and
+  // white words. The material paints to its own edge, so the preset's `background-clip` says nothing about it.
+  expect(style.ground).toContain('gradient')
+  expect(style.frost).toContain('blur')
+  expect(style.colour).toMatch(/^(rgb\(255, 255, 255\)|oklch\(1 0 0\))$/)
 })
 
 test('nothing moves under a press: the App Store darkens the ground and translates nothing', async ({ page }) => {

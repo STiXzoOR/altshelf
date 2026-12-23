@@ -150,7 +150,9 @@ test('a pre-release listing says so on its row', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/sources/stix/apps')
 
-  await expect(page.locator('[data-slot="lockup-label"]').first()).toHaveText('Beta')
+  // Another app on the shelf has a label of its own, so this looks at the pre-release one's row.
+  const row = page.locator('[data-slot="lockup"]').filter({ hasText: 'Delta Beta' })
+  await expect(row.locator('[data-slot="lockup-label"]')).toHaveText(['Beta'])
 })
 
 test('on a phone the app page shows the website’s bar, and its drawer lists the source’s own sections', async ({
