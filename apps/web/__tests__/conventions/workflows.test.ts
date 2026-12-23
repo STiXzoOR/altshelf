@@ -20,11 +20,14 @@ const PENDING = ['stix-sync.yml', 'stix-links.yml', 'stix-release.yml', 'mirror-
 interface VercelConfig {
   installCommand: string
   buildCommand: string
+  git?: unknown
 }
 
 interface Step {
   if?: string
   run?: string
+  uses?: string
+  with?: Record<string, unknown>
   env?: Record<string, string>
 }
 
@@ -33,11 +36,17 @@ interface Job {
   steps: Step[]
 }
 
+/** A job that calls another workflow in place of having steps. */
+interface CallingJob {
+  uses: string
+}
+
 interface Workflow {
   name: string
   on: Record<string, unknown> | string
   permissions?: unknown
-  jobs: Record<string, Job>
+  concurrency?: unknown
+  jobs: Record<string, Job | CallingJob>
 }
 
 function specWorkflowNames(): string[] {
@@ -49,6 +58,15 @@ function specWorkflowNames(): string[] {
 const workflowFiles = (): string[] => readdirSync(workflowsDir).filter((file) => file.endsWith('.yml'))
 
 const workflow = (file: string): Workflow => parse(readFileSync(join(workflowsDir, file), 'utf8')) as Workflow
+
+/** One job that has steps of its own, which is every job but a call to another workflow. */
+function jobOf(file: string, name: string): Job {
+  const job = workflow(file).jobs[name]
+  if (job === undefined || !('steps' in job)) {
+    throw new Error(`${file} has no job "${name}" with steps`)
+  }
+  return job
+}
 
 const isScheduled = (entry: Workflow): boolean => typeof entry.on === 'object' && 'schedule' in entry.on
 
@@ -119,7 +137,9 @@ describe('the snapshot (ADR 0044)', () => {
 
   const jobs = (): [string, Job][] =>
     workflowFiles().flatMap((file) =>
-      Object.entries(workflow(file).jobs).map(([name, job]): [string, Job] => [`${file} ${name}`, job])
+      Object.entries(workflow(file).jobs).flatMap(([name, job]): [string, Job][] =>
+        'steps' in job ? [[`${file} ${name}`, job]] : []
+      )
     )
 
   it('reads the asset name it checks against', () => {
@@ -131,19 +151,19 @@ describe('the snapshot (ADR 0044)', () => {
     // 2026-10-17 every index run uploaded `published.db` labelled "catalogue.db", and the `catalogue.db` the indexer,
     // the build and the health job all download was never replaced: the site served one day's catalogue for six
     // weeks, and no failure count ever grew past the one that file recorded.
-    const index = workflow('index.yml').jobs['index']
-    const upload = index?.steps.find((step) => step.run?.includes('gh release upload snapshot'))
+    const index = jobOf('index.yml', 'index')
+    const upload = index.steps.find((step) => step.run?.includes('gh release upload snapshot'))
     const argument = /gh release upload snapshot\s+"?([^"\s]+)"?/.exec(upload?.run ?? '')?.[1] ?? ''
     expect(argument).not.toContain('#')
 
-    const path = argument.replace(/^\$(\w+)$/, (_, name: string) => scope(index as Job, upload as Step)[name] ?? '')
+    const path = argument.replace(/^\$(\w+)$/, (_, name: string) => scope(index, upload as Step)[name] ?? '')
     expect(basename(path)).toBe(asset)
   })
 
   it('checks that the release now carries the file the run wrote', () => {
     // The upload above can go wrong without failing, which is how six weeks passed with every run green. The
     // release records each asset's digest, so the run compares it with the file it just published.
-    const steps = workflow('index.yml').jobs['index']?.steps ?? []
+    const steps = jobOf('index.yml', 'index').steps
     const upload = steps.findIndex((step) => step.run?.includes('gh release upload snapshot'))
     const check = steps.findIndex((step) => /\.digest/.test(step.run ?? '') && /sha256sum/.test(step.run ?? ''))
     expect(check).toBeGreaterThan(upload)
@@ -177,7 +197,7 @@ describe('the snapshot (ADR 0044)', () => {
     // The release is on a private repository, so the pull has to authenticate. The job's own token can only read
     // here, and it is what the index job downloads with. The App's key can open issues and pull requests, and a
     // step that only reads has no business holding it: the App is the identity for what the job writes.
-    const health = workflow('health.yml').jobs['health'] as Job
+    const health = jobOf('health.yml', 'health')
     const pull = health.steps.find((step) => step.run?.includes('snapshot:pull'))
     expect(pull).toBeDefined()
     const env = scope(health, pull ?? {})
@@ -186,22 +206,67 @@ describe('the snapshot (ADR 0044)', () => {
   })
 })
 
-describe('the index run and the deployment it asks for', () => {
-  const steps = (): Step[] => workflow('index.yml').jobs['index']?.steps ?? []
-  const asks = (): number => steps().findIndex((step) => step.run?.includes('"$HOOK"'))
+describe('a production deployment is built here (ADR 0044)', () => {
+  const deploy = (): Workflow => workflow('deploy.yml')
+  const steps = (): Step[] => jobOf('deploy.yml', 'production').steps
+  const at = (pattern: RegExp): number => steps().findIndex((step) => pattern.test(step.run ?? step.uses ?? ''))
 
-  it('waits until the site serves the catalogue it published', () => {
-    // A deploy hook answers as soon as the build is queued. From 2026-12-15 to 2026-12-23 every one of those builds
-    // failed, the site served the catalogue of the 13th, and every index run was green.
-    const waits = steps().findIndex((step) => step.run?.includes('indexer:await-served'))
-    expect(asks()).toBeGreaterThanOrEqual(0)
-    expect(waits).toBeGreaterThan(asks())
-    // Only a run that asked for a deployment has one to wait for.
-    expect(steps()[waits]?.if).toBe(steps()[asks()]?.if)
+  it('runs on a push to main, when the index run calls it, and by hand', () => {
+    expect(deploy().on).toMatchObject({ push: { branches: ['main'] } })
+    expect(Object.keys(deploy().on as object).toSorted()).toEqual(['push', 'workflow_call', 'workflow_dispatch'])
   })
 
-  it('fails when there is no hook to ask, because nothing will serve what it published', () => {
-    expect(steps()[asks()]?.run).not.toContain('exit 0')
+  it('builds, signs in, deploys what it built, and waits until the site serves it, in that order', () => {
+    const order = [
+      at(/^pnpm dlx vercel@catalog: build --prod$/),
+      at(/^vercel\/authenticate-cli-action@/),
+      at(/^pnpm dlx vercel@catalog: deploy --prebuilt --prod$/),
+      at(/indexer:await-served/)
+    ]
+    expect(order.every((index) => index >= 0)).toBe(true)
+    expect(order).toEqual(order.toSorted((a, b) => a - b))
+  })
+
+  it('holds no credential: it trades its own identity for one that lasts minutes', () => {
+    // Vercel trusts this workflow on `main` through an OIDC policy, so there is no token to store, leak or rotate.
+    // The build needs none of the deployment's secrets either; they stay on Vercel.
+    expect(deploy().permissions).toEqual({ contents: 'read', 'id-token': 'write' })
+    expect(readFileSync(join(workflowsDir, 'deploy.yml'), 'utf8')).not.toContain('secrets.')
+  })
+
+  it('pins the action it signs in with to a commit, because that step holds the credential', () => {
+    expect(steps()[at(/^vercel\/authenticate-cli-action@/)]?.uses).toMatch(/@[0-9a-f]{40}$/)
+  })
+
+  it('always builds the tip of main, so a slow index run cannot put an older commit back', () => {
+    expect(steps()[at(/^actions\/checkout@/)]?.with).toMatchObject({ ref: 'main' })
+  })
+
+  it('never overlaps another deployment, and lets one that started finish', () => {
+    expect(deploy().concurrency).toEqual({ group: 'deploy', 'cancel-in-progress': false })
+  })
+
+  it('gives the build an identity of its own, so a tab opened before it keeps working', () => {
+    expect(steps()[at(/^pnpm dlx vercel@catalog: build --prod$/)]?.env?.['ALTSHELF_DEPLOYMENT_ID']).toBe(
+      '${{ github.run_id }}-${{ github.run_attempt }}'
+    )
+  })
+
+  it('follows every scheduled index run, once the snapshot is published', () => {
+    const job = workflow('index.yml').jobs['deploy']
+    expect(job).toMatchObject({
+      needs: 'index',
+      if: "${{ github.event_name == 'schedule' }}",
+      uses: './.github/workflows/deploy.yml'
+    })
+  })
+
+  it('is the only way to production: nothing asks Vercel to build it', () => {
+    for (const file of workflowFiles()) {
+      expect(readFileSync(join(workflowsDir, file), 'utf8'), file).not.toContain('VERCEL_DEPLOY_HOOK')
+    }
+    const vercel = JSON.parse(readFileSync(join(root, 'apps/web/vercel.json'), 'utf8')) as VercelConfig
+    expect(vercel.git).toEqual({ deploymentEnabled: { main: false } })
   })
 })
 

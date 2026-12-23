@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "ALTSHELF_SNAPSHOT=\"$PWD/catalogue.db\" pnpm --filter @altshelf/indexer run snapshot:pull && pnpm turbo run build --filter=@altshelf/web"
+  "buildCommand": "ALTSHELF_SNAPSHOT=\"$PWD/catalogue.db\" pnpm --filter @altshelf/indexer run snapshot:pull && pnpm turbo run build --filter=@altshelf/web",
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
+  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- :/ ':(exclude,top)docs' ':(exclude,top).github' ':(exclude,top).changeset' || exit 1"
 }

@@ -95,6 +95,7 @@ catalog:
   usehooks-ts: 3.1.1
   vite: 8.2.2
   vitest-axe: 0.1.0
+  vercel: 69.7.0
   vitest: 4.1.11
   yaml: 2.9.0
   zod: 4.5.4
