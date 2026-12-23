@@ -732,7 +732,11 @@ describe('today (redesign spec §7.6)', () => {
       await givenThree(db, INDEXED)
 
       let yesterday: Awaited<ReturnType<typeof todayOf>> | undefined
-      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
+      // Two weeks, because a pick by a hash of the day gets through the first five days without a repeat.
+      const days = Array.from({ length: 14 }, (_, index) =>
+        new Date(Date.UTC(2026, 9, 18 + index)).toISOString().slice(0, 10)
+      )
+      for (const day of days) {
         vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
         const front = await todayOf('all')
 
