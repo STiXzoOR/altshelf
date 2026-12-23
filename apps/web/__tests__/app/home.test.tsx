@@ -43,7 +43,7 @@ describe('the home page', () => {
     expect(cards.length).toBeGreaterThan(0)
     expect(cards.length).toBeLessThanOrEqual(2)
     expect(cards[0]?.querySelector('a')).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
-    expect(cards[0]).toHaveClass('grid', 'h-full')
+    expect(cards[0]).toHaveClass('grid', 'h-100')
     expect(view.container.querySelector('[data-slot="today-row"] [data-slot="lockup"]')).not.toBeNull()
   })
 

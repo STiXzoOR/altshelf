@@ -247,24 +247,48 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
 })
 
 describe('the two variants', () => {
-  it('stand at the heights of a hero and of a Today card', () => {
+  it('stand at the heights of a hero and of a Today card, however long a headline or tall a picture is', () => {
     const hero = render(<EditorialCard {...props} variant='expanded' />)
-    expect(slotIn(hero.container, 'editorial-card')).toHaveClass('min-h-110', 'h-full')
+    expect(slotIn(hero.container, 'editorial-card')).toHaveClass('h-137', 'phone:h-122')
     hero.unmount()
 
     const today = render(<EditorialCard {...props} variant='today' />)
-    expect(slotIn(today.container, 'editorial-card')).toHaveClass('min-h-100')
+    expect(slotIn(today.container, 'editorial-card')).toHaveClass('h-100', 'phone:h-120.5')
+    today.unmount()
+
+    // With no picture a phone's card is shorter, and stands as tall as its neighbours in a shelf.
+    const plain = render(<EditorialCard {...props} variant='today' listing={PROVENANCE} />)
+    expect(slotIn(plain.container, 'editorial-card')).toHaveClass(
+      'h-100',
+      'phone:h-full',
+      'phone:min-h-100',
+      'phone:max-h-120.5'
+    )
+  })
+
+  it('keep their words whole: two lines of headline, and the pictures give up the room', () => {
+    const view = render(<EditorialCard {...props} variant='expanded' />)
+
+    expect(slotIn(view.container, 'editorial-card-title')).toHaveClass('line-clamp-2')
+    expect(slotIn(view.container, 'editorial-card-words')).toHaveClass('shrink-0')
+    // Cut at the words' own padding, so no word ever lies on a screenshot.
+    expect(slotIn(view.container, 'editorial-card-shots')).toHaveClass('min-h-0', 'flex-1', 'overflow-hidden')
+  })
+
+  it('draws no screenshot taller than a phone, whatever a feed says it measures', () => {
+    const app = { ...DELTA.app, screenshots: [{ url: 'https://example.com/tall.png', width: 300, height: 3000 }] }
+    const view = render(<EditorialCard {...props} variant='expanded' listing={{ ...DELTA, app }} />)
+
+    expect(slotIn(view.container, 'editorial-card-shot').style.aspectRatio).toBe('1170 / 2532')
   })
 
   it("lays a row's wide card out with its picture beside its words, except on a phone", () => {
     const view = render(<EditorialCard {...props} variant='today' stretch />)
 
-    expect(slotIn(view.container, 'editorial-card')).toHaveClass(
-      'grid',
-      'grid-cols-[1.15fr_1fr]',
-      'phone:flex',
-      'h-full'
-    )
+    expect(slotIn(view.container, 'editorial-card')).toHaveClass('grid', 'grid-cols-[1.15fr_1fr]', 'phone:flex')
     expect(slotIn(view.container, 'editorial-card-words').className).toContain('linear-gradient(90deg')
+    // An auto margin would keep it from stretching, and its shade would start half way down the card.
+    expect(slotIn(view.container, 'editorial-card-words')).toHaveClass('self-stretch', 'mt-0', 'phone:mt-auto')
+    expect(slotIn(view.container, 'editorial-card-words')).not.toHaveClass('mt-auto')
   })
 })

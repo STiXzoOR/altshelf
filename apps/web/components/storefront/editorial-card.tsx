@@ -71,9 +71,31 @@ function shotsOf(app: AppView): readonly Screenshot[] {
   return upright.length > 0 ? upright : shots.slice(0, 1)
 }
 
+/** A phone's screen, which is what a feed that gave no measurements sent, and as tall as a picture may stand. */
+const PHONE = { width: 1170, height: 2532 }
+
+function ratioOf(shot: Screenshot): string {
+  const width = shot.width ?? PHONE.width
+  const height = shot.height ?? PHONE.height
+  const isTaller = width / height < PHONE.width / PHONE.height
+
+  return isTaller ? `${PHONE.width} / ${PHONE.height}` : `${width} / ${height}`
+}
+
+/** The approved heights: a hero's, and a Today card's, which on a phone is shorter when it has no picture. */
+function heightOf(variant: 'expanded' | 'today', hasPictures: boolean): string {
+  if (variant === 'expanded') {
+    return 'h-137 phone:h-122'
+  }
+
+  return cn('h-100', hasPictures ? 'phone:h-120.5' : 'phone:h-full phone:max-h-120.5 phone:min-h-100')
+}
+
 interface ShotsProps {
   shots: readonly Screenshot[]
   priority: boolean
+  /** Beside the words and not over them. */
+  isStretched: boolean
 }
 
 function Shots(props: ShotsProps) {
@@ -81,14 +103,17 @@ function Shots(props: ShotsProps) {
     <div
       data-slot='editorial-card-shots'
       aria-hidden='true'
-      className='flex min-w-0 items-start justify-center gap-4 px-5 pt-6 phone:gap-3'
+      // It runs under the words' empty top, and is cut there: no word ever lies on a screenshot.
+      className={cn(
+        'flex min-h-0 min-w-0 flex-1 items-start justify-center gap-4 overflow-hidden px-5 pt-6 phone:gap-3',
+        props.isStretched ? 'phone:-mb-6' : '-mb-6'
+      )}
     >
       {props.shots.map((shot, index) => (
         <span
           key={shot.url}
           data-slot='editorial-card-shot'
-          // A feed that gave no measurements sent a phone's screen, which is what nearly every one of them is.
-          style={{ aspectRatio: `${shot.width ?? 1170} / ${shot.height ?? 2532}` }}
+          style={{ aspectRatio: ratioOf(shot) }}
           className={cn(
             'relative block overflow-hidden rounded-xl shadow-[0_12px_30px_rgb(0_0_0/0.35)] not-has-[img]:hidden has-data-broken:hidden',
             isWide(shot) ? 'w-full max-w-140' : 'w-[29%] max-w-34',
@@ -116,14 +141,14 @@ function Art(props: EditorialCardProps) {
     return (
       <div
         data-slot='editorial-card-image'
-        className={cn('relative aspect-3/2 w-full', props.stretch === true && 'h-full phone:h-auto')}
+        className={cn('relative aspect-3/2 min-h-0 w-full', props.stretch === true && 'h-full phone:h-auto')}
       >
         <ArtImage src={props.image} sizes={IMAGE_SIZES} priority={isFirst} className='object-cover' />
       </div>
     )
   }
   if (shots.length > 0) {
-    return <Shots shots={shots} priority={isFirst} />
+    return <Shots shots={shots} priority={isFirst} isStretched={props.stretch === true} />
   }
 
   return (
@@ -161,10 +186,10 @@ export function EditorialCard(props: EditorialCardProps) {
       data-variant={props.variant}
       style={props.tint ?? tintStyle(app.tint)}
       className={cn(
-        'relative isolate flex h-full flex-col overflow-hidden rounded-4xl bg-tint text-white shadow-md ring-1 ring-foreground/5 phone:rounded-3xl dark:ring-foreground/10',
+        'relative isolate flex flex-col overflow-hidden rounded-4xl bg-tint text-white shadow-md ring-1 ring-foreground/5 phone:rounded-3xl dark:ring-foreground/10',
         'transition-[scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] has-[a:active]:scale-[0.985] motion-reduce:transition-none',
         'has-[[data-slot=editorial-card-link]:focus-visible]:ring-3 has-[[data-slot=editorial-card-link]:focus-visible]:ring-ring',
-        props.variant === 'expanded' ? 'min-h-110' : 'min-h-100',
+        heightOf(props.variant, hasPictures),
         isStretched && 'grid grid-cols-[1.15fr_1fr] items-center phone:flex phone:items-stretch',
         props.className
       )}
@@ -190,10 +215,10 @@ export function EditorialCard(props: EditorialCardProps) {
       <div
         data-slot='editorial-card-words'
         className={cn(
-          'mt-auto grid grid-cols-1 gap-4 bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)] p-6 pt-12 phone:p-5 phone:pt-10',
+          'mt-auto grid shrink-0 grid-cols-1 gap-4 bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)] p-6 pt-12 phone:p-5 phone:pt-10',
           // Beside its picture the words have the whole height, so their shade comes from the picture's side.
           isStretched &&
-            'content-end self-stretch bg-[linear-gradient(90deg,transparent,oklch(0_0_0/0.34)_30%),linear-gradient(0deg,oklch(0_0_0/0.62),transparent)] phone:bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)]',
+            'mt-0 content-end self-stretch phone:mt-auto bg-[linear-gradient(90deg,transparent,oklch(0_0_0/0.34)_30%),linear-gradient(0deg,oklch(0_0_0/0.62),transparent)] phone:bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)]',
           isMature && 'relative'
         )}
       >
@@ -206,9 +231,8 @@ export function EditorialCard(props: EditorialCardProps) {
           </p>
           <Heading
             data-slot='editorial-card-title'
-            // 28 on 32 on every device: the desktop's own `text-header` is 34 on 40, which three lines would fill the
-            // card with.
-            className='text-header font-bold desktop:text-large-title desktop:leading-8'
+            // 28 on 32 on every device: the desktop's own `text-header` is 34 on 40.
+            className='line-clamp-2 text-header font-bold desktop:text-large-title desktop:leading-8'
           >
             <IntentLink
               data-slot='editorial-card-link'
