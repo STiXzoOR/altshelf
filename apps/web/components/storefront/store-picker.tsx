@@ -101,6 +101,7 @@ export function StorePicker(props: StorePickerProps) {
                   </ItemDescription>
                 </ItemContent>
                 <RadioGroupItem
+                  size='lg'
                   value={option.value}
                   aria-labelledby={`${id}-${option.value}`}
                   aria-describedby={`${id}-${option.value}-line`}

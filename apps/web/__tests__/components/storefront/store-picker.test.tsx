@@ -77,6 +77,7 @@ describe('store-picker', () => {
     expect(radios).toHaveLength(STORE_FILTERS.length)
     for (const [index, option] of OPTIONS.entries()) {
       expect(radios[index]).toHaveAccessibleName(NAMES[option.value])
+      expect(radios[index]).toHaveClass('size-5.5')
       expect(radios[index]).toHaveAccessibleDescription(LINES[option.value])
     }
     expect(radios[0]).toHaveAccessibleName('Every store')
