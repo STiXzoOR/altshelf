@@ -177,6 +177,22 @@ task below that says otherwise is out of date: follow this section.
 34. **Search, share images and the installable app are complete** (the maintainer, 2026-12-23): Tasks 54a, 54b, 58a and
     58b. The favicon, the touch icon and the install icons are Task 10's.
 
+35. **White on clear glass reads over any art** (2026-12-23). The approved shades over artwork stop at 62 % black on a
+    card and 72 % at a header's foot, and white words on clear glass over white art then score 3.3 and 4.2. The artwork
+    is not darkened for it: `material-clear` carries an under-layer of 35 % black inside its own shape, which gives 4.6
+    and 5.5. At the top of a header, where the round buttons sit, the shade starts at 40 % and not at 8 %, so that a
+    white glyph reaches 3:1. Tasks 32, 34, 40 and 46 each hold a test that computes it for white art: words 4.5:1, a
+    glyph 3:1.
+36. **The approved colours and corners are the tokens** (2026-12-23). §4.2's "the measured tokens win" was written
+    against the canvas of October. The design approved on 2026-12-23 is newer and wins: `--primary`,
+    `--primary-foreground`, `--card`, `--popover`, `--border`, `--muted`, `--accent` and `--muted-foreground` take its
+    values, as long as every AA pair holds. Also from it: a card's headline on a desktop is 28/32 and does not use
+    `text-header` (Task 32); the Get pill's word is 15 px on every device (Tasks 31 and 40); an icon's corner is 22.37
+    %, a superellipse where the browser draws one (Task 31).
+37. **An iPhone's own text size.** `-apple-system-body` makes the root 17 px at the default setting, so every rem would
+    paint 6 % larger than approved. The type roles and the spacing unit carry a factor of 16/17 there. A page title is
+    34 px on an iPhone at the default text size, and still grows with the reader's setting.
+
 ## Global Constraints
 
 - TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
@@ -1883,8 +1899,9 @@ it('orders labels as LABELS does', () =>
 
 - [ ] Failing tests first for the top of the screen (added on 2026-12-23; no task built it): with
       `env(safe-area-inset-top)` above zero, the phone and tablet chromes, a page's title and the product page's buttons
-      start below it, as the approved design does with `max(…, env(safe-area-inset-top))`, and the sides clear a notch
-      in landscape. Nothing that takes a tap sits under the clock or the Dynamic Island.
+      start below it, as the approved design does with `max(…, env(safe-area-inset-top))`, and the sides, whose inset is
+      part of `--gutter`, clear a notch in landscape. Nothing that takes a tap sits under the clock or the Dynamic
+      Island.
 - [ ] Failing tests:
   - `tabs.test.ts`, `'lists Today, Apps, Games and Sources in that order, with their glyphs'`: hrefs
     `['/', '/apps', GAMES_HREF, '/sources']`; icons `Home01Icon`, `DashboardSquare01Icon`, `GameController01Icon` and
@@ -2158,6 +2175,8 @@ it('orders labels as LABELS does', () =>
     `EditorialCardProps { variant: 'expanded' | 'today'; listing: Listing; eyebrow: string; title?: string; blurb?: string; image?: string; tint?: React.CSSProperties; href: string; action?: React.ReactNode; pill?: string; labelWords: Readonly<Record<Label, string>>; level?: 2 | 3 | 4; revealLabel?: string; priority?: boolean; stretch?: boolean; className?: string }`.
   - `image` and `title`/`blurb` let Task 46's feature card show a news item's image and words over its app.
 
+- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+      and a glyph at 3:1.
 - [ ] Failing tests. Port the behaviours of `hero-card.test.tsx` and `feature-card.test.tsx` into
       `editorial-card.test.tsx` under `describe('expanded')` and `describe('today')`, then add:
   - `'is a Luma card: 32px corners from tablet, 28 on a phone, the card ring and shadow'`: `rounded-4xl` and
@@ -2235,6 +2254,8 @@ it('orders labels as LABELS does', () =>
     merged island.
   - `fourCornerGradient(colours: readonly string[]): string | undefined`.
 
+- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+      and a glyph at 3:1.
 - [ ] Failing tests:
   - `four-corner.test.ts`, `'sorts the colours darkest first onto bottom-left, top-right, bottom-right and top-left'`:
     given four oklch strings, the result is exactly
@@ -2526,6 +2547,8 @@ it('orders labels as LABELS does', () =>
   - `copyFor(store: StoreId, target: ResolvedTarget): GetCopy | null`, which picks the canonical copy first and then the
     first copy whose kinds the store installs.
 
+- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+      and a glyph at 3:1.
 - [ ] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two
       sources carrying `com.example.app`, one with kinds `['ipa']` and one with `['pal']`. Assert each carrier's
       `kinds`. (Skip this test if Task 16 already returns them.)
@@ -2875,6 +2898,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `SourceSpotlight(props: { source: SourceView; href: string; headerUrl: string; colours: readonly string[]; listings: readonly Listing[]; eyebrow: string; addButton: ReactNode; labelWords: Readonly<Record<Label, string>> })`.
   - `PicksCard(props: { title: string; href: string; colours: readonly string[]; listings: readonly Listing[]; labelWords: Readonly<Record<Label, string>> })`.
 
+- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+      and a glyph at 3:1.
 - [ ] Failing tests, `home.test.tsx`, with the hub stubbed with `TODAY`:
   - "the sections come in §7.6's order: feature, spotlight, New and updated, the picks, Carried by the most sources, Top
     sources, News".
