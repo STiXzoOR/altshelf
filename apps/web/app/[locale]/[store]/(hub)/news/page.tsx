@@ -116,14 +116,14 @@ export default async function News(props: PageProps<'/[locale]/[store]/news'>) {
 
   return (
     <HubChrome
-      section='news'
+      section='today'
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           <PageTitle title={t('newsTitle')} />
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         {await Items({ store: storeOf(params.store) })}
       </div>
     </HubChrome>

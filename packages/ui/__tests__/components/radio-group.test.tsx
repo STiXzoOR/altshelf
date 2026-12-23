@@ -58,4 +58,23 @@ describe('radio group', () => {
 
     expect(screen.getByRole('radio')).not.toBeChecked()
   })
+
+  it('is 16px with a dot, and at the large size 22 with a check', () => {
+    render(
+      <RadioGroup aria-label='Relationship' value='developer'>
+        <RadioGroupItem aria-label='Small' value='developer' />
+      </RadioGroup>
+    )
+    render(
+      <RadioGroup aria-label='Store' value='pal'>
+        <RadioGroupItem size='lg' aria-label='Large' value='pal' />
+      </RadioGroup>
+    )
+
+    expect(screen.getByRole('radio', { name: 'Small' })).toHaveClass('size-4')
+    expect(screen.getByRole('radio', { name: 'Small' }).querySelector('svg')).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Large' })).toHaveClass('size-5.5', 'border-2')
+    expect(screen.getByRole('radio', { name: 'Large' })).not.toHaveClass('size-4')
+    expect(screen.getByRole('radio', { name: 'Large' }).querySelector('svg')).toBeInTheDocument()
+  })
 })

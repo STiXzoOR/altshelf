@@ -11,6 +11,7 @@ import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { HubChrome } from '@/modules/hub/chrome'
 import { DirectoryResults } from '@/modules/hub/directory-results'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { StorePill } from '@/modules/shell/store-pill'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { SubmitDialog } from '@/modules/submit/submit-dialog'
 
@@ -46,6 +47,7 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           <PageTitle
             title={t('sourcesTitle')}
+            accessory={<StorePill known={storeOf(params.store)} />}
             trailing={
               // The page's one action, as a secondary pill beside the title: a plus, as iOS puts on a list that
               // can be added to. The directory repeats it as a row at its foot for the reader who scrolled looking.
@@ -60,7 +62,7 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
       }
     >
       {/* The control row 8 under the title box below lg and 16 from it, as the charts dump pads its section. */}
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-6.25 pt-2 pb-6 lg:px-10 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-(--gutter) pt-2 pb-6 lg:pt-4 lg:pb-8'>
         {await DirectoryResults({ searchParams: props.searchParams, store: storeOf(params.store) })}
       </div>
       {/* Submitting a source (§10) is a dialog over this page, open when the address says `?submit=true`. */}

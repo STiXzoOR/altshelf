@@ -68,7 +68,7 @@ const overlays = {
     Example: (props: OverlayProps) => (
       <Sheet {...props}>
         <SheetTrigger>Open</SheetTrigger>
-        <SheetContent showCloseButton={false}>
+        <SheetContent>
           <SheetTitle>Version history</SheetTitle>
           <SheetDescription>Every build.</SheetDescription>
           <SheetClose>Done</SheetClose>

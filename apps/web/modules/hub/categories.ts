@@ -68,6 +68,9 @@ const TINTS: Record<Category, string | undefined> = {
   utilities: 'oklch(0.7 0.17 55)'
 }
 
+/** How many apps a category needs for a row in the sidebar: a shelf's worth. */
+export const CATEGORY_MINIMUM_APPS = 6
+
 /** The glyph for a category the catalogue stored, with Other's for one this build has no glyph for. */
 export const categoryIcon = (category: string): IconSvgElement => ICONS[category as Category] ?? ICONS.other
 

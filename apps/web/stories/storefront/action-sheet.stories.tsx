@@ -34,7 +34,7 @@ export const Default: Story = {
           onOpenChange={setOpen}
           title='Get Delta'
           actions={ACTIONS}
-          cancelLabel='Cancel'
+          closeLabel='Close'
           copiedLabel='Copied'
         />
       </>
@@ -55,7 +55,7 @@ export const WithAnAside: Story = {
           onOpenChange={setOpen}
           title='Get Delta'
           actions={ACTIONS}
-          cancelLabel='Cancel'
+          closeLabel='Close'
           copiedLabel='Copied'
           aside={<div className='grid size-28 place-items-center rounded-xl bg-muted text-xs'>QR</div>}
         />

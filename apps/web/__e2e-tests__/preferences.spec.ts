@@ -39,6 +39,103 @@ test('choosing a store asks the server for the page again, with only what that s
   await expect(page.locator('html')).not.toHaveAttribute('data-store')
 })
 
+test('a phone chooses its store from the pill in a page’s title', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).click()
+  await page.getByRole('dialog', { name: 'Get opens' }).getByText('AltStore Classic', { exact: true }).click()
+
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('button', { name: 'Store: Classic' })).toBeVisible()
+  const cookies = await page.context().cookies()
+  expect(cookies.find((cookie) => cookie.name === 'altshelf-store')?.value).toBe('classic')
+})
+
+test('a store chosen from the settings leaves no sheet behind, and the page it asked for can be used', async ({
+  page
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Store: Every store' }).click()
+  await page.getByRole('dialog', { name: 'Get opens' }).getByText('AltStore Classic', { exact: true }).click()
+
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Classic')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Nothing inert, nothing locked: the page takes a press.
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Sources' }).click()
+  await expect(page).toHaveURL(/\/sources$/)
+})
+
+/** The switch brings the page again with every control made anew, and a reader at a keyboard stays where they were. */
+test.describe('the focus after a store switch', () => {
+  test.skip(({ browserName }) => browserName === 'webkit', 'Safari leaves buttons out of the Tab order')
+
+  const chooseByKeyboard = async (page: Page): Promise<void> => {
+    const picker = page.getByRole('dialog', { name: 'Get opens' })
+    await expect(picker).toBeVisible()
+    await picker.getByRole('radio', { name: 'Every store' }).focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(picker.getByRole('radio', { name: 'AltStore Classic' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
+  test('returns to the pill, from its picker and from the settings behind it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/sources/stix/apps')
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).focus()
+    await page.keyboard.press('Enter')
+    await chooseByKeyboard(page)
+
+    // Clip is a PAL app: its going says that this is the new page.
+    await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
+    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Classic' })
+    await expect(pill).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await page.getByRole('dialog', { name: 'Get opens' }).getByRole('button', { name: 'Settings' }).press('Enter')
+    await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Store: Classic' }).press('Enter')
+    // The last of two: the picker the settings came from is still there, inert, under them.
+    await page.getByRole('radio', { name: 'AltStore Classic' }).last().press('ArrowUp')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]').first()).toBeVisible()
+    await expect(page.getByRole('main').getByRole('button', { name: 'Store: PAL' })).toBeFocused()
+  })
+
+  test('returns on a desktop to the switcher, and to Settings where it was chosen there', async ({ page }) => {
+    await page.goto('/sources/stix/apps')
+    const clip = page.locator('a[href$="/apps/com.rileytestut.Clip"]')
+    await page.getByRole('button', { name: 'Settings', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await page
+      .getByRole('dialog', { name: 'Settings' })
+      .getByRole('button', { name: 'Store: Every store' })
+      .press('Enter')
+    await chooseByKeyboard(page)
+    await expect(clip).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused()
+
+    const switcher = page.locator('[data-slot="store-menu-trigger"]')
+    await switcher.focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitemradio', { name: 'PAL' }).press('Enter')
+    await expect(clip.first()).toBeVisible()
+    await expect(switcher).toBeFocused()
+  })
+
+  test('returns on an iPad to the button of the panel the switcher is in', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await page.goto('/sources/stix/apps')
+    const toggle = page.getByRole('button', { name: 'Show sidebar' })
+    await toggle.press('Enter')
+    await page.getByRole('dialog', { name: 'Sidebar' }).locator('[data-slot="store-menu-trigger"]').press('Enter')
+    await page.getByRole('menuitemradio', { name: 'Classic' }).press('Enter')
+    await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+  })
+})
+
 test('the store choice survives a reload, because it is a cookie', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await chooseStore(page, 'Classic')
@@ -54,21 +151,26 @@ test('the store choice survives a reload, because it is a cookie', async ({ page
 
 test('a store switch reaches the next page', async ({ page }) => {
   // The page is in the router's cache for every store before the switch, so a stale one would be shown after it.
-  const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/categories/utilities')
+  const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/categories/games')
   await page.goto('/')
-  const utilities = page.getByRole('navigation').getByRole('link', { name: 'Utilities', exact: true })
-  await utilities.hover()
+  // The sidebar's own Games: a link that is there for every store. Today's tiles are not, because Today lists only the
+  // categories in which the reader's store has something (ADR 0043).
+  const games = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Games', exact: true })
+  await games.hover()
   await prefetched
 
-  await chooseStore(page, 'Feather')
-  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Feather')
-  await utilities.click()
+  await chooseStore(page, 'PAL')
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await games.click()
 
-  // Clip is the category's one app, and PAL only.
-  await expect(page).toHaveURL(/\/categories\/utilities$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Utilities' })).toBeVisible()
-  await expect(page.locator('[data-slot="empty-state"]')).toBeVisible()
-  await expect(page.locator('a[href*="com.rileytestut.Clip"]')).toHaveCount(0)
+  // Delta is a game for every store but PAL.
+  await expect(page).toHaveURL(/\/categories\/games$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]')).toHaveCount(0)
+
+  // And the page does show it to a reader of another, or its absence above would prove nothing.
+  await chooseStore(page, 'Classic')
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]').first()).toBeVisible()
 })
 
 // One page kept after its first render and one kept by its header: the two ways ADR 0048 has.
@@ -109,7 +211,8 @@ for (const path of ['/sources/stix', '/sources/stix/apps']) {
 test('the appearance choice writes the class the tokens key off', async ({ page }) => {
   await page.goto('/sources/stix')
 
-  await page.getByRole('button', { name: 'Dark', exact: true }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Dark', exact: true }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
 
   await page.reload()

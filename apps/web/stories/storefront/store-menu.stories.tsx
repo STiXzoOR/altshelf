@@ -21,7 +21,7 @@ const meta: Meta<typeof StoreMenu> = {
     label: 'Store',
     connective: 'for',
     options: [
-      { value: 'all', label: 'every store', icon: Layers01Icon },
+      { value: 'all', label: 'Every store', inPhrase: 'every store', icon: Layers01Icon },
       { value: 'pal', label: 'AltStore PAL', icon: Store01Icon },
       { value: 'classic', label: 'AltStore Classic', icon: ComputerIcon },
       { value: 'sidestore', label: 'SideStore', icon: SmartPhone01Icon },

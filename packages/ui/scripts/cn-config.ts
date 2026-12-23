@@ -30,8 +30,8 @@ const TYPE_ROLES = [
   'caption'
 ]
 
-/** The five materials of redesign §4.2. A surface is made of one, so the last one written replaces the others. */
-const MATERIALS = ['glass', 'glass-thick', 'clear', 'tinted', 'thumb']
+/** The six materials of redesign §4.2. A surface is made of one, so the last one written replaces the others. */
+const MATERIALS = ['glass', 'glass-thick', 'bar', 'clear', 'tinted', 'thumb']
 
 /** What `bleed` and `flood` both set: the margin and the padding along a line, by either side's name. */
 const INLINE_SPACING = ['mx', 'ms', 'me', 'ml', 'mr', 'px', 'ps', 'pe', 'pl', 'pr'] as const

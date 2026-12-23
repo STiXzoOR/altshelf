@@ -1,30 +1,27 @@
 import { expect, type Page, test } from '@playwright/test'
+import { DEVICE_CLASSES, type DeviceScreen } from './support/device-classes'
+import { deviceQueries } from './support/stylesheet'
 
 /**
- * Which shell the storefront renders, at every width and in both schemes.
+ * Which chrome a page is drawn in, on each class of device and in both schemes.
  *
- * `storefront.spec.ts` proves no page overflows sideways; this proves the page is the right shape once it fits.
- * The three rules below are the whole responsive contract, and every one of them fails silently: a sidebar that
- * survives to 768px is a tablet with two navigations, a menu bar that survives to 1280px is a desktop with a
- * floating pill over its footer, and a drawer on a desktop is a phone affordance nobody asked for. None of them
- * throws, none of them overflows, and a review at one width sees none of them.
- *
- * The breakpoint is `sm` (484px) for the chrome and for the modal (spec §20.1, ADR 0042): below it the phone's
- * bars, from it the sidebar, as `apps.apple.com` does. It comes from `use-mobile.ts` and the `sm:` variants in
- * `sidebar.tsx` and `menu-bar.tsx`, and is written here as a number rather than imported, because a test that reads
- * its expectation from the code under test asserts nothing.
+ * `storefront.spec.ts` proves no page overflows sideways; this proves the page is the right shape once it fits. All three
+ * chromes are in the markup and CSS shows one (redesign §4.1), so what fails here fails silently: an iPad with the
+ * sidebar and the tab bar, or a phone on its side, wide enough for both, with neither.
  */
-const PHONE_AND_TABLET = [320, 360, 375, 430]
-const DESKTOP = [484, 768, 1024, 1280, 1920]
 const SCHEMES = ['light', 'dark'] as const
 
 const SIDEBAR = '[data-slot="storefront-sidebar"]'
-const MENU_BAR = '[data-slot="menu-bar"]'
+const PHONE_BAR = '[data-slot="tab-bar"][data-placement="bottom"]'
+const TABLET_BAR = '[data-slot="tab-bar"][data-placement="top"]'
+const CHROMES = { phone: PHONE_BAR, tablet: TABLET_BAR, desktop: SIDEBAR }
 const DRAWER = '[data-slot="drawer-popup"]'
 const DIALOG = '[data-slot="dialog-content"]'
 
-/** Every route the storefront ships, so a shell that is right on one page and missing on another is caught. */
+/** The hub's pages and a source's, so a chrome that is right in one and missing in the other is caught. */
 const ROUTES = [
+  '/',
+  '/apps',
   '/sources/stix',
   '/sources/stix/apps',
   '/sources/stix/apps/com.rileytestut.Delta',
@@ -34,72 +31,183 @@ const ROUTES = [
 
 async function settle(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 900 })
-  // The shells are media queries read by `useMediaQuery`, so the switch happens on a client re-render rather than
-  // in the stylesheet. Waiting for the frame after the resize is what stops this racing that render.
+  // The dialog's shape is a media query read by a hook, so the switch happens on a client re-render rather than in the
+  // stylesheet. Waiting for the frame after the resize is what stops this racing that render.
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))))
 }
 
-for (const scheme of SCHEMES) {
-  test(`the sidebar is the desktop navigation and only the desktop navigation in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme })
+/** The page is on the device it was asked for, or an emulation that silently failed would pass for one that worked. */
+async function expectDevice(page: Page, screen: DeviceScreen, browserName: string): Promise<void> {
+  const isCoarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
+  test.skip(
+    browserName === 'webkit' && screen.hasTouch && !isCoarse,
+    "Playwright's WebKit cannot report pointer: coarse under isMobile"
+  )
 
-    for (const route of ROUTES) {
-      await settle(page, DESKTOP[0] ?? 1024)
-      await page.goto(route)
+  expect(isCoarse).toBe(screen.hasTouch)
+  expect(await page.evaluate((query) => matchMedia(query).matches, deviceQueries()[screen.is])).toBe(true)
+}
 
-      for (const width of PHONE_AND_TABLET) {
-        await settle(page, width)
-        await expect(page.locator(SIDEBAR), `sidebar showing at ${width}px on ${route}`).toBeHidden()
-      }
+for (const screen of DEVICE_CLASSES) {
+  test.describe(`on a ${screen.name}`, () => {
+    test.use({ viewport: screen.viewport, hasTouch: screen.hasTouch, isMobile: screen.isMobile })
 
-      for (const width of DESKTOP) {
-        await settle(page, width)
-        await expect(page.locator(SIDEBAR), `sidebar missing at ${width}px on ${route}`).toBeVisible()
-      }
+    for (const scheme of SCHEMES) {
+      test(`exactly one navigation is on screen, the ${screen.is}'s, in ${scheme}`, async ({ page, browserName }) => {
+        await page.emulateMedia({ colorScheme: scheme })
+
+        for (const route of ROUTES) {
+          await page.goto(route)
+          await expectDevice(page, screen, browserName)
+
+          for (const [name, selector] of Object.entries(CHROMES)) {
+            await expect(page.locator(selector), `${name}'s chrome on ${route}`).toBeVisible({
+              visible: name === screen.is
+            })
+          }
+        }
+      })
     }
-  })
 
-  test(`the menu bar is the phone navigation and only the phone navigation in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme })
+    test('nothing the bars float over is hidden for good', async ({ page, browserName }) => {
+      await page.goto('/')
+      await expectDevice(page, screen, browserName)
 
-    for (const route of ROUTES) {
-      await settle(page, PHONE_AND_TABLET[0] ?? 320)
-      await page.goto(route)
-
-      for (const width of PHONE_AND_TABLET) {
-        await settle(page, width)
-        await expect(page.locator(MENU_BAR), `menu bar missing at ${width}px on ${route}`).toBeVisible()
+      const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+      if (screen.is === 'tablet') {
+        const bar = await page.locator(TABLET_BAR).boundingBox()
+        expect(title!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height)
       }
+      expect(title!.y).toBeGreaterThanOrEqual(0)
 
-      for (const width of DESKTOP) {
-        await settle(page, width)
-        await expect(page.locator(MENU_BAR), `menu bar showing at ${width}px on ${route}`).toBeHidden()
+      if (screen.is === 'phone') {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        const bar = await page.locator(PHONE_BAR).boundingBox()
+        const last = await page
+          .locator('main > :last-child')
+          .evaluate((element) => element.getBoundingClientRect().bottom)
+        expect(last).toBeLessThanOrEqual(bar!.y)
       }
-    }
-  })
-
-  test(`exactly one navigation is on screen at every width in ${scheme}`, async ({ page }) => {
-    // The pair above can both pass while a width between them shows two navigations or none, because each only
-    // ever looks at one of the elements. This is the assertion that closes the gap.
-    await page.emulateMedia({ colorScheme: scheme })
-    await settle(page, 320)
-    await page.goto('/sources/stix')
-
-    for (const width of [...PHONE_AND_TABLET, ...DESKTOP, 483, 485]) {
-      await settle(page, width)
-      const shown = await page.evaluate(
-        (selectors) =>
-          selectors.filter((selector) => {
-            const node = document.querySelector(selector)
-            return node !== null && getComputedStyle(node).display !== 'none'
-          }).length,
-        [SIDEBAR, MENU_BAR]
-      )
-
-      expect(shown, `${shown} navigations at ${width}px`).toBe(1)
-    }
+    })
   })
 }
+
+/**
+ * German on the narrowest phone still in use, where "Quellen" has 50px to stand in. A label that does not fit is not
+ * wider than the page: it is cut, or it takes a second line and leaves the bar.
+ */
+test.describe('on a 320px phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+
+  test('the tab bar and the store switcher fit German at 320 px', async ({ page }) => {
+    await page.goto('/de')
+    const bar = page.locator(PHONE_BAR)
+    await expect(bar).toBeVisible()
+
+    const labels = await bar.locator('[data-slot="tab-bar-tab"]').evaluateAll((tabs) =>
+      tabs.map((tab) => {
+        const label = tab.querySelector('[data-slot="tab-bar-label"]') as HTMLElement
+        const words = document.createRange()
+        words.selectNodeContents(label)
+        return {
+          word: label.textContent,
+          isInside: words.getBoundingClientRect().width <= tab.clientWidth,
+          lines: Math.round(label.offsetHeight / Number.parseFloat(getComputedStyle(label).lineHeight))
+        }
+      })
+    )
+    expect(labels).toEqual(['Heute', 'Apps', 'Spiele', 'Quellen'].map((word) => ({ word, isInside: true, lines: 1 })))
+
+    // The title keeps its line, and the pill is the one to give way.
+    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Jeder Store' })
+    const title = page.getByRole('heading', { level: 1, name: 'Heute' })
+    expect(
+      await title.evaluate((h1) =>
+        Math.round(h1.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(h1).lineHeight))
+      )
+    ).toBe(1)
+
+    for (const control of [bar, pill]) {
+      const box = await control.boundingBox()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320)
+    }
+  })
+})
+
+/** An iPhone's first accessibility size, in German on the narrowest phone: the bar has to be the one iOS would draw. */
+test.describe('with much larger text', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+
+  test('the tab bar keeps its size and its words, and the page still clears it', async ({ page }) => {
+    await page.goto('/de')
+    const bar = page.locator(PHONE_BAR)
+    const before = await bar.boundingBox()
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '28px'
+    })
+
+    expect(await bar.boundingBox()).toEqual(before)
+    const fits = await bar.locator('[data-slot="tab-bar-tab"]').evaluateAll((tabs) =>
+      tabs.map((tab) => {
+        const words = document.createRange()
+        words.selectNodeContents(tab.querySelector('[data-slot="tab-bar-label"]') as HTMLElement)
+        return words.getBoundingClientRect().width <= tab.clientWidth
+      })
+    )
+    expect(fits).toEqual([true, true, true, true])
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const last = await page.locator('main > :last-child').evaluate((element) => element.getBoundingClientRect().bottom)
+    expect(last).toBeLessThanOrEqual(before!.y)
+  })
+})
+
+test('nothing the tab bar paints is cut by the foot of the screen', async ({ page }) => {
+  await settle(page, 390)
+  await page.goto('/')
+  const bar = page.locator(PHONE_BAR)
+  const room = await bar.evaluate((nav) => window.innerHeight - nav.getBoundingClientRect().bottom)
+
+  for (const slot of ['tab-bar-tabs', 'tab-bar-search']) {
+    // How far each shadow reaches under its box: its offset down, its blur and its spread. A rim is inside.
+    const reach = await bar.locator(`[data-slot="${slot}"]`).evaluate((element) =>
+      Math.max(
+        ...getComputedStyle(element)
+          .boxShadow.split(/,(?![^(]*\))/)
+          .filter((shadow) => !shadow.includes('inset'))
+          .map((shadow) => {
+            const lengths = [...shadow.replace(/\([^)]*\)/g, '').matchAll(/-?[\d.]+(?=px)/g)].map(Number)
+            return (lengths[1] ?? 0) + (lengths[2] ?? 0) + (lengths[3] ?? 0)
+          })
+      )
+    )
+    expect(reach, slot).toBeGreaterThan(0)
+    expect(reach, slot).toBeLessThanOrEqual(room)
+  }
+})
+
+test('a pill beside a long title drops its name before the title takes a second line', async ({ page }) => {
+  await settle(page, 390)
+  const pill = page.getByRole('main').getByRole('button', { name: 'Store: Every store' })
+  const name = pill.getByText('Every store')
+
+  await page.goto('/')
+  await expect(name).toBeVisible()
+
+  await page.goto('/categories/utilities')
+  await page.getByRole('heading', { level: 1 }).evaluate((h1) => {
+    h1.textContent = 'Photo and Video'
+  })
+  await expect(name).toBeHidden()
+  await expect(pill).toBeVisible()
+  const lines = await page
+    .getByRole('heading', { level: 1 })
+    .evaluate((h1) =>
+      Math.round(h1.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(h1).lineHeight))
+    )
+  expect(lines).toBe(1)
+})
 
 test('a sheet is a drawer on a phone', async ({ page }) => {
   await settle(page, 375)
@@ -130,34 +238,31 @@ test('a sheet is a centred dialog on a desktop', async ({ page }) => {
   await expect(page.locator(DRAWER)).toHaveCount(0)
 })
 
-test('the reading order puts the skip link first, then the menu bar, then the content', async ({ page }) => {
-  // §15's storefront-review row asks the matrix to assert reading order. On a phone the menu bar is the one
-  // navigation before the page, and it must stay one element — the bar, not the drawer's rows — so a screen reader
-  // meets a single button before `main` rather than the whole sidebar.
-  //
+test('the reading order on a phone is the skip link, then the page, then the tab bar', async ({ page }) => {
   // Document order rather than a `Tab` press. WebKit does not move focus to links on Tab unless the reader has
   // turned that on in Safari's settings, so a keypress here would assert a browser preference; what the layout
-  // actually promises — "first in the document, so a keyboard reader reaches it before the navigation rather than
-  // through it" — is an ordering, and an ordering is the same in both engines.
+  // actually promises is an ordering, and an ordering is the same in both engines.
   await settle(page, 375)
   await page.goto('/sources/stix')
 
-  const order = await page.evaluate((menuBar) => {
+  const order = await page.evaluate((selector) => {
     const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    const main = document.querySelector('main')
-    const bar = document.querySelector(menuBar)
+    // What is on screen: the other two chromes are in the markup and in nobody's reading order.
+    const shown = [...document.body.querySelectorAll<HTMLElement>(focusable)].filter(
+      (element) => element.checkVisibility() || element.dataset.slot === 'skip-link'
+    )
+    const place = (element: HTMLElement): string =>
+      element.dataset.slot === 'skip-link'
+        ? 'skip-link'
+        : element.closest('main') !== null
+          ? 'page'
+          : element.closest(selector) !== null
+            ? 'tab-bar'
+            : 'elsewhere'
+    return shown.map(place).filter((name, index, all) => name !== all[index - 1])
+  }, PHONE_BAR)
 
-    return {
-      first: document.body.querySelector(focusable)?.getAttribute('data-slot') ?? null,
-      barBeforeMain:
-        main !== null && bar !== null && (bar.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
-      rowsInDrawerOnly:
-        document.querySelectorAll('[data-slot="storefront-sidebar"] a[href]').length === 0 ||
-        getComputedStyle(document.querySelector('[data-slot="storefront-sidebar"]') as Element).display === 'none'
-    }
-  }, MENU_BAR)
-
-  expect(order).toEqual({ first: 'skip-link', barBeforeMain: true, rowsInDrawerOnly: true })
+  expect(order).toEqual(['skip-link', 'page', 'tab-bar'])
 
   // And it stops being screen-reader-only once it has focus, or it is a link nobody can see they have reached.
   await page.locator('[data-slot="skip-link"]').focus()

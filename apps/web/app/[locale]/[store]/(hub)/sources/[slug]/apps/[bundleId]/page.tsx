@@ -53,8 +53,7 @@ export async function generateMetadata(
 }
 
 /**
- * One app as one source offers it: the product page (§19.7), with Get installing from this source, the nav bar
- * tinted with the app's colour and leading back to the source's apps, and more from this source's other listings.
+ * One app as one source offers it: the product page (§19.7), with Get installing from this source, and more from this source's other listings.
  */
 export default async function AppPage(props: PageProps<'/[locale]/[store]/sources/[slug]/apps/[bundleId]'>) {
   const params = await props.params

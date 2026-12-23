@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { stripComments } from './helpers/css'
@@ -48,7 +48,7 @@ describe('the app stylesheet', () => {
     // `'./**\u002f*.{ts,tsx}'` — and the comment stripper, which only has to be right about token declarations,
     // takes that for a comment and eats the rest of the block.
     //
-    // Tailwind skips `node_modules`, which is how a workspace dependency is reached. Without the last two of these
+    // Tailwind skips `node_modules`, which is how a workspace dependency is reached. Without the last three of these
     // the primitives and the logo build without any class that appears only in them, silently and only in the
     // application.
     for (const tree of [
@@ -60,9 +60,41 @@ describe('the app stylesheet', () => {
       '../modules/**/*.{ts,tsx}',
       '../.storybook/**/*.{ts,tsx}',
       '../../../packages/ui/src/components/**/*.{ts,tsx}',
-      '../../../packages/ui/src/brand/**/*.{ts,tsx}'
+      '../../../packages/ui/src/brand/**/*.{ts,tsx}',
+      '../../../packages/ui/src/lib/**/*.{ts,tsx}'
     ]) {
       expect(css, tree).toContain(`@source '${tree}';`)
+    }
+  })
+
+  it('misses no folder that names a class, in either stylesheet', () => {
+    // `packages/ui/src/lib` was missed once: the phone sheet's height limit, corners and border were classes on the
+    // element and rules nowhere, and no test that reads a class can see that.
+    const namesClasses = /className|CLASSNAME|\bcn\(/
+    // Tests put classes on nothing a reader sees, a story is scanned by Storybook's own build, and the rest is output or
+    // somebody else's. Left out before anything is read, because two of them hold tens of thousands of files.
+    const skipped = /^(__|\.next$|node_modules$|public$|cache$|stories$)/
+    const foldersOf = (tree: string): string[] =>
+      readdirSync(join(root, tree), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .filter((name) => !skipped.test(name))
+        .filter((name) =>
+          readdirSync(join(root, tree, name), { recursive: true, encoding: 'utf8' })
+            .filter((file) => /\.tsx?$/.test(file))
+            .some((file) => namesClasses.test(readFileSync(join(root, tree, name, file), 'utf8')))
+        )
+    const tokens = readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8')
+    const shared = foldersOf('packages/ui/src')
+    const own = foldersOf('apps/web')
+
+    expect(shared).toEqual(expect.arrayContaining(['brand', 'components', 'lib']))
+    for (const folder of shared) {
+      expect(tokens, `packages/ui/src/${folder}`).toContain(`@source '../${folder}/**/*.{ts,tsx}';`)
+      expect(css, `packages/ui/src/${folder}`).toContain(`@source '../../../packages/ui/src/${folder}/**/*.{ts,tsx}';`)
+    }
+    for (const folder of own) {
+      expect(css, `apps/web/${folder}`).toContain(`@source '../${folder}/**/*.{ts,tsx}';`)
     }
   })
 

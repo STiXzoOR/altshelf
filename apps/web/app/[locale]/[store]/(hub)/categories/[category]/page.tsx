@@ -4,12 +4,13 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CATEGORIES } from '@altshelf/core/categories'
 import { cn } from '@altshelf/ui/lib/utils'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { PAGE_TITLE_INSET } from '@/components/storefront/page-title'
+import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { categoryKey } from '@/modules/hub/categories'
 import { CategoryFrontView } from '@/modules/hub/category-front'
 import { HubChrome } from '@/modules/hub/chrome'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { StorePill } from '@/modules/shell/store-pill'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -73,26 +74,29 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
 
   return (
     <HubChrome category={category}>
-      {/* Not positioned: the overlaid title and the ambient background both measure against the chrome's `main`, so
-          the wash is the whole area right of the sidebar as apps.apple.com's is, not the centred column with hard
-          edges on a wide screen (2026-09-07). */}
-      <div data-slot='category-body' className='mx-auto max-w-7xl px-6.25 pb-6 lg:px-10 lg:pb-8'>
+      {/* Not positioned: the overlaid title and the ambient background both measure against the chrome, so the
+          wash runs to both edges and under the sidebar, and is not the centred column with hard edges on a wide
+          screen (2026-09-07). */}
+      <div data-slot='category-body' className='mx-auto max-w-7xl px-(--gutter) pb-6 lg:pb-8'>
         <div
           data-slot='category-title'
-          className={cn(overlaid && cn('absolute inset-x-0 top-0 z-10 sm:static', PAGE_TITLE_INSET, 'sm:px-0 lg:px-0'))}
+          className={cn(
+            overlaid &&
+              cn(
+                'absolute inset-x-0 top-[env(safe-area-inset-top)] z-10 sm:static',
+                PAGE_TITLE_INSET,
+                'sm:px-0 lg:px-0'
+              )
+          )}
         >
-          <header data-slot='page-title' className={overlaid ? 'pt-3 sm:py-2.75' : 'py-2.75'}>
-            <h1
-              data-slot='page-title-heading'
-              className={cn(
-                'text-large-title font-bold',
-                // Over the artwork, white .92 with the App Store's plus-lighter blend, as its overlaid title is.
-                overlaid && 'text-white/92 mix-blend-plus-lighter sm:text-foreground sm:mix-blend-normal'
-              )}
-            >
-              {title}
-            </h1>
-          </header>
+          <PageTitle
+            title={title}
+            accessory={<StorePill known={storeOf(params.store)} />}
+            // Over the artwork, white .92 with the App Store's plus-lighter blend, as its overlaid title is.
+            headingClassName={
+              overlaid ? 'text-white/92 mix-blend-plus-lighter sm:text-foreground sm:mix-blend-normal' : undefined
+            }
+          />
         </div>
         {/* The hero card 13 under the title box from sm, as the grouping page's is; on a phone the strip starts at
             the top, under the overlaid title. */}

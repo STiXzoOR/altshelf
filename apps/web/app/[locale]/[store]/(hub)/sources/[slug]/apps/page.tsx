@@ -5,6 +5,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { StorePill } from '@/modules/shell/store-pill'
 import { AppList } from '@/modules/storefront/app-list'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -57,11 +58,11 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       section='apps'
       hero={
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
-          <PageTitle title={nav('apps')} />
+          <PageTitle title={nav('apps')} accessory={<StorePill known={storeOf(params.store)} />} />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-6.25 py-6 lg:px-10 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto max-w-7xl px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         <AppList label={nav('apps')} listings={listings} hrefBase={`/sources/${source.slug}/apps`} />
       </div>
     </StorefrontChrome>

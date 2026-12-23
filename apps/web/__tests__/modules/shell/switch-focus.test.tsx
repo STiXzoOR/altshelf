@@ -1,0 +1,127 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SidebarProvider } from '@altshelf/ui/components/sidebar'
+import { SidebarSettingsRow } from '@/components/storefront/sidebar'
+import { StoreMenu } from '@/components/storefront/store-menu'
+import { Settings } from '@/modules/shell/settings'
+import { StorePill } from '@/modules/shell/store-pill'
+import { useReturnedFocus } from '@/modules/shell/switch-focus'
+import { useStoreOptions } from '@/modules/shell/use-store-options'
+import { stubMatchMediaAtWidth } from '../../helpers/match-media'
+import { render } from '../../helpers/render'
+
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() })
+}))
+
+/**
+ * A choice of store brings the same address as another page (ADR 0048), with every control made again. The reader is put
+ * back on the one they chose from. Here the page is taken away and rendered again, as the router does.
+ */
+function Page() {
+  useReturnedFocus()
+  return (
+    <SidebarProvider>
+      <StoreMenu label='Store' options={useStoreOptions()} />
+      <Settings trigger={<SidebarSettingsRow label='Settings' />} />
+      <StorePill />
+    </SidebarProvider>
+  )
+}
+
+/** A page gives the focus back in its first frame. */
+const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+const slot = (name: string) => document.querySelector<HTMLElement>(`[data-slot="${name}"]`)
+
+beforeEach(() => {
+  document.cookie = 'altshelf-store=; path=/; max-age=0'
+  window.history.replaceState({}, '', '/')
+  stubMatchMediaAtWidth(1280)
+  // jsdom lays nothing out, so everything on the page counts as drawn.
+  Element.prototype.checkVisibility = () => true
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  Reflect.deleteProperty(Element.prototype, 'checkVisibility')
+})
+
+describe('the focus after a store switch', () => {
+  it('returns to the pill, which a phone makes twice as it learns its width', async () => {
+    stubMatchMediaAtWidth(390)
+    const user = userEvent.setup()
+    const page = render(<Page />)
+    await user.click(slot('store-picker-button')!)
+    await user.click(await screen.findByRole('radio', { name: 'AltStore Classic' }))
+    page.unmount()
+    render(<Page />)
+
+    await waitFor(() => expect(slot('store-picker-button')).toHaveFocus())
+  })
+
+  it('returns to the button of the settings, where the picker was opened in them', async () => {
+    const user = userEvent.setup()
+    const page = render(<Page />)
+    await user.click(slot('sidebar-settings-row')!)
+    const settings = within(await screen.findByRole('dialog', { name: 'Settings' }))
+    await user.click(settings.getByRole('button', { name: 'Store: Every store' }))
+    await user.click(await screen.findByRole('radio', { name: 'AltStore Classic' }))
+    page.unmount()
+    render(<Page />)
+
+    await waitFor(() => expect(slot('sidebar-settings-row')).toHaveFocus())
+  })
+
+  it('returns to the pill from the settings that were opened in its sheet, which is closed now', async () => {
+    const user = userEvent.setup()
+    const page = render(<Page />)
+    await user.click(slot('store-picker-button')!)
+    const picker = within(await screen.findByRole('dialog', { name: 'Get opens' }))
+    await user.click(picker.getByRole('button', { name: 'Settings' }))
+    const settings = within(await screen.findByRole('dialog', { name: 'Settings' }))
+    await user.click(settings.getByRole('button', { name: 'Store: Every store' }))
+    await user.click((await screen.findAllByRole('radio', { name: 'AltStore Classic' })).at(-1)!)
+    page.unmount()
+    render(<Page />)
+
+    await waitFor(() => expect(slot('store-picker-button')).toHaveFocus())
+  })
+
+  it('returns to the switcher of a sidebar', async () => {
+    const user = userEvent.setup()
+    const page = render(<Page />)
+    await user.click(slot('store-menu-trigger')!)
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Classic' }))
+    page.unmount()
+    render(<Page />)
+
+    await waitFor(() => expect(slot('store-menu-trigger')).toHaveFocus())
+  })
+
+  it('is for that one page: not a later one, and not another address', async () => {
+    const user = userEvent.setup()
+    const choose = async (store: string) => {
+      const page = render(<Page />)
+      await user.click(slot('store-menu-trigger')!)
+      await user.click(await screen.findByRole('menuitemradio', { name: store }))
+      page.unmount()
+    }
+
+    await choose('Classic')
+    const next = render(<Page />)
+    await frame()
+    next.unmount()
+    const later = render(<Page />)
+    await frame()
+    expect(document.body).toHaveFocus()
+    later.unmount()
+
+    await choose('PAL')
+    window.history.replaceState({}, '', '/apps')
+    render(<Page />)
+    await frame()
+    expect(document.body).toHaveFocus()
+  })
+})
