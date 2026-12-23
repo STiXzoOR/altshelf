@@ -88,6 +88,8 @@ describe("the page an address means, under the reader's store", () => {
   it('gives a store typed into the address no page: it is read as the start of one that does not exist', async () => {
     expect(await pageFor('/pal/apps')).toBe('/en-GB/all/pal/apps')
     expect(await pageFor('/de/pal/apps')).toBe('/de/all/pal/apps')
+    expect(await pageFor('/pal/opengraph-image')).toBe('/en-GB/all/pal/opengraph-image')
+    expect(await pageFor('/de/all/opengraph-image')).toBe('/de/all/all/opengraph-image')
   })
 
   it.each([
@@ -96,9 +98,7 @@ describe("the page an address means, under the reader's store", () => {
     '/design.md',
     '/brand.css',
     '/favicon.ico',
-    '/_next/static/chunk.js',
-    '/en-GB/all/apps/com.rileytestut.Delta/opengraph-image',
-    '/de/all/opengraph-image'
+    '/_next/static/chunk.js'
   ])('leaves %s as it is', async (path) => {
     expect(await pageFor(path, 'pal')).toBeUndefined()
   })

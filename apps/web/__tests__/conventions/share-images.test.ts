@@ -56,6 +56,11 @@ describe('every page that can be shared has a share image', () => {
     }
   })
 
+  it('gives a page that is not there none, where Next would write the place of the file', () => {
+    // A page that answers 404 has no metadata of its own, so it takes the layout's.
+    expect(read('app/[locale]/[store]/layout.tsx')).toMatch(/openGraph: \{ images: \[\] \}/)
+  })
+
   it('has no image without a page, and none inside a route group', () => {
     expect(images.toSorted()).toEqual(shared.map((page) => imageOf(page.file)).toSorted())
   })

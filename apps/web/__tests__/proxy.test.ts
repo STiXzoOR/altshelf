@@ -57,14 +57,15 @@ describe('the proxy matcher', () => {
   it('always runs on the hidden prefix, which it takes away', () => {
     expect(runs('/en-GB')).toBe(true)
     expect(runs('/en-GB/apps/com.rileytestut.Delta')).toBe(true)
+    // An image's too, so that the place of its file in the tree, with the store in it, is no address.
+    expect(runs('/en-GB/apps/opengraph-image')).toBe(true)
+    expect(runs('/en-GB/all/opengraph-image')).toBe(true)
   })
 
   it.each([
     '/opengraph-image',
     '/apps/com.rileytestut.Delta/opengraph-image',
-    '/de/apps/com.rileytestut.Delta/opengraph-image',
-    // What Next writes for a page that names no image of its own: the file's place in the tree.
-    '/en-GB/all/opengraph-image'
+    '/de/apps/com.rileytestut.Delta/opengraph-image'
   ])('leaves the share image at %s alone, so a page and its picture are in one language', (address) => {
     expect(runs(address)).toBe(false)
     expect(runs(address, { headers: GERMAN })).toBe(false)

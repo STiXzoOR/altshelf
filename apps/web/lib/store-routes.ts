@@ -29,16 +29,14 @@ export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\
 const UNDER_A_LOCALE = `(?!${SHARE_IMAGE}$).+`
 
 /**
- * A page's share image, which is every store's whatever the cookie says: whoever receives a link has chosen none. An
- * address with the locale and the store in it already is left alone. Next writes one for a page with no metadata of its
- * own, such as one that is not there.
+ * A page's share image, which is every store's whatever the cookie says: whoever receives a link has chosen none. The
+ * store is no part of its address either, so one with a store typed into it leads to a page that does not exist.
  */
 function shareImages(locale: string): Rewrite {
   const isDefault = locale === routing.defaultLocale
-  const written = (isDefault ? routing.locales : ['all', ...STORE_IDS]).join('|')
 
   return {
-    source: `${isDefault ? '' : `/${locale}`}/:path((?!(?:${written})/)${SHARE_IMAGE})`,
+    source: isDefault ? `/:path((?!${PREFIXES.join('|')})${SHARE_IMAGE})` : `/${locale}/:path(${SHARE_IMAGE})`,
     destination: `/${locale}/all/:path`
   }
 }

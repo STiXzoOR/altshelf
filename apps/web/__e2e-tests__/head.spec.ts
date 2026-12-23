@@ -112,3 +112,24 @@ test('a page that is not there has no share image either', async ({ request }) =
   expect(response.status()).toBe(404)
   expect(response.headers()['cache-control'] ?? '').not.toMatch(/s-maxage=31536000/)
 })
+
+test('a page that is not there is shared with no picture, and says no store', async ({ request }) => {
+  for (const address of ['/apps/com.example.nobody', '/de/sources/nobody', '/nowhere/at/all']) {
+    const response = await request.get(address)
+    const html = await response.text()
+
+    expect(response.status(), address).toBe(404)
+    expect(html, address).not.toMatch(/<meta (?:property|name)="(?:og|twitter):image/)
+  }
+})
+
+test('the place of an image in the tree is no address for it', async ({ request }) => {
+  for (const address of [
+    '/en-GB/all/opengraph-image',
+    '/en-GB/pal/opengraph-image',
+    '/de/all/opengraph-image',
+    '/all/opengraph-image'
+  ]) {
+    expect((await request.get(address)).status(), address).toBe(404)
+  }
+})
