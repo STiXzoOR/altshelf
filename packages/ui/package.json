@@ -33,10 +33,12 @@
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
+    "@types/culori": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "culori": "catalog:",
     "shadcn": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
@@ -49,6 +51,8 @@
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
-    "./brand/mark": "./src/brand/mark.ts"
+    "./brand/mark": "./src/brand/mark.ts",
+    "./brand/palette": "./src/brand/palette.ts",
+    "./brand/logo-mark": "./src/brand/logo-mark.tsx"
   }
 }

@@ -723,6 +723,10 @@ The openings are cut at the shelves' edges on the drawn curve, so the 8 scanline
 
 ### Task 9: `LogoMark` and the wordmark
 
+**Split on 2026-12-23.** The palette, `LogoMark`, their tests and their stories are done. The wordmark waits, and with
+it the font, its script, the swap of both lockups and the end of `--font-wordmark`: the font has to be downloaded, and
+that is for the maintainer to allow.
+
 **Files.**
 
 - Create:
