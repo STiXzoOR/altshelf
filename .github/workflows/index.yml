@@ -1,6 +1,6 @@
 name: Index
 # Spec §3.6 and ADR 0044: the indexer, on a schedule here rather than on a Vercel cron. It reads the snapshot it
-# published last time, fetches the feeds that are due, publishes the next snapshot, and asks Vercel for the
+# published last time, fetches the feeds that are due, publishes the next snapshot, and calls `deploy.yml` for the
 # deployment that will serve it. The snapshot is both the site's catalogue and the indexer's own memory — etags,
 # failure counts, and the copy of a feed that is down today — so the download is not an optimisation.
 on:
@@ -54,8 +54,8 @@ jobs:
       - name: Index
         run: pnpm indexer:run ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }} --publish "$PUBLISHED"
 
-      # Published before the deployment is asked for, so the build downloads the snapshot this run wrote rather
-      # than the one before it.
+      # Published before the deployment, so the build downloads the snapshot this run wrote rather than the one
+      # before it.
       - name: Publish the snapshot
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,23 +77,13 @@ jobs:
             exit 1
           fi
 
-      # Freshness is a deployment (§7.2): the pages are rendered from the file the build carries, so a new
-      # snapshot reaches readers when the build that bundles it finishes.
-      - name: Ask Vercel for a deployment
-        if: ${{ github.event_name == 'schedule' }}
-        env:
-          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        run: |
-          if [ -z "$HOOK" ]; then
-            echo '::error::VERCEL_DEPLOY_HOOK is not set; the snapshot is published but nothing will serve it until the next deployment'
-            exit 1
-          fi
-          curl -fsS -X POST "$HOOK" >/dev/null
-
-      # The hook answers when the build is queued, not when it works. From 2026-12-15 to 2026-12-23 every build it
-      # queued failed while every run here was green, so the run ends when the site itself reports this catalogue.
-      - name: Wait for the site to serve it
-        if: ${{ github.event_name == 'schedule' }}
-        env:
-          ALTSHELF_SNAPSHOT: ${{ env.PUBLISHED }}
-        run: pnpm indexer:await-served
+  # Freshness is a deployment (§7.2): the pages are rendered from the file the build carries, so a new snapshot reaches
+  # readers when a deployment that carries it is live. The called workflow ends only when the site reports it: from
+  # 2026-12-15 to 2026-12-23 every deployment failed on Vercel while every run here was green.
+  deploy:
+    needs: index
+    if: ${{ github.event_name == 'schedule' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml

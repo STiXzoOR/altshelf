@@ -429,12 +429,16 @@ and the workflows in §3.6.
 | `stix-links.yml`   | weekly                                                | today's `links.yml`                                                                                                                                                                                                                                                           |
 | `stix-release.yml` | manual                                                | today's `release.yml` (own-app pipeline)                                                                                                                                                                                                                                      |
 | `mirror-feeds.yml` | Vercel production deployment succeeded                | pushes `apps/web/public/feeds/stix/` to the old repository's Pages branch (§13.4)                                                                                                                                                                                             |
-| `index.yml`        | daily, and on demand                                  | runs the indexer against the published snapshot, publishes the next one, asks Vercel for a deployment and waits until the site serves it (ADR 0044)                                                                                                                           |
+| `index.yml`        | daily, and on demand                                  | runs the indexer against the published snapshot, publishes the next one, and calls `deploy.yml` for the deployment that serves it (ADR 0044)                                                                                                                                  |
+| `deploy.yml`       | push to main, after the daily index run, manual       | builds production, deploys it to Vercel finished, and waits until the site serves its catalogue (ADR 0044)                                                                                                                                                                    |
 
-Deploys are Vercel's Git integration: every pull request gets a preview, main is production. No deploy step in Actions.
-The build migrates on a production deployment alone (`VERCEL_ENV`, 2026-09-07): every deployment shares one database, so
-a preview was migrating production — a branch carrying a destructive migration would have applied it before anyone
-reviewed the pull request. The build itself reads no database; every page's data is read when a request arrives.
+Previews are Vercel's Git integration: a pull request gets one for each push that changes more than documents or
+workflows. Production is built by `deploy.yml` and deployed prebuilt since 2026-12-23. The repository holds no Vercel
+token: an OIDC policy on Vercel trusts that workflow on `main`, to deploy this project and nothing else. The build has
+none of the deployment's secrets, so `/api/health` checks them on the running site, and the workflow asks it. The build
+migrates on a production deployment alone (`VERCEL_ENV`, 2026-09-07): every deployment shares one database, so a preview
+was migrating production — a branch carrying a destructive migration would have applied it before anyone reviewed the
+pull request. The build itself reads no database; every page's data is read when a request arrives.
 
 ## 4. Feed format package: `@altshelf/core`
 
