@@ -2,8 +2,8 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import HubError from '@/app/[locale]/[store]/(hub)/error'
 import StorefrontError from '@/app/[locale]/[store]/(hub)/sources/[slug]/error'
+import HubError from '@/app/[locale]/[store]/error'
 import { render } from '../helpers/render'
 
 /** What a reader sees when a page cannot be read: one empty state and one way to try again, in the catalogue's words. */
