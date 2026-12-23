@@ -27,12 +27,17 @@ const definitionOf = (column: ColumnInfo): string =>
     ...(column.dflt_value === null ? [] : [`default ${column.dflt_value}`])
   ].join(' ')
 
+/** The tables a feed is written into. A column one of them gains is empty until the feed is read again. */
+const FEED_TABLES = new Set(['sources', 'apps', 'versions', 'news'])
+
 /**
  * Gives a snapshot an earlier release wrote the tables and columns it has gained since.
  *
  * The published file outlives the code that wrote it (ADR 0044): the next run opens it because it is the indexer's
  * memory, and the next build renders from it before any run has written a newer one. Without this, a release that
- * adds a column fails both. Only additions are made, each with its default, and the next run fills them in.
+ * adds a column fails both. Only additions are made, each with its default, and the next run fills them in. A feed
+ * that has not changed would answer that run "not modified" and leave a new column empty, so an upgrade that adds one
+ * also forgets every feed's validators and hash.
  *
  * What is missing is read off a fresh database built from the same SQL, so there is no list of changes to keep.
  */
@@ -44,6 +49,7 @@ export function upgradeSnapshot(path: string): void {
 
   const file = new DatabaseSync(path)
   const existing = tablesOf(file)
+  let hasNewFeedColumn = false
   for (const [table, sql] of tablesOf(current)) {
     if (!existing.has(table)) {
       file.exec(sql)
@@ -54,8 +60,13 @@ export function upgradeSnapshot(path: string): void {
     for (const column of columnsOf(current, table)) {
       if (!present.has(column.name)) {
         file.exec(`alter table "${table}" add column ${definitionOf(column)}`)
+        hasNewFeedColumn ||= FEED_TABLES.has(table)
       }
     }
+  }
+
+  if (hasNewFeedColumn) {
+    file.exec('update sources set etag = null, last_modified = null, content_hash = null')
   }
 
   file.close()

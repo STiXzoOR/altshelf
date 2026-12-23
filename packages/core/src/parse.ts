@@ -151,6 +151,7 @@ const SOURCE_KEYS = new Set([
   'tintColor',
   'sourceURL',
   'featuredApps',
+  'nsfw',
   'apps',
   'news',
   'userInfo',
@@ -221,6 +222,10 @@ export function parseFeed(input: Uint8Array | string, options: ParseOptions): Pa
   const patreonURL = asString(raw['patreonURL'])
   if (patreonURL !== undefined) {
     source.patreonURL = patreonURL
+  }
+
+  if (typeof raw['nsfw'] === 'boolean') {
+    source.nsfw = raw['nsfw']
   }
 
   const tint = parseTint(raw['tintColor'])

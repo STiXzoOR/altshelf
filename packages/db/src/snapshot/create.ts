@@ -27,6 +27,7 @@ const TABLES = [
     website text,
     patreon_url text,
     featured_apps text not null default '[]',
+    feed_nsfw integer not null default 0,
     kind text not null default 'unknown',
     app_count integer not null default 0,
     localized text,

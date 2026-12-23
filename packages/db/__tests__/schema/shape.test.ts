@@ -61,6 +61,7 @@ describe('sources', () => {
       'website',
       'patreon_url',
       'featured_apps',
+      'feed_nsfw',
       'kind',
       'app_count',
       'localized',

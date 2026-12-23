@@ -2176,7 +2176,7 @@
       "expected": {
         "apps": 1,
         "kind": "classic",
-        "warnings": ["date-format", "screenshot-shape", "unknown-key"]
+        "warnings": ["date-format", "screenshot-shape"]
       }
     },
     {
@@ -2842,7 +2842,7 @@
       "expected": {
         "apps": 1,
         "kind": "classic",
-        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash", "unknown-key"]
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash"]
       }
     },
     {
@@ -2855,7 +2855,7 @@
       "expected": {
         "apps": 1,
         "kind": "classic",
-        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash", "unknown-key"]
+        "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash"]
       }
     }
   ]

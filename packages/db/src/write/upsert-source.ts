@@ -12,12 +12,16 @@
  * identifier. Each collides with a composite primary key and would abort the write. First occurrence wins, which is
  * what the clients themselves do.
  *
+ * A row with no hash but a date of its last change is one an upgrade has asked to read again (`snapshot/upgrade.ts`).
+ * It is rewritten, and it keeps its date, because what changed is this project and not the source.
+ *
  * Registry facts are written on every run regardless of the hash. A reviewer raising a source's trust should take
  * effect on the next run, not whenever the publisher happens to edit their feed.
  */
 import { eq } from 'drizzle-orm'
 import { appKinds } from '@altshelf/core/kinds'
 import type { ParseResult } from '@altshelf/core/parse'
+import type { App, Patreon } from '@altshelf/core/schema'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { newsTable } from '../schema/news.ts'
@@ -46,6 +50,11 @@ export interface UpsertResult {
   appCount: number
 }
 
+/** What `apps.patreon` holds. */
+interface PatreonColumn extends Patreon {
+  url?: string
+}
+
 /** Keeps the first item for each key, in order. */
 function firstByKey<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
   const seen = new Set<string>()
@@ -68,14 +77,21 @@ const toDate = (value: string | undefined): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/** The campaign's link and what it asks for, or `null` for an app that mentions neither. */
+const patreonOf = (app: App): PatreonColumn | null =>
+  app.patreonURL === undefined && app.patreon === undefined
+    ? null
+    : { ...(app.patreonURL === undefined ? {} : { url: app.patreonURL }), ...app.patreon }
+
 export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResult): Promise<UpsertResult> {
   const existing = await db
-    .select({ contentHash: sourcesTable.contentHash })
+    .select({ contentHash: sourcesTable.contentHash, lastChangedAt: sourcesTable.lastChangedAt })
     .from(sourcesTable)
     .where(eq(sourcesTable.id, facts.id))
     .limit(1)
 
   const changed = existing[0]?.contentHash !== facts.contentHash
+  const isReread = existing[0]?.contentHash === null && existing[0].lastChangedAt !== null
 
   const registry = {
     slug: facts.slug,
@@ -110,9 +126,10 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
         website: parsed.source.website ?? null,
         patreonUrl: parsed.source.patreonURL ?? null,
         featuredApps: parsed.source.featuredApps ?? [],
+        feedNsfw: parsed.source.nsfw ?? false,
         appCount: firstByKey(parsed.apps, (candidate) => candidate.bundleIdentifier).length,
         localized: parsed.source.localized ?? null,
-        lastChangedAt: facts.fetchedAt
+        ...(isReread ? {} : { lastChangedAt: facts.fetchedAt })
       }
     : {}
 
@@ -147,7 +164,7 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
       screenshots: app.screenshots,
       permissions: app.appPermissions ?? null,
       beta: app.beta ?? false,
-      patreon: app.patreonURL === undefined ? null : { url: app.patreonURL },
+      patreon: patreonOf(app),
       // Derived from each version's own address, not read from a `kind` field: that field is the AltShelf format's
       // own, and a third-party feed does not send it, so every app carried no kind at all and the reader's store
       // (ADR 0043) filtered the catalogue down to nothing (2026-09-07).

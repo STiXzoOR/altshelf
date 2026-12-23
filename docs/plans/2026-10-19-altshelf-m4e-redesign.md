@@ -1623,17 +1623,17 @@ it('maps every App Store genre to a documented category that is not other', () =
 - `sources.feed_nsfw` (integer boolean, default 0);
 - `apps.patreon`, which now stores `{ url?, pledge?, currency?, benefit? }`.
 
-- [ ] Read AltStore's documented app-level `patreon` object (faq.altstore.io, "Make a Source") and the corpus bodies
+- [x] Read AltStore's documented app-level `patreon` object (faq.altstore.io, "Make a Source") and the corpus bodies
       that carry it. Record the field names it actually uses in the test's comment before writing the schema.
-- [ ] Failing tests:
+- [x] Failing tests:
   - a source with `"nsfw": true` parses with `nsfw: true` and no `unknown-key` warning;
   - an app with a `patreon` object parses with that object, and `patreonURL` is still kept;
   - `upsertSource` writes `feed_nsfw = 1`.
-- [ ] Run them and see them fail.
-- [ ] Implement. Refresh the corpus expectations (`node packages/core/scripts/refresh-corpus-expectations.ts`); the only
+- [x] Run them and see them fail.
+- [x] Implement. Refresh the corpus expectations (`node packages/core/scripts/refresh-corpus-expectations.ts`); the only
       changes may be removed `unknown-key` warnings for those two keys. Check that in the diff.
-- [ ] Changeset `'@altshelf/core': minor`: the source-level `nsfw` and the app-level `patreon` are read.
-- [ ] Run them and see them pass. Commit `feat(core): keep the feed's own nsfw claim and Patreon terms`. Then
+- [x] Changeset `'@altshelf/core': minor`: the source-level `nsfw` and the app-level `patreon` are read.
+- [x] Run them and see them pass. Commit `feat(core): keep the feed's own nsfw claim and Patreon terms`. Then
       `pnpm plan:status`.
 
 ### Task 22: labels for every app

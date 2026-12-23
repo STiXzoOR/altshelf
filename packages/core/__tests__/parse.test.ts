@@ -99,6 +99,18 @@ describe('the source level', () => {
     expect(warnings.map((warning) => warning.detail).toSorted()).toEqual(['crypto', 'fediUsername'])
   })
 
+  it('keeps what the feed says about its own nsfw, and does not call the key unknown', () => {
+    const result = parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], nsfw: true })), { url: URL })
+    expect(result.source.nsfw).toBe(true)
+    expect(result.warnings).toEqual([])
+    expect(parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], nsfw: false })), { url: URL }).source.nsfw).toBe(false)
+  })
+
+  it('ignores an nsfw that is not a yes or a no', () => {
+    const result = parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], nsfw: 'maybe' })), { url: URL })
+    expect(result.source).not.toHaveProperty('nsfw')
+  })
+
   it('reads news, dropping entries that cannot be one', () => {
     const result = parseFeed(
       bytes(

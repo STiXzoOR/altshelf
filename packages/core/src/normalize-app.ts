@@ -7,7 +7,7 @@
 import { normalizeCategory } from './categories.ts'
 import { parseTint } from './colors.ts'
 import { parseFeedDate } from './dates.ts'
-import type { App, Permissions, Screenshot, Version } from './schema.ts'
+import type { App, Patreon, Permissions, Screenshot, Version } from './schema.ts'
 import type { WarningCollector } from './warnings.ts'
 
 export interface NormalizeContext {
@@ -295,6 +295,30 @@ function normalizePermissions(raw: Raw, context: NormalizeContext, path: string)
   return { entitlements, privacy }
 }
 
+/** The `patreon` object AltStore documents. An empty one is kept: it says the app is for any paying patron. */
+function normalizePatreon(raw: unknown): Patreon | undefined {
+  if (!isObject(raw)) {
+    return undefined
+  }
+
+  const patreon: Patreon = {}
+  if (typeof raw['pledge'] === 'number' && Number.isFinite(raw['pledge'])) {
+    patreon.pledge = raw['pledge']
+  }
+  const currency = asString(raw['currency'])
+  if (currency !== undefined) {
+    patreon.currency = currency
+  }
+  const benefit = asString(raw['benefit'])
+  if (benefit !== undefined) {
+    patreon.benefit = benefit
+  }
+  if (Array.isArray(raw['tiers'])) {
+    patreon.tiers = raw['tiers'].filter((tier): tier is string => typeof tier === 'string')
+  }
+  return patreon
+}
+
 /** Undocumented localisation keys, inverted from `{key: {locale: text}}` into `{locale: {field: text}}`. */
 const LOCALIZED_KEYS: Record<string, string> = {
   localizedDescriptions: 'description',
@@ -360,6 +384,7 @@ const APP_KEYS = new Set([
   'marketplaceID',
   'website',
   'patreonURL',
+  'patreon',
   'minOSVersion',
   'maxOSVersion',
   ...Object.keys(LOCALIZED_KEYS)
@@ -444,6 +469,14 @@ export function normalizeApp(raw: unknown, context: NormalizeContext, path = '')
   }
   if (typeof raw['beta'] === 'boolean') {
     app.beta = raw['beta']
+  }
+  const patreonURL = asString(raw['patreonURL'])
+  if (patreonURL !== undefined) {
+    app.patreonURL = patreonURL
+  }
+  const patreon = normalizePatreon(raw['patreon'])
+  if (patreon !== undefined) {
+    app.patreon = patreon
   }
 
   return app

@@ -268,6 +268,42 @@ describe('localized-keys', () => {
   })
 })
 
+// AltStore documents four optional fields of an app's `patreon` object: `pledge`, a number; `currency`, an ISO code;
+// `benefit`, a campaign benefit's identifier; and `tiers`, a list of tier identifiers. An empty object means every
+// paying patron. Fourteen apps in the corpus carry the object: nine with `pledge`, eight of those with `benefit`,
+// three with `tiers` alone, two empty, and none with `currency`. AltStore's own feed adds an undocumented `hidden`.
+describe('patreon', () => {
+  const patreonOf = (raw: Record<string, unknown>) => normalizeApp({ ...base, ...raw }, context())?.patreon
+
+  it('keeps the terms, without calling the key unknown', () => {
+    const ctx = context()
+    const patreon = { pledge: 3, currency: 'EUR', benefit: '1186336', tiers: ['5007319', '5016009'] }
+    const app = normalizeApp({ ...base, patreon }, ctx)
+    expect(app?.patreon).toEqual(patreon)
+    expect(codes(ctx)).not.toContain('unknown-key')
+  })
+
+  it('keeps an empty object, which asks for any paid pledge', () => {
+    expect(patreonOf({ patreon: {} })).toEqual({})
+  })
+
+  it('drops a field of the wrong type and a field nobody documented', () => {
+    expect(patreonOf({ patreon: { pledge: '3', benefit: '1186336', hidden: true, tiers: [7, '8'] } })).toEqual({
+      benefit: '1186336',
+      tiers: ['8']
+    })
+  })
+
+  it('is absent when the feed gives something that is not an object', () => {
+    expect(patreonOf({ patreon: 'yes' })).toBeUndefined()
+  })
+
+  it('still keeps the link to the campaign beside it', () => {
+    const app = normalizeApp({ ...base, patreonURL: 'https://patreon.com/example', patreon: { pledge: 3 } }, context())
+    expect(app).toMatchObject({ patreonURL: 'https://patreon.com/example', patreon: { pledge: 3 } })
+  })
+})
+
 describe('unknown-key', () => {
   it('reports each distinct key once and drops it', () => {
     const ctx = context()

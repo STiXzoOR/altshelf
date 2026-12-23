@@ -75,8 +75,9 @@ a feed says about itself can raise its own trust.
 A content label on a source, set by a reviewer: `nsfw`, `tweaked` (modified or cracked apps) or `jailbreak` (jailbreak
 tools). Flags are facts in a page's ribbon, drive the notice line under it, and blur sensitive artwork.
 
-A feed's own `nsfw` field is recorded as a hint in the pull request and never trusted as the flag itself. Separately,
-`blocked` removes a source from the site in one deploy and carries a reason and a date.
+A feed's own `nsfw` field is recorded as a hint in the pull request and kept beside the source as the feed's claim. It
+is never the flag itself. Separately, `blocked` removes a source from the site in one deploy and carries a reason and a
+date.
 
 ## Category
 
