@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plain, truncate } from '@/modules/hub/og-words'
+import { plain, truncate, visible } from '@/modules/hub/og-words'
 
 describe('a title too long for the card', () => {
   it('is left alone at sixty characters', () => {
@@ -19,6 +19,40 @@ describe('a title too long for the card', () => {
 
   it('cuts a single unbroken word at the limit rather than showing nothing', () => {
     expect(truncate('b'.repeat(80))).toBe(`${'b'.repeat(60)}…`)
+  })
+
+  it('counts what a reader counts, and cuts no emoji in half', () => {
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'
+
+    expect(truncate(family.repeat(60))).toBe(family.repeat(60))
+    expect(truncate(`${'a'.repeat(59)}${family}b`)).toBe(`${'a'.repeat(59)}${family}…`)
+  })
+})
+
+describe('a publisher’s words', () => {
+  it.each([
+    ['turned around by an override', 'Safe app \u202Egnp.exe', 'Safe app gnp.exe'],
+    ['turned around by an isolate', '\u2066Safe\u2069 app', 'Safe app'],
+    ['turned around by a mark', '\u200FSafe\u061C app', 'Safe app'],
+    ['with a space of no width', 'De\u200Blta\uFEFF', 'Delta'],
+    ['with a hyphen that is not there', 'De\u00ADlta', 'Delta'],
+    ['with a letter that draws nothing', 'Delta\u3164\u2800', 'Delta'],
+    ['with a control character', 'De\u0007lta\u0000', 'Delta'],
+    ['with half a character', 'Delta\uD83D', 'Delta'],
+    ['on two lines', 'Delta\n\tEmulator', 'Delta Emulator']
+  ])('say what they show: %s', (_name, text, shown) => {
+    expect(visible(text)).toBe(shown)
+    expect(plain(text, new Set())).toBe(shown)
+  })
+
+  it('keep the joints and the colour of an emoji, which are not there to deceive', () => {
+    const emoji = '\u2764\uFE0F \u{1F468}\u{1F3FD}\u200D\u{1F4BB}'
+
+    expect(visible(emoji)).toBe(emoji)
+  })
+
+  it('are cut before they are laid out, because a feed may send a book', () => {
+    expect(plain('word '.repeat(50_000), new Set()).length).toBeLessThanOrEqual(301)
   })
 })
 

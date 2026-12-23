@@ -9,14 +9,36 @@ import { graphemesOf } from '@/i18n/graphemes'
 /** How long a title may be before it is cut. Beyond this it takes the room of what is under it. */
 const TITLE_LIMIT = 60
 
-/** A title longer than the card can show, cut on a word rather than mid-syllable. */
+/** How long any other line may be. No card has room for more, and a feed may send a book. */
+const LINE_LIMIT = 300
+
+/** More of a text than any line has room for, so that a book is not read to its end to find that out. */
+const READ_LIMIT = 4000
+
+/**
+ * What nobody sees: controls, marks that turn the words after them around, spaces of no width, letters that draw nothing
+ * and half characters. The joint and the colour of an emoji stay where they follow one.
+ */
+const INVISIBLE =
+  /(?<!\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)[\u200D\uFE0F]|(?![\u200D\uFE0F])[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2800]/gu
+
+/**
+ * A publisher's words on one line, saying what they show. "Safe app exe.png" can be `gnp.exe` with one invisible mark in
+ * front, and on a card nobody can select the text to find out.
+ */
+export function visible(text: string): string {
+  return text.slice(0, READ_LIMIT).replaceAll(/\s+/g, ' ').replaceAll(INVISIBLE, '').replaceAll(/ {2,}/g, ' ').trim()
+}
+
+/** A title longer than the card can show, cut on a word rather than mid-syllable, and never inside a character. */
 export function truncate(title: string, limit = TITLE_LIMIT): string {
-  if (title.length <= limit) {
+  const letters = graphemesOf(title)
+  if (letters.length <= limit) {
     return title
   }
-  const cut = title.slice(0, limit)
+  const cut = letters.slice(0, limit).join('')
   const lastSpace = cut.lastIndexOf(' ')
-  return `${(lastSpace > limit / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
+  return `${(lastSpace > cut.length / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
 }
 
 /** Letters with a stroke through them, which Unicode does not take apart into a letter and a mark. */
@@ -34,7 +56,7 @@ const HANGING = /^[\s|·:»«+–—-]+|[\s|·:»«+–—-]+$/g
  * when no letter and no digit is left, because punctuation on its own is not a name.
  */
 export function plain(text: string, missing: ReadonlySet<string>): string {
-  const line = text.replaceAll(/\s+/g, ' ').trim()
+  const line = truncate(visible(text), LINE_LIMIT)
   const kept = graphemesOf(line)
     .map((grapheme) => (missing.has(grapheme) ? simplified(grapheme) : grapheme))
     .join('')

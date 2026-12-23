@@ -1,5 +1,5 @@
 import { localePath } from '@/i18n/paths'
-import { truncate } from '@/modules/hub/og-words'
+import { truncate, visible } from '@/modules/hub/og-words'
 
 /** §7.7 fixes the size. Every scraper crops to its own aspect ratio from this one. */
 export const OG_SIZE = { width: 1200, height: 630 } as const
@@ -34,6 +34,6 @@ export function shareImage(page: SharedPage): ShareImage {
     url: `${localePath(page.locale, page.path === '/' ? '' : page.path)}/opengraph-image`,
     ...OG_SIZE,
     type: 'image/png',
-    alt: truncate(`${page.title}: ${page.description}`.replaceAll(/\s+/g, ' ').trim(), ALT_LIMIT)
+    alt: truncate(visible(`${page.title}: ${page.description}`), ALT_LIMIT)
   }
 }

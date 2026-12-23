@@ -25,6 +25,12 @@ describe('the address of a page’s share image', () => {
     })
   })
 
+  it('has no invisible character in the words, which would turn the ones after them around', () => {
+    const image = shareImage({ title: 'Safe \u202Egnp.exe', description: 'One\u200B line', path: '/', locale: 'en-GB' })
+
+    expect(image.alt).toBe('Safe gnp.exe: One line')
+  })
+
   it('keeps the words to a length somebody would listen to', () => {
     const image = shareImage({ title: 'Delta', description: 'word '.repeat(200), path: '/', locale: 'en-GB' })
 
