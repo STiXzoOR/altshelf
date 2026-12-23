@@ -202,6 +202,13 @@ describe('the source page as the product page', () => {
     expect(labels).toEqual(['Trust', 'Apps', 'PAL', 'Sideload'])
   })
 
+  it('blurs the header artwork of a source that calls itself nsfw, though no reviewer has flagged it', async () => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, flags: [], sensitive: true }) })
+    const view = render(await SourcePage(params()))
+
+    expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="hero-art"]')).not.toBeNull()
+  })
+
   it("shows what a reviewer flagged as Content in the ribbon, the words joined by ·, at the product page's badge geometry", async () => {
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust: 'unverified', flags: ['nsfw', 'tweaked'] }) })
     const view = render(await SourcePage(params()))

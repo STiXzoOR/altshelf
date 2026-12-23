@@ -37,6 +37,8 @@ export interface SourceDetail extends SourceView {
   feedUrl: string
   /** Whether any app in it is a PAL app, which decides whether Feather can add it. */
   hasPalApp: boolean
+  /** Whether its artwork is blurred: a reviewer flagged it `nsfw`, or its own feed says it is. */
+  sensitive: boolean
   /** When the indexer last read the feed, as an ISO instant. Absent for a source no run has reached. */
   lastIndexedAt?: string
 }
@@ -186,6 +188,7 @@ export function toSourceDetail(row: SourceDetailRow): SourceDetail {
     featuredApps: row.featuredApps,
     feedUrl: row.url,
     hasPalApp: row.hasPalApp,
+    sensitive: row.feedNsfw || row.flags.includes('nsfw'),
     ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() })
   }
 }
