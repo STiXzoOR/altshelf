@@ -68,6 +68,18 @@ describe('import order', () => {
 })
 
 /**
+ * Tailwind 4's own `box-shadow`, layer by layer in its order, as `shadow-*` and `ring-*` write it. Tailwind registers the
+ * variables only once a utility that sets them is used, so each has the registered initial value to fall back on.
+ */
+const COMPOSED = [
+  'var(--tw-inset-shadow, 0 0 #0000)',
+  'var(--tw-inset-ring-shadow, 0 0 #0000)',
+  'var(--tw-ring-offset-shadow, 0 0 #0000)',
+  'var(--tw-ring-shadow, 0 0 #0000)',
+  'var(--tw-shadow)'
+].join(', ')
+
+/**
  * The three device classes (redesign §4.1). CSS alone chooses the chrome, the dark ground and the type, so exactly one
  * of the three has to match on every screen. `device-class.spec.ts` asks a browser that; this pins the words of it.
  */
@@ -288,22 +300,31 @@ describe('what the stylesheet must not contain', () => {
    * are decided in one place rather than six.
    */
   it('uses no box-shadow that is not a declared token', () => {
-    const uses = [...declarations.matchAll(/(?<!-)box-shadow:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim())
+    const uses = [...declarations.matchAll(/(?<!-)box-shadow:\s*([^;]+);/g)].map((match) => flat(match[1] ?? ''))
 
     // Two shapes are not tokens. The artwork stroke (§20.3) is a hairline inside an icon, drawn in the divider
     // colour: a line rather than a depth. A material's depth (redesign §4.2) is declared once, inside its utility, as
-    // locals that change with the scheme, so a `--shadow-*` token would be a second place to decide it.
-    const ALLOWED = [
-      'inset 0 0 0 0.5px var(--border)',
-      'var(--material-rim), var(--material-shadow)',
-      'var(--material-shadow)'
-    ]
+    // locals that change with the scheme, so a `--shadow-*` token would be a second place to decide it; it paints
+    // through Tailwind's own list, and the test below says what it may put there.
+    const ALLOWED = ['inset 0 0 0 0.5px var(--border)', COMPOSED]
     for (const value of uses) {
       expect(
         value.startsWith('var(--shadow') || ALLOWED.includes(value),
         `box-shadow: ${value} is not a declared shadow token`
       ).toBe(true)
     }
+  })
+
+  it('writes Tailwind’s shadow list in the materials alone, and only a material’s own depth into it', () => {
+    const depths = [...declarations.matchAll(/--tw-[\w-]+:\s*[^;]+;/g)].map((match) => flat(match[0]))
+
+    expect(depths.toSorted()).toEqual([
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-shadow);'
+    ])
+    expect(flat(declarations).split(`box-shadow: ${COMPOSED};`)).toHaveLength(5)
   })
 })
 
@@ -556,7 +577,8 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       'background: var(--material-fill);',
       'backdrop-filter: blur(22px) saturate(180%);',
       'border: 0.5px solid var(--material-edge);',
-      'box-shadow: var(--material-rim), var(--material-shadow);'
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      `box-shadow: ${COMPOSED};`
     ]) {
       expect(light).toContain(declaration)
     }
@@ -596,7 +618,8 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       'background: var(--material-fill), var(--material-shade);',
       'backdrop-filter: blur(14px) saturate(170%);',
       'border: 0.5px solid var(--material-edge);',
-      'box-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      `box-shadow: ${COMPOSED};`,
       'color: oklch(1 0 0);'
     ]) {
       expect(block).toContain(declaration)
@@ -613,7 +636,8 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       '--material-shadow: 0 6px 16px oklch(0.5 0.09 199 / 0.3);',
       'background: var(--material-fill);',
       'border: 0;',
-      'box-shadow: var(--material-rim), var(--material-shadow);',
+      '--tw-shadow: var(--material-rim), var(--material-shadow);',
+      `box-shadow: ${COMPOSED};`,
       'color: var(--primary-foreground);'
     ]) {
       expect(light).toContain(declaration)
@@ -634,7 +658,8 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
         '--material-fill: linear-gradient(180deg, oklch(1 0 0), oklch(0.97 0 0));',
         '--material-shadow: 0 2px 8px oklch(0 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.2);',
         'background: var(--material-fill);',
-        'box-shadow: var(--material-shadow);'
+        '--tw-shadow: var(--material-shadow);',
+        `box-shadow: ${COMPOSED};`
       ].join(' ')
     )
     expect(darkOf('material-thumb')).toBe('--material-fill: linear-gradient(180deg, oklch(0.52 0 0), oklch(0.42 0 0));')
@@ -653,6 +678,24 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       expect(flat(blockIn(utilityBlock(name), CONTRAST))).toBe(
         'background: var(--material-solid); backdrop-filter: none; border: 1px solid currentColor;'
       )
+    })
+  }
+
+  for (const name of [
+    'material-glass',
+    'material-glass-thick',
+    'material-clear',
+    'material-tinted',
+    'material-thumb'
+  ]) {
+    it(`${name} composes with a ring, so a control made of it still shows its focus`, () => {
+      // A ring utility sets `--tw-ring-shadow` and writes this same list. Whichever of the two sorts last, both paint.
+      // Thick glass is the thin one with another fill, and takes its depth from it.
+      const block = flat(utilityBlock(name === 'material-glass-thick' ? 'material-glass' : name))
+
+      expect(block).toMatch(/--tw-shadow: (var\(--material-rim\), )?var\(--material-shadow\);/)
+      expect(block.match(/box-shadow: [^;]+;/g)).toEqual([`box-shadow: ${COMPOSED};`])
+      expect(flat(utilityBlock('material-glass-thick'))).toMatch(/^@apply material-glass;(?!.*box-shadow)/)
     })
   }
 

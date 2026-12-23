@@ -43,6 +43,19 @@ describe('cn', () => {
     }
   }
 
+  for (const material of MATERIALS) {
+    it(`lets ${material} replace a shadow, and a later shadow replace its depth`, () => {
+      // Both are written to `--tw-shadow`. Tailwind sorts its own `shadow-*` after the material, so an earlier one would win.
+      expect(cn('shadow-lg', material)).toBe(material)
+      expect(cn(material, 'shadow-none')).toBe(`${material} shadow-none`)
+    })
+
+    it(`keeps a ring beside ${material}, on either side`, () => {
+      expect(cn('focus-visible:ring-3 ring-2', material)).toBe(`focus-visible:ring-3 ring-2 ${material}`)
+      expect(cn(material, 'ring-2')).toBe(`${material} ring-2`)
+    })
+  }
+
   it('leaves what a material does not decide', () => {
     expect(cn('rounded-full p-1 text-sm', 'material-glass')).toBe('rounded-full p-1 text-sm material-glass')
   })

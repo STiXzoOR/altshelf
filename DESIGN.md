@@ -291,9 +291,10 @@ keep the root the page:
    scale it, or fade a layer inside it.
 
 Under `prefers-reduced-transparency`, and in a browser with no backdrop filter, every material that blurs is a solid
-ground with the same edge and shadow. Under `prefers-contrast: more` it is solid with a 1 px line in the words' own
-colour. The primary and the secondary label reach AA on each of those grounds, and white words reach it on clear
-glass's.
+ground with the same edge and shadow. A focus ring paints beside a material's own depth, so a glass control needs
+nothing extra for it, and takes no `shadow-*` or resting `ring-*`. Under `prefers-contrast: more` it is solid with a 1
+px line in the words' own colour. The primary and the secondary label reach AA on each of those grounds, and white words
+reach it on clear glass's.
 
 ## Shapes
 

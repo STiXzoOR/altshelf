@@ -84,6 +84,16 @@ describe('segmented', () => {
     }
   })
 
+  it('keeps the focus ring on the chosen segment, which is where a keyboard lands', () => {
+    render(<Segmented label='Appearance' value='system' onValueChange={() => {}} options={OPTIONS} />)
+    const chosen = screen.getByRole('button', { pressed: true })
+
+    // The thumb writes its depth into the list the ring writes, so the two paint together (`stylesheet.test.ts`). A
+    // `shadow-*` or a `ring-0` for the pressed state would take the place of one of them.
+    expect(chosen).toHaveClass('aria-pressed:material-thumb', 'focus-visible:ring-[3px]', 'focus-visible:ring-ring/30')
+    expect(chosen.className).not.toMatch(/aria-pressed:(\S+:)?(ring|shadow)-/)
+  })
+
   it('scrolls in a tray on a phone rather than squeezing five segments into one word, and the tray clips no shadow', () => {
     const view = render(<Segmented label='Trust' value='all' onValueChange={() => {}} options={OPTIONS} />)
     const group = view.container.querySelector('[data-slot="segmented"]') as HTMLElement

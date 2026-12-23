@@ -46,6 +46,8 @@ export const cn: CnFunction = createCn<'material' | 'bleed' | 'flood'>({
       flood: ['flood']
     },
     conflictingClassGroups: {
+      // A material's depth is a shadow. A ring is not: the two paint together.
+      material: ['shadow'],
       bleed: [...INLINE_SPACING, ...INLINE_SCROLL_PADDING, 'flood'],
       flood: [...INLINE_SPACING, 'bleed']
     }
