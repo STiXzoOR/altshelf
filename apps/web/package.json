@@ -26,7 +26,6 @@
     "@altshelf/indexer": "workspace:*",
     "@altshelf/registry": "workspace:*",
     "@altshelf/ui": "workspace:*",
-    "@hookform/resolvers": "catalog:",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
     "@t3-oss/env-nextjs": "catalog:",

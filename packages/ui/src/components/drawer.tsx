@@ -16,6 +16,8 @@ import {
   SHEET_BODY_CLASSNAME,
   SHEET_CLASSNAME,
   SHEET_DESCRIPTION_CLASSNAME,
+  SHEET_FOOTER_CLASSNAME,
+  SHEET_HEADER_CLASSNAME,
   SHEET_TITLE_CLASSNAME
 } from '@altshelf/ui/lib/sheet'
 import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
@@ -152,26 +154,11 @@ function DrawerContent({
 }
 
 function DrawerHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot='drawer-header'
-      className={cn(
-        'flex shrink-0 flex-col gap-0.5 p-4 pb-0 group-data-[side=bottom]/drawer-popup:text-center group-data-[side=top]/drawer-popup:text-center md:gap-1.5 md:text-start',
-        className
-      )}
-      {...props}
-    />
-  )
+  return <div data-slot='drawer-header' className={cn(SHEET_HEADER_CLASSNAME, className)} {...props} />
 }
 
 function DrawerFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot='drawer-footer'
-      className={cn('mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0', className)}
-      {...props}
-    />
-  )
+  return <div data-slot='drawer-footer' className={cn(SHEET_FOOTER_CLASSNAME, className)} {...props} />
 }
 
 function DrawerTitle({

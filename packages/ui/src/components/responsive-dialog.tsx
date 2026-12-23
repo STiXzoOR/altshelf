@@ -17,7 +17,6 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@altshelf/ui/components/dialog'
-import { DrawerFooter, DrawerHeader } from '@altshelf/ui/components/drawer'
 import { useBody } from '@altshelf/ui/hooks/use-body'
 import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
 import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
@@ -25,6 +24,8 @@ import {
   SHEET_BODY_CLASSNAME,
   SHEET_CLASSNAME,
   SHEET_DESCRIPTION_CLASSNAME,
+  SHEET_FOOTER_CLASSNAME,
+  SHEET_HEADER_CLASSNAME,
   SHEET_TITLE_CLASSNAME
 } from '@altshelf/ui/lib/sheet'
 import { slotted } from '@altshelf/ui/lib/slot'
@@ -196,6 +197,19 @@ export function PhoneSheet(props: PhoneSheetProps) {
   )
 }
 
+/**
+ * The top of a `PhoneSheet`. Like the parts below, it looks as the drawer's own does and is not that one: a page that
+ * imports anything from `components/drawer` is sent UI SDK's drawer whole, beside the dialog that is already a sheet.
+ */
+export function PhoneSheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div data-slot='drawer-header' className={cn(SHEET_HEADER_CLASSNAME, className)} {...props} />
+}
+
+/** The answers at the foot of a `PhoneSheet`. */
+export function PhoneSheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div data-slot='drawer-footer' className={cn(SHEET_FOOTER_CLASSNAME, className)} {...props} />
+}
+
 /** The name of a `PhoneSheet`. */
 export function PhoneSheetTitle({ className, render, ...props }: React.ComponentProps<typeof DialogTitle>) {
   return (
@@ -243,7 +257,7 @@ export function ResponsiveDialogContent(props: ResponsiveContentProps) {
 }
 
 export function ResponsiveDialogHeader(props: React.ComponentProps<'div'>) {
-  const Header = useDialogContext().isDrawer ? DrawerHeader : DialogHeader
+  const Header = useDialogContext().isDrawer ? PhoneSheetHeader : DialogHeader
 
   return <Header {...props} />
 }
@@ -290,7 +304,7 @@ export function ResponsiveDialogBody(props: React.ComponentProps<'div'>) {
  */
 export function ResponsiveDialogFooter(props: React.ComponentProps<'div'>) {
   const isDrawer = useDialogContext().isDrawer
-  const Footer = isDrawer ? DrawerFooter : DialogFooter
+  const Footer = isDrawer ? PhoneSheetFooter : DialogFooter
 
   return <Footer {...props} className={cn(isDrawer && 'flex-col-reverse', props.className)} />
 }

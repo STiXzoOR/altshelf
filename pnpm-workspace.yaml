@@ -12,7 +12,6 @@ catalog:
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@google/design.md': 0.5.0
-  '@hookform/resolvers': 7.0.25
   # 4.3.5 rather than the current 4.5.1: 4.4.0 redrew the wrench and the close cross, which the site shows on every
   # page. Bump it with a design change, not a dependency one.
   '@hugeicons/core-free-icons': 4.3.5

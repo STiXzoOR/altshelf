@@ -269,7 +269,12 @@ describe('what the stylesheet must not contain', () => {
 
     // `:root`, `.dark` and that one block. A fourth would be a ground some screen paints and nothing here knows of.
     expect([...declarations.matchAll(/--background:/g)]).toHaveLength(3)
-    expect(declarations).not.toContain('64rem')
+
+    // §20.2's ground changed at 64rem. A length of 64rem is an ordinary size (`--max-width-5xl` is one); a condition on
+    // it would be a ground that follows the width again.
+    const conditions = [...declarations.matchAll(/@media([^{]+)\{/g)].map((match) => flat(match[1] ?? ''))
+    expect(conditions).toContain(notDesktop.replace(/^not (.+)$/, '(not $1)'))
+    expect(conditions.filter((condition) => condition.includes('64rem'))).toEqual([])
   })
 
   /**

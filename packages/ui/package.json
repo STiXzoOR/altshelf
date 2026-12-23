@@ -9,7 +9,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --pretty --noEmit",
-    "ui:baseline": "node scripts/shadcn-baseline.ts"
+    "ui:baseline": "node scripts/shadcn-baseline.ts",
+    "cn:build": "node scripts/cn-tables.ts"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "catalog:",
@@ -38,6 +39,7 @@
     "@vitejs/plugin-react": "catalog:",
     "culori": "catalog:",
     "shadcn": "catalog:",
+    "storybook": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
