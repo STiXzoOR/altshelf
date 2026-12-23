@@ -7,6 +7,14 @@ import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 import './env.ts'
 
 /**
+ * Which deployment a page came from, so that a tab opened before the next one keeps getting its own files.
+ *
+ * Production is built in Actions, where Vercel has not named the deployment yet, so `deploy.yml` names it. A preview is
+ * built on Vercel and has Vercel's own name; this is then absent, and Next uses that.
+ */
+const deploymentId = process.env['ALTSHELF_DEPLOYMENT_ID']
+
+/**
  * `remotePatterns` is an allowlist derived from the registry, not `hostname: '**'`.
  *
  * The wildcard was there first and is a real exposure: `/_next/image` would resize any URL anybody handed it,
@@ -16,6 +24,7 @@ import './env.ts'
  * their CDN degrades the image rather than breaking the page.
  */
 const nextConfig: NextConfig = {
+  ...(deploymentId === undefined ? {} : { deploymentId }),
   /**
    * The catalogue travels with the function that reads it (ADR 0044). Next traces what a module imports; the
    * snapshot is opened by path rather than imported, so it is named here or the deployment ships without it.

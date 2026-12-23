@@ -7,7 +7,6 @@ packages:
 
 # The catalog is the single version source. Manifests reference "catalog:" and never a literal.
 catalog:
-  +n+: 3.0.5
   '@base-ui/react': 1.10.0
   '@changesets/changelog-github': 2.0.1
   '@changesets/cli': 3.2.0
@@ -98,6 +97,7 @@ catalog:
   usehooks-ts: 3.1.1
   vite: 8.4.5
   vitest-axe: 0.1.0
+  vercel: 69.7.0
   vitest: 5.1.2
   yaml: 2.9.1
   zod: 4.6.7
