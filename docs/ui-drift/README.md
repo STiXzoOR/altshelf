@@ -113,3 +113,6 @@ workaround.
 - A change that should go upstream instead. Send the pull request there; a drift entry is not a place to park a bug.
 - A token change. Tokens live in `packages/ui/src/styles/globals.css` and are described by the design system document,
   not here.
+
+A length the registry writes in rem is written in `--spacing` here (`dialog`, `drawer`, `sheet`, `sidebar`): an iPhone's
+root is 17px, and only the spacing unit takes that back. `stylesheet.test.ts` holds it.

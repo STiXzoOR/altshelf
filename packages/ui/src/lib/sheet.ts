@@ -11,10 +11,10 @@ export const SHEET_CLASSNAME = [
   'group/drawer-popup relative mx-(--drawer-inset) flex min-h-0 w-auto flex-col rounded-2xl border border-popover bg-popover text-sm text-popover-foreground shadow-xl outline-none select-none [--drawer-inset:0px] dark:border-border',
   // A bottom sheet runs to the screen's foot, square there, as iOS draws it.
   'data-[side=bottom]:rounded-b-none',
-  'data-[side=bottom]:max-h-(--drawer-content-max-height) data-[side=top]:max-h-(--drawer-content-max-height) [--drawer-content-max-height:calc(100dvh-6rem)]',
+  'data-[side=bottom]:max-h-(--drawer-content-max-height) data-[side=top]:max-h-(--drawer-content-max-height) [--drawer-content-max-height:calc(100dvh-var(--spacing)*24)]',
   'data-[side=left]:w-3/4 data-[side=left]:flex-row data-[side=left]:sm:w-96 data-[side=right]:w-3/4 data-[side=right]:flex-row data-[side=right]:sm:w-96',
-  // A sheet with another open above it steps back: a twentieth smaller for each, and a rem higher.
-  'origin-top transform-[translateY(calc(var(--drawer-stack,0)*-1rem))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:brightness-95'
+  // A sheet with another open above it steps back: a twentieth smaller for each, and four steps higher.
+  'origin-top transform-[translateY(calc(var(--drawer-stack,0)*var(--spacing)*-4))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:brightness-95'
 ].join(' ')
 
 /**

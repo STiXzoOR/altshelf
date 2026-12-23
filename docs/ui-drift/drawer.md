@@ -14,7 +14,7 @@ rendered into the body (`hooks/use-body.ts`). What that changed:
 - `side` says which edge it comes from, where the registry has `swipeDirection`, and the classes read `data-side`.
 - UI SDK moves the sheet with `translate`, on a spring, and writes the backdrop's opacity as it goes. The registry's 450
   ms curve, the swipe variables and the transitions built on them are gone, because a transition would fight it.
-- A sheet under another steps back by `--drawer-stack`: the same twentieth and the same rem. It keeps its own height,
+- A sheet under another steps back by `--drawer-stack`: the same twentieth and the same 16px. It keeps its own height,
   where the registry gave it the height of the one in front.
 - The bleed under a pulled sheet is gone. The registry's was transparent here already.
 - The content has no `overscroll-contain`: a touch screen closes the sheet by a scroll that chains out of it.

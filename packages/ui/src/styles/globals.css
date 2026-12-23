@@ -237,11 +237,21 @@
 /**
  * iOS Dynamic Type, in one declaration.
  *
- * `-apple-system-body` makes the root font follow the reader's chosen text size, and every role below is in rem,
+ * `-apple-system-body` makes the root font follow the reader's chosen text size, and every size below is in rem,
  * so the whole interface scales with it and no size of ours has to know.
+ *
+ * It is 17px at the default setting, where every rem here is written for 16. `--rem-scale` takes the difference back:
+ * a page title is 34px on an iPhone whose reader has changed nothing, and grows in proportion for one who has. So no
+ * rem in this file stands alone. The roles, Tailwind's own text steps, its spacing unit and its maximum widths all
+ * carry the scale, and a primitive writes a length in `--spacing`.
  */
+:root {
+  --rem-scale: 1;
+}
+
 @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
-  html {
+  :root {
+    --rem-scale: calc(16 / 17);
     font: -apple-system-body;
   }
 }
@@ -250,8 +260,8 @@
  * The App Store's scale, under Tailwind's names (ADR 0042, spec §20.1 and §20.3).
  *
  * A breakpoint, a radius or a shadow keeps its Tailwind name and takes apps.apple.com's value, so a component
- * still reads as Tailwind and the layout breaks where Apple's does. Nothing else is added here: a spacing step or
- * an easing is still the framework's own.
+ * still reads as Tailwind and the layout breaks where Apple's does. The spacing unit, the text steps and the
+ * maximum widths are the framework's own values, times the root's scale. An easing is still the framework's own.
  */
 @theme {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -291,6 +301,36 @@
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.1);
   --shadow-sm: 0 3px 9px rgb(0 0 0 / 0.08);
   --shadow-md: 0 3px 20px rgb(0 0 0 / 0.08);
+
+  /* Tailwind's own values, times the root's scale. The widths are `--max-width-*` and not `--container-*`, because
+     Tailwind writes a container into a query's condition, where a variable means nothing. */
+  --spacing: calc(0.25rem * var(--rem-scale));
+  --text-xs: calc(0.75rem * var(--rem-scale));
+  --text-sm: calc(0.875rem * var(--rem-scale));
+  --text-base: calc(1rem * var(--rem-scale));
+  --text-lg: calc(1.125rem * var(--rem-scale));
+  --text-xl: calc(1.25rem * var(--rem-scale));
+  --text-2xl: calc(1.5rem * var(--rem-scale));
+  --text-3xl: calc(1.875rem * var(--rem-scale));
+  --text-4xl: calc(2.25rem * var(--rem-scale));
+  --text-5xl: calc(3rem * var(--rem-scale));
+  --text-6xl: calc(3.75rem * var(--rem-scale));
+  --text-7xl: calc(4.5rem * var(--rem-scale));
+  --text-8xl: calc(6rem * var(--rem-scale));
+  --text-9xl: calc(8rem * var(--rem-scale));
+  --max-width-3xs: calc(16rem * var(--rem-scale));
+  --max-width-2xs: calc(18rem * var(--rem-scale));
+  --max-width-xs: calc(20rem * var(--rem-scale));
+  --max-width-sm: calc(24rem * var(--rem-scale));
+  --max-width-md: calc(28rem * var(--rem-scale));
+  --max-width-lg: calc(32rem * var(--rem-scale));
+  --max-width-xl: calc(36rem * var(--rem-scale));
+  --max-width-2xl: calc(42rem * var(--rem-scale));
+  --max-width-3xl: calc(48rem * var(--rem-scale));
+  --max-width-4xl: calc(56rem * var(--rem-scale));
+  --max-width-5xl: calc(64rem * var(--rem-scale));
+  --max-width-6xl: calc(72rem * var(--rem-scale));
+  --max-width-7xl: calc(80rem * var(--rem-scale));
 }
 
 @theme inline {
@@ -342,6 +382,7 @@
 
   body {
     font-family: var(--font-sans);
+    font-size: calc(1rem * var(--rem-scale));
     background: var(--background);
     color: var(--foreground);
     font-optical-sizing: auto;
@@ -363,7 +404,7 @@
     input,
     select,
     textarea {
-      font-size: max(16px, 1rem);
+      font-size: max(16px, calc(1rem * var(--rem-scale)));
     }
   }
 
@@ -463,105 +504,105 @@ button:not(:disabled),
 
 /**
  * The type roles (redesign §4.2): iOS's sizes under the iPhone and iPad chromes, and the desktop's own under `desktop`.
- * All in rem, so Dynamic Type still scales them. A component names the role and never a size; the weight stays
- * `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.
+ * All in rem, times the root's scale, so Dynamic Type still scales them. A component names the role and never a size;
+ * the weight stays `font-*` — the App Store's "emphasized" is 700 on a title and 600 on everything else.
  */
 @utility text-header {
-  font-size: 1.75rem; /* 28 */
-  line-height: 2rem; /* 32 */
+  font-size: calc(1.75rem * var(--rem-scale)); /* 28 */
+  line-height: calc(2rem * var(--rem-scale)); /* 32 */
   @variant desktop {
-    font-size: 2.125rem; /* 34 */
-    line-height: 2.5rem; /* 40 */
+    font-size: calc(2.125rem * var(--rem-scale)); /* 34 */
+    line-height: calc(2.5rem * var(--rem-scale)); /* 40 */
   }
 }
 
 @utility text-large-title {
-  font-size: 2.125rem; /* 34 */
-  line-height: 2.5625rem; /* 41 */
+  font-size: calc(2.125rem * var(--rem-scale)); /* 34 */
+  line-height: calc(2.5625rem * var(--rem-scale)); /* 41 */
   @variant desktop {
-    font-size: 1.75rem; /* 28 */
-    line-height: 2.125rem; /* 34 */
+    font-size: calc(1.75rem * var(--rem-scale)); /* 28 */
+    line-height: calc(2.125rem * var(--rem-scale)); /* 34 */
   }
 }
 
 @utility text-title-1 {
-  font-size: 1.25rem; /* 20 */
-  line-height: 1.5625rem; /* 25 */
+  font-size: calc(1.25rem * var(--rem-scale)); /* 20 */
+  line-height: calc(1.5625rem * var(--rem-scale)); /* 25 */
   @variant desktop {
-    font-size: 1.375rem; /* 22 */
-    line-height: 1.625rem; /* 26 */
+    font-size: calc(1.375rem * var(--rem-scale)); /* 22 */
+    line-height: calc(1.625rem * var(--rem-scale)); /* 26 */
   }
 }
 
 @utility text-title-2 {
-  font-size: 1.375rem; /* 22 */
-  line-height: 1.75rem; /* 28 */
+  font-size: calc(1.375rem * var(--rem-scale)); /* 22 */
+  line-height: calc(1.75rem * var(--rem-scale)); /* 28 */
   @variant desktop {
-    font-size: 1.25rem; /* 20 */
-    line-height: 1.625rem; /* 26 */
+    font-size: calc(1.25rem * var(--rem-scale)); /* 20 */
+    line-height: calc(1.625rem * var(--rem-scale)); /* 26 */
   }
 }
 
 @utility text-title-3 {
-  font-size: 1rem; /* 16 */
-  line-height: 1.3125rem; /* 21 */
+  font-size: calc(1rem * var(--rem-scale)); /* 16 */
+  line-height: calc(1.3125rem * var(--rem-scale)); /* 21 */
   @variant desktop {
-    font-size: 0.9375rem; /* 15 */
-    line-height: 1.25rem; /* 20 */
+    font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+    line-height: calc(1.25rem * var(--rem-scale)); /* 20 */
   }
 }
 
 @utility text-headline {
-  font-size: 0.9375rem; /* 15 */
-  line-height: 1.25rem; /* 20 */
+  font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+  line-height: calc(1.25rem * var(--rem-scale)); /* 20 */
   @variant desktop {
-    font-size: 0.8125rem; /* 13 */
-    line-height: 1rem; /* 16 */
+    font-size: calc(0.8125rem * var(--rem-scale)); /* 13 */
+    line-height: calc(1rem * var(--rem-scale)); /* 16 */
   }
 }
 
 @utility text-body {
-  font-size: 0.9375rem; /* 15 */
-  line-height: 1.25rem; /* 20 */
+  font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+  line-height: calc(1.25rem * var(--rem-scale)); /* 20 */
   @variant desktop {
-    font-size: 0.9375rem; /* 15 */
-    line-height: 1.375rem; /* 22 */
+    font-size: calc(0.9375rem * var(--rem-scale)); /* 15 */
+    line-height: calc(1.375rem * var(--rem-scale)); /* 22 */
   }
 }
 
 @utility text-callout {
-  font-size: 0.8125rem; /* 13 */
-  line-height: 1.0625rem; /* 17 */
+  font-size: calc(0.8125rem * var(--rem-scale)); /* 13 */
+  line-height: calc(1.0625rem * var(--rem-scale)); /* 17 */
   @variant desktop {
-    font-size: 0.8125rem; /* 13 */
-    line-height: 1.0625rem; /* 17 */
+    font-size: calc(0.8125rem * var(--rem-scale)); /* 13 */
+    line-height: calc(1.0625rem * var(--rem-scale)); /* 17 */
   }
 }
 
 @utility text-subhead {
-  font-size: 0.6875rem; /* 11 */
-  line-height: 0.8125rem; /* 13 */
+  font-size: calc(0.6875rem * var(--rem-scale)); /* 11 */
+  line-height: calc(0.8125rem * var(--rem-scale)); /* 13 */
   @variant desktop {
-    font-size: 0.6875rem; /* 11 */
-    line-height: 0.875rem; /* 14 */
+    font-size: calc(0.6875rem * var(--rem-scale)); /* 11 */
+    line-height: calc(0.875rem * var(--rem-scale)); /* 14 */
   }
 }
 
 @utility text-footnote {
-  font-size: 0.625rem; /* 10 */
-  line-height: 0.75rem; /* 12 */
+  font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+  line-height: calc(0.75rem * var(--rem-scale)); /* 12 */
   @variant desktop {
-    font-size: 0.625rem; /* 10 */
-    line-height: 0.8125rem; /* 13 */
+    font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+    line-height: calc(0.8125rem * var(--rem-scale)); /* 13 */
   }
 }
 
 @utility text-caption {
-  font-size: 0.625rem; /* 10 */
-  line-height: 0.75rem; /* 12 */
+  font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+  line-height: calc(0.75rem * var(--rem-scale)); /* 12 */
   @variant desktop {
-    font-size: 0.625rem; /* 10 */
-    line-height: 0.8125rem; /* 13 */
+    font-size: calc(0.625rem * var(--rem-scale)); /* 10 */
+    line-height: calc(0.8125rem * var(--rem-scale)); /* 13 */
   }
 }
 

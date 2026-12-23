@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { blockIn, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
@@ -175,9 +175,9 @@ describe('the field font-size rule', () => {
     // On a desktop the rule made every field 16px whatever its own size said, and the sidebar's search read a
     // third larger than apps.apple.com's. The zoom it guards against is a touch behaviour.
     expect(declarations).toMatch(
-      /@media \(pointer: coarse\) \{\s*input,\s*select,\s*textarea \{\s*font-size: max\(16px, 1rem\);\s*\}\s*\}/
+      /@media \(pointer: coarse\) \{\s*input,\s*select,\s*textarea \{\s*font-size: max\(16px, calc\(1rem \* var\(--rem-scale\)\)\);\s*\}\s*\}/
     )
-    expect([...declarations.matchAll(/max\(16px, 1rem\)/g)]).toHaveLength(1)
+    expect([...declarations.matchAll(/max\(16px,/g)]).toHaveLength(1)
   })
 })
 
@@ -355,6 +355,9 @@ describe("the token vocabulary is shadcn's", () => {
    */
   const ROOM = ['gutter', 'dock', 'measure', 'spare']
 
+  /** A number: what a rem is multiplied by, so a root of 17px paints what a root of 16 does. */
+  const SCALE = ['rem-scale']
+
   it("declares the phone bar's ground and the chip's, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
     // The bar: white, and rgb(46,46,46) dark. The chip: white, and #363638 dark. Neither is a shadcn name, and the
     // dark card — white at a tenth — is what made the bar see-through and the chips unreadable over the wash.
@@ -382,17 +385,18 @@ describe("the token vocabulary is shadcn's", () => {
     expect(gradient).toContain('rgb(0 0 0 / 0.65) 0, transparent 100%')
   })
 
-  it('declares no colour or shape token shadcn does not name, beyond ours and the page’s room', () => {
+  it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room and the rem’s scale', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
-    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS, ...ROOM].toSorted())
+    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS, ...ROOM, ...SCALE].toSorted())
   })
 
   it("adds the App Store's scale to the theme: the fonts, the breakpoints, the radii, the shadows, the mask", () => {
     // `@theme` is Tailwind's own extension point. ADR 0042 puts `apps.apple.com`'s scale there under Tailwind's
-    // names — a breakpoint, a radius or a shadow keeps its Tailwind name and takes the App Store's value — and
-    // nothing else: a spacing step or an easing is still the framework's own.
+    // names — a breakpoint, a radius or a shadow keeps its Tailwind name and takes the App Store's value. The spacing
+    // unit, the core text steps and the maximum widths keep the framework's values too, times the rem's scale. An
+    // easing is still the framework's own.
     const theme = declarations.slice(declarations.indexOf('@theme {'), declarations.indexOf('@theme inline {'))
     const declared = [...theme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
@@ -418,7 +422,14 @@ describe("the token vocabulary is shadcn's", () => {
         'radius-icon',
         'shadow-xs',
         'shadow-sm',
-        'shadow-md'
+        'shadow-md',
+        'spacing',
+        ...['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'].map(
+          (step) => `text-${step}`
+        ),
+        ...['3xs', '2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl'].map(
+          (step) => `max-width-${step}`
+        )
       ].toSorted()
     )
   })
@@ -644,6 +655,58 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
 })
 
 /**
+ * An iPhone's own text size (the plan's amendment 37). `-apple-system-body` makes the root 17px at the default
+ * setting, so a plain rem paints 6 % larger there than the approved design, which was drawn on a root of 16. A browser
+ * under test skips the block that says so, so what a rem comes to is worked out here instead.
+ */
+describe("the root's scale", () => {
+  const dynamicType = flat(blockAt('@supports (font: -apple-system-body) and (-webkit-touch-callout: none)'))
+
+  it('is one, and sixteen seventeenths where the root is the reader’s own text size', () => {
+    // On `:root` in both places: on `html` the second would be the less specific of the two and never apply.
+    expect(flat(declarations)).toContain(':root { --rem-scale: 1; }')
+    expect(dynamicType).toBe(':root { --rem-scale: calc(16 / 17); font: -apple-system-body; }')
+    expect(declarations.indexOf('--rem-scale: 1;')).toBeLessThan(declarations.indexOf('--rem-scale: calc('))
+  })
+
+  it('brings a page title to 34px on an iPhone at the default text size, and lets it grow from there', () => {
+    const [size] = /[\d.]+(?=rem)/.exec(utilityBlock('text-large-title')) ?? []
+    const [, over, under] = /--rem-scale: calc\((\d+) \/ (\d+)\)/.exec(dynamicType) ?? []
+    const paintedAt = (root: number): number => (root * Number(size) * Number(over)) / Number(under)
+
+    expect(paintedAt(17)).toBeCloseTo(34, 5)
+    // iOS's largest ordinary setting makes body text 23px.
+    expect(paintedAt(23)).toBeCloseTo(46, 5)
+  })
+
+  it('is on every rem in the stylesheet', () => {
+    const rems = [...declarations.matchAll(/[\d.]+rem\b[^;,)]*/g)].map((match) => match[0])
+
+    expect(rems.length).toBeGreaterThan(40)
+    expect(rems.filter((use) => !/^[\d.]+rem \* var\(--rem-scale$/.test(use))).toEqual([])
+  })
+
+  it('reaches text that no role sizes, which inherits the root’s own size', () => {
+    expect(flat(declarations)).toContain(
+      'body { font-family: var(--font-sans); font-size: calc(1rem * var(--rem-scale));'
+    )
+  })
+
+  it('is on every length a primitive writes, which takes the spacing unit rather than a rem', () => {
+    const source = join(root, 'packages/ui/src')
+    const files = readdirSync(source, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file))
+    const offenders = files.flatMap((file) =>
+      [...stripComments(readFileSync(join(source, file), 'utf8')).matchAll(/[\d.]+rem\b/g)].map(
+        (match) => `${file}: ${match[0]}`
+      )
+    )
+
+    expect(files.length).toBeGreaterThan(20)
+    expect(offenders).toEqual([])
+  })
+})
+
+/**
  * The type roles (redesign §4.2): iOS's sizes under the iPhone and iPad chromes, the desktop's own under `desktop`. All
  * are in rem, so Dynamic Type still scales them, and a component names the role rather than any of the four numbers.
  *
@@ -665,7 +728,7 @@ describe('the type roles', () => {
     caption: { base: [10, 12], desktop: [10, 13] }
   } as const
 
-  const rem = (px: number): string => `${px / 16}rem`
+  const rem = (px: number): string => `calc(${px / 16}rem * var(--rem-scale))`
   const pair = (sizes: readonly [number, number]): string =>
     `font-size: ${rem(sizes[0])}; line-height: ${rem(sizes[1])};`
 

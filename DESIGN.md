@@ -163,7 +163,9 @@ Chakra Petch, for the STiX source's own lockup and nothing else.
 The scale is eleven roles, and each has two sizes: iOS's under the iPhone and iPad chromes, and the desktop's own under
 the desktop's. A component names the role and never a size, so it says nothing about the device. All are in `rem`, and
 Dynamic Type is honoured by one declaration — `html { font: -apple-system-body }` on iOS — so every size follows the
-reader's chosen text size. The weight stays `font-*`: 700 on a title and 600 on everything else that is emphasised.
+reader's chosen text size. That root is 17 px at iOS's default setting, so every rem in `globals.css` is times
+`--rem-scale`, 16/17 there and 1 elsewhere, and an iPhone paints the sizes below. The weight stays `font-*`: 700 on a
+title and 600 on everything else that is emphasised.
 
 | Role               | iPhone and iPad | Desktop | Where                                              |
 | ------------------ | --------------- | ------- | -------------------------------------------------- |
