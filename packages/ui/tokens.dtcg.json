@@ -22,7 +22,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "card": {
@@ -44,7 +45,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "popover": {
@@ -66,7 +68,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "primary": {
@@ -99,7 +102,8 @@
           0,
           0
         ],
-        "hex": "#0000001a"
+        "hex": "#000000",
+        "alpha": 0.1
       }
     },
     "secondary-foreground": {
@@ -110,7 +114,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "muted": {
@@ -121,7 +126,8 @@
           0,
           0
         ],
-        "hex": "#0000000d"
+        "hex": "#000000",
+        "alpha": 0.05
       }
     },
     "muted-foreground": {
@@ -132,7 +138,8 @@
           0,
           0
         ],
-        "hex": "#0000008f"
+        "hex": "#000000",
+        "alpha": 0.56
       }
     },
     "accent": {
@@ -143,7 +150,8 @@
           0,
           0
         ],
-        "hex": "#0000000d"
+        "hex": "#000000",
+        "alpha": 0.05
       }
     },
     "accent-foreground": {
@@ -154,7 +162,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "destructive": {
@@ -176,7 +185,8 @@
           0,
           0
         ],
-        "hex": "#00000026"
+        "hex": "#000000",
+        "alpha": 0.15
       }
     },
     "input": {
@@ -187,7 +197,8 @@
           0,
           0
         ],
-        "hex": "#00000026"
+        "hex": "#000000",
+        "alpha": 0.15
       }
     },
     "ring": {
@@ -318,13 +329,21 @@
     "sans": {
       "$type": "typography",
       "$value": {
-        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif"
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif",
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
       }
     },
     "wordmark": {
       "$type": "typography",
       "$value": {
-        "fontFamily": "'Chakra Petch', system-ui, sans-serif"
+        "fontFamily": "'Chakra Petch', system-ui, sans-serif",
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
       }
     }
   }

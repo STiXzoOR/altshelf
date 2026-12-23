@@ -288,7 +288,7 @@ describe('the source page as the product page', () => {
     const view = render(await SourcePage(params()))
     const description = view.container.querySelector('[data-slot="source-description"]')
 
-    expect(description).toHaveTextContent(/A small source of emulators/)
+    expect(description?.textContent).toMatch(/A small source of emulators/)
     expect(description).toHaveClass('lg:w-2/3')
     expect(screen.queryByRole('region', { name: 'About' })).not.toBeInTheDocument()
   })
