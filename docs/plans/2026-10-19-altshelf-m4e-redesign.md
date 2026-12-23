@@ -73,7 +73,7 @@ The spec decides the product. These are the plan's own calls, so the executor do
    The black dark ground is one media block under the negation of the desktop query.
 9. **The brand renders from one SVG source.**
    - `brandIconSvg()` returns the icon as a string. Takumi rasterises it in `apps/web/scripts/brand-assets.ts`, so
-     `packages/ui` gains no native dependency, and `favicon.ico` is a single 48 px image.
+     `packages/ui` gains no native dependency, and `favicon.ico` holds a 48 and a 32 px drawing.
    - The runtime mark is cubic Béziers through 64 samples per contour; the 1024 px raster uses 256.
    - `--font-wordmark` and the storefront `Wordmark` go. STiX's own lockup belongs to single-source mode, milestone 8.
 10. **One builder for the store's rows.** `storeOptions(words)` in `apps/web/modules/shell/store-options.ts` (Task 15)
@@ -886,14 +886,14 @@ maskable icons must reach the edge. The mark is centred.
 
 **What the script writes:**
 
-| File                                     | Size | Shape and mark                                        | Budget  |
-| ---------------------------------------- | ---- | ----------------------------------------------------- | ------- |
-| `apps/web/app/icon.svg`                  | —    | squircle, small mark, `markScale: 0.8`, `samples: 64` | ≤ 8 KB  |
-| `apps/web/app/apple-icon.png`            | 180  | square                                                | ≤ 25 KB |
-| `apps/web/app/favicon.ico`               | 48   | squircle, small mark, Takumi's `ico` format           | ≤ 12 KB |
-| `apps/web/public/icons/icon-192.png`     | 192  | squircle                                              | ≤ 20 KB |
-| `apps/web/public/icons/icon-512.png`     | 512  | squircle                                              | ≤ 60 KB |
-| `apps/web/public/icons/maskable-512.png` | 512  | square, `markScale: 0.72`                             | ≤ 60 KB |
+| File                                     | Size   | Shape and mark                                        | Budget  |
+| ---------------------------------------- | ------ | ----------------------------------------------------- | ------- |
+| `apps/web/app/icon.svg`                  | —      | squircle, small mark, `markScale: 0.8`, `samples: 64` | ≤ 8 KB  |
+| `apps/web/app/apple-icon.png`            | 180    | square                                                | ≤ 25 KB |
+| `apps/web/app/favicon.ico`               | 48, 32 | as `icon.svg`, a PNG drawn at each size               | ≤ 12 KB |
+| `apps/web/public/icons/icon-192.png`     | 192    | squircle                                              | ≤ 20 KB |
+| `apps/web/public/icons/icon-512.png`     | 512    | squircle                                              | ≤ 60 KB |
+| `apps/web/public/icons/maskable-512.png` | 512    | square, `markScale: 0.72`                             | ≤ 60 KB |
 
 At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskable safe circle's 410.
 
@@ -905,7 +905,8 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
     - No `oklch(` appears anywhere: rasterisers read hex.
     - The mark's `<g>` is translated by `1024 × (1 − markScale) / 2`, so 143.36 at 0.72.
   - **`brand-assets.test.ts`:**
-    - Each PNG's IHDR width and height match the table, and `favicon.ico`'s directory entry is 48.
+    - Each PNG's IHDR width and height match the table, and `favicon.ico`'s two entries are 48 and 32, each a PNG drawn
+      at that size (amended on 2026-12-23, from one image of 48).
     - Every file is under its budget.
     - The drift check: `await buildBrandAssets()` equals the committed `icon.svg` to the byte, and each raster to within
       3 levels of 255 per channel. Amended on 2026-12-23: the files are built on a Mac and checked on Linux, where
@@ -917,7 +918,8 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
   - One `Renderer` from `@takumi-rs/core`.
   - Each raster is
     `renderer.render(container({ style: { width, height }, children: [image({ src: svgDataUri, width, height })] }), { width, height, format })`.
-  - `format` is `'png'`, or `'ico'` for the favicon.
+  - `format` is `'png'`. The favicon's directory is written by the script around its two PNGs, because Takumi's `'ico'`
+    holds one.
   - It writes `icon.svg` as text.
   - **If Takumi does not decode an SVG source, stop and record it in this task.** A second rasteriser needs an ADR.
 - [x] Run `pnpm brand:build` twice and compare hashes. If Takumi's encoder is not byte-stable, the drift check compares

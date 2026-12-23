@@ -19,8 +19,12 @@ interface RasterAsset {
   /** From the repository's root. */
   path: string
   size: number
-  format: 'png' | 'ico'
   svg: string
+}
+
+interface Drawing {
+  size: number
+  png: Uint8Array
 }
 
 /** A tab draws the icon at 16 to 32 pixels, so it takes the heavier small mark, and more of the ground than elsewhere. */
@@ -38,34 +42,64 @@ const squircle = brandIconSvg({ appearance: 'default', shape: 'squircle' })
 const square = brandIconSvg({ appearance: 'default', shape: 'square', markScale: 0.72 })
 
 const RASTERS: readonly RasterAsset[] = [
-  { path: 'apps/web/app/apple-icon.png', size: 180, format: 'png', svg: square },
-  { path: 'apps/web/app/favicon.ico', size: 48, format: 'ico', svg: brandIconSvg(TAB_ICON) },
-  { path: 'apps/web/public/icons/icon-192.png', size: 192, format: 'png', svg: squircle },
-  { path: 'apps/web/public/icons/icon-512.png', size: 512, format: 'png', svg: squircle },
-  { path: 'apps/web/public/icons/maskable-512.png', size: 512, format: 'png', svg: square }
+  { path: 'apps/web/app/apple-icon.png', size: 180, svg: square },
+  { path: 'apps/web/public/icons/icon-192.png', size: 192, svg: squircle },
+  { path: 'apps/web/public/icons/icon-512.png', size: 512, svg: squircle },
+  { path: 'apps/web/public/icons/maskable-512.png', size: 512, svg: square }
 ]
 
-/** One SVG drawn as a square image. */
-export async function rasterise(
-  renderer: Renderer,
-  svg: string,
-  size: number,
-  format: RasterAsset['format'] = 'png'
-): Promise<Uint8Array> {
+/** A tab's 32 pixels on a 2x screen, and the 48 of a Windows shortcut. The largest is first, because Next states its size. */
+const FAVICON_SIZES = [48, 32]
+
+/** One SVG drawn as a square PNG. */
+export function rasterise(renderer: Renderer, svg: string, size: number): Promise<Uint8Array> {
   const box = { width: size, height: size }
   const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
-  return renderer.render(container({ style: box, children: [image({ src, ...box })] }), { ...box, format })
+  return renderer.render(container({ style: box, children: [image({ src, ...box })] }), { ...box, format: 'png' })
+}
+
+const ICO_HEADER = 6
+const ICO_ENTRY = 16
+
+/**
+ * An icon file around several PNGs: a header, an entry for each and then the PNGs themselves.
+ *
+ * Takumi's own `ico` format holds one drawing, and a browser shrinking 48 pixels to 32 softens every edge of the mark.
+ */
+function iconFile(drawings: readonly Drawing[]): Uint8Array {
+  const directory = Buffer.alloc(ICO_HEADER + ICO_ENTRY * drawings.length)
+  directory.writeUInt16LE(1, 2) // an icon, not a cursor
+  directory.writeUInt16LE(drawings.length, 4)
+
+  let offset = directory.length
+  for (const [index, drawing] of drawings.entries()) {
+    const entry = ICO_HEADER + ICO_ENTRY * index
+    directory.writeUInt8(drawing.size, entry)
+    directory.writeUInt8(drawing.size, entry + 1)
+    directory.writeUInt16LE(1, entry + 4) // colour planes
+    directory.writeUInt16LE(32, entry + 6) // bits per pixel
+    directory.writeUInt32LE(drawing.png.length, entry + 8)
+    directory.writeUInt32LE(offset, entry + 12)
+    offset += drawing.png.length
+  }
+
+  return Buffer.concat([directory, ...drawings.map((drawing) => drawing.png)])
 }
 
 /** Every generated file, by its path from the repository's root. */
 export async function buildBrandAssets(): Promise<ReadonlyMap<string, Uint8Array>> {
   const renderer = new Renderer()
+  const tabIcon = brandIconSvg(TAB_ICON)
+  const favicon = await Promise.all(
+    FAVICON_SIZES.map(async (size) => ({ size, png: await rasterise(renderer, tabIcon, size) }))
+  )
   const assets = new Map<string, Uint8Array>([
-    ['apps/web/app/icon.svg', new TextEncoder().encode(brandIconSvg(TAB_ICON))]
+    ['apps/web/app/icon.svg', new TextEncoder().encode(tabIcon)],
+    ['apps/web/app/favicon.ico', iconFile(favicon)]
   ])
 
   for (const raster of RASTERS) {
-    assets.set(raster.path, await rasterise(renderer, raster.svg, raster.size, raster.format))
+    assets.set(raster.path, await rasterise(renderer, raster.svg, raster.size))
   }
 
   return assets

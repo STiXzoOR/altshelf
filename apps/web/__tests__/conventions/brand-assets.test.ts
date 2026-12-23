@@ -32,6 +32,22 @@ const PNG_SIZES = [
   { path: 'apps/web/public/icons/maskable-512.png', size: 512 }
 ]
 
+/** Largest first: Next states the first one's size in the page's head. */
+const FAVICON_SIZES = [48, 32]
+
+/** The PNGs inside a generated file: the file itself, or each one an icon file's directory points at. */
+function pngsIn(path: string, bytes: Uint8Array): Buffer[] {
+  const file = Buffer.from(bytes)
+  if (!path.endsWith('.ico')) {
+    return [file]
+  }
+  return Array.from({ length: file.readUInt16LE(4) }, (_, index) => {
+    const entry = 6 + 16 * index
+    const start = file.readUInt32LE(entry + 12)
+    return file.subarray(start, start + file.readUInt32LE(entry + 8))
+  })
+}
+
 describe('the committed icons', () => {
   it.each(PNG_SIZES)('$path is $size pixels square', ({ path, size }) => {
     const png = committed(path)
@@ -42,13 +58,26 @@ describe('the committed icons', () => {
     expect(png.readUInt32BE(20)).toBe(size)
   })
 
-  it('the favicon is one image, 48 pixels square', () => {
+  it('the favicon holds a drawing at 48 pixels and one at 32', () => {
     const ico = committed('apps/web/app/favicon.ico')
 
+    expect(ico.readUInt16LE(0), 'reserved').toBe(0)
     expect(ico.readUInt16LE(2), 'an icon, not a cursor').toBe(1)
-    expect(ico.readUInt16LE(4), 'images in it').toBe(1)
-    expect(ico.readUInt8(6)).toBe(48)
-    expect(ico.readUInt8(7)).toBe(48)
+    expect(ico.readUInt16LE(4), 'images in it').toBe(FAVICON_SIZES.length)
+    for (const [index, size] of FAVICON_SIZES.entries()) {
+      const entry = 6 + 16 * index
+      expect([ico.readUInt8(entry), ico.readUInt8(entry + 1)]).toEqual([size, size])
+    }
+  })
+
+  it('each drawing in the favicon is a PNG of the size its entry states, with an alpha channel', () => {
+    const pngs = pngsIn('apps/web/app/favicon.ico', committed('apps/web/app/favicon.ico'))
+
+    expect(pngs.map((png) => png.toString('latin1', 1, 4))).toEqual(['PNG', 'PNG'])
+    expect(pngs.map((png) => png.readUInt32BE(16))).toEqual(FAVICON_SIZES)
+    expect(pngs.map((png) => png.readUInt32BE(20))).toEqual(FAVICON_SIZES)
+    // Colour type 6 is RGBA: the corners are clear.
+    expect(pngs.map((png) => png.readUInt8(25))).toEqual([6, 6])
   })
 
   it.each(BUDGETS)('$path is at most $limit bytes', ({ path, limit }) => {
@@ -58,12 +87,8 @@ describe('the committed icons', () => {
 
 const renderer = new Renderer()
 
-/** The PNG inside a generated file: the file itself, or what an icon file holds after its 22 bytes of directory. */
-const pngOf = (path: string, bytes: Uint8Array): Buffer =>
-  Buffer.from(path.endsWith('.ico') ? bytes.subarray(22) : bytes)
-
 /** A PNG's pixels as RGBA, at the size its own header states. */
-async function pixelsOf(png: Buffer): Promise<Uint8Array> {
+function pixelsOf(png: Buffer): Promise<Uint8Array> {
   const box = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
   return renderer.render(container({ style: box, children: [image({ src: new Uint8Array(png), ...box })] }), {
     ...box,
@@ -107,9 +132,14 @@ describe('a fresh build', () => {
   })
 
   it('draws the rasters that are committed', async () => {
-    for (const [path, bytes] of await buildBrandAssets()) {
-      if (!path.endsWith('.svg')) {
-        const drift = await difference(pngOf(path, committed(path)), pngOf(path, bytes))
+    const rasters = [...(await buildBrandAssets())].filter(([path]) => !path.endsWith('.svg'))
+
+    for (const [path, bytes] of rasters) {
+      const before = pngsIn(path, committed(path))
+      const after = pngsIn(path, bytes)
+      expect(after, path).toHaveLength(before.length)
+      for (const [index, png] of after.entries()) {
+        const drift = await difference(before[index] ?? png, png)
         expect(drift, `${path} is stale: run pnpm brand:build`).toBeLessThanOrEqual(TOLERANCE)
       }
     }
