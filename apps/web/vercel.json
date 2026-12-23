@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "pnpm install --frozen-lockfile",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "buildCommand": "ALTSHELF_SNAPSHOT=\"$PWD/catalogue.db\" pnpm --filter @altshelf/indexer run snapshot:pull && pnpm turbo run build --filter=@altshelf/web"
 }

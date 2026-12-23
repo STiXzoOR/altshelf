@@ -85,7 +85,15 @@ jobs:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo 'VERCEL_DEPLOY_HOOK is not set; the snapshot is published but nothing will serve it until the next deployment'
-            exit 0
+            echo '::error::VERCEL_DEPLOY_HOOK is not set; the snapshot is published but nothing will serve it until the next deployment'
+            exit 1
           fi
           curl -fsS -X POST "$HOOK" >/dev/null
+
+      # The hook answers when the build is queued, not when it works. From 2026-12-15 to 2026-12-23 every build it
+      # queued failed while every run here was green, so the run ends when the site itself reports this catalogue.
+      - name: Wait for the site to serve it
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          ALTSHELF_SNAPSHOT: ${{ env.PUBLISHED }}
+        run: pnpm indexer:await-served

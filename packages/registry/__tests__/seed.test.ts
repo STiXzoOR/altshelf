@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { seedFromTable } from '../scripts/seed-from-table.ts'
+import { seedFromTable, type SeedResult } from '../scripts/seed-from-table.ts'
 import { loadDeclined } from '../src/declined.ts'
 import { isDeclined } from '../src/declined-schema.ts'
 import { lintRegistry } from '../src/lint.ts'
 import { loadRegistry } from '../src/load.ts'
+import type { Flag } from '../src/schema.ts'
 import { flagsFor, originsFor, slugFor, trustFor } from '../src/seed-rules.ts'
 
 describe('slugFor', () => {
@@ -111,13 +112,43 @@ describe('trustFor', () => {
   })
 })
 
-describe('the seeded registry', () => {
+const seed = async (): Promise<SeedResult> =>
+  seedFromTable(
+    await readFile(
+      join(import.meta.dirname, '../../../docs/research/2026-09-02-source-landscape/sources-table.md'),
+      'utf8'
+    )
+  )
+
+// What the generator makes of the research table. It ran once; these hold however many sources are added after it.
+describe('the seed', () => {
   it('holds one entry per research row, less the mirror and the HTTP-only source', async () => {
     // 287 rows: one collapses onto another row's normalised id (spec §5.3 says mirrors become one entry), and one
     // serves over plain HTTP, which the registry refuses. Both are accounted for below rather than merely missing.
-    expect(await loadRegistry()).toHaveLength(285)
+    const result = await seed()
+    expect(result.entries).toHaveLength(285)
+    expect(result.collapsed).toHaveLength(1)
+    expect(result.rejected).toEqual(['http://blissquake.net/AltStore/source'])
   })
 
+  it('grants trust to nobody the research could not identify as first-party', async () => {
+    const granted = (await seed()).entries.filter((entry) => entry.trust !== 'unverified')
+    expect(granted.every((entry) => entry.trust === 'official')).toBe(true)
+    expect(granted.length).toBeLessThan(5)
+  })
+
+  it('flags the sources the research column described', async () => {
+    const seeded = await seed()
+    const count = (flag: Flag): number => seeded.entries.filter((entry) => entry.flags.includes(flag)).length
+    expect(count('tweaked')).toBeGreaterThan(40)
+    expect(count('jailbreak')).toBeGreaterThan(5)
+    expect(count('nsfw')).toBeGreaterThan(5)
+  })
+})
+
+// The folder itself. A source is added, flagged, trusted or blocked by a reviewed pull request (ADR 0001), so nothing
+// here may depend on how many there are or on a judgement a reviewer is free to change.
+describe('the registry', () => {
   it('records the refused HTTP-only source in the declined list, so the crawler stops proposing it', async () => {
     const declined = await loadDeclined()
     expect(isDeclined(declined, 'http://blissquake.net/AltStore/source')).toBe(true)
@@ -128,30 +159,18 @@ describe('the seeded registry', () => {
     expect(report.problems).toEqual([])
   })
 
-  // Slugs are permanent public URLs. A generator whose output depended on iteration order would silently rename
-  // pages on its next run, so this re-derives the whole registry and compares it to what is committed.
-  it('is exactly what the generator produces from the table today', async () => {
-    const markdown = await readFile(
-      join(import.meta.dirname, '../../../docs/research/2026-09-02-source-landscape/sources-table.md'),
-      'utf8'
-    )
-    // The generator emits table order; the loader sorts by slug. Compare like for like.
-    const regenerated = seedFromTable(markdown).entries.toSorted((a, b) => a.slug.localeCompare(b.slug))
-    expect(regenerated).toEqual(await loadRegistry())
+  // Slugs are permanent public URLs, and a source is removed by blocking it rather than by deleting its file.
+  it('still has a page for every source it was seeded with', async () => {
+    const slugs = new Set((await loadRegistry()).map((entry) => entry.slug))
+    const missing = (await seed()).entries.map((entry) => entry.slug).filter((slug) => !slugs.has(slug))
+    expect(missing).toEqual([])
   })
 
-  it('grants trust to nobody the research could not identify as first-party', async () => {
-    const entries = await loadRegistry()
-    const granted = entries.filter((entry) => entry.trust !== 'unverified')
-    expect(granted.every((entry) => entry.trust === 'official')).toBe(true)
-    expect(granted.length).toBeLessThan(5)
-  })
-
-  it('flags the sources the research column described', async () => {
-    const entries = await loadRegistry()
-    const count = (flag: string) => entries.filter((entry) => entry.flags.includes(flag as never)).length
-    expect(count('tweaked')).toBeGreaterThan(40)
-    expect(count('jailbreak')).toBeGreaterThan(5)
-    expect(count('nsfw')).toBeGreaterThan(5)
+  // A generator whose output depended on iteration order would hand one source another's slug on its next run, so
+  // this re-derives every slug from the table and compares it to what is committed.
+  it('keeps every seeded URL at the slug the generator derives for it', async () => {
+    const derived = new Map((await seed()).entries.map((entry) => [entry.url, entry.slug]))
+    const moved = (await loadRegistry()).filter((entry) => (derived.get(entry.url) ?? entry.slug) !== entry.slug)
+    expect(moved.map((entry) => entry.slug)).toEqual([])
   })
 })
