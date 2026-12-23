@@ -509,12 +509,12 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
 
 **Interfaces.** Produces `rounded-5xl` (38 px): the iPhone sheet's corner, which Tasks 35 and 40 use.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "declares the App Store's radii" expects `'5xl': '38px'` beside the existing steps.
   - The `@theme` list test includes `radius-5xl`.
   - The `@theme` comment no longer contains the phrase "is the pill".
 - [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
-- [ ] Add `--radius-5xl: 38px;`. Rewrite the comment: `3xl` (28) is Luma's menu and popover corner, `4xl` (32) is its
+- [x] Add `--radius-5xl: 38px;`. Rewrite the comment: `3xl` (28) is Luma's menu and popover corner, `4xl` (32) is its
       card and dialog, and `5xl` (38) is the iPhone sheet, inset 8 px from a 46 px screen corner. Update the matching
       sentence in the test's JSDoc.
 - [ ] Run it again. It passes. Run `pnpm design:sync`.

@@ -32,8 +32,8 @@ describe('design.md sync', () => {
   it('publishes the radius scale, not an empty section', () => {
     const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
 
-    // The App Store's radii (ADR 0042, spec §20.3), declared as literals in `@theme`: the search card's 28 and
-    // Luma's 32 joined the six on 2026-09-07. The icon mask is a ratio, not a length a reader can be handed.
+    // The App Store's six radii (ADR 0042, spec §20.3) and Luma's three above them (redesign §4.2): a menu's 28, a
+    // card's 32 and the iPhone sheet's 38. All are literals in `@theme`. The icon mask is a ratio, not a length a reader can be handed.
     expect(Object.entries(meta.rounded as Record<string, string>)).toEqual([
       ['xs', '4px'],
       ['sm', '6px'],
@@ -42,7 +42,8 @@ describe('design.md sync', () => {
       ['xl', '17px'],
       ['2xl', '24px'],
       ['3xl', '28px'],
-      ['4xl', '32px']
+      ['4xl', '32px'],
+      ['5xl', '38px']
     ])
   })
 

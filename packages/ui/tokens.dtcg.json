@@ -323,6 +323,12 @@
         "value": 32,
         "unit": "px"
       }
+    },
+    "5xl": {
+      "$value": {
+        "value": 38,
+        "unit": "px"
+      }
     }
   },
   "typography": {

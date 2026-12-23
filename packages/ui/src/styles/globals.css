@@ -255,9 +255,10 @@
   --breakpoint-2xl: 1580px;
   --breakpoint-3xl: 1940px;
 
-  /* The six corners apps.apple.com draws: the search field, the sidebar row and the paddle, a chip, a category
-     tile, a card and the hero, a chart card. `3xl` is `2xl` and `4xl` — Luma's button base — is the pill, so a
-     registry component keeps its shape. */
+  /* The six corners apps.apple.com draws, `xs` to `2xl`: the search field, the sidebar row and the paddle, a chip, a
+     category tile, a card and the hero, a chart card. Then Luma's three (redesign §4.2). `3xl` is a menu and a
+     popover. `4xl` is a card and a dialog. `5xl` is the iPhone's sheet, which floats 8px inside a screen whose corner
+     is 46. A pill is `rounded-full`. */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 9px;
@@ -266,6 +267,7 @@
   --radius-2xl: 24px;
   --radius-3xl: 28px;
   --radius-4xl: 32px;
+  --radius-5xl: 38px;
 
   /* The icon mask apps.apple.com applies to an app icon: a ratio of the element, so `rounded-icon` is the corner
      of every icon at every size (ADR 0040). */

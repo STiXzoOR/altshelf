@@ -189,13 +189,13 @@ describe('what the stylesheet must not contain', () => {
   })
 
   /**
-   * The radius scale is the App Store's (ADR 0042, spec §20.3): the seven corners `apps.apple.com` draws — the search
-   * field, the sidebar row, a chip, a category tile, a card, a chart card, a search card — declared as literals under Tailwind's
-   * names, so `rounded-xl` means its 17px here and a component still reads as Tailwind. The shadcn names above
-   * `2xl` are kept so a registry component keeps its shape: `3xl` is the search card's 28 (the search dump,
-   * 2026-09-07), and `4xl` is Tailwind's own 32 — Luma's base for the pill, the dialog, the card and the input
-   * group; an infinite radius there drew the submit dialog as an ellipse (2026-09-07). The icon mask is the ratio
-   * `apps.apple.com` uses.
+   * The radius scale is the App Store's (ADR 0042, spec §20.3): the six corners `apps.apple.com` draws — the search
+   * field, the sidebar row, a chip, a category tile, a card, a chart card — declared as literals under Tailwind's
+   * names, so `rounded-xl` means its 17px here and a component still reads as Tailwind. The three above `2xl` are
+   * Luma's, named for what they shape (redesign §4.2): `3xl` is a menu and a popover, `4xl` a card and a dialog, and
+   * `5xl` the iPhone's sheet, 38 because it floats 8px inside a screen whose own corner is 46. A pill is
+   * `rounded-full` and never a step: an infinite radius at `4xl` drew the submit dialog as an ellipse (2026-09-07).
+   * The icon mask is the ratio `apps.apple.com` uses.
    */
   it("declares the App Store's radii as literals under Tailwind's names", () => {
     const theme = declarations.slice(declarations.indexOf('@theme {'), declarations.indexOf('@theme inline {'))
@@ -212,8 +212,18 @@ describe('what the stylesheet must not contain', () => {
       '2xl': '24px',
       '3xl': '28px',
       '4xl': '32px',
+      '5xl': '38px',
       icon: '23%'
     })
+  })
+
+  it('says what each of the large corners shapes, and never that one of them is the pill', () => {
+    const theme = css.slice(css.indexOf('@theme {'), css.indexOf('@theme inline {'))
+
+    expect(theme).not.toContain('is the pill')
+    for (const step of ['`3xl`', '`4xl`', '`5xl`']) {
+      expect(theme).toContain(step)
+    }
   })
 
   it('derives no radius from --radius any more', () => {
@@ -394,6 +404,7 @@ describe("the token vocabulary is shadcn's", () => {
         'radius-2xl',
         'radius-3xl',
         'radius-4xl',
+        'radius-5xl',
         'radius-icon',
         'shadow-xs',
         'shadow-sm',

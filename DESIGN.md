@@ -47,6 +47,7 @@ rounded:
   2xl: 24px
   3xl: 28px
   4xl: 32px
+  5xl: 38px
 ---
 
 # AltShelf
