@@ -107,3 +107,51 @@ test('a phone sheet closes when it is pulled down', async ({ page }) => {
 
   await expect(sheet).toBeHidden()
 })
+
+/**
+ * The same pull, by a finger.
+ *
+ * On a touch screen UI SDK moves a sheet by scrolling it, not by following the pointer, so the mouse above proves
+ * nothing about a phone. Only a touch the browser itself makes will scroll, and Playwright's own touchscreen only
+ * taps: a swipe goes through Chromium's DevTools protocol. WebKit has no such way in, and the touch events a page can
+ * dispatch to itself scroll nothing, so Safari's half of this is checked by hand on an iPhone.
+ */
+test.describe('on a touch screen', () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright cannot swipe in WebKit: check on an iPhone')
+
+  test('a phone sheet closes when a finger pulls it down (Chromium only)', async ({ page }) => {
+    await page.goto('/sources/stix')
+    // What UI SDK asks before it chooses. Were it not so, this would be the mouse's test over again.
+    expect(await page.evaluate(() => matchMedia('(hover: none) and (pointer: coarse)').matches)).toBe(true)
+
+    await page.getByRole('button', { name: 'Add this source' }).tap()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet).toBeVisible()
+    // At rest: a tenth of a second does not move it.
+    await expect
+      .poll(() =>
+        sheet.evaluate(async (element) => {
+          const before = element.getBoundingClientRect().top
+          await new Promise((resolve) => setTimeout(resolve, 100))
+          return element.getBoundingClientRect().top - before
+        })
+      )
+      .toBe(0)
+
+    const title = await sheet.getByRole('heading').boundingBox()
+    const x = title!.x + title!.width / 2
+    const from = title!.y + title!.height / 2
+    const to = PHONE.height - 10
+    const steps = 10
+    const session = await page.context().newCDPSession(page)
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: from }] })
+    for (let step = 1; step <= steps; step += 1) {
+      const y = from + ((to - from) * step) / steps
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+
+    await expect(sheet).toBeHidden()
+  })
+})
