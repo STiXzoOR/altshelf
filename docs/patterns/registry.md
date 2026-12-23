@@ -110,6 +110,26 @@ Deleting the file loses the reasoning and lets the crawler re-propose the source
 git rm packages/registry/registry/sources/example.json
 ```
 
+## The image hosts, after a large source
+
+Artwork is resized only from the fifty hosts in `apps/web/lib/image-hosts.ts`. From any other host it goes to a phone at
+full size, and it is a letter on a share card. The list is ranked by the catalogue's own artwork, which is not in this
+repository, so no test can say that it is out of date. Run it again:
+
+- when a source with more than a hundred apps has been added or removed and the next index run has read it;
+- when a publisher with that many moves their pictures;
+- before a release, if neither has happened since the last one.
+
+```sh
+ALTSHELF_SNAPSHOT=/absolute/path/catalogue.db pnpm --filter @altshelf/indexer snapshot:pull
+ALTSHELF_SNAPSHOT=/absolute/path/catalogue.db pnpm --filter @altshelf/web images:sync
+```
+
+It prints how much of the icons, screenshots, source artwork and news pictures the new list covers. Read what it added
+before committing it. A host that keeps files for anybody is accepted, for the reason in the file's own comment. A host
+that fetches any address it is given is not, because it lets anybody send any picture through AltShelf: add it to
+`OPEN_PROXIES` in `apps/web/scripts/sync-image-hosts.ts` and run it again.
+
 ## Correcting an app's category
 
 Most feeds never say what category an app is, so the index run decides one for every app (redesign spec §7.8). When it

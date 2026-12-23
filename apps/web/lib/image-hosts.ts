@@ -1,76 +1,92 @@
 /**
- * The hosts whose artwork `next/image` may optimise, generated from the registry by
+ * The hosts whose artwork `next/image` may optimise, generated from the catalogue's own artwork by
  * `pnpm --filter @altshelf/web images:sync`. Do not edit.
  *
- * Next caps `remotePatterns` at 50 entries and the registry serves from far more hosts than that, so these
- * are the patterns covering the most sources rather than all of them. Anything not matched here still renders —
- * `isOptimisableImage` marks it `unoptimized` — because `next/image` throws on a host it was not configured for, and
- * a source page that throws because a publisher moved their CDN is worse than one with an unoptimised icon.
+ * Next caps `remotePatterns` at 50 entries, so these are the patterns covering the most artwork rather than all of
+ * them. Anything not matched here still renders — `isOptimisableImage` marks it `unoptimized` — because
+ * `next/image` throws on a host it was not configured for, and a source page that throws because a publisher moved
+ * their CDN is worse than one with an unoptimised icon.
+ *
+ * Several of these keep files for anybody: GitHub, the Internet Archive, Imgur, Discord. `gh-proxy.com` hands on what
+ * is on GitHub. So anybody can have a picture they put there resized through this domain. That is accepted: GitHub
+ * alone allows it, the catalogue cannot do without GitHub, and the others add no way in that it does not give. The
+ * route answers with pictures only, at the widths and the quality this site uses, and keeps each for 30 days, so
+ * asking again for the same one costs nothing. Asking for many is a matter for the firewall and not for this list.
+ *
+ * A host that fetches any address it is given is not accepted, because it would make the list meaningless.
+ * `images:sync` leaves those out by name.
  */
 export const IMAGE_PATTERNS: readonly string[] = [
+  'delvek.net',
   '**.githubusercontent.com',
-  '**.github.io',
-  'github.com',
-  'bit.ly',
-  '**.archive.org',
-  '**.altstore.io',
-  '**.sidestore.io',
-  'hottubapp.io',
-  '**.apptesters.org',
   '**.cypwn.xyz',
-  '**.furaffinity.app',
-  '**.getutm.app',
-  '**.starfiles.co',
-  'stikdebug.xyz',
-  '**.9ani.app',
-  '**.anneferret.eu',
-  '**.apesofthoth.com',
-  '**.appfair.net',
-  '**.as207960.net',
-  '**.b-cdn.net',
-  '**.backblazeb2.com',
-  '**.bifab.se',
+  '**.mzstatic.com',
+  '**.nabzclan.vip',
+  'gh-proxy.com',
+  '**.thuthuatjb.com',
+  '**.archive.org',
+  '**.imgur.com',
+  'github.com',
+  '**.github.io',
+  '**.altstore.io',
+  'fastsign.dev',
+  '**.sidestore.io',
+  '**.cizzuk.net',
+  '**.stux.me',
+  '**.omnidev.org',
+  '**.squarespace-cdn.com',
+  'march.games',
+  '**.epicgames.com',
+  '**.framasoft.org',
+  '**.hottubapp.io',
+  'operationidroid.com',
+  '**.jsdelivr.net',
+  '**.oatmealdome.me',
+  '**.sachcharak.com',
+  'apptesters.org',
   '**.boocord.com',
   '**.bruu.eu',
-  '**.burrito.software',
-  '**.chungchi365.com',
-  '**.cizzuk.net',
-  '**.cloudfront.net',
-  '**.com.br',
-  '**.cranci.me',
-  '**.cranci.tech',
-  '**.crystall1ne.dev',
-  '**.epicgames.com',
-  '**.ethsign.fyi',
-  '**.eyz.ink',
-  '**.fedilab.app',
-  '**.finanze.me',
-  '**.flio.xyz',
-  '**.framasoft.org',
-  '**.geode-sdk.org',
-  '**.getnickel.site',
-  '**.hackerwebapp.com',
-  '**.heyfordy.dev',
-  '**.hottubapp.io',
-  '**.hpota.to',
-  '**.ignitedemulator.com',
-  '**.inmystream.it',
   '**.jvrcruz.games',
-  '**.lao.sb',
-  '**.libretro.com'
+  '**.salupovteam.com',
+  '**.twimg.com',
+  '**.anneferret.eu',
+  '**.as207960.net',
+  'theodyssey.dev',
+  '**.appfair.net',
+  '**.inmystream.it',
+  '**.catbox.moe',
+  '**.ipa4fun.com',
+  '**.manicemu.site',
+  '**.pinimg.com',
+  '**.thatfinn.dev',
+  'taurine.app',
+  '**.woc.earth',
+  '**.discordapp.com',
+  '**.discordapp.net',
+  '**.finanze.me',
+  '**.getutm.app',
+  '**.hpota.to',
+  '**.moga.moe'
 ]
 
-/** Whether `next/image` may transform this URL, or must pass it through untouched. */
+/**
+ * Whether `next/image` may transform this URL, or must pass it through untouched. The route takes https on its own
+ * port and nothing else, and refuses any other address with an error where the picture should be.
+ */
 export function isOptimisableImage(url: string | undefined): boolean {
   if (url === undefined) {
     return false
   }
 
   try {
-    const hostname = new URL(url).hostname
+    const parsed = new URL(url)
 
-    return IMAGE_PATTERNS.some((pattern) =>
-      pattern.startsWith('**.') ? hostname.endsWith(pattern.slice(2)) : hostname === pattern
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.port === '' &&
+      IMAGE_PATTERNS.some((pattern) =>
+        pattern.startsWith('**.') ? parsed.hostname.endsWith(pattern.slice(2)) : parsed.hostname === pattern
+      )
     )
   } catch {
     return false

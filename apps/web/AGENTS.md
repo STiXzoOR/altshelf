@@ -37,7 +37,7 @@ prefer one that fails loudly over a comment nobody reads.
 anatomy — the app row, the shelf, the cards, the chrome. They live here rather than in the package because they
 use the framework: `next/image`, `next/link`, and server rendering by default (ADR 0037).
 
-Images go through `next/image`, and `remotePatterns` is an allowlist generated from the registry by
+Images go through `next/image`, and `remotePatterns` is an allowlist generated from the catalogue's artwork by
 `pnpm images:sync` rather than `hostname: '**'`, which would make `/_next/image` a proxy for anything. Artwork from
 a host outside the list renders unoptimised — `isOptimisableImage` decides — because a publisher moving their CDN
 should cost an optimisation, not a page.
