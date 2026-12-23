@@ -3,16 +3,27 @@ on:
   push:
     branches: [main]
 concurrency: release
+# The App writes the branch and the pull request; the job's own token only reads.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   id-token: write
 jobs:
   changesets:
     runs-on: ubuntu-latest
     steps:
+      # As the App and not as the job, because GitHub holds the checks of a pull request its own token opened until
+      # somebody approves them. The action pushes with the token the checkout keeps, so both are given it.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ secrets.ALTSHELF_APP_ID }}
+          private-key: ${{ secrets.ALTSHELF_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: pnpm, registry-url: https://registry.npmjs.org }
@@ -25,7 +36,7 @@ jobs:
           commit: 'chore(release): version packages'
           title: 'chore(release): version packages'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
           # The version commit is pushed from the action, and the repository's pre-push hook — a typecheck across the
           # affected packages — runs on a checkout that has built nothing, so the push was refused the first time a
           # changeset was versioned. CI has already gated what is being versioned; the hook has nothing to add here.

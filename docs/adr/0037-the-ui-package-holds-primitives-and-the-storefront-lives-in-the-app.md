@@ -51,8 +51,10 @@ The dependency edge runs one way, from the app to the primitives, which is what 
 single-source deploy, or any other app — possible without dragging the storefront along.
 
 The image allowlist is a maintenance cost the wildcard did not have. `pnpm --filter @altshelf/web images:sync`
-regenerates it and a conventions test fails when it drifts, and artwork from a host outside it renders unoptimised
-rather than throwing, so a publisher moving their CDN degrades an image instead of breaking a page.
+regenerates it and a conventions test fails when it names a host no source uses or covers under 95 % of what a fresh
+list would (since 2026-12-23: an exact match failed pull requests that only added a source), and artwork from a host
+outside it renders unoptimised rather than throwing, so a publisher moving their CDN degrades an image instead of
+breaking a page.
 
 Component tests move to `apps/web/__tests__/components/storefront/` and render through a local helper that supplies
 `next/image`'s configuration by context. The framework normally injects that as `process.env.__NEXT_IMAGE_OPTS`, which

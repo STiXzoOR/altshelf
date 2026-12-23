@@ -26,7 +26,7 @@
     },
     "@altshelf/web#build": {
       "dependsOn": ["^build"],
-      "env": ["NEXT_PUBLIC_SITE_URL"],
+      "env": ["ALTSHELF_DEPLOYMENT_ID", "NEXT_PUBLIC_SITE_URL"],
       // public/design.md is written by prebuild from the root DESIGN.md; it is generated, not committed.
       "outputs": [
         "public/design.md",

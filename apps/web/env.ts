@@ -1,8 +1,9 @@
 /**
  * The five secrets a deployment cannot work without, checked once while the process is still starting.
  *
- * `next.config.ts` imports this file for its side effect, so a build without one of them fails in the build log
- * with the variable's name in it. The alternative is what spec §10 rules out: a deploy that looks healthy and
+ * `next.config.ts` imports this file for its side effect, so a build on Vercel without one of them fails in the build
+ * log with the variable's name in it. Production is built in Actions, which has none of them (ADR 0044): there the
+ * check is `/api/health` on the running site, which `deploy.yml` asks before it ends. The alternative is what spec §10 rules out: a deploy that looks healthy and
  * throws on the first submission six hours later, because nothing had read `GITHUB_APP_PRIVATE_KEY` until then.
  * Every call site reads `env`; a `process.env` lookup in a route or an action is the same half-configured deploy
  * wearing a different shape.
@@ -11,9 +12,8 @@
  * browser, and the next person who needs a public variable has a place to declare it rather than a reason to
  * scatter `NEXT_PUBLIC_` reads through components.
  *
- * The one escape is `SKIP_ENV_VALIDATION=1`, and it is for a machine that is not deploying: continuous
- * integration, which builds and tests without ever shipping, and a contributor's checkout with no GitHub App of
- * its own. The alternative in both cases is a dummy private key, which is a thing shaped like a credential in a
+ * The one escape is `SKIP_ENV_VALIDATION=1`, and it is for a machine that does not run the site: continuous
+ * integration, the production build in Actions, and a contributor's checkout with no GitHub App of its own. The alternative in both cases is a dummy private key, which is a thing shaped like a credential in a
  * public repository. `parseEnv` deliberately ignores the escape, so the rules stay under test in exactly the
  * environment that skips them.
  */
