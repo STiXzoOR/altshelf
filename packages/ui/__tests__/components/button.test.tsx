@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { buttonVariants } from '@altshelf/ui/components/button'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { Button, buttonVariants } from '@altshelf/ui/components/button'
 
 /**
  * The App Store's pill (spec §20.6), as `buttonVariants` draws it.
@@ -118,5 +123,88 @@ describe('what no button does any more', () => {
   it('has no tint outline: nothing draws it', () => {
     // @ts-expect-error — the variant is gone
     expect(buttonVariants({ variant: 'tint-outline' })).not.toContain('border-tint-foreground/40')
+  })
+})
+
+/**
+ * What the button promises whichever primitive is underneath. These passed on Base UI before the move to UI SDK
+ * (ADR 0049), so a failure here is a behaviour that changed.
+ */
+describe('the control', () => {
+  it('is a button that submits nothing unless it is asked to', () => {
+    render(<Button>Get</Button>)
+
+    const button = screen.getByRole('button', { name: 'Get' })
+    expect(button).toHaveAttribute('type', 'button')
+    expect(button).toHaveAttribute('data-slot', 'button')
+  })
+
+  it('submits its form when it is the submit button', async () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type='submit'>Send</Button>
+      </form>
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('is pressed by the pointer, by Enter and by Space', async () => {
+    const onClick = vi.fn()
+    render(<Button onClick={onClick}>Get</Button>)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Get' }))
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard(' ')
+
+    expect(onClick).toHaveBeenCalledTimes(3)
+  })
+
+  it('does nothing while it is disabled, and is skipped by Tab', async () => {
+    const onClick = vi.fn()
+    render(
+      <Button disabled onClick={onClick}>
+        Get
+      </Button>
+    )
+
+    const button = screen.getByRole('button', { name: 'Get' })
+    button.click()
+    await userEvent.tab()
+
+    expect(onClick).not.toHaveBeenCalled()
+    expect(button).toBeDisabled()
+    expect(button).not.toHaveFocus()
+  })
+
+  it('becomes the link it is given, with its own classes and name', () => {
+    render(
+      <Button variant='pill' render={<a href='/apps' className='mine' />}>
+        Browse
+      </Button>
+    )
+
+    const link = screen.getByText('Browse')
+    expect(link.tagName).toBe('A')
+    expect(link).toHaveAttribute('href', '/apps')
+    expect(link).toHaveAttribute('data-slot', 'button')
+    expect(link).toHaveClass('mine', 'rounded-full')
+  })
+
+  it('lets a caller’s class win over its own', () => {
+    render(<Button className='h-12'>Get</Button>)
+
+    expect(screen.getByRole('button')).toHaveClass('h-12')
+    expect(screen.getByRole('button')).not.toHaveClass('h-9')
+  })
+
+  it('renders on the server, and does not make a client component of whatever renders it', () => {
+    const source = readFileSync(join(import.meta.dirname, '../../src/components/button.tsx'), 'utf8')
+
+    expect(renderToStaticMarkup(<Button>Get</Button>)).toMatch(/^<button[^>]*data-slot="button"[^>]*>Get<\/button>$/)
+    expect(source).not.toContain('use client')
   })
 })
