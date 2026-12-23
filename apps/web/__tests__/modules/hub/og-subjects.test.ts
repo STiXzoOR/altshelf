@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CLIP, DELTA, DELTA_BETA, DOLPHIN, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
+import { CATEGORIES } from '@altshelf/core/categories'
 import type { SearchQuery } from '@/data/hub-types'
+import german from '@/messages/de.json' with { type: 'json' }
+import { categoryKey } from '@/modules/hub/categories'
 import {
   aboutCard,
   appCard,
@@ -84,10 +87,51 @@ describe('the site’s own pages', () => {
 })
 
 describe('the words of a card', () => {
-  it('are in the language of the address it was asked for at, and English where German has none', async () => {
-    expect(await homeCard('de')).toMatchObject({ line: '3 Apps aus 2 Quellen' })
-    expect(await sourceCard('de', SLUG)).toMatchObject({ trust: 'Entwickler · 42 apps' })
+  it('are German at a German address, except for the publisher’s own', async () => {
+    expect(await homeCard('de')).toMatchObject({
+      title: 'Alle AltStore-Quellen in einem Regal.',
+      line: '3 Apps aus 2 Quellen'
+    })
+    expect(await newsCard('de')).toMatchObject({
+      title: 'Neuigkeiten',
+      line: 'Was die von AltShelf indexierten Quellen angekündigt haben, das Neueste zuerst.'
+    })
+    expect(await aboutCard('de')).toMatchObject({
+      title: 'Über AltShelf',
+      line: expect.stringMatching(/^AltShelf ist/)
+    })
+    expect(await appsCard('de')).toMatchObject({ title: 'Apps', count: '3 Apps' })
+    expect(await sourcesCard('de')).toMatchObject({ title: 'Quellen', count: '2 Quellen' })
+    expect(await categoryCard('de', 'games')).toMatchObject({ title: 'Spiele', count: '2 Apps' })
+    expect(await sourceCard('de', SLUG)).toMatchObject({
+      name: SOURCE.name,
+      nameless: 'Eine Quelle auf AltShelf',
+      trust: 'Entwickler · 42 Apps'
+    })
+    expect(await sourceAppsCard('de', SLUG)).toMatchObject({ title: SOURCE.name, count: '42 Apps' })
+    expect(await sourceNewsCard('de', SLUG)).toMatchObject({
+      title: 'Neuigkeiten',
+      line: {
+        words: `Was ${SOURCE.name} angekündigt hat, das Neueste zuerst.`,
+        nameless: 'Was diese Quelle angekündigt hat, das Neueste zuerst.'
+      }
+    })
+    expect(await appCard('de', BUNDLE_ID)).toMatchObject({
+      nameless: 'Eine App auf AltShelf',
+      subtitle: 'Classic games, one app',
+      category: 'Spiele'
+    })
     expect(await appCard('de', BUNDLE_ID, 'versions')).toMatchObject({ subtitle: 'Versionsverlauf' })
+    withhold(BUNDLE_ID)
+    expect(await appCard('de', BUNDLE_ID)).toMatchObject({ line: 'Verfügbar in 1 Quelle' })
+  })
+
+  it('are German where there is nothing to count, and for every category', async () => {
+    stubHub(EMPTY)
+    expect(await homeCard('de')).toMatchObject({ line: 'Alle Apps aus allen Quellen, die AltShelf indexiert.' })
+    for (const category of CATEGORIES) {
+      expect(german.app, category).toHaveProperty(categoryKey(category))
+    }
   })
 })
 

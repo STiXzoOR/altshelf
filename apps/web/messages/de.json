@@ -36,7 +36,16 @@
     "searchPlaceholder": "Suchen",
     "retry": "Erneut versuchen",
     "errorTitle": "Diese Seite ist nicht verfügbar",
-    "errorBody": "Auf unserer Seite ist etwas schiefgelaufen. Bitte erneut versuchen."
+    "errorBody": "Auf unserer Seite ist etwas schiefgelaufen. Bitte erneut versuchen.",
+    "ogSubtitle": "Alle AltStore-Quellen in einem Regal.",
+    "browseLede": "Alle Apps aus allen Quellen, die AltShelf indexiert.",
+    "browseTitle": "Apps",
+    "resultCount": "{count, plural, =0 {Keine Apps} one {# App} other {# Apps}}",
+    "sourcesTitle": "Quellen",
+    "sourcesLede": "Alle Quellen, die AltShelf indexiert, und was ein Prüfer darüber entschieden hat, wer sie veröffentlicht.",
+    "sourcesCount": "{count, plural, one {# Quelle} other {# Quellen}}",
+    "newsTitle": "Neuigkeiten",
+    "newsLede": "Was die von AltShelf indexierten Quellen angekündigt haben, das Neueste zuerst."
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",
@@ -104,7 +113,14 @@
     "errorTitle": "Dieser Store ist nicht verfügbar",
     "newsPinned": "Angepinnt",
     "openInFeather": "In Feather öffnen",
-    "openInLivecontainer": "In LiveContainer öffnen"
+    "openInLivecontainer": "In LiveContainer öffnen",
+    "appCount": "{count, plural, one {# App} other {# Apps}}",
+    "newsLede": "Was {name} angekündigt hat, das Neueste zuerst.",
+    "metaSource": "Apps von {name}.",
+    "metaApps": "Alle Apps, die {name} veröffentlicht.",
+    "metaNews": "Ankündigungen von {name}.",
+    "metaVersions": "Alle Versionen von {app}, die {name} veröffentlicht hat.",
+    "metaVersionsTitle": "Versionsverlauf — {app}"
   },
   "labels": {
     "mature": "Nur für Erwachsene",
@@ -130,6 +146,19 @@
     "updated": "Aktualisiert",
     "unavailableOn": "Nicht verfügbar für {store}",
     "clientFeather": "Feather",
-    "clientLivecontainer": "LiveContainer"
+    "clientLivecontainer": "LiveContainer",
+    "ogCarriers": "{count, plural, one {Verfügbar in # Quelle} other {Verfügbar in # Quellen}}",
+    "categoryDeveloper": "Entwickler-Tools",
+    "categoryEntertainment": "Unterhaltung",
+    "categoryGames": "Spiele",
+    "categoryLifestyle": "Lifestyle",
+    "categoryOther": "Sonstiges",
+    "categoryPhotoVideo": "Foto und Video",
+    "categorySocial": "Soziale Netze",
+    "categoryUtilities": "Dienstprogramme"
+  },
+  "about": {
+    "title": "Über AltShelf",
+    "lede": "AltShelf ist ein Verzeichnis von AltStore-Quellen anderer Anbieter. Es liest, was diese Quellen veröffentlichen, und zeigt es an einem Ort."
   }
 }
