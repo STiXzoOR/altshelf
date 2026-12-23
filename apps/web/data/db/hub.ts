@@ -88,6 +88,7 @@ const toCatalogListing = (row: CatalogRow): Listing => {
       ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
       ...(row.category === null ? {} : { category: row.category }),
       ...(row.tint === null ? {} : { tint: row.tint }),
+      beta: labels.includes('beta'),
       labels,
       ...(labels.includes('mature') ? { sensitive: true } : {}),
       screenshots: asScreenshots(row.screenshots)

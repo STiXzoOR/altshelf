@@ -14,6 +14,7 @@ import {
   topSourcesOf,
   versionsOf
 } from '@/data/db/hub'
+import { toApiListing } from '@/lib/api/views'
 import {
   BUNDLE_ID,
   seedApp,
@@ -523,6 +524,23 @@ describe('the hub’s labels', () => {
       const app = await found()
       expect(app?.labels).toEqual(['tweaked'])
       expect(app?.sensitive).toBeUndefined()
+    })
+  })
+
+  it('answers a search with one word on whether an app is a beta', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.insert(catalogTable).values([
+        { ...row, name: 'Beta build', labels: ['beta'] },
+        { ...row, bundleId: 'com.example.release', name: 'Release', labels: [] }
+      ])
+
+      const page = await searchOf({ q: '', sort: 'name' })
+
+      expect(page.listings.map(toApiListing)).toMatchObject([
+        { name: 'Beta build', beta: true, labels: ['beta'] },
+        { name: 'Release', beta: false, labels: [] }
+      ])
     })
   })
 

@@ -39,7 +39,7 @@ export interface AppView {
   screenshots?: readonly Screenshot[]
   /**
    * A pre-release build. AltStore's own feed lists three apps twice with the same name, and only this tells them
-   * apart, so a row says `Beta` when it is one. Absent means no: the catalogue row has no column for it.
+   * apart, so a row says `Beta` when it is one. It agrees with `labels`, where a catalogue row records it. Absent means no.
    */
   beta?: boolean
   /**
