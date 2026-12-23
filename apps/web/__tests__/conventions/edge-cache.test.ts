@@ -1,3 +1,4 @@
+import { shouldServeStreamingMetadata } from 'next/dist/server/lib/streaming-metadata'
 import { unstable_getResponseFromNextConfig } from 'next/experimental/testing/server'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,8 +29,13 @@ const pages = globSync(['app/**/page.tsx'], { cwd: web }).map((file) => {
   }
 })
 
-const headersFor = async (address: string) =>
-  (await unstable_getResponseFromNextConfig({ url: `https://altshelf.app${address}`, nextConfig })).headers
+const BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15'
+
+/** What a browser sends for a document, unless told otherwise. */
+const headersFor = async (address: string, headers: Record<string, string> = { 'user-agent': BROWSER }) =>
+  (await unstable_getResponseFromNextConfig({ url: `https://altshelf.app${address}`, nextConfig, headers })).headers
+
+const queryPages = pages.filter((page) => page.mode === 'force-dynamic')
 
 describe('every page under [store] is cached until the next deployment', () => {
   it('finds the pages it guards', () => {
@@ -42,17 +48,33 @@ describe('every page under [store] is cached until the next deployment', () => {
     expect(page.mode).toBe(readsQuery ? 'force-dynamic' : 'error')
   })
 
-  it.each(pages.filter((page) => page.mode === 'force-dynamic'))(
-    '$address is kept by the edge, in both languages',
-    async (page) => {
-      for (const address of [page.address, `/de${page.address}`, `${page.address}?q=delta`]) {
-        const headers = await headersFor(address)
+  it.each(queryPages)('$address is kept by the edge, in both languages', async (page) => {
+    for (const address of [page.address, `/de${page.address}`, `${page.address}?q=delta`]) {
+      const headers = await headersFor(address)
 
-        expect(headers.get('vercel-cdn-cache-control'), address).toBe('max-age=31536000')
-        expect(headers.get('cache-control'), address).toBe('public, max-age=0, must-revalidate')
-      }
+      expect(headers.get('vercel-cdn-cache-control'), address).toBe('max-age=31536000')
+      expect(headers.get('cache-control'), address).toBe('public, max-age=0, must-revalidate')
     }
-  )
+  })
+
+  // The router's requests, and the documents whose metadata Next would stream whatever the config says.
+  it.each([
+    ['a navigation', { 'user-agent': BROWSER, rsc: '1' }],
+    ['a prefetch', { 'user-agent': BROWSER, rsc: '1', 'next-router-prefetch': '1' }],
+    ['a document for nobody in particular', {}],
+    ['a document for an endless user agent', { 'user-agent': 'x'.repeat(1025) }]
+  ])('an answer that can carry an error inside a 200 is kept for a minute: %s', async (_name, headers) => {
+    expect(queryPages).toHaveLength(3)
+
+    for (const address of queryPages.flatMap((page) => [page.address, `/de${page.address}`])) {
+      expect((await headersFor(address, headers)).get('vercel-cdn-cache-control'), address).toBe('max-age=60')
+    }
+  })
+
+  it('a document waits for its metadata, so an error in it is a 500 the edge does not keep', () => {
+    // Next streams metadata under a boundary of its own, after the 200 has gone out, and the year would keep the error.
+    expect(shouldServeStreamingMetadata(BROWSER, nextConfig.htmlLimitedBots?.source)).toBe(false)
+  })
 
   it('says nothing about an address that is not one of those pages', async () => {
     // The API names its own, and `/api/health` must never be kept.

@@ -53,6 +53,18 @@ for (const path of KEPT_BY_QUERY) {
   })
 }
 
+for (const path of KEPT_BY_QUERY) {
+  test(`${path} is kept for a minute when the router asks, because an error would be inside a 200`, async ({
+    request
+  }) => {
+    const response = await request.get(path, { headers: { rsc: '1' } })
+
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toContain('text/x-component')
+    expect(response.headers()['vercel-cdn-cache-control']).toBe('max-age=60')
+  })
+}
+
 test('one Today visit makes at most eight page requests besides the document', async ({ page }) => {
   const pages: string[] = []
   page.on('request', (request) => {

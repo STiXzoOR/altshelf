@@ -40,6 +40,12 @@ const nextConfig: NextConfig = {
    */
   headers: async () => [...EDGE_HEADERS],
   /**
+   * Every document waits for its metadata. Next would otherwise send the 200 first and stream the metadata after it, and
+   * an error in it would be kept by the edge until the next deployment (ADR 0048). The metadata is a read of a local
+   * file, so there is nothing to wait for.
+   */
+  htmlLimitedBots: /.*/,
+  /**
    * The store in the path (ADR 0048). After the files, so BotID's own rewrites, which `withBotId` puts before them, are
    * asked first.
    */
