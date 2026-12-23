@@ -211,6 +211,12 @@ task below that says otherwise is out of date: follow this section.
     standing by itself is capitalised: "Every store", "Jeder Store". The sidebar lists Other last. Every sheet has a
     Close.
 
+40. **The header's and the card's colour is the approved one** (2026-12-23). There is no glow behind an icon: it is not
+    in the approved design, it paints over the name, and Safari on an iPhone cuts it to a square. This replaces Task
+    34's glow. The coloured field behind an app is as vivid as approved: a white icon keeps the shade and the veil that
+    AA needs, and the field's own saturation is raised instead, which changes nothing for white. A field that is off
+    screen costs no paint.
+
 ## Global Constraints
 
 - TDD: a failing test before every behaviour change (`superpowers:test-driven-development`); tests in `__tests__/`
@@ -2300,7 +2306,7 @@ it('orders labels as LABELS does', () =>
   - `'renders no layer for a card whose artwork must not be painted'`.
   - `hero.test.tsx`,
     `'is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a gradient to 80 % black'`.
-  - `'gives the icon its glow: a second copy behind it, blurred 60 at 1.5'`.
+  - `'has no glow behind the icon'` (amendment 40).
   - `'wraps no z-index around its content, so the clear-glass Get and Share frost the field'`, pinning rule 3:
     `[data-slot=hero-content]` and its ancestors inside the hero carry no `z-` class.
   - `'is 286px tall from desktop and starts at the top of the screen on phone and tablet'`.
