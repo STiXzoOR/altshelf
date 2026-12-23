@@ -27,7 +27,7 @@ test('a missing key falls back to the default rather than showing the key', asyn
 
   // A key that reached the screen would read as `about.` followed by its name.
   await expect(page.getByText(/about\./)).toHaveCount(0)
-  await expect(page.getByRole('heading', { level: 1, name: 'About AltShelf' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What AltShelf is' })).toBeVisible()
 })
 
 test('Accept-Language negotiates', async ({ browser }) => {

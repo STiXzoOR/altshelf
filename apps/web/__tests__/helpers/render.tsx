@@ -28,7 +28,7 @@ import { formats, locale, messages, timeZone } from './intl.ts'
  * that renders a missing key still fails.
  */
 const IMAGE_CONFIG = {
-  deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+  deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
   imageSizes: [32, 48, 64, 96, 128, 256, 384],
   path: '/_next/image',
   loader: 'default' as const,
@@ -52,7 +52,8 @@ const IMAGE_CONFIG = {
     protocol: 'https' as const,
     hostname,
     port: '',
-    pathname: '/**'
+    pathname: '/**',
+    search: ''
   }))
 }
 

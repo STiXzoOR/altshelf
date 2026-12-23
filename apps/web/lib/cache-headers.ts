@@ -13,3 +13,16 @@ export function withCache(response: Response): Response {
 
   return response
 }
+
+/**
+ * A minute, for an answer that is right but not whole: a share card whose icon did not come. No `stale-while-revalidate`,
+ * because that would hand the poorer one to one more reader.
+ */
+const CACHED_BRIEFLY = 'public, s-maxage=60'
+
+/** The same response, for the edge to keep for a minute and then ask again. */
+export function withBriefCache(response: Response): Response {
+  response.headers.set('cache-control', CACHED_BRIEFLY)
+
+  return response
+}

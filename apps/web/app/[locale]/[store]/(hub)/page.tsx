@@ -26,12 +26,22 @@ import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
+import { sharePreview } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
 
 /** The title and the description are the site's own, from the root layout. */
-export const metadata: Metadata = { alternates: { canonical: '/' } }
+export async function generateMetadata(props: PageProps<'/[locale]/[store]'>): Promise<Metadata> {
+  const params = await props.params
+  setRequestLocale(params.locale)
+  const t = await getTranslations('hub')
+
+  return {
+    alternates: { canonical: '/' },
+    ...(await sharePreview({ title: 'AltShelf', description: t('ogSubtitle'), canonical: '/' }))
+  }
+}
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { getLocale } from 'next-intl/server'
+import { shareImage } from '@/modules/hub/og-address'
 
 /**
  * What a page tells a link preview.
@@ -15,16 +17,31 @@ interface PageMetadata {
   canonical: string
 }
 
-export function pageMetadata(page: PageMetadata): Metadata {
+/** The half a chat or a feed reads, for a page whose title and description are the site's own. */
+export async function sharePreview(page: PageMetadata): Promise<Pick<Metadata, 'openGraph' | 'twitter'>> {
+  const locale = await getLocale()
+
+  return {
+    openGraph: {
+      type: 'website',
+      siteName: 'AltShelf',
+      title: page.title,
+      description: page.description,
+      url: page.canonical,
+      // Named here, because the address Next would write for the file has the store in it.
+      images: [shareImage({ title: page.title, description: page.description, path: page.canonical, locale })]
+    },
+    // The rest of the card is the Open Graph one's, which every reader of this falls back to.
+    twitter: { card: 'summary_large_image' }
+  }
+}
+
+/** Awaits the locale, so the page has to have called `setRequestLocale`, as every page does first. */
+export async function pageMetadata(page: PageMetadata): Promise<Metadata> {
   return {
     title: page.title,
     description: page.description,
     alternates: { canonical: page.canonical },
-    openGraph: {
-      type: 'website',
-      title: page.title,
-      description: page.description,
-      url: page.canonical
-    }
+    ...(await sharePreview(page))
   }
 }
