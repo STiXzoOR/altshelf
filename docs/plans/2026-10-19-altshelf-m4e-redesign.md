@@ -2361,6 +2361,9 @@ it('orders labels as LABELS does', () =>
     is a Base UI Popover except on a phone, where it is a Base UI Drawer with `snapPoints={[0.5, 1]}`.
   - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, as the registry ships them.
 
+- [ ] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
+      the store picker shows the picker behind it today. Phone sheets float at the approved 8 px, clear of the home
+      indicator.
 - [ ] Failing tests:
   - `device-class.test.ts`, `'states the same three conditions as the stylesheet's custom variants'`: it reads
     `globals.css` and asserts each `@custom-variant` body contains the exported query.

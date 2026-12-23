@@ -127,7 +127,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | G | 32. `editorial-card` merges the hero card and the Today card | 0/6 |
 | 4e | G | 33. the controls are glass: segmented, chips and search | 0/5 |
 | 4e | G | 34. ambient colour — one wash island, the product header, the four-corner gradient | 0/6 |
-| 4e | G | 35. overlays are glass in the top layer, and the toast arrives | 0/5 |
+| 4e | G | 35. overlays are glass in the top layer, and the toast arrives | 0/6 |
 | 4e | G | 36. search suggests as you type | 0/5 |
 | 4e | G | 37. the offline banner | 0/5 |
 | 4e | G | 38. every glass element frosts what is really behind it | 0/4 |
