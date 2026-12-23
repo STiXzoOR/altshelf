@@ -118,7 +118,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | E | 23. flag suggestions, never applied | 0/4 |
 | 4e | E | 24. Phase E gate | 0/5 |
 | 4e | F | 25. `tab-bar` is the iOS 26 floating tab bar | 0/5 |
-| 4e | F | 26. the chrome is chosen by device class, and the menu bar goes | 0/8 |
+| 4e | F | 26. the chrome is chosen by device class, and the menu bar goes | 0/9 |
 | 4e | F | 27. the sidebar is a floating glass panel, headed by the store switcher | 0/7 |
 | 4e | F | 28. `settings-sheet` holds the preferences on every device | 0/7 |
 | 4e | F | 29. `store-picker` is the store switcher's sheet on a phone | 0/5 |

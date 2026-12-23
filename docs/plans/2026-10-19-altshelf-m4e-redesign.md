@@ -1861,6 +1861,10 @@ it('orders labels as LABELS does', () =>
 
   - `HubChrome`'s `section` prop becomes `HubTab | 'search'`. `'news'` is gone: News is reached from Today.
 
+- [ ] Failing tests first for the top of the screen (added on 2026-12-23; no task built it): with
+      `env(safe-area-inset-top)` above zero, the phone and tablet chromes, a page's title and the product page's buttons
+      start below it, as the approved design does with `max(…, env(safe-area-inset-top))`, and the sides clear a notch
+      in landscape. Nothing that takes a tap sits under the clock or the Dynamic Island.
 - [ ] Failing tests:
   - `tabs.test.ts`, `'lists Today, Apps, Games and Sources in that order, with their glyphs'`: hrefs
     `['/', '/apps', GAMES_HREF, '/sources']`; icons `Home01Icon`, `DashboardSquare01Icon`, `GameController01Icon` and
