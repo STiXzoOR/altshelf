@@ -1,35 +1,73 @@
 /**
  * Links that hand a source or an app to a sideloading client.
  *
- * Every client takes the feed URL as a percent-encoded `url` query parameter on a `source` host. The universal
- * landing page at altstore.io always offers the PAL scheme on its button, even for Classic-only sources, so
- * AltShelf builds the per-client scheme links itself and keeps the universal link only as the share URL (spec §2).
+ * | Client           | Add a source                            | Install an app                           |
+ * | ---------------- | --------------------------------------- | ---------------------------------------- |
+ * | AltStore Classic | `altstore-classic://source?url=<feed>`  | `altstore-classic://install?url=<ipa>`   |
+ * | AltStore PAL     | `altstore-pal://source?url=<feed>`      | `altstore-pal://install?url=<ipa>`       |
+ * | SideStore        | `sidestore://source?url=<feed>`         | `sidestore://install?url=<ipa>`          |
+ * | Feather          | `feather://source/<raw https feed>`     | `feather://install/<raw https ipa>`      |
+ * | LiveContainer    | `livecontainer://source?url=<feed>`     | `livecontainer://install?url=<ipa>`      |
+ *
+ * A `url` parameter is percent-encoded. Feather reads the unencoded absolute address after the path marker, and
+ * takes only https. Classic answers `altstore-classic://` from 2.2; the older `altstore://` is not used, because
+ * PAL claims it too and a reader with both would land in the wrong one.
+ *
+ * The universal landing page at altstore.io always offers the PAL scheme on its button, even for Classic-only
+ * sources, so AltShelf builds the per-client scheme links itself and keeps the universal link only as the share URL
+ * (spec §2).
  */
 
-export const CLIENTS = ['altstore', 'altstore-pal', 'sidestore'] as const
+export const CLIENTS = ['altstore-classic', 'altstore-pal', 'sidestore', 'feather', 'livecontainer'] as const
 
 export type Client = (typeof CLIENTS)[number]
 
 const UNIVERSAL_BASE = 'https://altstore.io/source/'
 
-function assertAbsolute(feedUrl: string): URL {
+function assertAbsolute(url: string): URL {
   let parsed: URL
   try {
-    parsed = new URL(feedUrl)
+    parsed = new URL(url)
   } catch {
-    throw new TypeError(`a feed URL must be absolute, got ${feedUrl}`)
+    throw new TypeError(`a URL must be absolute, got ${url}`)
   }
   return parsed
 }
 
+function assertHttps(url: string): void {
+  if (assertAbsolute(url).protocol !== 'https:') {
+    throw new TypeError(`Feather takes only an https URL, got ${url}`)
+  }
+}
+
+function clientLink(client: Client, action: 'source' | 'install', url: string): string {
+  if (client === 'feather') {
+    assertHttps(url)
+    return `feather://${action}/${url}`
+  }
+  assertAbsolute(url)
+  return `${client}://${action}?url=${encodeURIComponent(url)}`
+}
+
 /**
- * The `<scheme>://source?url=…` link that adds this feed to a client.
+ * The link that adds this feed to a client.
  *
- * The same link opens an app: the client selects the bundle id from the source page it lands on.
+ * In the AltStore family the same link opens an app: the client selects the bundle id from the source page it lands
+ * on.
+ *
+ * @throws {TypeError} when the URL is not absolute, or is not https for Feather.
  */
 export function addSourceLink(client: Client, feedUrl: string): string {
-  assertAbsolute(feedUrl)
-  return `${client}://source?url=${encodeURIComponent(feedUrl)}`
+  return clientLink(client, 'source', feedUrl)
+}
+
+/**
+ * The link that hands one app's archive to a client.
+ *
+ * @throws {TypeError} when the URL is not absolute, or is not https for Feather.
+ */
+export function installLink(client: Client, ipaUrl: string): string {
+  return clientLink(client, 'install', ipaUrl)
 }
 
 export interface UniversalLinkOptions {

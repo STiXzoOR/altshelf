@@ -968,7 +968,7 @@ per scheme, and `metadata.appleWebApp`. Part-5 does not add them again.
 `CLIENTS = ['altstore-classic', 'altstore-pal', 'sidestore', 'feather', 'livecontainer'] as const`, `type Client`,
 `addSourceLink(client: Client, feedUrl: string): string`, and `installLink(client: Client, ipaUrl: string): string`.
 
-- [ ] Failing tests in `deep-links.test.ts`. The existing `'altstore'` cases become `'altstore-classic'`, and:
+- [x] Failing tests in `deep-links.test.ts`. The existing `'altstore'` cases become `'altstore-classic'`, and:
 
 ```ts
 const IPA = 'https://example.com/delta.ipa'
@@ -998,18 +998,18 @@ describe('installLink', () => {
 })
 ```
 
-- [ ] Run `pnpm --filter @altshelf/core test __tests__/deep-links.test.ts` and see it fail on the unknown clients.
-- [ ] Implement in `deep-links.ts`.
+- [x] Run `pnpm --filter @altshelf/core test __tests__/deep-links.test.ts` and see it fail on the unknown clients.
+- [x] Implement in `deep-links.ts`.
   - Rewrite the doc comment to the spec's §7.2 table: Classic answers `altstore-classic://` from 2.2, because PAL also
     claims `altstore://`.
   - Feather's two forms take the raw `https` address after the path marker, because its `validatedScheme` reads the
     unencoded absolute string. Guard them with one `assertHttps`.
   - Every other client takes the address percent-encoded as `url`.
-- [ ] Run it and see it pass; the only other consumer is `apps/web/modules/storefront/install-actions.tsx`, which Task
+- [x] Run it and see it pass; the only other consumer is `apps/web/modules/storefront/install-actions.tsx`, which Task
       15 moves.
-- [ ] `.changeset/five-clients.md`: `'@altshelf/core': minor` (the package is 0.1.0, so a breaking rename is a minor).
+- [x] `.changeset/five-clients.md`: `'@altshelf/core': minor` (the package is 0.1.0, so a breaking rename is a minor).
       One paragraph: `altstore` is renamed `altstore-classic`, Feather and LiveContainer join, and `installLink` is new.
-- [ ] `pnpm check`. Commit `feat(core): Feather, LiveContainer and an unambiguous Classic in the deep links`. Then
+- [x] `pnpm check`. Commit `feat(core): Feather, LiveContainer and an unambiguous Classic in the deep links`. Then
       `pnpm plan:status`.
 
 ### Task 14: five stores in `@altshelf/constants`
