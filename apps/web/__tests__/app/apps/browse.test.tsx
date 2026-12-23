@@ -2,10 +2,10 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import BrowsePage from '@/app/[locale]/(hub)/apps/page'
+import BrowsePage from '@/app/[locale]/[store]/(hub)/apps/page'
 import { BrowseResults } from '@/modules/hub/browse-results'
 import { SearchResults } from '@/modules/hub/search-results'
-import { givenStore } from '../../helpers/cookies.ts'
+import type { StoreFilter } from '@/modules/shell/preferences'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -18,7 +18,7 @@ vi.mock('@/data/hub', async () => {
 const fetchSpy = vi.spyOn(globalThis, 'fetch')
 
 const page = (search: Record<string, string> = {}) => ({
-  params: Promise.resolve({ locale: 'en-GB' }),
+  params: Promise.resolve({ locale: 'en-GB', store: 'all' }),
   searchParams: Promise.resolve(search)
 })
 
@@ -29,7 +29,8 @@ const page = (search: Record<string, string> = {}) => ({
  * an async component there is an async *client* component, which React refuses. Awaiting the component and
  * rendering what it returns is the same tree without the boundary.
  */
-const results = async (search: Record<string, string> = {}) => BrowseResults({ searchParams: Promise.resolve(search) })
+const results = async (search: Record<string, string> = {}, store: StoreFilter = 'all') =>
+  BrowseResults({ searchParams: Promise.resolve(search), store })
 
 const TWO = [
   { app: { bundleId: 'com.a', name: 'Alpha', screenshots: [] }, kinds: ['ipa'] as const },
@@ -303,8 +304,7 @@ describe('/apps under a reader’s store (ADR 0043)', () => {
     document.cookie = 'altshelf-store=; path=/; max-age=0'
   })
 
-  it('asks the endpoint for the cookie’s store, and the first page from the server is the same key', async () => {
-    givenStore('classic')
+  it('asks the endpoint for the reader’s store, and the first page from the server is the same key', async () => {
     document.cookie = 'altshelf-store=classic; path=/'
     let asked: string | undefined = 'unset'
     stubHub({
@@ -314,7 +314,7 @@ describe('/apps under a reader’s store (ADR 0043)', () => {
       }
     })
 
-    render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+    render(await results({ q: 'delta' }, 'classic'), { searchParams: 'q=delta' })
 
     expect(await screen.findByRole('link', { name: /Alpha/ })).toBeInTheDocument()
     expect(asked).toBe('classic')

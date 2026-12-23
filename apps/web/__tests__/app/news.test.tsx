@@ -1,9 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import News from '@/app/[locale]/(hub)/news/page'
+import News from '@/app/[locale]/[store]/(hub)/news/page'
 import type { HubRepository } from '@/data/hub-types'
-import { givenStore } from '../helpers/cookies.ts'
 import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { render, renderPage } from '../helpers/render'
@@ -13,7 +12,11 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
-const params = { params: Promise.resolve({ locale: 'en-GB' }), searchParams: Promise.resolve({}) }
+const at = (store: string) => ({
+  params: Promise.resolve({ locale: 'en-GB', store }),
+  searchParams: Promise.resolve({})
+})
+const params = at('all')
 
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
@@ -127,12 +130,11 @@ describe('the hub news page under the App Store layout', () => {
 })
 
 describe('the hub news page under a reader’s store (ADR 0043)', () => {
-  it('reads the news for the cookie’s store', async () => {
-    givenStore('sidestore')
+  it('reads the news for the path’s store', async () => {
     const news = vi.fn<HubRepository['news']>(() => Promise.resolve(NEWS))
     stubHub({ news })
 
-    await renderPage(await News(params))
+    await renderPage(await News(at('sidestore')))
     await screen.findByRole('heading', { level: 2, name: 'Delta 1.7 adds Nintendo DS' })
 
     expect(news).toHaveBeenCalledWith(50, 'sidestore')

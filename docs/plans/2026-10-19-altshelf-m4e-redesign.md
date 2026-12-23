@@ -1240,20 +1240,22 @@ from. The preview was left for Vercel to expire.
 
 **Interfaces.**
 
+- `data/store.ts` is gone: a page calls `storeOf` from `modules/shell/store-cookie.ts` on its own segment. The rewrites
+  are in `lib/store-routes.ts`, and the proxy keeps the language alone.
 - Produces: the internal path `/<locale>/<store>/…`, where `store` is one of `STORE_FILTERS`, and
   `storeOf(value: string | undefined): StoreFilter`, which falls back to `'all'`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - Routing: with no cookie, `/apps` resolves to `/en-GB/all/apps`; `altshelf-store=pal` resolves to `/en-GB/pal/apps`;
     an unknown value resolves to `all`; `/de/apps` with `feather` resolves to `/de/feather/apps`. The address the reader
     sees never carries the store.
   - `no-request-reads.test.ts`, `'no page under [store] reads cookies() or headers()'`, by scanning the source.
   - E2E, `'a store switch reaches the next page'`: choose Feather, then follow a link to a category. The list is
     Feather's, so the client router cache was cleared by `router.refresh()`.
-- [ ] Run them; they fail.
-- [ ] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
-- [ ] Run them and see them pass, then `pnpm e2e`. Commit:
-      `feat(web): the store is a hidden part of the path, so a page     depends on its address alone`. Then run
+- [x] Run them; they fail.
+- [x] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
+- [x] Run them and see them pass, then `pnpm e2e`. Commit:
+      `feat(web): the store is a hidden part of the path, so a page depends on its address alone`. Then run
       `pnpm plan:status`.
 
 ### Task 16c: every page cached at the edge until the next deployment

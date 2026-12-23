@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
+import { STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
 import './env.ts'
@@ -35,9 +36,13 @@ const nextConfig: NextConfig = {
    *
    * It exists to let a page start streaming before its data answers, and to cache what is slow. The catalogue is a
    * local file now: nothing a page reads is slow, and the only thing the boundaries it demanded still bought was
-   * the skeleton a reader saw for a quarter of a second. Without it a page that reads the store's cookie is simply
-   * dynamic, renders whole in about three milliseconds, and the CDN caches the response.
+   * the skeleton a reader saw for a quarter of a second.
    */
+  /**
+   * The store in the path (ADR 0048). After the files, so BotID's own rewrites, which `withBotId` puts before them, are
+   * asked first.
+   */
+  rewrites: async () => ({ beforeFiles: [], afterFiles: [...STORE_REWRITES], fallback: [] }),
   /**
    * The Open Graph renderer is a native binary, and a bundler has nothing to do with one.
    *

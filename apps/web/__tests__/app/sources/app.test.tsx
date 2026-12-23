@@ -1,9 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import AppPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page'
+import AppPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/apps/[bundleId]/page'
 import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
-import { givenStore } from '../../helpers/cookies.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -14,8 +13,8 @@ vi.mock('@/data/repository', async () => {
 
 const LOCALE = 'en-GB'
 
-const params = (slug = SLUG, bundleId = BUNDLE_ID) => ({
-  params: Promise.resolve({ locale: LOCALE, slug, bundleId }),
+const params = (slug = SLUG, bundleId = BUNDLE_ID, store = 'all') => ({
+  params: Promise.resolve({ locale: LOCALE, store, slug, bundleId }),
   searchParams: Promise.resolve({})
 })
 
@@ -109,11 +108,10 @@ describe("the source's app page as the product page", () => {
   })
 
   it('hands LiveContainer this source’s own copy of the app', async () => {
-    givenStore('livecontainer')
     stubCatalog({
       app: () => Promise.resolve({ ...APP, latest: { version: '1.7.1', downloadUrl: 'https://cdn.example/delta.ipa' } })
     })
-    render(await AppPage(params()))
+    render(await AppPage(params(SLUG, BUNDLE_ID, 'livecontainer')))
 
     expect(screen.getByRole('link', { name: 'Get' })).toHaveAttribute(
       'href',

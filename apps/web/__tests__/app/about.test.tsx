@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import About from '@/app/[locale]/(hub)/about/page'
+import About from '@/app/[locale]/[store]/(hub)/about/page'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { render } from '../helpers/render'
 
-const params = { params: Promise.resolve({ locale: 'en-GB' }), searchParams: Promise.resolve({}) }
+const params = { params: Promise.resolve({ locale: 'en-GB', store: 'all' }), searchParams: Promise.resolve({}) }
 
 /**
  * The address `SECURITY.md` names, read from the file rather than repeated here.

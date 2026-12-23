@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import * as home from '@/app/[locale]/(hub)/page'
+import * as home from '@/app/[locale]/[store]/(hub)/page'
 import { metadata } from '@/app/[locale]/layout'
 
 /**

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { Listing } from '@altshelf/constants/catalog'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
-import AppsPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/page'
+import AppsPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/apps/page'
 import { expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -17,7 +17,7 @@ vi.mock('@/data/repository', async () => {
 const LOCALE = 'en-GB'
 
 const params = (slug = SLUG) => ({
-  params: Promise.resolve({ locale: LOCALE, slug }),
+  params: Promise.resolve({ locale: LOCALE, store: 'all', slug }),
   searchParams: Promise.resolve({})
 })
 
@@ -73,7 +73,7 @@ describe("a source's apps", () => {
 /** Milestone 4b (§19.7): the list searches in place, through the address, without a request. */
 describe("a source's apps, searched in place", () => {
   const withQuery = (q: string) => ({
-    params: Promise.resolve({ locale: LOCALE, slug: SLUG }),
+    params: Promise.resolve({ locale: LOCALE, store: 'all', slug: SLUG }),
     searchParams: Promise.resolve({ q })
   })
 

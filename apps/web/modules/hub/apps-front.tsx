@@ -11,9 +11,9 @@ import { SourceCard } from '@/components/storefront/source-card'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
-import { currentStore } from '@/data/store'
 import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
+import type { StoreFilter } from '@/modules/shell/preferences'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -31,6 +31,11 @@ const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
 /** The Apps dump's event cards: a fixed 298 below `lg`, as the lockups, then three across. */
 const EVENT_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
+interface AppsFrontProps {
+  /** The reader's store, from the page's path (ADR 0048). */
+  store: StoreFilter
+}
+
 /**
  * `apps.apple.com`'s Apps page (spec §20.8), which is what `/apps` shows until the reader asks for something: the
  * hero carousel of the featured apps under the ambient glow, "New and updated" as a three-row lockup shelf, the
@@ -39,9 +44,9 @@ const EVENT_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
  * A server component, read once per request under the catalogue's cache tags, and handed to the browse island as
  * a rendered tree: the island decides whether to show it or the results, and never has to fetch it.
  */
-export async function AppsFront() {
+export async function AppsFront(props: AppsFrontProps) {
   const catalogue = hub()
-  const store = await currentStore()
+  const store = props.store
   const [shelves, topSources, news] = await Promise.all([
     catalogue.shelves(store),
     catalogue.topSources(TOP_SOURCES, store),

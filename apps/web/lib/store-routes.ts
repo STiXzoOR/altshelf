@@ -1,0 +1,44 @@
+/**
+ * Which page an address means, under the reader's store (ADR 0048).
+ *
+ * A page lives at `/<locale>/<store>/…`, and nobody sees that. The rewrites here read the store's cookie at the edge, before
+ * its cache is asked, so each store's page is an entry of its own and no page has to read a cookie.
+ */
+import type { NextConfig } from 'next'
+import { STORE_IDS } from '@altshelf/constants/stores'
+import { routing } from '../i18n/routing.ts'
+import { STORE_COOKIE } from '../modules/shell/store-cookie.ts'
+
+type Rewrite = Extract<Awaited<ReturnType<NonNullable<NextConfig['rewrites']>>>, unknown[]>[number]
+
+const PREFIXES = routing.locales.toReversed().map((locale) => `${locale}(?:/|$)`)
+
+/**
+ * A page without a locale in front: everything except the other prefixes, the API, the published feeds, the two design
+ * files, Next's own assets and a real file.
+ *
+ * "A real file" is a path *ending* in an asset extension, not any path with a dot in it. A bundle id is reverse-DNS, so
+ * `/sources/stix/apps/com.rileytestut.Delta` is full of dots, and leaving it out makes every app page a 404.
+ */
+export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
+
+/** Next writes a share image's address from the page's own path, so it arrives with the locale and the store in it. */
+const UNDER_A_LOCALE = '(?!.*opengraph-image-).+'
+
+/** The two rewrites of one address: the store the cookie names, and every store for any other value or none. */
+function byStore(source: string, locale: string, rest: string): Rewrite[] {
+  return [
+    {
+      source,
+      has: [{ type: 'cookie', key: STORE_COOKIE, value: `(?<store>${STORE_IDS.join('|')})` }],
+      destination: `/${locale}/:store${rest}`
+    },
+    { source, destination: `/${locale}/all${rest}` }
+  ]
+}
+
+export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((locale) =>
+  locale === routing.defaultLocale
+    ? [...byStore('/', locale, ''), ...byStore(`/:path(${UNPREFIXED})`, locale, '/:path')]
+    : [...byStore(`/${locale}`, locale, ''), ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')]
+)
