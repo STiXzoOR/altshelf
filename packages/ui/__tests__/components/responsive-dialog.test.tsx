@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -223,7 +223,12 @@ describe('the nested-shell backdrop', () => {
     render(<Nested />)
     await screen.findByRole('dialog', { name: 'Inner' })
 
-    const inner = document.querySelector(`[data-slot="${shell}-overlay"][data-nested]`)
+    // The backdrop learns that it is nested after its dialog is there.
+    const inner = await waitFor(() => {
+      const backdrop = document.querySelector(`[data-slot="${shell}-overlay"][data-nested]`)
+      expect(backdrop).not.toBeNull()
+      return backdrop
+    })
     expect(inner).toHaveClass('data-nested:hidden')
     expect(inner).not.toHaveClass('data-nested:block')
   })
