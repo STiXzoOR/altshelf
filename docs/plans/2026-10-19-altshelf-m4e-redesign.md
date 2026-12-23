@@ -1252,7 +1252,7 @@ from. The preview was left for Vercel to expire.
   - `no-request-reads.test.ts`, `'no page under [store] reads cookies() or headers()'`, by scanning the source.
   - E2E, `'a store switch reaches the next page'`: choose Feather, then follow a link to a category. The list is
     Feather's, so the client router cache was cleared by `router.refresh()`.
-- [x] Run them; they fail.
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
 - [x] Move the tree. `currentStore()` becomes `storeOf((await params).store)`. Write the rewrite as ADR 0048 chose.
 - [x] Run them and see them pass, then `pnpm e2e`. Commit:
       `feat(web): the store is a hidden part of the path, so a page depends on its address alone`. Then run
@@ -1277,15 +1277,18 @@ from. The preview was left for Vercel to expire.
       leaf exports `dynamicParams = true` and `revalidate = false`.
   - `cache.spec.ts`, against `next build && next start`: `/sources` and `/apps/com.rileytestut.Delta` answer with the
     cache header above, and never with `private` or `no-store`.
-- [x] Run them; they fail.
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
 - [x] As built, by ADR 0048: a page its path describes exports `dynamic = 'error'`, and no page exports
       `generateStaticParams`, because `static-params.test.ts` forbids it and the build must not grow. The pages that
       read a query export `dynamic = 'force-dynamic'` and get mechanism B's headers. A page of Today says a date where
       it said "two hours ago".
 - [x] Implement the chosen mechanism. Under A, the pages that read `searchParams` (`/apps?q=`, `/apps?sort=`,
       `/categories/[category]?sort=`, `/sources?trust=&page=`) stay rendered per request; ADR 0048 lists them.
-- [x] Run them and see them pass. Deploy a preview. Run the probe: the second request for each review URL is
-      `x-vercel-cache: HIT`, and its time to first byte is within 50 ms of `/robots.txt` on the same connection.
+- [x] Run them and see them pass (run 51415646149 for the unit tests, 51415645752 for the end-to-end ones, at e9a460b).
+- [ ] Still owed: the times on one connection, which `vercel curl` cannot make, and the same address on the next
+      deployment as a `MISS`. ADR 0048 has the times on separate connections.
+- [ ] Deploy a preview. Run the probe: the second request for each review URL is `x-vercel-cache: HIT`, and its time to
+      first byte is within 50 ms of `/robots.txt` on the same connection.
 - [x] Commit: `perf(web): every page is cached at the edge until the next deployment`. Then run `pnpm plan:status`.
 
 ### Task 16d: the API and the Open Graph images, cached the same way
@@ -1299,7 +1302,7 @@ from. The preview was left for Vercel to expire.
 - [x] Failing test, `'every public API response and Open Graph image is cacheable until the next deployment'`: each
       handler's response carries `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`. Search
       answers are included, keyed by their full address. `api/health` stays `no-store`.
-- [x] Run it; it fails.
+- [ ] Run it; it fails. Not seen: tests ran only on GitHub, with the code already there.
 - [x] Left for Task 42: `api/qr/route.ts` does not exist yet. `cache-headers.test.ts` lists every handler in the tree,
       so it fails until the new one is added there.
 - [x] One helper, `apps/web/lib/cache-headers.ts`: `CACHED_UNTIL_DEPLOY` and `withCache(response)`. Use it in each
@@ -1329,13 +1332,15 @@ from. The preview was left for Vercel to expire.
     - `'prefetches once on pointer enter, focus or touch start'` (`router.prefetch` called once for three events).
   - `cache.spec.ts`, `'one Today visit makes at most eight page requests besides the document'`. Count the RSC requests
     after load and two scrolls, without hovering. The tab bar's own links may still prefetch.
-- [x] Run them; they fail.
+- [ ] Run them; they fail. Not seen: tests ran only on GitHub, with the code already there.
 - [x] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
 - [x] As built: the sidebar's own destinations keep `Link`, but its Categories group and a source's sections use
       `IntentLink`, because eight categories alone would spend the visit's eight requests. A link with a `locale` keeps
       `Link`. `Lockup` and `EditorialCard` do not exist yet: Tasks 31 and 32 use `IntentLink` when they create them.
-- [x] Run them and see them pass. Commit:
-      `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run `pnpm plan:status`.
+- [ ] See `intent-link.test.tsx` pass. `cache.spec.ts` passed at e9a460b in both browsers. The unit test's on-sight case
+      failed there because it watched the wrong thing, and its correction has not run.
+- [x] Commit: `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run
+      `pnpm plan:status`.
 
 ### Task 16f: production is built in GitHub Actions and deployed prebuilt
 

@@ -43,6 +43,30 @@ ms.
 - **The browser's header.** Under B Vercel sends the page's own `private, no-store` to the browser, whatever the config
   says. Only the edge obeys the config.
 
+### What was built, measured
+
+On 2026-12-23, on the preview of e9a460b. The time is from the end of the TLS handshake to the first byte, each request
+on a connection of its own, two requests per page after the one that filled the cache.
+
+| Page                          | Before             | After            |
+| ----------------------------- | ------------------ | ---------------- |
+| `/`                           | `MISS`, 374–697 ms | `HIT`, 80–87 ms  |
+| `/apps/com.rileytestut.Delta` | `MISS`, 374–697 ms | `HIT`, 84–91 ms  |
+| `/news`                       | not measured       | `HIT`, 88–166 ms |
+| `/sources`                    | `MISS`, 374–697 ms | `HIT`, 95–181 ms |
+| `/apps`                       | not measured       | `HIT`, 90–119 ms |
+| `/apps?q=delta`               | not measured       | `HIT`, 90–166 ms |
+| `/api/v1/search?q=delta`      | not measured       | `HIT`, 79–377 ms |
+| `/robots.txt`, a file         | `HIT`, 74 ms       | `HIT`, 74–86 ms  |
+
+- **One reader's store is never another's.** `/` and `/sources` were asked for as PAL, Classic, Feather and every store
+  in turn, twice. Each answer came from its own entry and was the same both times. Classic and Feather list the same
+  apps, because both install the `ipa` kind; the others differ. No link or form carried a store. `preferences.spec.ts`
+  repeats this in both browsers.
+- **A Today visit** makes at most eight page requests besides the document, where it made 71.
+- **The build** took 23 s where it took 25 s, in the same workflow.
+- **Not measured yet:** that an address kept by one deployment is a `MISS` on the next.
+
 ## Decision
 
 - **Routing: config rewrites.** `next.config.ts` maps the store cookie onto a path segment the reader never sees, one of
