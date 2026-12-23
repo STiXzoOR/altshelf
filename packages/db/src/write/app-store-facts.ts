@@ -29,6 +29,18 @@ export async function staleAppStoreFacts(db: Db, bundleIds: readonly string[], n
   return bundleIds.filter((bundleId) => !fresh.has(bundleId))
 }
 
+/** Every app the App Store has said it has, by bundle id. */
+export async function knownAppStoreFacts(db: Db): Promise<Map<string, AppStoreFacts>> {
+  const rows = await db.select().from(appStoreFactsTable)
+  const facts = new Map<string, AppStoreFacts>()
+  for (const row of rows) {
+    if (row.genre !== null && row.artist !== null) {
+      facts.set(row.bundleId, { genre: row.genre, artist: row.artist })
+    }
+  }
+  return facts
+}
+
 /**
  * Records one answer for every id in `asked`, and returns the ids whose genre is not what it was.
  *

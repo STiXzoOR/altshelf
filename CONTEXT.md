@@ -76,8 +76,9 @@ A content label on a source, set by a reviewer: `nsfw`, `tweaked` (modified or c
 tools). Flags are facts in a page's ribbon, drive the notice line under it, and label every copy the source offers.
 
 A feed's own `nsfw` field is recorded as a hint in the pull request and kept beside the source as the feed's claim. It
-is never the flag itself. Separately, `blocked` removes a source from the site in one deploy and carries a reason and a
-date.
+is never the flag itself. A **flag suggestion** is a flag the indexer has evidence for and a reviewer has not decided;
+it goes in an issue and changes nothing (ADR 0001). Separately, `blocked` removes a source from the site in one deploy
+and carries a reason and a date.
 
 ## Label
 

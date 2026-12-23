@@ -12,6 +12,8 @@
     "./feed-check": "./src/feed-check.ts",
     "./feed-url": "./src/feed-url.ts",
     "./fetcher": "./src/fetcher.ts",
+    "./flag-issue": "./src/flag-issue.ts",
+    "./flag-suggestions": "./src/flag-suggestions.ts",
     "./github-app": "./src/github-app.ts",
     "./guard": "./src/guard.ts",
     "./health": "./src/health.ts",

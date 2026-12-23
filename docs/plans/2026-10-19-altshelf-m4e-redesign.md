@@ -1718,7 +1718,7 @@ it('orders labels as LABELS does', () =>
 - `FLAG_ISSUE_TITLE = 'Flags to review'`, `flagIssueBody(suggestions, now)` and
   `syncFlagIssue(client, suggestions, now)`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - A feed declaring `nsfw` without the registry's `nsfw` gives
     `{ flag: 'nsfw', evidence: 'the feed declares nsfw: true' }`.
   - An unflagged, unverified source carrying three App Store bundle IDs whose feed developer differs from the App Store
@@ -1731,7 +1731,7 @@ it('orders labels as LABELS does', () =>
   - `syncFlagIssue` closes the issue when the list is empty.
   - The body escapes publisher text with `escapeMarkdown`.
 - [ ] Run them and see them fail.
-- [ ] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
+- [x] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
       `health.ts --issue` syncs both issues. Nothing writes to the registry: a reviewer opens the pull request (ADR
       0001).
 - [ ] Run them and see them pass. Commit `feat(indexer): propose flags from evidence, in an issue a reviewer reads`.
