@@ -373,7 +373,7 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
   const day = now === null ? null : now.toISOString().slice(0, 10)
   const [cards, newest, popular, topSources, items] = await Promise.all([
     now === null || day === null ? {} : cardsOf(now, day, store),
-    today.newAndUpdated(db, { limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
+    today.newAndUpdated(db, { now, limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
     catalog.shelf(db, 'popular', SHELF_SIZE, scope),
     topSourcesOf(TOP_SOURCES_SIZE, store),
     newsOf(NEWS_SIZE, store)

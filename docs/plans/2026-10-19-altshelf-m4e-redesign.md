@@ -2735,6 +2735,7 @@ it('orders labels as LABELS does', () =>
   is no candidate. A picks card holds at most five, as AltStore shows.
 - A news item that mirrors repeat is one feature candidate, chosen after the mature filter, from the source News
   credits: trust, then slug (review, I2).
+- `newAndUpdated` takes `now: Date | null` and leaves out a version dated more than a day after it (review, I3).
 - `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
   knip refuses an export nobody imports.
 
@@ -2749,7 +2750,7 @@ it('orders labels as LABELS does', () =>
     `SpotlightCandidate { source: SourceRow; featured: AppRow[]; lastActivity: Date | null }`.
   - `picksCandidates(db: Db, options: { scope?: StoreScope }): Promise<PicksCandidate[]>`, where
     `PicksCandidate { source: SourceRow; featured: AppRow[] }`.
-  - `newAndUpdated(db: Db, options: { limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
+  - `newAndUpdated(db: Db, options: { now: Date | null; limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
 - Produces, in `apps/web/lib/daily.ts`: `pickDaily<T>(items: readonly T[], day: string): T | undefined`.
 - Produces, in `apps/web/lib/clock.ts`: `now(): Date`, honouring `ALTSHELF_NOW` outside production.
 - Produces, in `apps/web/data/hub-types.ts`:
@@ -2931,6 +2932,9 @@ it('orders labels as LABELS does', () =>
     `apps/web/modules/shell/tabs.ts` changes from `/categories/games` to `/games`, and its test with it.
   - The category page calls next-intl's `permanentRedirect('/games')` for `games`, from `@/i18n/navigation`.
   - Chips, tiles and per-category shelves require `count >= CATEGORY_MINIMUM_APPS`.
+- [ ] (2026-12-23, from Task 45's review.) `catalog.shelf('recent')` has no upper limit on a version's date, so one a
+      feed dates 2036 leads it until then. Leave out a version dated more than a day after the last index run, as
+      `today.newAndUpdated` does; a failing test in `catalog.test.ts` first.
 - [ ] Messages: `hub.games` "Games".
 - [ ] E2e `browse.spec.ts`: "Games lists only games, and the old category address lands there".
 - [ ] Run them and see them pass; `pnpm check`.

@@ -139,7 +139,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | H | 44. Phase H gate | 0/4 |
 | 4e | I | 45. Today's data, by rule from the feeds | 9/11 |
 | 4e | I | 46. the Today page | 0/9 |
-| 4e | I | 47. Apps and Games | 0/7 |
+| 4e | I | 47. Apps and Games | 0/8 |
 | 4e | I | 48. the category page | 0/6 |
 | 4e | I | 49. the sources directory and the source page | 0/6 |
 | 4e | I | 50. the app page, and version history as a dialog or a pushed page | 0/8 |

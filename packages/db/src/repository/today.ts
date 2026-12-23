@@ -48,6 +48,8 @@ export interface FeatureOptions extends TodayOptions {
 }
 
 export interface NewAndUpdatedOptions extends TodayOptions {
+  /** When the catalogue was last indexed; `null` before the first run, and then no date is too far ahead. */
+  now: Date | null
   limit: number
 }
 
@@ -292,6 +294,9 @@ export const today = {
   /**
    * AltStore's "New & Updated": the newest versions in the catalogue, at most one per recommended source, so one feed
    * that updates everything in a night does not fill the shelf. Mature rows stay, because a shelf blurs them.
+   *
+   * A version dated more than a day after `now` is a mistake in the feed, and would lead the shelf until that date. The
+   * day is for feeds that give a date and no time, from a time zone ahead of the run's.
    */
   async newAndUpdated(db: Db, options: NewAndUpdatedOptions): Promise<CatalogRow[]> {
     const newest = db
@@ -307,7 +312,13 @@ export const today = {
         sourcesTable,
         and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
       )
-      .where(and(isNotNull(catalogTable.latestDate), inScope(catalogTable.kinds, options.scope)))
+      .where(
+        and(
+          isNotNull(catalogTable.latestDate),
+          options.now === null ? undefined : lte(catalogTable.latestDate, new Date(options.now.getTime() + DAY)),
+          inScope(catalogTable.kinds, options.scope)
+        )
+      )
       .as('newest')
 
     return db

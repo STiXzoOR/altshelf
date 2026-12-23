@@ -753,6 +753,27 @@ describe('today (redesign spec §7.6)', () => {
     })
   })
 
+  it('keeps a version dated far ahead out of new and updated', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await db.insert(catalogTable).values({
+        bundleId: 'com.alpha.typo',
+        canonicalSourceId: 'alpha',
+        sourceIds: ['alpha'],
+        sourceCount: 1,
+        name: 'Typo',
+        kinds: ['ipa'],
+        labels: [],
+        latestDate: new Date('2050-01-01T00:00:00.000Z')
+      })
+
+      const bundleIds = (await todayOf('all')).newAndUpdated.map((listing) => listing.app.bundleId)
+
+      expect(bundleIds).toHaveLength(3)
+      expect(bundleIds).not.toContain('com.alpha.typo')
+    })
+  })
+
   it('has no day and none of the three cards before the first index run', async () => {
     await withCatalogDb(async (db) => {
       await givenThree(db, null)

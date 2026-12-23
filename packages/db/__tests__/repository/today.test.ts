@@ -464,7 +464,9 @@ describe('a source whose feed has not been read since an upgrade', () => {
 
 describe('today.newAndUpdated', () => {
   const found = async (db: TestDatabase, limit = 10, scope?: StoreScope) =>
-    (await today.newAndUpdated(db, { limit, ...(scope === undefined ? {} : { scope }) })).map((row) => row.bundleId)
+    (await today.newAndUpdated(db, { now: NOW, limit, ...(scope === undefined ? {} : { scope }) })).map(
+      (row) => row.bundleId
+    )
 
   it('answers the newest first, at most one per canonical source', async () => {
     await withTestDb(async (db) => {
@@ -499,6 +501,29 @@ describe('today.newAndUpdated', () => {
       await seedRow(db, 'com.blocked', 'blocked', { latestDate: daysBefore(1) })
 
       expect(await found(db)).toEqual([])
+    })
+  })
+
+  it('leaves out a version dated more than a day ahead, so its source’s real newest takes the place', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.typo', 'clean', { latestDate: new Date('2050-01-01T00:00:00Z') })
+      await seedRow(db, 'com.real', 'clean', { latestDate: daysBefore(3) })
+      // A feed gives a date and no time, so tomorrow's is one its publisher may already be living in.
+      await seedRow(db, 'com.tomorrow', 'tweaked', { latestDate: daysBefore(-1) })
+
+      expect(await found(db)).toEqual(['com.tomorrow', 'com.real'])
+    })
+  })
+
+  it('has no limit before the first index run, when there is nothing to measure from', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.ahead', 'clean', { latestDate: new Date('2050-01-01T00:00:00Z') })
+
+      const rows = await today.newAndUpdated(db, { now: null, limit: 10 })
+
+      expect(rows.map((row) => row.bundleId)).toEqual(['com.ahead'])
     })
   })
 
