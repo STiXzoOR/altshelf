@@ -1246,8 +1246,10 @@ These are not deferrals; they are steps in milestone 1 that need the user's acco
 5. Generate the shadcn preset code at ui.shadcn.com/create with the settings in §8.1 and paste it into the milestone 1
    plan.
 6. Ask the AltStore team's agreement to a mark derived from theirs, before launch (redesign §8).
-7. Decide whether production is built outside Vercel. It needs a Vercel deployment token in the repository's secrets
-   (milestone 4e, Task 16f).
+7. Choose where `security@altshelf.app` is delivered. The site, the security policy and the code of conduct give that
+   address, and the domain has no mail server, so a message to it bounces (found on 2026-12-23).
+8. Decide whether AltShelf sends push notifications. It would have to keep a record of each reader's device, and it
+   keeps nothing about readers today.
 
 ## 18. Localisation
 

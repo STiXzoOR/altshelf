@@ -23,8 +23,7 @@ ADR 0043 reads the store from a cookie, which makes every page dynamic.
 - No page reads `cookies()` or `headers()`.
 - Pages, API responses and share images are cached at the edge until the next deployment.
 - Lists and cards prefetch when a pointer or a finger heads for a link. The tab bar and the sidebar prefetch on sight.
-- Building production outside Vercel waits for the maintainer: it needs a deployment token and changes how production is
-  deployed.
+- Production is built outside Vercel since 2026-12-23 (ADR 0044's amendment).
 
 ## Consequences
 

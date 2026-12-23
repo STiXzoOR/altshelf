@@ -166,8 +166,15 @@ task below that says otherwise is out of date: follow this section.
 30. **Touch targets** are 44 px, by an invisible `::after` where the control is drawn smaller. Shelf paddles are 32 px
     and stand in the gutter, clear of the last column's Get.
 31. **The JavaScript budget** is 575 KB, up from 550, for UI SDK (ADR 0049). Task 62 measures against it.
-32. **Task 16f waits for the maintainer.** It needs a deployment token and changes how production is deployed. The daily
-    index run now waits until the site serves its catalogue, and that has to keep working when 16f is built.
+32. **Task 16f is done**, on `main`, on 2026-12-23 (ADR 0044's amendment): `deploy.yml` builds production and deploys it
+    prebuilt through a Vercel OIDC policy, with no token. It does not lower the bill, as measured there.
+
+33. **Tests run on GitHub, not on the maintainer's Mac** (the maintainer, 2026-12-23). Tests are still written before
+    the code they cover. Nobody runs vitest, Playwright, Storybook or a production build locally: a pushed branch with a
+    draft pull request runs `check` and `playwright`, and a task is done when they pass there. A step below that says to
+    run a command and see it fail or pass means that run. `oxfmt` on changed files is fine.
+34. **Search, share images and the installable app are complete** (the maintainer, 2026-12-23): Tasks 54a, 54b, 58a and
+    58b. The favicon, the touch icon and the install icons are Task 10's.
 
 ## Global Constraints
 
@@ -310,6 +317,24 @@ rendering two trees. Overlays render in the browser's top layer, never inside th
 - [ ] Move them. Remove the dependency. The conventions test's list is empty.
 - [ ] `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm size-limit` (record it), `pnpm ui:diff` (record the drift).
 - [ ] Commit `feat(ui): the overlays on UI SDK, and Base UI leaves the tree`. Then `pnpm plan:status`.
+
+---
+
+### Task 1d: tsrs, and Cloudflare's oxlint preset
+
+The maintainer asked for both on 2026-12-23. The upgrade branch left them out, because each has to be measured and
+nothing is measured on the maintainer's Mac (amendment 33).
+
+- [ ] On a branch of its own, a temporary workflow runs `tsc` and `tsrs` over every workspace and prints what only one
+      of them reports, with both times. `tsrs` replaces `tsc` in the `typecheck` scripts when they agree. From oxlint
+      1.92 an installed `tsrs` also takes over type-aware linting, so the same run compares the findings of
+      `lint:check`.
+- [ ] The same workflow runs Cloudflare's preset beside ours and prints its findings per rule and per workspace. Take
+      every rule that agrees with `docs/patterns/code-style.md`, and fix what it finds. A rule that contradicts the
+      written style is listed in `oxlint.config` with the section it contradicts. The house plugin stays: the preset has
+      nothing for §4 or §5. No finding is silenced with a comment.
+- [ ] Remove the workflow. Commit `chore(lint): Cloudflare's preset under the house rules, and tsrs for types`;
+      `pnpm plan:status`.
 
 ---
 
@@ -1298,7 +1323,8 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
 
 ### Task 16f: production is built in GitHub Actions and deployed prebuilt
 
-**Waits for the maintainer** (amendment 32). Milestone 4e completes without it; it is on the main spec's §17 list.
+**Done on 2026-12-23** in another way than below (amendment 32): an OIDC policy in place of the token, and one
+`deploy.yml` that the index run calls. The steps are kept as they were written.
 
 **Files.**
 
@@ -1310,22 +1336,22 @@ A throwaway branch, `spike/edge-cache`, deleted when the decision is written. No
     nothing under `apps/` or `packages/` changed.
 - Test: `apps/web/__tests__/conventions/workflows.test.ts`.
 
-- [ ] Failing test:
+- [x] Failing test:
   - `index.yml` and `deploy.yml` end in `vercel deploy --prebuilt --prod` with `VERCEL_TOKEN`, `VERCEL_ORG_ID` and
     `VERCEL_PROJECT_ID` from secrets.
   - Neither calls `VERCEL_DEPLOY_HOOK`.
   - `vercel.json` disables Git deployments of `main` and has the `ignoreCommand`.
-- [ ] Run it; it fails.
-- [ ] Create the token and the secrets.
+- [x] Run it; it fails.
+- [x] Create the token and the secrets.
   - `vercel tokens add altshelf-actions-deploy`; the maintainer has delegated this to the agent through the Vercel CLI.
   - `gh secret set VERCEL_TOKEN`, then `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from `.vercel/project.json` after
     `vercel link`.
   - Never print the token. Record its name, creation date and the three secret names in ADR 0048, and name them in a
     comment at the head of both workflows.
-- [ ] Edit the workflows and `vercel.json`. Push over SSH, because the `gh` token has no `workflow` scope.
-- [ ] Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log shows no build step. The
+- [x] Edit the workflows and `vercel.json`. Push over SSH, because the `gh` token has no `workflow` scope.
+- [x] Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log shows no build step. The
       next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for production.
-- [ ] Commit: `ci: production is built in Actions and deployed prebuilt; previews skip docs-only pushes`. Then run
+- [x] Commit: `ci: production is built in Actions and deployed prebuilt; previews skip docs-only pushes`. Then run
       `pnpm plan:status`.
 
 ### Task 17: Phase D gate
@@ -3182,6 +3208,73 @@ it('orders labels as LABELS does', () =>
 - [ ] Run them and see them pass; `pnpm check`.
 - [ ] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
 
+### Task 54a: a share image for every page
+
+Home, app and source pages have one today. Every other page is shared without a picture.
+
+**Files.**
+
+- Modify: `apps/web/modules/hub/og-card.ts`, `apps/web/modules/hub/og-image.ts` (if the card needs an image fetched),
+  and the three `opengraph-image.tsx` files.
+- Create: an `opengraph-image.tsx` beside every other page that can be shared: Apps, Games, a category, the sources
+  directory, a source's apps and news, News, version history, How installing works, Source health and About.
+- Test: `apps/web/__tests__/modules/hub/og-card.test.ts`, `apps/web/__tests__/conventions/share-images.test.ts`
+  (create), `apps/web/__e2e-tests__/head.spec.ts`.
+
+**Interfaces.** `ogCard(props: OgCard)` takes one of four shapes: `app` (icon, name, subtitle, source, category),
+`source` (icon, name, trust, up to five of its apps' icons), `list` (title, count, up to eight icons) and `page` (title,
+one line). All are 1200 × 630, carry the mark and "AltShelf", and sit on the publisher's colour or the ink ground of
+Task 10.
+
+- [ ] Failing tests:
+  - the title, the subtitle and the site name are each on a line of their own. Today they run together, because the card
+    never sets `display: 'flex'`;
+  - each shape puts its words and pictures on the card, white words on a ground that reaches AA against them;
+  - an icon comes through the site's own image route, at a bounded size, and one that does not load leaves the initial
+    tile, never a failed card. The renderer fetches no address that is not in `IMAGE_PATTERNS`;
+  - an app labelled Mature gets the `page` shape, with no artwork;
+  - `share-images.test.ts`: every `page.tsx` that is not `noindex` has an `opengraph-image.tsx` in its segment, so a new
+    page cannot be shared blank;
+  - `head.spec.ts`: on each page type `og:image`, its `alt`, width and height, `og:title`, `og:description`, `og:url`,
+    `og:site_name` and `twitter:card=summary_large_image` are there, and the image answers 200 as a PNG under 300 KB.
+- [ ] Implement. The images are cached at the edge by Task 16d's rule.
+- [ ] Look at one card of each shape at full size, and at the 300 px width a chat shows it at.
+- [ ] Commit `feat(web): every page has a share image of its own`; `pnpm plan:status`.
+
+### Task 54b: what a search engine reads
+
+**Files.**
+
+- Create: `apps/web/modules/seo/structured-data.ts`, `apps/web/components/json-ld.tsx`.
+- Modify: `apps/web/modules/storefront/metadata.ts`, `apps/web/app/sitemap.ts`, `apps/web/app/robots.ts`,
+  `apps/web/i18n/routing.ts` and every page's `generateMetadata`.
+- Test: `apps/web/__tests__/modules/seo/structured-data.test.ts`, `apps/web/__tests__/app/sitemap.test.ts`,
+  `apps/web/__tests__/conventions/page-metadata.test.ts` (create), `apps/web/__e2e-tests__/head.spec.ts`.
+
+**Interfaces.** `structured-data.ts` exports one pure function per type: `webSite()`, `organization()`,
+`softwareApplication(app)`, `collection(list)` and `breadcrumbs(trail)`. `JsonLd({ data })` writes one
+`<script type="application/ld+json">` with `<` escaped, because names and descriptions are publishers' text.
+
+- [ ] Failing tests:
+  - Today carries `WebSite` with its `SearchAction` on `/search?q=`, and `Organization` with the icon;
+  - an app page carries `SoftwareApplication`: name, description, image, `operatingSystem`, `applicationCategory`,
+    `softwareVersion`, `datePublished`, `author`, `offers` at price 0 and its canonical address. It carries **no rating
+    and no review**: AltShelf has none, and never invents one. An app that needs a Patreon pledge has no `offers`;
+  - a source, a category, Games, Apps and a source's apps carry `CollectionPage` with an `ItemList`; everything below
+    the root carries `BreadcrumbList`;
+  - `</script>` in a publisher's description cannot end the element;
+  - `page-metadata.test.ts`: every page has a title of its own, a description, and a canonical; Search with a query,
+    `/offline` and Settings are `noindex`; a page for an app or source that does not exist answers 404 with no
+    canonical;
+  - the sitemap gains `/games`, `/guide`, `/status` and the categories, gives each app and source the date it last
+    changed, and splits into files below 50,000 entries in place of stopping at 5,000 (it drops most apps today);
+  - a locale is offered to search engines only when its catalogue is complete. German translates the navigation alone,
+    so its pages keep the English page as their canonical and nothing announces them as a German version. The `Link`
+    header next-intl sends follows the same rule.
+- [ ] Implement, against Google's and schema.org's current documentation, not from memory.
+- [ ] Run the preview's pages through the schema.org validator and Lighthouse's SEO audits. Record the results here.
+- [ ] Commit `feat(web): structured data, a complete sitemap, and a rule for every page's metadata`; `pnpm plan:status`.
+
 ### Task 55: Phase I gate
 
 **Files.** Modify `apps/web/__e2e-tests__/storefront.spec.ts`, `apps/web/__e2e-tests__/browse.spec.ts` and
@@ -3376,6 +3469,47 @@ describe('shouldOfferInstall', () => {
       disabled. `setOffline(false)` hides the banner and re-enables Get without a reload.
 - [ ] `pnpm check`, then commit: `feat(web): an offline banner, and Get waits for the network`. Run `pnpm plan:status`.
 
+### Task 58a: the manifest an installed app deserves
+
+**Files.**
+
+- Modify: `apps/web/app/manifest.ts`, `apps/web/app/[locale]/layout.tsx`, the raster script of Task 10.
+- Create: `apps/web/public/splash/` and `apps/web/public/install/` (generated, size-guarded),
+  `apps/web/app/[locale]/(hub)/share/page.tsx`.
+- Test: `apps/web/__tests__/app/manifest.test.ts`, `apps/web/__tests__/app/share.test.tsx`,
+  `apps/web/__e2e-tests__/pwa.spec.ts`.
+
+- [ ] Failing tests:
+  - the manifest has a fixed `id` and `scope`, `lang`, `dir`, `categories`, `display_override`, and `launch_handler`
+    that reuses the open window;
+  - `shortcuts` for Search, Games and Sources, each with its icon;
+  - `screenshots`, four narrow and three wide, each with a label, of the built site's own pages: this is what the
+    install dialog on Android and desktop Chrome shows;
+  - `share_target`: a link shared to the installed app opens `/share`, which goes to that source or app when AltShelf
+    has it and offers Submit with the address filled in when it does not. It only ever reads the address: nothing is
+    fetched or sent before the reader presses Submit;
+  - iOS launch screens, light and dark, for every iPhone and iPad size in Task 61's list: the mark on the page's ground.
+- [ ] Check each member against the browsers' current support, and leave out one that nothing reads. Write down which
+      members iOS ignores.
+- [ ] Commit `feat(web): shortcuts, install screenshots, launch screens and a share target`; `pnpm plan:status`.
+
+### Task 58b: a new version arrives politely
+
+**Files.** `apps/web/app/sw.ts`, `apps/web/modules/shell/app-update.ts` (create), the toast of Task 35, the `pwa`
+messages in both catalogues; tests beside each, and `pwa.spec.ts`.
+
+- [ ] Failing tests:
+  - when a new service worker is waiting, a toast says "AltShelf has been updated" with "Reload". It never reloads by
+    itself and never interrupts an open sheet;
+  - a tab that ignores it keeps working, because its files stay available until the next deployment but one (the
+    deployment's identity, ADR 0044);
+  - a cached page is never older than its deployment once the network is back.
+- [ ] This replaces Task 57's `skipWaiting`.
+- [ ] Commit `feat(web): an installed app says when it has a new version`; `pnpm plan:status`.
+
+Push notifications are not part of this. They need AltShelf to keep a record of each reader's device, and it keeps
+nothing about readers. That is the maintainer's decision, and it is on the main spec's §17 list.
+
 ### Task 59: Phase J gate, checked on a real iPhone
 
 - [ ] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web build`, `pnpm e2e`.
@@ -3513,6 +3647,16 @@ describe('shouldOfferInstall', () => {
       this milestone is missing (`story-coverage`).
 - [ ] Commit: `chore(web): milestone 4e measured against the budgets` (or `docs:` if only §7.10 moved). Run
       `pnpm plan:status`.
+
+### Task 62a: the repository's front page
+
+- [ ] `README.md` shows the new design: Today and an app page on a desktop, and four iPhone screens, light and dark
+      through `<picture>`, from the built site by the capture script, with
+      `pnpm --filter @altshelf/web capture --readme`. Under 1.5 MB together.
+- [ ] It says what AltShelf is, links altshelf.app, and covers adding a source, running it, the workspaces, the API and
+      the licence, in that order. "Status: foundation" goes.
+- [ ] The repository's social preview is the share card. Setting it is the maintainer's step, in GitHub's settings.
+- [ ] Commit `docs: a front page that shows the site`; `pnpm plan:status`.
 
 ### Task 63: the milestone gate
 

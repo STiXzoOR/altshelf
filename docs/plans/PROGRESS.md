@@ -21,7 +21,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 54 | ✅ complete |
 | 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 15 | 🔨 in progress |
-| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 73 | 5 | 🔨 in progress |
+| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 79 | 6 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 16 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -56,17 +56,17 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4d | F — the store as a rewrite | 1 | 1 | ✅ |
 | 4d | G — delivery | 2 | 2 | ✅ |
 | 4d | H — the gate | 3 | 2 | 🔨 |
-| 4e | A — the record | 4 | 1 | 🔨 |
+| 4e | A — the record | 5 | 1 | 🔨 |
 | 4e | B — the design system: device classes, materials, grounds, type | 6 | 0 | ⬜ |
 | 4e | C — the brand: the cabinet in code | 5 | 0 | ⬜ |
-| 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
+| 4e | D — five stores, and every page from the edge | 11 | 5 | 🔨 |
 | 4e | E — a category and labels for every app | 7 | 0 | ⬜ |
 | 4e | F — the chrome | 6 | 0 | ⬜ |
 | 4e | G — the furniture | 10 | 0 | ⬜ |
 | 4e | H — Get, from anywhere | 5 | 0 | ⬜ |
-| 4e | I — the pages | 11 | 0 | ⬜ |
-| 4e | J — the PWA | 4 | 0 | ⬜ |
-| 4e | K — the review loop and the gate | 4 | 0 | ⬜ |
+| 4e | I — the pages | 13 | 0 | ⬜ |
+| 4e | J — the PWA | 6 | 0 | ⬜ |
+| 4e | K — the review loop and the gate | 5 | 0 | ⬜ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
 | 5 | C — home, the sources directory, news and about | 6 | 6 | ✅ |
@@ -96,6 +96,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | A | 1a. the vendored components nobody uses go | 0/3 |
 | 4e | A | 1b. the controls on UI SDK | 0/5 |
 | 4e | A | 1c. the overlays on UI SDK, and Base UI leaves | 0/4 |
+| 4e | A | 1d. tsrs, and Cloudflare's oxlint preset | 0/3 |
 | 4e | B | 2. the three device classes | 0/7 |
 | 4e | B | 3. the materials | 0/10 |
 | 4e | B | 4. the radii — the stale comment and the sheet's corner | 0/6 |
@@ -112,7 +113,6 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | D | 16c. every page cached at the edge until the next deployment | 0/5 |
 | 4e | D | 16d. the API and the Open Graph images, cached the same way | 0/4 |
 | 4e | D | 16e. links prefetch on intent, not on sight | 0/4 |
-| 4e | D | 16f. production is built in GitHub Actions and deployed prebuilt | 0/6 |
 | 4e | D | 17. Phase D gate | 0/4 |
 | 4e | E | 18. category overrides in the registry, synced into the snapshot | 0/4 |
 | 4e | E | 19. the App Store's own genre, looked up in the indexer | 0/5 |
@@ -152,14 +152,19 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | I | 52. How installing works, and About on its layout | 0/6 |
 | 4e | I | 53. source health | 0/6 |
 | 4e | I | 54. not found, errors, and the news pages | 0/6 |
+| 4e | I | 54a. a share image for every page | 0/4 |
+| 4e | I | 54b. what a search engine reads | 0/4 |
 | 4e | I | 55. Phase I gate | 0/4 |
 | 4e | J | 56. Add to Home Screen | 0/11 |
 | 4e | J | 57. the service worker | 0/11 |
 | 4e | J | 58. the offline state | 0/6 |
+| 4e | J | 58a. the manifest an installed app deserves | 0/3 |
+| 4e | J | 58b. a new version arrives politely | 0/3 |
 | 4e | J | 59. Phase J gate, checked on a real iPhone | 0/5 |
 | 4e | K | 60. screenshot baselines for every page, device class and scheme | 0/8 |
 | 4e | K | 61. real devices | 0/3 |
 | 4e | K | 62. budgets | 0/6 |
+| 4e | K | 62a. the repository's front page | 0/4 |
 | 4e | K | 63. the milestone gate | 0/6 |
 | 5 | F | 36. close the milestone | 5/6 |
 | 6 | D | 17. close the milestone | 5/6 |
@@ -201,4 +206,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**236 of 344 tasks settled** across 13 plan documents.
+**237 of 350 tasks settled** across 13 plan documents.
