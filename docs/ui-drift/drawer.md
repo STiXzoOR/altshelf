@@ -17,6 +17,7 @@ rendered into the body (`hooks/use-body.ts`). What that changed:
 - A sheet under another steps back by `--drawer-stack`: the same twentieth and the same rem. It keeps its own height,
   where the registry gave it the height of the one in front.
 - The bleed under a pulled sheet is gone. The registry's was transparent here already.
+- The content has no `overscroll-contain`: a touch screen closes the sheet by a scroll that chains out of it.
 - There is no `DrawerPortal`. The surface's classes live in `lib/sheet.ts`, which `responsive-dialog` wears too.
 
 `DrawerContent` also accepts an `overlayProps` object and forwards it to the backdrop, for the same reason `dialog`

@@ -17,9 +17,16 @@ export const SHEET_CLASSNAME = [
   'origin-top transform-[translateY(calc(var(--drawer-stack,0)*-1rem))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:brightness-95'
 ].join(' ')
 
-/** What scrolls and clips inside the surface. */
+/**
+ * What clips inside the surface.
+ *
+ * No `overscroll-contain`, which the registry has here. On a touch screen UI SDK moves a sheet by scrolling the
+ * viewport around it, so a pull has to chain out of the content. It lifts the rule from what scrolls inside a sheet, as
+ * `ResponsiveDialogBody` does, but not from a box that only clips, and Chrome obeys it there since 144: the pull would
+ * stop at this box and the sheet would not close. UI SDK keeps the scroll from the page itself.
+ */
 export const SHEET_BODY_CLASSNAME =
-  'flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-nested-open/drawer-popup:opacity-0'
+  'flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-nested-open/drawer-popup:opacity-0'
 
 export const SHEET_TITLE_CLASSNAME = 'text-base font-medium text-foreground'
 

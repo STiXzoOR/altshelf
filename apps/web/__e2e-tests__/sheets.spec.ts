@@ -128,6 +128,7 @@ test.describe('on a touch screen', () => {
     await page.getByRole('button', { name: 'Add this source' }).tap()
     const sheet = page.getByRole('dialog')
     await expect(sheet).toBeVisible()
+    await expect(sheet).toHaveAttribute('data-driver', 'scroll-snap')
     // At rest: a tenth of a second does not move it.
     await expect
       .poll(() =>
