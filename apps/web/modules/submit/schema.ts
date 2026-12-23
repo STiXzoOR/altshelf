@@ -6,7 +6,7 @@
  * after a DNS query, a URL in the handle field would end up in a pull request body as a name (spec §10).
  *
  * The browser takes only its types from here. Its own check is `check.ts`, from the same `rules.ts`, because the
- * library is forty kilobytes the visitor would download to validate four fields.
+ * library and its resolver are 16.66 KB gzipped that a visitor would download to validate four fields (ADR 0016).
  *
  * Optional fields accept the empty string an untouched form control sends, and turn it into "absent", so neither
  * side has to remember which of the two spellings means nothing was said.

@@ -5,8 +5,8 @@ Read this before adding a form. The contract is spec section 10.
 ## One set of rules, a schema on the server and a small check in the browser
 
 The server action parses every submission with the zod schema, whatever the browser made of it. The browser does not get
-the schema: the library is forty kilobytes, and a form has a handful of rules. It gets a check written by hand, and
-react-hook-form takes that as its resolver.
+the schema: with its resolver it was 16.66 KB gzipped for a form of four fields (ADR 0016). It gets a check written by
+hand, and react-hook-form takes that as its resolver.
 
 Two copies of a rule drift, and the one that drifts is always the server's. So the patterns, the limits and the words
 are said once, in `rules.ts`, and a test holds the schema and the check to one answer over every kind of value the form

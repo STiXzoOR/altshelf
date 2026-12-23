@@ -1,8 +1,9 @@
 /**
  * The browser's check of a submission, so a mistake is answered beside its field and not after a round trip.
  *
- * The schema would do it, at forty kilobytes for four fields. It runs on the server alone, and this gives the same
- * answers from the same rules: `check.test.ts` holds the two to one answer over every kind of value a form can send.
+ * The schema and its resolver would do it, at 16.66 KB gzipped for four fields (ADR 0016). The schema runs on the server
+ * alone, and this gives the same answers from the same rules: `check.test.ts` holds the two to one answer over every
+ * kind of value a form can send.
  */
 import type { Resolver } from 'react-hook-form'
 import { FEED_HOSTNAME, FEED_PROTOCOL, GITHUB_HANDLE, NOTES_LIMIT, REFUSALS, RELATIONSHIPS } from './rules.ts'
