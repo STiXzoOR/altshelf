@@ -77,7 +77,11 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   }
 
   const store = storeOf(params.store)
-  const [listings, news] = await Promise.all([catalog.listings(source.slug, store), catalog.news(source.slug)])
+  const [listings, news, now] = await Promise.all([
+    catalog.listings(source.slug, store),
+    catalog.news(source.slug),
+    catalog.instant()
+  ])
   // The feed's count under every store; what the store can install under one (ADR 0043).
   const appCount = store === 'all' ? source.appCount : listings.length
   const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
@@ -147,6 +151,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
         store={store}
         featured={featuredOf(source.featuredApps, listings)}
         news={news}
+        now={now}
         hrefFor={hrefFor}
         home={home}
         reportHref={reportHref(source.slug, source.feedUrl)}

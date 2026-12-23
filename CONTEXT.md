@@ -150,6 +150,14 @@ or flags.
 
 ## Pinned
 
-A news item whose feed dates it after now. Publishers do this to hold a notice at the top of their own news, so AltShelf
-reads it as that: a pinned item leads its source's news with the word "Pinned" where a date would be, and stays out of
-the feeds that run across sources. _Avoid_: future-dated, sticky, announcement.
+A news item whose feed dates it after the last index run, which is a page's now (ADR 0048). Publishers do this to hold a
+notice at the top of their own news, so AltShelf reads it as that: a pinned item leads its source's news with the word
+"Pinned" where a date would be, and stays out of the feeds that run across sources. _Avoid_: future-dated, sticky,
+announcement.
+
+## Today
+
+The hub's front, chosen by rule from what the feeds publish and never written by AltShelf. Three of its cards change
+with the day of the last index run: the **feature**, a news item about an app; the **spotlight**, one source with the
+apps it puts first; and the **picks**, the apps a second source features. A card's **candidates** are everything its
+rule lets in, and mature content is never one.

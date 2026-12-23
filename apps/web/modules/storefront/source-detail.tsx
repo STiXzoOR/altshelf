@@ -50,6 +50,8 @@ interface SourceDetailViewProps {
   /** What the Featured strip holds, chosen by the page. */
   featured: readonly Listing[]
   news: readonly NewsItem[]
+  /** When the catalogue was last indexed, which says what is pinned. */
+  now: Date | null
   /** The one line under the ribbon explaining its Trust and Content (§9), built by the page; none when nothing needs saying. */
   notices?: React.ReactNode
   /** The page for an app of this source. */
@@ -235,7 +237,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
                   return (
                     <div key={item.id}>
                       <NewsCard
-                        item={toNewsView(format, item, { pinned: t('newsPinned') })}
+                        item={toNewsView(format, item, { pinned: t('newsPinned'), now: props.now })}
                         level={3}
                         icon={
                           item.imageUrl !== undefined ? undefined : named === undefined ? (

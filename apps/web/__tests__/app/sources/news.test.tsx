@@ -131,3 +131,13 @@ describe('a card without a picture on a source’s page (2026-09-07)', () => {
     expect(screen.queryByText('2 January 2050')).toBeNull()
   })
 })
+
+describe('a source’s news page’s clock (ADR 0048)', () => {
+  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
+    stubCatalog({ news: () => Promise.resolve([{ id: 'x', title: 'X', date: '2026-09-04T00:00:00.000Z' }]) })
+    render(await NewsPage(params()))
+
+    expect(screen.getByText('Pinned')).toBeInTheDocument()
+    expect(screen.queryByText('4 September 2026')).toBeNull()
+  })
+})

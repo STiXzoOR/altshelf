@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { today } from '@altshelf/db/repository/today'
+import { appsTable } from '@altshelf/db/schema/apps'
 import { catalogTable } from '@altshelf/db/schema/catalog'
+import { newsTable } from '@altshelf/db/schema/news'
 import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import {
@@ -11,10 +14,13 @@ import {
   searchOf,
   shelvesOf,
   statsOf,
+  todayOf,
   topSourcesOf,
   versionsOf
 } from '@/data/db/hub'
+import { instantOf } from '@/data/db/instant'
 import { toApiListing } from '@/lib/api/views'
+import { pickDaily } from '@/lib/daily'
 import {
   BUNDLE_ID,
   seedApp,
@@ -49,6 +55,10 @@ const seedSecondSource = async (
     ...options
   })
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('the hub reads the catalogue', () => {
   it('answers the featured shelf first, then what is new, then what the most carry', async () => {
@@ -620,6 +630,228 @@ describe('the hub’s labels', () => {
       await seedNews(db, { identifier: 'one' })
 
       expect((await newsOf(10, 'all'))[0]?.listing?.app).toMatchObject({ labels: ['mature'], sensitive: true })
+    })
+  })
+})
+
+describe('the instant a page is measured against (ADR 0048)', () => {
+  const INDEXED = new Date('2026-09-04T12:00:00.000Z')
+
+  it('is when the catalogue was last indexed, and nothing before the first run', async () => {
+    await withCatalogDb(async (db) => {
+      expect(await instantOf()).toBeNull()
+
+      await seedSource(db, { lastFetchedAt: INDEXED })
+      expect(await instantOf()).toEqual(INDEXED)
+    })
+  })
+
+  it('keeps an item dated after it out of the news, though the page is rendered later', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { lastFetchedAt: INDEXED })
+      await seedNews(db, { identifier: 'before', date: new Date('2026-09-04T00:00:00.000Z') })
+      await seedNews(db, { identifier: 'after', date: new Date('2026-09-05T00:00:00.000Z') })
+
+      expect((await newsOf(10, 'all')).map((item) => item.id)).toEqual(['before'])
+    })
+  })
+})
+
+describe('today (redesign spec §7.6)', () => {
+  type Db = Parameters<Parameters<typeof withCatalogDb>[0]>[0]
+  const INDEXED = new Date('2026-10-18T11:44:00.000Z')
+  const SOURCES = ['alpha', 'bravo', 'charlie'] as const
+
+  /** Three sources that each qualify for all three cards, so the day is what decides, but for what `differs` says. */
+  const givenThree = async (
+    db: Db,
+    lastFetchedAt: Date | null,
+    differs: (index: number) => Partial<SourceInsert> = () => ({})
+  ) => {
+    for (const [index, id] of SOURCES.entries()) {
+      const bundleIds = ['one', 'two', 'three'].map((name) => `com.${id}.${name}`)
+      await db.insert(sourcesTable).values({
+        id,
+        slug: id,
+        url: `https://${id}.example/apps.json`,
+        trust: 'community',
+        name: id,
+        headerUrl: `https://cdn.example.invalid/${id}.png`,
+        tint: 'oklch(0.7 0.1 200)',
+        featuredApps: bundleIds,
+        appCount: 3,
+        status: 'ok',
+        lastFetchedAt,
+        ...differs(index)
+      })
+      for (const bundleId of bundleIds) {
+        await db.insert(appsTable).values({ sourceId: id, bundleId, name: bundleId, kinds: ['ipa'] })
+        await db.insert(catalogTable).values({
+          bundleId,
+          canonicalSourceId: id,
+          sourceIds: [id],
+          sourceCount: 1,
+          name: bundleId,
+          kinds: ['ipa'],
+          labels: [],
+          latestDate: new Date(Date.UTC(2026, 9, 10 + index))
+        })
+      }
+      await db.insert(newsTable).values({
+        sourceId: id,
+        identifier: `news-${id}`,
+        title: `News from ${id}`,
+        date: new Date(Date.UTC(2026, 9, 15 + index)),
+        imageUrl: 'https://cdn.example.invalid/news.png',
+        appBundleId: `com.${id}.one`
+      })
+    }
+  }
+
+  it('picks each card by the day, and never the picks from the spotlight’s source', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      const spotlights = await today.spotlightCandidates(db, {})
+      expect(spotlights).toHaveLength(3)
+      expect(await today.picksCandidates(db, {})).toHaveLength(3)
+      const slugs = spotlights.map((candidate) => candidate.source.slug)
+
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const features = await today.featureCandidates(db, { now: new Date(`${day}T09:00:00Z`) })
+        const front = await todayOf('all')
+
+        const items = features.map((candidate) => candidate.item.identifier).toSorted()
+        expect(front.day).toBe(day)
+        expect(front.picks?.source.slug).toBe(pickDaily(slugs, day))
+        expect(front.feature?.item.id).toBe(pickDaily(items, day))
+        expect(slugs).toContain(front.spotlight?.source.slug)
+        expect(front.spotlight?.source.slug).not.toBe(front.picks?.source.slug)
+      }
+    })
+  })
+
+  it('changes all three cards every day while more than one qualifies', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+
+      let yesterday: Awaited<ReturnType<typeof todayOf>> | undefined
+      // Two weeks, because a pick by a hash of the day gets through the first five days without a repeat.
+      const days = Array.from({ length: 14 }, (_, index) =>
+        new Date(Date.UTC(2026, 9, 18 + index)).toISOString().slice(0, 10)
+      )
+      for (const day of days) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+
+        if (yesterday !== undefined) {
+          expect(front.feature?.item.id).not.toBe(yesterday.feature?.item.id)
+          expect(front.spotlight?.source.slug).not.toBe(yesterday.spotlight?.source.slug)
+          expect(front.picks?.source.slug).not.toBe(yesterday.picks?.source.slug)
+        }
+        yesterday = front
+      }
+    })
+  })
+
+  it.each([0, 1, 2, 3])('never shows one source on both cards, with %i for the spotlight', async (count) => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, (index) => (index < count ? {} : { headerUrl: null }))
+
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+
+        expect(front.spotlight === undefined).toBe(count === 0)
+        expect(front.picks).toBeDefined()
+        expect(front.picks?.source.slug).not.toBe(front.spotlight?.source.slug)
+      }
+    })
+  })
+
+  it('gives the one source there is to the spotlight, and leaves out the picks', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, (index) => (index === 0 ? {} : { blocked: true }))
+
+      const front = await todayOf('all')
+
+      expect(front.spotlight?.source.slug).toBe('alpha')
+      expect(front).not.toHaveProperty('picks')
+    })
+  })
+
+  it('maps the rows to what a page reads, on the day of the last index run', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+
+      const front = await todayOf('all')
+
+      expect(front.day).toBe('2026-10-18')
+      const slug = front.spotlight?.source.slug
+      expect(front.spotlight).toMatchObject({
+        headerUrl: `https://cdn.example.invalid/${slug}.png`,
+        tint: 'oklch(0.7 0.1 200)'
+      })
+      expect(front.spotlight?.featured.map((listing) => listing.app.bundleId)).toEqual([
+        `com.${slug}.one`,
+        `com.${slug}.two`,
+        `com.${slug}.three`
+      ])
+      expect(front.picks?.listings).toHaveLength(3)
+      expect(front.feature?.listing.app.bundleId).toBe(`com.${front.feature?.item.sourceSlug}.one`)
+      expect(front.newAndUpdated).toHaveLength(3)
+      expect(front.popular).toHaveLength(9)
+      expect(front.topSources.map((source) => source.slug)).toEqual([...SOURCES])
+      expect(front.news.map((item) => item.id)).toEqual(['news-charlie', 'news-bravo', 'news-alpha'])
+    })
+  })
+
+  it('keeps a version dated far ahead out of new and updated', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await db.insert(catalogTable).values({
+        bundleId: 'com.alpha.typo',
+        canonicalSourceId: 'alpha',
+        sourceIds: ['alpha'],
+        sourceCount: 1,
+        name: 'Typo',
+        kinds: ['ipa'],
+        labels: [],
+        latestDate: new Date('2050-01-01T00:00:00.000Z')
+      })
+
+      const bundleIds = (await todayOf('all')).newAndUpdated.map((listing) => listing.app.bundleId)
+
+      expect(bundleIds).toHaveLength(3)
+      expect(bundleIds).not.toContain('com.alpha.typo')
+    })
+  })
+
+  it('has no day and none of the three cards before the first index run', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, null)
+
+      const front = await todayOf('all')
+
+      expect(front.day).toBeNull()
+      expect(front).not.toHaveProperty('feature')
+      expect(front).not.toHaveProperty('spotlight')
+      expect(front).not.toHaveProperty('picks')
+      expect(front.newAndUpdated).toHaveLength(3)
+    })
+  })
+
+  it('leaves out a card nothing qualifies for', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+
+      const front = await todayOf('pal')
+
+      expect(front.day).toBe('2026-10-18')
+      expect(front).not.toHaveProperty('feature')
+      expect(front).not.toHaveProperty('spotlight')
+      expect(front).not.toHaveProperty('picks')
+      expect(front.newAndUpdated).toEqual([])
     })
   })
 })

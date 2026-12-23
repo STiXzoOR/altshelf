@@ -11,11 +11,13 @@ describe('the hub repository', () => {
       'categories',
       'categoryFront',
       'directory',
+      'instant',
       'lastIndexedAt',
       'news',
       'search',
       'shelves',
       'stats',
+      'today',
       'topSources',
       'versions'
     ])

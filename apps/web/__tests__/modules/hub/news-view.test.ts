@@ -32,4 +32,15 @@ describe('toNewsView', () => {
     expect(view.dateLabel).toBe('')
     expect(view.pinned).toBe(false)
   })
+
+  it('shows the date as it is when nothing has been indexed to measure it against', () => {
+    const view = toNewsView(
+      format,
+      { id: 'x', title: 'X', date: '2050-01-02T00:00:00.000Z' },
+      { pinned: 'Pinned', now: null }
+    )
+
+    expect(view.dateLabel).toBe('2 January 2050')
+    expect(view.pinned).toBe(false)
+  })
 })

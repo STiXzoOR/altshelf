@@ -94,9 +94,9 @@ The spec decides the product. These are the plan's own calls, so the executor do
     compositing group and every glass element frosts the wash.
 15. **A category appears once it has six apps** (`CATEGORY_MINIMUM_APPS`). A new `app/[locale]/(hub)/layout.tsx`
     provides which categories are visible.
-16. **Today keeps time through `apps/web/lib/clock.ts`.** `now()` honours `ALTSHELF_NOW` outside production. The feature
-    card rotates daily among the eligible items (`pickDaily`), at most one per source per seven days. The numbers
-    ribbon, the category tiles and the per-category shelves leave Today.
+16. **Today keeps time through `apps/web/lib/clock.ts`.** `now(lastIndexedAt)` answers the snapshot's index time, and
+    honours `ALTSHELF_NOW` outside production. The feature card rotates daily among the eligible items (`pickDaily`), at
+    most one per source per seven days. The numbers ribbon, the category tiles and the per-category shelves leave Today.
 17. **Get is one provider in `app/[locale]/layout.tsx`.** `InstallActions` and `ActionSheet` are deleted. The desktop QR
     code is drawn at `/api/qr?path=`.
 18. **Every page comes from the edge, and is rendered about once per day** (redesign spec §7.10, ADR 0048). The store
@@ -2780,6 +2780,32 @@ time, not the moment a page happens to be rendered: `todayOf` takes its `now` an
 decides "Pinned" by it. `ALTSHELF_NOW` still overrides it outside production. With no index time, `day` is `null`, as
 below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
+**As built (2026-12-23).**
+
+- `now(lastIndexedAt: Date): Date`, with the index time as its argument: a `now()` that needs none could only answer
+  with the moment of rendering. Production is `VERCEL_ENV`, because the end-to-end suite runs `next start`, which sets
+  `NODE_ENV` to production.
+- `instantOf()` in `apps/web/data/db/instant.ts` is that instant, or `null` before the first run. Both repositories
+  answer it as `instant()`. `toNewsView` requires it, so every page that shows news passes it, and `news.recent` takes
+  it to leave out what is pinned.
+- "Mature" is read in TypeScript, from `listing-labels.ts`, not in SQL: there is one rule. An app is mature by its
+  catalogue row too, which holds while its labels are undecided. A source whose feed has not been read since an upgrade,
+  and that no reviewer has trusted or flagged, is on no card: its own `nsfw` is not known (review, I1).
+- A source that features apps of which none can be shown falls back to its first five, and a source with nothing to show
+  is no candidate. A picks card holds at most five, as AltStore shows.
+- A news item that mirrors repeat is one feature candidate, chosen after the mature filter, from the source News
+  credits: trust, then slug (review, I2).
+- `newAndUpdated` takes `now: Date | null` and leaves out a version dated more than a day after it (review, I3).
+- `pickDaily` takes turns by the day's number, not by a hash of it: a hash repeats the day before about one day in as
+  many as there are candidates. Spotlights and picks come by slug, and feature items are put in order of slug, then
+  item, because an order by date moves along with the day. The picks take a plain turn, and `pickDailyApart` steps the
+  spotlight round their source, because it has far more to choose from: never that source, and never yesterday's while
+  four or more qualify (review, I4, and the re-review).
+- A source whose last read failed (`status` `error`, which Source health calls not working) is no spotlight and no
+  picks, because those cards invite the reader to add it. Its news can still be the feature (review, M9).
+- `TODAY` in `__tests__/helpers/hub.ts` is what `today()` answers by default. Task 46 exports it when a test names it;
+  knip refuses an export nobody imports.
+
 **Interfaces.**
 
 - Consumes: Task 21's `sourcesTable.feedNsfw`; Task 22's `catalog.labels` (`'mature'` from either flag) and
@@ -2788,17 +2814,18 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `featureCandidates(db: Db, options: { now: Date; scope?: StoreScope }): Promise<FeatureCandidate[]>`, where
     `FeatureCandidate { item: NewsRow; source: SourceRow; app: AppRow }`.
   - `spotlightCandidates(db: Db, options: { scope?: StoreScope }): Promise<SpotlightCandidate[]>`, where
-    `SpotlightCandidate { source: SourceRow; featured: AppRow[]; lastActivity: Date | null }`.
+    `SpotlightCandidate { source: SourceRow; featured: AppRow[] }`.
   - `picksCandidates(db: Db, options: { scope?: StoreScope }): Promise<PicksCandidate[]>`, where
     `PicksCandidate { source: SourceRow; featured: AppRow[] }`.
-  - `newAndUpdated(db: Db, options: { limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
-- Produces, in `apps/web/lib/daily.ts`: `pickDaily<T>(items: readonly T[], day: string): T | undefined`.
-- Produces, in `apps/web/lib/clock.ts`: `now(): Date`, honouring `ALTSHELF_NOW` outside production.
+  - `newAndUpdated(db: Db, options: { now: Date | null; limit: number; scope?: StoreScope }): Promise<CatalogRow[]>`.
+- Produces, in `apps/web/lib/daily.ts`: `pickDaily<T>(items: readonly T[], day: string): T | undefined`, and
+  `pickDailyApart<T>(items: readonly T[], day: string, isTaken: (item: T) => boolean): T | undefined`.
+- Produces, in `apps/web/lib/clock.ts`: `now(lastIndexedAt: Date): Date`, honouring `ALTSHELF_NOW` outside production.
 - Produces, in `apps/web/data/hub-types.ts`:
   - `TodayFront { day: string | null; feature?: { item: HubNewsItem; listing: Listing }; spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }; picks?: { source: SourceView; listings: readonly Listing[] }; newAndUpdated: readonly Listing[]; popular: readonly Listing[]; topSources: readonly SourceView[]; news: readonly HubNewsItem[] }`.
   - `HubRepository.today(store: StoreFilter): Promise<TodayFront>`.
 
-- [ ] Failing tests, `today.test.ts`. Fixed `now = 2026-10-18T11:44:00Z`; fixture sources `clean`, `tweaked` (flags
+- [x] Failing tests, `today.test.ts`. Fixed `now = 2026-10-18T11:44:00Z`; fixture sources `clean`, `tweaked` (flags
       `['tweaked']`), `mature` (flags `['nsfw']`), `declared` (`feedNsfw: true`) and `blocked`.
   - `featureCandidates`:
     - "keeps an item with an image and an app the same source lists, dated in the last 30 days".
@@ -2816,7 +2843,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
     - "excludes mature sources".
     - "carries `featuredApps` in feed order, the first five that resolve".
     - "falls back to the source's first five apps in feed order (`apps.rowid`) when it lists none".
-    - "orders by latest activity: the newer of the newest app version and the newest news item".
+    - "answers by slug, whichever source is the most recently active" (2026-12-23, with §7.6).
   - `picksCandidates`:
     - "requires three or more featured apps that resolve under the scope": two is out, three is in.
     - "excludes mature sources".
@@ -2824,37 +2851,37 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
     - "the newest `latest_date` first, at most one per canonical source, limit 10": twelve rows over three sources, at
       most one per source.
     - "keeps tweaked and mature rows", because labels and blur handle them.
-- [ ] Failing test, `news.test.ts`: "`recent` drops a second item with the same title and date from a mirror, keeping
+- [x] Failing test, `news.test.ts`: "`recent` drops a second item with the same title and date from a mirror, keeping
       the more trusted source's".
-- [ ] Failing tests, `daily.test.ts`:
+- [x] Failing tests, `daily.test.ts`:
   - "the same day picks the same item".
   - "thirty consecutive days over five items pick at least three different ones".
   - "an empty list picks nothing".
+  - "no two days running give the same item when there are two".
   - "a malformed day throws a `TypeError`".
-- [ ] Failing test, `hub.test.ts` (data): "`today` composes §7.6".
-  - The spotlight is `pickDaily` over the spotlight candidates.
-  - The picks never come from the spotlight's source.
+- [x] Failing test, `hub.test.ts` (data): "`today` composes §7.6".
+  - The picks are `pickDaily` over the picks candidates.
+  - The picks never come from the spotlight's source, with none, one, two or three spotlight candidates.
   - The feature is `pickDaily` over the feature candidates.
   - With no snapshot index time, `day` is `null` and the feature, spotlight and picks are absent.
 - [ ] Run them and see them fail:
       `pnpm --filter @altshelf/db test __tests__/repository/today.test.ts __tests__/repository/news.test.ts`, then
       `pnpm --filter @altshelf/web test __tests__/lib/daily.test.ts __tests__/lib/clock.test.ts __tests__/data/db/hub.test.ts`.
-- [ ] `today.ts`: the four reads, as SQL over `news`, `sources`, `apps` and `catalog`, the way `news.recent` is written.
+- [x] `today.ts`: the four reads, as SQL over `news`, `sources`, `apps` and `catalog`, the way `news.recent` is written.
       The windows are measured from `options.now`, never `unixepoch()`. "Mature" is
-      `flags contains 'nsfw' or feed_nsfw`. `pickDaily` hashes the day with FNV-1a 32-bit and takes it modulo the
-      length.
-- [ ] Failing test, `apps/web/__tests__/lib/clock.test.ts`:
+      `flags contains 'nsfw' or feed_nsfw`. `pickDaily` takes the day's number modulo the length.
+- [x] Failing test, `apps/web/__tests__/lib/clock.test.ts`:
   - "`now()` is `ALTSHELF_NOW` when it is set outside production".
   - "`now()` ignores it in production".
   - "`now()` throws on an unparseable value".
-- [ ] `clock.ts`; `data/db/hub.ts` (`statsOf`'s read time) and `news-view.ts` read `now()` instead of `new Date()`.
-- [ ] `todayOf` takes `now()` as §7.6's "now", and `day` as its UTC date (`toISOString().slice(0, 10)`).
+- [x] `clock.ts`; `data/db/hub.ts` (`statsOf`'s read time) and `news-view.ts` read `now()` instead of `new Date()`.
+- [x] `todayOf` takes `now()` as §7.6's "now", and `day` as its UTC date (`toISOString().slice(0, 10)`).
   - It reads the four candidate sets, `catalog.shelf(db, 'popular', 15, scope)`, `topSourcesOf` and `newsOf`.
-  - It picks the spotlight first, then the feature, then the picks with the spotlight's source excluded, all with
-    `pickDaily`.
+  - It picks the feature and the picks with `pickDaily`, and the spotlight with `pickDailyApart`, so that the two cards
+    never show one source.
   - It maps rows through `toListing`, `toSourceView` and `toNewsItem`.
 - [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(db): Today's cards chosen by rule from what feeds publish`, then run `pnpm plan:status`.
+- [x] Commit: `feat(db): choose today's cards by rule from what feeds publish`, then run `pnpm plan:status`.
 
 ### Task 46: the Today page
 
@@ -2975,6 +3002,9 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
     `apps/web/modules/shell/tabs.ts` changes from `/categories/games` to `/games`, and its test with it.
   - The category page calls next-intl's `permanentRedirect('/games')` for `games`, from `@/i18n/navigation`.
   - Chips, tiles and per-category shelves require `count >= CATEGORY_MINIMUM_APPS`.
+- [ ] (2026-12-23, from Task 45's review.) `catalog.shelf('recent')` has no upper limit on a version's date, so one a
+      feed dates 2036 leads it until then. Leave out a version dated more than a day after the last index run, as
+      `today.newAndUpdated` does; a failing test in `catalog.test.ts` first.
 - [ ] Messages: `hub.games` "Games".
 - [ ] E2e `browse.spec.ts`: "Games lists only games, and the old category address lands there".
 - [ ] Run them and see them pass; `pnpm check`.
@@ -3641,13 +3671,12 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
 - Modify:
   - `apps/web/playwright.config.ts` (`webServer.env.ALTSHELF_NOW: '2026-10-19T09:00:00Z'`; a `toHaveScreenshot` default
     of `{ animations: 'disabled', caret: 'hide' }`);
-  - `apps/web/data/db/hub.ts` and `apps/web/modules/hub/news-view.ts` (`new Date()` → `now()`);
   - `.github/workflows/e2e.yml` (a `workflow_dispatch` input, `update-screenshots`).
 
 **Interfaces.**
 
-- Consumes `now(): Date` from `apps/web/lib/clock.ts` (Task 45; it honours `ALTSHELF_NOW` outside production) and
-  `DEVICE_CLASSES` from `apps/web/__e2e-tests__/support/device-classes.ts` (Task 2 or 26).
+- Consumes `now(lastIndexedAt: Date): Date` from `apps/web/lib/clock.ts` (Task 45; it honours `ALTSHELF_NOW` outside
+  production) and `DEVICE_CLASSES` from `apps/web/__e2e-tests__/support/device-classes.ts` (Task 2 or 26).
 
 - [ ] Failing test: `screenshots.spec.ts`, Chromium only (`test.skip(browserName !== 'chromium')`, with a comment on
       WebKit and `backdrop-filter`). Baselines are Linux only (`test.skip(process.platform !== 'linux')`), because the
@@ -3676,8 +3705,8 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
 - [ ] Make the images deterministic. Before each `goto`, `page.route` fulfils every `/_next/image**` request and every
       cross-origin image with `placeholder.png`, so no capture depends on a publisher's host. Mask nothing else.
 - [ ] Run it and see it fail for want of baselines: `pnpm --filter @altshelf/web build && pnpm e2e screenshots.spec.ts`.
-- [ ] Move `data/db/hub.ts`'s `readAt` and `news-view.ts`'s default `now` onto `now()`, so relative dates render the
-      same under `ALTSHELF_NOW`. The existing unit tests stay green.
+- [ ] Every page's instant already goes through `now()` (Task 45), so dates render the same under `ALTSHELF_NOW`. The
+      existing unit tests stay green.
 - [ ] Add the `update-screenshots` input to `e2e.yml`. When it is true, the job runs
       `pnpm e2e screenshots.spec.ts --update-snapshots` and uploads `apps/web/__e2e-tests-snapshots__` as an artifact.
       Trigger it over SSH-pushed changes (the gh token has no `workflow` scope), download the artifact, look at every

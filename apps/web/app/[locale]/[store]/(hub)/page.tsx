@@ -78,12 +78,13 @@ interface TodayRowProps {
 async function Front(props: FrontProps) {
   const catalogue = hub()
   const store = props.store
-  const [shelves, categories, topSources, news, stats] = await Promise.all([
+  const [shelves, categories, topSources, news, stats, now] = await Promise.all([
     catalogue.shelves(store),
     catalogue.categories(store),
     catalogue.topSources(TOP_SOURCES, store),
     catalogue.news(NEWS_ITEMS, store),
-    catalogue.stats()
+    catalogue.stats(),
+    catalogue.instant()
   ])
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
@@ -253,7 +254,7 @@ async function Front(props: FrontProps) {
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-1.5'>
                 <NewsCard
-                  item={toNewsView(format, item, { pinned: source('newsPinned') })}
+                  item={toNewsView(format, item, { pinned: source('newsPinned'), now })}
                   level={3}
                   icon={
                     item.imageUrl !== undefined ? undefined : item.listing === undefined ? (

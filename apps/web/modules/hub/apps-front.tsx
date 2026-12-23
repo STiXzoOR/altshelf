@@ -47,10 +47,11 @@ interface AppsFrontProps {
 export async function AppsFront(props: AppsFrontProps) {
   const catalogue = hub()
   const store = props.store
-  const [shelves, topSources, news] = await Promise.all([
+  const [shelves, topSources, news, now] = await Promise.all([
     catalogue.shelves(store),
     catalogue.topSources(TOP_SOURCES, store),
-    catalogue.news(NEWS_ITEMS, store)
+    catalogue.news(NEWS_ITEMS, store),
+    catalogue.instant()
   ])
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
@@ -163,7 +164,7 @@ export async function AppsFront(props: AppsFrontProps) {
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`}>
                 <NewsCard
-                  item={toNewsView(format, item, { pinned: source('newsPinned') })}
+                  item={toNewsView(format, item, { pinned: source('newsPinned'), now })}
                   level={3}
                   icon={
                     item.imageUrl !== undefined ? undefined : item.listing === undefined ? (

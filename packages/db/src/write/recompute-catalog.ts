@@ -18,7 +18,7 @@
 import { count, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
 import { normalizeCategory } from '@altshelf/core/categories'
 import type { Db } from '../database.ts'
-import { listingLabels } from '../repository/listing-labels.ts'
+import { isUnread, listingLabels } from '../repository/listing-labels.ts'
 import { appStoreFactsTable } from '../schema/app-store-facts.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -75,12 +75,6 @@ const EXCLUDED = {
   labels: sql`excluded.labels`,
   minTrustRank: sql`excluded.min_trust_rank`
 }
-
-/**
- * Whether an upgrade has asked for this feed to be read again and no run has managed to (`snapshot/upgrade.ts`). Its
- * `feed_nsfw` is then the column's default and not the feed's word.
- */
-const isUnread = (source: SourceRow): boolean => source.contentHash === null && source.lastChangedAt !== null
 
 /** Spec §6, in order. Returns negative when `left` should be canonical. */
 function betterCarrier(left: Carrier, right: Carrier): number {

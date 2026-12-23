@@ -221,3 +221,12 @@ describe('the home page under a reader’s store (ADR 0043)', () => {
     expect(view.container.querySelector('[data-slot="today-row"]')).toBeNull()
   })
 })
+
+describe('the home page’s clock (ADR 0048)', () => {
+  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
+    stubHub({ news: () => Promise.resolve([{ ...NEWS[0]!, date: '2026-09-04T00:00:00.000Z' }]) })
+    await renderPage(await Home(params))
+
+    expect(await screen.findByText('Pinned')).toBeInTheDocument()
+  })
+})

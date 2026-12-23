@@ -1,5 +1,5 @@
 /** The seam a source's news is read through. */
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -7,6 +7,7 @@ import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
+import { trustOrder } from './sources.ts'
 
 /** A news item and the source that published it, which is what the hub's `/news` shows beside every card. */
 export interface NewsWithSource extends NewsRow {
@@ -43,8 +44,14 @@ export const news = {
    * source's listing of it is the app the item is about. Under a reader's store (ADR 0043) an item is kept when its
    * source has something the store can install, and the app is named only when the store can install it — the
    * scope sits in the join, so an uninstallable app leaves the chin empty rather than filling it with a lie.
+   *
+   * An item a mirror repeats, with the same title and the same date, is shown once, from the source a reviewer trusts
+   * most. A source's own two items are never one.
+   *
+   * `now` is when the catalogue was last indexed, because a page is kept long after it is rendered (ADR 0048). Only a
+   * catalogue no run has indexed has none, and then it is the moment of the read.
    */
-  async recent(db: Db, limit: number, scope?: StoreScope): Promise<NewsWithSource[]> {
+  async recent(db: Db, limit: number, scope?: StoreScope, now: Date = new Date()): Promise<NewsWithSource[]> {
     const installable =
       scope === undefined
         ? undefined
@@ -52,13 +59,30 @@ export const news = {
 
     // An item the feed dates after now is pinned (CONTEXT.md): it leads its own source's news and stays out of
     // this feed, where a date in 2050 would sit first forever.
-    // Dates are epoch milliseconds in the snapshot (ADR 0044), so now is `unixepoch()` in the same unit.
-    const notPinned = sql`(${newsTable.date} is null or ${newsTable.date} <= unixepoch() * 1000)`
+    const notPinned = or(isNull(newsTable.date), lte(newsTable.date, now))
+
+    const copies = db
+      .select({
+        sourceId: newsTable.sourceId,
+        identifier: newsTable.identifier,
+        place:
+          sql<number>`rank() over (partition by ${newsTable.title}, ${newsTable.date} order by ${trustOrder}, ${sourcesTable.slug})`.as(
+            'place'
+          )
+      })
+      .from(newsTable)
+      .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .where(and(notPinned, installable))
+      .as('copies')
 
     const rows = await db
       .select({ item: newsTable, source: sourcesTable, app: appsTable, category: decidedCategory })
       .from(newsTable)
-      .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .innerJoin(
+        copies,
+        and(eq(copies.sourceId, newsTable.sourceId), eq(copies.identifier, newsTable.identifier), eq(copies.place, 1))
+      )
+      .innerJoin(sourcesTable, eq(sourcesTable.id, newsTable.sourceId))
       .leftJoin(
         appsTable,
         and(
@@ -68,7 +92,6 @@ export const news = {
         )
       )
       .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
-      .where(and(notPinned, installable))
       .orderBy(sql`${newsTable.date} is null, ${newsTable.date} desc`)
       .limit(limit)
 

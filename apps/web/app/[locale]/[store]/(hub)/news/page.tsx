@@ -46,7 +46,8 @@ interface ItemsProps {
  * (ADR 0044).
  */
 async function Items(props: ItemsProps) {
-  const items = await hub().news(PAGE_SIZE, props.store)
+  const catalogue = hub()
+  const [items, now] = await Promise.all([catalogue.news(PAGE_SIZE, props.store), catalogue.instant()])
   const t = await getTranslations('hub')
   const words = await getTranslations('source')
   const app = await getTranslations('app')
@@ -63,7 +64,7 @@ async function Items(props: ItemsProps) {
         // `min-w-0`: a clamped line's minimum width is the whole line, and the column would grow to it.
         <div key={`${item.sourceSlug}-${item.id}`} className='flex min-w-0 flex-col gap-2'>
           <NewsCard
-            item={toNewsView(format, item, { pinned: words('newsPinned') })}
+            item={toNewsView(format, item, { pinned: words('newsPinned'), now })}
             // A card without a picture stands the named app's icon on the tint, else the source's (2026-09-07).
             icon={
               item.imageUrl !== undefined ? undefined : item.listing === undefined ? (
