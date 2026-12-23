@@ -98,7 +98,10 @@ describe('suggestFlags, from a developer whose two stores spell the name differe
     ['Theodore Dubois and contributors', 'Theodore Dubois'],
     ['Example', 'EXAMPLE Co., Ltd.'],
     ['Example Apps', 'Example-Apps GmbH'],
-    ['Example L.L.C.', 'Example, Inc.']
+    ['Example L.L.C.', 'Example, Inc.'],
+    ['Modded Games', 'Modded Games Ltd'],
+    ['Patchedwork', 'Patchedwork Studio'],
+    ['R', 'R Inc']
   ])('takes %s and %s for one developer', (developer, artist) => {
     expect(suggestFor(developer, artist)).toEqual([])
   })
@@ -110,7 +113,13 @@ describe('suggestFlags, from a developer whose two stores spell the name differe
     ['Example Two Apps', 'Example Apps'],
     ['Someone LLC', 'Google LLC'],
     ['Inc', 'Example Inc'],
-    ['🔥', 'Example']
+    ['🔥', 'Example'],
+    ['Spotify, modded by whoeevee', 'Spotify'],
+    ['Google (tweaked by X)', 'Google LLC'],
+    ['Example Patched', 'Example'],
+    ['CRACKED Example', 'Example Inc'],
+    ['R', 'R Software'],
+    ['Example R', 'R']
   ])('takes %s and %s for two', (developer, artist) => {
     expect(suggestFor(developer, artist)).toEqual(['tweaked'])
   })
@@ -125,6 +134,9 @@ describe('suggestFlags, from a developer whose two stores spell the name differe
 
   it.each([
     ['RAK', 'com.raklet'],
+    ['YouTube', 'com.google.ios.youtube'],
+    ['iOS', 'com.google.ios.youtube'],
+    ['R', 'com.r'],
     ['🔥', 'com..example']
   ])('does not take %s for the developer of what is under %s', (developer, prefix) => {
     expect(suggestFor(developer, 'A Person’s Full Name', prefix)).toEqual(['tweaked'])

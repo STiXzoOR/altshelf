@@ -43,21 +43,46 @@ function wordsOf(name: string): string[] {
   return words
 }
 
-/** Whether one name is inside the other as whole words. A name with no words in it is inside nothing. */
-function isSameDeveloper(first: string, second: string): boolean {
-  const one = wordsOf(first)
-  const other = wordsOf(second)
-  if (one.length === 0 || other.length === 0) {
+/** What a feed writes beside a developer's name when the app is no longer as that developer made it. */
+const CHANGED = new Set(
+  'crack cracked hack hacked injected mod modded modified mods patch patched tweak tweaked tweaks unlocked'.split(' ')
+)
+
+/** A shorter name than this is in too many others to be looked for inside one. */
+const SHORTEST_NAME = 3
+
+const isShort = (words: readonly string[]): boolean => words.join('').length < SHORTEST_NAME
+
+/**
+ * Whether the feed's name and the App Store's are one developer's: the same words, or one name inside the other as whole
+ * words. "Spotify, modded by somebody" has Spotify's name in it and is not Spotify, so such a name has to be the same.
+ */
+function isSameDeveloper(developer: string, artist: string): boolean {
+  const ours = wordsOf(developer)
+  const theirs = wordsOf(artist)
+  if (ours.length === 0 || theirs.length === 0) {
     return false
   }
-  const [a, b] = [` ${one.join(' ')} `, ` ${other.join(' ')} `]
+  const [a, b] = [` ${ours.join(' ')} `, ` ${theirs.join(' ')} `]
+  if (isShort(ours) || isShort(theirs) || ours.some((word) => CHANGED.has(word))) {
+    return a === b
+  }
   return a.includes(b) || b.includes(a)
 }
 
-/** Whether a bundle id has the developer's name as one of its segments, as an id of their own has. */
+/**
+ * Whether a bundle id has the developer's name where a vendor's stands, in the first two segments: `com.example.app` or
+ * `example.app`. Further on it is the app's own name, which a feed may give for its developer.
+ */
 function isUnderOwnName(bundleId: string, developer: string): boolean {
-  const name = wordsOf(developer).join('')
-  return name !== '' && bundleId.split('.').some((segment) => wordsOf(segment).join('') === name)
+  const words = wordsOf(developer)
+  return (
+    !isShort(words) &&
+    bundleId
+      .split('.')
+      .slice(0, 2)
+      .some((segment) => wordsOf(segment).join('') === words.join(''))
+  )
 }
 
 /**
