@@ -83,6 +83,10 @@ changes is that freshness now requires a deployment, and a deployment is what th
 The build depends on the snapshot being reachable. A build that cannot fetch it fails rather than shipping an empty
 site, and the previous deployment keeps serving.
 
+That silence has a cost: from 2026-12-15 to 2026-12-23 every build failed, the site served the catalogue of the 13th,
+and every index run was green, because a deploy hook answers when a build is queued. A scheduled run now ends by asking
+`/api/health` for the date of the catalogue it published, and fails when the site does not report it in fifteen minutes.
+
 While this repository is private the snapshot's release is private with it, so a build needs a GitHub token in its
 environment to download one — verified on 2026-09-08: an anonymous request for the asset answers 404, an authenticated
 one returns the file. When the repository becomes public that requirement goes away on its own.
