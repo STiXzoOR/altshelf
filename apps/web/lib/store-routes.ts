@@ -26,14 +26,17 @@ export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\
 /** Next writes a share image's address from the page's own path, so it arrives with the locale and the store in it. */
 const UNDER_A_LOCALE = '(?!.*opengraph-image-).+'
 
-/** The two rewrites of one address: the store the cookie names, and every store for any other value or none. */
+/**
+ * The rewrites of one address: one per store the cookie can name, and every store for any other value or none. Each names
+ * its store itself, so nothing a cookie says is ever written into a path.
+ */
 function byStore(source: string, locale: string, rest: string): Rewrite[] {
   return [
-    {
+    ...STORE_IDS.map((store) => ({
       source,
-      has: [{ type: 'cookie', key: STORE_COOKIE, value: `(?<store>${STORE_IDS.join('|')})` }],
-      destination: `/${locale}/:store${rest}`
-    },
+      has: [{ type: 'cookie' as const, key: STORE_COOKIE, value: store }],
+      destination: `/${locale}/${store}${rest}`
+    })),
     { source, destination: `/${locale}/all${rest}` }
   ]
 }
