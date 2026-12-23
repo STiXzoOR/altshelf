@@ -372,4 +372,14 @@ describe('preventOutsideClose', () => {
     // UI SDK hands its own details along as a second argument; the caller's handler is free to ignore it.
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
   })
+
+  it('keeps the foot of a phone sheet out of the home indicator, whatever stands there', () => {
+    stubWidth(PHONE)
+    open()
+
+    // Each part at a sheet's foot pads itself by 16 at least, so the surface adds what the inset has over that.
+    expect(document.querySelector('[data-slot="drawer-popup"]')).toHaveClass(
+      'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*4))]'
+    )
+  })
 })

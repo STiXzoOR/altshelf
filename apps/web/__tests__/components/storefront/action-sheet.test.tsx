@@ -43,6 +43,18 @@ describe('action-sheet', () => {
     expect(popup).not.toHaveClass('rounded-4xl')
   })
 
+  it('scrolls its rows on a phone, with 16px around them', async () => {
+    // Bare in the sheet, its last row stood on the screen's edge, and rows past the height limit were out of reach.
+    stubMatchMediaAtWidth(390)
+    renderSheet()
+    const body = (await screen.findByRole('button', { name: 'Copy source URL' })).closest(
+      '[data-slot="responsive-dialog-body"]'
+    )
+
+    expect(body).toHaveClass('overflow-y-auto', 'p-4')
+    expect(body).toContainElement(screen.getByRole('link', { name: 'Install with AltStore PAL' }))
+  })
+
   it('renders an action with a destination as a link and one without as a button', () => {
     renderSheet()
 

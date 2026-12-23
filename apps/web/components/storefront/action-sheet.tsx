@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Item, ItemContent } from '@altshelf/ui/components/item'
 import {
   ResponsiveDialog,
+  ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle
@@ -63,7 +64,7 @@ export function ActionSheet(props: ActionSheetProps) {
           <ResponsiveDialogTitle>{props.title}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
 
-        <div className='flex flex-col gap-4 sm:flex-row-reverse sm:items-start'>
+        <ResponsiveDialogBody className='flex flex-col gap-4 sm:flex-row-reverse sm:items-start'>
           {props.aside === undefined ? null : (
             <div data-slot='action-sheet-aside' className='hidden sm:block'>
               {props.aside}
@@ -99,7 +100,7 @@ export function ActionSheet(props: ActionSheetProps) {
               </Item>
             ))}
           </div>
-        </div>
+        </ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

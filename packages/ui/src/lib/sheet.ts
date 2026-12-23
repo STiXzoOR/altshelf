@@ -11,6 +11,8 @@ export const SHEET_CLASSNAME = [
   'group/drawer-popup relative mx-(--drawer-inset) flex min-h-0 w-auto flex-col rounded-2xl border border-popover bg-popover text-sm text-popover-foreground shadow-xl outline-none select-none [--drawer-inset:0px] dark:border-border',
   // A bottom sheet runs to the screen's foot, square there, as iOS draws it.
   'data-[side=bottom]:rounded-b-none',
+  // What stands at its foot pads itself by 16 at least; this is what the home indicator needs over that.
+  'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*4))]',
   'data-[side=bottom]:max-h-(--drawer-content-max-height) data-[side=top]:max-h-(--drawer-content-max-height) [--drawer-content-max-height:calc(100dvh-var(--spacing)*24)]',
   'data-[side=left]:w-3/4 data-[side=left]:flex-row data-[side=left]:sm:w-96 data-[side=right]:w-3/4 data-[side=right]:flex-row data-[side=right]:sm:w-96',
   // A sheet with another open above it steps back: a twentieth smaller for each, and four steps higher.
