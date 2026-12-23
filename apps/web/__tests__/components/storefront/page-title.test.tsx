@@ -58,6 +58,13 @@ describe('page-title', () => {
     ).toBeInTheDocument()
   })
 
+  it('starts a trailing control at the start where it stands under the title, and ends it at the end beside it', () => {
+    const view = render(<PageTitle title='Sources' trailing='Submit' accessory='Every store' />, { device: 'tablet' })
+
+    expect(view.container.querySelector('[data-slot="page-title-trailing"]')).toHaveClass('desktop:justify-end')
+    expect(view.container.querySelector('[data-slot="page-title-trailing"]')).not.toHaveClass('sm:justify-end')
+  })
+
   it('renders no trailing slot when there is no control, so nothing reserves the space', () => {
     const view = render(<PageTitle title='Apps' />)
 
