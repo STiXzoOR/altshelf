@@ -25,7 +25,7 @@ interface SegmentedProps<Value extends string> {
   options: readonly SegmentedOption<Value>[]
   /**
    * What the control lies on. `panel` is a sheet or a dialog, which is glass already and has its own padding: the track
-   * is solid there, and the tray bleeds into nothing.
+   * is solid there, and the tray bleeds into nothing but the 1px a segment answers a finger beyond it.
    */
   surface?: 'page' | 'panel' | undefined
   /**
@@ -46,7 +46,7 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
   const isOnPanel = props.surface === 'panel'
 
   return (
-    <div data-slot='segmented-tray' className={cn('no-scrollbar overflow-x-auto', !isOnPanel && PAGE_TRAY)}>
+    <div data-slot='segmented-tray' className={cn('no-scrollbar overflow-x-auto', isOnPanel ? 'py-px' : PAGE_TRAY)}>
       <ToggleGroup
         data-slot='segmented'
         aria-label={props.label}

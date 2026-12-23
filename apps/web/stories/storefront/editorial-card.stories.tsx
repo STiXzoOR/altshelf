@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, userEvent, within } from 'storybook/test'
 import { CLIP, DELTA, LABEL_WORDS, NEWS, PROVENANCE } from '@altshelf/constants/test-support/catalog'
 import { Button } from '@altshelf/ui/components/button'
 import { EditorialCard } from '@/components/storefront/editorial-card'
@@ -72,4 +73,86 @@ export const AStory: Story = {
 export const Stretched: Story = {
   args: { ...AStory.args, stretch: true },
   decorators: [(Story) => <Story />]
+}
+
+const PLAIN = { ...PROVENANCE, app: { ...PROVENANCE.app, labels: ['tweaked', 'beta'] as const } }
+
+/** What feeds send for a headline: one line, more than the card has room for, and one word wider than a phone's card. */
+const HEADLINES = [
+  'Eight consoles',
+  'Every console you grew up with, in one app that also remembers where you stopped playing',
+  'Dateiverwaltungsprogramm für Erweiterungen, Verknüpfungen und selbst signierte Anwendungen',
+  'Donaudampfschifffahrtsgesellschaftskapitänsmütze'
+]
+
+const between = (root: HTMLElement, slot: string): DOMRect =>
+  root.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!.getBoundingClientRect()
+
+/** Nothing is cut at the foot, no word lies on the icon, and a headline too long for its box ends in an ellipsis. */
+const everyWordHasRoom: NonNullable<Story['play']> = async (context) => {
+  const cards = [...context.canvasElement.querySelectorAll<HTMLElement>('[data-slot="editorial-card"]')]
+  await expect(cards).toHaveLength(HEADLINES.length * 2)
+
+  for (const card of cards) {
+    const title = card.querySelector<HTMLElement>('[data-slot="editorial-card-title"]')!
+    const foot = card.getBoundingClientRect().bottom - between(card, 'lockup').bottom
+
+    await expect(foot, title.textContent).toBeGreaterThanOrEqual(19.5)
+    await expect(between(card, 'app-icon').bottom, title.textContent).toBeLessThanOrEqual(
+      between(card, 'editorial-card-eyebrow').top + 1
+    )
+    await expect(title.scrollWidth, title.textContent).toBeLessThanOrEqual(title.clientWidth)
+  }
+}
+
+/** A Today card with no screenshots, at the narrowest it is on each screen, with and without a line under the headline. */
+export const TodayWithoutPictures: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  decorators: [(Story) => <Story />],
+  render: (args) => (
+    <div className='grid w-100 gap-4 phone:w-72'>
+      {HEADLINES.flatMap((title) =>
+        [
+          undefined,
+          'A line under the headline that is long enough to need a second line of its own on every card.'
+        ].map((blurb) => (
+          <EditorialCard
+            key={`${title}${blurb}`}
+            {...args}
+            variant='today'
+            listing={PLAIN}
+            title={title}
+            blurb={blurb}
+          />
+        ))
+      )}
+    </div>
+  ),
+  play: everyWordHasRoom
+}
+
+export const TodayWithoutPicturesOnAPhone: Story = {
+  ...TodayWithoutPictures,
+  globals: { viewport: { value: 'phone' } }
+}
+
+/** The icon lies under the words' shade, and the control that lifts its blur still answers. */
+export const TodayMatureWithoutPictures: Story = {
+  args: {
+    variant: 'today',
+    listing: { ...PLAIN, app: { ...PLAIN.app, labels: ['mature'] as const, sensitive: true } }
+  },
+  play: async (context) => {
+    const art = context.canvasElement.querySelector<HTMLElement>('[data-slot="editorial-card-icon"]')!
+    document.documentElement.dataset['nsfw'] = 'blur'
+    const reveal = within(art).getByRole('button', { name: 'Show this artwork' })
+    const box = reveal.getBoundingClientRect()
+
+    await expect(reveal).toContainElement(
+      document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) as HTMLElement
+    )
+    await userEvent.click(reveal)
+    await expect(within(art).queryByRole('button')).toBeNull()
+    delete document.documentElement.dataset['nsfw']
+  }
 }

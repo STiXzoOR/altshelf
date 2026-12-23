@@ -152,7 +152,15 @@ function Art(props: EditorialCardProps) {
   }
 
   return (
-    <div data-slot='editorial-card-icon' className='flex justify-end px-7 pt-7'>
+    // It runs under the words' empty top, as the pictures do. Where the words need more room its top is what goes: a word
+    // never lies on it, and nothing at the card's foot is cut.
+    <div
+      data-slot='editorial-card-icon'
+      className={cn(
+        'relative -z-1 flex min-h-0 items-end justify-end px-7 pt-7 pb-2',
+        props.stretch === true ? 'phone:-mb-10' : '-mb-12 phone:-mb-10'
+      )}
+    >
       <span className='block rotate-6'>
         <AppIcon
           app={app}
@@ -229,14 +237,14 @@ export function EditorialCard(props: EditorialCardProps) {
         <div className='grid gap-1'>
           <p
             data-slot='editorial-card-eyebrow'
-            className='text-callout font-semibold tracking-[0.02em] text-white/80 uppercase'
+            className='text-callout font-semibold tracking-[0.02em] text-white/85 uppercase'
           >
             {props.eyebrow}
           </p>
           <Heading
             data-slot='editorial-card-title'
             // 28 on 32 on every device: the desktop's own `text-header` is 34 on 40.
-            className='line-clamp-2 text-header font-bold desktop:text-large-title desktop:leading-8'
+            className='line-clamp-2 text-header font-bold break-words desktop:text-large-title desktop:leading-8'
           >
             <IntentLink
               data-slot='editorial-card-link'

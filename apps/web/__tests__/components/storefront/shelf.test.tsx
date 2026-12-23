@@ -22,6 +22,7 @@ function listIn(container: HTMLElement): HTMLElement {
 beforeEach(() => stubMatchMediaAtWidth(1280))
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -128,18 +129,16 @@ describe('shelf', () => {
       expect(within(dots).getByRole('button', { name: 'Page 3' })).not.toHaveAttribute('aria-current')
     })
 
-    it('draws no dots where every card is in view, because there is nothing to page to', () => {
-      const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+    it('shows no dots where every card is in view, and keeps their row, so nothing under them jumps', () => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000)
       const scroll = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1000)
       const still = renderPaged()
-      expect(still.view.container.querySelector('[data-slot="shelf-dots"]')).toBeNull()
+      expect(still.view.container.querySelector('[data-slot="shelf-dots"]')).toHaveClass('invisible', 'h-7')
       still.view.unmount()
 
       scroll.mockReturnValue(3000)
       const paged = renderPaged()
-      expect(paged.view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
-      width.mockRestore()
-      scroll.mockRestore()
+      expect(paged.view.container.querySelector('[data-slot="shelf-dots"]')).not.toHaveClass('invisible')
     })
 
     it('pages to a card when its dot is pressed', async () => {

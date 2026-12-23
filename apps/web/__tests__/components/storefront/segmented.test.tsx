@@ -147,6 +147,9 @@ describe('segmented', () => {
     // It still scrolls where the segments do not fit; it casts nothing that a scroller would clip.
     expect(tray).toHaveClass('overflow-x-auto', 'no-scrollbar')
     expect(tray.className).not.toMatch(/(^|[\s:])-?m[xtb]-/)
+    // A segment answers a finger 1px beyond the track, and a scroller with no room for that scrolls by it.
+    expect(tray).toHaveClass('py-px')
+    expect(screen.getByRole('group', { name: 'Appearance' }).parentElement).toBe(tray)
   })
 
   it('has no rows variant', () => {

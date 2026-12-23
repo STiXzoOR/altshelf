@@ -103,7 +103,7 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     const eyebrow = slotIn(view.container, 'editorial-card-eyebrow')
 
     expect(eyebrow).toHaveTextContent('Games')
-    expect(eyebrow).toHaveClass('text-callout', 'font-semibold', 'uppercase', 'text-white/80')
+    expect(eyebrow).toHaveClass('text-callout', 'font-semibold', 'uppercase', 'text-white/85')
     expect(screen.queryByRole('heading', { name: 'Games' })).toBeNull()
   })
 

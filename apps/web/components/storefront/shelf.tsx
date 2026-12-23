@@ -42,7 +42,7 @@ interface ShelfProps {
   nextLabel?: string
   /**
    * One dot per child on a pill of glass under the strip. The current dot follows the scroll, and pressing one scrolls
-   * to that card. Drawn only for more than one child, and only where the strip scrolls.
+   * to that card. Drawn only for more than one child, and seen only where the strip scrolls.
    */
   dots?: boolean | undefined
   /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
@@ -100,7 +100,7 @@ export function Shelf(props: ShelfProps) {
   const [edges, setEdges] = React.useState({ start: true, end: true })
   const count = React.Children.count(props.children)
   const [scrolls, setScrolls] = React.useState(true)
-  const dots = props.dots === true && count > 1 && scrolls
+  const dots = props.dots === true && count > 1
   const dotsRef = React.useRef<HTMLDivElement>(null)
   // Which dot the window starts on: the current dot kept in the middle where it can be, as the App Store's list
   // scrolls, so the dots at the window's edges are the ones that shrink.
@@ -218,7 +218,11 @@ export function Shelf(props: ShelfProps) {
           data-slot='shelf-dots'
           role='group'
           aria-label={props.pagesLabel ?? 'Pages'}
-          className='mx-auto mt-3 flex h-7 w-fit items-center rounded-full px-1.5 material-glass'
+          // With every card in view there is nothing to page to. Its row stays, or what is under it would jump.
+          className={cn(
+            'mx-auto mt-3 flex h-7 w-fit items-center rounded-full px-1.5 material-glass',
+            !scrolls && 'invisible'
+          )}
         >
           <div
             ref={dotsRef}
