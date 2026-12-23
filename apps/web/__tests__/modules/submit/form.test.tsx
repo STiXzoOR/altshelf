@@ -100,7 +100,7 @@ describe('the submit form', () => {
       givenAction({ ok: false, reason })
       render(<SubmitForm action={actionSpy} />)
       await submitValid()
-      expect(screen.getByRole('alert')).toHaveTextContent(words)
+      expect(screen.getByRole('alert').textContent).toMatch(words)
       expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument()
     }
   )
@@ -109,7 +109,7 @@ describe('the submit form', () => {
     actionSpy.mockRejectedValue(new Error('the server threw'))
     render(<SubmitForm action={actionSpy} />)
     await submitValid()
-    expect(screen.getByRole('alert')).toHaveTextContent(/went wrong/i)
+    expect(screen.getByRole('alert').textContent).toMatch(/went wrong/i)
     expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument()
   })
 
