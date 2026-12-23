@@ -112,7 +112,7 @@ export function InstallActions(props: InstallActionsProps) {
         onOpenChange={setOpen}
         title={props.title}
         actions={actions}
-        cancelLabel={t('close')}
+        closeLabel={t('close')}
         copiedLabel={t('copied')}
       />
     </>

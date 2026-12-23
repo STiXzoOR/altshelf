@@ -9,12 +9,12 @@ import { render } from '../../helpers/render'
 
 /**
  * The iPad's sidebar (redesign §7.1): the desktop's, in a floating pane of thick glass that a button in the top bar
- * brings in from the start edge and a finger can push back.
+ * brings in from the start edge.
  */
 function renderPanel(pathname = '/apps') {
   return render(
     <div data-slot='hub-chrome'>
-      <SidebarPanel label='Sidebar' toggleLabel='Show sidebar'>
+      <SidebarPanel label='Sidebar' toggleLabel='Show sidebar' closeLabel='Close'>
         <form role='search' aria-label='Search apps' onSubmit={(event) => event.preventDefault()}>
           <button type='submit'>Search</button>
         </form>
@@ -51,10 +51,40 @@ describe('sidebar-panel', () => {
 
     expect(opened.panel).toHaveAttribute('data-side', 'left')
     // Thick glass, which the words on it read on: the same sidebar on a desktop has `material-bar`.
-    expect(opened.panel).toHaveClass('material-glass-thick', 'rounded-3xl', 'm-3', 'data-[side=left]:sm:w-75')
-    // The sheet's own surface goes with its shadow, and its dark border would beat the glass's.
-    expect(opened.panel).not.toHaveClass('shadow-xl', 'dark:border-border')
+    expect(opened.panel).toHaveClass(
+      'material-glass-thick',
+      'rounded-3xl',
+      'data-[side=left]:inset-y-3',
+      'data-[side=left]:left-3',
+      'data-[side=left]:w-75'
+    )
+    // The sheet's own surface goes with its shadow, and its one-sided border would beat the glass's.
+    expect(opened.panel).not.toHaveClass('shadow-xl', 'data-[side=left]:border-e')
     expect(opened.panel.closest('[data-slot="hub-chrome"]')).toBeNull()
+  })
+
+  it('comes from past the screen’s edge and is glass all the way, because glass that fades is a grey pane', async () => {
+    renderPanel()
+    const opened = await open()
+
+    // 300px and its 12 of margin, and a little more for the shadow.
+    expect(opened.panel).toHaveClass(
+      'data-[side=left]:data-starting-style:-translate-x-85',
+      'data-[side=left]:data-ending-style:-translate-x-85',
+      'data-starting-style:opacity-100',
+      'data-ending-style:opacity-100',
+      'motion-reduce:transition-none'
+    )
+  })
+
+  it('has a Close, for a reader with no Escape, no swipe and no backdrop to press', async () => {
+    renderPanel()
+    const opened = await open()
+    const close = screen.getByRole('button', { name: 'Close' })
+
+    expect(close).toHaveClass('size-8', 'after:-inset-1.5')
+    await opened.user.click(close)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('closes on Escape, and gives the focus back to its button', async () => {
@@ -88,7 +118,7 @@ describe('sidebar-panel', () => {
 
   it('leaves a search the browser is sending alone, because taking the form away would cancel it', async () => {
     render(
-      <SidebarPanel label='Sidebar' toggleLabel='Show sidebar'>
+      <SidebarPanel label='Sidebar' toggleLabel='Show sidebar' closeLabel='Close'>
         <form role='search' aria-label='Search apps' action='/apps' />
       </SidebarPanel>
     )

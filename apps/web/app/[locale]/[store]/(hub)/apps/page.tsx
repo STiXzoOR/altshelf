@@ -41,7 +41,7 @@ export default async function BrowsePage(props: PageProps<'/[locale]/[store]/app
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           {/* "Results for “…”" over a search, as apps.apple.com names its search page. Awaited rather than
               streamed: reading the address makes the route dynamic, and it renders in a millisecond (ADR 0044). */}
-          {await BrowseTitle({ searchParams: props.searchParams })}
+          {await BrowseTitle({ searchParams: props.searchParams, store: storeOf(routeParams.store) })}
         </div>
       }
     >

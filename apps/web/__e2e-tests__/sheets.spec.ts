@@ -41,9 +41,32 @@ test('the install sheet opens and closes on a phone', async ({ page }) => {
 test.describe('on a phone with touch', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
+  test('a sheet under another keeps its contents, dimmed and a step back', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+    const picker = page.getByRole('dialog', { name: 'Get opens' })
+    await picker.getByRole('button', { name: 'Settings' }).tap()
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await expect(settings).toBeVisible()
+
+    // The first is out of the accessibility tree now, so it is found by its place and not by its role.
+    const under = page.locator('[data-slot="drawer-popup"][data-nested-open]')
+    await expect(under).toHaveCount(1)
+    expect(await under.locator('[data-slot="drawer-content"]').evaluate((body) => getComputedStyle(body).opacity)).toBe(
+      '1'
+    )
+
+    await settings.getByRole('button', { name: 'Close' }).tap()
+    await expect(settings).toBeHidden()
+    await expect(picker).toBeVisible()
+    await picker.getByRole('button', { name: 'Close' }).tap()
+    await expect(picker).toBeHidden()
+  })
+
   test('the settings sheet is how a phone reaches the preferences', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Open settings' }).tap()
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+    await page.getByRole('dialog', { name: 'Get opens' }).getByRole('button', { name: 'Settings' }).tap()
 
     const sheet = page.getByRole('dialog', { name: 'Settings' })
     await expect(sheet).toBeVisible()
@@ -71,7 +94,8 @@ test.describe('on a phone shorter than its settings', () => {
 
   test('the settings scroll to their last row and back to the first, under a title that stays', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Open settings' }).tap()
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+    await page.getByRole('dialog', { name: 'Get opens' }).getByRole('button', { name: 'Settings' }).tap()
     const sheet = page.getByRole('dialog', { name: 'Settings' })
     const title = sheet.getByRole('heading', { name: 'Settings', level: 2 })
     const first = sheet.getByRole('heading', { name: 'Appearance' })

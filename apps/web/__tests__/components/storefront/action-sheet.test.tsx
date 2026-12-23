@@ -5,7 +5,7 @@ import { ActionSheet } from '@/components/storefront/action-sheet'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
-/** The iOS action sheet: a grouped list of things to do, and Cancel on its own. */
+/** The iOS action sheet: a grouped list of things to do, and a Close in its corner. */
 
 beforeEach(() => stubMatchMediaAtWidth(1280))
 afterEach(() => vi.unstubAllGlobals())
@@ -23,7 +23,7 @@ function renderSheet(props: Record<string, unknown> = {}) {
       onOpenChange={vi.fn()}
       title='Get Delta'
       actions={ACTIONS}
-      cancelLabel='Cancel'
+      closeLabel='Close'
       copiedLabel='Copied'
       {...props}
     />
@@ -69,17 +69,17 @@ describe('action-sheet', () => {
     )
   })
 
-  it('offers Cancel as its own row, apart from the actions', () => {
+  it('offers one way out, a Close apart from the actions', () => {
     renderSheet()
 
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 
   it('closes through the sheet rather than keeping a second idea of open', async () => {
     const onOpenChange = vi.fn()
 
     renderSheet({ onOpenChange })
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     // UI SDK hands the reason along with the state, so only the first argument is the contract here.
     expect(onOpenChange.mock.calls[0]?.[0]).toBe(false)

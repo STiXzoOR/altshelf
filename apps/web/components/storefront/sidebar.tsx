@@ -23,10 +23,8 @@ import {
 } from '@altshelf/ui/components/sidebar'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
-import type { SegmentedOption } from '@/components/storefront/segmented'
-import { StoreMenu } from '@/components/storefront/store-menu'
+import { StoreMenu, type StoreMenuOption } from '@/components/storefront/store-menu'
 import { Wordmark } from '@/components/storefront/wordmark'
-import type { StoreFilter } from '@/hooks/use-store'
 import { Link, usePathname } from '@/i18n/navigation'
 
 /**
@@ -64,7 +62,7 @@ export interface SidebarNavItem {
 
 interface SidebarStore {
   label: string
-  options: readonly SegmentedOption<StoreFilter>[]
+  options: readonly StoreMenuOption[]
   /** The word between the site's name and the store's in the lockup: "for". */
   connective?: string | undefined
 }

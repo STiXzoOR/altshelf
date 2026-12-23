@@ -71,19 +71,22 @@ describe('the app stylesheet', () => {
     // `packages/ui/src/lib` was missed once: the phone sheet's height limit, corners and border were classes on the
     // element and rules nowhere, and no test that reads a class can see that.
     const namesClasses = /className|CLASSNAME|\bcn\(/
+    // Tests put classes on nothing a reader sees, a story is scanned by Storybook's own build, and the rest is output or
+    // somebody else's. Left out before anything is read, because two of them hold tens of thousands of files.
+    const skipped = /^(__|\.next$|node_modules$|public$|cache$|stories$)/
     const foldersOf = (tree: string): string[] =>
       readdirSync(join(root, tree), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
+        .filter((name) => !skipped.test(name))
         .filter((name) =>
           readdirSync(join(root, tree, name), { recursive: true, encoding: 'utf8' })
-            .filter((file) => /\.tsx?$/.test(file) && !file.includes('node_modules'))
+            .filter((file) => /\.tsx?$/.test(file))
             .some((file) => namesClasses.test(readFileSync(join(root, tree, name, file), 'utf8')))
         )
     const tokens = readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8')
     const shared = foldersOf('packages/ui/src')
-    // Tests put classes on nothing a reader sees, a story is scanned by Storybook's own build, and `.next` is output.
-    const own = foldersOf('apps/web').filter((name) => !/^(__|stories$|\.next$|node_modules$|public$)/.test(name))
+    const own = foldersOf('apps/web')
 
     expect(shared).toEqual(expect.arrayContaining(['brand', 'components', 'lib']))
     for (const folder of shared) {

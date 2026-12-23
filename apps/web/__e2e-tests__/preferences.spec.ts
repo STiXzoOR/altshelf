@@ -39,16 +39,31 @@ test('choosing a store asks the server for the page again, with only what that s
   await expect(page.locator('html')).not.toHaveAttribute('data-store')
 })
 
-test('a phone chooses its store from the chip under Today’s title', async ({ page }) => {
+test('a phone chooses its store from the pill in a page’s title', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('main').getByRole('button', { name: 'Store: for every store' }).click()
+  await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).click()
   await page.getByRole('dialog', { name: 'Get opens' }).getByText('Classic', { exact: true }).click()
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByRole('main').getByRole('button', { name: 'Store: for Classic' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Store: Classic' })).toBeVisible()
   const cookies = await page.context().cookies()
   expect(cookies.find((cookie) => cookie.name === 'altshelf-store')?.value).toBe('classic')
+})
+
+test('a store chosen from the settings leaves no sheet behind, and the page it asked for can be used', async ({
+  page
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Store: Every store' }).click()
+  await page.getByRole('dialog', { name: 'Get opens' }).getByText('Classic', { exact: true }).click()
+
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Classic')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Nothing inert, nothing locked: the page takes a press.
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Sources' }).click()
+  await expect(page).toHaveURL(/\/sources$/)
 })
 
 test('the store choice survives a reload, because it is a cookie', async ({ page }) => {
@@ -66,22 +81,26 @@ test('the store choice survives a reload, because it is a cookie', async ({ page
 
 test('a store switch reaches the next page', async ({ page }) => {
   // The page is in the router's cache for every store before the switch, so a stale one would be shown after it.
-  const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/categories/utilities')
+  const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/categories/games')
   await page.goto('/')
-  // The tile on Today: the seed has too few of them for a row in the sidebar.
-  const utilities = page.getByRole('main').getByRole('link', { name: 'Utilities', exact: true })
-  await utilities.hover()
+  // The sidebar's own Games: a link that is there for every store. Today's tiles are not, because Today lists only the
+  // categories in which the reader's store has something (ADR 0043).
+  const games = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Games', exact: true })
+  await games.hover()
   await prefetched
 
-  await chooseStore(page, 'Feather')
-  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Feather')
-  await utilities.click()
+  await chooseStore(page, 'PAL')
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await games.click()
 
-  // Clip is the category's one app, and PAL only.
-  await expect(page).toHaveURL(/\/categories\/utilities$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Utilities' })).toBeVisible()
-  await expect(page.locator('[data-slot="empty-state"]')).toBeVisible()
-  await expect(page.locator('a[href*="com.rileytestut.Clip"]')).toHaveCount(0)
+  // Delta is a game for every store but PAL.
+  await expect(page).toHaveURL(/\/categories\/games$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]')).toHaveCount(0)
+
+  // And the page does show it to a reader of another, or its absence above would prove nothing.
+  await chooseStore(page, 'Classic')
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]').first()).toBeVisible()
 })
 
 // One page kept after its first render and one kept by its header: the two ways ADR 0048 has.

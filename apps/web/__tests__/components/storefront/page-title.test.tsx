@@ -24,10 +24,17 @@ describe('page-title', () => {
     expect(heading).not.toHaveClass('text-4xl', 'lg:text-2xl')
   })
 
-  it("sits in the App Store's header: 11px above and below the title, the lede at body size beneath", () => {
+  it('starts where the approved title does on each device, inside the room the chrome leaves, with the lede beneath', () => {
     const view = render(<PageTitle title='Apps' lede='Every app.' />)
 
-    expect(view.container.querySelector('[data-slot="page-title"]')).toHaveClass('py-2.75')
+    expect(view.container.querySelector('[data-slot="page-title"]')).toHaveClass(
+      'pb-2.75',
+      // An iPhone: 20px from the top, or 8 under the clock, which `CONTENT_CLEARANCE` has already cleared.
+      'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-inset-top)))]',
+      // An iPad: 96px, 92 of them the chrome's.
+      'tablet:pt-1',
+      'desktop:pt-9'
+    )
     expect(view.container.querySelector('[data-slot="page-title-lede"]')).toHaveClass(
       'text-body',
       'text-muted-foreground'
@@ -58,15 +65,35 @@ describe('page-title', () => {
   })
 
   it('puts an accessory at the trailing end of the large title', () => {
-    const view = render(<PageTitle title='Today' accessory={<button type='button'>Settings</button>} />)
+    const view = render(<PageTitle title='Today' accessory={<button type='button'>Every store</button>} />, {
+      device: 'phone'
+    })
     const row = view.container.querySelector('[data-slot="page-title-row"]')
 
-    // Beside the title on every device, where the App Store has its account button; a trailing control goes under it on a
-    // phone.
-    expect(row).toHaveClass('flex', 'items-center', 'justify-between')
+    expect(row).toHaveClass('flex', 'items-end', 'gap-4')
     expect(row?.firstElementChild).toBe(screen.getByRole('heading', { level: 1, name: 'Today' }))
     expect(row?.lastElementChild).toHaveAttribute('data-slot', 'page-title-accessory')
-    expect(row?.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Settings' }))
+    expect(row?.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Every store' }))
+  })
+
+  it('gives the accessory what the title leaves, so that is the first to give way and the title wraps last', () => {
+    const view = render(<PageTitle title='Today' accessory={<button type='button'>Every store</button>} />)
+
+    // A container of its own, which is how the pill knows to drop its name. It never shrinks under the pill's 60px.
+    expect(view.container.querySelector('[data-slot="page-title-accessory"]')).toHaveClass(
+      '@container/accessory',
+      'grow',
+      'shrink-0',
+      'basis-15',
+      'justify-end'
+    )
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('grow', 'shrink-0')
+  })
+
+  it('has no accessory on a desktop, whose sidebar has the same control', () => {
+    render(<PageTitle title='Today' accessory={<button type='button'>Every store</button>} />, { device: 'desktop' })
+
+    expect(screen.queryByRole('button', { name: 'Every store' })).toBeNull()
   })
 
   it('renders no accessory slot when there is none', () => {

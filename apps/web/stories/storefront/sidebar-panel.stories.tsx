@@ -27,7 +27,7 @@ const meta: Meta<typeof SidebarPanel> = {
           label: 'Store',
           connective: 'for',
           options: [
-            { value: 'all', label: 'every store', icon: Layers01Icon },
+            { value: 'all', label: 'Every store', inPhrase: 'every store', icon: Layers01Icon },
             { value: 'pal', label: 'PAL', icon: Store01Icon }
           ]
         }}

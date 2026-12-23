@@ -1,27 +1,24 @@
 'use client'
 
 import * as React from 'react'
-import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemContent } from '@altshelf/ui/components/item'
 import {
   ResponsiveDialog,
-  ResponsiveDialogClose,
   ResponsiveDialogContent,
-  ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle
 } from '@altshelf/ui/components/responsive-dialog'
 import { useCopy } from '@/hooks/use-copy'
 
 /**
- * The iOS action sheet: a grouped list of things a reader can do, and Cancel below them.
+ * The iOS action sheet: a grouped list of things a reader can do, under a title with a Close.
  *
  * It composes the responsive dialog family directly. There is no shell of our own in between, because a shell
  * would only be the family's own header, body and footer with a border and some padding written over them.
  *
  * An action with a destination is a link and one without is a button, which is the same distinction the Get
- * control draws: installing opens a client through a deep link, and copying happens here. Cancel is the
- * primitive's own `Close`, so there is one idea of whether the sheet is open rather than two.
+ * control draws: installing opens a client through a deep link, and copying happens here. The Close is
+ * the primitive's own, so there is one idea of whether the sheet is open rather than two.
  *
  * The QR tile is not built here. Encoding a deep link is not a sheet's job, and the registry item that does it is
  * two thousand lines of vendored encoder that every route opening a sheet would carry.
@@ -40,7 +37,7 @@ interface ActionSheetProps {
   onOpenChange: (open: boolean) => void
   title: string
   actions: readonly SheetAction[]
-  cancelLabel: string
+  closeLabel: string
   /** What a copy action says once it has copied. */
   copiedLabel: string
   /** The page's own tile beside the actions — a QR code, from 640px. */
@@ -61,7 +58,7 @@ export function ActionSheet(props: ActionSheetProps) {
 
   return (
     <ResponsiveDialog open={props.open} onOpenChange={props.onOpenChange}>
-      <ResponsiveDialogContent>
+      <ResponsiveDialogContent closeLabel={props.closeLabel}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{props.title}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
@@ -103,12 +100,6 @@ export function ActionSheet(props: ActionSheetProps) {
             ))}
           </div>
         </div>
-
-        <ResponsiveDialogFooter>
-          <ResponsiveDialogClose className={buttonVariants({ variant: 'secondary' })}>
-            {props.cancelLabel}
-          </ResponsiveDialogClose>
-        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

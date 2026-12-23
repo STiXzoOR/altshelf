@@ -11,6 +11,7 @@ import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { HubChrome } from '@/modules/hub/chrome'
 import { DirectoryResults } from '@/modules/hub/directory-results'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { StorePill } from '@/modules/shell/store-pill'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { SubmitDialog } from '@/modules/submit/submit-dialog'
 
@@ -46,6 +47,7 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
         <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
           <PageTitle
             title={t('sourcesTitle')}
+            accessory={<StorePill known={storeOf(params.store)} />}
             trailing={
               // The page's one action, as a secondary pill beside the title: a plus, as iOS puts on a list that
               // can be added to. The directory repeats it as a row at its foot for the reader who scrolled looking.

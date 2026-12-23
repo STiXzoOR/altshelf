@@ -15,6 +15,7 @@ import {
   ResponsiveDialogTrigger
 } from '@altshelf/ui/components/responsive-dialog'
 import { cn } from '@altshelf/ui/lib/utils'
+import { StoreIcon } from '@/components/storefront/store-icon'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import type { StoreOption } from '@/modules/shell/store-options'
 
@@ -35,6 +36,9 @@ interface StorePickerProps {
   lines: Readonly<Record<StoreFilter, string>>
   /** What choosing one changes. */
   note: string
+  closeLabel: string
+  /** What stands under the stores: the appearance and the settings, where the picker is the way to them. */
+  children?: React.ReactNode
 }
 
 export function StorePicker(props: StorePickerProps) {
@@ -59,17 +63,21 @@ export function StorePicker(props: StorePickerProps) {
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogTrigger render={props.trigger} />
-      <ResponsiveDialogContent className='sm:max-h-[calc(100dvh-var(--spacing)*8)] sm:grid-rows-[auto_minmax(0,1fr)]'>
-        <ResponsiveDialogHeader>
+      <ResponsiveDialogContent
+        closeLabel={props.closeLabel}
+        className='sm:max-h-[calc(100dvh-var(--spacing)*8)] sm:grid-rows-[auto_minmax(0,1fr)]'
+      >
+        <ResponsiveDialogHeader className='ps-6.25 sm:ps-0'>
           <ResponsiveDialogTitle>{props.title}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{props.note}</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <ResponsiveDialogBody className='pb-6 sm:pb-0'>
+        {/* As wide as a segmented control bleeds for its shadow, or that would scroll the sheet sideways. */}
+        <ResponsiveDialogBody className='flex flex-col gap-6 px-6.25 pb-6 sm:-mx-2.5 sm:px-2.5 sm:pb-0'>
           <RadioGroup
             aria-label={props.title}
             value={moved ?? store}
             onValueChange={(value) => setMoved(props.options.find((option) => option.value === value)?.value)}
-            className='gap-0 overflow-hidden rounded-3xl border border-border bg-card'
+            className='shrink-0 gap-0 overflow-hidden rounded-3xl border border-border bg-card'
           >
             {props.options.map((option) => (
               <Item
@@ -80,7 +88,7 @@ export function StorePicker(props: StorePickerProps) {
                 className='min-h-15 flex-nowrap rounded-none border-x-0 border-t-0 border-b-border px-3.5 py-2.5 last:border-b-0 hover:bg-muted'
               >
                 <ItemMedia>
-                  <Icon icon={option.icon} size={22} strokeWidth={1.8} className='text-primary' />
+                  <StoreIcon option={option} size={36} />
                 </ItemMedia>
                 <ItemContent className='gap-0'>
                   <ItemTitle id={`${id}-${option.value}`} className='text-body font-semibold'>
@@ -95,10 +103,18 @@ export function StorePicker(props: StorePickerProps) {
                   aria-labelledby={`${id}-${option.value}`}
                   aria-describedby={`${id}-${option.value}-line`}
                   onClick={() => choose(option.value)}
+                  // A radio leaves Enter to the form it is in, and there is none here to send.
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      choose(option.value)
+                    }
+                  }}
                 />
               </Item>
             ))}
           </RadioGroup>
+          {props.children}
         </ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
@@ -108,10 +124,8 @@ export function StorePicker(props: StorePickerProps) {
 interface StorePickerButtonProps extends Omit<React.ComponentProps<'button'>, 'children' | 'type'> {
   /** What it chooses, for a reader: "Store". */
   label: string
-  /** The word before the store: "for". */
-  connective?: string | undefined
-  /** The reader's store, in the switcher's words. */
-  store: string
+  /** The reader's store. */
+  option: StoreOption
   /** `glass`, the pill on a page. `plain`, a row inside a sheet, where there is no glass on glass. */
   tone?: 'glass' | 'plain'
 }
@@ -119,36 +133,35 @@ interface StorePickerButtonProps extends Omit<React.ComponentProps<'button'>, 'c
 const TONES = {
   // 36px drawn, 44 to the finger.
   glass:
-    "relative h-9 gap-1.5 px-3.5 text-sm material-glass after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
-  plain: 'min-h-11 w-full justify-between gap-3 bg-muted px-4 text-body'
+    "relative h-9 shrink-0 gap-1.5 ps-1.5 pe-2.5 text-sm font-medium material-glass after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+  plain: 'min-h-11 w-full gap-3 bg-muted ps-2.5 pe-4 text-body font-medium'
 }
 
-/** "for every store ⌄". What opens the picker hands it its behaviour, so it passes that on. */
-export function StorePickerButton({
-  label,
-  connective,
-  store,
-  tone = 'glass',
-  className,
-  ...props
-}: StorePickerButtonProps) {
+/**
+ * The store pill: its icon, its name, a chevron. In a title's accessory it drops the name when the title leaves it less
+ * than the longest one needs, 164px. What opens the picker hands it its behaviour, so it passes that on.
+ */
+export function StorePickerButton({ label, option, tone = 'glass', className, ...props }: StorePickerButtonProps) {
   return (
     <button
       data-slot='store-picker-button'
       {...props}
       type='button'
+      aria-label={`${label}: ${option.label}`}
       className={cn(
-        'inline-flex max-w-full items-center rounded-full whitespace-nowrap text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        'inline-flex items-center rounded-full whitespace-nowrap text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
         TONES[tone],
         className
       )}
     >
-      <span className='min-w-0 truncate'>
-        {/* The space is outside, where a reader's name for the button keeps it; at the start of the line it paints nothing. */}
-        <span className='sr-only'>{label}:</span> {connective === undefined ? null : `${connective} `}
-        <span className='font-semibold'>{store}</span>
-      </span>
-      <Icon icon={ArrowDown01Icon} size={14} strokeWidth={2.6} />
+      <StoreIcon option={option} size={24} />
+      <span className='@max-[10.25rem]/accessory:hidden'>{option.label}</span>
+      <Icon
+        icon={ArrowDown01Icon}
+        size={14}
+        strokeWidth={2.6}
+        {...(tone === 'plain' ? { className: 'ms-auto' } : {})}
+      />
     </button>
   )
 }

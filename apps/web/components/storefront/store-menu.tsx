@@ -27,12 +27,17 @@ import { type StoreFilter, useStore } from '@/hooks/use-store'
  * `menuitemradio` come from the primitive. The trigger's visible words are the connective and the current store;
  * its accessible name carries the menu's label first, so a reader hears what the control is before what it says.
  */
+export interface StoreMenuOption extends SegmentedOption<StoreFilter> {
+  /** The store's words after the connective, where they are not its name: "every store". */
+  inPhrase?: string
+}
+
 interface StoreMenuProps {
   /** What the menu chooses, for a reader: "Store". */
   label: string
   /** The word between the site's name and the store's: "for". A prop, never a literal — §18. */
   connective?: string | undefined
-  options: readonly SegmentedOption<StoreFilter>[]
+  options: readonly StoreMenuOption[]
   className?: string | undefined
 }
 
@@ -58,7 +63,7 @@ export function StoreMenu(props: StoreMenuProps) {
           </span>
         )}
         <span data-slot='store-menu-value' className='truncate font-semibold text-foreground'>
-          {current?.label}
+          {props.connective === undefined ? current?.label : (current?.inPhrase ?? current?.label)}
         </span>
         <Icon icon={ArrowDown01Icon} size={13} strokeWidth={2.6} className='text-foreground/75' />
       </DropdownMenuTrigger>

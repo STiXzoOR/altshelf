@@ -1,19 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, screen, userEvent, within } from 'storybook/test'
-import { SettingsButton, SettingsSheet } from '@/components/storefront/settings-sheet'
+import { SettingsRow, SettingsSheet } from '@/components/storefront/settings-sheet'
 
 /**
- * Everything a reader can set: a sheet from the foot of a phone, a dialog elsewhere. Its round button is the one at the
- * end of Today's title.
+ * Everything a reader can set: a sheet from the foot of a phone, a dialog elsewhere. Its row is
+ * the one in the store picker.
  */
 const meta: Meta<typeof SettingsSheet> = {
   title: 'Storefront/Settings sheet',
   component: SettingsSheet,
   parameters: { layout: 'fullscreen' },
   args: {
-    trigger: <SettingsButton label='Open settings' />,
+    trigger: <SettingsRow label='Open settings' />,
     words: {
       title: 'Settings',
+      close: 'Close',
       appearance: 'Appearance',
       language: 'Language',
       store: 'Store',
@@ -33,7 +34,7 @@ const meta: Meta<typeof SettingsSheet> = {
       { label: 'English (UK)', href: '/', locale: 'en-GB', current: true },
       { label: 'Deutsch', href: '/', locale: 'de', current: false }
     ],
-    store: <span className='text-body'>every store</span>,
+    store: <span className='text-body'>Every store</span>,
     links: [
       { label: 'About AltShelf', href: '/about' },
       { label: 'GitHub', href: 'https://example.invalid', external: true }
@@ -68,6 +69,7 @@ export const InGermanWords: Story = {
   args: {
     words: {
       title: 'Einstellungen',
+      close: 'Schließen',
       appearance: 'Darstellung',
       language: 'Sprache',
       store: 'Store',

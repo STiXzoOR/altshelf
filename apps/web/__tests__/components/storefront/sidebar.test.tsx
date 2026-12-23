@@ -33,7 +33,7 @@ const STORE = {
   label: 'Store',
   connective: 'for',
   options: [
-    { value: 'all', label: 'every store', icon: Layers01Icon },
+    { value: 'all', label: 'Every store', inPhrase: 'every store', icon: Layers01Icon },
     { value: 'pal', label: 'AltStore PAL', icon: Store01Icon }
   ]
 } as const
@@ -168,7 +168,7 @@ describe('the lockup', () => {
     fireEvent.click(screen.getByRole('button', { name: /every store/ }))
 
     const items = await screen.findAllByRole('menuitemradio')
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['every store', 'AltStore PAL'])
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Every store', 'AltStore PAL'])
     expect(items[0]).toHaveAttribute('aria-checked', 'true')
 
     fireEvent.click(items[1] as HTMLElement)

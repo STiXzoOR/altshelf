@@ -118,16 +118,43 @@ test.describe('on a 320px phone', () => {
     )
     expect(labels).toEqual(['Heute', 'Apps', 'Spiele', 'Quellen'].map((word) => ({ word, isInside: true, lines: 1 })))
 
-    const chip = page.locator('[data-slot="store-picker-button"]')
-    await expect(chip).toContainText('für jeden Store')
-    expect(await chip.evaluate((button) => button.scrollWidth - button.clientWidth)).toBeLessThanOrEqual(0)
+    // The title keeps its line, and the pill is the one to give way.
+    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Jeder Store' })
+    const title = page.getByRole('heading', { level: 1, name: 'Heute' })
+    expect(
+      await title.evaluate((h1) =>
+        Math.round(h1.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(h1).lineHeight))
+      )
+    ).toBe(1)
 
-    for (const control of [bar, chip]) {
+    for (const control of [bar, pill]) {
       const box = await control.boundingBox()
       expect(box!.x).toBeGreaterThanOrEqual(0)
       expect(box!.x + box!.width).toBeLessThanOrEqual(320)
     }
   })
+})
+
+test('a pill beside a long title drops its name before the title takes a second line', async ({ page }) => {
+  await settle(page, 390)
+  const pill = page.getByRole('main').getByRole('button', { name: 'Store: Every store' })
+  const name = pill.getByText('Every store')
+
+  await page.goto('/')
+  await expect(name).toBeVisible()
+
+  await page.goto('/categories/utilities')
+  await page.getByRole('heading', { level: 1 }).evaluate((h1) => {
+    h1.textContent = 'Photo and Video'
+  })
+  await expect(name).toBeHidden()
+  await expect(pill).toBeVisible()
+  const lines = await page
+    .getByRole('heading', { level: 1 })
+    .evaluate((h1) =>
+      Math.round(h1.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(h1).lineHeight))
+    )
+  expect(lines).toBe(1)
 })
 
 test('a sheet is a drawer on a phone', async ({ page }) => {

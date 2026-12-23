@@ -5,13 +5,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { NoticeGate } from '@/components/storefront/notice-gate'
-import { SettingsButton, SettingsSheet } from '@/components/storefront/settings-sheet'
+import { SettingsRow, SettingsSheet } from '@/components/storefront/settings-sheet'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
-/** Everything a reader can set, in one sheet (spec §9): from Today's title on a phone, from the sidebar elsewhere. */
+/** Everything a reader can set, in one sheet (spec §9): from the store picker on a phone and an iPad, from the sidebar on a desktop. */
 const WORDS = {
   title: 'Settings',
+  close: 'Close',
   appearance: 'Appearance',
   language: 'Language',
   store: 'Store',
@@ -45,7 +46,7 @@ async function openSheet(beside?: React.ReactNode) {
     <ThemeProvider attribute='class' storageKey='theme'>
       {beside}
       <SettingsSheet
-        trigger={<SettingsButton label='Open settings' />}
+        trigger={<SettingsRow label='Open settings' />}
         words={WORDS}
         appearance={APPEARANCE}
         locales={LOCALES}
@@ -145,6 +146,14 @@ describe('settings-sheet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('has a Close', async () => {
+    const opened = await openSheet()
+
+    await opened.user.click(within(opened.sheet).getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('gives every row that is pressed 44px', async () => {
     const opened = await openSheet()
 
@@ -175,12 +184,13 @@ describe('settings-sheet', () => {
   }
 })
 
-describe('the settings button', () => {
-  it('is a 44px circle of glass that says what it does', () => {
-    render(<SettingsButton label='Open settings' />)
+describe('the settings row', () => {
+  it('is a 44px row on the card of the sheet it is in, and never glass on glass', () => {
+    render(<SettingsRow label='Open settings' />)
     const button = screen.getByRole('button', { name: 'Open settings' })
 
-    expect(button).toHaveClass('size-11', 'rounded-full', 'material-glass', 'text-foreground', 'focus-visible:ring-3')
+    expect(button).toHaveClass('min-h-11', 'bg-card', 'rounded-3xl', 'focus-visible:ring-3')
+    expect(button.className).not.toMatch(/material-/)
     expect(button).toHaveAttribute('type', 'button')
   })
 })

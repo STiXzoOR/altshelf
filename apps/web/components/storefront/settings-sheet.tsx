@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useTheme } from 'next-themes'
-import { Settings01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, Settings01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useLocalStorage } from 'usehooks-ts'
 import { Icon } from '@altshelf/ui/components/icon'
 import {
@@ -24,14 +24,14 @@ import type { SensitiveMode } from '@/modules/shell/preferences'
  * Everything a reader can set, in one sheet (spec §9, redesign §7.5): the appearance, the language, the store, what to
  * do with sensitive artwork, the explanations they have dismissed, and the site's own pages.
  *
- * A phone and an iPad reach it from Today's title, where the App Store has the account, and a sidebar from its foot. The
- * choices are written by whoever owns them: next-themes the class and its stored value, so the control and the boot
+ * A phone and an iPad reach it from the store picker, which is in their titles, and a sidebar from its foot. The choices are written by whoever owns them: next-themes the class and its stored value, so the control and the boot
  * script cannot disagree about "system", and the sensitive choice in the two places the boot script reads and writes.
  */
-type Appearance = 'system' | 'light' | 'dark'
+export type Appearance = 'system' | 'light' | 'dark'
 
 export interface SettingsWords {
   title: string
+  close: string
   appearance: string
   language: string
   store: string
@@ -60,7 +60,7 @@ export interface SettingsLink {
 }
 
 interface SettingsSheetProps {
-  /** The control that opens it: `SettingsButton`, or a row of the sidebar. */
+  /** The control that opens it: `SettingsRow`, or a row of the sidebar. */
   trigger: React.ReactElement
   words: SettingsWords
   appearance: readonly SegmentedOption<Appearance>[]
@@ -83,7 +83,7 @@ interface SettingsGroupProps {
   children: React.ReactNode
 }
 
-function SettingsGroup(props: SettingsGroupProps) {
+export function SettingsGroup(props: SettingsGroupProps) {
   return (
     <div data-slot='settings-group' className='flex flex-col gap-2'>
       <h3 data-slot='settings-heading' className='text-callout font-semibold text-muted-foreground'>
@@ -94,15 +94,20 @@ function SettingsGroup(props: SettingsGroupProps) {
   )
 }
 
-function AppearanceControl(props: Pick<SettingsSheetProps, 'words' | 'appearance'>) {
+interface AppearanceControlProps {
+  label: string
+  options: readonly SegmentedOption<Appearance>[]
+}
+
+export function AppearanceControl(props: AppearanceControlProps) {
   const theme = useTheme()
 
   return (
     <Segmented
-      label={props.words.appearance}
-      value={props.appearance.find((option) => option.value === theme.theme)?.value ?? 'system'}
+      label={props.label}
+      value={props.options.find((option) => option.value === theme.theme)?.value ?? 'system'}
       onValueChange={(value) => theme.setTheme(value)}
-      options={props.appearance}
+      options={props.options}
     />
   )
 }
@@ -145,14 +150,17 @@ export function SettingsSheet(props: SettingsSheetProps) {
     <ResponsiveDialog open={open} onOpenChange={setOpen}>
       <ResponsiveDialogTrigger render={props.trigger} />
       {/* Its rows are taller than a phone on its side, where it is a dialog, so it ends inside the screen and scrolls. */}
-      <ResponsiveDialogContent className='sm:max-h-[calc(100dvh-var(--spacing)*8)] sm:grid-rows-[auto_minmax(0,1fr)]'>
-        <ResponsiveDialogHeader>
+      <ResponsiveDialogContent
+        closeLabel={props.words.close}
+        className='sm:max-h-[calc(100dvh-var(--spacing)*8)] sm:grid-rows-[auto_minmax(0,1fr)]'
+      >
+        <ResponsiveDialogHeader className='ps-6.25 sm:ps-0'>
           <ResponsiveDialogTitle>{props.words.title}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
         {/* As wide as a segmented control bleeds for its shadow, or that would scroll the sheet sideways. */}
         <ResponsiveDialogBody className='flex flex-col gap-6 px-6.25 pb-6 sm:-mx-2.5 sm:px-2.5 sm:pb-0'>
           <SettingsGroup title={props.words.appearance}>
-            <AppearanceControl words={props.words} appearance={props.appearance} />
+            <AppearanceControl label={props.words.appearance} options={props.appearance} />
           </SettingsGroup>
 
           <SettingsGroup title={props.words.language}>
@@ -211,26 +219,26 @@ export function SettingsSheet(props: SettingsSheetProps) {
   )
 }
 
-interface SettingsButtonProps extends Omit<React.ComponentProps<'button'>, 'children' | 'type'> {
-  /** What it does, for a reader: it shows a glyph alone. */
+interface SettingsRowProps extends Omit<React.ComponentProps<'button'>, 'children' | 'type'> {
   label: string
 }
 
-/** The round button at the end of Today's title. What opens the sheet hands it its behaviour, so it passes that on. */
-export function SettingsButton({ label, className, ...props }: SettingsButtonProps) {
+/** The way here from the store picker, as a card of one row. What opens the sheet hands it its behaviour. */
+export function SettingsRow({ label, className, ...props }: SettingsRowProps) {
   return (
     <button
-      data-slot='settings-button'
+      data-slot='settings-row'
       {...props}
       type='button'
-      aria-label={label}
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground material-glass',
+        'flex min-h-11 w-full shrink-0 items-center gap-3 rounded-3xl border border-border bg-card px-3.5 text-start text-body font-semibold text-foreground hover:bg-muted',
         FOCUS,
         className
       )}
     >
-      <Icon icon={Settings01Icon} size={22} strokeWidth={1.8} />
+      <Icon icon={Settings01Icon} size={20} strokeWidth={1.8} className='text-muted-foreground' />
+      <span className='min-w-0 grow'>{label}</span>
+      <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2.4} className='text-muted-foreground' />
     </button>
   )
 }

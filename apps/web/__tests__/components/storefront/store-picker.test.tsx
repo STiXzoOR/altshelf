@@ -1,3 +1,4 @@
+import type * as React from 'react'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +18,7 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
 
 /** The store switcher as a phone has it (redesign §7.2): the same stores in the same words, each with its one line. */
 const WORDS = {
-  all: 'every store',
+  all: 'Every store',
   pal: 'PAL',
   classic: 'Classic',
   sidestore: 'SideStore',
@@ -36,18 +37,21 @@ const LINES = {
 
 const OPTIONS = storeOptions(WORDS)
 
-async function openPicker() {
+async function openPicker(more?: React.ReactNode) {
   const user = userEvent.setup()
   render(
     <StorePicker
-      trigger={<StorePickerButton label='Store' connective='for' store='every store' />}
+      trigger={<StorePickerButton label='Store' option={OPTIONS[0]!} />}
       title='Get opens'
+      closeLabel='Close'
       options={OPTIONS}
       lines={LINES}
       note='Choosing a store lists only what it can install.'
-    />
+    >
+      {more}
+    </StorePicker>
   )
-  await user.click(screen.getByRole('button', { name: /every store/ }))
+  await user.click(screen.getByRole('button', { name: /Every store/ }))
   return { user, sheet: await screen.findByRole('dialog', { name: 'Get opens' }) }
 }
 
@@ -71,7 +75,7 @@ describe('store-picker', () => {
       expect(radios[index]).toHaveAccessibleName(option.label)
       expect(radios[index]).toHaveAccessibleDescription(LINES[option.value])
     }
-    expect(radios[0]).toHaveAccessibleName('every store')
+    expect(radios[0]).toHaveAccessibleName('Every store')
     expect(chosen()).toEqual([radios[0]])
     expect(within(opened.sheet).getByText('Choosing a store lists only what it can install.')).toBeInTheDocument()
   })
@@ -89,7 +93,7 @@ describe('store-picker', () => {
 
   it('moves the choice with the arrows and makes it with Space, so a keyboard reader can pass a store by', async () => {
     const opened = await openPicker()
-    screen.getByRole('radio', { name: 'every store' }).focus()
+    screen.getByRole('radio', { name: 'Every store' }).focus()
 
     await opened.user.keyboard('{ArrowDown}{ArrowDown}')
     expect(screen.getByRole('radio', { name: 'Classic' })).toHaveFocus()
@@ -101,22 +105,56 @@ describe('store-picker', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
+  it('takes Enter as it takes Space', async () => {
+    const opened = await openPicker()
+    screen.getByRole('radio', { name: 'Every store' }).focus()
+
+    await opened.user.keyboard('{ArrowDown}{Enter}')
+
+    expect(document.cookie).toContain('altshelf-store=pal')
+    expect(refresh).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('shows each store’s icon at 36px, the site’s own mark for every store', async () => {
+    const opened = await openPicker()
+    const rows = [...opened.sheet.querySelectorAll('[data-slot="store-picker-option"]')]
+    const icons = rows.map((row) => row.querySelector<HTMLElement>('[data-slot="store-icon"]'))
+
+    expect(icons.map((icon) => icon?.style.width)).toEqual(STORE_FILTERS.map(() => '36px'))
+    expect(icons.map((icon) => icon?.querySelector('[data-slot="logo-mark"]') !== null)).toEqual([
+      true,
+      ...STORE_FILTERS.slice(1).map(() => false)
+    ])
+  })
+
+  it('has a Close, and puts what the caller adds under the stores', async () => {
+    const opened = await openPicker(<button type='button'>Settings</button>)
+    const more = within(opened.sheet).getByRole('button', { name: 'Settings' })
+
+    expect(
+      within(opened.sheet).getByRole('radiogroup').compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    await opened.user.click(within(opened.sheet).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('forgets a choice that was moved to and not made', async () => {
     const opened = await openPicker()
-    screen.getByRole('radio', { name: 'every store' }).focus()
+    screen.getByRole('radio', { name: 'Every store' }).focus()
     await opened.user.keyboard('{ArrowDown}{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    await opened.user.click(screen.getByRole('button', { name: /every store/ }))
+    await opened.user.click(screen.getByRole('button', { name: /Every store/ }))
     await screen.findByRole('dialog', { name: 'Get opens' })
 
-    expect(chosen()).toEqual([screen.getByRole('radio', { name: 'every store' })])
+    expect(chosen()).toEqual([screen.getByRole('radio', { name: 'Every store' })])
   })
 
   it('closes on the store that is already chosen, and asks for nothing', async () => {
     const opened = await openPicker()
 
-    await opened.user.click(within(opened.sheet).getByText('every store'))
+    await opened.user.click(within(opened.sheet).getByText('Every store'))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(refresh).not.toHaveBeenCalled()
@@ -137,17 +175,24 @@ describe('store-picker', () => {
 })
 
 describe('the picker’s button', () => {
-  it('is a pill of glass that reads "for every store", 36px drawn and 44 to a finger', () => {
-    render(<StorePickerButton label='Store' connective='for' store='every store' />)
-    const button = screen.getByRole('button', { name: 'Store: for every store' })
+  it('is a pill of glass with the store’s icon and name, 36px drawn and 44 to a finger', () => {
+    const view = render(<StorePickerButton label='Store' option={OPTIONS[0]!} />)
+    const button = screen.getByRole('button', { name: 'Store: Every store' })
 
     expect(button).toHaveClass('h-9', 'rounded-full', 'material-glass', 'text-foreground', 'focus-visible:ring-3')
     expect(button).toHaveClass('after:absolute', 'after:-inset-y-1')
-    expect(screen.getByText('every store')).toHaveClass('font-semibold')
+    expect(view.container.querySelector<HTMLElement>('[data-slot="store-icon"]')?.style.width).toBe('24px')
+  })
+
+  it('gives up its name where the title leaves no room, and keeps it for a reader who listens', () => {
+    render(<StorePickerButton label='Store' option={OPTIONS[1]!} />)
+
+    expect(screen.getByText('PAL')).toHaveClass('@max-[10.25rem]/accessory:hidden')
+    expect(screen.getByRole('button')).toHaveAttribute('aria-label', 'Store: PAL')
   })
 
   it('is a plain fill inside a sheet, which is where glass would be on glass', () => {
-    render(<StorePickerButton label='Store' store='PAL' tone='plain' />)
+    render(<StorePickerButton label='Store' option={OPTIONS[1]!} tone='plain' />)
     const button = screen.getByRole('button', { name: 'Store: PAL' })
 
     expect(button).toHaveClass('bg-muted', 'min-h-11')

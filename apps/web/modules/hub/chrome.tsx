@@ -110,7 +110,7 @@ export function HubChrome(props: HubChromeProps) {
             search={search}
             label={nav('tabs')}
             sidebarToggle={
-              <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')}>
+              <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')} closeLabel={preferences('close')}>
                 <StorefrontSidebar {...sidebar} variant='panel' />
               </SidebarPanel>
             }

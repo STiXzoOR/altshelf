@@ -32,10 +32,11 @@ const OPEN = parseAsBoolean.withDefault(false).withOptions({ history: 'push' })
 function Island(props: SubmitDialogProps) {
   const [open, setOpen] = useQueryState('submit', OPEN)
   const t = useTranslations('submit')
+  const shared = useTranslations('settings')
 
   return (
     <ResponsiveDialog open={open} onOpenChange={(next) => void setOpen(next ? true : null)}>
-      <ResponsiveDialogContent className='sm:max-w-xl'>
+      <ResponsiveDialogContent closeLabel={shared('close')} className='sm:max-w-xl'>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{t('lede')}</ResponsiveDialogDescription>

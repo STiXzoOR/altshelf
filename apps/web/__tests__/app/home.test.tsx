@@ -1,5 +1,4 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
@@ -54,7 +53,7 @@ describe('the home page', () => {
 
     const stack = view.container.querySelector('[data-slot="front-stack"]')
     // apps.apple.com: the Today row 8px under the title box on a phone, 16 from lg.
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'lg:px-10', 'pt-2', 'sm:pt-6', 'lg:pt-4')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'pt-2', 'sm:pt-6', 'lg:pt-4')
     expect(stack).not.toHaveClass('lg:gap-10', 'px-4', 'sm:px-6')
     expect(view.container.querySelector('[data-slot="today-row"]')).toHaveClass('sm:pb-4.5')
   })
@@ -169,49 +168,24 @@ describe('the home page', () => {
 
 describe('the front’s title', () => {
   for (const device of ['phone', 'tablet'] as const) {
-    it(`has the settings at its end on a ${device}, where the App Store has the account`, async () => {
-      const view = await renderPage(await Home(params), { device })
-      const accessory = view.container.querySelector<HTMLElement>('[data-slot="page-title-accessory"]') as HTMLElement
-
-      expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
-      expect(within(accessory).getByRole('button', { name: 'Open settings' })).toBeInTheDocument()
-    })
-  }
-
-  it('has none on a desktop, whose sidebar has them at its foot', async () => {
-    const view = await renderPage(await Home(params))
-    const accessory = view.container.querySelector<HTMLElement>('[data-slot="page-title-accessory"]') as HTMLElement
-
-    expect(within(accessory).queryByRole('button')).toBeNull()
-  })
-})
-
-describe('the front’s store chip', () => {
-  it('says whose store the page is under the title on a phone, and opens the picker', async () => {
-    const user = userEvent.setup()
-    stubMatchMediaAtWidth(390)
-    document.cookie = 'altshelf-store=pal; path=/'
-    await renderPage(await Home(at('pal')), { device: 'phone' })
-    const chip = within(screen.getByRole('main')).getByRole('button', { name: 'Store: for PAL' })
-
-    await user.click(chip)
-
-    const sheet = await screen.findByRole('dialog', { name: 'Get opens' })
-    expect(within(sheet).getAllByRole('radio')).toHaveLength(6)
-    expect(within(sheet).getByRole('radio', { name: 'PAL' })).toHaveAccessibleDescription(
-      'Adds the source to AltStore PAL, which installs from it.'
-    )
-    document.cookie = 'altshelf-store=; path=/; max-age=0'
-  })
-
-  for (const device of ['tablet', 'desktop'] as const) {
-    it(`is not on a ${device}, whose sidebar has the switcher`, async () => {
-      await renderPage(await Home(params), { device })
+    it(`has the store pill at its end on a ${device}, already saying whose page it is`, async () => {
+      document.cookie = 'altshelf-store=pal; path=/'
+      await renderPage(await Home(at('pal')), { device })
       const main = within(screen.getByRole('main'))
+      const accessory = main.getByRole('button', { name: 'Store: PAL' }).closest('[data-slot="page-title-accessory"]')
 
-      expect(main.queryByRole('button', { name: /^Store: for/ })).toBeNull()
+      expect(accessory?.parentElement).toContainElement(main.getByRole('heading', { level: 1, name: 'Today' }))
+      // One pill and one sheet (amendment 39): no circle for the settings beside it, and no chip on a line below.
+      expect(main.getAllByRole('button', { name: /^Store:|settings/i })).toHaveLength(1)
+      document.cookie = 'altshelf-store=; path=/; max-age=0'
     })
   }
+
+  it('has none on a desktop, whose sidebar has the switcher and the settings', async () => {
+    await renderPage(await Home(params))
+
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: /^Store:/ })).toBeNull()
+  })
 })
 
 describe('the front’s cost', () => {

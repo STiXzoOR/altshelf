@@ -3,23 +3,26 @@ import { expect, screen, userEvent, within } from 'storybook/test'
 import { StorePicker, StorePickerButton } from '@/components/storefront/store-picker'
 import { storeOptions } from '@/modules/shell/store-options'
 
-/** The store switcher's words as a phone sheet, behind the "for every store ⌄" pill under Today's title. */
+const OPTIONS = storeOptions({
+  all: 'Every store',
+  pal: 'PAL',
+  classic: 'Classic',
+  sidestore: 'SideStore',
+  feather: 'Feather',
+  livecontainer: 'LiveContainer'
+})
+
+/** The store switcher's words as a phone sheet, behind the pill at the end of a page's title. */
 const meta: Meta<typeof StorePicker> = {
   title: 'Storefront/Store picker',
   component: StorePicker,
   parameters: { layout: 'fullscreen' },
   globals: { viewport: { value: 'phone', isRotated: false } },
   args: {
-    trigger: <StorePickerButton label='Store' connective='for' store='every store' />,
+    trigger: <StorePickerButton label='Store' option={OPTIONS[0]!} />,
     title: 'Get opens',
-    options: storeOptions({
-      all: 'every store',
-      pal: 'PAL',
-      classic: 'Classic',
-      sidestore: 'SideStore',
-      feather: 'Feather',
-      livecontainer: 'LiveContainer'
-    }),
+    closeLabel: 'Close',
+    options: OPTIONS,
     lines: {
       all: 'Shows every app, and asks which store each time you tap Get.',
       pal: 'Adds the source to AltStore PAL, which installs from it.',
@@ -46,12 +49,12 @@ export const Closed: Story = {}
 
 export const Open: Story = {
   play: async (context) => {
-    await userEvent.click(within(context.canvasElement).getByRole('button', { name: 'Store: for every store' }))
+    await userEvent.click(within(context.canvasElement).getByRole('button', { name: 'Store: Every store' }))
     await expect(await screen.findByRole('dialog', { name: 'Get opens' })).toBeVisible()
   }
 }
 
 /** The settings' own row: a plain fill, because the sheet under it is where the glass is. */
 export const FromTheSettings: Story = {
-  args: { trigger: <StorePickerButton label='Store' store='every store' tone='plain' /> }
+  args: { trigger: <StorePickerButton label='Store' option={OPTIONS[0]!} tone='plain' /> }
 }

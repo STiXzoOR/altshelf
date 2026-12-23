@@ -24,9 +24,14 @@ export const SHEET_CLASSNAME = [
  * viewport around it, so a pull has to chain out of the content. It lifts the rule from what scrolls inside a sheet, as
  * `ResponsiveDialogBody` does, but not from a box that only clips, and Chrome obeys it there since 144: the pull would
  * stop at this box and the sheet would not close. UI SDK keeps the scroll from the page itself.
+ *
+ * It keeps its contents under another sheet, where the registry's fade: that one may be the shorter, and this would then
+ * stand above it as an empty pane. Its step back and its dimming say which of the two is on top.
  */
-export const SHEET_BODY_CLASSNAME =
-  'flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-nested-open/drawer-popup:opacity-0'
+export const SHEET_BODY_CLASSNAME = 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit] select-text'
+
+/** The mark at its top that says a finger can move it. */
+export const SHEET_GRABBER_CLASSNAME = 'absolute inset-x-0 top-2 mx-auto h-1.25 w-9 rounded-full bg-accent'
 
 export const SHEET_TITLE_CLASSNAME = 'text-base font-medium text-foreground'
 

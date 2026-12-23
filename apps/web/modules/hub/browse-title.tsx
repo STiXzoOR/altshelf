@@ -1,7 +1,11 @@
 import { getTranslations } from 'next-intl/server'
 import { PageTitle } from '@/components/storefront/page-title'
+import type { StoreFilter } from '@/modules/shell/preferences'
+import { StorePill } from '@/modules/shell/store-pill'
 
 interface BrowseTitleProps {
+  /** The reader's store, from the page's path (ADR 0048). */
+  store: StoreFilter
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
@@ -18,5 +22,10 @@ export async function BrowseTitle(props: BrowseTitleProps) {
   const raw = (await props.searchParams).q
   const query = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? ''
 
-  return <PageTitle title={query === '' ? t('browseTitle') : t('resultsFor', { query })} />
+  return (
+    <PageTitle
+      title={query === '' ? t('browseTitle') : t('resultsFor', { query })}
+      accessory={<StorePill known={props.store} />}
+    />
+  )
 }

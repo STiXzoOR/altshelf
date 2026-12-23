@@ -173,7 +173,7 @@ describe('the hub chrome’s sidebar', () => {
     await user.click(screen.getByRole('button', { name: /^Store:/ }))
 
     expect((await screen.findAllByRole('menuitemradio')).map((item) => item.textContent)).toEqual([
-      'every store',
+      'Every store',
       'PAL',
       'Classic',
       'SideStore',
@@ -227,9 +227,13 @@ describe('the hub chrome’s sidebar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Settings' }))
     const sheet = await screen.findByRole('dialog', { name: 'Settings' })
-    await user.click(within(sheet).getByRole('button', { name: 'Store: every store' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Store: Every store' }))
+    const picker = await screen.findByRole('dialog', { name: 'Get opens' })
 
-    expect(await screen.findByRole('dialog', { name: 'Get opens' })).toBeInTheDocument()
+    // The stores alone: the settings under it have the rest.
+    expect(within(picker).getAllByRole('radio')).toHaveLength(6)
+    expect(within(picker).queryByRole('group', { name: 'Appearance' })).toBeNull()
+    expect(within(picker).queryByRole('button', { name: 'Settings' })).toBeNull()
   })
 
   it('opens from the top bar on a tablet, as the same sidebar in a panel', async () => {

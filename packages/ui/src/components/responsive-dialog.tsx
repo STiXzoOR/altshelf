@@ -10,6 +10,7 @@ import {
 import {
   Dialog,
   DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -25,6 +26,7 @@ import {
   SHEET_CLASSNAME,
   SHEET_DESCRIPTION_CLASSNAME,
   SHEET_FOOTER_CLASSNAME,
+  SHEET_GRABBER_CLASSNAME,
   SHEET_HEADER_CLASSNAME,
   SHEET_TITLE_CLASSNAME
 } from '@altshelf/ui/lib/sheet'
@@ -153,6 +155,8 @@ export function ResponsiveDialogTrigger(props: React.ComponentProps<typeof Dialo
 }
 
 interface PhoneSheetProps extends ResponsiveContentProps {
+  /** The Close's word, and with it the mark that says a finger can move the sheet. A question has neither. */
+  closeLabel?: string
   /** Said instead of `dialog`, for a question that must be answered. */
   role?: 'alertdialog'
 }
@@ -189,9 +193,13 @@ export function PhoneSheet(props: PhoneSheetProps) {
         className={cn(SHEET_CLASSNAME, props.className)}
         style={{ '--drawer-content-max-height': '92dvh' } as React.CSSProperties}
       >
+        {props.closeLabel === undefined ? null : (
+          <div data-slot='drawer-grabber' aria-hidden='true' className={SHEET_GRABBER_CLASSNAME} />
+        )}
         <div data-slot='drawer-content' className={SHEET_BODY_CLASSNAME}>
           {props.children}
         </div>
+        {props.closeLabel === undefined ? null : <DialogCloseButton label={props.closeLabel} />}
       </DialogContentPrimitive>
     </>
   )
@@ -239,7 +247,12 @@ export function PhoneSheetDescription({ className, render, ...props }: React.Com
  * drawer's range and therefore safe to write once. The height cap is set as `--drawer-content-max-height`, the
  * variable the sheet's surface already reads, rather than as a `max-h-*` class that would fight it.
  */
-export function ResponsiveDialogContent(props: ResponsiveContentProps) {
+interface ResponsiveDialogContentProps extends ResponsiveContentProps {
+  /** The word of its Close, which every sheet has: a reader who listens has no swipe, no backdrop and no Escape. */
+  closeLabel: string
+}
+
+export function ResponsiveDialogContent(props: ResponsiveDialogContentProps) {
   const dialog = useDialogContext()
 
   if (dialog.isDrawer) {
@@ -248,6 +261,7 @@ export function ResponsiveDialogContent(props: ResponsiveContentProps) {
 
   return (
     <DialogContent
+      closeLabel={props.closeLabel}
       {...(props.className === undefined ? {} : { className: props.className })}
       overlayProps={dialog.ancestorOpen ? undefined : { className: 'data-nested:block' }}
     >
@@ -257,9 +271,16 @@ export function ResponsiveDialogContent(props: ResponsiveContentProps) {
 }
 
 export function ResponsiveDialogHeader(props: React.ComponentProps<'div'>) {
-  const Header = useDialogContext().isDrawer ? PhoneSheetHeader : DialogHeader
+  const isDrawer = useDialogContext().isDrawer
+  const Header = isDrawer ? PhoneSheetHeader : DialogHeader
 
-  return <Header {...props} />
+  // Both leave the Close its corner. A drawer's starts at the start, as iOS titles a sheet with a Close beside it.
+  return (
+    <Header
+      {...props}
+      className={cn(isDrawer ? 'pe-14 group-data-[side=bottom]/drawer-popup:text-start' : 'pe-10', props.className)}
+    />
+  )
 }
 
 /**

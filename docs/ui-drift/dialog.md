@@ -21,5 +21,9 @@ its own when nothing above it is open. An overlay inside another draws no backdr
 right for a genuine nesting and wrong during a swap, where the outgoing shell is still open for the length of its exit
 animation and the incoming one would appear undimmed.
 
+Its Close takes its word as `closeLabel`, because the registry's says "Close" in every language, and is a muted circle
+of 32px with a 44px target. `DialogCloseButton` is that button on its own, for a sheet that is not a `DialogContent`.
+The footer's own Close button went with its English word; nothing used it.
+
 **Revert when:** the registry adopts a shared backdrop of its own, or exposes the backdrop for configuration. Until then
 this is a deliberate divergence, not a missed upgrade.

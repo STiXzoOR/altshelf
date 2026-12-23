@@ -178,8 +178,8 @@
     "unavailableOn": "Not available on {store}"
   },
   "settings": {
+    "close": "Close",
     "title": "Settings",
-    "open": "Open settings",
     "language": "Language",
     "sensitiveLabel": "Sensitive content",
     "sensitiveBlur": "Blur",
@@ -194,7 +194,7 @@
     "storePickerTitle": "Get opens",
     "storePickerNote": "Choosing a store lists only what it can install.",
     "appearanceLabel": "Appearance",
-    "storeAll": "All",
+    "storeAll": "Every store",
     "storePal": "PAL",
     "storeClassic": "Classic",
     "storeSidestore": "SideStore",

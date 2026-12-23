@@ -12,9 +12,11 @@ Only the scrim is shared. This component keeps its own 150 ms opacity transition
 flattening motion into the constant would trade a real affordance for a tidier value.
 
 The parts are UI SDK's `Dialog` (ADR 0049), as the registry's are Base UI's `Dialog`, and not its `Drawer`. A sheet here
-slides 40px and fades in 200 ms, and the phone's menu comes out from under the bar; `Drawer` would carry it in from
-beyond the screen's edge, over the bar, on a spring. There is no `SheetPortal`: the sheet is rendered into the body
-(`hooks/use-body.ts`).
+slides 40px and fades in 200 ms; `Drawer` would carry it in on a spring, and is a second engine for every page to load.
+There is no `SheetPortal`: the sheet is rendered into the body (`hooks/use-body.ts`).
+
+There is no Close built in: the registry's says "Close" in English, and the one caller that wants a Close places its
+own.
 
 **Revert when:** the registry adopts a shared backdrop of its own. Until then this is a deliberate divergence, not a
 missed upgrade.

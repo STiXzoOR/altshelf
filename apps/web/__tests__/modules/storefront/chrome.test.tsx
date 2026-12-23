@@ -105,7 +105,7 @@ describe('the storefront chrome, inside the hub', () => {
     await user.click(screen.getByRole('button', { name: /^Store:/ }))
 
     expect((await screen.findAllByRole('menuitemradio')).map((item) => item.textContent)).toEqual([
-      'every store',
+      'Every store',
       'PAL',
       'Classic',
       'SideStore',
