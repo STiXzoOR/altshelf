@@ -17,6 +17,7 @@ import { Text } from '@/components/storefront/text'
 import type { NewsItem, SourceDetail } from '@/data/types'
 import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
+import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 /**
@@ -121,6 +122,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
   const t = useTranslations('source')
   const hub = useTranslations('hub')
   const app = useTranslations('app')
+  const labelWords = labelWordsOf(useTranslations('labels'))
   const notices = useTranslations('notices')
   const format = useFormatter()
   const source = props.source
@@ -260,7 +262,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
               listings={props.listings.slice(0, APPS_ON_HOME)}
               label={t('apps')}
               getLabel={hub('view')}
-              betaLabel={app('beta')}
+              labelWords={labelWords}
               revealLabel={notices('reveal')}
               hrefFor={props.hrefFor}
             />

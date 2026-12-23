@@ -296,9 +296,9 @@
   --radius-4xl: 32px;
   --radius-5xl: 38px;
 
-  /* The icon mask apps.apple.com applies to an app icon: a ratio of the element, so `rounded-icon` is the corner
-     of every icon at every size (ADR 0040). */
-  --radius-icon: 23%;
+  /* The corner of an iOS icon: a ratio of the element, so `rounded-icon` is the corner of every icon at every size
+     (ADR 0040). Where the browser draws a superellipse it is one, below. */
+  --radius-icon: 22.37%;
 
   /* The App Store's two shadows — --shadow-small under every card and lockup artwork, --shadow-medium under the
      hero — the same in both schemes. */
@@ -436,6 +436,20 @@
 button:not(:disabled),
 [role='button']:not(:disabled) {
   cursor: pointer;
+}
+
+/**
+ * The icon as iOS draws it: a superellipse, whose curve has no point where it starts. A browser without `corner-shape`
+ * keeps the plain 22.37 % corner. The radius is half the side here, because the shape is what rounds it.
+ */
+@supports (corner-shape: superellipse(2.32)) {
+  :root {
+    --radius-icon: 50%;
+  }
+
+  .rounded-icon {
+    corner-shape: superellipse(2.32);
+  }
 }
 
 /**

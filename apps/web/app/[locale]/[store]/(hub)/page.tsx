@@ -22,6 +22,7 @@ import { hub } from '@/data/hub'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
+import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 
@@ -89,6 +90,7 @@ async function Front(props: FrontProps) {
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const source = await getTranslations('source')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const format = await getFormatter()
 
@@ -156,7 +158,7 @@ async function Front(props: FrontProps) {
 
   const columns = {
     getLabel: t('view'),
-    betaLabel: words('beta'),
+    labelWords: labelWordsOf(labels),
     revealLabel: notices('reveal'),
     hrefFor
   }

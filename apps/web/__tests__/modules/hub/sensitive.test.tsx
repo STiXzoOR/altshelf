@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DELTA } from '@altshelf/constants/test-support/catalog'
+import { DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import AppPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/page'
-import { AppRow } from '@/components/storefront/app-row'
+import { Lockup } from '@/components/storefront/lockup'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -36,19 +36,28 @@ describe('flagged artwork across the hub', () => {
     // page does, and blurring only one of them is the same as blurring none.
     // The artwork carries an empty `alt` — it is decoration beside the name, not a second copy of it — so it is
     // found by its slot rather than by a role.
-    const view = render(<AppRow listing={FLAGGED} label='Get' href='/apps/x' />)
+    const view = render(<Lockup listing={FLAGGED} size={56} pill='Get' labelWords={LABEL_WORDS} href='/apps/x' />)
 
     expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).not.toBeNull()
   })
 
   it('leaves unflagged artwork alone', () => {
-    const view = render(<AppRow listing={DELTA} label='Get' href='/apps/x' />)
+    const view = render(<Lockup listing={DELTA} size={56} pill='Get' labelWords={LABEL_WORDS} href='/apps/x' />)
 
     expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).toBeNull()
   })
 
   it('offers a control to reveal one image without storing a preference', () => {
-    render(<AppRow listing={FLAGGED} label='Get' href='/apps/x' revealLabel='Show this artwork' />)
+    render(
+      <Lockup
+        listing={FLAGGED}
+        size={56}
+        pill='Get'
+        labelWords={LABEL_WORDS}
+        href='/apps/x'
+        revealLabel='Show this artwork'
+      />
+    )
 
     expect(screen.getByRole('button', { name: 'Show this artwork' })).toBeInTheDocument()
   })

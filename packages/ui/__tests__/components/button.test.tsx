@@ -41,10 +41,20 @@ describe('the pill', () => {
     }
   })
 
-  it("is 32px tall at 7 × 16 with the App Store's 13px bold from sm, and iOS's 28px with 15px below", () => {
+  it('is 30px tall, 28 on a desktop, never narrower than 72, with its word at 15px on every device', () => {
     const pill = classes({ variant: 'pill', size: 'pill' })
 
-    for (const expected of ['h-8', 'px-4', 'text-headline']) {
+    for (const expected of ['h-7.5', 'desktop:h-7', 'min-w-18', 'px-4', 'text-body']) {
+      expect(pill).toContain(expected)
+    }
+    // `text-headline` is 13 on a desktop.
+    expect(pill).not.toContain('text-headline')
+  })
+
+  it('answers a finger 8px beyond what is drawn, which is 44 at least', () => {
+    const pill = classes({ variant: 'pill', size: 'pill' })
+
+    for (const expected of ['relative', 'after:absolute', 'after:-inset-2']) {
       expect(pill).toContain(expected)
     }
   })

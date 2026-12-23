@@ -36,6 +36,20 @@ describe('trust-badge', () => {
     expect(official.container.textContent).not.toBe(unverified.container.textContent)
   })
 
+  it('is the trust badge for a level a reviewer vouches for, and quieter for the two nobody does', () => {
+    const variantOf = (trust: 'official' | 'developer' | 'community' | 'unverified') => {
+      const view = render(<TrustBadge trust={trust} labels={LABELS} />)
+      const variant = view.container.querySelector('[data-slot="trust-badge"]')?.getAttribute('data-variant')
+      view.unmount()
+      return variant
+    }
+
+    expect(variantOf('official')).toBe('trust')
+    expect(variantOf('developer')).toBe('trust')
+    expect(variantOf('community')).toBe('label')
+    expect(variantOf('unverified')).toBe('label')
+  })
+
   it('has no axe violations', async () => {
     const view = render(<TrustBadge trust='official' labels={LABELS} />)
     const results = await axe(view.container)

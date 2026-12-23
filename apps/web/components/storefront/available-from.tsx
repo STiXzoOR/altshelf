@@ -1,11 +1,13 @@
 import type * as React from 'react'
 import type { CarrierView } from '@altshelf/constants/catalog'
+import type { Label } from '@altshelf/constants/labels'
 import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { LabelBadges } from '@/components/storefront/lockup'
 import { SourceIcon } from '@/components/storefront/source-icon'
 
 /**
@@ -15,7 +17,8 @@ import { SourceIcon } from '@/components/storefront/source-icon'
  * versions, different signers — so one button for the app would have to choose, and choosing silently is how a
  * person ends up with a build they did not pick.
  *
- * The row is not the link: the name goes to that carrier's page for the app, and the control at the end is that
+ * It is dressed as the lockup is, and carries the labels of its own copy, but it is not one: a lockup shows an app, and
+ * this row shows a source. The row is not the link: the name goes to that carrier's page for the app, and the control at the end is that
  * carrier's own install sheet — the page builds it through `installFor`, because a component cannot render the
  * feature module that owns the deep links (ADR 0037). Without `installFor` the control is a link to the same page,
  * which is what a story shows. The row also carries a health dot with its own tooltip, and a link wrapping a
@@ -29,6 +32,8 @@ interface AvailableFromProps {
   /** What the canonical source is called — "Recommended", in the caller's words. */
   canonicalLabel: string
   healthLabels: HealthLabels
+  /** What each label is called. */
+  labelWords: Readonly<Record<Label, string>>
   /** The install control for one carrier — the page's install sheet, given that carrier's feed. */
   installFor?: ((carrier: CarrierView) => React.ReactNode) | undefined
   className?: string | undefined
@@ -53,31 +58,36 @@ export function AvailableFrom(props: AvailableFromProps) {
             key={carrier.source.slug}
             role='listitem'
             data-slot='available-from-row'
-            className='rounded-none border-0 border-b border-border/60 px-0'
+            className='flex-nowrap gap-3 rounded-none border-0 border-b-[0.5px] border-border px-0 py-3 desktop:gap-3.5'
           >
-            <ItemMedia variant='image' className='size-10 self-center rounded-full'>
+            <ItemMedia variant='image' className='size-12 self-center rounded-full'>
               <SourceIcon source={carrier.source} />
             </ItemMedia>
-            <ItemContent className='min-w-0 gap-1'>
-              <p className='flex items-center gap-2 truncate text-base font-semibold'>
-                <IntentLink href={carrier.installHref} data-slot='available-from-name' className='truncate'>
+            <ItemContent className='min-w-0 gap-0'>
+              <p className='flex items-center gap-2'>
+                <IntentLink
+                  href={carrier.installHref}
+                  data-slot='available-from-name'
+                  className='truncate text-title-3 font-semibold'
+                >
                   {carrier.source.name}
                 </IntentLink>
-                {carrier.canonical ? <Badge variant='secondary'>{props.canonicalLabel}</Badge> : null}
+                {carrier.canonical ? <Badge variant='trust'>{props.canonicalLabel}</Badge> : null}
               </p>
               <span className='flex items-center gap-3'>
                 {carrier.version === undefined ? null : (
-                  <span className='text-xs text-muted-foreground tabular-nums'>{carrier.version}</span>
+                  <span className='text-callout text-muted-foreground tabular-nums'>{carrier.version}</span>
                 )}
                 <HealthDot health={carrier.source.health} labels={props.healthLabels} />
               </span>
+              <LabelBadges labels={carrier.labels} labelWords={props.labelWords} />
             </ItemContent>
             <ItemActions>
               {props.installFor === undefined ? (
                 <IntentLink
                   href={carrier.installHref}
                   aria-label={`${props.installLabel} — ${carrier.source.name}`}
-                  className={cn(buttonVariants({ variant: 'pill', size: 'sm' }))}
+                  className={cn(buttonVariants({ variant: 'pill', size: 'pill' }))}
                 >
                   {props.installLabel}
                 </IntentLink>

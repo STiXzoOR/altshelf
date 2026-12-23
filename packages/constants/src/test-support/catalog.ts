@@ -9,6 +9,17 @@
  * `next/image` may transform it, and Clip's is not, so it must pass through untouched.
  */
 import type { CarrierView, Listing, NewsItemView, SourceView } from '@altshelf/constants/catalog'
+import type { Label } from '@altshelf/constants/labels'
+
+/** Each label as the English catalogue words it, for a component that takes its words as a prop. */
+export const LABEL_WORDS: Readonly<Record<Label, string>> = {
+  mature: 'Mature',
+  tweaked: 'Tweaked build',
+  jailbreak: 'Needs a jailbreak',
+  beta: 'Beta',
+  'pal-only': 'AltStore PAL only',
+  patreon: 'Patreon'
+}
 
 export const DELTA: Listing = {
   app: {

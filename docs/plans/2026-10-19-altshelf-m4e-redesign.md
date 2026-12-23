@@ -2143,7 +2143,7 @@ it('orders labels as LABELS does', () =>
     `apps/web/modules/shell/labels.ts`. It reads Task 22's messages: `labels.mature`, `tweaked`, `jailbreak`, `beta`,
     `palOnly` and `patreon`.
 
-- [ ] Failing tests, `lockup.test.tsx`. Port `app-row.test.tsx`'s behaviours under the new names (the row is the link;
+- [x] Failing tests, `lockup.test.tsx`. Port `app-row.test.tsx`'s behaviours under the new names (the row is the link;
       no link without `href`; the name and subtitle; the developer fallback; `heading`; `data-name`, `data-category` and
       `data-kinds`; long-word breaking; rank; axe), then add:
   - `'renders the action beside the link, never inside it'`, which pins nested-interactive: `action` is a sibling of the
@@ -2154,18 +2154,18 @@ it('orders labels as LABELS does', () =>
     sets only for `'mature'`.
   - `'draws the icon at 64, 56 or 48 with the 22.5 % squircle'`: the icon's radius class is `rounded-icon`.
   - `'on colour, its words are white and its labels translucent white'`.
-- [ ] Failing test, `badge.test.tsx`, `'has a trust and a label variant on the token pair, at caption weight 600'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Failing test, `badge.test.tsx`, `'has a trust and a label variant on the token pair, at caption weight 600'`.
+- [x] Run them; they fail.
+- [x] Implement:
   - `Lockup` on `Item`. When `action` is given, the root is a `div` holding the `Item render=<Link>` and the action side
     by side.
   - The badge variants.
   - Migrate the seven importers, the search-card row and the available-from rows, passing `pill={label}` where they
     showed "View" and the per-copy pill where they showed Get.
   - Delete `AppRow`.
-- [ ] The tests pass. Story: every size and tone, with and without labels, with and without an action.
+- [x] The tests pass. Story: every size and tone, with and without labels, with and without an action.
 - [ ] `pnpm ui:diff`, and record the badge drift.
-- [ ] `pnpm check`; commit `feat(web): one lockup for every app row, with its labels`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `feat(web): one lockup for every app row, with its labels`; `pnpm plan:status`.
 
 ### Task 32: `editorial-card` merges the hero card and the Today card
 

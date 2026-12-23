@@ -13,7 +13,7 @@ import { tintStyle } from '@/lib/tint'
  * (ADR 0040) — a feed sends a `tintColor` with its news — with the artwork covering it where the publisher sent a
  * picture, shaded to the foot, and the words over that foot: the title at title-2 regular, the caption at callout
  * semibold on one line, as the App Store's event card sets them; the chin is 12px around a 48px lockup. The app the item is about, when it names one, sits in the chin under the media as an ordinary
- * `app-row` the page hands in: outside the link, because a card and a row are two destinations.
+ * `lockup` the page hands in: outside the link, because a card and a row are two destinations.
  *
  * `dateLabel` arrives formatted. The component has no locale and must not guess one: §18.
  */
@@ -26,7 +26,7 @@ interface NewsCardProps {
    * groups them under a section heading of its own passes `3`. Skipping a level is an axe failure, not a style.
    */
   level?: 2 | 3
-  /** The app the item is about, as an `app-row` the page has already built. Rendered in the chin. */
+  /** The app the item is about, as a `lockup` the page has already built. Rendered in the chin. */
   app?: React.ReactNode
   /**
    * What stands on the tint when the publisher sent no picture: the named app's icon, else the source's, built by

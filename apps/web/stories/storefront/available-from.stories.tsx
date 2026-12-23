@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { CARRIERS } from '@altshelf/constants/test-support/catalog'
+import { CARRIERS, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { Button } from '@altshelf/ui/components/button'
 import { AvailableFrom } from '@/components/storefront/available-from'
 
@@ -17,7 +17,8 @@ const meta: Meta<typeof AvailableFrom> = {
     heading: 'Available from',
     installLabel: 'Get',
     canonicalLabel: 'Recommended',
-    healthLabels: { healthy: 'Updating normally', degraded: 'Last update failed', unreachable: 'Feed unreachable' }
+    healthLabels: { healthy: 'Updating normally', degraded: 'Last update failed', unreachable: 'Feed unreachable' },
+    labelWords: LABEL_WORDS
   },
   decorators: [
     (Story) => (

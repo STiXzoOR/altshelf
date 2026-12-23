@@ -12,10 +12,10 @@ colour as words on 6 % of itself, 10 % under the pointer, 7 % pressed, the alpha
 quarter for artwork that is light; `tint` is AltStore's own, the publisher pair inverted on a tinted hero, where every
 one of Apple's four would vanish into a ground we do not know. `glass` and `tinted` are the redesign's (redesign §4.2,
 ADR 0045): `glass` is clear glass under white words, for a control on a publisher's artwork, and `tinted` is the key
-colour as glass, for the primary action. The sizes are the App Store's 32px pill at 7 × 16 with 13px bold at every width
-— the website's phone pill is the desktop's — and the chart card's `--subhead-bold` pill. Every one is ordinary utility
-classes on the tokens ADR 0042 declares; the two materials are `@utility material-clear` and `material-tinted` in
-`globals.css`.
+colour as glass, for the primary action. The sizes are the redesign's pill, 30px tall and 28 on a desktop with a 15px
+word on every device and an `::after` that answers a finger over 44px, and the chart card's `--subhead-bold` pill. Every
+one is ordinary utility classes on the tokens ADR 0042 declares; the two materials are `@utility material-clear` and
+`material-tinted` in `globals.css`.
 
 Luma's base carries `active:translate-y-px`. On the App Store nothing moves under a press — the ground darkens (§20.7) —
 so the base here does not. The App Store's pills transition `background-color` alone, 150ms out and 200 under the

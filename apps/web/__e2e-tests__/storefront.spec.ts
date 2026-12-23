@@ -150,7 +150,7 @@ test('a pre-release listing says so on its row', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/sources/stix/apps')
 
-  await expect(page.locator('[data-slot="app-row-badge"]').first()).toHaveText('Beta')
+  await expect(page.locator('[data-slot="lockup-label"]').first()).toHaveText('Beta')
 })
 
 test('on a phone the app page shows the website’s bar, and its drawer lists the source’s own sections', async ({

@@ -29,7 +29,7 @@ describe('item', () => {
 
   it('is the link it is given, so a row has no anchor inside an anchor', () => {
     render(
-      <Item data-slot='app-row' className='p-2' render={<a href='/apps/delta' className='mine' />}>
+      <Item data-slot='lockup' className='p-2' render={<a href='/apps/delta' className='mine' />}>
         <ItemMedia>icon</ItemMedia>
         <ItemContent>
           <ItemTitle>Delta</ItemTitle>
@@ -41,7 +41,7 @@ describe('item', () => {
 
     const link = screen.getByRole('link')
     expect(link).toHaveAttribute('href', '/apps/delta')
-    expect(link).toHaveAttribute('data-slot', 'app-row')
+    expect(link).toHaveAttribute('data-slot', 'lockup')
     expect(link).toHaveClass('mine', 'p-2')
     for (const slot of ['item-media', 'item-content', 'item-title', 'item-description', 'item-actions']) {
       expect(link.querySelector(`[data-slot="${slot}"]`)).toBeInTheDocument()

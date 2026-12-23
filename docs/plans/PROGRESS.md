@@ -62,7 +62,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
 | 4e | E — a category and labels for every app | 7 | 4 | 🔨 |
 | 4e | F — the chrome | 6 | 0 | ⬜ |
-| 4e | G — the furniture | 10 | 0 | ⬜ |
+| 4e | G — the furniture | 10 | 0 | 🔨 |
 | 4e | H — Get, from anywhere | 5 | 0 | ⬜ |
 | 4e | I — the pages | 13 | 0 | 🔨 |
 | 4e | J — the PWA | 6 | 0 | ⬜ |
@@ -123,7 +123,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | F | 28. `settings-sheet` holds the preferences on every device | 0/7 |
 | 4e | F | 29. `store-picker` is the store switcher's sheet on a phone | 0/5 |
 | 4e | F | 30. Phase F gate | 0/3 |
-| 4e | G | 31. `lockup` is the one app row, with labels | 0/7 |
+| 4e | G | 31. `lockup` is the one app row, with labels | 6/7 |
 | 4e | G | 32. `editorial-card` merges the hero card and the Today card | 0/6 |
 | 4e | G | 33. the controls are glass: segmented, chips and search | 0/5 |
 | 4e | G | 34. ambient colour — one wash island, the product header, the four-corner gradient | 0/6 |

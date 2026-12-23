@@ -40,6 +40,7 @@ const appIconVariants = cva(
       size: {
         // 64px at every size: the iOS App Store's lockup and apps.apple.com's agree on it.
         row: 'size-16',
+        list: 'size-14',
         card: 'size-12',
         // On the hero's tint a muted tile with a grey letter read as a broken image; the monogram sits on a
         // translucent white over the colour, as a source's mark does there.
@@ -57,6 +58,7 @@ const appIconVariants = cva(
 /** What each size is actually painted at, so a phone never downloads a desktop asset. */
 const SIZES = {
   row: '64px',
+  list: '56px',
   card: '48px',
   hero: '(min-width: 1000px) 194px, 128px',
   tile: '64px',

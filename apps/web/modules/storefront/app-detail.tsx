@@ -5,9 +5,9 @@ import type { Listing, Screenshot, StoreId } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
 import { collapseEntitlements, describePrivacyKey } from '@altshelf/core/permissions'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { AppRow } from '@/components/storefront/app-row'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
+import { Lockup } from '@/components/storefront/lockup'
 import { type PermissionCard, Permissions } from '@/components/storefront/permissions'
 import { ReportLink } from '@/components/storefront/report-link'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
@@ -18,6 +18,7 @@ import { WhatsNew } from '@/components/storefront/whats-new'
 import type { VersionView } from '@/data/types'
 import { formatSize } from '@/i18n/size'
 import { categoryKey } from '@/modules/hub/categories'
+import { labelWordsOf } from '@/modules/shell/labels'
 
 /**
  * The product page (§19.7), in two halves: the hero, which is the chrome's large title so the nav bar takes the
@@ -112,6 +113,7 @@ export function AppHero(props: AppHeroProps) {
 export function AppDetailView(props: AppDetailViewProps) {
   const t = useTranslations('app')
   const storefront = useTranslations('source')
+  const labelWords = labelWordsOf(useTranslations('labels'))
   const notices = useTranslations('notices')
   const source = useTranslations('source')
   const format = useFormatter()
@@ -286,13 +288,15 @@ export function AppDetailView(props: AppDetailViewProps) {
       {moreFrom === undefined || moreFrom.listings.length === 0 ? null : (
         <section data-slot='more-from' aria-label={moreFrom.title}>
           <SectionHeader title={moreFrom.title} level={2} />
-          <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6'>
+          <div className='grid sm:grid-cols-2 sm:gap-x-7 lg:grid-cols-3'>
             {moreFrom.listings.map((entry) => (
-              <AppRow
+              <Lockup
                 key={entry.app.bundleId}
                 listing={entry}
-                label={t('view')}
-                betaLabel={t('beta')}
+                size={56}
+                rule
+                pill={t('view')}
+                labelWords={labelWords}
                 href={moreFrom.hrefFor(entry.app.bundleId)}
                 revealLabel={notices('reveal')}
               />

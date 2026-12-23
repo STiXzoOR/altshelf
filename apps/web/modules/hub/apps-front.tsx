@@ -13,6 +13,7 @@ import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
+import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
@@ -56,6 +57,7 @@ export async function AppsFront(props: AppsFrontProps) {
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const source = await getTranslations('source')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const format = await getFormatter()
 
@@ -94,7 +96,7 @@ export async function AppsFront(props: AppsFrontProps) {
 
   const columns = {
     getLabel: t('view'),
-    betaLabel: words('beta'),
+    labelWords: labelWordsOf(labels),
     revealLabel: notices('reveal'),
     hrefFor
   }

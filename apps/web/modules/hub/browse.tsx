@@ -13,6 +13,7 @@ import { categoryIcon, categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
 import { isFront, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
+import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 /**
@@ -61,6 +62,7 @@ export function Browse(props: BrowseProps) {
   const [store] = useStore(props.store)
   const t = useTranslations('hub')
   const words = useTranslations('app')
+  const labels = useTranslations('labels')
   const notices = useTranslations('notices')
 
   const query: SearchQuery = {
@@ -152,6 +154,7 @@ export function Browse(props: BrowseProps) {
           getLabel={t('view')}
           emptyTitle={t('searchEmptyTitle')}
           emptyBody={t('searchEmptyBody')}
+          labelWords={labelWordsOf(labels)}
           revealLabel={notices('reveal')}
           pending={results.isPlaceholderData}
           {...(results.hasNextPage

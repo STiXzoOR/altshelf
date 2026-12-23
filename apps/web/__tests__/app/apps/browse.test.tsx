@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import BrowsePage from '@/app/[locale]/[store]/(hub)/apps/page'
 import { BrowseResults } from '@/modules/hub/browse-results'
 import { SearchResults } from '@/modules/hub/search-results'
@@ -138,7 +139,15 @@ describe('the results list', () => {
   it('announces the result count politely', () => {
     // §7.11: a filter that changes a list silently is a filter a screen-reader user cannot use.
     render(
-      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+      <SearchResults
+        results={TWO}
+        countLabel='2 apps'
+        getLabel='Get'
+        emptyTitle='x'
+        emptyBody='y'
+        labelWords={LABEL_WORDS}
+        revealLabel='Show'
+      />
     )
 
     expect(screen.getByRole('status')).toHaveTextContent('2 apps')
@@ -147,7 +156,15 @@ describe('the results list', () => {
   it('keeps the previous page visible while the next query is in flight', () => {
     // keepPreviousData, §7.4. Without it every keystroke empties the list and the page jumps.
     const view = render(
-      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+      <SearchResults
+        results={TWO}
+        countLabel='2 apps'
+        getLabel='Get'
+        emptyTitle='x'
+        emptyBody='y'
+        labelWords={LABEL_WORDS}
+        revealLabel='Show'
+      />
     )
     view.rerender(
       <SearchResults
@@ -156,6 +173,7 @@ describe('the results list', () => {
         getLabel='Get'
         emptyTitle='x'
         emptyBody='y'
+        labelWords={LABEL_WORDS}
         revealLabel='Show'
         pending
       />
@@ -175,7 +193,15 @@ describe('the results list', () => {
 
   it('has no axe violations', async () => {
     const view = render(
-      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+      <SearchResults
+        results={TWO}
+        countLabel='2 apps'
+        getLabel='Get'
+        emptyTitle='x'
+        emptyBody='y'
+        labelWords={LABEL_WORDS}
+        revealLabel='Show'
+      />
     )
     const results = await axe(view.container)
 
@@ -260,8 +286,9 @@ describe('the App Store anatomy', () => {
 
     expect(view.container.querySelector('[data-slot="search-results-list"]')).toHaveClass('lg:grid-cols-3')
     expect(view.container.querySelector('[data-slot="search-card"]')).not.toBeNull()
-    expect(view.container.querySelector('[data-slot="app-row"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="search-card-action"]')).toHaveTextContent('View')
+    expect(view.container.querySelector('[data-slot="search-card"] [data-slot="lockup-action"]')).toHaveTextContent(
+      'View'
+    )
   })
 
   it("carries a listing's screenshots from the server's first page into its card", async () => {

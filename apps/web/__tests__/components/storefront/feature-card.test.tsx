@@ -105,7 +105,7 @@ describe('feature-card', () => {
       expect(row.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
       expect(row.querySelector('[data-slot="feature-card-row-name"]')).toHaveClass('text-title-3', 'font-semibold')
       expect(row.querySelector('[data-slot="feature-card-row-line"]')).toHaveClass('text-callout', 'text-white/56')
-      expect(row.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full', 'bg-black/25', 'h-8')
+      expect(row.querySelector('[data-slot="feature-card-action"]')).toHaveClass('rounded-full', 'bg-black/25', 'h-7.5')
     })
 
     it('paints the publisher’s colour as the ground when there is no screenshot, with the icon large on it', () => {

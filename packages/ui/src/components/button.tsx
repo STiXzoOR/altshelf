@@ -51,8 +51,11 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2 [&_svg:not([class*='size-'])]:size-3",
         sm: 'h-8 gap-1 px-3 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2',
         lg: 'h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3',
-        /** The App Store's pill: 32px at 7 × 16 with 13px bold from `sm`; iOS's 28px with 15px below it. */
-        pill: 'h-8 gap-1 px-4 text-headline',
+        /**
+         * Get and its kin: 30px, 28 on a desktop, with a 15px word on every device (redesign, amended 2026-12-23). The
+         * `::after` is the 44px a finger needs, 8px beyond what is drawn.
+         */
+        pill: 'relative h-7.5 min-w-18 gap-1 px-4 text-body after:absolute after:-inset-2 desktop:h-7',
         /** The chart card's pill: `--subhead-bold` (11 / 14) at 7 × 16, 28px tall — the charts dump, 2026-09-06. */
         'pill-sm': 'h-7 gap-1 px-4 text-subhead',
         icon: 'size-9',

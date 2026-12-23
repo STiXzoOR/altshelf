@@ -63,10 +63,10 @@ describe('the home page', () => {
 
     const recent = await screen.findByRole('group', { name: 'New and updated' })
     expect(recent.querySelector('[data-slot="lockup-column"]')).not.toBeNull()
-    expect(recent.querySelector('[data-slot="app-row-rank"]')).toBeNull()
+    expect(recent.querySelector('[data-slot="lockup-rank"]')).toBeNull()
 
     const popular = screen.getByRole('group', { name: 'Carried by the most sources' })
-    expect(popular.querySelector('[data-slot="app-row-rank"]')).toHaveTextContent('1')
+    expect(popular.querySelector('[data-slot="lockup-rank"]')).toHaveTextContent('1')
   })
 
   it('shows the top sources as chart cards into their pages', async () => {

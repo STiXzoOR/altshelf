@@ -12,6 +12,7 @@ import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
+import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
@@ -78,6 +79,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
 
   const t = await getTranslations('app')
   const words = await getTranslations('source')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const preferences = await getTranslations('settings')
   // The reader's store (ADR 0048): Get is that store's own link, or the note where the store cannot install the app.
@@ -191,6 +193,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
             installLabel={words('get')}
             canonicalLabel={t('recommended')}
             healthLabels={healthLabels}
+            labelWords={labelWordsOf(labels)}
             installFor={(carrier) =>
               installable ? (
                 <InstallActions

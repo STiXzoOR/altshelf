@@ -4,9 +4,10 @@ import { useTranslations } from 'next-intl'
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import type { Listing } from '@altshelf/constants/catalog'
 import { ItemGroup } from '@altshelf/ui/components/item'
-import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { Lockup } from '@/components/storefront/lockup'
 import { Pagination } from '@/components/storefront/pagination'
+import { labelWordsOf } from '@/modules/shell/labels'
 
 /**
  * How many rows one page of a source's apps holds.
@@ -36,7 +37,7 @@ interface AppListProps {
   hrefBase: string
 }
 
-/** What a row is searched by. Mirrors the `data-name` in `app-row.tsx`, so what the filter reads is what is shown. */
+/** What a row is searched by. Mirrors the `data-name` in `lockup.tsx`, so what the filter reads is what is shown. */
 const nameOf = (listing: Listing): string =>
   [listing.app.name, listing.app.subtitle, listing.app.developer].filter(Boolean).join(' ').toLowerCase()
 
@@ -45,13 +46,14 @@ export function AppList(props: AppListProps) {
   const [page] = useQueryState('page', parseAsInteger.withDefault(1))
   const t = useTranslations('source')
   const hub = useTranslations('hub')
-  const app = useTranslations('app')
+  const labels = useTranslations('labels')
   const notices = useTranslations('notices')
 
   if (props.listings.length === 0) {
     return <EmptyState title={t('appsEmptyTitle')} body={t('appsEmptyBody')} />
   }
 
+  const labelWords = labelWordsOf(labels)
   const needle = query.trim().toLowerCase()
   const matched = needle === '' ? props.listings : props.listings.filter((listing) => nameOf(listing).includes(needle))
 
@@ -87,14 +89,16 @@ export function AppList(props: AppListProps) {
         <ItemGroup
           data-slot='app-list'
           aria-label={props.label}
-          className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6'
+          className='grid sm:grid-cols-2 sm:gap-x-7 lg:grid-cols-3'
         >
           {shown.map((listing) => (
             <div key={listing.app.bundleId} role='listitem'>
-              <AppRow
+              <Lockup
                 listing={listing}
-                label={hub('view')}
-                betaLabel={app('beta')}
+                size={56}
+                rule
+                pill={hub('view')}
+                labelWords={labelWords}
                 href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
                 revealLabel={notices('reveal')}
               />

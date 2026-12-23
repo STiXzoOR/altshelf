@@ -235,7 +235,7 @@ describe('what the stylesheet must not contain', () => {
       '3xl': '28px',
       '4xl': '32px',
       '5xl': '38px',
-      icon: '23%'
+      icon: '22.37%'
     })
   })
 
@@ -246,6 +246,13 @@ describe('what the stylesheet must not contain', () => {
     for (const step of ['`3xl`', '`4xl`', '`5xl`']) {
       expect(theme).toContain(step)
     }
+  })
+
+  it('draws the icon as a superellipse where the browser has one, and as the plain corner where it has not', () => {
+    const block = flat(blockAt('@supports (corner-shape: superellipse(2.32))'))
+
+    expect(block).toContain(':root { --radius-icon: 50%; }')
+    expect(block).toContain('.rounded-icon { corner-shape: superellipse(2.32); }')
   })
 
   it('derives no radius from --radius any more', () => {
@@ -269,7 +276,7 @@ describe('what the stylesheet must not contain', () => {
 
     // `:root`, `.dark` and that one block. A fourth would be a ground some screen paints and nothing here knows of.
     expect([...declarations.matchAll(/--background:/g)]).toHaveLength(3)
-    expect(declarations).not.toContain('64rem')
+    expect(declarations).not.toMatch(/@media[^{]*64rem/)
   })
 
   /**
