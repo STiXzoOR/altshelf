@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blockIn, contrast, srgb, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
+import { blockIn, contrast, flatten, srgb, stripComments, tokenOf, tokensInMedia, tokensOf } from './helpers/css'
 
 /**
  * Token contrast, per spec §8.3 and §7.11.
@@ -212,16 +212,18 @@ describe('the materials', () => {
     })
   }
 
-  it('white words on clear glass reach AA over white art under three quarters of black', () => {
-    // Clear glass only ever lightens, so over bare white art its words are white on white. What makes them readable is
-    // the shade the header or the card lays over its artwork, and this is how deep that has to be: #404040, which is
-    // white under black at 75 %. At 70 % the light end of the fill gives 4.03.
-    const shadedWhiteArt = '#404040'
+  // The two shades the design lays over artwork (the plan's amendment 35): a card's stops at 62 % black, and a header's
+  // foot at 72. White art is the worst there is, and clear glass brings the rest of the dark itself.
+  for (const shade of [0.62, 0.72]) {
+    it(`white words on clear glass reach AA over white art under a ${shade * 100} % shade`, () => {
+      const art = flatten(`oklch(0 0 0 / ${shade})`, '#ffffff')
+      const under = flatten(localOf('material-clear', '--material-shade', 'light'), art)
 
-    for (const stop of stopsOf(localOf('material-clear', '--material-fill', 'light'))) {
-      expect(contrast('oklch(1 0 0)', stop, shadedWhiteArt), stop).toBeGreaterThanOrEqual(4.5)
-    }
-  })
+      for (const stop of stopsOf(localOf('material-clear', '--material-fill', 'light'))) {
+        expect(contrast('oklch(1 0 0)', stop, under), stop).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
 })
 
 describe('the accessible path', () => {

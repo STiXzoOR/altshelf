@@ -569,16 +569,17 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
     )
   })
 
-  it('clear glass is thin and white under white words, and the same in both schemes', () => {
+  it('clear glass is thin and white over a third of black, under white words, and the same in both schemes', () => {
     const block = flat(utilityBlock('material-clear'))
 
     for (const declaration of [
       '--material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0.12));',
+      '--material-shade: oklch(0 0 0 / 0.35);',
       '--material-solid: oklch(0.42 0 0);',
       '--material-rim: inset 0 1px 0 oklch(1 0 0 / 0.45);',
       '--material-edge: oklch(1 0 0 / 0.25);',
       '--material-shadow: 0 6px 18px oklch(0 0 0 / 0.18);',
-      'background: var(--material-fill);',
+      'background: var(--material-fill), var(--material-shade);',
       'backdrop-filter: blur(14px) saturate(170%);',
       'border: 0.5px solid var(--material-edge);',
       'box-shadow: var(--material-rim), var(--material-shadow);',

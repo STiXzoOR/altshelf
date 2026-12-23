@@ -152,8 +152,8 @@ Rules that hold:
   and never the key colour, which vanishes on a hero that is the key colour.
 - Over artwork whose colour nobody can predict — a screenshot, a header image — the words are white on a shade to black,
   and the pill is clear glass: `text-white`, `to-black/60`, `material-clear`. That is the one place a fixed colour is
-  right, because the ground under it is not ours. Clear glass only ever lightens, so white words on it reach AA over
-  white art once the shade is three quarters of black, and not before.
+  right, because the ground under it is not ours. Clear glass carries 35 % of black inside its own shape, so white words
+  on it reach AA over white art under the shade a card or a header lays there, 62 % and 72 % of black.
 
 ## Typography
 
@@ -269,7 +269,7 @@ values inside it, and none is ever written by hand in a component.
 | ---------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `material-glass`       | a translucent fill over a 22 px blur, a hairline edge, a light rim      | bars, the sidebar, round buttons on the page, chips, search fields, segmented tracks       |
 | `material-glass-thick` | the same, thick enough that what is behind it is a tint and not a shape | a surface with words to read: sheets, dialogs, popovers, menus, toasts and the product bar |
-| `material-clear`       | a thin white fill over a 14 px blur, under white words                  | a control on artwork: Get, Add and the round buttons on a header or a card                 |
+| `material-clear`       | a thin white fill on 35 % black, over a 14 px blur, under white words   | a control on artwork: Get, Add and the round buttons on a header or a card                 |
 | `material-tinted`      | the key colour as a gradient, with a rim and a glow, and no blur        | the primary action, and nothing beside it                                                  |
 | `material-thumb`       | a solid fill a step above the track                                     | the chosen segment                                                                         |
 
@@ -286,7 +286,8 @@ keep the root the page:
 
 Under `prefers-reduced-transparency`, and in a browser with no backdrop filter, every material that blurs is a solid
 ground with the same edge and shadow. Under `prefers-contrast: more` it is solid with a 1 px line in the words' own
-colour. The primary and the secondary label reach AA on each of those grounds, and so do white words on clear glass.
+colour. The primary and the secondary label reach AA on each of those grounds, and white words reach it on clear
+glass's.
 
 ## Shapes
 
