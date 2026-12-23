@@ -9,12 +9,16 @@
  * offering it. Taking only the winner's would let a clean developer listing hide that the same binary is also
  * served by a piracy source, which is exactly what the notice dialog exists to prevent.
  *
+ * Labels are the opposite: they describe the recommended copy and nothing else, so another source's changed build
+ * does not label the developer's own (ADR 0047).
+ *
  * The category is decided rather than copied, from the feeds and from what the snapshot holds beside them: the
  * reviewed overrides and the App Store's genres (`decide-category.ts`).
  */
 import { count, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
 import { normalizeCategory } from '@altshelf/core/categories'
 import type { Db } from '../database.ts'
+import { listingLabels } from '../repository/listing-labels.ts'
 import { appStoreFactsTable } from '../schema/app-store-facts.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -68,8 +72,15 @@ const EXCLUDED = {
   kinds: sql`excluded.kinds`,
   latestDate: sql`excluded.latest_date`,
   flags: sql`excluded.flags`,
+  labels: sql`excluded.labels`,
   minTrustRank: sql`excluded.min_trust_rank`
 }
+
+/**
+ * Whether an upgrade has asked for this feed to be read again and no run has managed to (`snapshot/upgrade.ts`). Its
+ * `feed_nsfw` is then the column's default and not the feed's word.
+ */
+const isUnread = (source: SourceRow): boolean => source.contentHash === null && source.lastChangedAt !== null
 
 /** Spec §6, in order. Returns negative when `left` should be canonical. */
 function betterCarrier(left: Carrier, right: Carrier): number {
@@ -176,6 +187,11 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
       kinds: [...kinds],
       latestDate: latestDate ?? null,
       flags: [...flags],
+      // Until the feed has had its say, a flag on any carrier keeps the app mature, so an offline feed loses no blur.
+      labels: listingLabels(winner.app, {
+        flags: winner.source.flags,
+        feedNsfw: winner.source.feedNsfw || (isUnread(winner.source) && flags.has('nsfw'))
+      }),
       minTrustRank: Math.min(...group.map((carrier) => rankOf(carrier.source)))
     })
   }

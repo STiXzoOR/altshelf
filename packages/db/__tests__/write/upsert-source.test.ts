@@ -229,7 +229,7 @@ describe('upsertSource and what the feed says of itself', () => {
     })
   })
 
-  it('writes an app’s Patreon terms with the campaign’s link', async () => {
+  it('writes an app’s Patreon terms beside the campaign’s link, and keeps empty ones', async () => {
     await withTestDb(async (db: TestDatabase) => {
       await upsertSource(
         db,
@@ -237,14 +237,18 @@ describe('upsertSource and what the feed says of itself', () => {
         parsed([
           { ...app('com.a.both', 'Both'), patreonURL: 'https://patreon.com/a', patreon: { pledge: 3, benefit: '1' } },
           { ...app('com.b.any', 'Any'), patreon: {} },
-          app('com.c.free', 'Free')
+          { ...app('com.c.linked', 'Linked'), patreonURL: 'https://patreon.com/c', patreon: {} },
+          { ...app('com.d.link', 'Link'), patreonURL: 'https://patreon.com/d' },
+          app('com.e.free', 'Free')
         ])
       )
 
       const rows = await db.select().from(appsTable).orderBy(appsTable.bundleId)
       expect(rows.map((row) => row.patreon)).toEqual([
-        { url: 'https://patreon.com/a', pledge: 3, benefit: '1' },
-        {},
+        { url: 'https://patreon.com/a', terms: { pledge: 3, benefit: '1' } },
+        { terms: {} },
+        { url: 'https://patreon.com/c', terms: {} },
+        { url: 'https://patreon.com/d' },
         null
       ])
     })

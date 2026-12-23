@@ -10,6 +10,7 @@
  * row on a storefront shows. `Kind` is not restated here — it is `@altshelf/core`'s, because the parser decides
  * what a kind is and a second definition of it would drift silently.
  */
+import type { Label } from '@altshelf/constants/labels'
 import type { Kind } from '@altshelf/core/kinds'
 
 /** A client a visitor can install with. The store switch filters listings by these. */
@@ -38,7 +39,7 @@ export interface AppView {
   screenshots?: readonly Screenshot[]
   /**
    * A pre-release build. AltStore's own feed lists three apps twice with the same name, and only this tells them
-   * apart, so a row says `Beta` when it is one. Absent means no: the catalogue row has no column for it.
+   * apart, so a row says `Beta` when it is one. It agrees with `labels`, where a catalogue row records it. Absent means no.
    */
   beta?: boolean
   /**
@@ -46,8 +47,10 @@ export interface AppView {
    * on a feature card without artwork (ADR 0040); never on a row.
    */
   tint?: string
+  /** What to tell a reader about this copy, in the order to say it: the recommended copy's on the hub (ADR 0047). */
+  labels: readonly Label[]
   /**
-   * Whether a source carrying this app is flagged `nsfw`, so its artwork is blurred until the reader lifts it.
+   * Whether `labels` has `mature`, so its artwork is blurred until the reader lifts it. No other label blurs.
    *
    * On the app rather than on the listing, because the artwork is what is blurred and the artwork belongs to the
    * app. §9 blurs it wherever it appears — a shelf, a search result, a source page — so it travels with the view
@@ -98,6 +101,8 @@ export interface CarrierView {
   /** The version this source offers, already formatted. */
   version?: string
   canonical: boolean
+  /** The labels of this source's copy, which are not the other carriers'. */
+  labels: readonly Label[]
   /** Where a reader goes to install from this source. */
   installHref: string
   /** The carrier's feed, so a Get on the canonical page can build that carrier's install links. */

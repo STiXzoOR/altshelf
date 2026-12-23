@@ -46,6 +46,7 @@ export const CANONICAL: CanonicalApp = {
       source: STIX,
       version: '1.7.1',
       canonical: true,
+      labels: [],
       installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}`,
       feedUrl: 'https://stix.example/apps.json'
     }

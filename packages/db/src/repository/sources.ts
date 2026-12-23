@@ -10,7 +10,7 @@ import { and, asc, desc, eq, getTableColumns, isNull, lte, or, type SQL, sql } f
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
-import type { Trust as TrustValue } from '../schema/enums.ts'
+import type { Flag, Trust as TrustValue } from '../schema/enums.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
@@ -93,6 +93,23 @@ const hasPalApp =
   sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.marketplaceId} is not null)`.mapWith(
     Boolean
   )
+
+/** An app as its feed names it: which one it is, and who the feed says made it. */
+export interface FlagReviewApp {
+  bundleId: string
+  developer: string | null
+}
+
+/** What a flag suggestion may be drawn from. */
+export interface FlagReviewSource {
+  slug: string
+  trust: Trust
+  /** What a reviewer has already decided. */
+  flags: readonly Flag[]
+  /** What the feed says of itself. */
+  feedNsfw: boolean
+  apps: readonly FlagReviewApp[]
+}
 
 export const sources = {
   async bySlug(db: Db, slug: string): Promise<SourceDetailRow | undefined> {
@@ -224,6 +241,38 @@ export const sources = {
       .where(directoryWhere(filter))
 
     return rows[0]?.count ?? 0
+  },
+
+  /** Every visible source with its apps, in a stable order, for the flags the indexer proposes (ADR 0001). */
+  async forFlagReview(db: Db): Promise<FlagReviewSource[]> {
+    const rows = await db
+      .select({
+        id: sourcesTable.id,
+        slug: sourcesTable.slug,
+        trust: sourcesTable.trust,
+        flags: sourcesTable.flags,
+        feedNsfw: sourcesTable.feedNsfw
+      })
+      .from(sourcesTable)
+      .where(visible)
+      .orderBy(asc(sourcesTable.slug))
+    const listed = await db
+      .select({ sourceId: appsTable.sourceId, bundleId: appsTable.bundleId, developer: appsTable.developer })
+      .from(appsTable)
+      .orderBy(asc(appsTable.bundleId))
+
+    const appsOf = new Map<string, FlagReviewApp[]>(rows.map((row) => [row.id, []]))
+    for (const app of listed) {
+      appsOf.get(app.sourceId)?.push({ bundleId: app.bundleId, developer: app.developer })
+    }
+
+    return rows.map((row) => ({
+      slug: row.slug,
+      trust: row.trust,
+      flags: row.flags,
+      feedNsfw: row.feedNsfw,
+      apps: appsOf.get(row.id) ?? []
+    }))
   },
 
   /**

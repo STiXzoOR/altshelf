@@ -19,6 +19,7 @@ export const DELTA: Listing = {
     iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/delta.png',
     iconBlur: 'data:image/jpeg;base64,/9j/2wBDAP//////////////////////////////////////////2wBDAf//',
     category: 'games',
+    labels: [],
     tint: 'oklch(0.5 0.2 300)',
     screenshots: [
       {
@@ -51,7 +52,8 @@ export const CLIP: Listing = {
     subtitle: 'A clipboard that remembers',
     developer: 'Riley Testut',
     iconUrl: 'https://cdn.example.invalid/clip.png',
-    category: 'utilities'
+    category: 'utilities',
+    labels: ['pal-only']
   },
   kinds: ['pal']
 }
@@ -64,7 +66,8 @@ export const DOLPHIN: Listing = {
     developer: 'OatmealDome',
     iconUrl: 'https://cdn.example.invalid/dolphin.png',
     iconHealthy: false,
-    category: 'games'
+    category: 'games',
+    labels: []
   },
   kinds: ['pal', 'ipa']
 }
@@ -75,6 +78,7 @@ export const DELTA_BETA: Listing = {
     ...DELTA.app,
     bundleId: 'com.rileytestut.Delta.Beta',
     beta: true,
+    labels: ['beta'],
     screenshots: []
   },
   kinds: ['ipa']
@@ -89,6 +93,7 @@ export const PROVENANCE: Listing = {
     developer: 'Provenance EMU',
     iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/provenance.png',
     category: 'games',
+    labels: [],
     tint: 'oklch(0.85 0.17 95)',
     screenshots: []
   },
@@ -157,6 +162,7 @@ export const CARRIERS: readonly CarrierView[] = [
     source: STIX,
     version: '1.7.1',
     canonical: true,
+    labels: [],
     installHref: '/sources/stix/apps/com.rileytestut.Delta',
     feedUrl: 'https://stix.example/apps.json'
   },
@@ -164,6 +170,7 @@ export const CARRIERS: readonly CarrierView[] = [
     source: FRINGE,
     version: '1.6.0',
     canonical: false,
+    labels: ['mature', 'tweaked'],
     installHref: '/sources/fringe/apps/com.rileytestut.Delta',
     feedUrl: 'https://fringe.example/apps.json'
   }

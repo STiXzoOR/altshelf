@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./catalog": "./src/catalog.ts",
+    "./labels": "./src/labels.ts",
     "./stores": "./src/stores.ts",
     "./test-support/catalog": "./src/test-support/catalog.ts"
   },

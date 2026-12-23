@@ -50,9 +50,13 @@ export interface UpsertResult {
   appCount: number
 }
 
-/** What `apps.patreon` holds. */
-interface PatreonColumn extends Patreon {
+/**
+ * What `apps.patreon` holds. The link and the terms are kept apart because empty terms mean something: any paying patron
+ * may have the app. A link alone asks for nothing.
+ */
+interface PatreonColumn {
   url?: string
+  terms?: Patreon
 }
 
 /** Keeps the first item for each key, in order. */
@@ -81,7 +85,10 @@ const toDate = (value: string | undefined): Date | null => {
 const patreonOf = (app: App): PatreonColumn | null =>
   app.patreonURL === undefined && app.patreon === undefined
     ? null
-    : { ...(app.patreonURL === undefined ? {} : { url: app.patreonURL }), ...app.patreon }
+    : {
+        ...(app.patreonURL === undefined ? {} : { url: app.patreonURL }),
+        ...(app.patreon === undefined ? {} : { terms: app.patreon })
+      }
 
 export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResult): Promise<UpsertResult> {
   const existing = await db

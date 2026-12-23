@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import type { Listing } from '@altshelf/constants/catalog'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { searchQueryFrom, searchResponseSchema } from '@/lib/api/search-schema'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
@@ -134,6 +135,17 @@ describe('the line under the name', () => {
     expect(first?.['developer']).toBe('Riley Testut')
     expect(first?.['beta']).toBe(false)
     expect(typeof first?.['tint']).toBe('string')
+  })
+})
+
+describe("a listing's labels", () => {
+  it('publishes them, because a search result is a lockup and a lockup shows its labels', async () => {
+    const listing: Listing = { ...DELTA, app: { ...DELTA.app, labels: ['tweaked', 'beta'] } }
+    stubHub({ search: () => Promise.resolve({ listings: [listing], total: 1, nextOffset: null }) })
+
+    const body = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delta'))))
+
+    expect(body.results[0]?.labels).toEqual(['tweaked', 'beta'])
   })
 })
 

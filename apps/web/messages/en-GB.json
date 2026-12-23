@@ -123,6 +123,14 @@
     "metaVersionsTitle": "Version history — {app}",
     "newsPinned": "Pinned"
   },
+  "labels": {
+    "mature": "Mature",
+    "tweaked": "Tweaked build",
+    "jailbreak": "Needs a jailbreak",
+    "beta": "Beta",
+    "palOnly": "AltStore PAL only",
+    "patreon": "Patreon"
+  },
   "app": {
     "version": "Version",
     "size": "Size",

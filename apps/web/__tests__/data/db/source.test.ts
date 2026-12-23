@@ -25,8 +25,21 @@ describe('sourceOf', () => {
         appCount: 1,
         featuredApps: ['com.rileytestut.Delta'],
         feedUrl: `https://stix.example/apps.json`,
-        hasPalApp: false
+        hasPalApp: false,
+        sensitive: false
       })
+    })
+  })
+
+  it('is sensitive when its own feed says so, or a reviewer does', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [], feedNsfw: true })
+      expect((await sourceOf(SLUG))?.sensitive).toBe(true)
+    })
+
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['nsfw'] })
+      expect((await sourceOf(SLUG))?.sensitive).toBe(true)
     })
   })
 

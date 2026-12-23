@@ -1646,7 +1646,8 @@ it('maps every App Store genre to a documented category that is not other', () =
 - `Source.nsfw?: boolean`;
 - `App.patreon?: { pledge?: number; currency?: string; benefit?: string }`;
 - `sources.feed_nsfw` (integer boolean, default 0);
-- `apps.patreon`, which now stores `{ url?, pledge?, currency?, benefit? }`.
+- `apps.patreon`, which now stores `{ url?, terms? }`: the campaign's link, and the `patreon` object as the feed gave
+  it, kept apart so that an empty one survives beside a link.
 
 - [x] Read AltStore's documented app-level `patreon` object (faq.altstore.io, "Make a Source") and the corpus bodies
       that carry it. Record the field names it actually uses in the test's comment before writing the schema.
@@ -1691,7 +1692,7 @@ it('maps every App Store genre to a documented category that is not other', () =
   - `AppView.labels: readonly Label[]`.
 - `AppView.sensitive` becomes `labels.includes('mature')`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
 
 ```ts
 const quiet = { flags: [], feedNsfw: false, beta: false, kinds: ['ipa'], patreon: false } as const
@@ -1711,14 +1712,14 @@ it('orders labels as LABELS does', () =>
   ).toEqual(['mature', 'jailbreak', 'beta', 'pal-only', 'patreon']))
 ```
 
-- [ ] More failing tests:
-  - the recompute writes the union across carriers: a source's `feed_nsfw` makes the app `mature`, and `beta` and
-    `patreon` come from the canonical listing;
+- [x] More failing tests:
+  - the recompute writes the canonical copy's labels, never the union of the carriers' (decision 22): its source's
+    `feed_nsfw` makes the app `mature`, and `beta`, `pal-only` and `patreon` come from its listing;
   - the web mapping sets `sensitive` for `mature` only. A `tweaked`-only app is not blurred, by the maintainer's rule of
     2026-10-19 that only mature content blurs.
 - [ ] Run them and see them fail.
-- [ ] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
-- [ ] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
+- [x] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
+- [x] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
       `labels.beta` "Beta", `labels.palOnly` "AltStore PAL only" and `labels.patreon` "Patreon", with the German
       alongside. Showing them is Phase G's (`Lockup`'s `labelWords`).
 - [ ] Run them and see them pass. Commit `feat(constants): one label vocabulary, decided per app at index time`. Then
@@ -1743,7 +1744,7 @@ it('orders labels as LABELS does', () =>
 - `FLAG_ISSUE_TITLE = 'Flags to review'`, `flagIssueBody(suggestions, now)` and
   `syncFlagIssue(client, suggestions, now)`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - A feed declaring `nsfw` without the registry's `nsfw` gives
     `{ flag: 'nsfw', evidence: 'the feed declares nsfw: true' }`.
   - An unflagged, unverified source carrying three App Store bundle IDs whose feed developer differs from the App Store
@@ -1756,7 +1757,7 @@ it('orders labels as LABELS does', () =>
   - `syncFlagIssue` closes the issue when the list is empty.
   - The body escapes publisher text with `escapeMarkdown`.
 - [ ] Run them and see them fail.
-- [ ] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
+- [x] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
       `health.ts --issue` syncs both issues. Nothing writes to the registry: a reviewer opens the pull request (ADR
       0001).
 - [ ] Run them and see them pass. Commit `feat(indexer): propose flags from evidence, in an issue a reviewer reads`.

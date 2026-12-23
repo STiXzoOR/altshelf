@@ -60,6 +60,36 @@ Before merging a source entry:
 5. `origins` records how it was found, which is provenance and not endorsement.
 6. If it is being refused, add it to the declined list with a reason so the crawler stops proposing it.
 
+## Suggested flags
+
+The daily health job keeps an issue called "Flags to review". It lists the sources whose flags look incomplete, with the
+evidence for each:
+
+- `nsfw`, when the feed declares it and the entry does not have it. The site already labels and blurs that source's
+  apps, because caution may follow a publisher's own word.
+- `tweaked`, when a source that is not `official` or `developer` carries three or more App Store apps under a developer
+  name that is not the App Store's.
+
+A suggestion is evidence and not a decision. Nothing adds the flag by itself (ADR 0001): look at the source, then open a
+pull request that adds the flag to its entry. The row goes when the next index run has read the merged entry. A
+suggestion you disagree with stays on the list, because the issue is written again every day.
+
+### GOOD
+
+```json
+{ "slug": "example", "flags": ["tweaked"] }
+```
+
+Added by a reviewer who opened the source and saw modified copies of App Store apps.
+
+### BAD
+
+```json
+{ "slug": "example", "flags": ["nsfw", "tweaked", "jailbreak"] }
+```
+
+Every flag added to clear the row, when the evidence was for one.
+
 ## Removing a source is a flag, not a deletion
 
 `blocked: true` with a reason and a date removes it from the site on the next deploy while keeping the record of why.

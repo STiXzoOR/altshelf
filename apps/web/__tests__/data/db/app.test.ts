@@ -43,6 +43,7 @@ describe('listingsOf', () => {
         'developer',
         'iconBlur',
         'iconUrl',
+        'labels',
         'name',
         'screenshots',
         'subtitle',
@@ -67,6 +68,26 @@ describe('listingsOf', () => {
       await seedApp(db, { category: 'games' })
 
       expect((await listingsOf(SLUG, 'all'))[0]?.app.category).toBe('games')
+    })
+  })
+
+  it('blurs what a feed that calls itself nsfw carries, and nothing that is only tweaked', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { feedNsfw: true })
+      await seedApp(db)
+
+      const app = (await listingsOf(SLUG, 'all'))[0]?.app
+      expect(app?.labels).toEqual(['mature', 'tweaked'])
+      expect(app?.sensitive).toBe(true)
+    })
+
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['tweaked'] })
+      await seedApp(db)
+
+      const app = (await listingsOf(SLUG, 'all'))[0]?.app
+      expect(app?.labels).toEqual(['tweaked'])
+      expect(app?.sensitive).toBeUndefined()
     })
   })
 
@@ -104,6 +125,15 @@ describe('appOf', () => {
       await seedDecided(db, 'photo-video')
 
       expect((await appOf(SLUG, BUNDLE_ID))?.listing.app.category).toBe('photo-video')
+    })
+  })
+
+  it('labels and blurs the app on its own page as its source’s list does', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['nsfw'] })
+      await seedApp(db)
+
+      expect((await appOf(SLUG, BUNDLE_ID))?.listing.app).toMatchObject({ labels: ['mature'], sensitive: true })
     })
   })
 

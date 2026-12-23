@@ -1,4 +1,5 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import type { Label } from '@altshelf/constants/labels'
 import { instant, jsonArray, jsonDoc } from './columns.ts'
 import type { CategorySource, Flag } from './enums.ts'
 
@@ -31,6 +32,9 @@ export const catalogTable = sqliteTable(
     flags: jsonArray<Flag>('flags')
       .notNull()
       .$defaultFn(() => []),
+    // The recommended copy's own, unlike `flags`, which joins every carrier's. Null until a run has decided them,
+    // which is not the same as an app with none (`snapshot/upgrade.ts` adds the column to rows without an answer).
+    labels: jsonArray<Label>('labels'),
     minTrustRank: integer('min_trust_rank').notNull().default(3)
   },
   // Search is the `catalog_fts` FTS5 table beside this one, rebuilt at the end of a run (ADR 0044); the generated

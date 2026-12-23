@@ -11,8 +11,8 @@ page reaches a network database and nothing waits on one.
 
 This package is **not** a place for business rules or for HTTP. It stores and returns; deciding what a feed means is
 `@altshelf/core`'s job and deciding what to fetch is the indexer's. The one exception is the catalogue row, which
-`recompute-catalog.ts` works out from everything the snapshot holds: the canonical listing, the category and whether it
-is an emulator.
+`recompute-catalog.ts` works out from everything the snapshot holds: the canonical listing, the category, whether it is
+an emulator, and the labels.
 
 ## Public surface
 

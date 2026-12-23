@@ -78,6 +78,27 @@ describe('upgradeSnapshot', () => {
     expect(validatorsOf(path)).toEqual({ etag: 'W/two', last_modified: 'Wed', content_hash: 'hash-two' })
   })
 
+  // An empty list would say the app has no labels, and a mature app would lose its blur until the next run.
+  it('leaves an app’s labels undecided, not empty, when it adds the column', () => {
+    const path = olderSnapshot()
+    const file = new DatabaseSync(path)
+    file.exec('alter table catalog drop column labels')
+    file.exec(
+      `insert into catalog (bundle_id, canonical_source_id, name, flags) values ('com.a', 'a.example', 'A', '["nsfw"]')`
+    )
+    file.close()
+
+    upgradeSnapshot(path)
+
+    expect(shapeOf(path)['catalog']).toContain('labels')
+    const upgraded = new DatabaseSync(path, { readOnly: true })
+    expect({ ...upgraded.prepare('select labels, flags from catalog').get() }).toEqual({
+      labels: null,
+      flags: '["nsfw"]'
+    })
+    upgraded.close()
+  })
+
   // Half an upgrade would never be finished: the next one finds the column there and does not clear the validators, so
   // the unchanged feeds answer 304 and the column stays empty with nothing to say why.
   it('leaves nothing behind when it is interrupted, so the next one does all of it', () => {

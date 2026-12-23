@@ -6,6 +6,7 @@
  * goes stale for one visitor and never for anyone else.
  */
 import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
+import { type Label, labelsOf } from '@altshelf/constants/labels'
 import { kindsFor } from '@altshelf/constants/stores'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
@@ -61,28 +62,49 @@ const asKinds = (values: readonly string[]): readonly Kind[] =>
   values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
 
 /**
+ * The labels the run decided for a row's recommended copy.
+ *
+ * A build can render a snapshot older than the column, whose rows have no answer yet. The carriers' joined flags stand
+ * in until the next run: that labels too much, and too little would show mature artwork without its blur.
+ */
+const catalogLabels = (row: CatalogRow): readonly Label[] =>
+  row.labels ?? labelsOf({ flags: row.flags, feedNsfw: false, beta: false, kinds: asKinds(row.kinds), patreon: false })
+
+/**
  * A catalogue row as a row on a shelf.
  *
  * Deliberately thinner than a source's listing: the catalogue keeps one row per bundle id and holds no subtitle,
  * developer or screenshots, because those belong to whichever source's listing is canonical. A shelf shows an
  * icon and a name, so this is everything a shelf needs and nothing it does not.
  */
-const toCatalogListing = (row: CatalogRow): Listing => ({
-  app: {
-    bundleId: row.bundleId,
-    name: row.name,
-    ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
-    ...(row.developer === null ? {} : { developer: row.developer }),
-    ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
-    ...(row.category === null ? {} : { category: row.category }),
-    ...(row.tint === null ? {} : { tint: row.tint }),
-    // The union of the carrying sources' flags is already on the row, so a shelf and a search result blur the
-    // same artwork a source page does without either of them asking a second question. §9.
-    ...(row.flags.includes('nsfw') ? { sensitive: true } : {}),
-    screenshots: asScreenshots(row.screenshots)
-  },
-  kinds: asKinds(row.kinds)
-})
+const toCatalogListing = (row: CatalogRow): Listing => {
+  const labels = catalogLabels(row)
+  return {
+    app: {
+      bundleId: row.bundleId,
+      name: row.name,
+      ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
+      ...(row.developer === null ? {} : { developer: row.developer }),
+      ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
+      ...(row.category === null ? {} : { category: row.category }),
+      ...(row.tint === null ? {} : { tint: row.tint }),
+      beta: labels.includes('beta'),
+      labels,
+      ...(labels.includes('mature') ? { sensitive: true } : {}),
+      screenshots: asScreenshots(row.screenshots)
+    },
+    kinds: asKinds(row.kinds)
+  }
+}
+
+/**
+ * A listing with the blur its catalogue row has. The row can be mature where the copy is not known to be, while the
+ * copy's feed has not been read since an upgrade, and an app's page must not show what its shelf blurs.
+ */
+const withRowBlur = (listing: Listing, row: CatalogRow): Listing =>
+  listing.app.sensitive === true || !catalogLabels(row).includes('mature')
+    ? listing
+    : { ...listing, app: { ...listing.app, labels: ['mature', ...listing.app.labels], sensitive: true } }
 
 export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
   const db = handle()
@@ -216,11 +238,10 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     }
   }
 
-  const detail = toAppDetail(row, await versions.forApp(db, canonical.source.id, bundleId))
-  const sensitive = entry.flags.includes('nsfw')
+  const detail = toAppDetail(row, canonical.source, await versions.forApp(db, canonical.source.id, bundleId))
 
   return {
-    listing: sensitive ? { ...detail.listing, app: { ...detail.listing.app, sensitive } } : detail.listing,
+    listing: withRowBlur(detail.listing, entry),
     ...(detail.description === undefined ? {} : { description: detail.description }),
     ...(detail.tint === undefined ? {} : { tint: detail.tint }),
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
@@ -244,6 +265,7 @@ const toCarrierView = (
   source: toSourceView(carrier.source),
   ...(carrier.version === null ? {} : { version: carrier.version }),
   canonical: carrier.canonical,
+  labels: carrier.labels,
   installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
   feedUrl: carrier.source.url,
   ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl })
@@ -279,7 +301,7 @@ export async function newsOf(limit: number, store: StoreFilter): Promise<readonl
             sourceSlug: row.sourceSlug,
             sourceName: row.sourceName ?? row.sourceSlug,
             source: toSourceView(row.source),
-            ...(row.app === null ? {} : { listing: toListing(row.app) })
+            ...(row.app === null ? {} : { listing: toListing(row.app, row.source) })
           }
         ]
   })
