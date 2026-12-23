@@ -368,19 +368,9 @@ describe('the chips row and the shadows in it', () => {
     const view = render(await results(), { searchParams: '' })
     const row = await screen.findByRole('group', { name: 'Browse by category' })
 
-    // 15px above and below for the small shadow at every width; under the gutter below lg, and the strip's 15px
-    // bleed from lg, as every other strip on the page.
-    expect(row).toHaveClass(
-      'overflow-x-auto',
-      '-my-3.75',
-      'py-3.75',
-      '-mx-6.25',
-      'px-6.25',
-      'lg:-mx-3.75',
-      'lg:px-3.75'
-    )
-    expect(row).not.toHaveClass('lg:mx-0', 'lg:px-0')
-    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('shadow-sm')
+    // Glass casts its shadow 10px down with a blur of 30; the row runs under the gutter on a phone.
+    expect(row).toHaveClass('overflow-x-auto', '-mt-5', 'pt-5', '-mb-10', 'pb-10', '-mx-6.25', 'px-6.25', 'gap-2')
+    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('material-glass')
   })
 })
 

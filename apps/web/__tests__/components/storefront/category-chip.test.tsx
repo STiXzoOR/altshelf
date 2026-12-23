@@ -1,47 +1,70 @@
-import { GameController01Icon } from '@hugeicons/core-free-icons'
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import { render } from '../../helpers/render'
 
-/**
- * The category pill across the top of the Apps page (§19.6). apps.apple.com draws it as a white pill lifted by a
- * shadow on the page ground, with a glyph before the word, and on the secondary fill in dark — never with a border.
- */
+/** A category as a glass pill: a link into its page, or a filter a reader turns on and off. */
 describe('category-chip', () => {
-  it("is a link into the category's page, as the App Store's chips are, and never a button", () => {
-    const view = render(<CategoryChip label='Games' href='/categories/games' icon={GameController01Icon} />)
+  it('renders a link-shaped chip as a badge link', () => {
+    const view = render(<CategoryChip label='Games' href='/categories/games' />)
+    const chip = screen.getByRole('link', { name: 'Games' })
 
-    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/categories/games')
+    expect(chip).toHaveAttribute('href', '/categories/games')
+    expect(chip).toHaveAttribute('data-variant', 'outline')
+    expect(chip).not.toHaveAttribute('aria-pressed')
     expect(view.container.querySelector('button')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Games' })).not.toHaveAttribute('aria-pressed')
   })
 
-  it('lifts off the page with a shadow rather than a border, as apps.apple.com’s chips do', () => {
-    render(<CategoryChip label='Games' href='/apps?category=games' icon={GameController01Icon} />)
-    const chip = screen.getByRole('link', { name: 'Games' })
+  it('is a toggle with aria-pressed, a glass pill, and tinted glass when pressed', () => {
+    // UI SDK writes both attributes; `aria-pressed` is what a reader hears, and `data-pressed` what the glass follows.
+    const view = render(<CategoryChip label='Games' pressed={false} onPress={() => {}} />)
+    const chip = screen.getByRole('button', { name: 'Games' })
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
+    expect(chip).not.toHaveAttribute('data-pressed')
+    expect(chip).toHaveClass('not-data-pressed:material-glass', 'data-pressed:material-tinted', 'rounded-full')
 
-    // `--chip`: white, and the App Store's #363638 dark — opaque, so the chip reads over the ambient wash (2026-09-07).
-    expect(chip).toHaveClass('shadow-sm', 'border-transparent', 'bg-chip')
-    expect(chip).not.toHaveClass('bg-card')
-    expect(chip).not.toHaveClass('bg-background', 'dark:bg-muted')
-    expect(chip.querySelector('svg')).not.toBeNull()
+    view.rerender(<CategoryChip label='Games' pressed onPress={() => {}} />)
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(chip).toHaveAttribute('data-pressed')
   })
 
-  it("is the App Store's chip: 29px, rounded at 9, 10px of padding, the word at headline semibold, a 16px glyph", () => {
-    render(<CategoryChip label='Games' href='/apps?category=games' icon={GameController01Icon} />)
-    const chip = screen.getByRole('link', { name: 'Games' })
+  it('says when it is pressed, by the pointer and by the keyboard, and leaves the answer to its caller', async () => {
+    const onPress = vi.fn()
+    render(<CategoryChip label='Games' pressed={false} onPress={onPress} />)
+    const chip = screen.getByRole('button', { name: 'Games' })
 
-    expect(chip).toHaveClass('h-7.25', 'rounded-md', 'px-2.5', 'text-headline', 'font-semibold')
-    expect(chip).not.toHaveClass('h-8', 'rounded-full', 'text-sm')
-    expect(chip.querySelector('svg')).toHaveAttribute('width', '16')
+    await userEvent.click(chip)
+    await userEvent.keyboard('{Enter}')
+
+    expect(onPress).toHaveBeenCalledTimes(2)
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('has no axe violations', async () => {
-    const view = render(<CategoryChip label='Games' href='/apps?category=games' icon={GameController01Icon} />)
-    const results = await axe(view.container)
+  it('is 34px tall with its word at 14 medium in either shape, and answers a finger over 44', () => {
+    render(<CategoryChip label='Games' href='/categories/games' />)
+    render(<CategoryChip label='Social' pressed={false} onPress={() => {}} />)
 
-    expect(results.violations.map((violation) => violation.id)).toEqual([])
+    for (const chip of [screen.getByRole('link'), screen.getByRole('button')]) {
+      expect(chip).toHaveClass('h-8.5', 'px-3.75', 'text-sm', 'font-medium', 'rounded-full')
+      expect(chip).toHaveClass('relative', 'after:absolute', 'after:-inset-y-1.5')
+      // The badge clips what overflows it, and the target is what overflows it.
+      expect(chip).not.toHaveClass('overflow-hidden')
+    }
+    expect(screen.getByRole('link')).toHaveClass('material-glass')
+  })
+
+  it('has no axe violations in either shape', async () => {
+    for (const chip of [
+      <CategoryChip key='link' label='Games' href='/categories/games' />,
+      <CategoryChip key='toggle' label='Games' pressed onPress={() => {}} />
+    ]) {
+      const view = render(chip)
+      const results = await axe(view.container)
+
+      expect(results.violations.map((violation) => violation.id)).toEqual([])
+      view.unmount()
+    }
   })
 })

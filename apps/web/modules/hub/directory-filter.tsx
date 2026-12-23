@@ -2,8 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import { useQueryStates } from 'nuqs'
-import { Segmented, type SegmentedOption } from '@/components/storefront/segmented'
+import { Segmented } from '@/components/storefront/segmented'
 import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
+import type { SegmentedOption } from '@/modules/shell/options'
 
 /**
  * The directory's trust filter, bound to `?trust=` (§19.7).

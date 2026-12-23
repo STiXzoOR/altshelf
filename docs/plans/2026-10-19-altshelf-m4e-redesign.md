@@ -2228,21 +2228,23 @@ it('orders labels as LABELS does', () =>
 - Test: `apps/web/__tests__/components/storefront/segmented.test.tsx`,
   `apps/web/__tests__/components/storefront/category-chip.test.tsx`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `segmented.test.tsx`, `'is a glass track with a raised thumb'`: the track carries `material-glass` and
     `rounded-full`; the selected segment carries `material-thumb` (Task 3) and no other `material-*`.
   - `'has no rows variant'`: the variant keys equal `['default']`.
   - `category-chip.test.tsx`, `'is a Base UI toggle with aria-pressed, a glass pill, and tinted glass when pressed'`:
     `data-pressed` toggles `material-tinted` against `material-glass`.
   - `'renders a link-shaped chip as a badge link'` (unchanged).
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - Port the shape onto `Toggle`.
   - Page search fields are a `material-glass rounded-full h-10` `InputGroup`. The sidebar's stays a fill (Task 27).
+    (2026-12-23: no page has a search field today. The one on the site is the sidebar's, so there was none to change;
+    Tasks 49 and 51 bring theirs in this shape.)
   - Delete `rows`.
   - Move `SegmentedOption`.
-- [ ] The tests pass. Stories updated.
-- [ ] `pnpm check`; commit `feat(web): segmented controls, chips and search fields in glass`; `pnpm plan:status`.
+- [x] The tests pass. Stories updated.
+- [x] `pnpm check`; commit `feat(web): segmented controls, chips and search fields in glass`; `pnpm plan:status`.
 
 ### Task 34: ambient colour — one wash island, the product header, the four-corner gradient
 

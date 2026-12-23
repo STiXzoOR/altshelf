@@ -1,7 +1,8 @@
 'use client'
 
 import { useTheme } from 'next-themes'
-import { Segmented, type SegmentedOption } from '@/components/storefront/segmented'
+import { Segmented } from '@/components/storefront/segmented'
+import type { SegmentedOption } from '@/modules/shell/options'
 
 /**
  * Appearance: system, light or dark.

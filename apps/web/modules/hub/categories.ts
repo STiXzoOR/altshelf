@@ -68,9 +68,6 @@ const TINTS: Record<Category, string | undefined> = {
   utilities: 'oklch(0.7 0.17 55)'
 }
 
-/** The glyph for a category the catalogue stored, with Other's for one this build has no glyph for. */
-export const categoryIcon = (category: string): IconSvgElement => ICONS[category as Category] ?? ICONS.other
-
 /** English names for a story, which has no locale. A page uses the `app` namespace through `categoryKey`. */
 export const CATEGORY_LABELS: Record<Category, string> = {
   developer: 'Developer Tools',

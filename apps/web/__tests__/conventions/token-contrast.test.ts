@@ -58,8 +58,6 @@ const AA_PAIRS = [
   // The phone bar and the chip (2026-09-07): the wordmark and the chip's words on their opaque grounds, and the
   // chip's glyph in the key colour.
   ['--foreground', '--bar'],
-  ['--foreground', '--chip'],
-  ['--primary', '--chip'],
   // The publisher-colour pair at its default, which is what a hero with no tint paints (ADR 0040). A page that sets
   // a real tint chooses the foreground through `tintPair`, which is held to the same line in its own test.
   ['--tint-foreground', '--tint']
@@ -290,16 +288,37 @@ describe('a control stands out from what is behind it', () => {
     { name: 'dark on a phone and a tablet', scheme: 'dark', page: PHONE_DARK }
   ] as const
 
+  /** Both ends of the glass a segmented control's track is, over the page. */
+  const tracks = (scheme: 'light' | 'dark', page: string): string[] => {
+    const glass = blockIn(stripComments(css), '@utility material-glass')
+    const trackFills = [...glass.matchAll(/--material-fill:\s*([^;]+);/g)].map((match) => match[1] ?? '')
+    return ((trackFills[scheme === 'light' ? 0 : 1] ?? '').match(/oklch\([^)]*\)/g) ?? []).map((stop) =>
+      flatten(stop, page)
+    )
+  }
+
   for (const ground of GROUNDS) {
     const tokens = tokensOf(css, ground.scheme)
 
-    it(`the chosen segment on its track, with its word at AA, ${ground.name}`, () => {
-      const track = flatten(tokenOf(tokens, '--secondary'), ground.page)
+    it(`the chosen segment's word on its thumb reaches AA, and the others' on the track, ${ground.name}`, () => {
+      const word = tokenOf(tokens, '--foreground')
 
       expect(stops(ground.scheme)).toHaveLength(2)
+      expect(tracks(ground.scheme, ground.page)).toHaveLength(2)
+      for (const under of [...stops(ground.scheme), ...tracks(ground.scheme, ground.page)]) {
+        expect(contrast(word, under), under).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+
+  // In light the approved thumb is white on glass that is nearly white: its depth and its word's weight tell it apart
+  // there (`segmented.test.tsx`), and its fill does in dark.
+  for (const ground of GROUNDS.filter((each) => each.scheme === 'dark')) {
+    it(`the chosen segment stands out from its glass track, ${ground.name}`, () => {
       for (const stop of stops(ground.scheme)) {
-        expect(contrast(stop, track), stop).toBeGreaterThanOrEqual(1.2)
-        expect(contrast(tokenOf(tokens, '--foreground'), stop), stop).toBeGreaterThanOrEqual(4.5)
+        for (const track of tracks(ground.scheme, ground.page)) {
+          expect(contrast(stop, track), `${stop} on ${track}`).toBeGreaterThanOrEqual(1.2)
+        }
       }
     })
   }

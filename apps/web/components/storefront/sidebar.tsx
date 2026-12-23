@@ -22,12 +22,12 @@ import {
 } from '@altshelf/ui/components/sidebar'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
-import type { SegmentedOption } from '@/components/storefront/segmented'
 import { StoreMenu } from '@/components/storefront/store-menu'
 import { ThemeToggle } from '@/components/storefront/theme-toggle'
 import { Wordmark } from '@/components/storefront/wordmark'
 import type { StoreFilter } from '@/hooks/use-store'
 import { Link, usePathname } from '@/i18n/navigation'
+import type { SegmentedOption } from '@/modules/shell/options'
 
 /**
  * `apps.apple.com`'s navigation, from `sm` (spec §20.5). Below it the phone's bars do this job.

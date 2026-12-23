@@ -9,7 +9,7 @@ import { CategoryChip } from '@/components/storefront/category-chip'
 import type { SearchQuery } from '@/data/hub-types'
 import { useStore } from '@/hooks/use-store'
 import type { SearchResponse } from '@/lib/api/search-schema'
-import { categoryIcon, categoryKey } from '@/modules/hub/categories'
+import { categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
 import { isFront, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
@@ -123,22 +123,19 @@ export function Browse(props: BrowseProps) {
 
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>
-      {/* The App Store's chips across the top of its Apps page (§20.6): links to the category pages, 4 apart, in
-          one row that scrolls under the gutter below lg; none over a search, as it shows none over its results.
-          The row is bled like every strip — 15 above and below for the chips' small shadow, the gutter below lg
-          and 15 from it — because a scroller clips at its own box (2026-09-07). */}
+      {/* Links to the category pages, 8 apart, in one row that scrolls under the gutter; none over a search. The row is
+          bled by the glass's shadow, 10px down with a blur of 30, because a scroller clips at its own box. */}
       {showFront ? (
         <div
           role='group'
           aria-label={t('browseCategories')}
           data-slot='category-chips'
-          className='no-scrollbar -mx-6.25 -my-3.75 flex gap-1 overflow-x-auto px-6.25 py-3.75 lg:-mx-3.75 lg:px-3.75'
+          className='no-scrollbar -mx-6.25 -mt-5 -mb-10 flex gap-2 overflow-x-auto px-6.25 pt-5 pb-10 lg:-mx-7.5 lg:px-7.5'
         >
           {props.categories.map((category) => (
             <CategoryChip
               key={category}
               label={words(categoryKey(category))}
-              icon={categoryIcon(category)}
               href={`/categories/${encodeURIComponent(category)}`}
             />
           ))}

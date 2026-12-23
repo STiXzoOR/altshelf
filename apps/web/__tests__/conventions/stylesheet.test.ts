@@ -388,7 +388,7 @@ describe("the token vocabulary is shadcn's", () => {
    * than the secondary label, a step quieter than the primary, and no shadcn name is either. A fifth name here is a
    * decision with a record behind it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar', 'chip']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'bar']
 
   /**
    * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
@@ -407,10 +407,7 @@ describe("the token vocabulary is shadcn's", () => {
     const dark = tokensOf(css, 'dark')
     expect(tokenOf(light, '--bar')).toBe('oklch(1 0 0)')
     expect(tokenOf(dark, '--bar')).toBe('oklch(0.3012 0 0)')
-    expect(tokenOf(light, '--chip')).toBe('oklch(1 0 0)')
-    expect(tokenOf(dark, '--chip')).toBe('oklch(0.3336 0.0035 286.21)')
     expect(declarations).toContain('--color-bar: var(--bar);')
-    expect(declarations).toContain('--color-chip: var(--chip);')
   })
 
   it("paints a card's wash as its own picture blurred, and dark enough for white words whatever the picture", () => {

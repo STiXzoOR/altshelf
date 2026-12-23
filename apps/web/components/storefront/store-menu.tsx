@@ -10,8 +10,8 @@ import {
 } from '@altshelf/ui/components/dropdown-menu'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import type { SegmentedOption } from '@/components/storefront/segmented'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
+import type { SegmentedOption } from '@/modules/shell/options'
 
 /**
  * The store filter as the sidebar's lockup menu — `apps.apple.com`'s platform switcher (spec §20.5).

@@ -14,3 +14,6 @@ type Story = StoryObj<typeof CategoryChip>
 export const Default: Story = {}
 
 export const Pressed: Story = { args: { pressed: true } }
+
+/** Where a chip is a way into a page it is a link. */
+export const ALink: Story = { render: () => <CategoryChip label='Games' href='/categories/games' /> }
