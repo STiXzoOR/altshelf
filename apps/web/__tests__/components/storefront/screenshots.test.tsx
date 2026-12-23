@@ -8,7 +8,7 @@ import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
 /**
- * Replaces about twenty-five lines of hand-written tablist keyboard handling with Base UI `Tabs`. The arrow keys
+ * Replaces about twenty-five lines of hand-written tablist keyboard handling with UI SDK `Tabs`. The arrow keys
  * and Home/End come with the primitive; the Astro version supported none of them.
  */
 

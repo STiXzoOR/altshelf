@@ -8,13 +8,19 @@ drawer does not read as a different product. The registry types `bg-black/30` ou
 drifts: one copy gets adjusted, the other three do not, and the difference only shows when two overlays appear in
 sequence. A conventions test pins it.
 
-Only the scrim is shared. This component keeps its swipe-tracked opacity — `--drawer-swipe-progress`, the snap-point
-floor and the 450 ms curve — appended after the constant, because flattening motion into the constant would trade a real
-affordance for a tidier value.
+The parts are UI SDK's `Drawer` (ADR 0049), named as the registry names them through `slotted` in `lib/slot.ts` and
+rendered into the body (`hooks/use-body.ts`). What that changed:
+
+- `side` says which edge it comes from, where the registry has `swipeDirection`, and the classes read `data-side`.
+- UI SDK moves the sheet with `translate`, on a spring, and writes the backdrop's opacity as it goes. The registry's 450
+  ms curve, the swipe variables and the transitions built on them are gone, because a transition would fight it.
+- A sheet under another steps back by `--drawer-stack`: the same twentieth and the same rem. It keeps its own height,
+  where the registry gave it the height of the one in front.
+- The bleed under a pulled sheet is gone. The registry's was transparent here already.
+- There is no `DrawerPortal`. The surface's classes live in `lib/sheet.ts`, which `responsive-dialog` wears too.
 
 `DrawerContent` also accepts an `overlayProps` object and forwards it to the backdrop, for the same reason `dialog`
-does: `responsive-dialog` and `responsive-alert-dialog` force their own backdrop when nothing above them is open, so a
-swap flow does not open undimmed.
+does.
 
 **Revert when:** the registry adopts a shared backdrop of its own, or exposes the backdrop for configuration. Until then
 this is a deliberate divergence, not a missed upgrade.

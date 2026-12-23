@@ -1,4 +1,4 @@
-import { Button } from '@base-ui/react/button'
+import { Button } from '@ui-sdk/react/button'
 
 export function Ok() {
   return <Button />

@@ -297,7 +297,7 @@ not just a shorter duration.
 ## Components
 
 Two layers, and the boundary between them is the framework. `packages/ui/src/components` is the shadcn Luma set —
-thirty-five primitives on Base UI, vendored unmodified except where `docs/ui-drift/` records a deliberate divergence,
+thirty-five primitives on UI SDK, vendored unmodified except where `docs/ui-drift/` records a deliberate divergence,
 with the reason and the condition for reverting it. They are shadcn's, documented by shadcn, and are not restated here.
 
 `apps/web/components/storefront` is ours: the App Store's anatomy, composed from those primitives. They live in the
@@ -356,7 +356,7 @@ and desktop. The story is `Storefront/<name>`.
 | `source-card`        | A `chart-card` for a publisher: the round mark, the name, how many apps it carries, the trust badge, the health dot and the flags; its link carries `data-trust` and `data-health`                                                                                                                                                                                                                                                         |
 | `source-icon`        | The round mark a source gets, where an app gets a squircle                                                                                                                                                                                                                                                                                                                                                                                 |
 | `source-url-chip`    | The feed address with a copy control that says so afterwards                                                                                                                                                                                                                                                                                                                                                                               |
-| `store-menu`         | The sidebar lockup's menu: `apps.apple.com`'s platform switcher with the store filter behind it — "AltShelf for AltStore PAL ⌄" — a Base UI menu of the four stores with the current one checked; it writes `html[data-store]` as `store-switch` does                                                                                                                                                                                      |
+| `store-menu`         | The sidebar lockup's menu: `apps.apple.com`'s platform switcher with the store filter behind it — "AltShelf for AltStore PAL ⌄" — a UI SDK menu of the four stores with the current one checked; it writes `html[data-store]` as `store-switch` does                                                                                                                                                                                       |
 | `store-switch`       | `segmented` bound to the store preference; it writes `html[data-store]` so rows hide in CSS rather than by re-rendering                                                                                                                                                                                                                                                                                                                    |
 | `text`               | Publisher copy at body on 18px leading: clamped with a control to expand, linkified conservatively, carrying `lang` when the feed said what language it is                                                                                                                                                                                                                                                                                 |
 | `theme-toggle`       | `segmented` bound to next-themes, which owns the class and the stored value                                                                                                                                                                                                                                                                                                                                                                |
@@ -406,7 +406,8 @@ Check yourself against this list before opening a pull request.
 2. **A second accent colour.** There is one. A second one means neither is the thing to press.
 3. **Arbitrary Tailwind values.** `p-[25px]` is a token that escaped the system. Add it to `globals.css` or use the
    scale.
-4. **Lucide or Radix.** Icons are Hugeicons, primitives are Base UI. Both bans are enforced by the house lint plugin.
+4. **Lucide, Radix or Base UI.** Icons are Hugeicons, primitives are UI SDK. The bans are enforced by the house lint
+   plugin.
 5. **Gradients or glass on every surface.** They are accents. Applied everywhere they stop meaning anything and cost
    paint time on a phone.
 6. **A centred dialog on a phone.** Phones get sheets from the bottom edge. Centred dialogs are a desktop shape.
@@ -426,7 +427,7 @@ Check yourself against this list before opening a pull request.
 | Define a colour, radius or spacing value in `globals.css` | Write a literal into a component            |
 | Run `pnpm design:sync` after a token change               | Edit this file's frontmatter by hand        |
 | Use a scale level for radius and spacing                  | Use an arbitrary value in brackets          |
-| Import a primitive from Base UI                           | Reach for Radix, or for `vaul`              |
+| Import a primitive from UI SDK, in `packages/ui`          | Reach for Radix, Base UI, or `vaul`         |
 | Use a Hugeicon through the icon wrapper                   | Import from `lucide-react`                  |
 | Write sentence case                                       | Write Title Case                            |
 | Say "Get" and "What's New"                                | Say "Download" and "Changelog"              |

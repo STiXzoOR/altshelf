@@ -81,7 +81,7 @@ describe('action-sheet', () => {
     renderSheet({ onOpenChange })
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    // Base UI hands the reason along with the state, so only the first argument is the contract here.
+    // UI SDK hands the reason along with the state, so only the first argument is the contract here.
     expect(onOpenChange.mock.calls[0]?.[0]).toBe(false)
   })
 

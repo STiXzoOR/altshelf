@@ -15,7 +15,7 @@ import { isOptimisableImage } from '@/lib/image-hosts'
 /**
  * A publisher's screenshots, one strip per device family.
  *
- * The tabs are Base UI's, which is the point of the rewrite: the Astro version hand-wrote about twenty-five lines
+ * The tabs are UI SDK's, which is the point of the rewrite: the Astro version hand-wrote about twenty-five lines
  * of `keydown` handling to move between two tabs, and still supported neither `Home` nor `End` nor roving focus.
  * A primitive that owns the keyboard is a primitive that owns it correctly on the next screen too.
  *

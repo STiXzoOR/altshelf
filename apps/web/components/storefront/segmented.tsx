@@ -8,7 +8,7 @@ import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
 /**
  * The iOS segmented control, and the sidebar's list form of the same choice.
  *
- * It is a Base UI toggle group, which is where roving focus, the arrow keys and `aria-pressed` come from. The
+ * It is a UI SDK toggle group, which is where roving focus, the arrow keys and `aria-pressed` come from. The
  * Astro original hand-rolled `role="radiogroup"` over plain buttons and supported no keyboard navigation at all,
  * which is the kind of thing a primitive exists to stop being rewritten per component.
  *

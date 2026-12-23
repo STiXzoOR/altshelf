@@ -21,6 +21,7 @@ import { Dialog } from '@ui-sdk/react/dialog'
 ```tsx
 import * as Dialog from '@radix-ui/react-dialog'
 import { Drawer } from 'vaul'
+import { Dialog } from '@base-ui/react/dialog'
 ```
 
 The `no-radix` rule in `lint/altshelf-style.mjs` fails on all of these, including re-exports and dynamic imports.

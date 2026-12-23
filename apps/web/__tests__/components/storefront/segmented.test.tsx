@@ -6,7 +6,7 @@ import { Segmented } from '@/components/storefront/segmented'
 import { render } from '../../helpers/render'
 
 /**
- * The shared shell behind the store switch and the theme toggle. It is a Base UI toggle group, which is where the
+ * The shared shell behind the store switch and the theme toggle. It is a UI SDK toggle group, which is where the
  * roving focus and the arrow keys come from — the Astro original hand-rolled `role="radiogroup"` on plain buttons
  * and supported no keyboard navigation at all.
  */

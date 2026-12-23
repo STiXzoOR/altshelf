@@ -15,10 +15,10 @@
       ]
     },
     {
-      "groupName": "shadcn and base ui",
+      "groupName": "shadcn and ui sdk",
       "matchPackageNames": [
         "shadcn",
-        "@base-ui/react",
+        "@ui-sdk/*",
         "tailwindcss",
         "@tailwindcss/postcss",
         "tw-animate-css",

@@ -3,7 +3,7 @@ import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { Screenshots } from '@/components/storefront/screenshots'
 
 /**
- * The tabs are Base UI's. The Astro original hand-wrote about twenty-five lines of `keydown` handling to move
+ * The tabs are UI SDK's. The Astro original hand-wrote about twenty-five lines of `keydown` handling to move
  * between two of them and still supported neither Home nor End; arrow keys and roving focus come free here.
  */
 const meta: Meta<typeof Screenshots> = {

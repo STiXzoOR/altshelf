@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { Segmented } from '@/components/storefront/segmented'
 
 /**
- * A Base UI toggle group underneath, which is where roving focus and the arrow keys come from — the original
+ * A UI SDK toggle group underneath, which is where roving focus and the arrow keys come from — the original
  * hand-rolled `role="radiogroup"` on plain buttons and supported no keyboard navigation at all.
  */
 const meta: Meta<typeof Segmented> = {

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -60,7 +60,7 @@ describe('permissions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Camera' }))
     await userEvent.click(await screen.findByRole('button', { name: "D'accord" }))
 
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('renders a card with no items as its explanation alone', () => {

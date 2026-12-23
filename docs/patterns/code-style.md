@@ -40,7 +40,7 @@ by a relative path across packages and never from a barrel, because there are no
 ### GOOD
 
 ```ts
-import { Button as ButtonPrimitive } from '@base-ui/react/button'
+import { Button as ButtonPrimitive } from '@ui-sdk/react/button'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@altshelf/ui/lib/utils'
 ```

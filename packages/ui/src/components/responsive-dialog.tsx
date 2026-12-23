@@ -2,6 +2,12 @@
 
 import * as React from 'react'
 import {
+  DialogBackdrop,
+  DialogContent as DialogContentPrimitive,
+  DialogDescription as DialogDescriptionPrimitive,
+  DialogTitle as DialogTitlePrimitive
+} from '@ui-sdk/react/dialog'
+import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -11,21 +17,22 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@altshelf/ui/components/dialog'
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger
-} from '@altshelf/ui/components/drawer'
+import { DrawerFooter, DrawerHeader } from '@altshelf/ui/components/drawer'
+import { useBody } from '@altshelf/ui/hooks/use-body'
 import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
+import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
+import {
+  SHEET_BODY_CLASSNAME,
+  SHEET_CLASSNAME,
+  SHEET_DESCRIPTION_CLASSNAME,
+  SHEET_TITLE_CLASSNAME
+} from '@altshelf/ui/lib/sheet'
+import { slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
- * One modal, two shells: a centred dialog from 640 px, a drawer below it.
+ * One modal, two shells: a centred dialog from 640 px, a drawer below it. Underneath it is one UI SDK dialog, told
+ * how to present itself.
  *
  * The caller writes one tree and never branches. That is the point — a version sheet written twice is a version
  * sheet that diverges, and the divergence shows up as a phone-only bug months later.
@@ -39,6 +46,8 @@ interface DialogState {
   /** Closes the modal from a descendant that does not know, and should not know, which shell it is in. */
   close: () => void
   isDrawer: boolean
+  /** Whether a responsive shell above this one is open, and so has dimmed the page already. */
+  ancestorOpen: boolean
 }
 
 const DialogStateContext = React.createContext<DialogState | null>(null)
@@ -46,9 +55,9 @@ const DialogStateContext = React.createContext<DialogState | null>(null)
 /**
  * Whether any enclosing responsive shell — plain or alert — is currently open.
  *
- * Base UI suppresses a nested popup's backdrop structurally, which is right when one modal genuinely sits inside
- * another and wrong during a swap, where the outgoing shell is still open for the length of its exit animation and
- * the incoming one would appear undimmed. Accumulating the flag lets `Content` tell the two apart.
+ * A nested popup draws no backdrop (`OVERLAY_CLASSNAME`), which is right when one modal genuinely sits inside another
+ * and wrong during a swap, where the outgoing shell is still open for the length of its exit animation and the
+ * incoming one would appear undimmed. Accumulating the flag lets `Content` tell the two apart.
  */
 const AncestorOpenContext = React.createContext(false)
 
@@ -60,11 +69,6 @@ export function useDialogContext(): DialogState {
   }
 
   return state
-}
-
-/** The accumulated open state, for `ResponsiveAlertDialog` to share. */
-export function useAncestorOpen(): boolean {
-  return React.useContext(AncestorOpenContext)
 }
 
 /**
@@ -82,8 +86,8 @@ interface DialogStateProviderProps {
 }
 
 export function DialogStateProvider(props: DialogStateProviderProps) {
-  const ancestorOpen = useAncestorOpen()
-  const state = { close: () => props.onOpenChange?.(false), isDrawer: props.isDrawer }
+  const ancestorOpen = React.useContext(AncestorOpenContext)
+  const state = { close: () => props.onOpenChange?.(false), isDrawer: props.isDrawer, ancestorOpen }
 
   return (
     <DialogStateContext.Provider value={state}>
@@ -125,27 +129,93 @@ export function ResponsiveDialog(props: ResponsiveDialogProps) {
         }
       : props.onOpenChange
 
-  const shell = isDrawer ? (
-    <Drawer open={props.open} onOpenChange={onOpenChange} disablePointerDismissal={props.preventOutsideClose === true}>
-      {props.children}
-    </Drawer>
-  ) : (
-    <Dialog open={props.open} onOpenChange={onOpenChange} disablePointerDismissal={props.preventOutsideClose === true}>
-      {props.children}
-    </Dialog>
-  )
-
   return (
     <DialogStateProvider open={props.open} onOpenChange={props.onOpenChange} isDrawer={isDrawer}>
-      {shell}
+      <Dialog
+        // An open dialog keeps the shell it opened in, so crossing the breakpoint starts it again in the other.
+        key={isDrawer ? 'drawer' : 'dialog'}
+        presentation={isDrawer ? 'sheet' : 'dialog'}
+        dismissible={props.preventOutsideClose !== true}
+        {...(props.open === undefined ? {} : { open: props.open })}
+        {...(onOpenChange === undefined ? {} : { onOpenChange })}
+      >
+        {props.children}
+      </Dialog>
     </DialogStateProvider>
   )
 }
 
-export function ResponsiveDialogTrigger(props: React.ComponentProps<'button'>) {
-  const Trigger = useDialogContext().isDrawer ? DrawerTrigger : DialogTrigger
+export function ResponsiveDialogTrigger(props: React.ComponentProps<typeof DialogTrigger>) {
+  const isDrawer = useDialogContext().isDrawer
 
-  return <Trigger {...props} />
+  return <DialogTrigger data-slot={isDrawer ? 'drawer-trigger' : 'dialog-trigger'} {...props} />
+}
+
+interface PhoneSheetProps extends ResponsiveContentProps {
+  /** Said instead of `dialog`, for a question that must be answered. */
+  role?: 'alertdialog'
+}
+
+/**
+ * The drawer's surface around a dialog that presents as a sheet, for both responsive families.
+ *
+ * It looks exactly like `DrawerContent`, whose classes it shares. UI SDK moves it and dims the page as it comes, so
+ * neither it nor its backdrop has a transition.
+ */
+export function PhoneSheet(props: PhoneSheetProps) {
+  const dialog = useDialogContext()
+  const body = useBody()
+
+  if (body === undefined) {
+    return null
+  }
+
+  return (
+    <>
+      <DialogBackdrop
+        render={<div data-slot='drawer-overlay' />}
+        className={cn(OVERLAY_CLASSNAME, 'select-none', !dialog.ancestorOpen && 'data-nested:block')}
+      />
+      <DialogContentPrimitive
+        render={
+          props.role === undefined ? (
+            <div data-slot='drawer-popup' />
+          ) : (
+            <div data-slot='drawer-popup' role={props.role} />
+          )
+        }
+        data-side='bottom'
+        className={cn(SHEET_CLASSNAME, props.className)}
+        style={{ '--drawer-content-max-height': '92dvh' } as React.CSSProperties}
+      >
+        <div data-slot='drawer-content' className={SHEET_BODY_CLASSNAME}>
+          {props.children}
+        </div>
+      </DialogContentPrimitive>
+    </>
+  )
+}
+
+/** The name of a `PhoneSheet`. */
+export function PhoneSheetTitle({ className, render, ...props }: React.ComponentProps<typeof DialogTitle>) {
+  return (
+    <DialogTitlePrimitive
+      render={slotted('h2', 'drawer-title', render)}
+      className={cn(SHEET_TITLE_CLASSNAME, className)}
+      {...props}
+    />
+  )
+}
+
+/** The description of a `PhoneSheet`. */
+export function PhoneSheetDescription({ className, render, ...props }: React.ComponentProps<typeof DialogDescription>) {
+  return (
+    <DialogDescriptionPrimitive
+      render={slotted('p', 'drawer-description', render)}
+      className={cn(SHEET_DESCRIPTION_CLASSNAME, className)}
+      {...props}
+    />
+  )
 }
 
 /**
@@ -153,26 +223,20 @@ export function ResponsiveDialogTrigger(props: React.ComponentProps<'button'>) {
  *
  * No width: a dialog that wants one says so in its own `className` with `sm:max-w-*`, which is inert in the
  * drawer's range and therefore safe to write once. The height cap is set as `--drawer-content-max-height`, the
- * variable the drawer primitive already reads, rather than as a `max-h-*` class that would fight it.
+ * variable the sheet's surface already reads, rather than as a `max-h-*` class that would fight it.
  */
 export function ResponsiveDialogContent(props: ResponsiveContentProps) {
   const dialog = useDialogContext()
-  const ancestorOpen = useAncestorOpen()
 
   if (dialog.isDrawer) {
-    return (
-      <DrawerContent
-        className={cn('duration-400 ease-out', props.className)}
-        overlayProps={{ forceRender: !ancestorOpen }}
-        style={{ '--drawer-content-max-height': '92dvh' } as React.CSSProperties}
-      >
-        {props.children}
-      </DrawerContent>
-    )
+    return <PhoneSheet {...props} />
   }
 
   return (
-    <DialogContent className={props.className} overlayProps={{ forceRender: !ancestorOpen }}>
+    <DialogContent
+      {...(props.className === undefined ? {} : { className: props.className })}
+      overlayProps={dialog.ancestorOpen ? undefined : { className: 'data-nested:block' }}
+    >
       {props.children}
     </DialogContent>
   )
@@ -185,21 +249,20 @@ export function ResponsiveDialogHeader(props: React.ComponentProps<'div'>) {
 }
 
 /**
- * The accessible name, from whichever primitive is actually rendering.
+ * The accessible name.
  *
- * This wrapper is not a convenience. Each primitive registers its title with its own root, so a Base UI
- * `Dialog.Title` written inside a Drawer labels nothing at all — the dialog ends up nameless and the failure is
- * invisible outside a screen reader.
+ * This wrapper is not a convenience. A dialog takes its name from UI SDK's own title part, so a plain heading in its
+ * place labels nothing at all, and the failure is invisible outside a screen reader.
  */
-export function ResponsiveDialogTitle(props: React.ComponentProps<'h2'>) {
-  const Title = useDialogContext().isDrawer ? DrawerTitle : DialogTitle
+export function ResponsiveDialogTitle(props: React.ComponentProps<typeof DialogTitle>) {
+  const Title = useDialogContext().isDrawer ? PhoneSheetTitle : DialogTitle
 
   return <Title {...props} />
 }
 
 /** The accessible description, for the same reason as the title. */
-export function ResponsiveDialogDescription(props: React.ComponentProps<'p'>) {
-  const Description = useDialogContext().isDrawer ? DrawerDescription : DialogDescription
+export function ResponsiveDialogDescription(props: React.ComponentProps<typeof DialogDescription>) {
+  const Description = useDialogContext().isDrawer ? PhoneSheetDescription : DialogDescription
 
   return <Description {...props} />
 }
@@ -232,8 +295,8 @@ export function ResponsiveDialogFooter(props: React.ComponentProps<'div'>) {
   return <Footer {...props} className={cn(isDrawer && 'flex-col-reverse', props.className)} />
 }
 
-export function ResponsiveDialogClose(props: React.ComponentProps<'button'>) {
-  const Close = useDialogContext().isDrawer ? DrawerClose : DialogClose
+export function ResponsiveDialogClose(props: React.ComponentProps<typeof DialogClose>) {
+  const isDrawer = useDialogContext().isDrawer
 
-  return <Close {...props} />
+  return <DialogClose data-slot={isDrawer ? 'drawer-close' : 'dialog-close'} {...props} />
 }

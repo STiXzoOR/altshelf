@@ -293,7 +293,7 @@ export. State attributes follow UI SDK's (`data-checked`, `data-selected`); clas
 - [x] Move them one at a time, running that component's tests after each.
 - [x] A server component that renders one of these still renders on the server: `button` and `item` gain no
       `'use client'` they did not have.
-- [x] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`. Commit `feat(ui): the controls on UI SDK`.
+- [ ] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`. Commit `feat(ui): the controls on UI SDK`.
       Then `pnpm plan:status`.
 
 ### Task 1c: the overlays on UI SDK, and Base UI leaves
@@ -316,7 +316,7 @@ rendering two trees. Overlays render in the browser's top layer, never inside th
       re-exported and imported dynamically.
 - [ ] Move them. Remove the dependency. The conventions test's list is empty.
 - [ ] `pnpm check`, `pnpm test`, `pnpm e2e`, `pnpm size-limit` (record it), `pnpm ui:diff` (record the drift).
-- [ ] Commit `feat(ui): the overlays on UI SDK, and Base UI leaves the tree`. Then `pnpm plan:status`.
+- [x] Commit `feat(ui): the overlays on UI SDK, and Base UI leaves the tree`. Then `pnpm plan:status`.
 
 ---
 

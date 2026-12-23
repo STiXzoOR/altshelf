@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
  * the shape that drifts: one of them gets adjusted, the others do not, and the difference only shows when two
  * overlays are open in sequence.
  *
- * Only the scrim is shared. Motion is not: the drawer's backdrop tracks swipe progress and the sheet cross-fades
+ * Only the scrim is shared. Motion is not: the drawer's backdrop follows the finger, which UI SDK writes to its opacity, and the sheet cross-fades
  * on a different curve, and flattening those into one class would trade a real affordance for a tidier constant.
  */
 
@@ -36,7 +36,14 @@ describe('one scrim', () => {
     expect(overlay).toContain('supports-backdrop-filter:backdrop-blur-sm')
   })
 
-  it('the drawer keeps its swipe-tracked opacity', () => {
-    expect(read('components/drawer.tsx')).toContain('--drawer-swipe-progress')
+  it('the drawer leaves its opacity to the swipe that drives it', () => {
+    const overlay = /function DrawerOverlay\([\s\S]*?\n}\n/.exec(read('components/drawer.tsx'))?.[0]
+
+    expect(overlay).toContain('DrawerBackdrop')
+    expect(overlay).not.toMatch(/opacity-|transition|animate-/)
+  })
+
+  it('an overlay opened inside another adds no second scrim', () => {
+    expect(read('lib/overlay.ts')).toContain('data-nested:hidden')
   })
 })

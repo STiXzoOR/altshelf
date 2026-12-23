@@ -12,7 +12,6 @@
     "ui:baseline": "node scripts/shadcn-baseline.ts"
   },
   "dependencies": {
-    "@base-ui/react": "catalog:",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
     "@ui-sdk/core": "catalog:",

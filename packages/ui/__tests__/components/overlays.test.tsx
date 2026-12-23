@@ -38,7 +38,7 @@ import {
 } from '@altshelf/ui/components/sheet'
 
 /**
- * What every overlay promises whichever primitive is underneath. These passed on Base UI before the move to UI SDK
+ * What every overlay promises whichever primitive is underneath. Written against Base UI before the move to UI SDK
  * (ADR 0049), so a failure here is a behaviour that changed. That the page behind does not scroll, and that a sheet
  * follows a finger, need a browser: `apps/web/__e2e-tests__/sheets.spec.ts` has those.
  */
@@ -178,13 +178,21 @@ describe('alert dialog', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus())
   })
 
-  it('waits for an answer: neither Escape nor a press outside is one', async () => {
+  it('waits for an answer: a press outside is not one', async () => {
     await ask()
 
-    await userEvent.keyboard('{Escape}')
     await userEvent.click(slot('alert-dialog-overlay')!)
 
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+  })
+
+  it("takes Escape for the keyboard's Cancel, and gives the focus back", async () => {
+    await ask()
+
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus())
   })
 
   it('closes on Cancel, and leaves the action to its caller', async () => {

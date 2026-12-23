@@ -1,7 +1,7 @@
 /**
  * House rules for the AltShelf monorepo, run by oxlint as a JS plugin.
  * Each rule exists because a design decision in the spec forbids the thing:
- * index files hide module boundaries, Lucide and Radix are not our icon set or primitive library,
+ * index files hide module boundaries, Lucide is not our icon set, Radix and Base UI are not our primitive library,
  * and a filled next/image without `sizes` downloads the desktop asset on a phone.
  * The bans cover every way a module name can enter a file, not just a static import: a re-export or a
  * dynamic import pulls the same package into the bundle.
@@ -64,8 +64,10 @@ const noRadix = importBan(
     s === 'radix-ui' ||
     s.startsWith('radix-ui/') ||
     s === 'vaul' ||
-    s.startsWith('vaul/'),
-  'Radix and vaul are not used; primitives come from @base-ui/react.'
+    s.startsWith('vaul/') ||
+    s === '@base-ui/react' ||
+    s.startsWith('@base-ui/react/'),
+  'Radix, vaul and Base UI are not used; primitives come from @ui-sdk/react.'
 )
 
 const nextImageSizes = {

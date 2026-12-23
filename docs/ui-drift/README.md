@@ -22,27 +22,29 @@ directory in a committed file is a leak.
 
 ## The ledger
 
-| Component      | Diverges in                                                                                                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `alert-dialog` | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
-| `badge`        | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `button-group` | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `button`       | the App Store's pill: five variants, two sizes, no press translate; on UI SDK (ADR 0049)                                                                                           |
-| `dialog`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
-| `drawer`       | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; the popup at `rounded-2xl`, full-bleed (`--drawer-inset` 0) and square at the foot, as an iOS sheet (2026-09-07) |
-| `input-group`  | the rings, which do not yet exclude a control inside a popup                                                                                                                       |
-| `input`        | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `item`         | the padding for a menu whose slot this package does not use; on UI SDK (ADR 0049)                                                                                                  |
-| `radio-group`  | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `separator`    | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `sheet`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`                                                                                                                   |
-| `sidebar`      | no cookie, `usePreference` instead, and a 260px width; on UI SDK (ADR 0049)                                                                                                        |
-| `spinner`      | the props type, for `exactOptionalPropertyTypes` and Hugeicons                                                                                                                     |
-| `switch`       | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `tabs`         | the inactive trigger keeps the primary label colour, for AA; on UI SDK (ADR 0049)                                                                                                  |
-| `toggle-group` | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `toggle`       | on UI SDK (ADR 0049)                                                                                                                                                               |
-| `tooltip`      | on UI SDK (ADR 0049); no portal, positioner or provider; rendered into the body                                                                                                    |
+| Component       | Diverges in                                                                                                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alert-dialog`  | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal                                                                                                                                      |
+| `badge`         | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `button-group`  | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `button`        | the App Store's pill: five variants, two sizes, no press translate; on UI SDK (ADR 0049)                                                                                                                                                    |
+| `dialog`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal                                                                                                                                      |
+| `drawer`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; the popup at `rounded-2xl`, full-bleed (`--drawer-inset` 0) and square at the foot, as an iOS sheet (2026-09-07); on UI SDK (ADR 0049), which moves it; `side`; no portal |
+| `dropdown-menu` | on UI SDK (ADR 0049); no portal or positioner; rendered into the body                                                                                                                                                                       |
+| `input-group`   | the rings, which do not yet exclude a control inside a popup                                                                                                                                                                                |
+| `input`         | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `item`          | the padding for a menu whose slot this package does not use; on UI SDK (ADR 0049)                                                                                                                                                           |
+| `popover`       | on UI SDK (ADR 0049); no positioner; rendered into the body                                                                                                                                                                                 |
+| `radio-group`   | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `separator`     | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `sheet`         | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal                                                                                                                                      |
+| `sidebar`       | no cookie, `usePreference` instead, and a 260px width; on UI SDK (ADR 0049)                                                                                                                                                                 |
+| `spinner`       | the props type, for `exactOptionalPropertyTypes` and Hugeicons                                                                                                                                                                              |
+| `switch`        | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `tabs`          | the inactive trigger keeps the primary label colour, for AA; on UI SDK (ADR 0049)                                                                                                                                                           |
+| `toggle-group`  | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `toggle`        | on UI SDK (ADR 0049)                                                                                                                                                                                                                        |
+| `tooltip`       | on UI SDK (ADR 0049); no portal, positioner or provider; rendered into the body                                                                                                                                                             |
 
 ## Four registry items deliberately not used
 
@@ -75,7 +77,7 @@ verified free of Radix, Lucide and vaul.
 
 They are still not used, for one reason that applies to nearly all of them: a component from another registry brings
 that registry's own `button`, `utils` and hooks, which is a second primitive set beside Luma. `@whiskeyjack`'s
-`bottom-drawer` also hand-rolls `createPortal` and a focus trap where Base UI's dialog already owns focus, ARIA and
+`bottom-drawer` also hand-rolls `createPortal` and a focus trap where UI SDK's dialog already owns focus, ARIA and
 scroll-lock — adopting it would be a downgrade wearing a dependency.
 
 The rest of the candidates turned out to be things the core registry already ships: `empty`, `item`, `input-group`,

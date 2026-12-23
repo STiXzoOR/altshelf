@@ -89,21 +89,21 @@ describe('labelling', () => {
   it.each([
     ['drawer', PHONE],
     ['dialog', DESKTOP]
-  ])('the %s takes its accessible name from the wrapper Title', (_shell, width) => {
+  ])('the %s takes its accessible name from the wrapper Title', async (_shell, width) => {
     stubWidth(width)
     open()
 
-    expect(screen.getByRole('dialog', { name: 'Version History' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Version History' })).toBeInTheDocument()
   })
 
   it.each([
     ['drawer', PHONE],
     ['dialog', DESKTOP]
-  ])('the %s takes its description from the wrapper Description', (_shell, width) => {
+  ])('the %s takes its description from the wrapper Description', async (_shell, width) => {
     stubWidth(width)
     open()
 
-    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Every build of this app.')
+    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription('Every build of this app.')
   })
 })
 
@@ -138,23 +138,17 @@ describe('useDialogContext', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
-  it('reports which shell it is in', () => {
+  it('reports which shell it is in', async () => {
     stubWidth(PHONE)
     openWithCloser(vi.fn())
 
-    expect(screen.getByRole('button', { name: 'Close the drawer' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Close the drawer' })).toBeInTheDocument()
   })
 })
 
 describe('the nested-shell backdrop', () => {
-  it('forces its own backdrop when nothing above it is open', () => {
-    expect(source).toContain('forceRender')
-    expect(source).toContain('!ancestorOpen')
-  })
-
-  it('accumulates open across every enclosing responsive shell', () => {
-    stubWidth(DESKTOP)
-    render(
+  function Nested() {
+    return (
       <ResponsiveDialog open>
         <ResponsiveDialogContent>
           <ResponsiveDialogTitle>Outer</ResponsiveDialogTitle>
@@ -166,8 +160,39 @@ describe('the nested-shell backdrop', () => {
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     )
+  }
 
-    expect(screen.getByRole('dialog', { name: 'Inner' })).toBeInTheDocument()
+  /** `data-nested:hidden` is every overlay's; a shell that has to dim the page itself says `data-nested:block`. */
+  it.each([
+    ['drawer', PHONE],
+    ['dialog', DESKTOP]
+  ])('draws no second backdrop over an open %s', async (shell, width) => {
+    stubWidth(width)
+    render(<Nested />)
+    await screen.findByRole('dialog', { name: 'Inner' })
+
+    const inner = document.querySelector(`[data-slot="${shell}-overlay"][data-nested]`)
+    expect(inner).toHaveClass('data-nested:hidden')
+    expect(inner).not.toHaveClass('data-nested:block')
+  })
+
+  it.each([
+    ['drawer', PHONE],
+    ['dialog', DESKTOP]
+  ])('forces its own backdrop when nothing above the %s is open', (shell, width) => {
+    stubWidth(width)
+    open()
+
+    const overlay = document.querySelector(`[data-slot="${shell}-overlay"]`)
+    expect(overlay).toHaveClass('data-nested:block')
+    expect(overlay).not.toHaveClass('data-nested:hidden')
+  })
+
+  it('accumulates open across every enclosing responsive shell', async () => {
+    stubWidth(DESKTOP)
+    render(<Nested />)
+
+    expect(await screen.findByRole('dialog', { name: 'Inner' })).toBeInTheDocument()
   })
 })
 
@@ -192,7 +217,8 @@ describe('what each shell adds', () => {
     )
 
     const popup = document.querySelector('[data-slot="drawer-popup"]')
-    expect(popup).toHaveClass('[--drawer-inset:0px]', 'rounded-2xl', 'data-[swipe-direction=down]:rounded-b-none')
+    expect(popup).toHaveClass('[--drawer-inset:0px]', 'rounded-2xl', 'data-[side=bottom]:rounded-b-none')
+    expect(popup).toHaveAttribute('data-side', 'bottom')
     expect(popup).not.toHaveClass('[--drawer-inset:--spacing(2)]')
   })
 
@@ -247,12 +273,17 @@ describe('what each shell adds', () => {
     expect(document.querySelector('[data-slot="drawer-footer"]')).toHaveClass('flex-col-reverse')
   })
 
-  it('moves on the sheet contract', () => {
-    // The curve is Tailwind's `ease-out`. A bespoke `--ease-sheet` cubic-bezier used to live in the stylesheet
-    // and was one of the seven names ADR 0036 removed; what the contract actually fixes is the duration and that
-    // the curve decelerates, so that a sheet never arrives at constant speed.
-    expect(source).toContain('ease-out')
-    expect(source).toContain('400')
+  it('leaves the motion of the sheet to UI SDK, which follows the finger and settles on a spring', () => {
+    // A transition on the surface would lag behind the `translate` UI SDK writes on every frame of a swipe, and one
+    // on the backdrop behind its opacity. Neither has one, and the surface sets no `translate` of its own.
+    stubWidth(PHONE)
+    open()
+
+    for (const slot of ['drawer-popup', 'drawer-overlay']) {
+      const element = document.querySelector(`[data-slot="${slot}"]`)
+      expect(element).toBeInTheDocument()
+      expect(element!.className).not.toMatch(/(^|[\s:])-?(transition|duration-|ease-|animate-|translate-)/)
+    }
   })
 })
 
@@ -286,7 +317,7 @@ describe('preventOutsideClose', () => {
 
     await userEvent.keyboard('{Escape}')
 
-    // Base UI hands its own event details along as a second argument; the caller's handler is free to ignore it.
+    // UI SDK hands its own details along as a second argument; the caller's handler is free to ignore it.
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
   })
 })

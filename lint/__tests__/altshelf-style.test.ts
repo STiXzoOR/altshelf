@@ -36,6 +36,12 @@ describe('altshelf-style', () => {
     expect(lint('uses-vaul.tsx')).toContainEqual(expect.stringContaining('no-radix'))
   })
 
+  it('rejects @base-ui/react, imported, re-exported and imported dynamically', () => {
+    expect(lint('uses-base-ui.tsx')).toContainEqual(expect.stringContaining('no-radix'))
+    expect(lint('reexports-all-base-ui.ts')).toContainEqual(expect.stringContaining('no-radix'))
+    expect(lint('dynamic-import-base-ui.ts')).toContainEqual(expect.stringContaining('no-radix'))
+  })
+
   it('rejects a named re-export of a banned module', () => {
     expect(lint('reexports-lucide.ts')).toContainEqual(expect.stringContaining('no-lucide'))
   })

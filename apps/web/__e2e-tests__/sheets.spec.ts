@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 /**
  * The dialogs, at both sizes.
  *
- * A responsive dialog is two different primitives — a drawer below `md` and a dialog above it — so a sheet that
+ * A responsive dialog presents in two ways — a drawer below `sm` and a dialog above it — so a sheet that
  * opens on a desktop says nothing about whether it opens on a phone. Escape is the assertion that matters: it is
  * the one a wrong `pointer: coarse` answer silently breaks.
  */

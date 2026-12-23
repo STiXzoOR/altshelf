@@ -3,6 +3,10 @@
 **Diverges:** the backdrop's position, stacking, scrim colour and blur come from `OVERLAY_CLASSNAME` in `lib/overlay.ts`
 rather than being typed inline.
 
+The parts are UI SDK's `Dialog` (ADR 0049), named as the registry names them through `slotted` in `lib/slot.ts`. There
+is no `DialogPortal`: UI SDK puts a dialog in the browser's top layer, and `Dialog` renders it into the body
+(`hooks/use-body.ts`), so it is never inside the tree of what opened it.
+
 **Why:** §8.2 requires one scrim across `dialog`, `alert-dialog`, `drawer` and `sheet`, so that a dialog opened after a
 drawer does not read as a different product. The registry types `bg-black/30` out four times, which is the shape that
 drifts: one copy gets adjusted, the other three do not, and the difference only shows when two overlays appear in
@@ -13,9 +17,9 @@ appended after the constant, because flattening motion into the constant would t
 value.
 
 `DialogContent` also accepts an `overlayProps` object and forwards it to the backdrop, so `responsive-dialog` can force
-its own when nothing above it is open. Base UI suppresses a nested popup's backdrop structurally, which is right for a
-genuine nesting and wrong during a swap, where the outgoing shell is still open for the length of its exit animation and
-the incoming one would appear undimmed.
+its own when nothing above it is open. An overlay inside another draws no backdrop (`data-nested:hidden`), which is
+right for a genuine nesting and wrong during a swap, where the outgoing shell is still open for the length of its exit
+animation and the incoming one would appear undimmed.
 
 **Revert when:** the registry adopts a shared backdrop of its own, or exposes the backdrop for configuration. Until then
 this is a deliberate divergence, not a missed upgrade.
