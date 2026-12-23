@@ -119,10 +119,10 @@ describe.each(Object.entries(overlays))('%s', (_name, overlay) => {
     expect(screen.getByTestId('host')).not.toContainElement(popup)
   })
 
-  it('takes the focus, and gives it back to what opened it on Escape', async () => {
+  it('gives the focus to its first button, and back to what opened it on Escape', async () => {
     const popup = await open()
 
-    await waitFor(() => expect(popup.contains(document.activeElement)).toBe(true))
+    await waitFor(() => expect(within(popup).getByRole('button', { name: 'Done' })).toHaveFocus())
     await userEvent.keyboard('{Escape}')
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

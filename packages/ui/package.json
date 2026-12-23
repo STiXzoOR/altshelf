@@ -39,6 +39,7 @@
     "@vitejs/plugin-react": "catalog:",
     "culori": "catalog:",
     "shadcn": "catalog:",
+    "storybook": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",

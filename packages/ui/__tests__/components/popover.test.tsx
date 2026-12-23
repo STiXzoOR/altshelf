@@ -39,10 +39,10 @@ describe('popover', () => {
     expect(screen.getByTestId('host')).not.toContainElement(popover)
   })
 
-  it('takes the focus, and gives it back on Escape', async () => {
-    const popover = await open()
+  it('gives the focus to its first button, and back on Escape', async () => {
+    await open()
 
-    await waitFor(() => expect(popover.contains(document.activeElement)).toBe(true))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy link' })).toHaveFocus())
     await userEvent.keyboard('{Escape}')
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
