@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
@@ -183,6 +184,34 @@ describe('the front’s title', () => {
 
     expect(within(accessory).queryByRole('button')).toBeNull()
   })
+})
+
+describe('the front’s store chip', () => {
+  it('says whose store the page is under the title on a phone, and opens the picker', async () => {
+    const user = userEvent.setup()
+    stubMatchMediaAtWidth(390)
+    document.cookie = 'altshelf-store=pal; path=/'
+    await renderPage(await Home(at('pal')), { device: 'phone' })
+    const chip = within(screen.getByRole('main')).getByRole('button', { name: 'Store: for PAL' })
+
+    await user.click(chip)
+
+    const sheet = await screen.findByRole('dialog', { name: 'Get opens' })
+    expect(within(sheet).getAllByRole('radio')).toHaveLength(6)
+    expect(within(sheet).getByRole('radio', { name: 'PAL' })).toHaveAccessibleDescription(
+      'Adds the source to AltStore PAL, which installs from it.'
+    )
+    document.cookie = 'altshelf-store=; path=/; max-age=0'
+  })
+
+  for (const device of ['tablet', 'desktop'] as const) {
+    it(`is not on a ${device}, whose sidebar has the switcher`, async () => {
+      await renderPage(await Home(params), { device })
+      const main = within(screen.getByRole('main'))
+
+      expect(main.queryByRole('button', { name: /^Store: for/ })).toBeNull()
+    })
+  }
 })
 
 describe('the front’s cost', () => {

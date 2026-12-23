@@ -2110,20 +2110,26 @@ which is how the proxy learns the reader chose it. `hub.settings`, which nothing
 - Produces:
   `StorePicker(props: { trigger: React.ReactElement; title: string; options: readonly StoreOption[]; lines: Readonly<Record<StoreFilter, string>>; note: string })`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `store-picker.test.tsx`,
     `'lists the same stores as the switcher, in its words and order, each with its line, the chosen one checked'`: given
     `storeOptions(words)`, the values equal `STORE_FILTERS` and the first label is `'every store'`.
   - `'choosing a store writes the cookie and asks for the page again'`: mock `router.refresh`.
   - `'is a drawer'` (a phone sheet).
   - `'has no axe violations'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - `StorePicker` on `ResponsiveDialog`, with rows as `Item render=<button role='menuitemradio'>`;
   - the Today chip as a `buttonVariants({ variant: 'glass' })` pill reading "for every store ⌄", rendered under `phone:`
     only (the tablet and desktop use the switcher).
-- [ ] The tests pass. Story: the picker on a phone, in both schemes.
+- [x] The tests pass. Story: the picker on a phone, in both schemes.
 - [ ] `pnpm check`; commit `feat(web): the store picker, the switcher's words as a phone sheet`; `pnpm plan:status`.
+
+**As built (2026-12-23).** The rows are a radio group and not `menuitemradio` buttons: that role belongs in a menu,
+whose arrow keys nothing here would answer, and the primitive has a radio's. The arrows move the check and a press,
+Space or Enter chooses, because a choice asks for the whole page again. The pill is `material-glass` and not the `glass`
+button, which is clear glass under white words, for artwork. `modules/shell/store-choice.tsx` puts the picker in the
+reader's words for both places it opens from. The switch works as `StoreMenu` does it, through `useStore`.
 
 ### Task 30: Phase F gate
 

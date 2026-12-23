@@ -39,6 +39,18 @@ test('choosing a store asks the server for the page again, with only what that s
   await expect(page.locator('html')).not.toHaveAttribute('data-store')
 })
 
+test('a phone chooses its store from the chip under Today’s title', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('main').getByRole('button', { name: 'Store: for every store' }).click()
+  await page.getByRole('dialog', { name: 'Get opens' }).getByText('Classic', { exact: true }).click()
+
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('button', { name: 'Store: for Classic' })).toBeVisible()
+  const cookies = await page.context().cookies()
+  expect(cookies.find((cookie) => cookie.name === 'altshelf-store')?.value).toBe('classic')
+})
+
 test('the store choice survives a reload, because it is a cookie', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await chooseStore(page, 'Classic')

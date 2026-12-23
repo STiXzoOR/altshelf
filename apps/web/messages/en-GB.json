@@ -191,6 +191,8 @@
     "storeLabel": "Store",
     "storeConnective": "for",
     "storeAny": "every store",
+    "storePickerTitle": "Get opens",
+    "storePickerNote": "Choosing a store lists only what it can install.",
     "appearanceLabel": "Appearance",
     "storeAll": "All",
     "storePal": "PAL",

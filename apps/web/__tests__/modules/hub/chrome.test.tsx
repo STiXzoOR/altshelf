@@ -221,6 +221,17 @@ describe('the hub chrome’s sidebar', () => {
     expect(within(sheet).getByRole('link', { name: 'About AltShelf' })).toHaveAttribute('href', '/about')
   })
 
+  it('opens the store picker from the settings', async () => {
+    const user = userEvent.setup()
+    render(<HubChrome section='sources'>x</HubChrome>)
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Settings' })
+    await user.click(within(sheet).getByRole('button', { name: 'Store: every store' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Get opens' })).toBeInTheDocument()
+  })
+
   it('opens from the top bar on a tablet, as the same sidebar in a panel', async () => {
     const user = userEvent.setup()
     const view = render(<HubChrome section='today'>x</HubChrome>, { device: 'tablet' })

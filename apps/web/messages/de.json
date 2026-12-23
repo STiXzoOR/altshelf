@@ -62,6 +62,8 @@
     "storeLabel": "Store",
     "storeConnective": "für",
     "storeAny": "jeden Store",
+    "storePickerTitle": "„Laden“ öffnet",
+    "storePickerNote": "Mit einem Store siehst du nur, was er installieren kann.",
     "appearanceLabel": "Darstellung",
     "appearanceSystem": "System",
     "appearanceLight": "Hell",

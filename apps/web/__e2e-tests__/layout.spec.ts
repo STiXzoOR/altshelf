@@ -99,7 +99,7 @@ for (const screen of DEVICE_CLASSES) {
 test.describe('on a 320px phone', () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
 
-  test('the tab bar fits German at 320 px', async ({ page }) => {
+  test('the tab bar and the store switcher fit German at 320 px', async ({ page }) => {
     await page.goto('/de')
     const bar = page.locator(PHONE_BAR)
     await expect(bar).toBeVisible()
@@ -118,9 +118,15 @@ test.describe('on a 320px phone', () => {
     )
     expect(labels).toEqual(['Heute', 'Apps', 'Spiele', 'Quellen'].map((word) => ({ word, isInside: true, lines: 1 })))
 
-    const box = await bar.boundingBox()
-    expect(box!.x).toBeGreaterThanOrEqual(0)
-    expect(box!.x + box!.width).toBeLessThanOrEqual(320)
+    const chip = page.locator('[data-slot="store-picker-button"]')
+    await expect(chip).toContainText('für jeden Store')
+    expect(await chip.evaluate((button) => button.scrollWidth - button.clientWidth)).toBeLessThanOrEqual(0)
+
+    for (const control of [bar, chip]) {
+      const box = await control.boundingBox()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320)
+    }
   })
 })
 

@@ -24,6 +24,7 @@ import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { Settings } from '@/modules/shell/settings'
+import { StoreChoice } from '@/modules/shell/store-choice'
 import { storeOf } from '@/modules/shell/store-cookie'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -336,6 +337,10 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
               </div>
             }
           />
+          {/* A phone has no sidebar to switch the store in, and the page is that store's. */}
+          <div className='hidden pt-0.5 pb-2 phone:block'>
+            <StoreChoice as='chip' known={storeOf(params.store)} />
+          </div>
         </div>
       }
     >

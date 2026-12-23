@@ -3,11 +3,10 @@
 import type * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { SettingsButton, SettingsSheet } from '@/components/storefront/settings-sheet'
-import { StoreMenu } from '@/components/storefront/store-menu'
 import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { routing } from '@/i18n/routing'
-import { useStoreOptions } from '@/modules/shell/use-store-options'
+import { StoreChoice } from '@/modules/shell/store-choice'
 import { REPOSITORY } from '@/modules/storefront/report'
 
 interface SettingsProps {
@@ -21,7 +20,6 @@ export function Settings(props: SettingsProps) {
   const about = useTranslations('about')
   const locale = useLocale()
   const pathname = usePathname()
-  const stores = useStoreOptions()
 
   return (
     <SettingsSheet
@@ -49,7 +47,7 @@ export function Settings(props: SettingsProps) {
         locale: code,
         current: code === locale
       }))}
-      store={<StoreMenu label={t('storeLabel')} connective={t('storeConnective')} options={stores} />}
+      store={<StoreChoice as='row' />}
       links={[
         { label: about('title'), href: '/about' },
         { label: t('github'), href: REPOSITORY, external: true }
