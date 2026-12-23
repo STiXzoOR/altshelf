@@ -2,7 +2,7 @@ import type { IconSvgElement } from '@hugeicons/react'
 import { Badge } from '@altshelf/ui/components/badge'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * One category, as `apps.apple.com`'s chip across the top of the Apps tab (spec §20.6): 29px, rounded at 9, white
@@ -38,7 +38,7 @@ export function CategoryChip(props: CategoryChipProps) {
       <Badge
         data-slot='category-chip'
         variant='outline'
-        render={<Link href={props.href} />}
+        render={<IntentLink href={props.href} />}
         className={restingClassName}
       >
         {glyph}

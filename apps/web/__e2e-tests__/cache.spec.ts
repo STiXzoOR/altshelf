@@ -52,3 +52,26 @@ for (const path of KEPT_BY_QUERY) {
     expect(response.headers()['cache-control']).toBe('public, max-age=0, must-revalidate')
   })
 }
+
+test('one Today visit makes at most eight page requests besides the document', async ({ page }) => {
+  const pages: string[] = []
+  page.on('request', (request) => {
+    // What the router asks a page with, for a visit and for a prefetch alike.
+    if (request.headers()['rsc'] !== undefined) {
+      pages.push(request.url())
+    }
+  })
+
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  // By script, because a wheel needs the pointer, and a pointer over a link is intent.
+  for (const _scroll of [1, 2]) {
+    await page.evaluate(() => {
+      window.scrollBy(0, window.innerHeight)
+    })
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(500)
+  }
+
+  expect(pages.length, pages.join('\n')).toBeLessThanOrEqual(8)
+})

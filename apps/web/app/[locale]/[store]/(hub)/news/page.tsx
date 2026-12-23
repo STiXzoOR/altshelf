@@ -5,11 +5,11 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { NewsCard } from '@/components/storefront/news-card'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { hub } from '@/data/hub'
-import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
 import type { StoreFilter } from '@/modules/shell/preferences'
@@ -87,12 +87,12 @@ async function Items(props: ItemsProps) {
           />
           {/* Beside the card rather than inside it: who published an item is the hub's context, and a source's
               own news page has no use for a byline naming itself. */}
-          <Link
+          <IntentLink
             href={`/sources/${item.sourceSlug}`}
             className='self-start text-sm font-medium text-muted-foreground hover:text-foreground'
           >
             {item.sourceName}
-          </Link>
+          </IntentLink>
         </div>
       ))}
     </div>

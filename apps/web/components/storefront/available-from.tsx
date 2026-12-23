@@ -5,8 +5,8 @@ import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { SourceIcon } from '@/components/storefront/source-icon'
-import { Link } from '@/i18n/navigation'
 
 /**
  * Every source that carries this app, on the canonical app page.
@@ -60,9 +60,9 @@ export function AvailableFrom(props: AvailableFromProps) {
             </ItemMedia>
             <ItemContent className='min-w-0 gap-1'>
               <p className='flex items-center gap-2 truncate text-base font-semibold'>
-                <Link href={carrier.installHref} data-slot='available-from-name' className='truncate'>
+                <IntentLink href={carrier.installHref} data-slot='available-from-name' className='truncate'>
                   {carrier.source.name}
-                </Link>
+                </IntentLink>
                 {carrier.canonical ? <Badge variant='secondary'>{props.canonicalLabel}</Badge> : null}
               </p>
               <span className='flex items-center gap-3'>
@@ -74,13 +74,13 @@ export function AvailableFrom(props: AvailableFromProps) {
             </ItemContent>
             <ItemActions>
               {props.installFor === undefined ? (
-                <Link
+                <IntentLink
                   href={carrier.installHref}
                   aria-label={`${props.installLabel} — ${carrier.source.name}`}
                   className={cn(buttonVariants({ variant: 'pill', size: 'sm' }))}
                 >
                   {props.installLabel}
-                </Link>
+                </IntentLink>
               ) : (
                 props.installFor(carrier)
               )}

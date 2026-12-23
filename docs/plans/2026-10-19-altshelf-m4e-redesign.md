@@ -1323,15 +1323,18 @@ from. The preview was left for Vercel to expire.
 - Produces: `IntentLink(props: ComponentProps<typeof Link>)`. It is `Link` with `prefetch={false}`, and it calls
   `router.prefetch(href)` on `pointerenter`, `focus` and `touchstart`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `intent-link.test.tsx`:
     - `'does not prefetch when it scrolls into view'`;
     - `'prefetches once on pointer enter, focus or touch start'` (`router.prefetch` called once for three events).
   - `cache.spec.ts`, `'one Today visit makes at most eight page requests besides the document'`. Count the RSC requests
     after load and two scrolls, without hovering. The tab bar's own links may still prefetch.
-- [ ] Run them; they fail.
-- [ ] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
-- [ ] Run them and see them pass. Commit:
+- [x] Run them; they fail.
+- [x] Implement `IntentLink`. Every list and card link uses it; the tab bar and the sidebar keep `Link`.
+- [x] As built: the sidebar's own destinations keep `Link`, but its Categories group and a source's sections use
+      `IntentLink`, because eight categories alone would spend the visit's eight requests. A link with a `locale` keeps
+      `Link`. `Lockup` and `EditorialCard` do not exist yet: Tasks 31 and 32 use `IntentLink` when they create them.
+- [x] Run them and see them pass. Commit:
       `perf(web): links prefetch on intent, so a visit costs one render, not     seventy`. Then run `pnpm plan:status`.
 
 ### Task 16f: production is built in GitHub Actions and deployed prebuilt

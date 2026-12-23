@@ -8,6 +8,7 @@ import { CategoryTile } from '@/components/storefront/category-tile'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { FeatureCard } from '@/components/storefront/feature-card'
 import type { HealthLabels } from '@/components/storefront/health-dot'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { NewsCard } from '@/components/storefront/news-card'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
@@ -18,7 +19,6 @@ import { SourceCard } from '@/components/storefront/source-card'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
-import { Link } from '@/i18n/navigation'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
@@ -264,12 +264,12 @@ async function Front(props: FrontProps) {
                   }
                 />
                 {/* Beside the card rather than inside it: who published an item is the hub's context. */}
-                <Link
+                <IntentLink
                   href={`/sources/${item.sourceSlug}`}
                   className='self-start text-sm font-medium text-muted-foreground hover:text-foreground'
                 >
                   {item.sourceName}
-                </Link>
+                </IntentLink>
               </div>
             ))}
           </Shelf>

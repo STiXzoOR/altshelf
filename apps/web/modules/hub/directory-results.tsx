@@ -6,12 +6,12 @@ import { Icon } from '@altshelf/ui/components/icon'
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { HealthLabels } from '@/components/storefront/health-dot'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { Pagination } from '@/components/storefront/pagination'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
-import { Link } from '@/i18n/navigation'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
 import type { StoreFilter } from '@/modules/shell/preferences'
@@ -136,7 +136,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       <Item
         data-slot='submit-source'
         variant='muted'
-        render={<Link href='/sources?submit=true' />}
+        render={<IntentLink href='/sources?submit=true' />}
         className='transition-colors hover:bg-muted'
       >
         <ItemMedia variant='icon' className='text-primary'>

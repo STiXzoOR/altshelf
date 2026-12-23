@@ -3,7 +3,7 @@ import type { Listing } from '@altshelf/constants/catalog'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { cardScreenshots } from '@/lib/card-screenshots'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
@@ -36,7 +36,7 @@ export function SearchCard(props: SearchCardProps) {
   const tablet = shots.length > 0 && shots.every((shot) => shot.device === 'ipad')
 
   return (
-    <Link
+    <IntentLink
       href={props.href}
       data-slot='search-card'
       className={cn(
@@ -85,6 +85,6 @@ export function SearchCard(props: SearchCardProps) {
           ))}
         </div>
       )}
-    </Link>
+    </IntentLink>
   )
 }

@@ -6,8 +6,8 @@ import { Icon } from '@altshelf/ui/components/icon'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { submitSource } from '@/actions/submit-source'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
-import { Link } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
 import { DirectoryResults } from '@/modules/hub/directory-results'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -50,10 +50,10 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
               // The page's one action, as a secondary pill beside the title: a plus, as iOS puts on a list that
               // can be added to. The directory repeats it as a row at its foot for the reader who scrolled looking.
               // The address opens the dialog mounted below (2026-09-07), so the directory stays behind the form.
-              <Link href='/sources?submit=true' className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              <IntentLink href='/sources?submit=true' className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                 <Icon icon={PlusSignIcon} size={16} strokeWidth={2.5} data-icon='inline-start' />
                 {t('submitLink')}
-              </Link>
+              </IntentLink>
             }
           />
         </div>
