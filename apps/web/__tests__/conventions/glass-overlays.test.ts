@@ -26,6 +26,8 @@ interface Overlay {
   surface: string
   /** The slot of what fades in it. A drawer and a sheet travel in from past the edge and fade nothing. */
   body?: string
+  /** What moves one that fades nothing. */
+  travels?: RegExp
   tree: ReactNode
 }
 
@@ -81,10 +83,13 @@ const OVERLAYS: Record<string, Overlay> = {
   },
   sheet: {
     surface: 'sheet-content',
+    travels: /(^| )transition-\[translate\]( |$)/,
     tree: h(Sheet, { defaultOpen: true }, h(SheetContent, null, h(SheetTitle, null, 'Words')))
   },
   drawer: {
     surface: 'drawer-popup',
+    // UI SDK writes its place, and its own lift goes with its progress.
+    travels: /var\(--drawer-progress,1\)/,
     tree: h(Drawer, { defaultOpen: true }, h(DrawerContent, null, h(DrawerTitle, null, 'Words')))
   }
 }
@@ -122,8 +127,17 @@ describe.each(Object.entries(OVERLAYS))('%s', (name, overlay) => {
     )
   })
 
-  it.runIf(overlay.body !== undefined)(`${name} fades what is in it`, async () => {
+  it(`${name} fades what is in it, or travels in from its edge and fades nothing`, async () => {
     const surface = await open(overlay)
+
+    if (overlay.body === undefined) {
+      const inside = [...surface.querySelectorAll('*')].map((element) => element.getAttribute('class') ?? '')
+
+      expect(inside.join(' ')).not.toMatch(/(starting|ending)-style:opacity|fade-(in|out)|animate-/)
+      expect(surface.className).toMatch(overlay.travels!)
+      return
+    }
+
     const body = surface.querySelector(`[data-slot="${overlay.body}"]`)
 
     expect(body).toContainElement(screen.getByText('Words'))
