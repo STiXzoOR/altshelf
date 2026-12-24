@@ -37,13 +37,16 @@
         "!.next/diagnostics/**"
       ]
     },
-    // No dependsOn: every workspace exports its modules as source ("./*": "./src/*.ts"), so
+    // No script has this name. It carries a change in one workspace to those that depend on it, so that what they have in
+    // the cache no longer counts, and it makes nothing wait.
+    "transit": { "dependsOn": ["^transit"] },
+    // Not on ^build: every workspace exports its modules as source ("./*": "./src/*.ts"), so
     // moduleResolution: bundler type-checks a dependency's .ts files directly — a consumer
-    // never needs the dependency's dist output to type-check.
-    "typecheck": {},
+    // never needs the dependency's dist output to type-check. It does need to hear that they changed.
+    "typecheck": { "dependsOn": ["transit"] },
     // The site's own needs the types Next writes for its pages, and reads the lint configuration through two tests.
     "@altshelf/web#typecheck": {
-      "dependsOn": ["typegen"],
+      "dependsOn": ["transit", "typegen"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.config.ts"]
     },
     // Git ignores what Next writes, so a fresh clone has none of it. The linter reads it too: `pnpm lint:check` and the

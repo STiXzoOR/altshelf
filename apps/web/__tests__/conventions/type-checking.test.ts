@@ -118,6 +118,12 @@ describe('the types that Next generates', () => {
 })
 
 describe('a cached type check', () => {
+  // `transit` is no script of any workspace. It only carries a change along the dependencies, and nothing waits for it.
+  it.each(['typecheck', '@altshelf/web#typecheck'])('is run again when a workspace that %s reads changes', (task) => {
+    expect(tasks[task]?.dependsOn).toContain('transit')
+    expect(tasks['transit']).toEqual({ dependsOn: ['^transit'] })
+  })
+
   it('is run again when the lint configuration changes, which two tests of the site import', () => {
     expect(tasks['@altshelf/web#typecheck']?.inputs).toContain('$TURBO_ROOT$/oxlint.config.ts')
   })
