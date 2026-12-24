@@ -305,7 +305,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           <Link
             href={props.homeHref}
             aria-label={props.name}
-            className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 any-pointer-coarse:min-h-11'
+            className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring any-pointer-coarse:min-h-11'
           >
             <LogoMark size={28} />
             <Wordmark name={props.name} />

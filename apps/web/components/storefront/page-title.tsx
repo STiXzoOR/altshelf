@@ -68,7 +68,7 @@ export function PageTitle(props: PageTitleProps) {
             {...props.back}
             className={cn(
               buttonVariants({ variant: 'ghost', size: 'icon' }),
-              'mb-2 size-11 rounded-full material-glass hover:bg-transparent desktop:hidden'
+              'mb-2 size-11 rounded-full material-glass hover:bg-transparent focus-visible:ring-inset desktop:hidden'
             )}
           />
         )}

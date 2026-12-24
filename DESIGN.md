@@ -307,10 +307,14 @@ A toast says that something happened, at the top of the screen and over any shee
 for its reader or offers something to do; then it has a Close.
 
 Under `prefers-reduced-transparency`, and in a browser with no backdrop filter, every material that blurs is a solid
-ground with the same edge and shadow. A focus ring paints beside a material's own depth, so a glass control needs
-nothing extra for it, and takes no `shadow-*` or resting `ring-*`. Under `prefers-contrast: more` it is solid with a 1
-px line in the words' own colour. The primary and the secondary label reach AA on each of those grounds, and white words
-reach it on clear glass's.
+ground with the same edge and shadow. A focus ring paints beside a material's own depth, so a glass control takes no
+`shadow-*` or resting `ring-*`. Under `prefers-contrast: more` it is solid with a 1 px line in the words' own colour.
+The primary and the secondary label reach AA on each of those grounds, and white words reach it on clear glass's.
+
+The keyboard's focus is a ring of 2 px in the whole of `ring`, never a share of it, which reaches 3:1 on every ground
+here. On a button whose ground is the key colour it stands 2 px off, and on a publisher's artwork it is white. A round
+glass button over a page has it inside, on its own glass. Under forced colours it is an outline in the reader's
+highlight, and so is the ground of what is on or chosen.
 
 ## Shapes
 

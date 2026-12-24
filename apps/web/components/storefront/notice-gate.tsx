@@ -49,7 +49,7 @@ export function NoticeGate(props: NoticeGateProps) {
       <button
         type='button'
         data-slot='notice-gate-dismiss'
-        className='shrink-0 rounded-xs text-callout font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+        className='shrink-0 rounded-xs text-callout font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
         onClick={() => {
           setDismissed([...dismissed, ...pending])
           props.onDismiss?.()

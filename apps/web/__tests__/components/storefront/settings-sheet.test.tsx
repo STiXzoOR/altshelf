@@ -200,7 +200,7 @@ describe('the settings row', () => {
     render(<SettingsRow label='Open settings' />)
     const button = screen.getByRole('button', { name: 'Open settings' })
 
-    expect(button).toHaveClass('min-h-11', 'bg-card', 'rounded-3xl', 'focus-visible:ring-3')
+    expect(button).toHaveClass('min-h-11', 'bg-card', 'rounded-3xl', 'focus-visible:ring-2', 'focus-visible:ring-ring')
     expect(button.className).not.toMatch(/material-/)
     expect(button).toHaveAttribute('type', 'button')
   })

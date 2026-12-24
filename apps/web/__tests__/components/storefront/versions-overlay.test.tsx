@@ -41,7 +41,7 @@ describe('versions-overlay', () => {
     const list = await screen.findByRole('group', { name: 'Version History' })
     expect(list).toHaveClass('overflow-y-auto', 'overscroll-contain')
     expect(list).toHaveAttribute('tabindex', '0')
-    expect(list).toHaveClass('focus-visible:ring-3', 'focus-visible:ring-inset')
+    expect(list).toHaveClass('focus-visible:ring-2', 'focus-visible:ring-ring', 'focus-visible:ring-inset')
   })
 
   it('asks to close on Escape', async () => {

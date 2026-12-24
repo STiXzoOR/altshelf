@@ -135,6 +135,35 @@ describe('the dark scheme under the iPhone and iPad chromes', () => {
   }
 })
 
+/** The focus ring (redesign §7.9), a line and not a word, so WCAG 1.4.11's 3:1 against what lies beside it. */
+describe('the focus ring', () => {
+  const phone = tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')
+  const SCHEMES = [
+    { name: 'light', page: PAGE.light, tokens: tokensOf(css, 'light') },
+    { name: 'dark', page: PAGE.dark, tokens: tokensOf(css, 'dark') },
+    { name: 'dark, on a phone', page: PHONE_DARK, tokens: { ...tokensOf(css, 'dark'), ...phone } }
+  ]
+
+  for (const scheme of SCHEMES) {
+    for (const ground of ['--background', '--card', '--popover', '--muted', '--sidebar', '--footer']) {
+      it(`--ring against ${ground}, ${scheme.name}`, () => {
+        const ring = contrast(tokenOf(scheme.tokens, '--ring'), tokenOf(scheme.tokens, ground), scheme.page)
+        expect(ring).toBeGreaterThanOrEqual(3)
+      })
+    }
+  }
+
+  it('is white on artwork, which reads on every colour a publisher is allowed and on the lightest header', () => {
+    for (const hue of Array.from({ length: 24 }, (_, index) => index * 15)) {
+      const tint = tintPair(`oklch(0.9 0.3 ${hue})`)?.tint ?? ''
+      expect(contrast('oklch(1 0 0)', tint), tint).toBeGreaterThanOrEqual(3)
+    }
+    // A header over white art: a quarter of black for its veil, and the shade at its thinnest, 40 %.
+    const header = flatten('oklch(0 0 0 / 0.4)', flatten('oklch(0 0 0 / 0.25)', '#ffffff'))
+    expect(contrast('oklch(1 0 0)', header)).toBeGreaterThanOrEqual(3)
+  })
+})
+
 describe('a label that warns', () => {
   const phone = tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')
   const SCHEMES = {
@@ -244,6 +273,24 @@ describe('the materials', () => {
       })
     }
 
+    // A glass control over a page's wash shows its ring inside itself. The wash is under a veil, over white or black.
+    it(`--ring on material-glass over the page's wash, ${scheme}`, () => {
+      const veil = /--ambient-veil:\s*([^;]+);/.exec(
+        scheme === 'light'
+          ? blockIn(declarations, '@utility ambient-veil')
+          : blockIn(blockIn(declarations, '@utility ambient-veil'), '&:is(.dark *)')
+      )?.[1]
+      for (const stop of stopsOf(localOf('material-glass', '--material-fill', scheme))) {
+        for (const wash of ['#ffffff', '#000000']) {
+          const glass = flatten(stop, flatten(veil ?? '', wash))
+          expect(
+            contrast(tokenOf(tokensOf(css, scheme), '--ring'), glass),
+            `${stop} over ${wash}`
+          ).toBeGreaterThanOrEqual(3)
+        }
+      }
+    })
+
     it(`--primary-foreground on material-tinted reaches AA at both ends, ${scheme}`, () => {
       const label = tokenOf(tokensOf(css, scheme), '--primary-foreground')
 
@@ -272,6 +319,7 @@ describe('the materials', () => {
         { name: 'a quiet word', colour: shareOf(foreground, 0.75), ground: 0, floor: 4.5 },
         { name: 'the search field’s placeholder', colour: shareOf(foreground, 0.75), ground: 0.06, floor: 4.5 },
         { name: 'a glyph in the key colour', colour: tokenOf(tokens, '--primary'), ground: 0, floor: 3 },
+        { name: 'the focus ring', colour: tokenOf(tokens, '--ring'), ground: 0.1, floor: 3 },
         { name: 'the current glyph on its selection', colour: tokenOf(tokens, '--primary'), ground: 0.1, floor: 3 },
         { name: 'a quiet glyph', colour: tokenOf(tokens, '--muted-foreground'), ground: 0.1, floor: 3 },
         // What a dialog says of itself, a sheet's headings and a menu's labels. A bar has none.

@@ -44,7 +44,7 @@ export function CategoryTile(props: CategoryTileProps) {
       href={props.href}
       style={tintStyle(props.tint)}
       className={cn(
-        'relative isolate flex h-26 items-end overflow-hidden rounded-2xl bg-tint p-3.5 text-title-3 font-bold text-white shadow-sm transition-[scale] duration-300 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:scale-97 motion-reduce:transition-none',
+        'relative isolate flex h-26 items-end overflow-hidden rounded-2xl bg-tint p-3.5 text-title-3 font-bold text-white shadow-sm transition-[scale] duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-97 motion-reduce:transition-none',
         props.className
       )}
     >

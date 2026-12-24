@@ -65,7 +65,7 @@ export function ChartCard(props: ChartCardProps) {
       {...data}
       href={props.href}
       className={cn(
-        'group/chart block h-full rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        'group/chart block h-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring',
         props.className
       )}
     >

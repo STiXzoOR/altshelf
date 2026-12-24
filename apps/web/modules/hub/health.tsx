@@ -103,7 +103,7 @@ export function HealthTable(props: HealthTableProps) {
               <th scope='row' role='rowheader' className={cn(LINE, 'text-start text-title-3 font-semibold')}>
                 <IntentLink
                   href={row.href}
-                  className='block truncate outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30 focus-visible:after:ring-inset'
+                  className='block truncate outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset'
                 >
                   {row.name}
                 </IntentLink>

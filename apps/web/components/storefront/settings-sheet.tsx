@@ -72,7 +72,7 @@ interface SettingsSheetProps {
   links: readonly SettingsLink[]
 }
 
-const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /** A row inside a group: a language, a link, the reset. */
 const ROW = cn(

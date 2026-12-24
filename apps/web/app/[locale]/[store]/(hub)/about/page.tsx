@@ -105,7 +105,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
           <p>{t('contactBody')}</p>
           <a
             href={`mailto:${CONTACT_ADDRESS}`}
-            className='-my-3 inline-flex min-h-11 items-center self-start rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+            className='-my-3 inline-flex min-h-11 items-center self-start rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
           >
             {CONTACT_ADDRESS}
           </a>

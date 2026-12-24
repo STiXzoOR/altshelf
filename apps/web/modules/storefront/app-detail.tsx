@@ -113,7 +113,7 @@ function Byline(props: BylineProps) {
     <p className='wrap-anywhere'>
       <IntentLink
         href={`/sources/${source.slug}`}
-        className='relative rounded-xs font-semibold text-white outline-none after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-white/50'
+        className='relative rounded-xs font-semibold text-white outline-none after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:underline focus-visible:ring-2 focus-visible:ring-white'
       >
         {source.name}
       </IntentLink>

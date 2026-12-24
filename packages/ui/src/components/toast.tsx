@@ -30,7 +30,7 @@ function Toast({
     <ToastPrimitive
       render={slotted('li', slot, render)}
       className={cn(
-        'pointer-events-auto max-w-full translate-y-(--toast-swipe-y) rounded-3xl text-sm text-popover-foreground outline-none material-glass-thick focus-visible:ring-3 focus-visible:ring-ring/30',
+        'pointer-events-auto max-w-full translate-y-(--toast-swipe-y) rounded-3xl text-sm text-popover-foreground outline-none material-glass-thick focus-visible:ring-2 focus-visible:ring-ring',
         'transition-[translate] duration-300 ease-out data-ending-style:translate-y-[calc(-100%-var(--spacing)*16)] data-starting-style:translate-y-[calc(-100%-var(--spacing)*16)] data-swiping:transition-none motion-reduce:transition-none',
         className
       )}
@@ -84,7 +84,7 @@ function ToastAction({ className, ...props }: React.ComponentProps<typeof ToastA
   return (
     <ToastActionPrimitive
       className={cn(
-        "relative inline-flex h-8 items-center rounded-full bg-foreground/10 px-3 font-semibold outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/30",
+        "relative inline-flex h-8 items-center rounded-full bg-foreground/10 px-3 font-semibold outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/15 focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
       {...props}

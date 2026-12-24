@@ -25,27 +25,37 @@ directory in a committed file is a leak.
 | Component       | Diverges in                                                                                                                                                                                   |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `alert-dialog`  | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal; thick glass, whose words fade and not the surface                                     |
-| `badge`         | on UI SDK (ADR 0049)                                                                                                                                                                          |
+| `badge`         | on UI SDK (ADR 0049); the focus ring                                                                                                                                                          |
 | `button-group`  | on UI SDK (ADR 0049)                                                                                                                                                                          |
-| `button`        | the App Store's pill: five variants, two sizes, no press translate; on UI SDK (ADR 0049)                                                                                                      |
+| `button`        | the App Store's pill: five variants, two sizes, no press translate; on UI SDK (ADR 0049); the focus ring                                                                                      |
 | `dialog`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal; thick glass, whose words fade and not the surface; out of sight under another dialog  |
 | `drawer`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; thick glass floating 8px in at `rounded-5xl`, as an iPhone's sheet; on UI SDK (ADR 0049), which moves it; `side`; no portal |
 | `dropdown-menu` | on UI SDK (ADR 0049); no portal or positioner; rendered into the body; thick glass, whose words fade and not the surface                                                                      |
-| `input-group`   | the rings, which do not yet exclude a control inside a popup                                                                                                                                  |
-| `input`         | on UI SDK (ADR 0049)                                                                                                                                                                          |
-| `item`          | the padding for a menu whose slot this package does not use; on UI SDK (ADR 0049)                                                                                                             |
+| `field`         | the focus ring                                                                                                                                                                                |
+| `input-group`   | the rings, which do not yet exclude a control inside a popup; the focus ring                                                                                                                  |
+| `input`         | on UI SDK (ADR 0049); the focus ring                                                                                                                                                          |
+| `item`          | the padding for a menu whose slot this package does not use; on UI SDK (ADR 0049); the focus ring                                                                                             |
 | `popover`       | on UI SDK (ADR 0049); no positioner; rendered into the body; thick glass, whose words fade and not the surface                                                                                |
-| `radio-group`   | on UI SDK (ADR 0049)                                                                                                                                                                          |
+| `radio-group`   | on UI SDK (ADR 0049); the focus ring                                                                                                                                                          |
 | `separator`     | on UI SDK (ADR 0049)                                                                                                                                                                          |
 | `sheet`         | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal; thick glass that slides from past its edge and never fades                            |
-| `sidebar`       | no cookie, `usePreference` instead, and a 260px width; on UI SDK (ADR 0049)                                                                                                                   |
+| `sidebar`       | no cookie, no shortcut of its own, and a 260px width; on UI SDK (ADR 0049)                                                                                                                    |
 | `spinner`       | the props type, for `exactOptionalPropertyTypes` and Hugeicons                                                                                                                                |
-| `switch`        | on UI SDK (ADR 0049)                                                                                                                                                                          |
-| `tabs`          | the inactive trigger keeps the primary label colour, for AA; on UI SDK (ADR 0049)                                                                                                             |
+| `switch`        | on UI SDK (ADR 0049); the focus ring                                                                                                                                                          |
+| `tabs`          | the inactive trigger keeps the primary label colour, for AA; on UI SDK (ADR 0049); the focus ring                                                                                             |
+| `textarea`      | the focus ring                                                                                                                                                                                |
 | `toast`         | on UI SDK (ADR 0049) and not Base UI; a capsule of thick glass at the top of the screen; `ToastProvider` is the region alone                                                                  |
 | `toggle-group`  | on UI SDK (ADR 0049)                                                                                                                                                                          |
-| `toggle`        | on UI SDK (ADR 0049)                                                                                                                                                                          |
+| `toggle`        | on UI SDK (ADR 0049); the focus ring                                                                                                                                                          |
 | `tooltip`       | on UI SDK (ADR 0049); no portal, positioner or provider; rendered into the body                                                                                                               |
+
+## The focus ring
+
+Every control draws its focus as `focus-visible:ring-2 focus-visible:ring-ring`, where the registry has 3px of the
+ring's colour at 30 or 50 %. That is 1.6:1 on the page, and WCAG 1.4.11 asks for 3:1 (redesign §7.9). A button whose
+ground is the key colour has 2px between the two, and one on a publisher's artwork has a white ring. A field that is
+invalid keeps its red ring only until it has the focus: its red border stays. `focus-ring.test.ts` and
+`token-contrast.test.ts` hold this. It ends for a component when the registry's own ring reaches 3:1.
 
 ## Four registry items deliberately not used
 
