@@ -3100,10 +3100,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
 **As built.** `/games/emulators` is the Emulators shelf's See All (amendment 23): one plain list, kept by its path like
 Games. `hub().emulators(store)` answers both. A games row that is an emulator is one the run decided, in the `games`
-category. Three corrections came from the approved pictures: the hero stands 16 px under the title on every device, a
-column of lockups is as wide as approved (one and the edge of the next on a phone, two on an iPad, three on a desktop),
-and a shelf that skips its paint is no longer cut at the gutter. `Shelf`'s own gap was a step the utility does not have,
-so cards touched below `lg`; it is 16 px now.
+category. `/games/recent`, `/games/name` and their pages are the whole list, where the shelves of games lead, and Apps'
+newest list leaves games out as its shelf does. Every shelf runs to the edges of the screen, so the next card and the
+edge of the next column show at any width, and ends its title with "See All" in the key colour. The hero is six apps at
+most and none that a label warns about; a category with nothing else has no hero. The page wash is the card's colour
+with its picture very soft over it.
 
 ### Task 48: the category page
 
