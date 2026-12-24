@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { parseFeed, type ParseResult } from '@altshelf/core/parse'
+import { sources } from '../../src/repository/sources.ts'
 import { archiveUrl } from '../../src/repository/versions.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { newsTable } from '../../src/schema/news.ts'
@@ -157,6 +158,22 @@ describe('upsertSource', () => {
       expect(apps.map((row) => row.kinds)).toEqual([['pal'], ['pal']])
       expect(rows.map((row) => row.kind)).toEqual(['pal', null])
       expect(rows.map(archiveUrl)).toEqual([null, null])
+    })
+  })
+
+  it('writes the marketplace identifier, which tells that a source holds a PAL app', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const versions = [{ version: '1.0', date: '2026-09-01', downloadURL: 'https://a.example/adp', size: 10 }]
+      const feed = {
+        name: 'Alpha',
+        apps: [{ bundleIdentifier: 'com.a.pal', name: 'Pal', marketplaceID: '6448391144', versions }]
+      }
+
+      await upsertSource(db, facts, parseFeed(JSON.stringify(feed), { url: 'https://a.example' }))
+      const [row] = await db.select().from(appsTable)
+
+      expect(row).toMatchObject({ marketplaceId: '6448391144', kinds: ['pal'] })
+      expect((await sources.bySlug(db, 'alpha'))?.hasPalApp).toBe(true)
     })
   })
 
