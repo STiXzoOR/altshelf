@@ -9,6 +9,20 @@ const toastTop = (page: Page) =>
 const scrollTo = (page: Page, top: number) =>
   page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), top)
 
+/** Shares the source, which copies its address and says so, and keeps the toast for as long as the test looks. */
+async function share(page: Page): Promise<void> {
+  // No share sheet and a clipboard that says yes, so that Share copies and says so, on any browser.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined })
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } })
+  })
+  await page.goto('/sources/stix')
+  await page.getByRole('main').getByRole('button', { name: 'Share' }).first().tap()
+  await expect(page.locator('[data-slot="toast"]')).toBeVisible()
+  // A finger on it, which keeps it for as long as the test looks.
+  await page.locator('[data-slot="toast"]').dispatchEvent('pointerenter', { pointerType: 'mouse' })
+}
+
 /** An open popover, empty or not, is a flat strip behind the clock and the address bar in Safari on an iPhone. */
 test('the region the toasts stand in is off the screen until there is one, and what reads them out is there', async ({
   page
@@ -24,16 +38,7 @@ test('the region the toasts stand in is off the screen until there is one, and w
 })
 
 test('a toast stands at the top of an app page, and under the product bar once that has come', async ({ page }) => {
-  // No share sheet and a clipboard that says yes, so that Share copies and says so, on any browser.
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', { value: undefined })
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } })
-  })
-  await page.goto('/sources/stix')
-  await page.getByRole('main').getByRole('button', { name: 'Share' }).first().tap()
-  await expect(page.locator('[data-slot="toast"]')).toBeVisible()
-  // A finger on it, which keeps it for as long as the test looks.
-  await page.locator('[data-slot="toast"]').dispatchEvent('pointerenter', { pointerType: 'mouse' })
+  await share(page)
   const timelines = await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))
   const bar = page.locator('[data-slot="product-bar"]:visible')
 
@@ -86,4 +91,56 @@ test('the product bar takes no press and no focus until the header has left', as
   await scrollTo(page, 600)
   await expect.poll(() => bar.evaluate((element) => getComputedStyle(element).opacity)).toBe('1')
   expect(await bar.boundingBox()).toEqual(place)
+})
+
+const isInTopLayer = (page: Page) =>
+  page.locator('[data-slot="toast-region"]').evaluate((region) => region.matches(':popover-open'))
+
+/** What is painted uppermost where the toast is. */
+const isUppermost = (page: Page) =>
+  page.locator('[data-slot="toast"]').evaluate((toast) => {
+    const box = toast.getBoundingClientRect()
+    return toast.contains(document.elementFromPoint(box.left + 24, box.top + box.height / 2))
+  })
+
+/** Safari paints the page flat behind its bars while any popover is open, and the toasts' region need not be one. */
+test('a toast is a plain part of the page, and goes over a sheet for as long as one is open', async ({ page }) => {
+  await share(page)
+  await expect.poll(() => isUppermost(page)).toBe(true)
+  expect(await isInTopLayer(page)).toBe(false)
+  await page.evaluate(() => {
+    const seen = window as unknown as { read: string[] }
+    seen.read = []
+    const live = document.querySelector('[aria-live="polite"][data-ui-sdk-announcer]')
+    new MutationObserver(() => seen.read.push(live?.textContent ?? '')).observe(live!, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    })
+    document.querySelector('[data-slot="toast"]')?.setAttribute('data-first', '')
+  })
+  const words = await page.locator('[data-slot="toast-title"]').innerText()
+
+  await page.getByRole('main').getByRole('button', { name: /^Get/ }).first().tap()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect.poll(() => isInTopLayer(page)).toBe(true)
+  await expect.poll(() => isUppermost(page)).toBe(true)
+  // The sheet has the focus, and the toast is the one that was there.
+  expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true)
+  await expect(page.locator('[data-slot="toast"][data-first]')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(() => isInTopLayer(page)).toBe(false)
+  await expect(page.locator('[data-slot="toast"][data-first]')).toBeVisible()
+  await expect.poll(() => isUppermost(page)).toBe(true)
+  expect((await page.evaluate(() => (window as unknown as { read: string[] }).read)).join()).not.toContain(words)
+})
+
+test('F6 goes to a toast on the page', async ({ page }) => {
+  await share(page)
+  expect(await isInTopLayer(page)).toBe(false)
+  await page.keyboard.press('F6')
+
+  expect(await page.evaluate(() => document.activeElement?.closest('[data-slot="toast"]') !== null)).toBe(true)
 })

@@ -106,13 +106,59 @@ function ToastClose({
   )
 }
 
+const isOpen = (popover: Element): boolean => popover.matches(':popover-open')
+
 /**
- * Where every toast shows: the top of the screen, in the browser's top layer, so over a modal sheet as well, and
- * under a phone's product bar. Mounted once, near the end of the page; `toast()` then works from anywhere.
+ * Keeps the region out of the browser's top layer, unless something else is in it.
  *
- * It is an open popover from the start, and Safari on an iPhone paints a flat strip behind the clock and behind its
- * address bar for as long as one is displayed. So it is not displayed until it holds a toast. What reads a toast out is
- * UI SDK's own live region, elsewhere in the page and there from the start.
+ * UI SDK makes the region an open popover from the start, and Safari on an iPhone paints a flat strip behind the clock and
+ * behind its address bar for as long as one is displayed. A plain fixed element is over the page as well. Only a sheet, a
+ * dialog or a menu is over that, each a popover itself, and then the region is one too and goes above it.
+ *
+ * It is the same element all along, so its toasts, their timers and the focus in them stay. UI SDK's region raises itself
+ * over what opens later only while it is a popover, and expects that it may not be one.
+ */
+function followTopLayer(region: HTMLElement): () => void {
+  if (typeof region.showPopover !== 'function') {
+    return () => {}
+  }
+  const page = region.ownerDocument
+
+  function settle(): void {
+    const isCovered = [...page.querySelectorAll('[popover]')].some((other) => other !== region && isOpen(other))
+    if (isCovered === (region.hasAttribute('popover') && isOpen(region))) {
+      return
+    }
+    const focused = page.activeElement
+    if (isCovered) {
+      region.setAttribute('popover', 'manual')
+      region.showPopover()
+    } else {
+      region.removeAttribute('popover')
+    }
+    if (focused instanceof HTMLElement && focused !== page.activeElement) {
+      focused.focus({ preventScroll: true })
+    }
+  }
+
+  // One that is taken out of the page while it is open says nothing. Every one here is a child of the body (`useBody`).
+  const gone = new MutationObserver(settle)
+  gone.observe(page.body, { childList: true })
+  page.addEventListener('toggle', settle, true)
+  settle()
+
+  return () => {
+    gone.disconnect()
+    page.removeEventListener('toggle', settle, true)
+  }
+}
+
+/**
+ * Where every toast shows: the top of the screen, over the page and over a modal sheet as well, and under a phone's
+ * product bar. Mounted once, near the end of the page; `toast()` then works from anywhere.
+ *
+ * It is not displayed until it holds a toast. What reads a toast out is UI SDK's own live region, elsewhere in the page
+ * and there from the start.
  *
  * A toast that goes by itself has no Close. One that stays, or offers something to do, has.
  */
@@ -125,6 +171,10 @@ function ToastProvider({
   closeLabel: string
 }) {
   const body = useBody()
+  const region = React.useRef<HTMLElement>(null)
+
+  // After UI SDK has made it a popover, which it does as the element arrives.
+  React.useEffect(() => (region.current === null ? undefined : followTopLayer(region.current)), [body])
 
   if (!body) {
     return null
@@ -132,6 +182,7 @@ function ToastProvider({
 
   return (
     <ToastRegion
+      ref={region}
       container={body}
       side='top'
       align='center'

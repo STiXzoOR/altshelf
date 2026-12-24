@@ -113,8 +113,8 @@ Safari floats the clock and its address bar over the page, and the page's art go
 there instead when it finds the wrong thing at an edge of the screen, and only real Safari shows it, on a device or in
 the simulator. Measured on 2026-12-24, on iOS 27.0:
 
-- An open popover does it, even an empty one. The toasts' region is one, so it is `display: none` until it holds a
-  toast.
+- An open popover does it, even an empty one. UI SDK makes the toasts' region one, so `ToastProvider` takes that away
+  while no sheet, dialog or menu is open. A plain `fixed` element does not do it.
 - A `fixed` element whose own animation has a `translate` does it, even once it is at rest. One that holds still while
   its content slides does it on the way, and once did it at rest. So the product bar fades in where it stands.
 - Above a page at its top there is only the body's colour, and a colour on `html` is ignored. `PageTop` hands the
