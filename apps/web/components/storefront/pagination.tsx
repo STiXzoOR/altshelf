@@ -36,7 +36,12 @@ interface StepProps {
 }
 
 function Step(props: StepProps) {
-  const className = cn(buttonVariants({ variant: 'outline', size: 'sm' }), props.href === undefined && 'opacity-50')
+  const className = cn(
+    buttonVariants({ variant: 'outline', size: 'sm' }),
+    // Its height for a finger, which is not the one it is drawn at.
+    'relative after:absolute after:inset-x-0 after:-inset-y-1.5',
+    props.href === undefined && 'opacity-50'
+  )
   const content = (
     <>
       {props.side === 'previous' ? <Icon icon={props.icon} size={16} strokeWidth={2} /> : null}

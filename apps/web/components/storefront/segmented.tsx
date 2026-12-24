@@ -3,6 +3,7 @@
 import { Icon } from '@altshelf/ui/components/icon'
 import { ToggleGroup, ToggleGroupItem } from '@altshelf/ui/components/toggle-group'
 import { cn } from '@altshelf/ui/lib/utils'
+import { PAGE_TRAY, SEGMENT, TRACK } from '@/components/storefront/segmented-style'
 import type { SegmentedOption } from '@/modules/shell/options'
 
 /**
@@ -35,13 +36,6 @@ interface SegmentedProps<Value extends string> {
   className?: string | undefined
 }
 
-/**
- * The scroller around the control on a phone, bled by what it would otherwise clip: the glass casts its shadow 10px down
- * with a blur of 30, and the control runs to the screen's edge as every strip does. From `md` every segment fits, so it
- * scrolls nothing and clips nothing.
- */
-const PAGE_TRAY = '-mx-6.25 -mt-5 -mb-10 px-6.25 pt-5 pb-10 md:m-0 md:overflow-visible md:p-0'
-
 export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
   const isOnPanel = props.surface === 'panel'
 
@@ -57,11 +51,7 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
         onValueChange={(next) =>
           props.onValueChange(props.options.find((option) => option.value === next[0])?.value ?? props.value)
         }
-        className={cn(
-          'h-10.5 w-full rounded-full p-0.75 desktop:h-9',
-          isOnPanel ? 'bg-secondary' : 'material-glass',
-          props.className
-        )}
+        className={cn(TRACK, isOnPanel ? 'bg-secondary' : 'material-glass', props.className)}
       >
         {props.options.map((option) => (
           <ToggleGroupItem
@@ -69,7 +59,7 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
             data-slot='segmented-item'
             value={option.value}
             size='sm'
-            className='relative h-full grow shrink-0 rounded-full px-4 text-callout font-medium after:absolute after:inset-x-0 after:-inset-y-1 aria-pressed:font-semibold aria-pressed:material-thumb'
+            className={cn(SEGMENT, 'aria-pressed:font-semibold aria-pressed:material-thumb')}
           >
             {option.icon === undefined ? null : <Icon icon={option.icon} size={18} strokeWidth={1.75} />}
             {option.label}

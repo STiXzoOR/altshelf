@@ -7,28 +7,32 @@
  * has no answer to any of these (ADR 0038).
  */
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type { CategoryScope } from '@altshelf/db/repository/catalog'
 import type { HealthReason } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
+export type { CategoryScope }
+
 /**
- * One row of the home page (§19.7).
+ * One row of a front page (§19.7).
  *
  * A discriminated union rather than a string id a page has to parse: the three fixed shelves — featured, what is
- * new, what the most sources carry — and one per category among the largest, which needs to say which category.
+ * new, what the most sources carry — and one per category that fills a shelf, which needs to say which category.
  */
 export type Shelf =
   | { kind: 'featured' | 'recent' | 'popular'; listings: readonly Listing[] }
   | { kind: 'category'; category: string; listings: readonly Listing[] }
 
 /**
- * One category's page (§20.8, the grouping page): its featured apps for the hero carousel, what is new in it, what
- * the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
+ * One category's page beside its list (redesign §5): how many apps it has, its featured apps, the first of which is the
+ * hero, what the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
  */
 export interface CategoryFront {
   category: string
+  /** Under the reader's store, which can be none. */
+  total: number
   featured: readonly Listing[]
-  recent: readonly Listing[]
   popular: readonly Listing[]
   sources: readonly SourceView[]
 }
@@ -135,16 +139,21 @@ export interface SearchQuery {
   q: string
   store?: StoreId
   category?: string
+  /** A category to leave out: Apps lists everything but games. */
+  except?: string
   source?: string
   flags?: readonly Flag[]
   trust?: Trust
-  sort?: 'relevance' | 'recent' | 'name'
+  sort?: 'relevance' | 'sources' | 'recent' | 'name'
   offset?: number
   limit?: number
 }
 
 /** How many sources one page of the directory lists: the seam pages by it, and the page paginates by it. */
 export const DIRECTORY_PAGE_SIZE = 24
+
+/** How many emulators their page lists. It has no second page, and a rule that took every game for one stops here. */
+export const EMULATORS_LIMIT = 200
 
 /** What the directory page is asked for. */
 export interface DirectoryQuery {
@@ -162,7 +171,10 @@ export interface DirectoryQuery {
 export interface HubRepository {
   /** Every read that answers with listings, sources, news or counts takes the reader's store (ADR 0043). */
   today(store: StoreFilter): Promise<TodayFront>
-  shelves(store: StoreFilter): Promise<readonly Shelf[]>
+  /** The whole catalogue's shelves, or one side's: Apps is everything but games, and Games only them. */
+  shelves(store: StoreFilter, scope?: CategoryScope): Promise<readonly Shelf[]>
+  /** The emulators in Games, the most carried first. */
+  emulators(store: StoreFilter, limit: number): Promise<readonly Listing[]>
   categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
   categories(store: StoreFilter): Promise<readonly CategoryCount[]>
   directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>

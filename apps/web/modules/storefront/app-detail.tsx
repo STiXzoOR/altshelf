@@ -18,7 +18,7 @@ import { Text } from '@/components/storefront/text'
 import { WhatsNew } from '@/components/storefront/whats-new'
 import type { VersionView } from '@/data/types'
 import { formatSize } from '@/i18n/size'
-import { categoryKey } from '@/modules/hub/categories'
+import { categoryHref, categoryKey } from '@/modules/hub/categories'
 import { labelWordsOf } from '@/modules/shell/labels'
 
 /**
@@ -184,7 +184,7 @@ export function AppDetailView(props: AppDetailViewProps) {
     facts.push({
       label: t('category'),
       value: t(categoryKey(app.category)),
-      href: `/categories/${encodeURIComponent(app.category)}`
+      href: categoryHref(app.category)
     })
   }
 
@@ -197,7 +197,7 @@ export function AppDetailView(props: AppDetailViewProps) {
           {
             term: t('category'),
             value: t(categoryKey(app.category)),
-            href: `/categories/${encodeURIComponent(app.category)}`
+            href: categoryHref(app.category)
           }
         ]),
     ...(latest?.minOs === undefined
@@ -231,7 +231,10 @@ export function AppDetailView(props: AppDetailViewProps) {
         }
 
   return (
-    <div data-slot='app-detail' className='flex flex-col gap-8 px-(--gutter) pt-3 pb-6 sm:gap-7.5 lg:pb-8'>
+    <div
+      data-slot='app-detail'
+      className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-3 pb-6 sm:gap-7.5 lg:pb-8'
+    >
       {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the screenshots, no line — the device line
           under the strip carries the hairline (§20.9) — and under the ribbon, the one line that explains its Trust
           and Content (§9), 16 below it. */}

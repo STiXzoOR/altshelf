@@ -22,3 +22,5 @@ export function usePathname(): string {
 export const useRouter = navigation.useRouter
 /** Sends the reader to a page in their locale. `/submit` (2026-09-07). */
 export const redirect = navigation.redirect
+/** The same, for an address that has moved for good. `/categories/games` (2026-12-24). */
+export const permanentRedirect = navigation.permanentRedirect

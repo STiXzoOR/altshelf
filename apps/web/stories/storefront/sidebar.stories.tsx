@@ -28,7 +28,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
     items: [
       { href: '/', label: 'Today', icon: News01Icon, current: true },
       { href: '/apps', label: 'Apps', icon: Layers01Icon },
-      { href: '/categories/games', label: 'Games', icon: GameController03Icon },
+      { href: '/games', label: 'Games', icon: GameController03Icon },
       { href: '/sources', label: 'Sources', icon: InternetAntenna02Icon }
     ],
     store: {

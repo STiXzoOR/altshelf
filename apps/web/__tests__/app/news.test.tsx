@@ -107,7 +107,7 @@ describe('the hub news page under the App Store layout', () => {
     const view = await renderPage(await News(params))
     const body = view.container.querySelector<HTMLElement>('[data-slot="news-card-media"]')
 
-    expect(body?.style.getPropertyValue('--tint')).toMatch(/^oklch\([\d.]+ 0\.15 250\)$/)
+    expect(body?.style.getPropertyValue('--tint')).toBe('oklch(0.42 0.1188 250)')
   })
 
   it('puts the app’s lockup beneath an item that names one, leading to the app', async () => {

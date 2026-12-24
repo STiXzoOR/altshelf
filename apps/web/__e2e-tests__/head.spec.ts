@@ -43,7 +43,9 @@ const SHARED = [
   '/apps',
   '/apps/com.rileytestut.Delta',
   '/apps/com.rileytestut.Delta/versions',
-  '/categories/games',
+  '/categories/utilities',
+  '/games',
+  '/games/emulators',
   '/sources',
   '/sources/stix',
   '/sources/stix/apps',
@@ -95,7 +97,7 @@ for (const path of SHARED.flatMap((shared) => [shared, `/de${shared === '/' ? ''
 
 test('a share image is the same whatever store the one who asks has chosen', async ({ request }) => {
   const ask = async (headers: Record<string, string>) =>
-    (await (await request.get('/categories/games/opengraph-image', { headers })).body()).toString('base64')
+    (await (await request.get('/games/opengraph-image', { headers })).body()).toString('base64')
 
   expect(await ask({ cookie: 'altshelf-store=pal' })).toBe(await ask({}))
 })

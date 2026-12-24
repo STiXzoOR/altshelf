@@ -53,6 +53,14 @@ describe('pagination', () => {
     expect(view.container).toBeEmptyDOMElement()
   })
 
+  it('answers a finger 44px high, though it is drawn at 32', () => {
+    render(<Pagination {...props} />)
+
+    for (const name of ['Previous', 'Next']) {
+      expect(screen.getByRole('link', { name })).toHaveClass('h-8', 'relative', 'after:absolute', 'after:-inset-y-1.5')
+    }
+  })
+
   it('has no axe violations', async () => {
     const view = render(<Pagination {...props} />)
     const results = await axe(view.container)

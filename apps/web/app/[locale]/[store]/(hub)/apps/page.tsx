@@ -38,18 +38,14 @@ export default async function BrowsePage(props: PageProps<'/[locale]/[store]/app
     <HubChrome
       section='apps'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           {/* "Results for “…”" over a search, as apps.apple.com names its search page. Awaited rather than
               streamed: reading the address makes the route dynamic, and it renders in a millisecond (ADR 0044). */}
           {await BrowseTitle({ searchParams: props.searchParams, store: storeOf(routeParams.store) })}
         </div>
       }
     >
-      <div
-        data-slot='browse-body'
-        // The Apps dump: the chips 3 under the title box on a phone and a tablet, 11 from lg.
-        className='mx-auto flex max-w-7xl flex-col gap-6 px-(--gutter) pt-0.75 pb-6 lg:pt-2.75 lg:pb-8'
-      >
+      <div data-slot='browse-body' className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pb-6 lg:pb-8'>
         {await BrowseResults({ searchParams: props.searchParams, store: storeOf(routeParams.store) })}
       </div>
     </HubChrome>

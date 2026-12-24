@@ -2,10 +2,12 @@ import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { tintStyle } from '@/lib/tint'
 import { washArt } from '@/lib/wash-art'
 
 /**
  * The lead of Apps and of a category: the featured apps as editorial cards in a paged strip, over the page wash.
+ * A category has one, as wide as the page.
  *
  * The section is deliberately not positioned. The wash measures against the chrome's root, and a positioned section
  * would clip it to itself.
@@ -28,16 +30,22 @@ interface HeroCarouselProps {
   className?: string | undefined
 }
 
+/** The same colour and picture as the card's own wash. Nothing for a mature app, whose card has none either. */
+const washOf = (listing: Listing) =>
+  listing.app.sensitive === true ? undefined : { art: washArt(listing.app), tint: tintStyle(listing.app.tint) }
+
 export function HeroCarousel(props: HeroCarouselProps) {
   return (
     <section data-slot='hero-carousel' aria-label={props.label} className={props.className}>
-      <Ambient artworks={props.listings.map((listing) => washArt(listing.app))} label={props.label}>
+      <Ambient washes={props.listings.map(washOf)} label={props.label}>
         {props.listings.map((listing, index) => (
           <div key={listing.app.bundleId}>
             <EditorialCard
               variant='expanded'
               listing={listing}
               priority={index === 0}
+              // An only card has the whole width, and its words beside its pictures.
+              stretch={props.listings.length === 1}
               level={props.level ?? 2}
               eyebrow={props.eyebrowFor(listing)}
               pill={props.actionLabel}

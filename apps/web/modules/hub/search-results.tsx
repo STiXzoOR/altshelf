@@ -27,7 +27,7 @@ interface SearchResultsProps {
  */
 export function SearchResults(props: SearchResultsProps) {
   return (
-    <div data-slot='search-results' className={cn('flex flex-col gap-6 pt-1.25', props.className)}>
+    <div data-slot='search-results' className={cn('flex flex-col gap-6 pt-2 lg:pt-4', props.className)}>
       <p role='status' aria-live='polite' className='sr-only'>
         {props.countLabel}
       </p>

@@ -2,36 +2,35 @@ import { getTranslations } from 'next-intl/server'
 import type { Flag } from '@altshelf/constants/catalog'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
-import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import type { CategoryFront } from '@/data/hub-types'
+import type { AppList } from '@/modules/hub/list-address'
+import { type SortedApps, SortedList } from '@/modules/hub/sorted-list'
 import { labelWordsOf } from '@/modules/shell/labels'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
-
-/** Every shelf below the hero skips its layout and paint until it comes near the viewport, as on the front. */
-const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
 /** §20.6: chart cards two across below `lg`, four from it and five from `xl`, at 20 and 24 between. */
 const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'
 const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
 
 /**
- * `apps.apple.com`'s grouping page (spec §20.8), read from its DOM on 2026-09-06: the hero carousel of the
- * category's featured apps over the page wash, then one lockup shelf after another, each with a title
- * and a way to all of it, and the chart cards at the foot. AltShelf's shelves are the catalogue's own: what is new
- * in the category, what the most sources carry in it, and the sources that carry the most of it.
+ * A category (redesign §5): its first featured app as the one hero card over the page wash, then everything in it as one
+ * list in the order its reader asks for, and the sources that carry the most of it at the foot.
  *
- * A server component, read once per request under the catalogue's cache tag.
+ * A server component, and the orders and pages of the list are links.
  */
 interface CategoryFrontViewProps {
   front: CategoryFront
-  /** The category's name in the reader's words, which is the hero cards' eyebrow. */
+  /** The category's name in the reader's words, which is the hero card's eyebrow and what the list is called. */
   title: string
+  list: AppList
+  /** The page of the list the address names. */
+  apps: SortedApps
 }
 
 export async function CategoryFrontView(props: CategoryFrontViewProps) {
@@ -59,46 +58,30 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
     jailbreak: notices('flagJailbreak')
   }
 
-  const columns = {
-    getLabel: t('view'),
-    labelWords: labelWordsOf(labels),
-    revealLabel: notices('reveal'),
-    hrefFor
-  }
-  const list = `/apps?category=${encodeURIComponent(front.category)}`
+  const labelWords = labelWordsOf(labels)
+  const sourcesTitle = t('sourcesWith', { category: props.title })
 
   return (
-    <div data-slot='category-front' className='flex flex-col gap-8 sm:gap-7.5'>
+    // The hero where Apps has its own.
+    <div data-slot='category-front' className='flex flex-col gap-8 pt-1.25 sm:gap-7.5'>
       {front.featured.length === 0 ? null : (
         <HeroCarousel
-          listings={front.featured}
+          listings={front.featured.slice(0, 1)}
           label={t('shelfFeatured')}
           eyebrowFor={() => props.title}
           hrefFor={hrefFor}
-          labelWords={labelWordsOf(labels)}
+          labelWords={labelWords}
           actionLabel={t('view')}
           revealLabel={notices('reveal')}
-          // 45 under the card to the first shelf's title, as the grouping dump has: 15 here and the 30 between sections.
-          className='sm:pb-3.75'
         />
       )}
 
-      <section aria-label={t('shelfRecent')} className={BELOW_FOLD}>
-        <SectionHeader title={t('shelfRecent')} href={`${list}&sort=recent`} linkLabel={t('seeAll')} level={2} />
-        <LockupColumns listings={front.recent} label={t('shelfRecent')} {...columns} />
-      </section>
-
-      {front.popular.length === 0 ? null : (
-        <section aria-label={t('shelfPopular')} className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfPopular')} href={list} linkLabel={t('seeAll')} level={2} />
-          <LockupColumns listings={front.popular} label={t('shelfPopular')} {...columns} />
-        </section>
-      )}
+      {await SortedList({ list: props.list, apps: props.apps, label: props.title })}
 
       {front.sources.length === 0 ? null : (
-        <section aria-label={t('shelfTopSources')} className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap={CHART_GAP}>
+        <section aria-label={sourcesTitle}>
+          <SectionHeader title={sourcesTitle} href='/sources' linkLabel={t('seeAll')} level={2} />
+          <Shelf label={sourcesTitle} columns={CHART_COLUMNS} gap={CHART_GAP}>
             {front.sources.map((entry, index) => (
               <div key={entry.slug}>
                 <SourceCard

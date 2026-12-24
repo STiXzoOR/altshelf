@@ -22,13 +22,15 @@ afterEach(() => {
 
 describe('GET /api/v1/search', () => {
   it('reads every filter §7.4 names from the query string', () => {
-    const url = '/api/v1/search?q=delta&store=pal&category=games&source=stix&flags=tweaked&trust=community&sort=recent'
+    const url =
+      '/api/v1/search?q=delta&store=pal&category=games&except=social&source=stix&flags=tweaked&trust=community&sort=recent'
     const parsed = searchQueryFrom(new URL(`https://altshelf.app${url}`).searchParams)
 
     expect(parsed.success && parsed.data).toEqual({
       q: 'delta',
       store: 'pal',
       category: 'games',
+      except: 'social',
       source: 'stix',
       flags: ['tweaked'],
       trust: 'community',
@@ -50,6 +52,27 @@ describe('GET /api/v1/search', () => {
 
     expect(response.status).toBe(400)
   })
+
+  it('asks the catalogue for everything but one category', async () => {
+    const asked: unknown[] = []
+    stubHub({
+      search: (query) => {
+        asked.push(query)
+        return Promise.resolve({ listings: [], total: 0, nextOffset: null })
+      }
+    })
+    await route.GET(request('/api/v1/search?sort=recent&except=games'))
+
+    expect(asked).toEqual([{ q: '', sort: 'recent', except: 'games' }])
+  })
+
+  it.each(['game', 'Games', 'chartreuse', ''])(
+    'answers 400 for a category to leave out that is not one: “%s”',
+    async (except) => {
+      // Ignored, it would answer with every game, and the caller would believe they were left out.
+      expect((await route.GET(request(`/api/v1/search?sort=recent&except=${except}`))).status).toBe(400)
+    }
+  )
 
   it('takes Feather and LiveContainer as stores', () => {
     expect(searchQueryFrom(new URLSearchParams('store=feather')).success).toBe(true)

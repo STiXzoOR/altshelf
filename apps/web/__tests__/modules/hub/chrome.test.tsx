@@ -65,7 +65,7 @@ describe('the three chromes', () => {
       ).toEqual([
         ['Today', '/'],
         ['Apps', '/apps'],
-        ['Games', '/categories/games'],
+        ['Games', '/games'],
         ['Sources', '/sources'],
         ['Search', '/apps']
       ])
@@ -97,11 +97,7 @@ describe('the three chromes', () => {
     expect(screen.getByRole('link', { name: 'Apps' })).not.toHaveAttribute('aria-current')
   })
 
-  it('lights Games on the games category, and Apps on every other one', () => {
-    const games = render(<HubChrome category='games'>x</HubChrome>, { device: 'phone' })
-    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
-    games.unmount()
-
+  it('lights Apps on a category', () => {
     render(<HubChrome category='utilities'>x</HubChrome>, { device: 'phone' })
     expect(screen.getByRole('link', { name: 'Apps' })).toHaveAttribute('aria-current', 'page')
   })

@@ -3,9 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import type { Listing } from '@altshelf/constants/catalog'
-import { ItemGroup } from '@altshelf/ui/components/item'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { Lockup } from '@/components/storefront/lockup'
+import { LockupList } from '@/components/storefront/lockup-list'
 import { Pagination } from '@/components/storefront/pagination'
 import { labelWordsOf } from '@/modules/shell/labels'
 
@@ -25,9 +24,6 @@ const PAGE_SIZE = 60
  * — matched in the browser over rows the server rendered: with an empty query every row is in the HTML, and with
  * `?q=` the server renders the narrowed list too, so the page works without JavaScript and a copied link filters
  * the same way. The store switch hides rows in CSS as it always has; this never touches it.
- *
- * The list semantics go on a wrapper rather than on the row: `ItemGroup` is `role="list"`, the row *is* the link,
- * and putting `role="listitem"` on it would destroy the link role. The story gate caught that once already.
  */
 interface AppListProps {
   listings: readonly Listing[]
@@ -86,25 +82,14 @@ export function AppList(props: AppListProps) {
       {matched.length === 0 ? (
         <EmptyState title={hub('searchEmptyTitle')} body={hub('searchEmptyBody')} />
       ) : (
-        <ItemGroup
-          data-slot='app-list'
-          aria-label={props.label}
-          className='grid sm:grid-cols-2 sm:gap-x-7 lg:grid-cols-3'
-        >
-          {shown.map((listing) => (
-            <div key={listing.app.bundleId} role='listitem'>
-              <Lockup
-                listing={listing}
-                size={56}
-                rule
-                pill={hub('view')}
-                labelWords={labelWords}
-                href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
-                revealLabel={notices('reveal')}
-              />
-            </div>
-          ))}
-        </ItemGroup>
+        <LockupList
+          listings={shown}
+          label={props.label}
+          getLabel={hub('view')}
+          hrefFor={(bundleId) => `${props.hrefBase}/${encodeURIComponent(bundleId)}`}
+          labelWords={labelWords}
+          revealLabel={notices('reveal')}
+        />
       )}
 
       <Pagination

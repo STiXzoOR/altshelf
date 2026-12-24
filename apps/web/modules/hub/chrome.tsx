@@ -17,7 +17,7 @@ import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
-import { GAMES_HREF, type HubTab, hubTabs } from '@/modules/shell/tabs'
+import { type HubTab, hubTabs } from '@/modules/shell/tabs'
 import { useStoreOptions } from '@/modules/shell/use-store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
 
@@ -35,8 +35,11 @@ import { REPOSITORY } from '@/modules/storefront/report'
  * against it, lies under everything in it, and so runs beneath the glass of the sidebar.
  */
 interface HubChromeProps {
-  /** Which of the four destinations the page is inside, or Search, or the guide at the sidebar's foot. Omitted on a page outside every one — About — where
-   *  nothing is lit, as apps.apple.com lights nothing on a page that is not one of its sections. */
+  /**
+   * Which of the four destinations the page is inside, or Search, or the guide at the sidebar's foot. Omitted on a page
+   * outside every one — About — where nothing is lit, as apps.apple.com lights nothing on a page that is not one of its
+   * sections.
+   */
   section?: HubTab | 'search' | 'guide'
   /** Which category the page is, when it is one: its row in the sidebar's Categories is lit, and nothing else. */
   category?: string | undefined
@@ -52,8 +55,6 @@ interface HubChromeProps {
   isOfflinePage?: boolean
   children: React.ReactNode
 }
-
-const isGames = (category: string): boolean => `/categories/${category}` === GAMES_HREF
 
 export function HubChrome(props: HubChromeProps) {
   const nav = useTranslations('hub')
@@ -80,11 +81,10 @@ export function HubChrome(props: HubChromeProps) {
 
   const categories = useCategoryGroup(props.category)
 
-  // The page's tab. A category belongs to Games or to Apps, and in the sidebar its own row says which it is.
+  // The page's tab. A category belongs to Apps, and in the sidebar its own row says which it is.
   const page = props.section === 'search' || props.section === 'guide' ? undefined : props.section
-  const tab = props.category === undefined ? page : isGames(props.category) ? 'games' : 'apps'
-  const tabs = hubTabs(nav, tab)
-  const items = hubTabs(nav, props.category === undefined || isGames(props.category) ? tab : undefined)
+  const tabs = hubTabs(nav, props.category === undefined ? page : 'apps')
+  const items = hubTabs(nav, props.category === undefined ? page : undefined)
   // The results are the Apps page until Search has one of its own.
   const search = { href: '/apps', label: nav('searchPlaceholder'), current: props.section === 'search' }
 

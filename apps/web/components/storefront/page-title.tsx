@@ -1,5 +1,7 @@
 import type * as React from 'react'
+import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
+import { BackLink, type BackTarget } from '@/components/storefront/back-link'
 
 /**
  * The inset of a page's title block, for the pages that open with one: the gutter, which clears a notch. The room above
@@ -31,6 +33,11 @@ interface PageTitleProps {
   trailing?: React.ReactNode
   /** The store pill. */
   accessory?: React.ReactNode
+  /**
+   * The page above this one, for a page that is under another. It stands above the title, where the longest German
+   * category has the whole row, and a desktop has none: its sidebar says where the reader is.
+   */
+  back?: BackTarget | undefined
   className?: string | undefined
   /** For a title that lies over artwork. */
   headingClassName?: string | undefined
@@ -52,6 +59,15 @@ export function PageTitle(props: PageTitleProps) {
       )}
     >
       <div className='min-w-0'>
+        {props.back === undefined ? null : (
+          <BackLink
+            {...props.back}
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'icon' }),
+              'mb-2 size-11 rounded-full material-glass hover:bg-transparent desktop:hidden'
+            )}
+          />
+        )}
         <div data-slot='page-title-row' className='flex items-end gap-4'>
           <h1
             data-slot='page-title-heading'

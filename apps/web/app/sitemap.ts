@@ -7,7 +7,7 @@ import { siteUrl } from '@/lib/site'
  * Every page worth finding.
  *
  * The hub's own pages are listed unconditionally; the catalogue's are read through the seam and skipped if it
- * cannot answer. A sitemap that throws is a sitemap no crawler gets, and the four pages that do not need a
+ * cannot answer. A sitemap that throws is a sitemap no crawler gets, and the pages that do not need a
  * database are still worth serving when one is down.
  *
  * §18.5: one alternate per locale, with the default locale's URL unprefixed, because its prefix is hidden.
@@ -38,6 +38,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const own = [
     entry('/', 1),
     entry('/apps', 0.9),
+    entry('/games', 0.9),
+    entry('/games/sources', 0.7),
+    entry('/games/emulators', 0.7),
     entry('/sources', 0.9),
     entry('/news', 0.7),
     entry('/guide', 0.7),

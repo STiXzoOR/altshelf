@@ -22,6 +22,11 @@ export const WithALede: Story = {
   args: { title: 'Sources', lede: 'Every source AltShelf indexes, and what a reviewer decided about who publishes it.' }
 }
 
+/** A category, which is a page under Apps: the way back is above the title, on a phone and an iPad. */
+export const WithAWayBack: Story = {
+  args: { title: 'Utilities', back: { href: '/apps', label: 'Back' } }
+}
+
 /** The browse page: the search field beside the title from `lg`, under it below. */
 export const WithATrailingControl: Story = {
   args: {

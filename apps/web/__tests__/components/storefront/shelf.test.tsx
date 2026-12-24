@@ -335,27 +335,36 @@ describe('shelf', () => {
       )
     })
 
-    it('bleeds 15px on every side from lg so a card’s shadow is not clipped, and fades at both edges', () => {
+    it('runs to the edges of the screen at every width, at rest in line with the content, and fades nowhere', () => {
       const view = render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
 
-      expect(listIn(view.container)).toHaveClass('-my-3.75', 'py-3.75', 'lg:shelf-bleed', 'lg:shelf-mask')
+      expect(listIn(view.container)).toHaveClass('bleed', '-my-3.75', 'py-3.75')
+      expect(listIn(view.container).className).not.toMatch(/mask|(^| |:)-?(mx|px)-/)
     })
 
-    it('bleeds to the screen edge below lg, with the gutter as its padding', () => {
+    it('pages by the cards in line with the content, and not by the edges beside them', async () => {
       const view = render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
+          <div>Clip</div>
         </Shelf>
       )
+      const list = listIn(view.container)
+      const scrollBy = vi.fn()
+      Object.assign(list, { scrollBy })
+      list.style.paddingLeft = '230px'
+      list.style.paddingRight = '230px'
+      Object.defineProperty(list, 'clientWidth', { value: 1660, configurable: true })
+      Object.defineProperty(list, 'scrollWidth', { value: 5000, configurable: true })
+      act(() => list.dispatchEvent(new Event('scroll')))
 
-      // The gutter is 16px on a phone and 24 from `sm` (§20.5); a bleed wider than the gutter is a page that
-      // scrolls sideways.
-      expect(listIn(view.container)).toHaveClass('-mx-6.25', 'px-6.25', 'scroll-px-6.25')
-      expect(listIn(view.container)).not.toHaveClass('lg:mx-0', 'lg:px-0', '-mx-6')
+      await userEvent.click(screen.getByRole('button', { name: 'Scroll forward' }))
+
+      expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ left: 1200 }))
     })
 
     it('scrolls with no scrollbar, snapping, smoothly unless motion is reduced', () => {
@@ -455,8 +464,9 @@ describe('shelf', () => {
           <div>Delta</div>
         </Shelf>
       )
-      // The Apps dump: 10 between columns on a phone and a tablet, 20 from lg.
-      expect(listIn(view.container)).toHaveClass('shelf-gap-2.5', 'lg:shelf-gap-5')
+      // 16 between columns on a phone and a tablet, 20 from lg.
+      // A whole step: `shelf-gap-*` takes no other, and 2.5 of one drew no gap at all.
+      expect(listIn(view.container)).toHaveClass('shelf-gap-4', 'lg:shelf-gap-5')
 
       const named = render(
         <Shelf label='Today' columns='shelf-cols-2' gap='shelf-gap-4'>

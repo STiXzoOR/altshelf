@@ -2,7 +2,9 @@ import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import About from '@/app/[locale]/[store]/(hub)/about/page'
 import Apps from '@/app/[locale]/[store]/(hub)/apps/page'
-import Category from '@/app/[locale]/[store]/(hub)/categories/[category]/page'
+import Category from '@/app/[locale]/[store]/(hub)/categories/[category]/[[...list]]/page'
+import Emulators from '@/app/[locale]/[store]/(hub)/games/emulators/page'
+import Games from '@/app/[locale]/[store]/(hub)/games/page'
 import Guide from '@/app/[locale]/[store]/(hub)/guide/page'
 import News from '@/app/[locale]/[store]/(hub)/news/page'
 import Sources from '@/app/[locale]/[store]/(hub)/sources/page'
@@ -17,7 +19,7 @@ vi.mock('@/data/hub', async () => {
 })
 
 const page = {
-  params: Promise.resolve({ locale: 'en-GB', store: 'all', category: 'games' }),
+  params: Promise.resolve({ locale: 'en-GB', store: 'all', category: 'utilities' }),
   searchParams: Promise.resolve({})
 }
 
@@ -28,7 +30,9 @@ afterEach(() => resetHub())
 describe('the store pill in a page’s title', () => {
   it.each([
     ['Apps', () => Apps(page)],
-    ['Games', () => Category(page)],
+    ['Games', () => Games(page)],
+    ['Emulators', () => Emulators(page)],
+    ['Utilities', () => Category(page)],
     ['Sources', () => Sources(page)]
   ])('is on %s', async (title, build) => {
     await renderPage(await build(), { device: 'phone' })

@@ -1,3 +1,4 @@
+import type * as React from 'react'
 import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -13,12 +14,15 @@ import { render } from '../../helpers/render'
 const ONE = 'https://raw.githubusercontent.com/example/altsource/main/one.png'
 const TWO = 'https://raw.githubusercontent.com/example/altsource/main/two.png'
 
-function renderAmbient(artworks: readonly (string | undefined)[] = [ONE, TWO]) {
+const VIOLET = { '--tint': 'oklch(0.55 0.27 297)' } as React.CSSProperties
+const washOf = (art: string) => ({ art, tint: VIOLET })
+
+function renderAmbient(washes: React.ComponentProps<typeof Ambient>['washes'] = [washOf(ONE), washOf(TWO)]) {
   const view = render(
     <div data-testid='chrome-root' className='relative isolate'>
       <main>
-        <Ambient artworks={artworks} label='Featured'>
-          {artworks.map((_, index) => (
+        <Ambient washes={washes} label='Featured'>
+          {washes.map((_, index) => (
             <div key={index}>Card {index + 1}</div>
           ))}
         </Ambient>
@@ -68,7 +72,7 @@ describe('ambient', () => {
   it('measures against the root of the hub it is on, so it runs under the sidebar and behind the bars', () => {
     const view = render(
       <HubChrome section='apps'>
-        <Ambient artworks={[ONE]} label='Featured'>
+        <Ambient washes={[washOf(ONE)]} label='Featured'>
           <div>Card</div>
         </Ambient>
       </HubChrome>
@@ -93,13 +97,15 @@ describe('ambient', () => {
     expect(shown.box).not.toHaveClass('h-full')
   })
 
-  it('paints each layer from its card, with a desaturated copy over it and one veil over them all', () => {
+  it('lays each card’s picture over its colour, once, with one veil over them all', () => {
     const shown = renderAmbient()
     const [first] = shown.layers()
 
-    expect(first).toHaveClass('ambient-layer')
+    expect(first).toHaveClass('ambient-layer', 'bg-tint')
+    expect(first?.style.getPropertyValue('--tint')).toBe('oklch(0.55 0.27 297)')
+    expect(first?.querySelectorAll('img')).toHaveLength(1)
+    expect(first?.querySelector('[data-slot="ambient-art"]')).toHaveClass('ambient-art', 'object-fill')
     expect(first?.querySelector('[data-slot="ambient-art"]')?.getAttribute('src')).toContain(encodeURIComponent(ONE))
-    expect(first?.querySelector('[data-slot="ambient-overlay"]')).toHaveClass('ambient-overlay')
     expect(shown.box?.querySelectorAll('[data-slot="ambient-veil"]')).toHaveLength(1)
     expect(first?.querySelector('[data-slot="ambient-veil"]')).toBeNull()
   })
@@ -114,7 +120,7 @@ describe('ambient', () => {
   })
 
   it('renders no layer for a card whose artwork must not be painted', () => {
-    const shown = renderAmbient([undefined, TWO])
+    const shown = renderAmbient([undefined, washOf(TWO)])
 
     expect(shown.layers()).toHaveLength(1)
     expect(shown.layers()[0]).not.toHaveAttribute('data-active')
@@ -127,7 +133,7 @@ describe('ambient', () => {
   })
 
   it('keeps a layer for the current card and its neighbours alone, so twelve cards do not load twelve', () => {
-    const shown = renderAmbient(Array.from({ length: 12 }, (_, index) => `${ONE}?${index}`))
+    const shown = renderAmbient(Array.from({ length: 12 }, (_, index) => washOf(`${ONE}?${index}`)))
 
     expect(shown.layers()).toHaveLength(2)
     scrollToCard(5)

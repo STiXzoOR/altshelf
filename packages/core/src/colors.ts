@@ -7,8 +7,8 @@
  *
  * Working in oklch is not cosmetic. `readableTint` has to darken or lighten a brand colour until it is legible on
  * the page background; doing that by mixing towards black in sRGB desaturates the colour and drags its hue, so a
- * source's orange arrives on the page as a muddy brown. In oklch only L moves, and the hue and chroma the
- * publisher chose survive.
+ * source's orange arrives on the page as a muddy brown. In oklch L moves and the hue the publisher chose stays, with as
+ * much of the chroma as sRGB holds at the new lightness.
  *
  * The colour maths is culori's, imported through `culori/fn` with only the four modes this needs registered, so
  * the bundle carries those conversions and nothing else. WCAG contrast is defined over sRGB and culori's
@@ -37,6 +37,7 @@ registerMode(modeOklab)
 registerMode(modeOklch)
 
 const toOklch = converter('oklch')
+const toRgb = converter('rgb')
 
 /** The page grounds from `globals.css`, so contrast here matches what a reader actually sees. */
 const BACKGROUND = { light: 'oklch(1 0 0)', dark: 'oklch(0.145 0 0)' } as const
@@ -95,6 +96,35 @@ export function parseTint(value: unknown): string | null {
   return oklch === null ? null : format(oklch)
 }
 
+/** Half of one step of an 8-bit channel. A channel no further out than this is painted as it would be inside. */
+const HALF_A_STEP = 0.5 / 255
+
+const isInSrgb = (color: Oklch): boolean => {
+  const rgb = toRgb({ mode: 'oklch', ...color })
+  return [rgb.r, rgb.g, rgb.b].every((channel) => channel >= -HALF_A_STEP && channel <= 1 + HALF_A_STEP)
+}
+
+/** `color` with no more chroma than sRGB holds at its lightness and hue. Rounded down, so rounding cannot leave again. */
+function fit(color: Oklch): Oklch {
+  if (isInSrgb(color)) {
+    return color
+  }
+  const fitted = clampChroma({ mode: 'oklch', ...color }, 'oklch')
+  return { ...color, c: Math.floor(fitted.c * 10_000) / 10_000 }
+}
+
+/**
+ * A colour as an sRGB screen can paint it: its chroma comes down to what sRGB holds at its lightness and hue, and those
+ * two stay. A colour already inside is returned unchanged, and `null` is the answer for what is not a colour.
+ *
+ * Without it the browser on such a screen clips each channel, and the hue turns: a violet darkened along L alone reads
+ * magenta, and a yellow orange. A colour that moves along L leaves sRGB easily, because it holds less chroma there.
+ */
+export function fitToSrgb(value: string): string | null {
+  const parts = toOklchParts(value)
+  return parts === null ? null : format(fit(parts))
+}
+
 /**
  * The WCAG contrast ratio between two colours as a screen shows them, from 1 to 21.
  *
@@ -116,15 +146,15 @@ export function contrast(a: string, b: string): number {
 }
 
 /**
- * The tint, moved along the lightness axis only until it reaches 4.5:1 against the page background.
+ * The tint, moved along the lightness axis until it reaches 4.5:1 against the page background.
  *
- * Hue and chroma are untouched, so the result is recognisably the publisher's colour. A tint that already
- * contrasts is returned unchanged.
+ * The hue is untouched and the chroma falls only where sRGB holds less (`fitToSrgb`), so the result is recognisably the
+ * publisher's colour. A tint that already contrasts, and that sRGB holds, is returned unchanged.
  */
 export function readableTint(tint: string, scheme: Scheme): string {
   const background = BACKGROUND[scheme]
   const start = read(parseTint(tint) ?? FALLBACK) ?? read(FALLBACK)!
-  const canonical = format(start)
+  const canonical = format(fit(start))
 
   if (contrast(canonical, background) >= AA_BODY_TEXT) {
     return canonical
@@ -134,13 +164,13 @@ export function readableTint(tint: string, scheme: Scheme): string {
   const target = scheme === 'light' ? 0 : 1
 
   for (let step = 1; step <= 100; step += 1) {
-    const candidate = format({ ...start, l: start.l + (target - start.l) * (step / 100) })
+    const candidate = format(fit({ ...start, l: start.l + (target - start.l) * (step / 100) }))
     if (contrast(candidate, background) >= AA_BODY_TEXT) {
       return candidate
     }
   }
 
-  return format({ ...start, l: target })
+  return format(fit({ ...start, l: target }))
 }
 
 /** The oklch components, for callers that need the numbers rather than the string. */

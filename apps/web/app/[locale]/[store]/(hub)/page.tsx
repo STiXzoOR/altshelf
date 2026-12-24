@@ -19,7 +19,7 @@ import { SourceCard } from '@/components/storefront/source-card'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
-import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
+import { CATEGORY_ITEMS, categoryHref, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
@@ -49,13 +49,16 @@ const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundle
 /** How many top sources and how many news items the front carries. */
 const TOP_SOURCES = 12
 const NEWS_ITEMS = 6
+/** How many of the largest categories have a shelf here. */
+const CATEGORY_SHELVES = 3
 
 /**
  * Every shelf below the fold skips its layout and paint until it comes near the viewport. The front is the one
  * page with sixteen hundred elements, and style and layout were a third of its blocking time on the preview; the
- * intrinsic size keeps the scrollbar honest while a shelf is skipped. The accessibility tree is unaffected.
+ * intrinsic size keeps the scrollbar honest while a shelf is skipped. The accessibility tree is unaffected. What
+ * skips its paint also clips it, so the section bleeds as its shelf does.
  */
-const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
+const BELOW_FOLD = 'bleed [content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
 /**
  * §19.3: whole cards across the column, as apps.apple.com fits them — one Today card on a phone, two on a tablet,
@@ -119,11 +122,13 @@ async function Front(props: FrontProps) {
         .map((listing) => [listing.app.bundleId, listing.app])
     ).values()
   ]
-  const byCategory = shelves.flatMap((shelf) =>
-    shelf.kind === 'category' && shelf.listings.length > 0
-      ? [{ category: shelf.category, listings: shelf.listings }]
-      : []
-  )
+  const byCategory = shelves
+    .flatMap((shelf) =>
+      shelf.kind === 'category' && shelf.listings.length > 0
+        ? [{ category: shelf.category, listings: shelf.listings }]
+        : []
+    )
+    .slice(0, CATEGORY_SHELVES)
 
   if (shelves.every((shelf) => shelf.listings.length === 0) && topSources.length === 0 && news.length === 0) {
     return <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
@@ -263,7 +268,7 @@ async function Front(props: FrontProps) {
         <section key={shelf.category} className={BELOW_FOLD}>
           <SectionHeader
             title={words(categoryKey(shelf.category))}
-            href={`/categories/${encodeURIComponent(shelf.category)}`}
+            href={categoryHref(shelf.category)}
             linkLabel={t('seeAll')}
             level={2}
           />
@@ -313,7 +318,7 @@ async function Front(props: FrontProps) {
               <CategoryTile
                 key={item.id}
                 label={words(categoryKey(item.id))}
-                href={`/categories/${item.id}`}
+                href={categoryHref(item.id)}
                 icon={item.icon}
                 apps={appsIn(item.id)}
                 tint={item.tint}
@@ -350,14 +355,14 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
     <HubChrome
       section='today'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle title={t('today')} accessory={<StorePill known={storeOf(params.store)} />} />
         </div>
       }
     >
       <div
         data-slot='front-stack'
-        className='mx-auto flex max-w-7xl flex-col gap-8 px-(--gutter) pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:pt-4 lg:pb-8'
+        className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:pt-4 lg:pb-8'
       >
         {await Front({ store: storeOf(params.store) })}
       </div>

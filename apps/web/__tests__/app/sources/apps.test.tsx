@@ -41,8 +41,8 @@ describe("a source's apps", () => {
   it('keeps 28px between the columns of lockups, and no gap between rows the hairlines already part', async () => {
     const view = render(await AppsPage(params()))
 
-    expect(view.container.querySelector('[data-slot="app-list"]')).toHaveClass('sm:gap-x-7')
-    expect(view.container.querySelector('[data-slot="app-list"]')).not.toHaveClass('gap-2', 'lg:gap-y-6')
+    expect(view.container.querySelector('[data-slot="lockup-list"]')).toHaveClass('sm:gap-x-7')
+    expect(view.container.querySelector('[data-slot="lockup-list"]')).not.toHaveClass('gap-2', 'lg:gap-y-6')
   })
 
   it('lists every app the source carries', async () => {
