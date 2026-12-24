@@ -376,6 +376,10 @@ test.describe('above the page, on a phone', () => {
           'Without a scroll timeline the body stays on the ground'
         )
 
+        // A header is brought to the body's colour in Safari alone.
+        await expect(page.locator('[data-slot="hero-edge"]:visible')).toHaveCount(0)
+        await page.addStyleTag({ content: '[data-slot="hero-edge"] { display: block !important }' })
+
         const top = await bodyColour(page)
         expect(apart(top, await firstRow(page)), start.route).toBeLessThanOrEqual(start.within)
         expect(apart(top, ground) > 8, start.route).toBe(start.isTinted)

@@ -520,7 +520,7 @@ describe("the token vocabulary is shadcn's", () => {
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
     // (redesign §4.2). `hero-fill` and `hero-glow` are a card's own wash, without its publisher's colour and with it, and the four
     // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `page-edge` is the colour the
-    // body has while a page is at its top. `product-bar` is the bar that
+    // body has while a page is at its top, and `hero-edge` where a header starts from it. `product-bar` is the bar that
     // arrives as a phone's header leaves, `product-bar-pane` its glass, which is what moves, `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
     // does.
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
@@ -555,6 +555,7 @@ describe("the token vocabulary is shadcn's", () => {
       'ambient-glow',
       'ambient-veil',
       'page-edge',
+      'hero-edge',
       'product-bar',
       'product-bar-pane',
       'product-corner',
@@ -760,6 +761,15 @@ describe('the page wash', () => {
     expect(veil).toContain('--ambient-veil: oklch(0.97 0.002 286 / 0.62);')
     expect(veil).toContain('--ambient-veil: oklch(0 0 0 / 0.45);')
     expect(veil).toContain('linear-gradient(180deg, transparent 30%, var(--background) 80%)')
+  })
+})
+
+/** What Safari paints above a page is one colour, and an icon may be any. */
+describe('a header’s edge', () => {
+  it('is there only where Safari paints above the page, so every other browser has the header as it was', () => {
+    expect(flat(utilityBlock('hero-edge'))).toBe(
+      'display: none; @supports (animation-timeline: scroll()) and (-webkit-touch-callout: none) { @variant phone { display: block; } @variant tablet { display: block; } }'
+    )
   })
 })
 

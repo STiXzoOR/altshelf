@@ -111,11 +111,12 @@ export function Hero(props: HeroProps) {
         {art === undefined ? null : <div data-slot='hero-veil' className='absolute inset-0 bg-black/25' />}
         <div data-slot='hero-shade' className='absolute inset-0 bg-linear-to-b from-black/40 to-black/72' />
       </div>
-      {/* The icon may be any colour, and what Safari paints above the header is one, on a phone and on an iPad. There the header starts from that. */}
+      {/* The icon may be any colour, and what Safari paints above the header is one, on a phone and on an iPad. There
+          the header starts from that. */}
       <div
         data-slot='hero-edge'
         aria-hidden='true'
-        className='pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-(--page-top) to-transparent desktop:hidden'
+        className='pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-(--page-top) to-transparent hero-edge'
       />
 
       <div

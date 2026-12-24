@@ -137,7 +137,7 @@ describe('hero', () => {
     expect(view.container.querySelector('[data-slot="hero-edge"]')).toHaveClass(
       'from-(--page-top)',
       'to-transparent',
-      'desktop:hidden'
+      'hero-edge'
     )
   })
 

@@ -883,6 +883,22 @@ button:not(:disabled),
 }
 
 /*
+ * The edge of a header, where it comes out of `--page-top`. Only where Safari paints that above it, on an iPhone and an
+ * iPad: any other browser has nothing there for the header to meet.
+ */
+@utility hero-edge {
+  display: none;
+  @supports (animation-timeline: scroll()) and (-webkit-touch-callout: none) {
+    @variant phone {
+      display: block;
+    }
+    @variant tablet {
+      display: block;
+    }
+  }
+}
+
+/*
  * A phone's product bar (redesign, amended 2026-12-23): it slides in as the product's header leaves, by the page's own
  * scroll and with no script. It moves and never fades, because it is glass. Hidden, it holds no tab stop and takes no
  * press. A browser that cannot tie an animation to the scroll shows it all the time.
