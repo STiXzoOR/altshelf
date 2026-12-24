@@ -51,6 +51,15 @@ describe('source-row', () => {
     expect(screen.getByText('یاریەکی خۆش')).toHaveAttribute('dir', 'auto')
   })
 
+  it('has two lines for a name on a card, which is narrow on an iPad, and one in a list', () => {
+    const card = render(<SourceRow {...props} isCard />)
+    expect(screen.getByRole('link', { name: 'STiX Apps' })).toHaveClass('line-clamp-2', 'phone:line-clamp-1')
+    card.unmount()
+
+    render(<SourceRow {...props} />)
+    expect(screen.getByRole('link', { name: 'STiX Apps' })).toHaveClass('line-clamp-1')
+  })
+
   it('says the whole count on a card, whose words are longer in German', () => {
     render(<SourceRow {...props} isCard />)
 

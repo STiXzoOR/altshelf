@@ -68,7 +68,11 @@ export function SourceRow(props: SourceRowProps) {
             href={props.href}
             dir='auto'
             data-slot='source-row-name'
-            className='min-w-0 truncate text-title-3 font-semibold outline-none group-hover/source:underline after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/30'
+            // Two lines on a card, which on an iPad leaves a name less room than a phone's row does.
+            className={cn(
+              'min-w-0 text-title-3 font-semibold break-words outline-none group-hover/source:underline after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/30',
+              isCard ? 'line-clamp-2 phone:line-clamp-1' : 'line-clamp-1'
+            )}
           >
             {source.name}
           </IntentLink>

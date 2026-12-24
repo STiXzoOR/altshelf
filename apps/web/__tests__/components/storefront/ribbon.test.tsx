@@ -56,6 +56,21 @@ describe('ribbon', () => {
     }
   })
 
+  it('gives a column the room its words need before it shares out the rest, so no store’s name is cut', () => {
+    const view = render(<Ribbon items={ITEMS} />)
+
+    expect(view.container.querySelector('dl')).toHaveClass(
+      'tablet:auto-cols-[minmax(max-content,1fr)]',
+      'desktop:auto-cols-[minmax(max-content,1fr)]'
+    )
+    // A source may be called anything, and gets no more than this of it.
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass(
+      'truncate',
+      'max-w-60',
+      'phone:max-w-46'
+    )
+  })
+
   it('is a description list, so a reader is told which value belongs to which term', () => {
     const view = render(<Ribbon items={ITEMS} />)
 
@@ -63,12 +78,12 @@ describe('ribbon', () => {
     expect(view.container.querySelectorAll('dt')).toHaveLength(ITEMS.length)
   })
 
-  it('runs to the screen’s edge on a phone and is one row of equal columns elsewhere', () => {
+  it('runs to the screen’s edge on a phone and is one row elsewhere', () => {
     const view = render(<Ribbon items={ITEMS} label='At a glance' />)
     const strip = view.container.querySelector('[data-slot="ribbon"]')
 
     expect(strip).toHaveClass('bleed', 'overflow-x-auto', 'tablet:mx-0', 'desktop:mx-0')
-    expect(view.container.querySelector('dl')).toHaveClass('tablet:auto-cols-fr', 'desktop:auto-cols-fr')
+    expect(view.container.querySelector('dl')).toHaveClass('tablet:grid-flow-col', 'desktop:grid-flow-col')
     // A strip that scrolls has to be reachable from a keyboard, and to say what it is.
     expect(screen.getByRole('group', { name: 'At a glance' })).toHaveAttribute('tabindex', '0')
   })

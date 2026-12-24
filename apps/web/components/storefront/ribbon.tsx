@@ -4,7 +4,7 @@ import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * The facts under a header, a hairline between each two: one swipe wide on a phone, to the screen's edge as a shelf is,
- * and one row of equal columns on an iPad and a desktop.
+ * and one row on an iPad and a desktop, whose columns are equal once each has the room its words need.
  *
  * It is a `dl`, so a reader is told which value belongs to which term instead of hearing eight loose words. The strip
  * around it is what scrolls, and so what the focus reaches.
@@ -39,7 +39,7 @@ export function Ribbon(props: RibbonProps) {
         props.className
       )}
     >
-      <dl className='flex tablet:grid tablet:auto-cols-fr tablet:grid-flow-col desktop:grid desktop:auto-cols-fr desktop:grid-flow-col'>
+      <dl className='flex tablet:grid tablet:auto-cols-[minmax(max-content,1fr)] tablet:grid-flow-col desktop:grid desktop:auto-cols-[minmax(max-content,1fr)] desktop:grid-flow-col'>
         {props.items.map((item) => (
           // A `dl` may hold only `dt`, `dd`, `div`, `script` and `template`. Wrapping the pair in the anchor would
           // group them nicely and fail axe's `definition-list` outright, so the link goes inside the value.
@@ -53,12 +53,12 @@ export function Ribbon(props: RibbonProps) {
             </dt>
             <dd
               data-slot='ribbon-value'
-              className='max-w-full truncate text-lg/6 font-bold text-ribbon-foreground tabular-nums desktop:text-xl/7'
+              className='max-w-60 truncate text-lg/6 font-bold text-ribbon-foreground tabular-nums phone:max-w-46 desktop:text-xl/7'
             >
               {item.href === undefined ? item.value : <IntentLink href={item.href}>{item.value}</IntentLink>}
             </dd>
             {item.sub === undefined ? null : (
-              <dd data-slot='ribbon-sub' className='max-w-full truncate text-xs text-muted-foreground'>
+              <dd data-slot='ribbon-sub' className='max-w-60 truncate text-xs text-muted-foreground phone:max-w-46'>
                 {item.sub}
               </dd>
             )}
