@@ -3,8 +3,10 @@
 import * as React from 'react'
 import Image from 'next/image'
 import { cn } from '@altshelf/ui/lib/utils'
+import { PageTop } from '@/components/storefront/page-top'
 import { Shelf } from '@/components/storefront/shelf'
 import { isOptimisableImage } from '@/lib/image-hosts'
+import type { WashTop } from '@/lib/page-top'
 
 /** What one card's wash is painted from. */
 interface Wash {
@@ -12,6 +14,8 @@ interface Wash {
   art?: string | undefined
   /** The publisher's colour as the `--tint` pair, from `tintStyle`. The stylesheet's own where there is none. */
   tint?: React.CSSProperties | undefined
+  /** The colour at the wash's top edge in each scheme, from `washTop`, for the page to go on in behind an iPhone's clock. */
+  top?: WashTop | undefined
 }
 
 /**
@@ -43,10 +47,12 @@ const AROUND = 1
 
 export function Ambient(props: AmbientProps) {
   const [current, setCurrent] = React.useState(0)
+  const top = props.washes[current]?.top
   const hasWash = props.washes.some((wash) => wash !== undefined)
 
   return (
     <>
+      {top === undefined ? null : <PageTop {...top} />}
       {hasWash ? (
         <div
           data-slot='ambient'

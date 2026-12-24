@@ -519,7 +519,8 @@ describe("the token vocabulary is shadcn's", () => {
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
     // (redesign §4.2). `hero-fill` and `hero-glow` are a card's own wash, without its publisher's colour and with it, and the four
-    // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `product-bar` is the bar that
+    // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `page-edge` is the colour the
+    // body has while a page is at its top. `product-bar` is the bar that
     // arrives as a phone's header leaves, `product-bar-pane` its glass, which is what moves, `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
     // does.
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
@@ -553,6 +554,7 @@ describe("the token vocabulary is shadcn's", () => {
       'ambient-art',
       'ambient-glow',
       'ambient-veil',
+      'page-edge',
       'product-bar',
       'product-bar-pane',
       'product-corner',

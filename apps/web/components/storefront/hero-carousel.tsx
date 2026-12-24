@@ -2,6 +2,7 @@ import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { washTop } from '@/lib/page-top'
 import { tintStyle } from '@/lib/tint'
 import { washArt } from '@/lib/wash-art'
 
@@ -31,8 +32,13 @@ interface HeroCarouselProps {
 }
 
 /** The same colour and picture as the card's own wash. Nothing for a mature app, whose card has none either. */
-const washOf = (listing: Listing) =>
-  listing.app.sensitive === true ? undefined : { art: washArt(listing.app), tint: tintStyle(listing.app.tint) }
+const washOf = ({ app }: Listing) => {
+  if (app.sensitive === true) {
+    return undefined
+  }
+  const art = washArt(app)
+  return { art, tint: tintStyle(app.tint), top: washTop({ tint: app.tint, hasArt: art !== undefined }) }
+}
 
 export function HeroCarousel(props: HeroCarouselProps) {
   return (

@@ -95,7 +95,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
           />
         ) : null}
       </head>
-      <body>
+      <body className='phone:page-edge tablet:page-edge'>
         <NextIntlClientProvider locale={params.locale} messages={messages}>
           {/* First in the document, so a keyboard reader reaches it before the navigation rather than through it. */}
           <a

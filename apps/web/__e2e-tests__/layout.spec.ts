@@ -29,6 +29,9 @@ const ROUTES = [
   '/sources/stix/news'
 ]
 
+/** Put on the page by the test that asks for it. */
+declare function paint(what: string | HTMLImageElement): number[]
+
 async function settle(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 900 })
   // The dialog's shape is a media query read by a hook, so the switch happens on a client re-render rather than in the
@@ -309,3 +312,89 @@ for (const width of [1180, 1440, 1920, 2560]) {
     }
   })
 }
+
+/**
+ * Behind an iPhone's clock Safari paints the body's colour while the page is at its top, so that has to be the colour the
+ * page starts with. No browser here draws the strip itself: this compares the two colours that have to meet.
+ */
+test.describe('above the page, on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  const bodyColour = (page: Page) => page.evaluate(() => paint(getComputedStyle(document.body).backgroundColor))
+
+  /** The middle of the page's first row, as it is painted. */
+  async function firstRow(page: Page): Promise<number[]> {
+    const shot = await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 1 } })
+    return page.evaluate(
+      async (source) => {
+        const picture = new Image()
+        picture.src = source
+        await picture.decode()
+        return paint(picture)
+      },
+      `data:image/png;base64,${shot.toString('base64')}`
+    )
+  }
+
+  const apart = (a: number[], b: number[]): number =>
+    Math.max(...a.map((channel, index) => Math.abs(channel - (b[index] ?? 0))))
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      // One pixel of a colour or of the middle of a picture, in sRGB.
+      Object.assign(window, {
+        paint: (what: string | HTMLImageElement): number[] => {
+          const context = document.createElement('canvas').getContext('2d')!
+          if (typeof what === 'string') {
+            context.fillStyle = what
+            context.fillRect(0, 0, 1, 1)
+          } else {
+            context.drawImage(what, -Math.floor(what.width / 2), 0)
+          }
+          return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+        }
+      })
+    })
+  })
+
+  for (const scheme of SCHEMES) {
+    test(`the body is the colour the page starts with, and then the page's ground, in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      const ground = scheme === 'light' ? [245, 245, 247] : [0, 0, 0]
+
+      for (const start of [
+        { route: '/sources/stix/apps/com.rileytestut.Delta', within: 2, isTinted: true },
+        { route: '/sources/stix', within: 2, isTinted: true },
+        // The picture's own light is a guess here, and the veil takes most of the difference away.
+        { route: '/apps', within: 24, isTinted: true },
+        { route: '/games', within: 24, isTinted: true },
+        { route: '/', within: 2, isTinted: false },
+        { route: '/sources', within: 2, isTinted: false }
+      ]) {
+        await page.goto(start.route)
+        test.skip(
+          !(await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))),
+          'Without a scroll timeline the body stays on the ground'
+        )
+
+        const top = await bodyColour(page)
+        expect(apart(top, await firstRow(page)), start.route).toBeLessThanOrEqual(start.within)
+        expect(apart(top, ground) > 8, start.route).toBe(start.isTinted)
+
+        await page.evaluate(() => window.scrollTo(0, 400))
+        await expect
+          .poll(async () => apart(await bodyColour(page), ground), { message: start.route })
+          .toBeLessThanOrEqual(1)
+      }
+    })
+  }
+
+  test('the colour follows a reader from page to page, and stays with none of them', async ({ page }) => {
+    await page.goto('/apps')
+    await expect(page.locator('style[data-slot="page-top"]')).toHaveCount(1)
+    await page.locator(PHONE_BAR).getByRole('link', { name: 'Sources' }).tap()
+    await expect(page).toHaveURL(/\/sources$/)
+
+    await expect(page.locator('style[data-slot="page-top"]')).toHaveCount(0)
+  })
+})

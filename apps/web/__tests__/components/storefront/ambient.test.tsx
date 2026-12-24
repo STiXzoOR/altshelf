@@ -125,6 +125,21 @@ describe('ambient', () => {
     expect(arts[1]).toHaveAttribute('loading', 'lazy')
   })
 
+  it('gives the page the wash’s own top colour, of the card in view, in each scheme', () => {
+    const top = (name: string) => ({ light: `oklch(0.8 0.1 ${name})`, dark: `oklch(0.2 0.1 ${name})` })
+    const shown = renderAmbient([{ ...washOf(ONE), top: top('10') }, { ...washOf(TWO), top: top('20') }, undefined])
+    const style = () => shown.view.container.querySelectorAll('style[data-slot="page-top"]')
+
+    expect(style()).toHaveLength(1)
+    expect(style()[0]?.textContent).toBe(':root{--page-top:oklch(0.8 0.1 10)}.dark{--page-top:oklch(0.2 0.1 10)}')
+    scrollToCard(1)
+    expect(style()).toHaveLength(1)
+    expect(style()[0]?.textContent).toContain('oklch(0.8 0.1 20)')
+    // A mature card has no wash, so the page's top is its ground.
+    scrollToCard(2)
+    expect(style()).toHaveLength(0)
+  })
+
   it('renders no layer for a card whose artwork must not be painted', () => {
     const shown = renderAmbient([undefined, washOf(TWO)])
 

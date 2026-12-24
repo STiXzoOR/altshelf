@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA, DOLPHIN, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
+import { washTop } from '@/lib/page-top'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -40,6 +41,15 @@ describe('hero-carousel', () => {
     // A host the optimiser does not know is served as published, so the address is the icon's own.
     expect(arts[0]?.getAttribute('src')).toBe(CLIP.app.iconUrl)
     expect(arts[1]?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
+  })
+
+  it('gives the page the colour at the top of its first card’s wash', () => {
+    const view = render(<HeroCarousel {...props} />)
+    const top = washTop({ tint: DELTA.app.tint, hasArt: true })
+
+    expect(view.container.querySelector('style[data-slot="page-top"]')?.textContent).toBe(
+      `:root{--page-top:${top.light}}.dark{--page-top:${top.dark}}`
+    )
   })
 
   it('paints nothing for artwork from a flagged source, which is blurred wherever it appears', () => {

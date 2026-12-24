@@ -5,6 +5,7 @@ import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { Hero } from '@/components/storefront/hero'
 import { SourceIcon } from '@/components/storefront/source-icon'
+import { headerTop } from '@/lib/page-top'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { render } from '../../helpers/render'
 
@@ -125,6 +126,31 @@ describe('hero', () => {
     expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-callout')
   })
 
+  it('gives the page its own top colour, which Safari paints behind the clock, and starts from exactly that', () => {
+    const view = render(
+      <Hero variant='app' title='Delta' tint='oklch(0.4 0.15 260)' icon={<AppIcon app={DELTA.app} size='hero' />} />
+    )
+    const top = headerTop({ tint: 'oklch(0.4 0.15 260)', hasArt: false, colours: [] })
+
+    expect(view.container.querySelector('style[data-slot="page-top"]')?.textContent).toContain(`--page-top:${top}`)
+    // The icon may be any colour, so the header is brought to the one the page has at its edge, where Safari shows it.
+    expect(view.container.querySelector('[data-slot="hero-edge"]')).toHaveClass(
+      'from-(--page-top)',
+      'to-transparent',
+      'desktop:hidden'
+    )
+  })
+
+  it('knows no colour for a header whose icon is mature, beyond the ground it paints', () => {
+    const view = render(
+      <Hero variant='app' title='Delta' art={ART} sensitive icon={<AppIcon app={DELTA.app} size='hero' />} />
+    )
+
+    expect(view.container.querySelector('style[data-slot="page-top"]')?.textContent).toContain(
+      headerTop({ hasArt: false, colours: [] })
+    )
+  })
+
   it('sets no colour at all without a tint, so the key colour shows through', () => {
     const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
 
@@ -191,9 +217,11 @@ describe('hero', () => {
     )
     const content = view.container.querySelector('[data-slot="hero-content"]') as HTMLElement
     const under = [...heroIn(view.container).children].filter((layer) => layer !== content)
-    const layers = [...(under[0]?.children ?? [])]
+    const [, field] = under
+    const layers = [...(field?.children ?? [])]
 
-    expect(under.map((layer) => layer.getAttribute('data-slot'))).toEqual(['hero-field'])
+    // The first paints nothing. The last is over the round buttons' ground alone, and `page-top.test.ts` has its contrast.
+    expect(under.map((layer) => layer.getAttribute('data-slot'))).toEqual(['page-top', 'hero-field', 'hero-edge'])
     expect(layers.map((layer) => layer.getAttribute('data-slot'))).toEqual([
       'hero-art',
       'hero-tint',
@@ -201,7 +229,7 @@ describe('hero', () => {
       'hero-veil',
       'hero-shade'
     ])
-    expect((under[0]?.compareDocumentPosition(content) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect((under.at(-1)?.compareDocumentPosition(content) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('paints a thumbnail, and leaves the ground when it fails', () => {

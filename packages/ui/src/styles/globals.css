@@ -855,6 +855,30 @@ button:not(:disabled),
 }
 
 /*
+ * The body, whose colour Safari on an iPhone paints wherever its bars float and no page lies under them: above a page at
+ * its top, and past its end. An iPad's Safari gives it to its toolbar. So while the page is at its top the body is `--page-top`, the colour a header or a wash
+ * starts from (`page-top.tsx`), and it turns to the page's ground again as a header leaves, with the product bar. A page that sets none is
+ * on its ground throughout, and so is every page where the scroll cannot drive an animation. The chrome has a ground of
+ * its own, so the body is never seen through a page. Safari takes no such colour from `html`.
+ */
+@keyframes page-top {
+  from {
+    background-color: var(--page-top, var(--background));
+  }
+  to {
+    background-color: var(--background);
+  }
+}
+
+@utility page-edge {
+  @supports (animation-timeline: scroll()) {
+    animation: page-top linear both;
+    animation-timeline: scroll(root);
+    animation-range: 250px 330px;
+  }
+}
+
+/*
  * A phone's product bar (redesign, amended 2026-12-23): it slides in as the product's header leaves, by the page's own
  * scroll and with no script. It moves and never fades, because it is glass. Hidden, it holds no tab stop and takes no
  * press. A browser that cannot tie an animation to the scroll shows it all the time.

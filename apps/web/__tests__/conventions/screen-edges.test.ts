@@ -39,4 +39,32 @@ describe('the edges of an iPhone’s screen', () => {
       expect(blockIn(css, `@keyframes ${name}`), name).not.toMatch(/(?<![\w-])(translate|transform|scale|rotate)\s*:/)
     }
   })
+
+  /**
+   * What Safari paints above the page while the page is at its top is the body's colour, so that is the colour of the
+   * header or the wash. One property carries it.
+   */
+  it('takes the colour above the page from one property, and gives it back to the ground as the page scrolls', () => {
+    const body = blockIn(css, '@utility page-edge')
+    const frames = blockIn(css, '@keyframes page-top')
+
+    expect(frames.replaceAll(/\s+/g, ' ').trim()).toBe(
+      'from { background-color: var(--page-top, var(--background)); } to { background-color: var(--background); }'
+    )
+    expect(body).toContain('animation: page-top linear both;')
+    expect(body).toContain('animation-timeline: scroll(root);')
+    // As the header leaves and not before: an iPad's toolbar is this colour, over the header, until then.
+    expect(body).toContain('animation-range: 250px 330px;')
+    // Nothing else colours the body, and `html` stays bare, or the body's colour would not reach the screen's edges.
+    expect(css.match(/(?<![\w-])background: var\(--background\);/g)).toHaveLength(1)
+    expect(css).not.toMatch(/(^|\s)html \{[^}]*background/)
+    expect([...css.matchAll(/--page-top\b/g)]).toHaveLength(1)
+  })
+
+  it('has a ground of its own under the content of every page, so nothing on the page is tinted', () => {
+    for (const chrome of ['hub', 'storefront']) {
+      const source = readFileSync(join(root, `apps/web/modules/${chrome}/chrome.tsx`), 'utf8')
+      expect(source).toMatch(new RegExp(`data-slot='${chrome}-chrome' className='[^']*\\bbg-background\\b`))
+    }
+  })
 })
