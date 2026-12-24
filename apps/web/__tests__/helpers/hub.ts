@@ -75,6 +75,8 @@ export const CANONICAL: CanonicalApp = {
       kinds: ['ipa'],
       installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}`,
       feedUrl: 'https://stix.example/apps.json',
+      hasPalApp: false,
+      hasOtherApp: true,
       downloadUrl: 'https://cdn.example/delta-1.7.1.ipa',
       size: 41_943_040
     }

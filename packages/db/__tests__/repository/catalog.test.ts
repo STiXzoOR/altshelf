@@ -435,6 +435,27 @@ describe('catalog.carriers', () => {
     })
   })
 
+  it('says of each carrier’s source what else is in it, which can keep a store away from the app', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'mixed.example', 'official')
+      await givenSource(db, 'plain.example', 'community')
+      const app = { bundleId: 'com.example.app', name: 'Example', kinds: ['ipa'] }
+      const pal = { bundleId: 'com.example.pal', name: 'Pal', kinds: ['pal'], marketplaceId: '1234567890' }
+      await db.insert(appsTable).values([
+        { ...app, sourceId: 'mixed.example' },
+        { ...pal, sourceId: 'mixed.example' },
+        { ...app, sourceId: 'plain.example' }
+      ])
+      await recomputeCatalog(db, ['com.example.app'])
+
+      const rows = await catalog.carriers(db, 'com.example.app')
+      expect(rows.map((row) => [row.source.id, row.hasPalApp, row.hasOtherApp])).toEqual([
+        ['mixed.example', true, true],
+        ['plain.example', false, true]
+      ])
+    })
+  })
+
   it('returns each carrier’s kinds and size beside its address', async () => {
     await withTestDb(async (db) => {
       await givenSource(db, 'official.example', 'official')

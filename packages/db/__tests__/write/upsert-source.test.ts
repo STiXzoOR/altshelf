@@ -1,6 +1,8 @@
 import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
-import type { ParseResult } from '@altshelf/core/parse'
+import { parseFeed, type ParseResult } from '@altshelf/core/parse'
+import { sources } from '../../src/repository/sources.ts'
+import { archiveUrl } from '../../src/repository/versions.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { newsTable } from '../../src/schema/news.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
@@ -131,6 +133,65 @@ describe('upsertSource', () => {
 
       expect(rows.find((row) => row.bundleId === 'com.a.ipa')?.kinds).toEqual(['ipa'])
       expect(rows.find((row) => row.bundleId === 'com.a.pal')?.kinds).toEqual(['pal'])
+    })
+  })
+
+  it('writes the kind that only its app gives a version', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const entry = (bundleIdentifier: string, downloadURL: string) => ({
+        bundleIdentifier,
+        name: bundleIdentifier,
+        marketplaceID: '6448391144',
+        versions: [{ version: '1.0', date: '2026-09-01', downloadURL, size: 10 }]
+      })
+      const feed = {
+        name: 'Alpha',
+        apps: [
+          entry('com.a.folder', 'https://a.example/adps/a/2_0_2'),
+          entry('com.a.manifest', 'https://a.example/adps/a/2_0_b/manifest.json')
+        ]
+      }
+
+      await upsertSource(db, facts, parseFeed(JSON.stringify(feed), { url: 'https://a.example' }))
+      const apps = await db.select().from(appsTable)
+      const rows = await db.select().from(versionsTable).orderBy(versionsTable.bundleId)
+
+      expect(apps.map((row) => row.kinds)).toEqual([['pal'], ['pal']])
+      expect(rows.map((row) => row.kind)).toEqual(['pal', null])
+      expect(rows.map(archiveUrl)).toEqual([null, null])
+    })
+  })
+
+  it('writes the marketplace identifier, which tells that a source holds a PAL app', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const versions = [{ version: '1.0', date: '2026-09-01', downloadURL: 'https://a.example/adp', size: 10 }]
+      const feed = {
+        name: 'Alpha',
+        apps: [{ bundleIdentifier: 'com.a.pal', name: 'Pal', marketplaceID: '6448391144', versions }]
+      }
+
+      await upsertSource(db, facts, parseFeed(JSON.stringify(feed), { url: 'https://a.example' }))
+      const [row] = await db.select().from(appsTable)
+
+      expect(row).toMatchObject({ marketplaceId: '6448391144', kinds: ['pal'] })
+      expect((await sources.bySlug(db, 'alpha'))?.hasPalApp).toBe(true)
+    })
+  })
+
+  it('offers the file that a link names in its query', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const downloadURL = 'https://proxy.example/apps?=owner/repo/releases/download/1.0/Name_%40owner.ipa'
+      const proxied = app('com.a.proxied', 'Proxied')
+
+      await upsertSource(
+        db,
+        facts,
+        parsed([{ ...proxied, versions: proxied.versions.map((version) => ({ ...version, downloadURL })) }])
+      )
+      const [row] = await db.select().from(versionsTable)
+
+      expect((await db.select().from(appsTable))[0]?.kinds).toEqual(['ipa'])
+      expect(archiveUrl(row!)).toBe(downloadURL)
     })
   })
 

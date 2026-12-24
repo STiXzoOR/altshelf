@@ -152,7 +152,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | C | 12. the launch post | 0/4 |
 | 8 | C | 13. Phase C gate | 0/3 |
 | 8 | D | 14. make "no open P1 issues" evaluable | 0/3 |
-| 8 | D | 15. the seven-day watch | 0/3 |
+| 8 | D | 15. the seven-day watch | 0/4 |
 | 8 | D | 16. the Speed Insights week | 0/3 |
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |

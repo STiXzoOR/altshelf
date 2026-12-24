@@ -6,6 +6,7 @@ import {
   copyFor,
   fileOf,
   type GetCopy,
+  hasRefusedCopy,
   linkFor,
   type ResolvedApp,
   type ResolvedSource,
@@ -20,7 +21,9 @@ const COPY: GetCopy = {
   canonical: true,
   feedUrl: FEED,
   downloadUrl: 'https://cdn.example/app-1.2.ipa',
-  kinds: ['ipa']
+  kinds: ['ipa'],
+  hasPalApp: false,
+  hasOtherApp: true
 }
 
 const APP: ResolvedApp = { kind: 'app', name: 'Example', pagePath: '/apps/com.example.app', copies: [COPY] }
@@ -31,6 +34,7 @@ const SOURCE: ResolvedSource = {
   pagePath: '/sources/example',
   feedUrl: FEED,
   hasPalApp: false,
+  hasOtherApp: true,
   appCount: 3,
   trust: 'community'
 }
@@ -55,7 +59,9 @@ describe('a store’s link for a resolved app', () => {
       sourceName: 'Example',
       canonical: true,
       feedUrl: FEED,
-      kinds: ['pal']
+      kinds: ['pal'],
+      hasPalApp: true,
+      hasOtherApp: false
     })
 
     expect(linkFor('pal', target)).toBe('altstore-pal://source?url=https%3A%2F%2Ffeed.example%2Fapps.json')
@@ -96,8 +102,36 @@ describe('a store’s link for a resolved app', () => {
   })
 })
 
+describe('an app in a source that holds PAL apps and others', () => {
+  const mixed: GetCopy = { ...COPY, hasPalApp: true, hasOtherApp: true }
+
+  it('goes only to the stores that take the app itself, because the others refuse the source', () => {
+    expect(storesOf(withCopies(mixed))).toEqual(['feather', 'livecontainer'])
+    expect(hasRefusedCopy(withCopies(mixed))).toBe(false)
+  })
+
+  it('goes to none when it is the PAL app', () => {
+    const target = withCopies({ ...mixed, kinds: ['pal'] })
+
+    expect(storesOf(target)).toEqual([])
+    expect(hasRefusedCopy(target)).toBe(true)
+  })
+
+  it('is taken from another source where there is one', () => {
+    expect(copyFor('classic', withCopies(mixed, { ...COPY, slug: 'other', canonical: false }))?.slug).toBe('other')
+  })
+})
+
+describe('an app that no store has a link for', () => {
+  it('is refused only where its kind is known', () => {
+    expect(hasRefusedCopy(withCopies({ ...COPY, kinds: [] }))).toBe(false)
+    expect(hasRefusedCopy(withCopies())).toBe(false)
+    expect(hasRefusedCopy({ ...SOURCE, feedUrl: 'apps.json' })).toBe(false)
+  })
+})
+
 describe('the copy a store is handed', () => {
-  const pal: GetCopy = { ...COPY, slug: 'pal', kinds: ['pal'] }
+  const pal: GetCopy = { ...COPY, slug: 'pal', kinds: ['pal'], hasPalApp: true, hasOtherApp: false }
   const other: GetCopy = { ...COPY, slug: 'other', canonical: false }
 
   it('is the recommended one where the store installs it', () => {
@@ -126,21 +160,20 @@ describe('a store’s link for a source', () => {
   it('adds the feed, whichever way the store takes an app', () => {
     expect(linkFor('livecontainer', SOURCE)).toBe('livecontainer://source?url=https%3A%2F%2Ffeed.example%2Fapps.json')
     expect(linkFor('feather', SOURCE)).toBe('feather://source/https://feed.example/apps.json')
-    expect(storesOf(SOURCE)).toEqual(STORE_IDS)
+    expect(storesOf(SOURCE)).toEqual(['classic', 'sidestore', 'feather', 'livecontainer'])
   })
 
-  it('leaves Feather out where the source has a PAL app, and no other', () => {
-    const target: ResolvedSource = { ...SOURCE, hasPalApp: true }
-
-    expect(linkFor('feather', target)).toBeNull()
-    expect(storesOf(target)).toEqual(['pal', 'classic', 'sidestore', 'livecontainer'])
+  it('leaves out every store that refuses what is in it', () => {
+    expect(storesOf({ ...SOURCE, hasPalApp: true, hasOtherApp: false })).toEqual(['pal', 'livecontainer'])
+    expect(storesOf({ ...SOURCE, hasPalApp: true })).toEqual(['livecontainer'])
+    expect(storesOf({ ...SOURCE, hasOtherApp: false })).toEqual(STORE_IDS)
   })
 
   it('gives Feather no feed whose address holds another link', () => {
     const target = { ...SOURCE, feedUrl: 'https://feed.example/source/https://evil.example/repo.json' }
 
     expect(linkFor('feather', target)).toBeNull()
-    expect(storesOf(target)).toEqual(['pal', 'classic', 'sidestore', 'livecontainer'])
+    expect(storesOf(target)).toEqual(['classic', 'sidestore', 'livecontainer'])
   })
 
   it('checks the feed’s own address as it checks a file’s', () => {
@@ -156,7 +189,7 @@ describe('the file a computer downloads', () => {
 
   it.each([
     ['over http', withCopies({ ...COPY, downloadUrl: 'http://cdn.example/app.ipa' })],
-    ['for a PAL app', withCopies({ slug: 'a', sourceName: 'A', canonical: true, feedUrl: FEED, kinds: ['pal'] })],
+    ['for a PAL app', withCopies({ ...COPY, kinds: ['pal'] })],
     ['for a source', SOURCE]
   ])('is none %s', (_case, target) => {
     expect(fileOf(target)).toBeNull()

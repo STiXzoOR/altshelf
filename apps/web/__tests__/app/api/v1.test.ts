@@ -82,8 +82,8 @@ describe('the public API', () => {
 
     expect(parsed.slug).toBe('stix')
     expect(parsed.feedUrl).toBe('https://stix.example/apps.json')
-    // Feather refuses a whole source over one app from the marketplace, so a client has to be told.
-    expect(parsed.hasPalApp).toBe(false)
+    // Most clients refuse a whole source over one app that is not for them, so a client has to be told.
+    expect(parsed).toMatchObject({ hasPalApp: false, hasOtherApp: false })
   })
 
   it('answers one app with every source that carries it', async () => {
@@ -99,6 +99,8 @@ describe('the public API', () => {
     // What that copy installs with and where its file is: another carrier's may be of another kind.
     expect(parsed.carriers[0]).toMatchObject({
       kinds: ['ipa'],
+      hasPalApp: false,
+      hasOtherApp: true,
       downloadUrl: 'https://cdn.example/delta-1.7.1.ipa',
       size: 41_943_040
     })
@@ -111,7 +113,9 @@ describe('the public API', () => {
       labels: carrier.labels,
       kinds: ['pal'] as const,
       installHref: carrier.installHref,
-      feedUrl: carrier.feedUrl
+      feedUrl: carrier.feedUrl,
+      hasPalApp: true,
+      hasOtherApp: false
     }))
     stubHub({ canonicalApp: () => Promise.resolve({ ...CANONICAL, carriers }) })
     const body = await json(

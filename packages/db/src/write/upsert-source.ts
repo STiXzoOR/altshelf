@@ -177,8 +177,8 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
       permissions: app.appPermissions ?? null,
       beta: app.beta ?? false,
       patreon: patreonOf(app),
-      // Derived from each version's own address, not read from a `kind` field: that field is the AltShelf format's
-      // own, and a third-party feed does not send it, so every app carried no kind at all and the reader's store
+      // Derived from each version's address, not read from its `kind` alone: the parser sets that only where the feed
+      // says it or the address leaves it open. When it was read alone, every app carried no kind at all and the reader's store
       // (ADR 0043) filtered the catalogue down to nothing (2026-09-07).
       kinds: [...appKinds(app)],
       latestVersion: latest?.version ?? null,

@@ -107,7 +107,7 @@ export function originsFor(column: string): Origin[] {
   const found = new Set<Origin>(['seed'])
   for (const raw of column.split(',')) {
     const token = raw.replaceAll(/\[.*?\]/g, '').trim()
-    const mapped = ORIGIN_BY_TOKEN[token]
+    const mapped = Object.hasOwn(ORIGIN_BY_TOKEN, token) ? ORIGIN_BY_TOKEN[token] : undefined
     if (mapped !== undefined) {
       found.add(mapped)
     }

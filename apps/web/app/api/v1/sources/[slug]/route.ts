@@ -24,6 +24,7 @@ export async function GET(_request: Request, context: Context): Promise<Response
       ...(source.description === undefined ? {} : { description: source.description }),
       feedUrl: source.feedUrl,
       hasPalApp: source.hasPalApp,
+      hasOtherApp: source.hasOtherApp,
       apps: listings.map(toApiListing)
     })
   }

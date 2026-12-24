@@ -25,6 +25,8 @@ export async function GET(_request: Request, context: Context): Promise<Response
         ...(carrier.version === undefined ? {} : { version: carrier.version }),
         canonical: carrier.canonical,
         feedUrl: carrier.feedUrl,
+        hasPalApp: carrier.hasPalApp,
+        hasOtherApp: carrier.hasOtherApp,
         kinds: carrier.kinds,
         ...(carrier.downloadUrl === undefined ? {} : { downloadUrl: carrier.downloadUrl }),
         ...(carrier.size === undefined ? {} : { size: carrier.size })
