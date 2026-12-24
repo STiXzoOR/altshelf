@@ -46,6 +46,7 @@ export function NewsCard(props: NewsCardProps) {
         fill
         sizes={IMAGE_SIZES}
         unoptimized={!isOptimisableImage(item.imageUrl)}
+        suppressHydrationWarning
         className='object-cover duration-500 ease-out group-hover/news:scale-103 data-broken:invisible motion-safe:transition-[scale]'
       />
     )

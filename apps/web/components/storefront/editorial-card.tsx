@@ -48,7 +48,10 @@ interface EditorialCardProps {
   revealLabel?: string | undefined
   /** The card leads the page, so its first picture is fetched first. */
   priority?: boolean | undefined
-  /** The wide card of a row: its picture beside its words, and as tall as the row, except on a phone. */
+  /**
+   * The wide card of a row: its picture beside its words, and as tall as the row, except on a phone. A story's picture is
+   * wide, so it stands over the words until the card is 900 across.
+   */
   stretch?: boolean | undefined
   className?: string | undefined
 }
@@ -57,7 +60,7 @@ interface EditorialCardProps {
 const FILL_SIZES = '128px'
 const UPRIGHT_SIZES = '(min-width: 740px) 136px, 29vw'
 const WIDE_SIZES = '(min-width: 740px) 560px, 92vw'
-const IMAGE_SIZES = '(min-width: 1000px) 640px, (min-width: 740px) 60vw, 100vw'
+const IMAGE_SIZES = '(min-width: 1000px) 640px, 100vw'
 
 const isWide = (shot: Screenshot): boolean => (shot.width ?? 0) > (shot.height ?? 0)
 
@@ -143,7 +146,12 @@ function Art(props: EditorialCardProps) {
     return (
       <div
         data-slot='editorial-card-image'
-        className={cn('relative aspect-3/2 min-h-0 w-full', props.stretch === true && 'h-full phone:h-auto')}
+        className={cn(
+          'relative min-h-0 w-full',
+          props.stretch === true
+            ? 'aspect-video phone:aspect-3/2 @min-[900px]:aspect-auto @min-[900px]:self-stretch @max-[900px]:not-has-[img]:hidden @max-[900px]:has-data-broken:hidden'
+            : 'aspect-3/2'
+        )}
       >
         <ArtImage src={props.image} sizes={IMAGE_SIZES} priority={isFirst} className='object-cover' />
       </div>
@@ -179,6 +187,7 @@ export function EditorialCard(props: EditorialCardProps) {
   const app = props.listing.app
   const isMature = app.sensitive === true
   const isStretched = props.stretch === true
+  const isStory = isStretched && props.image !== undefined
   const Heading = `h${props.level ?? 3}` as const
   const title = props.title ?? app.subtitle ?? app.name
   const hasPictures = props.image !== undefined || shotsOf(app).length > 0
@@ -191,7 +200,7 @@ export function EditorialCard(props: EditorialCardProps) {
   const art = <Art {...props} />
   const colour = props.tint ?? tintStyle(app.tint)
 
-  return (
+  const card = (
     <article
       data-slot='editorial-card'
       data-variant={props.variant}
@@ -201,7 +210,11 @@ export function EditorialCard(props: EditorialCardProps) {
         'transition-[scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] has-[a:active]:scale-[0.985] motion-reduce:transition-none',
         'has-[[data-slot=editorial-card-link]:focus-visible]:ring-3 has-[[data-slot=editorial-card-link]:focus-visible]:ring-ring',
         heightOf(props.variant, hasPictures, isStretched),
-        isStretched && 'grid grid-cols-[1.15fr_1fr] items-center phone:flex phone:items-stretch',
+        isStretched &&
+          !isStory &&
+          'grid grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)] items-center phone:flex phone:items-stretch',
+        isStory &&
+          'h-auto @min-[900px]:grid @min-[900px]:min-h-100 @min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)]',
         props.className
       )}
     >
@@ -216,16 +229,21 @@ export function EditorialCard(props: EditorialCardProps) {
             fill
             sizes={FILL_SIZES}
             unoptimized={!isOptimisableImage(fill)}
+            suppressHydrationWarning
             className={cn(colour === undefined ? 'hero-fill' : 'hero-glow', 'object-fill data-broken:invisible')}
           />
         </span>
       )}
       {isStretched ? (
         // Under the pictures, and across the card: a shade as wide as the words would end in an edge beside the picture.
+        // It holds higher than the shade under words alone: a story's headline may have five lines, and one more over it.
         <span
           data-slot='editorial-card-shade'
           aria-hidden='true'
-          className='absolute inset-0 -z-1 bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)] mask-[linear-gradient(90deg,transparent_10%,black_50%)] phone:hidden'
+          className={cn(
+            'absolute inset-0 -z-1 bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_70%,transparent)] mask-[linear-gradient(90deg,transparent_10%,black_50%)] phone:hidden',
+            isStory && 'hidden @min-[900px]:block'
+          )}
         />
       ) : null}
       {isMature && hasPictures ? (
@@ -241,7 +259,9 @@ export function EditorialCard(props: EditorialCardProps) {
           'mt-auto grid shrink-0 grid-cols-1 gap-4 bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)] p-6 pt-12 phone:p-5 phone:pt-10',
           // Beside its picture the words have the whole height, and the card's own shade.
           isStretched &&
+            !isStory &&
             'mt-0 content-end self-stretch bg-none phone:mt-auto phone:bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)]',
+          isStory && '@min-[900px]:mt-0 @min-[900px]:content-end @min-[900px]:self-stretch @min-[900px]:bg-none',
           isMature && 'relative'
         )}
       >
@@ -256,7 +276,11 @@ export function EditorialCard(props: EditorialCardProps) {
           <Heading
             data-slot='editorial-card-title'
             // 28 on 32 on every device: the desktop's own `text-header` is 34 on 40.
-            className='line-clamp-2 text-header font-bold break-words desktop:text-large-title desktop:leading-8'
+            className={cn(
+              'line-clamp-2 text-header font-bold break-words desktop:text-large-title desktop:leading-8',
+              // A story's headline is a sentence, and its card grows with it.
+              isStory && 'tablet:line-clamp-5 desktop:line-clamp-5'
+            )}
           >
             <IntentLink
               data-slot='editorial-card-link'
@@ -287,4 +311,7 @@ export function EditorialCard(props: EditorialCardProps) {
       </div>
     </article>
   )
+
+  // Its own width decides how a story lies, and no box can ask for its own.
+  return isStory ? <div className='@container'>{card}</div> : card
 }

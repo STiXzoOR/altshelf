@@ -228,6 +228,8 @@ await db.insert(newsTable).values([
     sourceId: SOURCE_ID,
     identifier: 'pal-open',
     title: 'AltStore PAL is open in France',
+    // Without a picture, so the app's icon stands for one.
+    appBundleId: 'com.rileytestut.Clip',
     date: new Date('2026-08-28T00:00:00.000Z')
   },
   {

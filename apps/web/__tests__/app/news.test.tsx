@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import News from '@/app/[locale]/[store]/(hub)/news/page'
 import type { HubRepository } from '@/data/hub-types'
 import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
@@ -42,6 +43,16 @@ describe('the hub news page', () => {
     // second sort here would be a second answer to the same question.
     const titles = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     expect(titles).toEqual(['Older', 'Newest'])
+  })
+
+  it('keeps the icon that stands for a picture inside its box, at every size', async () => {
+    const { imageUrl: _image, ...bare } = NEWS[0]!
+    stubHub({ news: () => Promise.resolve([{ ...bare, listing: DELTA }]) })
+    const view = render(await News(params))
+    const icon = view.container.querySelector('[data-slot="news-card-icon"] [data-slot="app-icon"]')
+
+    expect(icon).toHaveClass('size-full', 'tablet:size-full', 'desktop:size-full')
+    expect(icon).not.toHaveClass('size-32')
   })
 
   it('shows a mature source by its initial, in the line and in place of a picture', async () => {

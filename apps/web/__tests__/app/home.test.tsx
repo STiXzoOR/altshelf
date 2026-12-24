@@ -95,8 +95,8 @@ describe('the home page', () => {
     expect(slotIn(card, 'editorial-card-blurb')).toHaveTextContent('Two screens, one app.')
     expect(slotIn(card, 'editorial-card-image').querySelector('img')).toHaveAttribute('fetchpriority', 'high')
     expect(within(card).getByRole('button', { name: 'Get Delta' })).toBeInTheDocument()
-    // Across the page, its picture beside its words.
-    expect(card).toHaveClass('grid', 'phone:flex')
+    // Across the page: its picture over its words, and beside them where the card has room.
+    expect(card).toHaveClass('flex', '@min-[900px]:grid')
   })
 
   it('paints the feature in the colour the data layer found for it', async () => {

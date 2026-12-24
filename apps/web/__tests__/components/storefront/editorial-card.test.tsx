@@ -314,10 +314,30 @@ describe('the two variants', () => {
     expect(slotIn(view.container, 'editorial-card-shot').style.aspectRatio).toBe('1170 / 2532')
   })
 
+  it('stacks a story whose card is narrow, and gives its words 340 beside the picture where there is room', () => {
+    const view = render(<EditorialCard {...props} variant='today' stretch image='https://example.invalid/a.jpg' />)
+    const card = slotIn(view.container, 'editorial-card')
+
+    // The card's own width decides, because the sidebar takes room from it.
+    expect(card.parentElement).toHaveClass('@container')
+    expect(card).toHaveClass('flex', '@min-[900px]:grid', 'h-auto')
+    expect(card).toHaveClass('@min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)]')
+    expect(slotIn(view.container, 'editorial-card-image')).toHaveClass('aspect-video', 'phone:aspect-3/2')
+    // Over the words an empty box is a hole in the card. Beside them it is the card's colour.
+    expect(slotIn(view.container, 'editorial-card-image')).toHaveClass(
+      '@max-[900px]:not-has-[img]:hidden',
+      '@max-[900px]:has-data-broken:hidden'
+    )
+  })
+
   it("lays a row's wide card out with its picture beside its words, except on a phone", () => {
     const view = render(<EditorialCard {...props} variant='today' stretch />)
 
-    expect(slotIn(view.container, 'editorial-card')).toHaveClass('grid', 'grid-cols-[1.15fr_1fr]', 'phone:flex')
+    expect(slotIn(view.container, 'editorial-card')).toHaveClass(
+      'grid',
+      'grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)]',
+      'phone:flex'
+    )
     // The shade is the card's and not the words', so no edge of it stands beside the picture: under every picture, over
     // the wash, and gone on a phone, where the words have their own.
     const shade = slotIn(view.container, 'editorial-card-shade')

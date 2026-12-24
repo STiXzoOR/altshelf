@@ -57,6 +57,11 @@ describe('the root shell', () => {
     expect(document.head.querySelector(`script#${PREFERENCE_SCRIPT_ID}`)).not.toBeNull()
   })
 
+  it('carries the script that marks a broken picture in the head', async () => {
+    await shell()
+    expect(document.head.querySelector('script#altshelf-broken-pictures')).not.toBeNull()
+  })
+
   it('serves the safe defaults rather than waiting for the script to add them', async () => {
     await shell()
 
