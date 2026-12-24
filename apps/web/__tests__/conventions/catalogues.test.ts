@@ -80,4 +80,10 @@ describe('the catalogues', () => {
   it.each(routing.locales)('%s is whole, and every message takes what its page gives it', (locale) => {
     expect(problemsIn(read(routing.defaultLocale), read(locale), locale)).toEqual([])
   })
+
+  // `get.sourceWords` is a list of words and no sentence: what a source may call itself. It is not the English list
+  // translated. Each language has the English words, because most sources have an English name, and then its own.
+  it.each(routing.locales)('%s has the English words for a source in its list, and its own after them', (locale) => {
+    expect(read(locale).get.sourceWords).toMatch(/^source, repo(?:, [^\s,]+)*$/)
+  })
 })
