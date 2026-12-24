@@ -115,10 +115,14 @@ describe('recomputeCatalog', () => {
     const app = { bundleId: 'com.x', name: 'X', kinds: ['ipa'] }
 
     /** One that answered this run, and one with the newer version that last answered then and has failed since. */
-    const given = async (db: TestDatabase, last: Date, trust: Trust = 'unverified') => {
+    const given = async (db: TestDatabase, last: Date, trust: Trust = 'unverified', failures = 2) => {
       await givenSource(db, { id: 'answers.example' })
       await givenSource(db, { id: 'silent.example', trust, appCount: 500 })
       await db.update(sourcesTable).set({ lastFetchedAt: RUN })
+      await db
+        .update(sourcesTable)
+        .set({ status: 'error', consecutiveFailures: failures })
+        .where(eq(sourcesTable.id, 'silent.example'))
       await db.insert(fetchLogTable).values([
         { sourceId: 'answers.example', at: RUN, status: 'unchanged' },
         { sourceId: 'silent.example', at: last, status: 'ok' },
@@ -134,6 +138,26 @@ describe('recomputeCatalog', () => {
         await recomputeCatalog(db, ['com.x'])
 
         expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('answers.example')
+      })
+    })
+
+    it('changes nothing for one that failed once after a gap in the runs themselves', async () => {
+      await withTestDb(async (db) => {
+        await given(db, SEPTEMBER, 'unverified', 1)
+        await recomputeCatalog(db, ['com.x'])
+
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('silent.example')
+      })
+    })
+
+    it('changes nothing in a snapshot that no run has written to', async () => {
+      await withTestDb(async (db) => {
+        await given(db, SEPTEMBER, 'unverified', 0)
+        await db.update(sourcesTable).set({ lastFetchedAt: null, status: 'never' })
+        await db.delete(fetchLogTable)
+        await recomputeCatalog(db, ['com.x'])
+
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('silent.example')
       })
     })
 

@@ -13,6 +13,7 @@ import { getActions } from '@/modules/storefront/get-actions'
 import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
+import { shelfOf } from '@/modules/storefront/source-shelf'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -54,15 +55,12 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
   const catalog = repository()
   const bundleId = idOf(params.bundleId)
   const store = storeOf(params.store)
-  const [source, detail, listings] = await Promise.all([
-    catalog.source(params.slug),
-    catalog.app(params.slug, bundleId),
-    catalog.listings(params.slug, store)
-  ])
+  const [source, detail] = await Promise.all([catalog.source(params.slug), catalog.app(params.slug, bundleId)])
   if (source === null || detail === null) {
     notFound()
   }
 
+  const shelf = await shelfOf(source, store)
   const t = await getTranslations('app')
   const panel = await getTranslations('get')
   const described = publisherText(detail.description, detail.localized, 'description', params.locale)
@@ -89,7 +87,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={store === 'all' ? source.appCount : listings.length}
+      appCount={shelf.count}
       section='apps'
       tintStyle={tintStyle(detail.listing.app.tint)}
       hero={
@@ -121,7 +119,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
           {
             title: t('moreFrom', { name: source.name }),
             href: `/sources/${source.slug}/apps`,
-            listings,
+            listings: shelf.listings,
             sourceSlug: source.slug,
             hrefFor: (id) => `/sources/${source.slug}/apps/${encodeURIComponent(id)}`
           }

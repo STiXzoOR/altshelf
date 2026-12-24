@@ -9,7 +9,7 @@ import Directory from '@/app/[locale]/[store]/(hub)/sources/page'
 import type { HubRepository } from '@/data/hub-types'
 import german from '@/messages/de.json' with { type: 'json' }
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
-import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
+import { currentHub, EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render, renderPage } from '../../helpers/render'
 
@@ -61,12 +61,13 @@ describe('the sources directory', () => {
   })
 
   it('says what is wrong with a source, and nothing about one with nothing wrong', async () => {
-    stubHub({ directory: answers([STIX, FRINGE]) })
+    stubHub({ directory: answers([STIX, FRINGE, { ...STIX, slug: 'quiet', name: 'Quiet Repo', health: 'degraded' }]) })
     await show()
     const rowOf = (name: string) => screen.getByRole('link', { name }).closest<HTMLElement>('[data-slot="source-row"]')!
 
     expect(rowOf('STiX Apps').querySelector('[data-slot="health-dot"]')).toBeNull()
     expect(rowOf('STiX Apps').querySelector('[data-slot="lockup-labels"]')).toBeNull()
+    expect(rowOf('Quiet Repo')).toHaveTextContent('Couldn’t be read')
     expect(rowOf('Fringe Repo')).toHaveTextContent('Couldn’t be read')
     expect(within(rowOf('Fringe Repo')).getByText('Mature')).toBeInTheDocument()
     expect(within(rowOf('Fringe Repo')).getByText('Tweaked build')).toBeInTheDocument()
@@ -245,13 +246,17 @@ describe('finding a source', () => {
 
 describe('the end of the directory', () => {
   it('leads to submitting a source, and to the health of them all with the real counts', async () => {
+    const report = await currentHub().health()
+    const health = vi.fn<HubRepository['health']>(() => Promise.resolve(report))
+    stubHub({ health })
     await show()
     const submit = screen.getByRole('link', { name: /Know a source we don’t list\?/ })
-    const health = screen.getByRole('link', { name: /Source health/ })
+    const link = screen.getByRole('link', { name: /Source health/ })
 
     expect(submit).toHaveAttribute('href', '/sources?submit=true')
-    expect(health).toHaveAttribute('href', '/status')
-    expect(health).toHaveTextContent('1 could be read, 1 couldn’t be read')
+    expect(link).toHaveAttribute('href', '/status')
+    expect(health).toHaveBeenCalledTimes(1)
+    expect(link).toHaveTextContent('1 could be read, 1 couldn’t be read')
     expect(
       screen.getByRole('link', { name: 'STiX Apps' }).compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()

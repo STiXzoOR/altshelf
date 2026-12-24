@@ -14,10 +14,10 @@ export const rankOf = (source: SourceRow): number => TRUST_RANK[source.trust] ??
  * Spec §6, in order. Returns negative when `left` should be recommended before `right`.
  *
  * A copy whose kind nobody knows has no Get, so it comes after one that has, but never before a more trusted source.
- * `reached` holds the sources that answered lately (`reachedLately`): what one that is silent last said may be gone.
+ * `silent` holds the sources that stopped answering (`silentSources`): what one of them last said may be gone.
  */
 export const betterCarrier =
-  (reached: ReadonlySet<string>) =>
+  (silent: ReadonlySet<string>) =>
   (left: CarrierRows, right: CarrierRows): number => {
     const byTrust = rankOf(left.source) - rankOf(right.source)
     if (byTrust !== 0) {
@@ -29,7 +29,7 @@ export const betterCarrier =
       return byKind
     }
 
-    const byAnswer = Number(reached.has(right.source.id)) - Number(reached.has(left.source.id))
+    const byAnswer = Number(silent.has(left.source.id)) - Number(silent.has(right.source.id))
     if (byAnswer !== 0) {
       return byAnswer
     }

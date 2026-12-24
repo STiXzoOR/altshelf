@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { fetchLogTable } from '../../src/schema/fetch-log.ts'
+import { newsTable } from '../../src/schema/news.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
 
@@ -61,6 +62,55 @@ describe('sources.bySlug', () => {
 
       expect((await sources.bySlug(db, 'pal'))?.hasPalApp).toBe(true)
       expect((await sources.bySlug(db, 'ipa'))?.hasPalApp).toBe(false)
+    })
+  })
+
+  describe('when it last showed a sign of life', () => {
+    const day = (date: string) => new Date(`${date}T00:00:00.000Z`)
+    const read = (db: TestDatabase, values: Partial<typeof sourcesTable.$inferInsert>) =>
+      db.update(sourcesTable).set(values).where(eq(sourcesTable.id, 'a.example'))
+    const changed = async (db: TestDatabase) => (await sources.bySlug(db, 'alpha'))?.changedAt
+    const app = (latestDate: Date) => ({ sourceId: 'a.example', bundleId: 'com.delta', name: 'Delta', latestDate })
+    const story = (identifier: string, date: Date) => ({ sourceId: 'a.example', identifier, date })
+
+    it('is the newest of its change, its newest version and its newest story', async () => {
+      await withTestDb(async (db) => {
+        await seed(db, { id: 'a.example', slug: 'alpha' })
+        expect(await changed(db)).toBeNull()
+
+        await read(db, { status: 'ok', lastFetchedAt: day('2026-12-23'), lastChangedAt: day('2026-09-07') })
+        expect(await changed(db)).toEqual(day('2026-09-07'))
+
+        await db.insert(appsTable).values(app(day('2026-12-10')))
+        expect(await changed(db)).toEqual(day('2026-12-10'))
+
+        await db.insert(newsTable).values(story('new', day('2026-12-21')))
+        expect(await changed(db)).toEqual(day('2026-12-21'))
+      })
+    })
+
+    it('passes over a date that is later than it was read, and keeps the newest that is not', async () => {
+      await withTestDb(async (db) => {
+        await seed(db, { id: 'a.example', slug: 'alpha' })
+        await read(db, { status: 'ok', lastFetchedAt: day('2026-12-23'), lastChangedAt: day('2026-09-07') })
+        await db.insert(newsTable).values([story('far', day('2050-01-01')), story('real', day('2026-12-21'))])
+
+        expect(await changed(db)).toEqual(day('2026-12-21'))
+      })
+    })
+
+    it('counts from the last answer of a source that no longer gives one, not from the last try', async () => {
+      await withTestDb(async (db) => {
+        await seed(db, { id: 'a.example', slug: 'alpha' })
+        await read(db, { status: 'error', lastFetchedAt: day('2026-12-23'), lastChangedAt: day('2026-09-07') })
+        await db.insert(fetchLogTable).values([
+          { sourceId: 'a.example', at: day('2026-10-01'), status: 'ok' },
+          { sourceId: 'a.example', at: day('2026-12-23'), status: 'dns' }
+        ])
+        await db.insert(newsTable).values(story('planned', day('2026-11-15')))
+
+        expect(await changed(db)).toEqual(day('2026-09-07'))
+      })
     })
   })
 

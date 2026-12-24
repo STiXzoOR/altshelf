@@ -368,7 +368,8 @@ describe('catalog.carriers', () => {
         await db.insert(appsTable).values({ ...app, sourceId: id, latestDate })
         await db.insert(fetchLogTable).values({ sourceId: id, at: reached, status: 'ok' })
       }
-      await db.update(sourcesTable).set({ lastFetchedAt: run })
+      // The week alone tells the two apart: both have failed twice since.
+      await db.update(sourcesTable).set({ lastFetchedAt: run, consecutiveFailures: 2 })
       await recomputeCatalog(db, ['com.delta'])
 
       expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([

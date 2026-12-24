@@ -301,7 +301,7 @@ describe('the source page as the product page', () => {
 
   it('chooses none for a source that no longer answers, whose pictures have mostly gone with it', async () => {
     stubCatalog({
-      source: () => Promise.resolve({ ...SOURCE, featuredApps: [], health: 'unreachable' }),
+      source: () => Promise.resolve({ ...SOURCE, featuredApps: [], health: 'unreachable', isSilent: true }),
       listings: () => Promise.resolve([DELTA])
     })
     const view = render(await SourcePage(params()))
@@ -309,10 +309,22 @@ describe('the source page as the product page', () => {
     expect(view.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
   })
 
+  it('has no card on a mature source, nor for a mature app, whose artwork would be a blur', async () => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, sensitive: true }) })
+    const first = render(await SourcePage(params()))
+    expect(first.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
+    first.unmount()
+
+    const mature = { ...DELTA, app: { ...DELTA.app, sensitive: true } }
+    stubCatalog({ listings: () => Promise.resolve([mature]) })
+    const second = render(await SourcePage(params()))
+    expect(second.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
+  })
+
   it('makes no card of what would be an empty field: no picture to load and no colour of its own', async () => {
     const { tint: _tint, ...plain } = DELTA.app
     const listed = (app: typeof DELTA.app) => ({
-      source: () => Promise.resolve({ ...SOURCE, health: 'unreachable' as const }),
+      source: () => Promise.resolve({ ...SOURCE, health: 'degraded' as const, isSilent: true }),
       listings: () => Promise.resolve([{ ...DELTA, app }])
     })
     stubCatalog(listed(plain))
@@ -326,6 +338,13 @@ describe('the source page as the product page', () => {
     expect(second.container.querySelector('[data-slot="editorial-card"]')).not.toBeNull()
     // Its screenshots went with the source, and would keep its icon off the card.
     expect(second.container.querySelector('[data-slot="editorial-card-shots"]')).toBeNull()
+  })
+
+  it('keeps the pictures of a source that failed once, which may answer tomorrow', async () => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, health: 'degraded' }) })
+    const view = render(await SourcePage(params()))
+
+    expect(view.container.querySelector('[data-slot="editorial-card-shots"]')).not.toBeNull()
   })
 
   it.each(['example.com', 'javascript:alert(1)', 'ftp://example.com'])(
@@ -497,6 +516,37 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     expect(view.container.querySelector('[data-slot="ribbon"]')).not.toHaveTextContent('Opens in')
     expect(screen.getByText('Nothing here for AltStore PAL')).toBeInTheDocument()
     expect(screen.queryByText('No apps yet')).toBeNull()
+  })
+
+  it('says that nobody knows which store installs apps of no known kind, and shows them, with Add', async () => {
+    const unknown = { ...DELTA, kinds: [] }
+    stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [unknown] : []) })
+    chooseStore('sidestore')
+    const view = render(await SourcePage(params(SLUG, 'sidestore')))
+
+    expect(screen.getByText('AltShelf can’t tell which store installs these apps')).toBeInTheDocument()
+    const apps = within(screen.getByRole('region', { name: 'Apps' }))
+    expect(apps.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+    expect(apps.queryByRole('button', { name: /^Get/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add STiX Apps' })).toBeInTheDocument()
+    expect(screen.queryByText(/can’t install/)).toBeNull()
+    expect(view.container.querySelector('[data-slot="ribbon"]')).not.toHaveTextContent('Opens in')
+    expect(
+      [...view.container.querySelector('[data-slot="ribbon-item"]')!.children].map((part) => part.textContent)
+    ).toEqual(['Apps', '1', 'on the shelf'])
+  })
+
+  it('claims nothing for a source whose other apps are of no known kind', async () => {
+    const other = { ...CLIP, kinds: ['pal'] as const }
+    stubCatalog({
+      listings: (_slug: string, store: string) =>
+        Promise.resolve(store === 'all' ? [other, { ...DELTA, kinds: [] }] : [])
+    })
+    render(await SourcePage(params(SLUG, 'sidestore')))
+
+    const apps = within(screen.getByRole('region', { name: 'Apps' }))
+    expect(apps.getAllByRole('listitem')).toHaveLength(1)
+    expect(apps.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
   })
 
   it('adds the source to LiveContainer from the header, from a phone’s bar and from the empty state', async () => {

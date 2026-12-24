@@ -25,6 +25,7 @@ export const SOURCE: SourceDetail = {
   feedUrl: 'https://stix.example/apps.json',
   hasPalApp: false,
   sensitive: false,
+  isSilent: false,
   lastIndexedAt: '2026-09-03T00:00:00.000Z',
   lastChangedAt: '2026-08-21T00:00:00.000Z'
 }

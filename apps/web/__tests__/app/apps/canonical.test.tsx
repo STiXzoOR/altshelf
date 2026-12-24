@@ -85,7 +85,7 @@ describe('the canonical app page', () => {
     }
     expect(
       within(dialog).getByText(
-        /the source with the highest trust, then one that can be installed, then one from a source that has answered in the last week, then the newest/
+        /the source with the highest trust, then one that can be installed, then one from a source that still answers, then the newest/
       )
     ).toBeInTheDocument()
   })

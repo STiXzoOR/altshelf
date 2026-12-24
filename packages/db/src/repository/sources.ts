@@ -14,8 +14,9 @@ import type { Flag, Trust as TrustValue } from '../schema/enums.ts'
 import { fetchLogTable } from '../schema/fetch-log.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { fold } from '../snapshot/fold.ts'
+import { changedAt } from './changed.ts'
 import { decidedCategory } from './decided-category.ts'
-import { REACHED } from './reached.ts'
+import { isSilent, REACHED } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 
 const visible = eq(sourcesTable.blocked, false)
@@ -103,6 +104,10 @@ const scopedColumns = (scope: StoreScope) => ({ ...getTableColumns(sourcesTable)
 export interface SourceDetailRow extends SourceRow {
   /** Whether any app in it carries a marketplace identifier. Feather refuses the whole source for one. */
   hasPalApp: boolean
+  /** The newest day it shows a sign of life. */
+  changedAt: Date | null
+  /** Whether it has stopped answering, by the rule the recommended copy goes by. */
+  isSilent: boolean
 }
 
 const hasPalApp =
@@ -136,7 +141,7 @@ export interface FlagReviewSource {
 export const sources = {
   async bySlug(db: Db, slug: string): Promise<SourceDetailRow | undefined> {
     const rows = await db
-      .select({ ...getTableColumns(sourcesTable), hasPalApp })
+      .select({ ...getTableColumns(sourcesTable), hasPalApp, changedAt, isSilent })
       .from(sourcesTable)
       .where(and(eq(sourcesTable.slug, slug), visible))
       .limit(1)

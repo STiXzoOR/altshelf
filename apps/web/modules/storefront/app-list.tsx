@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/storefront/empty-state'
 import { LockupList } from '@/components/storefront/lockup-list'
 import { Pagination } from '@/components/storefront/pagination'
 import { labelWordsOf } from '@/modules/shell/labels'
+import type { EmptyWords } from '@/modules/storefront/source-shelf'
 
 /**
  * How many rows one page of a source's apps holds.
@@ -33,6 +34,8 @@ interface AppListProps {
   hrefBase: string
   /** The source whose copies these are. */
   sourceSlug: string
+  /** What is said when there are none. */
+  empty: EmptyWords
 }
 
 /** What a row is searched by. Mirrors the `data-name` in `lockup.tsx`, so what the filter reads is what is shown. */
@@ -48,7 +51,7 @@ export function AppList(props: AppListProps) {
   const notices = useTranslations('notices')
 
   if (props.listings.length === 0) {
-    return <EmptyState title={t('appsEmptyTitle')} body={t('appsEmptyBody')} />
+    return <EmptyState title={props.empty.title} body={props.empty.body} />
   }
 
   const labelWords = labelWordsOf(labels)

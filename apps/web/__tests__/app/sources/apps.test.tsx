@@ -16,8 +16,8 @@ vi.mock('@/data/repository', async () => {
 
 const LOCALE = 'en-GB'
 
-const params = (slug = SLUG) => ({
-  params: Promise.resolve({ locale: LOCALE, store: 'all', slug }),
+const params = (slug = SLUG, store = 'all') => ({
+  params: Promise.resolve({ locale: LOCALE, store, slug }),
   searchParams: Promise.resolve({})
 })
 
@@ -124,6 +124,24 @@ describe("a source's apps, searched in place", () => {
     render(await AppsPage(params()))
 
     expect(screen.getByText('No apps yet')).toBeInTheDocument()
+  })
+
+  it('shows apps of no known kind under a store too, and says that nobody knows', async () => {
+    const unknown = { ...DELTA, kinds: [] }
+    stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [unknown] : []) })
+    render(await AppsPage(params(SLUG, 'sidestore')))
+
+    expect(screen.getByText('AltShelf can’t tell which store installs these apps')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+  })
+
+  it('says that nothing is for the reader’s store, and not that nothing was published', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa] : []) })
+    render(await AppsPage(params(SLUG, 'pal')))
+
+    expect(screen.getByText('Nothing here for AltStore PAL')).toBeInTheDocument()
+    expect(screen.queryByText('No apps yet')).toBeNull()
   })
 
   it('has no axe violations', async () => {

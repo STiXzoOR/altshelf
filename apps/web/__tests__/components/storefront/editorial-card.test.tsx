@@ -37,6 +37,15 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(card).toHaveAttribute('data-variant', variant)
   })
 
+  it('lets a publisher’s words run in the direction of their own script', () => {
+    const view = render(<EditorialCard {...props} variant={variant} />)
+
+    expect(slotIn(view.container, 'editorial-card-title')).toHaveAttribute('dir', 'auto')
+    for (const blurb of slotsIn(view.container, 'editorial-card-blurb')) {
+      expect(blurb).toHaveAttribute('dir', 'auto')
+    }
+  })
+
   it('is one stretched link, with the action laid over it as a sibling', () => {
     const view = render(<EditorialCard {...props} variant={variant} action={<button type='button'>Get</button>} />)
     const link = screen.getByRole('link')

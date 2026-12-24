@@ -8,6 +8,7 @@ import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { NewsList } from '@/modules/storefront/news-list'
+import { shelfOf } from '@/modules/storefront/source-shelf'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -43,11 +44,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/[store]/sourc
   }
 
   const store = storeOf(params.store)
-  const [items, listings, now] = await Promise.all([
-    catalog.news(source.slug),
-    catalog.listings(source.slug, store),
-    catalog.instant()
-  ])
+  const [items, shelf, now] = await Promise.all([catalog.news(source.slug), shelfOf(source, store), catalog.instant()])
   const nav = await getTranslations('hub')
   const t = await getTranslations('source')
 
@@ -55,7 +52,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/[store]/sourc
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={store === 'all' ? source.appCount : listings.length}
+      appCount={shelf.count}
       section='news'
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
@@ -66,7 +63,7 @@ export default async function NewsPage(props: PageProps<'/[locale]/[store]/sourc
       <div className='mx-auto max-w-(--measure) px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         <NewsList
           items={items}
-          listings={listings}
+          listings={shelf.listings}
           source={source}
           hrefBase={`/sources/${source.slug}/apps`}
           now={now}

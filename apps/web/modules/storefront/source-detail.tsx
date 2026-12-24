@@ -71,6 +71,8 @@ interface SourceDetailViewProps {
   hrefFor: (bundleId: string) => string
   /** The source's own front, for the See all links. */
   home: string
+  /** What is said over the apps, when none has a Get. */
+  appsNote?: React.ReactNode
   /** What a source with nothing in it shows in place of its shelves. */
   empty: React.ReactNode
   reportHref: string
@@ -263,6 +265,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
               level={2}
               {...(props.listings.length > APPS_ON_HOME ? { href: `${props.home}/apps`, linkLabel: t('seeAll') } : {})}
             />
+            {props.appsNote === undefined ? null : <div className='mb-2'>{props.appsNote}</div>}
             <LockupList
               listings={props.listings.slice(0, APPS_ON_HOME)}
               label={t('apps')}

@@ -9,6 +9,7 @@ import { StorePill } from '@/modules/shell/store-pill'
 import { AppList } from '@/modules/storefront/app-list'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
+import { emptyWords, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
 
 /** The address is the page's state, so it is rendered per query, and the edge keeps each (ADR 0048). */
 export const dynamic = 'force-dynamic'
@@ -40,21 +41,21 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
   // what makes tens of thousands of catalogue pages affordable. A layout's call does not cover a page: Next
   // renders the two in parallel.
   setRequestLocale(params.locale)
-  const catalog = repository()
-  const source = await catalog.source(params.slug)
+  const source = await repository().source(params.slug)
   if (source === null) {
     notFound()
   }
 
   const store = storeOf(params.store)
-  const listings = await catalog.listings(source.slug, store)
+  const shelf = await shelfOf(source, store)
   const nav = await getTranslations('hub')
+  const t = await getTranslations('source')
 
   return (
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={store === 'all' ? source.appCount : listings.length}
+      appCount={shelf.count}
       section='apps'
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
@@ -63,9 +64,15 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       }
     >
       <div className='mx-auto max-w-(--measure) px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
+        {shelf.isUnknown ? (
+          <div className='mb-4'>
+            <UnknownKindLine line={t('appsUnknownKind')} />
+          </div>
+        ) : null}
         <AppList
           label={nav('apps')}
-          listings={listings}
+          listings={shelf.listings}
+          empty={await emptyWords(source, shelf, store)}
           hrefBase={`/sources/${source.slug}/apps`}
           sourceSlug={source.slug}
         />

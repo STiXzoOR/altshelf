@@ -3,7 +3,7 @@
  *
  * `apps` answers "what does this source say about this app". This answers "what is this app, and who carries it",
  * which is what search, browse and the app page read. The rule for whose text and artwork win is spec §6's, in
- * order: highest trust, then a copy of a known kind, then a source that answered lately, then the newest latest-version
+ * order: highest trust, then a copy of a known kind, then a source that has not gone silent, then the newest latest-version
  * date, then the source carrying more apps.
  *
  * Flags are the union rather than the canonical source's, because an app is as flagged as the most flagged source
@@ -21,7 +21,7 @@ import { normalizeCategory } from '@altshelf/core/categories'
 import { betterCarrier, type CarrierRows, rankOf } from '../carrier-order.ts'
 import type { Db } from '../database.ts'
 import { isUnread, listingLabels } from '../repository/listing-labels.ts'
-import { reachedLately } from '../repository/reached.ts'
+import { silentSources } from '../repository/reached.ts'
 import { appStoreFactsTable } from '../schema/app-store-facts.ts'
 import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -109,7 +109,7 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
   const emulatorOverrideOf = new Map(emulatorOverrides.map((override) => [override.bundleId, override.emulator]))
 
   const stamped = await stampedSubtitles(db)
-  const byRule = betterCarrier(await reachedLately(db))
+  const byRule = betterCarrier(await silentSources(db))
 
   const rows: (typeof catalogTable.$inferInsert)[] = []
   for (const [bundleId, group] of byBundle) {
