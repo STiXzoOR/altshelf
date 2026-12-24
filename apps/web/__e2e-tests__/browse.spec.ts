@@ -66,14 +66,13 @@ test('while a reader types, the page and its tab are named for the words the res
   await expect(heading).toHaveText('Results for “clip”')
   await expect(page).toHaveTitle('Results for “clip” · AltShelf')
 
-  const field = page.locator('[data-slot="sidebar-search"] input')
-  await field.click()
-  await page.locator('[data-slot="sidebar-search"]').getByRole('combobox').fill('delta')
+  const form = page.locator('[data-slot="sidebar-search"]')
+  await expect(form).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+  await form.getByRole('searchbox').fill('delta')
   await expect(heading).toHaveText('Results for “delta”')
   await expect(page).toHaveTitle('Results for “delta” · AltShelf')
 
   // The framework names the tab again on the way out and on the way back.
-  await page.keyboard.press('Escape')
   const sections = page.getByRole('navigation', { name: 'Sections' })
   await sections.getByRole('link', { name: 'Sources' }).click()
   await expect(page).toHaveTitle('Sources · AltShelf')
