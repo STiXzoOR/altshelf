@@ -344,6 +344,8 @@ stays installed because Next needs it to build, `tsdown` to write declarations, 
 
 The way back, should the two ever disagree: put `tsc` in place of `tsrs` in the `typecheck` scripts, and run oxlint with
 `OXLINT_TSGOLINT_PATH=node_modules/.bin/tsgolint`, which is why `oxlint-tsgolint` stays installed too.
+`type-checking.test.ts`, among the conventions tests, asks for `tsrs` in every script and runs it, so it changes in the
+same commit.
 
 Every TypeScript file belongs to its workspace's `tsconfig.json`, scripts and configuration files included. A file that
 no `include` names is a file nobody checks. The only exception is `lint/__tests__/fixtures`, which is wrong on purpose.
@@ -356,7 +358,8 @@ the house plugin, which holds §4 and §5. The preset is where `no-explicit-any`
 
 - **A rule of the preset is on unless `LEFT_OUT` names it.** An entry gives the section the rule contradicts, or why it
   finds nothing worth fixing here. `lint-preset.test.ts` compares the list with what oxlint really runs, so a new
-  version of the preset cannot switch a rule on or off unseen.
+  version of the preset cannot switch a rule on or off unseen. It also holds what the preset's overrides turn off for
+  some files.
 - **To add a rule** of the preset, take its line out of `LEFT_OUT` and fix what it finds in the same pull request. One
   the preset does not have goes under `rules`.
 - **To leave a rule out**, add it to `LEFT_OUT` with the reason. For a single file, write an override that says why.
