@@ -272,7 +272,7 @@ function OnComputer(props: KnownProps) {
         scanTitle={t('scan')}
         scanLine={t(resolved.kind === 'app' ? 'scanLine' : 'scanLineAdd', {
           name: resolved.name,
-          store: only === undefined ? t('anyInstaller') : names(STORE_NAME_KEYS[only])
+          store: only === undefined ? t('anyStore') : names(STORE_NAME_KEYS[only])
         })}
         heading={t('onThisComputer')}
         file={

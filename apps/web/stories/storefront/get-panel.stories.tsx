@@ -58,7 +58,7 @@ export const OnAComputer: Story = {
     <ComputerPanel
       codeSrc='/icon.svg'
       scanTitle='Scan with your iPhone camera'
-      scanLine='It opens Delta on AltShelf, ready to Get with the installer you use.'
+      scanLine='It opens Delta on AltShelf, ready to Get with the store you use.'
       file={{ href: '#', label: 'Download the app file', line: 'For AltServer or Sideloadly · 207 MB' }}
       heading='On this computer'
       copyLabel='Copy link'

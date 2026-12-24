@@ -178,7 +178,7 @@ describe("the source's app page as the product page", () => {
     })
     stubCatalog({ app: () => Promise.resolve(labelled(['tweaked', 'beta'])) })
     const view = render(await AppPage(params()))
-    const line = await screen.findByText('This source’s copy is labelled Tweaked build.')
+    const line = await screen.findByText('Labels on this source’s copy: Tweaked build.')
     expect(line.closest('[data-slot="notice-gate"]')).toHaveAttribute('data-notices', 'tweaked')
     view.unmount()
 

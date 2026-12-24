@@ -131,7 +131,7 @@ describe('the submit form', () => {
   it.each([
     ['declined', /declined/i],
     ['pending', /waiting for review/i],
-    ['unreachable', /could not be fetched/i],
+    ['unreachable', /couldn’t be fetched/i],
     ['unparseable', /not .*a source feed/i],
     ['rate-limited', /try again/i],
     ['bot', /refused/i],

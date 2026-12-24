@@ -124,7 +124,7 @@ test.describe('on a 320px phone', () => {
     expect(labels).toEqual(['Heute', 'Apps', 'Spiele', 'Quellen'].map((word) => ({ word, isInside: true, lines: 1 })))
 
     // The title keeps its line, and the pill is the one to give way.
-    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Jeder Store' })
+    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Alle Stores' })
     const title = page.getByRole('heading', { level: 1, name: 'Heute' })
     expect(
       await title.evaluate((h1) =>

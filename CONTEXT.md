@@ -69,7 +69,13 @@ the source that carries the app, so its updates keep arriving. In **install mode
 hands over the app itself. A store takes a source only when every app in it is for that store, going by the marketplace
 identifier: PAL wants one on each, and Classic, SideStore and Feather want none. LiveContainer takes any.
 
-_Avoid_: client (for the choice itself), store switch, store filter, platform.
+_Avoid_: client (for the choice itself), installer, store switch, store filter, platform. On a page it is a store and
+nothing else.
+
+## Reviewer
+
+Whoever decides about a source before it is listed: its trust, its flags, and whether it is merged. A page says reviewer
+for this person, whoever it is that day. _Avoid_ on a page: maintainer, moderator.
 
 ## Trust
 

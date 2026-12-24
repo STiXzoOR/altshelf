@@ -41,7 +41,7 @@ describe('the submit dialog', () => {
     dialog({ searchParams: 'submit=true' })
 
     const box = await screen.findByRole('dialog', { name: 'Submit a source' })
-    expect(within(box).getByText(/Know a source AltShelf does not list/)).toBeInTheDocument()
+    expect(within(box).getByText(/Know a source AltShelf doesn’t list/)).toBeInTheDocument()
     expect(within(box).getByLabelText('Source URL')).toBeInTheDocument()
   })
 

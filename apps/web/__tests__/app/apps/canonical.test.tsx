@@ -148,9 +148,9 @@ describe('the canonical app page as the product page', () => {
       })
     })
     const view = render(await AppPage(paramsFor(BUNDLE_ID)))
-    const notice = (await screen.findByText('AltShelf recommends a copy labelled Mature and Tweaked build.')).closest(
-      '[data-slot="notice-gate"]'
-    ) as HTMLElement
+    const notice = (
+      await screen.findByText('Labels on the copy AltShelf recommends: Mature and Tweaked build.')
+    ).closest('[data-slot="notice-gate"]') as HTMLElement
     const facts = view.container.querySelector('[data-slot="app-facts"]') as HTMLElement
     const labels = facts.querySelector(':scope > [data-slot="lockup-labels"]') as HTMLElement
     const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
@@ -201,7 +201,7 @@ describe('the canonical app page as the product page', () => {
     expect(meta).toHaveTextContent('STiX Apps · Riley Testut')
     expect(within(hero).getByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', '/sources/stix')
     expect(within(hero).getByRole('button', { name: 'Get Delta' })).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(hero.querySelector('[data-slot="hero-note"]')).toHaveTextContent('Opens in the installer you choose')
+    expect(hero.querySelector('[data-slot="hero-note"]')).toHaveTextContent('Opens in the store you choose')
     expect(within(hero).getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
     expect(within(hero).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/games')
   })

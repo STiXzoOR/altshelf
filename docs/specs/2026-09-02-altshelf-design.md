@@ -1113,7 +1113,7 @@ The server action `submitSource` in `actions/submit-source.ts`:
 6. The body is generated from a template: name, URL, id, kind, app count, first ten apps as a table, parser warnings,
    the feed's own `nsfw` value as a hint, the submitter's relationship and notes (Markdown-escaped, quoted), and a
    reviewer checklist (trust level, flags, policy, slug).
-7. Return the pull request URL; the page shows it with the message that a maintainer reviews it.
+7. Return the pull request URL; the page shows it with the message that a reviewer checks it.
 
 Secrets: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, `CRON_SECRET`, `DATABASE_URL`,
 validated at boot by `@t3-oss/env-nextjs` in `env.ts`.

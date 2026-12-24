@@ -75,7 +75,7 @@ describe('the hub notice gate', () => {
       })
     )
 
-    expect(await screen.findByText(/recommends a copy labelled Tweaked/)).toBeInTheDocument()
+    expect(await screen.findByText(/on the copy AltShelf recommends: Tweaked/)).toBeInTheDocument()
   })
 
   it('opens no notice for an app nobody flagged', async () => {
