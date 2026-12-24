@@ -2845,7 +2845,7 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 
 **Files.** Modify `apps/web/__e2e-tests__/sheets.spec.ts` and `apps/web/__e2e-tests__/preferences.spec.ts`.
 
-- [ ] E2e, Chromium and WebKit:
+- [x] E2e, Chromium and WebKit:
   - "Get on a Today lockup opens the sheet on a phone (390×844, touch) and closes it".
   - "with Classic chosen, Get on a lockup tries `altstore-classic://source?url=`". In Chromium, assert the console
     message `Failed to launch 'altstore-classic://…' because the scheme does not have a registered handler.`; in WebKit,
@@ -2853,10 +2853,10 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - "with Feather chosen, Get tries `feather://install/https://`".
   - "on a desktop (1440×900, mouse) Get opens the QR popover, and Escape closes it".
   - "with SideStore chosen, a PAL-only app's page offers Switch to AltStore PAL".
-- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`.
-- [ ] Captures of the sheet, the popover and the Opening toast at 390 (touch), 1180 (touch) and 1440 in both schemes;
+- [x] `pnpm check`, `pnpm test`, `pnpm e2e`.
+- [x] Captures of the sheet, the popover and the Opening toast at 390 (touch), 1180 (touch) and 1440 in both schemes;
       look at the glass over a busy page.
-- [ ] Commit: `test(web): Phase H gate — Get from anywhere on every device class`, then run `pnpm plan:status`.
+- [x] Commit: `test(web): Phase H gate — Get from anywhere on every device class`, then run `pnpm plan:status`.
 
 ---
 
