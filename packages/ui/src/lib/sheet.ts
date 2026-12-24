@@ -30,8 +30,9 @@ export const SHEET_CLASSNAME = [
   // goes under the screen, its private `toolbarBleed`. It does not grow with the progress, or a pull would lag the finger.
   'in-data-keyboard:data-[side=bottom]:max-h-[calc(min(var(--drawer-content-max-height),var(--drawer-room)-var(--drawer-inset))+var(--drawer-under))] in-data-keyboard:data-[side=bottom]:pb-(--drawer-under) in-data-keyboard:data-[side=bottom]:[--drawer-lift:0px] [--drawer-under:0px] in-data-keyboard:data-[side=bottom]:[--drawer-under:--spacing(30)]',
   // A sheet with another open above it steps back: a twentieth smaller for each, and four steps higher. A layer over it
-  // dims it, because a filter would put its glass out.
-  'origin-top transform-[translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)-var(--drawer-stack,0)*var(--spacing)*4+var(--drawer-under)))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:after:pointer-events-none data-nested-open:after:absolute data-nested-open:after:inset-0 data-nested-open:after:rounded-[inherit] data-nested-open:after:bg-black/15'
+  // dims it, because a filter would put its glass out. The layer follows UI SDK's own count of what stands above, which
+  // is not inherited unless it is told to, and which counts a popover too: `data-nested-open` is for a dialog alone.
+  'origin-top transform-[translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)-var(--drawer-stack,0)*var(--spacing)*4+var(--drawer-under)))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-black/15 after:[--drawer-stack:inherit] after:opacity-[min(1,var(--drawer-stack,0))]'
 ].join(' ')
 
 /**
@@ -47,8 +48,9 @@ export const SHEET_CLASSNAME = [
  */
 export const SHEET_BODY_CLASSNAME = 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit] select-text'
 
-/** The mark at its top that says a finger can move it. */
-export const SHEET_GRABBER_CLASSNAME = 'absolute inset-x-0 top-2 mx-auto h-1.25 w-9 rounded-full bg-accent'
+/** The mark at its top that says a finger can move it. It goes with the head when a keyboard leaves no room for it. */
+export const SHEET_GRABBER_CLASSNAME =
+  'absolute inset-x-0 top-2 mx-auto h-1.25 w-9 rounded-full bg-accent in-data-keyboard:max-h-(--drawer-head)'
 
 export const SHEET_TITLE_CLASSNAME = 'text-base font-medium text-foreground'
 

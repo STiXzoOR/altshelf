@@ -23,8 +23,8 @@ dialog that is a picture and nothing else. It is never taller than the screen, a
 
 With the on-screen keyboard up it stands in the middle of what is left to see, and is no taller than that. UI SDK writes
 `data-keyboard` and `--visual-viewport-*` on it; `dvh`, which the resting limit reads, does not know of a keyboard.
-`ResponsiveDialogBody` then scrolls to the field that has the focus, which UI SDK does in a sheet and not in a dialog.
-That goes when UI SDK does it in both.
+While a reader has zoomed in it stands as without a keyboard. `ResponsiveDialogBody` then scrolls to the field that has
+the focus, which UI SDK does in a sheet and not in a dialog. That goes when UI SDK does it in both.
 
 With another dialog open over it, it is clipped out of sight (`OVERLAY_UNDER_CLASSNAME`). Both stand in the middle of
 the screen, so the taller showed past the shorter's edges.

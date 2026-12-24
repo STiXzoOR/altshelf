@@ -26,7 +26,8 @@ does.
 The surface is thick glass (`material-glass-thick`), floating 8px inside the screen at `rounded-5xl`, as an iPhone's
 sheet does. UI SDK leaves a bottom margin out of the resting place, so the 8 under it is a `transform`, which grows with
 the sheet's own progress. A sheet under another is darkened by a layer over it, where the registry has a `brightness`
-filter: a filter would put the glass out.
+filter: a filter would put the glass out. That layer follows `--drawer-stack`, so a popover over the sheet darkens it as
+a dialog does, and it comes and goes with the one above.
 
 With the on-screen keyboard up it is no taller than what is left to see, by the `data-keyboard` and
 `--visual-viewport-height` that UI SDK writes on the viewport around it. It goes on 120px under Safari's floating bars,

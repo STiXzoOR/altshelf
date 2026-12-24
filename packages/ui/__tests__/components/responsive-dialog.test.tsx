@@ -96,6 +96,8 @@ describe('the way out', () => {
     const grabber = document.querySelector('[data-slot="drawer-grabber"]')
     expect(grabber).toHaveAttribute('aria-hidden', 'true')
     expect(grabber).toHaveClass('h-1.25', 'w-9', 'rounded-full')
+    // With so little room over a keyboard that the head goes, it would lie across the field.
+    expect(grabber).toHaveClass('in-data-keyboard:max-h-(--drawer-head)')
     drawer.unmount()
 
     stubScreen({ width: DESKTOP })
@@ -250,8 +252,16 @@ describe('the nested-shell backdrop', () => {
     await screen.findByRole('dialog', { name: 'Inner' })
 
     const sheet = document.querySelector('[data-slot="drawer-popup"]')
-    expect(sheet).toHaveClass('data-nested-open:after:bg-black/15')
-    expect(sheet?.className).not.toMatch(/brightness|opacity/)
+    // UI SDK counts what stands over it in `--drawer-stack`, a popover too, for which it writes no `data-nested-open`.
+    expect(sheet).toHaveClass(
+      'after:bg-black/15',
+      'after:[--drawer-stack:inherit]',
+      'after:opacity-[min(1,var(--drawer-stack,0))]'
+    )
+    // An opacity belongs on that layer alone.
+    expect([...(sheet?.classList ?? [])].filter((name) => /brightness|opacity/.test(name))).toEqual([
+      'after:opacity-[min(1,var(--drawer-stack,0))]'
+    ])
   })
 
   it('accumulates open across every enclosing responsive shell', async () => {
@@ -345,6 +355,20 @@ describe('what each shell adds', () => {
       expect(element).toBeInTheDocument()
       expect(element!.className).not.toMatch(/(^|[\s:])-?(transition|duration-|ease-|animate-|translate-)/)
     }
+  })
+})
+
+describe('over the on-screen keyboard', () => {
+  it('a dialog keeps its height and the middle of the screen while a reader has zoomed in', () => {
+    stubScreen({ width: DESKTOP })
+    open()
+
+    // The part on screen is narrower than the page only in a zoom, and then the limit is the whole screen.
+    expect(document.querySelector('[data-slot="dialog-content"]')).toHaveClass(
+      'data-keyboard:[--dialog-zoomed:min(100dvh,calc(max(0px,100vw-var(--visual-viewport-width)-1px)*99))]',
+      'data-keyboard:top-[clamp(calc(var(--dialog-middle)-var(--dialog-zoomed)),50%,calc(var(--dialog-middle)+var(--dialog-zoomed)))]',
+      'data-keyboard:max-h-[calc(min(100dvh,var(--visual-viewport-height)+var(--dialog-zoomed))-var(--spacing)*8)]'
+    )
   })
 })
 
