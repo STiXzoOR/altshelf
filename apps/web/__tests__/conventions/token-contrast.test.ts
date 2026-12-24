@@ -345,9 +345,9 @@ describe('a card over white art', () => {
   })
 
   it("a wide card's shade starts from nothing beside the picture, and is whole where the words start", () => {
-    const shade = /slot='editorial-card-shade'[^>]*className='([^']*)'/.exec(card)?.[1] ?? ''
+    const shade = /slot='editorial-card-shade'[^>]*?className=\{cn\(\s*'([^']*)'/.exec(card)?.[1] ?? ''
     const mask = /mask-\[linear-gradient\(90deg,transparent_(\d+)%,black_(\d+)%\)\]/.exec(shade)
-    const columns = /grid-cols-\[([\d.]+)fr_1fr\]/.exec(card)
+    const columns = /'grid grid-cols-\[minmax\(0,([\d.]+)fr\)_minmax\(340px,1fr\)\]/.exec(card)
     const picture = Number(columns?.[1])
     const [from, to] = [Number(mask?.[1]), Number(mask?.[2])]
 
@@ -355,16 +355,19 @@ describe('a card over white art', () => {
     // Over a quarter of the card at least, or the fade is an edge again.
     expect(to - from).toBeGreaterThanOrEqual(25)
 
-    // The same shade as every other card's, over a whole Today card: what is left of it at a height, 0 at the foot.
+    // The shade over a whole Today card: what is left of it at a height, 0 at the foot.
     const stops =
       /bg-\[linear-gradient\(0deg,oklch\(0_0_0\/([\d.]+)\),oklch\(0_0_0\/([\d.]+)\)_(\d+)%,transparent\)\]/.exec(shade)
     const [foot, middle, at] = [Number(stops?.[1]), Number(stops?.[2]), Number(stops?.[3]) / 100]
     const left = (height: number): number =>
       height < at ? foot + ((middle - foot) * height) / at : (middle * (1 - height)) / (1 - at)
 
-    // The tallest words, two lines of each and a row of labels, reach 280 of the card's 400, and their line 180.
+    // The tallest words, a story's five lines, two of its text and a row of labels, reach 330 of the card's 400, and their
+    // text 180.
     for (const tint of TINTS) {
-      expect(contrast(wordsOf('editorial-card-eyebrow'), underWords(tint, left(0.7))), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(wordsOf('editorial-card-eyebrow'), underWords(tint, left(0.83))), tint).toBeGreaterThanOrEqual(
+        4.5
+      )
       expect(contrast(wordsOf('editorial-card-blurb'), underWords(tint, left(0.45))), tint).toBeGreaterThanOrEqual(4.5)
       expect(contrast('oklch(1 0 0)', underWords(tint, left(0.25))), tint).toBeGreaterThanOrEqual(4.5)
     }
@@ -427,6 +430,35 @@ describe('a card lit by white art', () => {
       expect(contrast('oklch(1 0 0)', 'oklch(1 0 0 / 0.12)', under(tint, 0.5)), tint).toBeGreaterThanOrEqual(4.5)
       for (const stop of stops) {
         expect(contrast('oklch(1 0 0)', stop, flatten(under50, under(tint, 0.5))), tint).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
+/**
+ * A source's spotlight (the plan's amendment 35). Its picture stands beside its words and never under them, so the worst
+ * they can lie on is the lightest colour a publisher is allowed, white included, under the shade the component names.
+ */
+describe('a spotlight on the lightest colours', () => {
+  const spotlight = readFileSync(join(root, 'apps/web/components/storefront/source-spotlight.tsx'), 'utf8')
+  const shades = /bg-\[linear-gradient\(0deg,oklch\(0_0_0\/([\d.]+)\),oklch\(0_0_0\/([\d.]+)\)\)\]/.exec(spotlight)
+  const thinnest = Math.min(Number(shades?.[1]), Number(shades?.[2]))
+  const clear = blockIn(stripComments(css), '@utility material-clear')
+  const underGlass = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''
+  const stops = (/--material-fill:\s*([^;]+);/.exec(clear)?.[1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+  const TINTS = ['oklch(1 0 0)', ...Array.from({ length: 24 }, (_, index) => `oklch(0.9 0.3 ${index * 15})`)].map(
+    (colour) => tintPair(colour)?.tint ?? ''
+  )
+
+  it('keeps its words, its labels and its clear pills at AA', () => {
+    expect(thinnest).toBeGreaterThan(0)
+    expect(stops).toHaveLength(2)
+    for (const tint of TINTS) {
+      const ground = flatten(`oklch(0 0 0 / ${thinnest})`, tint)
+      expect(contrast('oklch(1 0 0 / 0.8)', ground), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('oklch(1 0 0)', 'oklch(1 0 0 / 0.12)', ground), tint).toBeGreaterThanOrEqual(4.5)
+      for (const stop of stops) {
+        expect(contrast('oklch(1 0 0)', stop, flatten(underGlass, ground)), tint).toBeGreaterThanOrEqual(4.5)
       }
     }
   })

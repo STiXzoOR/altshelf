@@ -18,7 +18,7 @@ const PAGES = 'app/[locale]/[store]/(hub)/'
 const SITE = 'https://altshelf.app'
 
 /** Pages that answer with another's address, and pages nobody should find by searching. */
-const LEFT_OUT = ['submit', 'offline', 'share']
+const LEFT_OUT = ['submit', 'offline', 'share', '[...rest]']
 
 interface Thing {
   '@type': string
@@ -49,6 +49,7 @@ async function thingsOn(page: string): Promise<Thing[]> {
     slug: 'stix',
     bundleId: DELTA,
     category: 'utilities',
+    id: 'delta-1-7',
     ...(page.startsWith('games/[') ? { list: ['recent'] } : {})
   }
   const drawn = await (
@@ -79,6 +80,7 @@ afterEach(() => {
 })
 
 const LISTS = [
+  'catalogue/[[...list]]',
   'apps',
   'categories/[category]/[[...list]]',
   'games',
@@ -122,6 +124,8 @@ describe('the way to a page', () => {
     ['categories/[category]/[[...list]]', ['/', '/apps', '/categories/utilities']],
     ['games/emulators', ['/', '/games', '/games/emulators']],
     ['games/[...list]', ['/', '/games', '/games/sources']],
+    ['catalogue/[[...list]]', ['/', '/catalogue']],
+    ['news/[slug]/[id]', ['/', '/news', '/news/stix/delta-1-7']],
     ['sources/[slug]', ['/', '/sources', '/sources/stix']],
     ['sources/[slug]/news', ['/', '/sources', '/sources/stix', '/sources/stix/news']],
     [

@@ -11,11 +11,11 @@
  */
 import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
-import { type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
+import { isMatureSource, type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
+import type { LabelledNews } from '@altshelf/db/repository/news'
 import type { SourceDetailRow } from '@altshelf/db/repository/sources'
 import { archiveUrl } from '@altshelf/db/repository/versions'
 import type { AppRow } from '@altshelf/db/schema/apps'
-import type { NewsRow } from '@altshelf/db/schema/news'
 import type { SourceRow } from '@altshelf/db/schema/sources'
 import type { VersionRow } from '@altshelf/db/schema/versions'
 import { failuresCovering } from '@altshelf/indexer/health'
@@ -93,6 +93,8 @@ export interface NewsItem {
   bundleId?: string
   /** Canonical oklch, as the parser produced it. */
   tint?: string
+  /** Its source is mature, or its app is, so a reader asks for its picture. */
+  sensitive?: true
 }
 
 /**
@@ -174,7 +176,8 @@ export function toSourceView(row: SourceRow): SourceView {
     flags: row.flags,
     health: healthOf(row),
     appCount: row.appCount,
-    ...(row.website === null ? {} : { website: row.website })
+    ...(row.website === null ? {} : { website: row.website }),
+    ...(isMatureSource(row) ? { sensitive: true } : {})
   }
 }
 
@@ -188,7 +191,7 @@ export function toSourceDetail(row: SourceDetailRow): SourceDetail {
     featuredApps: row.featuredApps,
     feedUrl: row.url,
     hasPalApp: row.hasPalApp,
-    sensitive: row.feedNsfw || row.flags.includes('nsfw'),
+    sensitive: isMatureSource(row),
     ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() })
   }
 }
@@ -254,7 +257,7 @@ export function toAppDetail(app: AppRow, source: LabellingSource, versions: read
  * The parser will not keep an item without an identifier, a title and a date, so a row missing a title was written
  * by a schema that has moved on. A headline-shaped blank is worse than one fewer item.
  */
-export function toNewsItem(row: NewsRow): NewsItem | null {
+export function toNewsItem(row: LabelledNews): NewsItem | null {
   if (row.title === null) {
     return null
   }
@@ -266,6 +269,7 @@ export function toNewsItem(row: NewsRow): NewsItem | null {
     ...(row.url === null ? {} : { url: row.url }),
     ...(row.imageUrl === null ? {} : { imageUrl: row.imageUrl }),
     ...(row.appBundleId === null ? {} : { bundleId: row.appBundleId }),
-    ...(row.tint === null ? {} : { tint: row.tint })
+    ...(row.tint === null ? {} : { tint: row.tint }),
+    ...(row.isMature ? { sensitive: true } : {})
   }
 }

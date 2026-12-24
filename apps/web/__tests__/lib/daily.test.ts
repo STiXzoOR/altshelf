@@ -68,6 +68,16 @@ describe('pickDailyApart', () => {
     }
   })
 
+  it('finds the ones that are left when most are taken', () => {
+    const items = ['a', 'b', 'c', 'd', 'e', 'f']
+    for (const free of items) {
+      const days = Array.from({ length: 6 }, (_, index) =>
+        pickDailyApart(items, `2026-10-${18 + index}`, (item) => item !== free)
+      )
+      expect(days).toEqual(items.map(() => free))
+    }
+  })
+
   it('gives the only one, and nothing when it is taken or there is none', () => {
     expect(pickDailyApart(['a'], '2026-10-18', () => false)).toBe('a')
     expect(pickDailyApart(['a'], '2026-10-18', () => true)).toBeUndefined()

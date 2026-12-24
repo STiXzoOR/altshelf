@@ -233,6 +233,7 @@ describe('sources.top and the directory’s order', () => {
         id: row.id,
         slug: row.id.replace(/[^a-z0-9]+/g, '-'),
         url: `https://${row.id}`,
+        name: row.id,
         trust: row.trust ?? 'unverified',
         appCount: row.appCount,
         status: row.status,
@@ -250,15 +251,104 @@ describe('sources.top and the directory’s order', () => {
     { id: 'gone.example', trust: 'official', appCount: 500, status: 'ok', blocked: true }
   ]
 
-  it('ranks the top sources by apps carried, healthy first, the tie broken by trust', async () => {
+  it('ranks the top sources by a store’s word, then by apps carried, healthy first, the tie broken by trust', async () => {
     await withTestDb(async (db) => {
       await given(db, CORPUS)
       expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
         'big.example',
+        'dev.example',
+        'down.example'
+      ])
+    })
+  })
+
+  it('puts the ones a store’s own list names first, however few apps they carry', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['seed', 'sidestore-default'] })
+        .where(eq(sourcesTable.id, 'dev.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
+        'dev.example',
+        'big.example',
+        'down.example'
+      ])
+      // The limit counts what is left after that, so the first tier is never cut for a bigger source.
+      expect((await sources.top(db, 2)).map((row) => row.id)).toEqual(['official.example', 'dev.example'])
+    })
+  })
+
+  it('has two sources of one name once: the one vouched for, or else the one with more apps', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      const call = async (id: string, name: string) =>
+        db.update(sourcesTable).set({ name }).where(eq(sourcesTable.id, id))
+      await call('big.example', 'Shelf')
+      await call('official.example', ' shelf')
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
         'official.example',
         'dev.example',
         'down.example'
       ])
+
+      await call('official.example', 'Its own')
+      await call('dev.example', 'Shelf')
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
+        'big.example',
+        'down.example'
+      ])
+    })
+  })
+
+  it('puts a store’s own source before one its list names, though that one carries more, and keeps it of two', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['altstore-pal-trusted'] })
+        .where(eq(sourcesTable.id, 'big.example'))
+      const ids = async () => (await sources.top(db, 10)).map((row) => row.id)
+      expect(await ids()).toEqual(['official.example', 'big.example', 'dev.example', 'down.example'])
+
+      await db.update(sourcesTable).set({ name: 'AltStore' }).where(eq(sourcesTable.id, 'big.example'))
+      await db.update(sourcesTable).set({ name: 'AltStore' }).where(eq(sourcesTable.id, 'official.example'))
+      expect(await ids()).toEqual(['official.example', 'dev.example', 'down.example'])
+    })
+  })
+
+  it('never lists a mature source, though a store’s list names it', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['altstore-pal-trusted'], flags: ['nsfw'] })
+        .where(eq(sourcesTable.id, 'big.example'))
+      await db.update(sourcesTable).set({ feedNsfw: true }).where(eq(sourcesTable.id, 'dev.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual(['official.example', 'down.example'])
+    })
+  })
+
+  it('never lists a failing source before a working one, whoever vouches for it', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db.update(sourcesTable).set({ trust: 'official' }).where(eq(sourcesTable.id, 'down.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id).at(-1)).toBe('down.example')
+    })
+  })
+
+  it('never lists a source with no name, which is one no run has read', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db.update(sourcesTable).set({ name: null }).where(eq(sourcesTable.id, 'official.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual(['big.example', 'dev.example', 'down.example'])
     })
   })
 
@@ -324,7 +414,7 @@ describe('sources under a store’s scope', () => {
     await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
     await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
     await seed(db, { id: 'c.example', slug: 'charlie', trust: 'developer' })
-    await db.update(sourcesTable).set({ appCount: 3, status: 'ok' })
+    await db.update(sourcesTable).set({ name: sourcesTable.slug, appCount: 3, status: 'ok' })
     const app = (sourceId: string, bundleId: string, kinds: string[]) =>
       db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, category: 'games', kinds })
     await app('a.example', 'com.a1', ['pal'])
@@ -341,6 +431,8 @@ describe('sources under a store’s scope', () => {
   it('the top sources are ranked by what the store can install, and one with nothing is not there', async () => {
     await withTestDb(async (db) => {
       await given(db)
+      // No store vouches for either, so the count alone decides.
+      await db.update(sourcesTable).set({ trust: 'developer' }).where(eq(sourcesTable.id, 'a.example'))
       const rows = await sources.top(db, 10, undefined, PAL)
 
       expect(rows.map((row) => row.slug)).toEqual(['bravo', 'alpha'])
@@ -447,10 +539,10 @@ describe('sources.withLastReached', () => {
       const query = prepare.mock.calls[0]![0]
       prepare.mockRestore()
       const plan = file.prepare(`explain query plan ${query}`).all()
-      const subquery = plan.find((step) => step['detail'] === 'CORRELATED SCALAR SUBQUERY 1')
+      const log = plan.find((step) => String(step['detail']).includes('fetch_log'))
 
       // A sort of the log would be a second step under the subquery. The one the plan does have is of the sources.
-      expect(plan.filter((step) => step['parent'] === subquery?.['id']).map((step) => step['detail'])).toEqual([
+      expect(plan.filter((step) => step['parent'] === log?.['parent']).map((step) => step['detail'])).toEqual([
         'SEARCH fetch_log USING INDEX fetch_log_source_at_idx (source_id=?)'
       ])
     })

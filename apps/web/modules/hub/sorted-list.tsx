@@ -11,7 +11,7 @@ import type { StoreFilter } from '@/modules/shell/preferences'
 /** Sixteen rows of three, or twenty-four of two. */
 const PAGE_SIZE = 48
 
-/** One page of a category's apps, and where it is. */
+/** One page of a list of apps, and where it is. */
 export interface SortedApps {
   listings: readonly Listing[]
   total: number
@@ -21,10 +21,10 @@ export interface SortedApps {
 
 const pagesOf = (total: number): number => Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-async function read(category: string, store: StoreFilter, place: ListPlace): Promise<SortedApps> {
+async function read(category: string | undefined, store: StoreFilter, place: ListPlace): Promise<SortedApps> {
   const found = await hub().search({
     q: '',
-    category,
+    ...(category === undefined ? {} : { category }),
     ...(store === 'all' ? {} : { store }),
     sort: place.order,
     offset: (place.page - 1) * PAGE_SIZE,
@@ -35,12 +35,16 @@ async function read(category: string, store: StoreFilter, place: ListPlace): Pro
 }
 
 /**
- * The page of a category's apps an address names, or nothing past the end.
+ * The page of a category's apps an address names, or of the whole catalogue's where it names none; nothing past the end.
  *
  * A reader's store can have fewer pages than the address was made for. The store is no part of the address, so that is not
  * a wrong one (ADR 0043): it shows the last page the store has.
  */
-export async function sortedApps(category: string, store: StoreFilter, place: ListPlace): Promise<SortedApps | null> {
+export async function sortedApps(
+  category: string | undefined,
+  store: StoreFilter,
+  place: ListPlace
+): Promise<SortedApps | null> {
   const apps = await read(category, store, place)
   if (place.page <= apps.pages) {
     return apps
@@ -59,7 +63,7 @@ interface SortedListProps {
   label: string
 }
 
-/** Every app of a category, in the order its reader asks for, 48 to a page. Each order and each page is a link. */
+/** Every app of a category, or of the catalogue, in the order its reader asks for, 48 to a page. Each order and each page is a link. */
 export async function SortedList(props: SortedListProps) {
   const t = await getTranslations('hub')
   const source = await getTranslations('source')

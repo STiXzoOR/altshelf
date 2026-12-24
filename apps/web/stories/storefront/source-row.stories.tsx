@@ -10,6 +10,7 @@ const meta: Meta<typeof SourceRow> = {
     href: '/sources/stix',
     appCountLabel: '42 apps',
     trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
+    flagLabels: { nsfw: 'Sensitive', tweaked: 'Tweaked', jailbreak: 'Jailbreak' },
     addLabel: 'Add',
     rule: true
   }
@@ -27,3 +28,6 @@ export const WithoutAnIcon: Story = {
     appCountLabel: '1 app'
   }
 }
+
+/** A reviewer's warning stands before how much the source carries. */
+export const Flagged: Story = { args: { source: { ...STIX, flags: ['jailbreak'] } } }

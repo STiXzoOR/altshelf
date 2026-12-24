@@ -24,3 +24,7 @@ export const newestFirst = (now?: Date | null): SQL =>
   now === null || now === undefined
     ? sql`${catalogTable.latestDate} is null, ${catalogTable.latestDate} desc`
     : sql`(${catalogTable.latestDate} is null or ${catalogTable.latestDate} > ${latestOf(now)}), ${catalogTable.latestDate} desc`
+
+/** The same order for rows that have been read: when each came out, or `null` for one that stands with the undated. */
+export const datedByNow = (date: Date | null, now: Date): number | null =>
+  date === null || date.getTime() > latestOf(now) ? null : date.getTime()

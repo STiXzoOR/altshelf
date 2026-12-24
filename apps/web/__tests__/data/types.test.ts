@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { LabelledNews } from '@altshelf/db/repository/news'
 import type { AppRow } from '@altshelf/db/schema/apps'
-import type { NewsRow } from '@altshelf/db/schema/news'
 import { toListing, toNewsItem } from '@/data/types'
 
 /**
@@ -36,7 +36,7 @@ const APP: AppRow = {
 /** A source nobody flagged, whose feed claims nothing. */
 const SOURCE = { flags: [], feedNsfw: false }
 
-const NEWS: NewsRow = {
+const NEWS: LabelledNews = {
   sourceId: 'stix.example',
   identifier: 'delta-1-7',
   date: new Date('2026-09-02T00:00:00.000Z'),
@@ -46,7 +46,8 @@ const NEWS: NewsRow = {
   imageUrl: null,
   url: null,
   appBundleId: 'com.rileytestut.Delta',
-  notify: false
+  notify: false,
+  isMature: false
 }
 
 describe('toListing', () => {
@@ -77,5 +78,10 @@ describe('toNewsItem', () => {
   it("carries the item's tint, and omits it when the publisher gave none", () => {
     expect(toNewsItem(NEWS)?.tint).toBe('oklch(0.55 0.18 290)')
     expect(toNewsItem({ ...NEWS, tint: null })).not.toHaveProperty('tint')
+  })
+
+  it('says that a mature item’s picture is asked for, and nothing for any other', () => {
+    expect(toNewsItem({ ...NEWS, isMature: true })?.sensitive).toBe(true)
+    expect(toNewsItem(NEWS)).not.toHaveProperty('sensitive')
   })
 })
