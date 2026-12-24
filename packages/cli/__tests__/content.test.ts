@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { versionKind } from '@altshelf/core/kinds'
+import { parseFeed } from '@altshelf/core/parse'
+import { validateSource } from '@altshelf/core/validate'
 import {
   buildOutput,
   ContentError,
@@ -97,37 +100,42 @@ describe('buildOutput', () => {
     ])
   })
 
-  it('keeps a PAL version whose link is the bare folder, when the whole tree is PAL', () => {
+  describe('a PAL version whose link is the bare folder of its packet', () => {
     const folder = { ...pal, version: '3.0.0', downloadURL: 'https://e.com/b/3_0' }
-    const three = appEntry('com.example.three', {
-      bundleIdentifier: 'com.example.three',
-      name: 'Three',
-      versions: [folder]
-    })
-    const built = buildOutput(tree({ apps: [apps[1]!, three] }), 'pal')
+    const built = (over: Record<string, unknown>) =>
+      buildOutput(
+        tree({
+          apps: [...apps, appEntry('three', { bundleIdentifier: 'three', name: 'Three', versions: [folder], ...over })]
+        }),
+        'pal'
+      )['apps'] as { name: string; versions: unknown[] }[]
 
-    expect((built['apps'] as { name: string }[]).map((app) => app.name)).toEqual(['Three', 'Two'])
-    expect((built['apps'] as { versions: unknown[] }[])[0]?.versions[0]).not.toHaveProperty('kind')
+    it('is kept when its app has a marketplaceID, and gains no kind the file did not say', () => {
+      const [three, ...others] = built({ marketplaceID: '42' })
+      expect(three?.versions).toEqual([folder])
+      expect(others.map((app) => app.name)).toEqual(['Two'])
+    })
+
+    it('is left out when it has none', () => {
+      expect(built({}).map((app) => app.name)).toEqual(['Two'])
+    })
   })
 
-  it('leaves such a version out when the tree has an IPA too', () => {
-    const folder = { ...pal, version: '3.0.0', downloadURL: 'https://e.com/b/3_0' }
-    const three = appEntry('com.example.three', {
-      bundleIdentifier: 'com.example.three',
-      name: 'Three',
-      versions: [folder]
-    })
-    const built = buildOutput(tree({ apps: [...apps, three] }), 'pal')
+  // A kind that the file says and the link does not is all that a reader of the feed has to go by.
+  it.each([
+    ['classic', 'ipa'],
+    ['pal', 'pal']
+  ] as const)('is read back from the %s feed with the kinds the tree says', (output, kind) => {
+    const opaque = { ...ipa, version: '3.0.0', downloadURL: 'https://e.com/get.php?id=1', kind }
+    const plain = { ...(kind === 'ipa' ? ipa : pal), kind }
+    const data = { bundleIdentifier: 'three', name: 'Three', marketplaceID: '42', versions: [opaque, plain] }
+    const feed = buildOutput(tree({ apps: [appEntry('three', data)] }), output)
+    const parsed = parseFeed(JSON.stringify(feed), { url: 'https://e.com/source.json' })
 
-    expect((built['apps'] as { name: string }[]).map((app) => app.name)).toEqual(['Two'])
-  })
-
-  it('keeps it all the same when its app has a marketplaceID', () => {
-    const folder = { ...pal, version: '3.0.0', downloadURL: 'https://e.com/b/3_0' }
-    const three = { bundleIdentifier: 'com.example.three', name: 'Three', marketplaceID: '42', versions: [folder] }
-    const built = buildOutput(tree({ apps: [...apps, appEntry('com.example.three', three)] }), 'pal')
-
-    expect((built['apps'] as { name: string }[]).map((app) => app.name)).toEqual(['Three', 'Two'])
+    expect(parsed.apps[0]?.versions.map(versionKind)).toEqual([kind, kind])
+    expect(validateSource(parsed.source, parsed.apps).map((found) => found.code)).not.toContain('E14')
+    // The plain one's link says it already.
+    expect((feed['apps'] as { versions: unknown[] }[])[0]?.versions[1]).not.toHaveProperty('kind')
   })
 
   it('sorts apps by name, case-insensitively', () => {
@@ -196,16 +204,11 @@ describe('prependVersion', () => {
     expect(() => prependVersion({ bundleIdentifier: 'a', versions: [ipa] }, { ...ipa })).toThrow(/already exists/)
   })
 
-  it('knows a duplicate whose link is the bare folder, when the tree is PAL', () => {
-    const folder = { ...pal, downloadURL: 'https://e.com/a' }
-    const app = { bundleIdentifier: 'a', versions: [folder] }
+  it('knows a duplicate whose link is the bare folder, in an app with a marketplaceID', () => {
+    const app = { bundleIdentifier: 'a', marketplaceID: '42', versions: [{ ...pal, downloadURL: 'https://e.com/a' }] }
 
-    expect(() => prependVersion(app, pal, { source: [app] })).toThrow(/already exists/)
-    expect(prependVersion(app, pal, { source: [app, { versions: [ipa] }] })['versions']).toHaveLength(2)
-    expect(() => prependVersion({ ...app, marketplaceID: '42' }, pal, { source: [{ versions: [ipa] }] })).toThrow(
-      /already exists/
-    )
-    expect(prependVersion(app, pal, { source: [app], force: true })['versions']).toEqual([pal])
+    expect(() => prependVersion(app, pal)).toThrow(/already exists/)
+    expect(prependVersion(app, pal, { force: true })['versions']).toEqual([pal])
   })
 
   it('replaces it when forced, rather than adding a second', () => {

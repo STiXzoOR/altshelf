@@ -5,7 +5,7 @@
  * size. Asking a maintainer to retype those is how a feed ends up claiming a version it does not ship.
  */
 import { fetchManifest, versionFromManifest } from '../adp.ts'
-import { appsOf, ContentError, loadTree, prependVersion, writeApp } from '../content.ts'
+import { ContentError, loadTree, prependVersion, writeApp } from '../content.ts'
 import type { Command } from '../dispatcher.ts'
 import { fetchLatestRelease, matchAsset } from '../github.ts'
 import { loadBytes } from '../http.ts'
@@ -103,8 +103,7 @@ export const version: Command = {
     const built = await resolveVersion(argv, io)
 
     try {
-      const options = { force: argv.includes('--force'), source: appsOf(tree) }
-      await writeApp(io, prependVersion(entry.data, built, options))
+      await writeApp(io, prependVersion(entry.data, built, { force: argv.includes('--force') }))
     } catch (error) {
       if (!(error instanceof ContentError)) {
         throw error

@@ -6,7 +6,7 @@
  * dependency would be more code and more ways to be wrong.
  */
 import { fetchManifest, versionFromManifest } from '../adp.ts'
-import { appsOf, ContentError, loadTree, prependVersion, writeApp } from '../content.ts'
+import { ContentError, loadTree, prependVersion, writeApp } from '../content.ts'
 import type { Command } from '../dispatcher.ts'
 import { EXIT, type Io, UsageError } from '../io.ts'
 
@@ -81,8 +81,7 @@ export const release: Command = {
     })
 
     try {
-      const options = { force: argv.includes('--force'), source: appsOf(tree) }
-      await writeApp(io, prependVersion(entry.data, version, options))
+      await writeApp(io, prependVersion(entry.data, version, { force: argv.includes('--force') }))
     } catch (error) {
       if (!(error instanceof ContentError)) {
         throw error
