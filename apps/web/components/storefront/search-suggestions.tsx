@@ -83,7 +83,7 @@ const picturable = (listing: Listing): AppView => {
   return sensitive === true ? app : listing.app
 }
 
-/** The first of each name: two rows alike are no choice. The results have them all, with what tells them apart. */
+/** The first of each name: two rows alike are no choice. The results have them all. */
 const onePerName = (sources: readonly SourceView[]): readonly SourceView[] => {
   const names = sources.map((source) => source.name.toLowerCase())
   return sources.filter((_source, index) => names.indexOf(names[index] ?? '') === index)
