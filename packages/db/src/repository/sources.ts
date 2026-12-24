@@ -14,6 +14,7 @@ import type { Flag, Trust as TrustValue } from '../schema/enums.ts'
 import { fetchLogTable } from '../schema/fetch-log.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
+import { REACHED } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 
 const visible = eq(sourcesTable.blocked, false)
@@ -111,9 +112,6 @@ export interface ReachedSource {
   source: SourceRow
   lastReachedAt: Date | null
 }
-
-/** How the fetch log words a fetch that was answered with a feed. One that has not changed was read all the same. */
-const REACHED = ['ok', 'unchanged']
 
 /** An app as its feed names it: which one it is, and who the feed says made it. */
 export interface FlagReviewApp {

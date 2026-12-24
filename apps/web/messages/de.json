@@ -235,7 +235,7 @@
     "otherCarriers": "{count, plural, one {In # weiteren Quelle gelistet} other {In # weiteren Quellen gelistet}}",
     "carriersTitle": "{name} gibt es in {count, plural, one {# Quelle} other {# Quellen}}",
     "carriersLine": "„Laden“ nimmt die empfohlene, außer dein Store kann sie nicht installieren.",
-    "whyRecommended": "Die Hinweise gelten für die Kopie der jeweiligen Quelle und nicht für {name} selbst. AltShelf empfiehlt die Kopie der Quelle mit dem höchsten Vertrauen, dann eine, die sich installieren lässt, dann die neueste, dann die der Quelle mit den meisten Apps.",
+    "whyRecommended": "Die Hinweise gelten für die Kopie der jeweiligen Quelle und nicht für {name} selbst. AltShelf empfiehlt die Kopie der Quelle mit dem höchsten Vertrauen, dann eine, die sich installieren lässt, dann eine von einer Quelle, die in der letzten Woche geantwortet hat, dann die neueste, dann die der Quelle mit den meisten Apps.",
     "atAGlance": "Auf einen Blick",
     "seeSource": "Zur Quelle der App"
   },

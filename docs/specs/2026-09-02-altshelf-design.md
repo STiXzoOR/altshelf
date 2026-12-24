@@ -578,9 +578,9 @@ Indexes: GIN on both `search` columns; `pg_trgm` GIN on `apps.name` and `catalog
 
 **Canonical listing rule.** For a bundle id carried by several sources, the canonical source is the one with the highest
 trust rank (`official` > `developer` > `community` > `unverified`); ties go to a copy whose kind is known, because the
-others cannot be installed from here (amended 2026-12-24), then to the newest latest version date, then to the source
-with more apps. The app page shows the canonical listing's text and artwork and lists every carrying source with its own
-version, kind and install link.
+others cannot be installed from here (amended 2026-12-24), then to a source that answered in the seven days before the
+run, then to the newest latest version date, then to the source with more apps. The app page shows the canonical
+listing's text and artwork and lists every carrying source with its own version, kind and install link.
 
 **Search.** Rewritten for the snapshot on 2026-09-07 (ADR 0044): an FTS5 match over the catalogue's names, subtitles,
 developers and bundle ids, ranked by the name first — the app named by the words, then the ones whose name begins with

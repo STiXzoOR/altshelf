@@ -23,6 +23,7 @@ import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { versionsTable } from '../schema/versions.ts'
 import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
+import { reachedLately } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, similarBundleIds } from './similar.ts'
 import { sources } from './sources.ts'
@@ -415,8 +416,10 @@ export const catalog = {
       )
       .where(and(inArray(sourcesTable.id, entry.sourceIds), eq(sourcesTable.blocked, false)))
 
+    const reached = await reachedLately(db)
+
     return rows
-      .toSorted(betterCarrier)
+      .toSorted(betterCarrier(reached))
       .map((row) => ({
         source: row.source,
         version: row.app.latestVersion,

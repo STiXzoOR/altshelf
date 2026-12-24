@@ -4,6 +4,7 @@ import { apps } from '../../src/repository/apps.ts'
 import { catalog, type SearchSort } from '../../src/repository/catalog.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../../src/schema/catalog.ts'
+import { fetchLogTable } from '../../src/schema/fetch-log.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type VersionInsert, versionsTable } from '../../src/schema/versions.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
@@ -350,6 +351,30 @@ describe('catalog.carriers', () => {
         'b-old.example',
         'f-newest.example',
         'a-unverified.example'
+      ])
+    })
+  })
+
+  it('puts a source silent for more than a week after one that answers, by the time of the last run', async () => {
+    await withTestDb(async (db) => {
+      const run = new Date('2026-12-23T20:45:00.000Z')
+      const app = { bundleId: 'com.delta', name: 'Delta', kinds: ['ipa'] }
+      for (const [id, reached, latestDate] of [
+        ['a-official.example', run, new Date('2026-01-01T00:00:00.000Z')],
+        ['b-silent.example', new Date('2026-12-16T20:44:00.000Z'), new Date('2026-06-01T00:00:00.000Z')],
+        ['c-answers.example', new Date('2026-12-16T20:46:00.000Z'), new Date('2026-02-01T00:00:00.000Z')]
+      ] as const) {
+        await givenSource(db, id, id === 'a-official.example' ? 'official' : 'community')
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate })
+        await db.insert(fetchLogTable).values({ sourceId: id, at: reached, status: 'ok' })
+      }
+      await db.update(sourcesTable).set({ lastFetchedAt: run })
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'a-official.example',
+        'c-answers.example',
+        'b-silent.example'
       ])
     })
   })
