@@ -2160,11 +2160,12 @@ reader's words for both places it opens from. The switch works as `StoreMenu` do
 **After its review (2026-12-24).** Amendment 39 holds: one pill at the end of the title on Today, Apps, every category,
 Sources and a source's apps, and one sheet behind it; News, About and the version pages have none, as approved. The
 settings circle and the chip under Today's title are gone. A store's icon is AltShelf's mark for every store and the
-site's glyph on the key colour for the rest, because no page has a store app's artwork at hand. The iPad's panel is on
-the dialog's engine, since `ceff265` keeps the drawer's off every page: it no longer follows a finger, and has a Close.
-The phone's bar keeps its size while text grows, its words stop at 12 px, and its shadow ends in the 14 px under it. The
-hub's error page stands at `[store]/`, above the layout that counts the categories. Other is the sidebar's last
-category, and its rows are 44 px wherever a finger can be, a laptop's touch screen included.
+site's glyph on the key colour for the rest. (Since the Get batch, the same day, it is the store's own icon, from a file
+of ours, and the glyph is what a failed one leaves.) The iPad's panel is on the dialog's engine, since `ceff265` keeps
+the drawer's off every page: it no longer follows a finger, and has a Close. The phone's bar keeps its size while text
+grows, its words stop at 12 px, and its shadow ends in the 14 px under it. The hub's error page stands at `[store]/`,
+above the layout that counts the categories. Other is the sidebar's last category, and its rows are 44 px wherever a
+finger can be, a laptop's touch screen included.
 
 ### Task 30: Phase F gate
 
