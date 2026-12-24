@@ -7,6 +7,7 @@ import type { StoreFilter } from '@/modules/shell/preferences'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import {
   type GetTarget,
+  hasRefusedCopy,
   isForStore,
   recommendedOf,
   type ResolvedTarget,
@@ -46,7 +47,7 @@ export async function getActions(options: GetActionsOptions): Promise<GetActions
     const copy = stores.length === 0 ? recommendedOf(resolved) : null
     const line =
       store === 'all' || stores.length === 0
-        ? app('unavailable')
+        ? app(hasRefusedCopy(resolved) ? 'refused' : 'unavailable')
         : app('unavailableOn', { store: app(STORE_NAME_KEYS[store]) })
 
     return {

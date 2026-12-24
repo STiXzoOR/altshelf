@@ -143,6 +143,45 @@ describe('marketplace-id-number', () => {
     expect(app?.versions[0]?.marketplaceID).toBe('42')
     expect(codes(ctx)).toContain('marketplace-id-number')
   })
+
+  it('does the same to the one of the app', () => {
+    const ctx = context()
+    expect(normalizeApp({ ...base, marketplaceID: 6448391144 }, ctx)?.marketplaceID).toBe('6448391144')
+    expect(codes(ctx)).toContain('marketplace-id-number')
+  })
+})
+
+describe('marketplaceID of an app', () => {
+  it('is kept', () => {
+    const ctx = context()
+    expect(normalizeApp({ ...base, marketplaceID: ' 6448391144 ' }, ctx)?.marketplaceID).toBe('6448391144')
+    expect(codes(ctx)).not.toContain('marketplace-id-number')
+  })
+
+  // Two feeds of the corpus write it so, for an app that is an ipa.
+  it.each(['', ' ', null])('is none when it is empty: %o', (marketplaceID) => {
+    expect(normalizeApp({ ...base, marketplaceID }, context())).not.toHaveProperty('marketplaceID')
+  })
+})
+
+describe('kind of a version', () => {
+  const kindOf = (kind: unknown) => {
+    const ctx = context()
+    const versions = [{ version: '1', date: '2026-09-02T00:00:00.000Z', downloadURL: 'https://e.com/get', kind }]
+    return { kind: normalizeApp({ ...base, versions }, ctx)?.versions[0]?.kind, codes: codes(ctx) }
+  }
+
+  it.each([
+    ['pal', 'pal'],
+    ['adp', 'pal'],
+    ['ipa', 'ipa']
+  ])('is kept when the feed says %s', (said, kind) => {
+    expect(kindOf(said)).toEqual({ kind, codes: [] })
+  })
+
+  it('is dropped, and said to be, when it is no kind there is', () => {
+    expect(kindOf('dmg')).toEqual({ kind: undefined, codes: ['unknown-key'] })
+  })
 })
 
 describe('size-string', () => {
@@ -151,6 +190,18 @@ describe('size-string', () => {
     const app = normalizeApp({ ...base, ...legacy, size: '2048' }, ctx)
     expect(app?.versions[0]?.size).toBe(2048)
     expect(codes(ctx)).toContain('size-string')
+  })
+
+  it.each([[100_000_000_000_000_000], ['100000000000000000'], [1e300], [Number.MAX_SAFE_INTEGER + 1]])(
+    'drops the size %s, which no number holds exactly',
+    (size) => {
+      expect(normalizeApp({ ...base, ...legacy, size }, context())?.versions[0]?.size).toBe(0)
+    }
+  )
+
+  it('keeps the largest size a number holds exactly', () => {
+    const size = Number.MAX_SAFE_INTEGER
+    expect(normalizeApp({ ...base, ...legacy, size }, context())?.versions[0]?.size).toBe(size)
   })
 
   it('drops a size that is not a number at all, rather than guessing', () => {

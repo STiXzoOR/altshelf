@@ -96,6 +96,20 @@ describe('indexAll', () => {
     })
   })
 
+  it('publishes every source when one feed gives a size past what a number holds', async () => {
+    await withTestDb(async (db) => {
+      const odd = feed('Alpha', ['com.a']).replaceAll('"size":1}', '"size":100000000000000000}')
+      expect(odd).toContain('100000000000000000')
+      const test = await harness(db, [entry('alpha'), entry('beta')], [ok(odd), ok(feed('Beta', ['com.b']), 'two')])
+
+      const report = await indexAll(test.deps)
+
+      expect(report.ok).toBe(2)
+      const apps = await db.select().from(catalogTable)
+      expect(apps.map((app) => app.bundleId).toSorted()).toEqual(['com.a', 'com.b'])
+    })
+  })
+
   it('sends the stored validator on the next run and treats 304 as a success that changed nothing', async () => {
     await withTestDb(async (db) => {
       const first = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])

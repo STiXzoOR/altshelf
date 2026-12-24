@@ -21,6 +21,7 @@ import {
   copyFor,
   fileOf,
   type GetCopy,
+  hasRefusedCopy,
   linkFor,
   recommendedOf,
   type ResolvedTarget,
@@ -202,7 +203,7 @@ function OnDevice(props: OnDeviceProps) {
 
   const only = stores.length === 1 ? stores[0] : undefined
   const warning =
-    own === 'all' || stores.includes(own)
+    own === 'all' || stores.length === 0 || stores.includes(own)
       ? undefined
       : t(only === undefined ? 'misfit' : 'misfitOne', {
           name: resolved.name,
@@ -226,7 +227,7 @@ function OnDevice(props: OnDeviceProps) {
         icon={<PanelIcon resolved={resolved} />}
       />
       {store === undefined || href === null ? (
-        <Warning>{names('unavailable')}</Warning>
+        <Warning>{names(hasRefusedCopy(resolved) ? 'refused' : 'unavailable')}</Warning>
       ) : (
         <StoreChoice
           warning={warning}

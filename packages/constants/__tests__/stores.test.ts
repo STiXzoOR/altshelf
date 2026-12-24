@@ -60,10 +60,23 @@ describe('getModeFor', () => {
 })
 
 describe('canAddSource', () => {
-  it('keeps Feather away from a source holding one PAL app, and nobody else', () => {
-    expect(canAddSource('feather', { hasPalApp: true })).toBe(false)
-    expect(canAddSource('feather', { hasPalApp: false })).toBe(true)
-    expect(canAddSource('livecontainer', { hasPalApp: true })).toBe(true)
+  const taking = (hasPalApp: boolean, hasOtherApp: boolean) =>
+    STORE_IDS.filter((store) => canAddSource(store, { hasPalApp, hasOtherApp }))
+
+  it('gives a source of PAL apps alone to PAL, and to LiveContainer, which never looks', () => {
+    expect(taking(true, false)).toEqual(['pal', 'livecontainer'])
+  })
+
+  it('gives a source without a PAL app to everyone but PAL', () => {
+    expect(taking(false, true)).toEqual(['classic', 'sidestore', 'feather', 'livecontainer'])
+  })
+
+  it('gives one that holds both to LiveContainer alone', () => {
+    expect(taking(true, true)).toEqual(['livecontainer'])
+  })
+
+  it('gives an empty one to every store', () => {
+    expect(taking(false, false)).toEqual(STORE_IDS)
   })
 })
 
