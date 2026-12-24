@@ -13,12 +13,18 @@ afterEach(() => {
 describe("a deployment's identity", () => {
   it('is the one the deploy workflow gives it, so the build and Vercel agree on which deployment a tab came from', async () => {
     vi.stubEnv('ALTSHELF_DEPLOYMENT_ID', '29481234567-1')
-    expect(await load()).toMatchObject({ deploymentId: '29481234567-1' })
+    // In `env` too, because the running site says which one it is (`/api/health`) and has no variable of that name.
+    expect(await load()).toMatchObject({
+      deploymentId: '29481234567-1',
+      env: { ALTSHELF_DEPLOYMENT_ID: '29481234567-1' }
+    })
   })
 
   it("is left to Vercel for a preview, which is built there and has Vercel's own", async () => {
     vi.stubEnv('ALTSHELF_DEPLOYMENT_ID', undefined)
-    expect((await load()).deploymentId).toBeUndefined()
+    const config = await load()
+    expect(config.deploymentId).toBeUndefined()
+    expect(config.env).not.toHaveProperty('ALTSHELF_DEPLOYMENT_ID')
   })
 })
 

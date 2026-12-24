@@ -2,14 +2,14 @@ name: Index
 # Spec §3.6 and ADR 0044: the indexer, on a schedule here rather than on a Vercel cron. It reads the snapshot it
 # published last time, fetches the feeds that are due, publishes the next snapshot, and calls `deploy.yml` for the
 # deployment that will serve it. The snapshot is both the site's catalogue and the indexer's own memory — etags,
-# failure counts, and the copy of a feed that is down today — so the download is not an optimisation.
+# failure counts, and the copy of a feed that is down today — so the download is not an optimisation. Those copies exist
+# nowhere else, so a run that cannot get the file ends there, and the file it replaces stays beside the new one.
 on:
   schedule:
     # Once a day, on an odd minute: on-the-hour is when everyone else's cron runs.
     #
     # Every scheduled run ends in a deployment (ADR 0044), so this cron is the deployment budget as much as the
-    # indexing one. Four a day rebuilt the whole site to serve feeds that publish a release every few weeks. The
-    # hour is the one `health.yml` waits on: it opens the failing-sources issue at 07:23, forty minutes after this.
+    # indexing one. Four a day rebuilt the whole site to serve feeds that publish a release every few weeks.
     - cron: '41 6 * * *'
   workflow_dispatch:
     inputs:
@@ -17,6 +17,10 @@ on:
         description: Fetch at most this many sources, for a quick run
         type: string
         required: false
+      deploy:
+        description: Deploy the site with the new snapshot, as a scheduled run does
+        type: boolean
+        default: false
 concurrency:
   group: index
   # A run that overlaps its predecessor would publish a snapshot built from a stale download.
@@ -35,6 +39,8 @@ jobs:
       # `catalogue.db` nothing ever replaced.
       ALTSHELF_SNAPSHOT: ${{ github.workspace }}/working.db
       PUBLISHED: ${{ github.workspace }}/catalogue.db
+      # The published file as it was downloaded, for the release to keep beside the new one.
+      PREVIOUS: ${{ github.workspace }}/catalogue-previous.db
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
@@ -42,26 +48,48 @@ jobs:
         with: { node-version-file: .node-version, cache: pnpm }
       - run: pnpm install --frozen-lockfile
 
-      # The previous snapshot, if there is one. A first run — or one after the release was cleared — starts from
-      # an empty file, which the run creates; every source is then simply overdue.
+      # A run starts from an empty file, which it creates, only when GitHub says that there is no published one. Any other
+      # failure ends the run: starting empty then would forget every source that is offline, and publish that.
+      #
+      # An upload that failed can have left the release with the previous file alone. The run starts from that one, and
+      # leaves it where it is.
       - name: Download the published snapshot
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download snapshot --pattern catalogue.db --output "$ALTSHELF_SNAPSHOT" \
-            || echo 'no published snapshot yet; starting from an empty one'
+          releases=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          assets=
+          if grep -qx snapshot <<< "$releases"; then
+            assets=$(gh release view snapshot --json assets --jq '.assets[].name')
+          fi
+
+          if grep -qx catalogue.db <<< "$assets"; then
+            gh release download snapshot --pattern catalogue.db --output "$PREVIOUS"
+            cp "$PREVIOUS" "$ALTSHELF_SNAPSHOT"
+          elif grep -qx catalogue-previous.db <<< "$assets"; then
+            echo '::warning::the release has lost catalogue.db; starting from the one before it'
+            gh release download snapshot --pattern catalogue-previous.db --output "$ALTSHELF_SNAPSHOT"
+          else
+            echo 'no published snapshot yet; starting from an empty one'
+          fi
 
       - name: Index
         run: pnpm indexer:run ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }} --publish "$PUBLISHED"
 
       # Published before the deployment, so the build downloads the snapshot this run wrote rather than the one
       # before it.
+      #
+      # `--clobber` deletes an asset and then uploads its replacement. So the file being replaced goes up first, under its
+      # own name, and whichever upload fails, the release still has the other.
       - name: Publish the snapshot
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view snapshot >/dev/null 2>&1 \
             || gh release create snapshot --title 'Catalogue snapshot' --notes 'The catalogue the deployment reads. Replaced by every index run.'
+          if [ -f "$PREVIOUS" ]; then
+            gh release upload snapshot "$PREVIOUS" --clobber
+          fi
           gh release upload snapshot "$PUBLISHED" --clobber
 
       # An upload can go wrong without failing, and the six weeks above were all green. The release records each
@@ -82,8 +110,19 @@ jobs:
   # 2026-12-15 to 2026-12-23 every deployment failed on Vercel while every run here was green.
   deploy:
     needs: index
-    if: ${{ github.event_name == 'schedule' }}
+    if: ${{ github.event_name == 'schedule' || inputs.deploy }}
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/deploy.yml
+
+  # The report on the run above, from the snapshot it published. A deployment that fails does not hold it back.
+  health:
+    needs: index
+    permissions:
+      contents: read
+    uses: ./.github/workflows/health.yml
+    secrets:
+      ALTSHELF_APP_ID: ${{ secrets.ALTSHELF_APP_ID }}
+      ALTSHELF_APP_PRIVATE_KEY: ${{ secrets.ALTSHELF_APP_PRIVATE_KEY }}
+      ALTSHELF_APP_INSTALLATION_ID: ${{ secrets.ALTSHELF_APP_INSTALLATION_ID }}

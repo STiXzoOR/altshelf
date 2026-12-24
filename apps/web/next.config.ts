@@ -41,7 +41,11 @@ const revision = (process.env['ALTSHELF_REVISION'] ??= revisionOf(
  */
 const nextConfig: NextConfig = {
   ...(deploymentId === undefined ? {} : { deploymentId }),
-  env: { ALTSHELF_REVISION: revision },
+  env: {
+    ALTSHELF_REVISION: revision,
+    // For `/api/health`, which says which deployment it is where nothing else could tell it.
+    ...(deploymentId === undefined ? {} : { ALTSHELF_DEPLOYMENT_ID: deploymentId })
+  },
   /**
    * The catalogue travels with the function that reads it (ADR 0044). Next traces what a module imports; the
    * snapshot is opened by path rather than imported, so it is named here or the deployment ships without it.

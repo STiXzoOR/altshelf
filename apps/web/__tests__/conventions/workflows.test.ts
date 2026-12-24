@@ -1,5 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, delimiter, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
@@ -24,6 +26,7 @@ interface VercelConfig {
 }
 
 interface Step {
+  name?: string
   id?: string
   if?: string
   run?: string
@@ -40,6 +43,10 @@ interface Job {
 /** A job that calls another workflow in place of having steps. */
 interface CallingJob {
   uses: string
+  needs?: string
+  if?: string
+  permissions?: Record<string, string>
+  secrets?: Record<string, string>
 }
 
 interface Workflow {
@@ -89,7 +96,7 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
 
   it('gives every scheduled workflow a valid cron and a manual trigger', () => {
     const scheduled = workflowFiles().map(workflow).filter(isScheduled)
-    expect(scheduled.map((entry) => entry.name).toSorted()).toEqual(['Discover', 'Health', 'Index'])
+    expect(scheduled.map((entry) => entry.name).toSorted()).toEqual(['Discover', 'Index'])
     for (const entry of scheduled) {
       const on = entry.on as { schedule: { cron: string }[]; workflow_dispatch?: unknown }
       expect(on.schedule[0]?.cron, entry.name).toMatch(/^(\S+\s+){4}\S+$/)
@@ -178,11 +185,14 @@ describe('the snapshot (ADR 0044)', () => {
     // weeks, and no failure count ever grew past the one that file recorded.
     const index = jobOf('index.yml', 'index')
     const upload = index.steps.find((step) => step.run?.includes('gh release upload snapshot'))
-    const argument = /gh release upload snapshot\s+"?([^"\s]+)"?/.exec(upload?.run ?? '')?.[1] ?? ''
-    expect(argument).not.toContain('#')
+    const uploads = [...(upload?.run ?? '').matchAll(/gh release upload snapshot\s+"?([^"\s]+)"?/g)]
+    const files = uploads.map((match) => match[1] ?? '')
+    expect(files.join(' ')).not.toContain('#')
 
-    const path = argument.replace(/^\$(\w+)$/, (_, name: string) => scope(index, upload as Step)[name] ?? '')
-    expect(basename(path)).toBe(asset)
+    const pathOf = (file: string): string =>
+      file.replace(/^\$(\w+)$/, (_, name: string) => scope(index, upload as Step)[name] ?? '')
+    // The one it replaces goes up first, so the release never has neither.
+    expect(files.map((file) => basename(pathOf(file)))).toEqual(['catalogue-previous.db', asset])
   })
 
   it('checks that the release now carries the file the run wrote', () => {
@@ -192,6 +202,129 @@ describe('the snapshot (ADR 0044)', () => {
     const upload = steps.findIndex((step) => step.run?.includes('gh release upload snapshot'))
     const check = steps.findIndex((step) => /\.digest/.test(step.run ?? '') && /sha256sum/.test(step.run ?? ''))
     expect(check).toBeGreaterThan(upload)
+  })
+
+  /**
+   * The two steps that touch the release, run as they are written against a `gh` that keeps its releases in a folder.
+   *
+   * What the published file holds of a source that is offline exists nowhere else, so what these steps do when something
+   * fails matters more than what they say.
+   */
+  describe('and the release, when something fails', () => {
+    const GH = `#!/bin/bash
+[ "$1" = release ] || exit 64
+echo "$*" >> "$STORE.log"
+if [ "$2" = "$FAILS" ] || [ "$2 $4" = "$FAILS" ]; then echo 'HTTP 502' >&2; exit 1; fi
+case "$2" in
+  list) ls "$STORE" ;;
+  view) [ -d "$STORE/$3" ] || { echo 'release not found' >&2; exit 1; }; ls "$STORE/$3" ;;
+  create) mkdir "$STORE/$3" ;;
+  download) cp "$STORE/$3/$5" "$7" ;;
+  upload)
+    mv "$STORE/$3/$(basename "$4")" "$STORE.trash" 2>/dev/null
+    ls "$STORE/$3" | tr '\\n' ' ' >> "$STORE.held"; echo >> "$STORE.held"
+    [ "$(basename "$4")" = "$FAILS" ] && { echo 'HTTP 502' >&2; exit 1; }
+    cp "$4" "$STORE/$3/" ;;
+esac
+`
+
+    /** A release with these assets, or none at all, and a folder for the job's own files. */
+    function given(assets: Record<string, string> | null) {
+      const folder = mkdtempSync(join(tmpdir(), 'altshelf-index-'))
+      const store = join(folder, 'releases')
+      mkdirSync(join(folder, 'bin'))
+      mkdirSync(join(store, 'v1'), { recursive: true })
+      writeFileSync(join(folder, 'bin/gh'), GH)
+      chmodSync(join(folder, 'bin/gh'), 0o755)
+      if (assets !== null) {
+        mkdirSync(join(store, 'snapshot'))
+        for (const [name, text] of Object.entries(assets)) {
+          writeFileSync(join(store, 'snapshot', name), text)
+        }
+      }
+
+      const read = (path: string): string | null => (existsSync(path) ? readFileSync(path, 'utf8') : null)
+      const run = (name: string, fails = ''): number | null => {
+        const job = jobOf('index.yml', 'index')
+        const step = job.steps.find((candidate) => candidate.name === name)
+        const env = Object.fromEntries(
+          Object.entries(scope(job, step ?? {})).map(([key, value]) => [
+            key,
+            value.replace('${{ github.workspace }}', folder)
+          ])
+        )
+        return spawnSync('bash', ['-e', '-c', step?.run ?? 'exit 65'], {
+          cwd: folder,
+          env: {
+            ...process.env,
+            ...env,
+            STORE: store,
+            FAILS: fails,
+            PATH: `${join(folder, 'bin')}${delimiter}${process.env['PATH'] ?? ''}`
+          }
+        }).status
+      }
+
+      return {
+        download: (fails?: string) => run('Download the published snapshot', fails),
+        publish: (fails?: string) => {
+          writeFileSync(join(folder, 'catalogue.db'), 'new')
+          return run('Publish the snapshot', fails)
+        },
+        /** What the run starts from: `null` is an empty catalogue. */
+        working: () => read(join(folder, 'working.db')),
+        asset: (name: string) => read(join(store, 'snapshot', name)),
+        /** What the release still held at the worst moment of each upload. */
+        held: () => (read(`${store}.held`) ?? '').trimEnd().split('\n')
+      }
+    }
+
+    it('starts from the published catalogue', () => {
+      const release = given({ 'catalogue.db': 'old' })
+      expect(release.download()).toBe(0)
+      expect(release.working()).toBe('old')
+    })
+
+    it.each([
+      ['no release', null],
+      ['a release with nothing in it', {}]
+    ])('starts empty when there is %s', (_, assets) => {
+      const release = given(assets)
+      expect(release.download()).toBe(0)
+      expect(release.working()).toBeNull()
+      expect(release.publish()).toBe(0)
+      expect(release.asset('catalogue.db')).toBe('new')
+      expect(release.asset('catalogue-previous.db')).toBeNull()
+    })
+
+    it.each(['list', 'view', 'download'])('ends the run when GitHub does not answer: gh release %s', (call) => {
+      const release = given({ 'catalogue.db': 'old' })
+      expect(release.download(call)).not.toBe(0)
+      expect(release.working()).toBeNull()
+    })
+
+    it('keeps the catalogue it replaces beside the new one, and always holds one of the two', () => {
+      const release = given({ 'catalogue.db': 'old', 'catalogue-previous.db': 'older' })
+      release.download()
+      expect(release.publish()).toBe(0)
+      expect(release.asset('catalogue.db')).toBe('new')
+      expect(release.asset('catalogue-previous.db')).toBe('old')
+      expect(release.held().map((assets) => assets.trim())).toEqual(['catalogue.db', 'catalogue-previous.db'])
+    })
+
+    it('starts from the previous one when an upload lost the other, and does not risk it again', () => {
+      const release = given({ 'catalogue.db': 'old' })
+      release.download()
+      expect(release.publish('catalogue.db')).not.toBe(0)
+      expect(release.asset('catalogue.db')).toBeNull()
+
+      const next = given({ 'catalogue-previous.db': 'old' })
+      expect(next.download()).toBe(0)
+      expect(next.working()).toBe('old')
+      expect(next.publish()).toBe(0)
+      expect(next.asset('catalogue.db')).toBe('new')
+      expect(next.held().every((assets) => assets.includes('catalogue-previous.db'))).toBe(true)
+    })
   })
 
   it('gives every job that reads the snapshot a file to read first', () => {
@@ -216,6 +349,22 @@ describe('the snapshot (ADR 0044)', () => {
       expect(firstWrite, name).toBeGreaterThanOrEqual(0)
       expect(firstWrite, name).toBeLessThan(firstRead)
     }
+  })
+
+  it('starts the health report once the run it judges has published, and never by the clock', () => {
+    // By the clock it reported yesterday's snapshot whenever GitHub started the index run late.
+    expect(Object.keys(workflow('health.yml').on as object).toSorted()).toEqual(['workflow_call', 'workflow_dispatch'])
+
+    const call = workflow('index.yml').jobs['health'] as CallingJob
+    expect(call).toMatchObject({ needs: 'index', uses: './.github/workflows/health.yml' })
+    expect(call.if).toBeUndefined()
+    expect(call.permissions).toEqual({ contents: 'read' })
+    // A called workflow sees only the secrets it is given.
+    const used = [...readFileSync(join(workflowsDir, 'health.yml'), 'utf8').matchAll(/secrets\.(\w+)/g)]
+    const names = used.map((match) => match[1] ?? '')
+    expect(call.secrets).toEqual(Object.fromEntries(names.map((name) => [name, `\${{ secrets.${name} }}`])))
+    const declared = (workflow('health.yml').on as { workflow_call: { secrets: object } }).workflow_call.secrets
+    expect(Object.keys(declared).toSorted()).toEqual(names.toSorted())
   })
 
   it('pulls the health job its snapshot with the read-only job token, not the App', () => {
@@ -281,9 +430,20 @@ describe('a production deployment is built here (ADR 0044)', () => {
     const job = workflow('index.yml').jobs['deploy']
     expect(job).toMatchObject({
       needs: 'index',
-      if: "${{ github.event_name == 'schedule' }}",
+      if: "${{ github.event_name == 'schedule' || inputs.deploy }}",
       uses: './.github/workflows/deploy.yml'
     })
+  })
+
+  it('follows an index run by hand only when that is asked for', () => {
+    const on = workflow('index.yml').on as { workflow_dispatch: { inputs: Record<string, unknown> } }
+    expect(on.workflow_dispatch.inputs['deploy']).toMatchObject({ type: 'boolean', default: false })
+  })
+
+  it('waits for the deployment it made, not for one that carries the same catalogue', () => {
+    // On a push the old deployment already serves this catalogue, so its date alone says nothing about the new one.
+    const identity = steps()[at(/^pnpm dlx vercel@catalog: build --prod$/)]?.env?.['ALTSHELF_DEPLOYMENT_ID']
+    expect(steps()[at(/indexer:await-served/)]?.env?.['ALTSHELF_DEPLOYMENT_ID']).toBe(identity)
   })
 
   it('is the only way to production: nothing asks Vercel to build it', () => {
