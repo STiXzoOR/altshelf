@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { Toggle as TogglePrimitive, ToggleGroup as ToggleGroupPrimitive } from '@ui-sdk/react/toggle'
-import { type VariantProps } from 'class-variance-authority'
+import type { VariantProps } from 'class-variance-authority'
 import { toggleVariants } from '@altshelf/ui/components/toggle'
 import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'

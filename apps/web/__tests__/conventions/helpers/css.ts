@@ -88,7 +88,8 @@ function stripAtBlocks(css: string): string {
 }
 
 function blockOf(css: string, selector: string): string {
-  const pattern = new RegExp(`(^|[}\\s])${selector.replace('.', '\\.')}\\s*\\{`, 'm')
+  const name = selector.replace('.', String.raw`\.`)
+  const pattern = new RegExp(`(^|[}\\s])${name}\\s*\\{`, 'm')
   const match = pattern.exec(css)
   if (!match) {
     return ''
@@ -145,7 +146,8 @@ export function tokensOf(css: string, scheme: 'light' | 'dark'): Record<string, 
 export function tokensInMedia(css: string, query: string, scheme: 'light' | 'dark'): Record<string, string> {
   const clean = stripComments(css)
   const selector = scheme === 'light' ? ':root' : '.dark'
-  const opener = new RegExp(`@media\\s*\\(\\s*${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\)\\s*\\{`)
+  const literal = query.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+  const opener = new RegExp(`@media\\s*\\(\\s*${literal}\\s*\\)\\s*\\{`)
   const match = opener.exec(clean)
   if (!match) {
     return {}

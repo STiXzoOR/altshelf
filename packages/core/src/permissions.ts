@@ -34,7 +34,7 @@ function humanize(key: string): string {
   return key
     .replace(/^NS/, '')
     .replace(/UsageDescription$/, '')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replaceAll(/([a-z])([A-Z])/g, '$1 $2')
     .trim()
 }
 

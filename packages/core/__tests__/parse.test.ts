@@ -139,7 +139,8 @@ describe('purity', () => {
   // The result is written to a database and served from a cache; a Date or a function would not survive either.
   it('returns something that survives a JSON round trip unchanged', () => {
     const result = parseFeed(bytes(minimal), { url: URL })
-    expect(JSON.parse(JSON.stringify(result))).toEqual(result)
+    const stored = JSON.stringify(result)
+    expect(JSON.parse(stored)).toEqual(result)
   })
 })
 

@@ -14,7 +14,7 @@ import { recomputeCatalog } from '../../src/write/recompute-catalog.ts'
 type Trust = 'official' | 'developer' | 'community' | 'unverified'
 
 const givenSource = async (db: TestDatabase, id: string, trust: Trust = 'unverified') =>
-  db.insert(sourcesTable).values({ id, slug: id.replace(/\./g, '-'), url: `https://${id}`, trust })
+  db.insert(sourcesTable).values({ id, slug: id.replaceAll('.', '-'), url: `https://${id}`, trust })
 
 const givenApp = async (db: TestDatabase, sourceId: string, bundleId: string, name: string, developer?: string) =>
   db.insert(appsTable).values({ sourceId, bundleId, name, developer: developer ?? null, category: 'utilities' })
@@ -797,7 +797,17 @@ describe('a word still being typed', () => {
 /** Everything one key can type, and what a paste can bring beside it. */
 const CHARACTERS = [
   ...Array.from({ length: 128 }, (_unused, code) => String.fromCharCode(code)),
-  ...['“', '”', '’', '–', '\uD800', '\uFEFF', '\u202E', '漫', '🎮', 'é', '%00']
+  '“',
+  '”',
+  '’',
+  '–',
+  '\uD800',
+  '\uFEFF',
+  '\u202E',
+  '漫',
+  '🎮',
+  'é',
+  '%00'
 ]
 
 describe('a pasted article', () => {

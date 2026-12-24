@@ -35,7 +35,7 @@ function hostSlug(url: string): string {
  */
 function nameSlug(name: string): string {
   const slug = slugify(name)
-  const nameCharacters = [...name.replace(/\s+/gu, '')].length
+  const nameCharacters = [...name.replaceAll(/\s+/gu, '')].length
   const kept = slug.replaceAll('-', '').length
 
   if (slug.length < 3 || nameCharacters === 0) {
@@ -106,7 +106,7 @@ const ORIGIN_BY_TOKEN: Record<string, Origin> = {
 export function originsFor(column: string): Origin[] {
   const found = new Set<Origin>(['seed'])
   for (const raw of column.split(',')) {
-    const token = raw.replace(/\[.*?\]/g, '').trim()
+    const token = raw.replaceAll(/\[.*?\]/g, '').trim()
     const mapped = ORIGIN_BY_TOKEN[token]
     if (mapped !== undefined) {
       found.add(mapped)
@@ -141,7 +141,7 @@ export function flagsFor(column: string): Flag[] {
 }
 
 /** The two first-party projects, by the hosts they actually publish from. */
-const OFFICIAL_HOSTS = ['apps.altstore.io', 'cdn.altstore.io', 'sidestore.io', 'apps.sidestore.io']
+const OFFICIAL_HOSTS = new Set(['apps.altstore.io', 'cdn.altstore.io', 'sidestore.io', 'apps.sidestore.io'])
 
 /**
  * Trust is the reviewer's (spec §5.1), and the table is not a reviewer.
@@ -153,7 +153,7 @@ const OFFICIAL_HOSTS = ['apps.altstore.io', 'cdn.altstore.io', 'sidestore.io', '
 export function trustFor(_name: string, url: string): Trust {
   try {
     const host = new URL(url).hostname.replace(/^www\./, '')
-    return OFFICIAL_HOSTS.includes(host) ? 'official' : 'unverified'
+    return OFFICIAL_HOSTS.has(host) ? 'official' : 'unverified'
   } catch {
     return 'unverified'
   }

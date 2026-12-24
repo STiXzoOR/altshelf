@@ -348,6 +348,22 @@ The way back, should the two ever disagree: put `tsc` in place of `tsrs` in the 
 Every TypeScript file belongs to its workspace's `tsconfig.json`, scripts and configuration files included. A file that
 no `include` names is a file nobody checks. The only exception is `lint/__tests__/fixtures`, which is wrong on purpose.
 
+## 13. Most lint rules come from Cloudflare's preset
+
+`oxlint.config.ts` extends `@cloudflare/oxlint-config`, and what it says itself wins: our severities, our options and
+the house plugin, which holds §4 and §5. The preset is where `no-explicit-any` (§11), `exhaustive-deps` (§8), and the
+`no-unsafe-*` rules, which find a value nobody has given a type, come from.
+
+- **A rule of the preset is on unless `LEFT_OUT` names it.** An entry gives the section the rule contradicts, or why it
+  finds nothing worth fixing here. `lint-preset.test.ts` compares the list with what oxlint really runs, so a new
+  version of the preset cannot switch a rule on or off unseen.
+- **To add a rule** of the preset, take its line out of `LEFT_OUT` and fix what it finds in the same pull request. One
+  the preset does not have goes under `rules`.
+- **To leave a rule out**, add it to `LEFT_OUT` with the reason. For a single file, write an override that says why.
+  Never silence a finding with a comment.
+- **The preset has overrides of its own**, for TypeScript and for tests, and they win over our `rules`. A rule they set
+  is answered in our `overrides`.
+
 ## Why §4 and §5 are lint errors rather than conventions
 
 Both conventions predate the rules and both kept losing, because destructuring and inline object types are the

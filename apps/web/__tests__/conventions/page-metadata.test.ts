@@ -21,7 +21,7 @@ const PAGES = 'app/[locale]/[store]/(hub)/'
  * A page that answers with another page's address has nothing to say, and neither has `[...rest]`, which is every address
  * no page has: it only answers 404 (`head.spec.ts` reads what that says).
  */
-const SILENT = ['submit', '[...rest]']
+const SILENT = new Set(['submit', '[...rest]'])
 
 /** A page nobody should find by searching. */
 const HIDDEN = ['offline', 'share']
@@ -67,7 +67,7 @@ const titleOf = (metadata: Metadata): string =>
     ? String(metadata.title.absolute)
     : String(metadata.title ?? '')
 
-const found = pages.filter((page) => !SILENT.includes(page) && !HIDDEN.includes(page))
+const found = pages.filter((page) => !SILENT.has(page) && !HIDDEN.includes(page))
 
 /** Every page at once and before any test is timed: on a cold machine that alone is longer than a test may take. */
 beforeAll(async () => {

@@ -48,6 +48,7 @@
     "@altshelf/typescript-config": "workspace:*",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
+    "@cloudflare/oxlint-config": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@google/design.md": "catalog:",

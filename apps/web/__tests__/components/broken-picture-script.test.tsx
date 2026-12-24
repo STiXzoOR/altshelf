@@ -29,7 +29,7 @@ const runScript = () => {
     add(type, listener as EventListener, true)
   })
   const view = render(<BrokenPictureScript />)
-  // eslint-disable-next-line no-new-func, typescript/no-implied-eval
+  // eslint-disable-next-line typescript/no-implied-eval
   new Function(view.container.querySelector('script')?.textContent ?? '')()
   view.unmount()
   spy.mockRestore()

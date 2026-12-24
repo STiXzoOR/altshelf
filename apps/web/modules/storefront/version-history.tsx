@@ -43,7 +43,7 @@ async function loadHistory(app: string, sourceSlug: string | undefined): Promise
   if (!response.ok) {
     throw new Error(`the versions answered ${response.status}`)
   }
-  const body: { versions: VersionEntry[] } = await response.json()
+  const body = (await response.json()) as { versions: VersionEntry[] }
 
   return { Overlay: overlay.VersionsOverlay, List: list.VersionList, versions: body.versions }
 }

@@ -35,7 +35,7 @@ function rows(markdown: string): string[][] {
     .map((line) =>
       line
         .trim()
-        .replace(/^\||\|$/g, '')
+        .replaceAll(/^\||\|$/g, '')
         .split('|')
         .map((cell) => cell.trim())
     )
@@ -50,7 +50,7 @@ export function seedFromTable(markdown: string): SeedResult {
 
   for (const cells of rows(markdown)) {
     const name = cells[1] ?? ''
-    const url = (cells[2] ?? '').replace(/`/g, '').trim()
+    const url = (cells[2] ?? '').replaceAll('`', '').trim()
 
     let identity: string
     try {

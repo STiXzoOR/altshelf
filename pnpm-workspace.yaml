@@ -9,6 +9,8 @@ packages:
 catalog:
   '@changesets/changelog-github': 2.0.1
   '@changesets/cli': 3.2.0
+  # The lint rules we did not think of, under our own (oxlint.config.ts).
+  '@cloudflare/oxlint-config': 0.3.0
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@google/design.md': 0.5.0

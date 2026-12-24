@@ -182,7 +182,7 @@ test('nothing the tab bar paints is cut by the foot of the screen', async ({ pag
           .boxShadow.split(/,(?![^(]*\))/)
           .filter((shadow) => !shadow.includes('inset'))
           .map((shadow) => {
-            const lengths = [...shadow.replace(/\([^)]*\)/g, '').matchAll(/-?[\d.]+(?=px)/g)].map(Number)
+            const lengths = [...shadow.replaceAll(/\([^)]*\)/g, '').matchAll(/-?[\d.]+(?=px)/g)].map(Number)
             return (lengths[1] ?? 0) + (lengths[2] ?? 0) + (lengths[3] ?? 0)
           })
       )
