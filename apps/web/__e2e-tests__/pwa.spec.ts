@@ -265,7 +265,7 @@ test('a store chosen without a network shows the offline page, and not the old s
   await expect(offline(page)).toBeVisible()
 })
 
-test('nothing is kept but pages that went well: no error, no API, no submit flow, no other origin', async ({
+test('nothing is kept but pages that went well: no search, no error, no API, no submit flow, no other origin', async ({
   page
 }) => {
   await install(page)
@@ -273,12 +273,12 @@ test('nothing is kept but pages that went well: no error, no API, no submit flow
   await page.goto('/api/v1/sources')
   await page.goto('/sources?submit=true')
   await page.goto('/submit')
-  await open(page, '/apps?q=delta')
+  await page.goto('/apps?q=delta')
   // Typed, one address a letter: none of them is asked for as a page.
   await page.getByRole('searchbox').first().fill('clip')
   await page.waitForTimeout(1000)
 
-  expect((await keptPages(page)).toSorted()).toEqual(['/about', '/apps?q=delta'])
+  expect((await keptPages(page)).toSorted()).toEqual(['/about'])
   const everything = await page.evaluate(async () => {
     const names = await caches.keys()
     const requests = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()))
@@ -286,6 +286,70 @@ test('nothing is kept but pages that went well: no error, no API, no submit flow
   })
   expect(everything.filter((url) => new URL(url).origin !== new URL(page.url()).origin)).toEqual([])
   expect(everything.filter((url) => url.includes('/api/') || url.includes('_rsc='))).toEqual([])
+})
+
+interface AgeRecord {
+  url: string
+}
+
+/** Every address the worker's own record of ages holds. */
+const agesOf = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const opening = indexedDB.open('serwist-expiration')
+        opening.addEventListener('error', () => reject(new Error('no record')))
+        opening.addEventListener('success', () => {
+          const database = opening.result
+          const all = database.transaction('cache-entries').objectStore('cache-entries').getAll()
+          all.addEventListener('success', () => {
+            database.close()
+            resolve(all.result.map((entry: AgeRecord) => entry.url.slice(location.origin.length)))
+          })
+        })
+      })
+  )
+
+test('a search is not there without a network, and the offline page answers it', async ({ page, context }) => {
+  await install(page)
+  await page.goto('/apps?q=delta')
+  await context.setOffline(true)
+  await page.goto('/apps?q=delta')
+
+  await expect(offline(page)).toBeVisible()
+})
+
+test('a worker that takes over drops the searches an older one kept, and keeps the rest', async ({ page }) => {
+  await install(page)
+  await open(page, DELTA)
+  await expect.poll(() => agesOf(page)).toContain(DELTA)
+  // As the worker of before left it: in the cache, and in the record of ages.
+  await page.evaluate(async () => {
+    await (await caches.open('pages')).put('/apps?q=secret', new Response('<h1>Old</h1>'))
+    await new Promise<void>((resolve, reject) => {
+      const opening = indexedDB.open('serwist-expiration')
+      opening.addEventListener('error', () => reject(new Error('no record')))
+      opening.addEventListener('success', () => {
+        const url = `${location.origin}/apps?q=secret`
+        const writing = opening.result.transaction('cache-entries', 'readwrite')
+        writing.objectStore('cache-entries').put({ id: `pages|${url}`, cacheName: 'pages', url, timestamp: Date.now() })
+        writing.addEventListener('complete', () => {
+          opening.result.close()
+          resolve()
+        })
+      })
+    })
+    await (await navigator.serviceWorker.ready).unregister()
+  })
+  expect(await keptPages(page)).toContain('/apps?q=secret')
+
+  await page.goto('/about')
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+
+  await expect.poll(() => keptPages(page)).not.toContain('/apps?q=secret')
+  expect(await keptPages(page)).toContain(DELTA)
+  await expect.poll(async () => (await agesOf(page)).filter((address) => address.includes('q='))).toEqual([])
+  expect(await agesOf(page)).toContain(DELTA)
 })
 
 test('while there is a network the page is the network’s, however new the kept one is', async ({ page }) => {

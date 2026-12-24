@@ -7,7 +7,7 @@ describe('the addresses a page is kept for', () => {
   it.each([
     '/',
     '/de',
-    '/apps?q=delta',
+    '/apps?category=games',
     '/sources?trust=official&page=2',
     '/apps/com.rileytestut.Delta',
     '/de/sources/stix/news',
@@ -20,6 +20,10 @@ describe('the addresses a page is kept for', () => {
   it.each([
     '/api/v1/search?q=delta',
     '/api/health',
+    // What a reader looked for is on their device where they can clear it, and nowhere else.
+    '/apps?q=delta',
+    '/de/apps?category=games&q=delta',
+    '/apps?q=',
     '/submit',
     '/de/submit',
     '/sources?submit=true',

@@ -9,7 +9,7 @@
  * | `assets`   | scripts, styles and fonts, by name    | cache first: a name is its content        | 200, 30 days unused |
  * | `artwork`  | what `/_next/image` answers           | the kept one, and asks for the next time  | 150, 30 days unused |
  *
- * Everything else goes to the network as if there were no worker: the API, the submit flow, everything that is not a
+ * Everything else goes to the network as if there were no worker: a search, the API, the submit flow, everything that is not a
  * GET, and every other origin. Serwist's own list of caches keeps some of each, so it is not used.
  *
  * The router's own requests are never kept. Each depends on the page it was asked from, and one can be a 200 with an
@@ -19,6 +19,7 @@
  * version keeps the same things in them and a page is shown only when it is whole (`lib/worker/kept-pages.ts`).
  */
 import {
+  CacheExpiration,
   CacheFirst,
   ExpirationPlugin,
   NetworkFirst,
@@ -71,12 +72,14 @@ const keptPages = new KeptPages({
   }
 })
 
+const PAGES_LIMIT = { maxEntries: 40, maxAgeSeconds: MONTH }
+
 const pages = new NetworkFirst({
   cacheName: PAGES_CACHE,
   networkTimeoutSeconds: PATIENCE_SECONDS,
   // Documents only, so nothing they vary by can tell two of them apart.
   matchOptions: { ignoreVary: true },
-  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })]
+  plugins: [keptPages, new ExpirationPlugin(PAGES_LIMIT)]
 })
 
 const artwork = new StaleWhileRevalidate({
@@ -147,6 +150,24 @@ const serwist = new Serwist({
 })
 
 serwist.addEventListeners()
+
+/**
+ * An older worker kept searches, and their words are in two places: the address of the page, and Serwist's record of how
+ * old each page is. The record can only be emptied whole, so what is left starts its month again.
+ */
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const tidied = await keptPages.dropRefused()
+      if (tidied.dropped === 0) {
+        return
+      }
+      const ages = new CacheExpiration(PAGES_CACHE, PAGES_LIMIT)
+      await ages.delete()
+      await Promise.all(tidied.left.map((address) => ages.updateTimestamp(address)))
+    })()
+  )
+})
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'FORGET_PAGES') {
