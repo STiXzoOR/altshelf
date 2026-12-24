@@ -15,6 +15,8 @@ interface PageMetadata {
   title: string
   description: string
   canonical: string
+  /** The path of the page whose share image this one has, where it is not its own: a list's, for each page of it. */
+  picture?: string | undefined
 }
 
 /** The half a chat or a feed reads, for a page whose title and description are the site's own. */
@@ -29,7 +31,9 @@ export async function sharePreview(page: PageMetadata): Promise<Pick<Metadata, '
       description: page.description,
       url: page.canonical,
       // Named here, because the address Next would write for the file has the store in it.
-      images: [shareImage({ title: page.title, description: page.description, path: page.canonical, locale })]
+      images: [
+        shareImage({ title: page.title, description: page.description, path: page.picture ?? page.canonical, locale })
+      ]
     },
     // The rest of the card is the Open Graph one's, which every reader of this falls back to.
     twitter: { card: 'summary_large_image' }

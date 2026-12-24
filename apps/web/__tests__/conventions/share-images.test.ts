@@ -28,8 +28,15 @@ const isHidden = (source: string): boolean => /robots:\s*\{[^}]*index:\s*false/.
 
 const shared = pages.filter((page) => !REDIRECTS.includes(page.file) && !isHidden(page.source))
 
+/** The end of a list's address that says an order and a page of it. They are the list's, and its picture is theirs. */
+const ORDER_AND_PAGE = /\[{1,2}\.{3}list\]{1,2}\//
+
 /** Where a page's image is: the page's folder without the route groups, which are not part of an address. */
-const imageOf = (page: string): string => page.replaceAll(/\([^)]+\)\//g, '').replace(/page\.tsx$/, IMAGE)
+const imageOf = (page: string): string =>
+  page
+    .replaceAll(/\([^)]+\)\//g, '')
+    .replace(ORDER_AND_PAGE, '')
+    .replace(/page\.tsx$/, IMAGE)
 
 const images = globSync([`app/**/${IMAGE}`], { cwd: web })
 
@@ -49,6 +56,15 @@ describe('every page that can be shared has a share image', () => {
     expect(page.source).not.toMatch(/openGraph:/)
   })
 
+  it('every order and page of a list names the list’s image, and not one at its own address', () => {
+    const lists = shared.filter((page) => ORDER_AND_PAGE.test(page.file))
+
+    expect(lists.length).toBeGreaterThan(0)
+    for (const page of lists) {
+      expect(page.source, page.file).toMatch(/^ +picture: /m)
+    }
+  })
+
   it('leaves out only pages that redirect', () => {
     for (const file of REDIRECTS) {
       expect(read(file), file).toMatch(/^ {2}redirect\(/m)
@@ -62,7 +78,7 @@ describe('every page that can be shared has a share image', () => {
   })
 
   it('has no image without a page, and none inside a route group', () => {
-    expect(images.toSorted()).toEqual(shared.map((page) => imageOf(page.file)).toSorted())
+    expect(images.toSorted()).toEqual([...new Set(shared.map((page) => imageOf(page.file)))].toSorted())
   })
 
   it.each(images)('%s is the size and the type its page says it is', (file) => {

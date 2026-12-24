@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest'
  * The edge keeps one copy of a response per address and hands it to everybody. A page that read the request — a cookie,
  * a header — would be kept as one reader's and served to the next. The store and the locale are in the path instead.
  *
- * A page the path describes fails when it reads one. The four pages that read a query do not: they render, and the edge
- * keeps the result. For those four this scan is the whole defence, so it covers everything they can be made of.
+ * A page the path describes fails when it reads one. The three pages that read a query do not: they render, and the edge
+ * keeps the result. For those three this scan is the whole defence, so it covers everything they can be made of.
  */
 const web = join(import.meta.dirname, '../..')
 const packages = join(web, '../../packages')

@@ -1,9 +1,8 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
-import CategoryPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/categories/[category]/page'
+import CategoryPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/categories/[category]/[[...list]]/page'
 import type { HubRepository, SearchQuery } from '@/data/hub-types'
 import { resetHub, stubHub, UTILITIES_FRONT } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
@@ -11,16 +10,16 @@ import { render } from '../../helpers/render'
 
 /**
  * The tests for the `(hub)/categories/[category]` tree (redesign §5): the category's name over the wash of one hero card,
- * and one list of everything in it, in the order the address says.
+ * and one list of everything in it, in the order the path says.
  */
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../../helpers/hub.ts')
   return { hub: helpers.currentHub }
 })
 
-const page = (category = 'utilities', store = 'all', search: Record<string, string> = {}) => ({
-  params: Promise.resolve({ locale: 'en-GB', store, category }),
-  searchParams: Promise.resolve(search)
+const page = (category = 'utilities', store = 'all', list?: string[], locale = 'en-GB') => ({
+  params: Promise.resolve({ locale, store, category, ...(list === undefined ? {} : { list }) }),
+  searchParams: Promise.resolve({})
 })
 
 /** Records what the page asks the catalogue for, and answers with a category of `total` apps. */
@@ -57,26 +56,25 @@ describe('/categories/[category]', () => {
     expect(cards).toHaveLength(1)
     expect(cards[0]?.querySelector('a')).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
 
-    const sort = within(main.getByRole('group', { name: 'Sort' }))
-    expect(
-      sort.getAllByRole('button').map((option) => [option.textContent, option.getAttribute('aria-pressed')])
-    ).toEqual([
-      ['Most sources', 'true'],
-      ['Recently updated', 'false'],
-      ['A–Z', 'false']
+    const sort = within(main.getByRole('navigation', { name: 'Sort' }))
+    expect(sort.getAllByRole('link').map((option) => [option.textContent, option.getAttribute('href')])).toEqual([
+      ['Most sources', '/categories/utilities'],
+      ['Recently updated', '/categories/utilities/recent'],
+      ['A–Z', '/categories/utilities/name']
     ])
+    expect(sort.getByRole('link', { name: 'Most sources' })).toHaveAttribute('aria-current', 'page')
     expect(within(main.getByRole('list', { name: 'Utilities' })).getAllByRole('listitem')).toHaveLength(1)
     expect(view.container.querySelectorAll('[data-slot="lockup-column"]')).toHaveLength(0)
   })
 
-  it('has the most carried first, and `?sort=recent` and `?sort=name` reorder it', async () => {
+  it('has the most carried first, and the path says any other order', async () => {
     const asked = givenApps(3)
-    for (const sort of [undefined, 'recent', 'name', 'nonsense']) {
-      await CategoryPage(page('utilities', 'pal', sort === undefined ? {} : { sort }))
+    for (const list of [undefined, ['recent'], ['name']]) {
+      await CategoryPage(page('utilities', 'pal', list))
     }
 
     expect(asked).toEqual(
-      ['sources', 'recent', 'name', 'sources'].map((sort) => ({
+      ['sources', 'recent', 'name'].map((sort) => ({
         q: '',
         category: 'utilities',
         store: 'pal',
@@ -87,42 +85,66 @@ describe('/categories/[category]', () => {
     )
   })
 
-  it('asks the server for the order a reader chooses, from the first page', async () => {
-    const user = userEvent.setup()
-    const written = vi.fn<(address: string, isShallow: boolean) => void>()
-    givenApps(100)
-    render(await CategoryPage(page('utilities', 'all', { page: '2' })), {
-      searchParams: 'page=2',
-      onUrlUpdate: (update) => written(update.queryString, update.options.shallow)
-    })
-
-    await user.click(screen.getByRole('button', { name: 'A–Z' }))
-
-    expect(written).toHaveBeenCalledWith('?sort=name', false)
-  })
-
   it('pages at 48, and keeps the order from one page to the next', async () => {
     const asked = givenApps(100)
-    render(await CategoryPage(page('utilities', 'all', { sort: 'name', page: '2' })), {
-      searchParams: 'sort=name&page=2'
-    })
+    render(await CategoryPage(page('utilities', 'all', ['name', '2'])))
     const pages = within(screen.getByRole('navigation', { name: 'Pages' }))
 
     expect(asked[0]).toMatchObject({ sort: 'name', offset: 48, limit: 48 })
     expect(pages.getByText('Page 2 of 3')).toBeInTheDocument()
-    expect(pages.getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/categories/utilities?sort=name')
-    expect(pages.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/categories/utilities?sort=name&page=3')
+    expect(pages.getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/categories/utilities/name')
+    expect(pages.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/categories/utilities/name/3')
+    // Another order starts at its first page.
+    expect(screen.getByRole('link', { name: 'Recently updated' })).toHaveAttribute(
+      'href',
+      '/categories/utilities/recent'
+    )
   })
 
   it.each([
-    ['999999999999999999999', 96],
-    ['-4', 0],
-    ['two', 0]
-  ])('shows a page there is for `?page=%s`', async (wanted, offset) => {
-    const asked = givenApps(100)
-    await CategoryPage(page('utilities', 'all', { page: wanted }))
+    [['sources'], '/categories/utilities'],
+    [['sources', '1'], '/categories/utilities'],
+    [['recent', '1'], '/categories/utilities/recent']
+  ])('sends what is spelled out in %j to its one address, for good', async (list, address) => {
+    await expect(CategoryPage(page('utilities', 'all', list))).rejects.toMatchObject({
+      digest: expect.stringContaining(`;${address};308;`)
+    })
+    await expect(CategoryPage(page('utilities', 'all', list, 'de'))).rejects.toMatchObject({
+      digest: expect.stringContaining(`;/de${address};308;`)
+    })
+  })
 
-    expect(asked[0]?.offset).toBe(offset)
+  it('answers 404 for an order it does not have, and reads nothing for it', async () => {
+    const asked = givenApps(100)
+
+    await expect(CategoryPage(page('utilities', 'all', ['nonsense']))).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+    expect(asked).toEqual([])
+  })
+
+  it('answers 404 past the end', async () => {
+    stubHub({
+      categoryFront: () => Promise.resolve({ ...UTILITIES_FRONT, total: 100 }),
+      search: () => Promise.resolve({ listings: [], total: 100, nextOffset: null })
+    })
+
+    await expect(CategoryPage(page('utilities', 'all', ['recent', '4']))).rejects.toThrow(
+      'NEXT_HTTP_ERROR_FALLBACK;404'
+    )
+  })
+
+  it('shows the last page where only the reader’s store has fewer, because a preference is no wrong address', async () => {
+    stubHub({
+      categoryFront: () => Promise.resolve({ ...UTILITIES_FRONT, total: 60 }),
+      search: (query) => {
+        const total = query.store === undefined ? 200 : 60
+        const listings = (query.offset ?? 0) < total ? [DELTA] : []
+        return Promise.resolve({ listings, total, nextOffset: null })
+      }
+    })
+    render(await CategoryPage(page('utilities', 'pal', ['recent', '4'])))
+
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+    expect(screen.getAllByRole('list', { name: 'Utilities' })).toHaveLength(1)
   })
 
   it('says how many there are', async () => {
@@ -149,13 +171,15 @@ describe('/categories/[category]', () => {
   })
 
   it('sends `/categories/games` to `/games` for good, in the reader’s language and with no store in the address', async () => {
-    const german = { ...page(), params: Promise.resolve({ locale: 'de', store: 'pal', category: 'games' }) }
-
-    await expect(CategoryPage(german)).rejects.toMatchObject({
+    await expect(CategoryPage(page('games', 'pal', undefined, 'de'))).rejects.toMatchObject({
       digest: expect.stringMatching(/^NEXT_REDIRECT;\w+;\/de\/games;308;$/)
     })
     await expect(CategoryPage(page('games'))).rejects.toMatchObject({
       digest: expect.stringContaining(';/games;308;')
+    })
+    // An order of it is the list's, which Games has too.
+    await expect(CategoryPage(page('games', 'all', ['recent']))).rejects.toMatchObject({
+      digest: expect.stringContaining(';/games/recent;308;')
     })
   })
 
@@ -163,11 +187,16 @@ describe('/categories/[category]', () => {
     await expect(CategoryPage(page('lifestyle'))).rejects.toThrow()
   })
 
-  it('describes itself for a link preview, by one address whatever the order', async () => {
-    const metadata = await generateMetadata(page('utilities', 'all', { sort: 'name' }))
+  it('describes itself for a link preview, by one address whatever the order, and by its own from page 2', async () => {
+    const plain = await generateMetadata(page('utilities', 'all', ['name']))
+    const second = await generateMetadata(page('utilities', 'all', ['name', '2']))
 
-    expect(metadata.title).toBe('Utilities')
-    expect(String(metadata.alternates?.canonical)).toMatch(/\/categories\/utilities$/)
+    expect(plain.title).toBe('Utilities')
+    expect(plain.alternates?.canonical).toBe('/categories/utilities')
+    expect(second.alternates?.canonical).toBe('/categories/utilities/name/2')
+    // Every page of a list is shared with the list's one picture.
+    expect(second.openGraph?.images).toMatchObject([{ url: '/categories/utilities/opengraph-image' }])
+    expect(await generateMetadata(page('utilities', 'all', ['nonsense']))).toEqual({})
   })
 
   it('has no axe violations', async () => {
@@ -204,7 +233,7 @@ describe('/categories/[category] under a reader’s store (ADR 0043)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Utilities' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
-    expect(screen.queryByRole('group', { name: 'Sort' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Sort' })).toBeNull()
     expect(view.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
   })
 })

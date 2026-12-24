@@ -49,12 +49,7 @@ describe('every page under [store] is cached until the next deployment', () => {
   })
 
   it.each(queryPages)('$address is kept by the edge, in both languages', async (page) => {
-    for (const address of [
-      page.address,
-      `/de${page.address}`,
-      `${page.address}?q=delta`,
-      `${page.address}?sort=name&page=2`
-    ]) {
+    for (const address of [page.address, `/de${page.address}`, `${page.address}?q=delta`]) {
       const headers = await headersFor(address)
 
       expect(headers.get('vercel-cdn-cache-control'), address).toBe('max-age=31536000')
@@ -69,7 +64,7 @@ describe('every page under [store] is cached until the next deployment', () => {
     ['a document for nobody in particular', {}],
     ['a document for an endless user agent', { 'user-agent': 'x'.repeat(1025) }]
   ])('an answer that can carry an error inside a 200 is kept for a minute: %s', async (_name, headers) => {
-    expect(queryPages).toHaveLength(4)
+    expect(queryPages).toHaveLength(3)
 
     for (const address of queryPages.flatMap((page) => [page.address, `/de${page.address}`])) {
       expect((await headersFor(address, headers)).get('vercel-cdn-cache-control'), address).toBe('max-age=60')
@@ -83,7 +78,15 @@ describe('every page under [store] is cached until the next deployment', () => {
 
   it('says nothing about an address that is not one of those pages', async () => {
     // The API names its own, and `/api/health` must never be kept.
-    for (const address of ['/api/health', '/api/v1/search', '/sources/stix', '/apps/com.rileytestut.Delta']) {
+    for (const address of [
+      '/api/health',
+      '/api/v1/search',
+      '/sources/stix',
+      '/apps/com.rileytestut.Delta',
+      // A category's order and page are in its path, so whatever is made up behind a `?` is the same copy.
+      '/categories/utilities?page=9999',
+      '/categories/utilities/recent/2'
+    ]) {
       expect((await headersFor(address)).get('vercel-cdn-cache-control'), address).toBeNull()
     }
   })

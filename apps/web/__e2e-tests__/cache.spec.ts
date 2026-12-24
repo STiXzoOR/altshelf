@@ -13,6 +13,9 @@ const KEPT_BY_PATH = [
   '/de',
   '/about',
   '/news',
+  '/categories/utilities',
+  '/categories/utilities/recent',
+  '/de/categories/utilities/name',
   '/games',
   '/de/games',
   '/games/emulators',
@@ -30,10 +33,7 @@ const KEPT_BY_QUERY = [
   '/apps?q=delta',
   '/sources',
   '/de/sources?trust=developer',
-  '/sources/stix/apps?q=delta',
-  '/categories/utilities',
-  '/categories/utilities?sort=name',
-  '/de/categories/utilities?sort=recent&page=2'
+  '/sources/stix/apps?q=delta'
 ]
 
 for (const path of KEPT_BY_PATH) {

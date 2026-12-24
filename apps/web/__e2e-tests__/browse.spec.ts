@@ -200,16 +200,31 @@ test("the server renders the reader's store, so the first paint is not an empty 
 test('a category is one list in the order the reader picks, and a tap on the sort is an address', async ({ page }) => {
   await page.goto('/categories/utilities')
   const main = page.getByRole('main')
-  const sort = main.getByRole('group', { name: 'Sort' })
+  const sort = main.getByRole('navigation', { name: 'Sort' })
   await expect(main.getByRole('heading', { level: 1, name: 'Utilities' })).toBeVisible()
-  await expect(sort.getByRole('button', { name: 'Most sources' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(sort.getByRole('link', { name: 'Most sources' })).toHaveAttribute('aria-current', 'page')
   await expect(main.getByRole('list', { name: 'Utilities' }).getByRole('listitem')).not.toHaveCount(0)
 
-  await sort.getByRole('button', { name: 'A–Z' }).click()
-  await expect(page).toHaveURL(/\/categories\/utilities\?sort=name$/)
-  await expect(sort.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true')
+  await sort.getByRole('link', { name: 'A–Z' }).click()
+  await expect(page).toHaveURL(/\/categories\/utilities\/name$/)
+  await expect(sort.getByRole('link', { name: 'A–Z' })).toHaveAttribute('aria-current', 'page')
 
   await page.goBack()
   await expect(page).toHaveURL(/\/categories\/utilities$/)
-  await expect(sort.getByRole('button', { name: 'Most sources' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(sort.getByRole('link', { name: 'Most sources' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('a list has one address for each order and page, and no other', async ({ request }) => {
+  for (const [asked, status, address] of [
+    ['/categories/utilities/recent/1', 308, '/categories/utilities/recent'],
+    ['/de/categories/utilities/sources', 308, '/de/categories/utilities'],
+    ['/categories/utilities/nonsense', 404, undefined],
+    ['/categories/utilities/recent/99', 404, undefined],
+    ['/categories/utilities/recent/2/3', 404, undefined]
+  ] as const) {
+    const answer = await request.get(asked, { maxRedirects: 0 })
+
+    expect(answer.status(), asked).toBe(status)
+    expect(answer.headers()['location'], asked).toBe(address)
+  }
 })

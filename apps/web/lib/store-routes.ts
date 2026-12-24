@@ -64,7 +64,7 @@ export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((local
 ])
 
 /** The pages whose state is their query, which a path cannot describe. Next renders them for every request. */
-const QUERY_PAGES = ['/apps', '/sources', '/sources/:slug/apps', '/categories/:category']
+const QUERY_PAGES = ['/apps', '/sources', '/sources/:slug/apps']
 
 /** A year, which is Vercel's longest. A deployment has a cache of its own, so the next one starts empty. */
 const UNTIL_DEPLOY = 'max-age=31536000'

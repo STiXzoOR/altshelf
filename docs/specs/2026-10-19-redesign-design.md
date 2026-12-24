@@ -636,8 +636,9 @@ Flags depend on human review, and 1,349 catalogue apps carry no flag. Two change
   - Text sizes stay in `rem`, so Dynamic Type works.
 - **Spec §9 stays:** the Notices line under the ribbon (restyled, still shown once per label class) and a Report link on
   every app and source page.
-- **Routes:** `/categories/games` redirects to `/games`; `/apps?q=` keeps working; the sitemap gains `/games`, `/guide`
-  and `/status`; Open Graph images carry the mark.
+- **Routes:** `/categories/games` redirects to `/games`; a list's order and page are its path (2026-12-24):
+  `/categories/utilities/recent/2`, `/games/sources`, `/games/recent`, `/games/name`; `/apps?q=` keeps working; the
+  sitemap gains `/games`, `/guide` and `/status`; Open Graph images carry the mark.
 - **The public API:** `/api/v1` accepts the two new stores wherever it accepts a store.
 - **Tests:** a story for every new component (`story-coverage`), and screenshot tests per page, per device class and per
   scheme (spec §15; milestone 7 owes them).

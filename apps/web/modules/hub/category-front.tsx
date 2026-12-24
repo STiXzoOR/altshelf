@@ -1,16 +1,14 @@
 import { getTranslations } from 'next-intl/server'
-import type { Flag, Listing } from '@altshelf/constants/catalog'
+import type { Flag } from '@altshelf/constants/catalog'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
-import { LockupList } from '@/components/storefront/lockup-list'
-import { Pagination } from '@/components/storefront/pagination'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import type { CategoryFront } from '@/data/hub-types'
-import type { CategorySort } from '@/modules/hub/category-params'
-import { CategorySortControl } from '@/modules/hub/category-sort'
+import type { AppList } from '@/modules/hub/list-address'
+import { type SortedApps, SortedList } from '@/modules/hub/sorted-list'
 import { labelWordsOf } from '@/modules/shell/labels'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
@@ -24,32 +22,15 @@ const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
  * A category (redesign §5): its first featured app as the one hero card over the page wash, then everything in it as one
  * list in the order its reader asks for, and the sources that carry the most of it at the foot.
  *
- * A server component. The control over the list is the one island, and it asks the server for another address.
+ * A server component, and the orders and pages of the list are links.
  */
 interface CategoryFrontViewProps {
   front: CategoryFront
   /** The category's name in the reader's words, which is the hero card's eyebrow and what the list is called. */
   title: string
-  /** The page of the list the address asks for. */
-  listings: readonly Listing[]
-  sort: CategorySort
-  /** One-based, and how many there are. */
-  page: number
-  pages: number
-}
-
-/** The address of one page of the list, with nothing at its default in it. */
-function pageHref(category: string, sort: CategorySort, page: number): string {
-  const query = new URLSearchParams()
-  if (sort !== 'sources') {
-    query.set('sort', sort)
-  }
-  if (page > 1) {
-    query.set('page', String(page))
-  }
-  const search = query.toString()
-
-  return search === '' ? `/categories/${category}` : `/categories/${category}?${search}`
+  list: AppList
+  /** The page of the list the address names. */
+  apps: SortedApps
 }
 
 export async function CategoryFrontView(props: CategoryFrontViewProps) {
@@ -95,34 +76,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
         />
       )}
 
-      <div data-slot='category-list' className='flex flex-col gap-3'>
-        <div data-slot='category-toolbar' className='flex items-center justify-between gap-6'>
-          <div className='min-w-0 grow sm:grow-0'>
-            <CategorySortControl value={props.sort} />
-          </div>
-          <p role='status' className='text-callout text-muted-foreground tabular-nums phone:sr-only'>
-            {t('resultCount', { count: front.total })}
-          </p>
-        </div>
-        <LockupList
-          listings={props.listings}
-          label={props.title}
-          getLabel={t('view')}
-          hrefFor={hrefFor}
-          labelWords={labelWords}
-          revealLabel={notices('reveal')}
-        />
-        <Pagination
-          className='pt-3'
-          label={t('pages')}
-          page={props.page}
-          total={props.pages}
-          hrefFor={(target) => pageHref(front.category, props.sort, target)}
-          previousLabel={t('previous')}
-          nextLabel={t('next')}
-          countLabel={t('pageOf', { page: props.page, total: props.pages })}
-        />
-      </div>
+      {await SortedList({ list: props.list, apps: props.apps, label: props.title })}
 
       {front.sources.length === 0 ? null : (
         <section aria-label={sourcesTitle}>

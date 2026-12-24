@@ -3134,10 +3134,10 @@ so cards touched below `lg`; it is 16 px now.
 - [x] Run them and see them pass; `pnpm check`.
 - [x] Commit: `feat(web): a category is one list, sorted by most sources, recency or name`, then run `pnpm plan:status`.
 
-**As built.** The page reads a query, so it is the fourth in `QUERY_PAGES` (ADR 0048), and `CategoryFront` lost `recent`
-and gained `total`. A page past the end shows the last one. "Recently updated" puts an app dated after the last index
-run with the undated ones, in search too, and A–Z ignores capitals. An only hero card is as wide as the page, with its
-words beside its pictures. The count is beside the sort, and on a phone a screen reader alone hears it.
+**As built.** The order and the page are the path's (ADR 0048, amended 2026-12-24 after review), and `CategoryFront`
+lost `recent` and gained `total`. A page past the end is a 404. "Recently updated" puts an app dated after the last
+index run with the undated ones, in search too, and A–Z ignores capitals. An only hero card is as wide as the page, with
+its words beside its pictures. The count is beside the sort, and on a phone a screen reader alone hears it.
 
 **Left open.** A–Z folds the capitals of ASCII letters alone, because that is what SQLite does, so "Écran" stands after
 "Zsign". No name in the catalogue began with an accented Latin letter on 2026-12-24. A folded sort column, written by
