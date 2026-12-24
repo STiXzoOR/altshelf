@@ -1,13 +1,12 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { createSearchParamsCache } from 'nuqs/server'
 import { hub } from '@/data/hub'
-import type { SearchQuery } from '@/data/hub-types'
 import { toApiListing } from '@/lib/api/views'
 import { AppsFront } from '@/modules/hub/apps-front'
 import { Browse } from '@/modules/hub/browse'
 import { getQueryClient } from '@/modules/hub/query-client'
 import { searchKey } from '@/modules/hub/search-key'
-import { isFront, searchParsers } from '@/modules/hub/search-params'
+import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 const params = createSearchParamsCache(searchParsers)
@@ -37,15 +36,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
     return <Browse front={await AppsFront({ scope: { except: 'games' }, store })} store={store} />
   }
 
-  const query: SearchQuery = {
-    q: state.q,
-    ...(store === 'all' ? {} : { store }),
-    ...(state.category === null ? {} : { category: state.category }),
-    ...(state.source === null ? {} : { source: state.source }),
-    ...(state.trust === null ? {} : { trust: state.trust }),
-    ...(state.flags.length === 0 ? {} : { flags: state.flags }),
-    sort: state.sort
-  }
+  const query = queryOf(state, store)
 
   const result = await hub().search(query)
 

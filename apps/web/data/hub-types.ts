@@ -119,6 +119,8 @@ export interface SearchQuery {
   q: string
   store?: StoreId
   category?: string
+  /** A category to leave out: Apps lists everything but games. */
+  except?: string
   source?: string
   flags?: readonly Flag[]
   trust?: Trust

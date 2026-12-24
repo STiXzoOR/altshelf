@@ -5,11 +5,10 @@ import { useTranslations } from 'next-intl'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
 import type { Screenshot } from '@altshelf/constants/catalog'
-import type { SearchQuery } from '@/data/hub-types'
 import { useStore } from '@/hooks/use-store'
 import type { SearchResponse } from '@/lib/api/search-schema'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
-import { isFront, searchParsers } from '@/modules/hub/search-params'
+import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
@@ -60,15 +59,7 @@ export function Browse(props: BrowseProps) {
   const labels = useTranslations('labels')
   const notices = useTranslations('notices')
 
-  const query: SearchQuery = {
-    q: state.q,
-    ...(store === 'all' ? {} : { store }),
-    ...(state.category === null ? {} : { category: state.category }),
-    ...(state.source === null ? {} : { source: state.source }),
-    ...(state.trust === null ? {} : { trust: state.trust }),
-    ...(state.flags.length === 0 ? {} : { flags: state.flags }),
-    sort: state.sort
-  }
+  const query = queryOf(state, store)
 
   // An address that asks for nothing shows the shelves the server rendered, and fetches nothing. A reader who
   // reaches that address by clearing the box was sent to the server for the shelves (`sidebar.tsx`), so with none

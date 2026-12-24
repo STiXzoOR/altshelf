@@ -984,6 +984,24 @@ describe('catalog.emulators', () => {
 })
 
 /** A category is one list, in the order its reader asks for (redesign spec §5). */
+describe('a list that leaves a category out', () => {
+  it('counts and lists everything else, and an app no run has filed', async () => {
+    await withTestDb(async (db) => {
+      for (const [bundleId, category] of [
+        ['com.game', 'games'],
+        ['com.tool', 'utilities'],
+        ['com.unfiled', null]
+      ] as const) {
+        await db.insert(catalogTable).values({ bundleId, canonicalSourceId: 'a.example', name: bundleId, category })
+      }
+      const page = await catalog.searchPage(db, '', { except: 'games' })
+
+      expect(page.total).toBe(2)
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.tool', 'com.unfiled'])
+    })
+  })
+})
+
 describe('the order of a list without words', () => {
   const RUN = new Date('2026-09-10T00:00:00.000Z')
 

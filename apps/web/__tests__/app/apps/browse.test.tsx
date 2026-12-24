@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import BrowsePage from '@/app/[locale]/[store]/(hub)/apps/page'
+import type { SearchQuery } from '@/data/hub-types'
 import { BrowseResults } from '@/modules/hub/browse-results'
 import { SearchResults } from '@/modules/hub/search-results'
 import type { StoreFilter } from '@/modules/shell/preferences'
@@ -71,6 +72,25 @@ describe('/apps', () => {
     await screen.findByRole('status')
 
     expect(asked).toBe('games/recent')
+  })
+
+  it('leaves games to Games while nothing is searched and no category is chosen, on the server and in the browser', async () => {
+    const asked: SearchQuery[] = []
+    stubHub({
+      search: (query) => {
+        asked.push(query)
+        return Promise.resolve({ listings: TWO, total: 2, nextOffset: null })
+      }
+    })
+    for (const search of [{ sort: 'recent' }, { trust: 'official' }, { q: 'delta' }, { category: 'games' }]) {
+      const view = render(await results(search), { searchParams: new URLSearchParams(search).toString() })
+      await screen.findByRole('link', { name: /Alpha/ })
+      view.unmount()
+    }
+
+    expect(asked.map((query) => query.except)).toEqual(['games', 'games', undefined, undefined])
+    // The island asked for the same page the server had put in its cache.
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it('has no games, and its chips and tiles hide categories under CATEGORY_MINIMUM_APPS', async () => {

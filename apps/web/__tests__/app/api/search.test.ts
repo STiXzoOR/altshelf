@@ -22,13 +22,15 @@ afterEach(() => {
 
 describe('GET /api/v1/search', () => {
   it('reads every filter §7.4 names from the query string', () => {
-    const url = '/api/v1/search?q=delta&store=pal&category=games&source=stix&flags=tweaked&trust=community&sort=recent'
+    const url =
+      '/api/v1/search?q=delta&store=pal&category=games&except=social&source=stix&flags=tweaked&trust=community&sort=recent'
     const parsed = searchQueryFrom(new URL(`https://altshelf.app${url}`).searchParams)
 
     expect(parsed.success && parsed.data).toEqual({
       q: 'delta',
       store: 'pal',
       category: 'games',
+      except: 'social',
       source: 'stix',
       flags: ['tweaked'],
       trust: 'community',
@@ -49,6 +51,19 @@ describe('GET /api/v1/search', () => {
     const response = await route.GET(request('/api/v1/search?q=x&trust=vibes'))
 
     expect(response.status).toBe(400)
+  })
+
+  it('asks the catalogue for everything but one category', async () => {
+    const asked: unknown[] = []
+    stubHub({
+      search: (query) => {
+        asked.push(query)
+        return Promise.resolve({ listings: [], total: 0, nextOffset: null })
+      }
+    })
+    await route.GET(request('/api/v1/search?sort=recent&except=games'))
+
+    expect(asked).toEqual([{ q: '', sort: 'recent', except: 'games' }])
   })
 
   it('takes Feather and LiveContainer as stores', () => {

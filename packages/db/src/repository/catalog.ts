@@ -84,6 +84,8 @@ export type SearchMatch = 'text' | 'fuzzy' | 'both' | 'all'
 export interface SearchFilters {
   match?: SearchMatch
   category?: string
+  /** A category to leave out. An app no run has filed is in none, so it stays. */
+  except?: string
   /** Lower is better; 1 means developer or official only. */
   maxTrustRank?: number
   /** The kinds one client can install, so a filter by store is a filter by what it can actually offer. */
@@ -185,6 +187,9 @@ function searchConditions(query: string, filters: SearchFilters) {
       : [match === 'text' ? matches(query) : match === 'fuzzy' ? fuzzy() : sql`(${matches(query)} or ${fuzzy()})`]
   if (filters.category !== undefined) {
     conditions.push(eq(catalogTable.category, filters.category))
+  }
+  if (filters.except !== undefined) {
+    conditions.push(sql`${catalogTable.category} is not ${filters.except}`)
   }
   if (filters.maxTrustRank !== undefined) {
     conditions.push(sql`${catalogTable.minTrustRank} <= ${filters.maxTrustRank}`)

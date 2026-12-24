@@ -15,6 +15,8 @@ export const searchQuerySchema = z.object({
   q: z.string().default(''),
   store: z.enum(STORE_IDS).optional(),
   category: z.string().min(1).optional(),
+  /** A category to leave out. */
+  except: z.string().min(1).optional(),
   source: z.string().min(1).optional(),
   flags: z.array(z.enum(FLAGS)).optional(),
   trust: z.enum(['official', 'developer', 'community', 'unverified']).optional(),
@@ -46,7 +48,7 @@ export function searchQueryFrom(params: URLSearchParams): z.ZodSafeParseResult<z
     .filter((value) => value !== '')
 
   const entries = Object.fromEntries(
-    ['q', 'store', 'category', 'source', 'trust', 'sort', 'offset', 'limit']
+    ['q', 'store', 'category', 'except', 'source', 'trust', 'sort', 'offset', 'limit']
       .map((key) => [key, params.get(key)])
       .filter((entry) => entry[1] !== null)
   )

@@ -454,6 +454,7 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
 
   const filters: SearchFilters = {
     ...(query.category === undefined ? {} : { category: query.category }),
+    ...(query.except === undefined ? {} : { except: query.except }),
     ...(query.trust === undefined ? {} : { maxTrustRank: TRUST_RANK[query.trust] ?? 3 }),
     ...(query.store === undefined ? {} : { kinds: kindsFor(query.store) }),
     ...(source === undefined ? {} : { sourceId: source.id }),
