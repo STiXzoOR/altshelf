@@ -283,7 +283,7 @@ test('a search finds sources beside the apps, and one control shows either', asy
   await expect(main.getByRole('region', { name: 'Sources' }).getByRole('link', { name: /STiX Apps/ })).toBeVisible()
 
   await expect(async () => {
-    await main.getByRole('button', { name: /^Sources · 1$/ }).click()
+    await main.getByRole('button', { name: /^Sources · 2$/ }).click()
     await expect(main.locator('[data-slot="search-card"]')).toHaveCount(0, { timeout: 1000 })
   }).toPass({ timeout: 20_000 })
   await expect(main.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
