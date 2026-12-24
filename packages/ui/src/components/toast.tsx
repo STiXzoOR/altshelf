@@ -107,7 +107,8 @@ function ToastClose({
 }
 
 /**
- * Where every toast shows: the top of the screen, in the browser's top layer, so over a modal sheet as well. Mounted once,
+ * Where every toast shows: the top of the screen, in the browser's top layer, so over a modal sheet as well, and
+ * under a phone's product bar. Mounted once,
  * near the end of the page; `toast()` then works from anywhere.
  *
  * A toast that goes by itself has no Close. One that stays, or offers something to do, has.
@@ -135,7 +136,7 @@ function ToastProvider({
       aria-label={label}
       // It says "Loading" of an action that takes its time, in English. No toast here has one.
       pendingAnnouncement=''
-      className='pointer-events-none top-[max(var(--spacing)*3,calc(env(safe-area-inset-top)+var(--spacing)*2))] w-max max-w-[calc(100vw-var(--spacing)*4)] tablet:top-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*14)] [&>ol]:flex [&>ol]:flex-col [&>ol]:items-center [&>ol]:gap-2'
+      className='pointer-events-none toast-corner w-max max-w-[calc(100vw-var(--spacing)*4)] [&>ol]:flex [&>ol]:flex-col [&>ol]:items-center [&>ol]:gap-2'
     >
       {(item) => (
         <Toast>

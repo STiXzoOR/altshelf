@@ -504,7 +504,8 @@ describe("the token vocabulary is shadcn's", () => {
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
     // (redesign §4.2). `hero-fill` is a card's own wash, and the four
     // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `product-bar` is the bar that
-    // arrives as a phone's header leaves, and `product-corner` where that header's round buttons stand.
+    // arrives as a phone's header leaves, and `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
+    // does.
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
@@ -538,7 +539,8 @@ describe("the token vocabulary is shadcn's", () => {
       'ambient-veil',
       'ambient-overlay',
       'product-bar',
-      'product-corner'
+      'product-corner',
+      'toast-corner'
     ])
   })
 })
@@ -770,6 +772,26 @@ describe('the product bar', () => {
 
   it('does not slide for a reader who asked for less motion', () => {
     expect(bar).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ --product-bar-from: 0px; \}/)
+  })
+})
+
+/** A toast and the product bar both stand at a phone's top, and the bar has the way back and Get on it. */
+describe('the toasts', () => {
+  const corner = flat(utilityBlock('toast-corner'))
+  const under = 'top: calc(max(8px, env(safe-area-inset-top)) + 64px);'
+
+  it('go under the product bar as it arrives, on the same scroll, and stand at the top until then', () => {
+    expect(corner).toContain('animation-timeline: scroll(root);')
+    expect(corner).toContain('animation-range: 250px 330px;')
+    expect(flat(blockAt('@keyframes toast-corner'))).toContain(`to { ${under}`)
+  })
+
+  it('stand under it always where the bar never leaves', () => {
+    expect(corner).toContain(`@supports not (animation-timeline: scroll()) { ${under} }`)
+  })
+
+  it('do so on a phone, and for a bar on the page that shows, not on one kept from before', () => {
+    expect(corner).toContain("@variant phone { :root:has([data-slot='product-bar']:not([style*='display: none'] *")
   })
 })
 
