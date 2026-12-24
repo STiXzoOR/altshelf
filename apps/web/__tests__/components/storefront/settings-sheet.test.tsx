@@ -121,6 +121,7 @@ describe('settings-sheet', () => {
 
   it('Reset clears the dismissed notices, and the page behind shows them again', async () => {
     localStorage.setItem('notices', '["unverified"]')
+    document.documentElement.dataset['dismissed'] = 'unverified'
     const opened = await openSheet(
       <NoticeGate notices={['unverified']} dismissLabel='Got it'>
         Nobody has reviewed this.
@@ -131,7 +132,19 @@ describe('settings-sheet', () => {
     await opened.user.click(within(opened.sheet).getByRole('button', { name: 'Show dismissed notices again' }))
 
     expect(localStorage.getItem('notices')).toBeNull()
+    expect(document.documentElement.dataset['dismissed']).toBeUndefined()
     expect(screen.getByText('Nobody has reviewed this.')).toBeInTheDocument()
+  })
+
+  it('keeps the query of the page in the other language', async () => {
+    window.history.replaceState(null, '', '/sources?q=delta')
+    const opened = await openSheet()
+    const german = within(opened.sheet).getByRole('link', { name: 'Deutsch' })
+
+    await opened.user.hover(german)
+
+    expect(german).toHaveAttribute('href', '/de/sources?q=delta')
+    window.history.replaceState(null, '', '/')
   })
 
   it('shows every locale as the same page in that language', async () => {
@@ -200,7 +213,7 @@ describe('the settings row', () => {
     render(<SettingsRow label='Open settings' />)
     const button = screen.getByRole('button', { name: 'Open settings' })
 
-    expect(button).toHaveClass('min-h-11', 'bg-card', 'rounded-3xl', 'focus-visible:ring-3')
+    expect(button).toHaveClass('min-h-11', 'bg-card', 'rounded-3xl', 'focus-visible:ring-2', 'focus-visible:ring-ring')
     expect(button.className).not.toMatch(/material-/)
     expect(button).toHaveAttribute('type', 'button')
   })

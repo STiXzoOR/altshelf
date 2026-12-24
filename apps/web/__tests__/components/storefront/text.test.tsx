@@ -80,6 +80,8 @@ describe('text', () => {
 
     expect(screen.queryByRole('button', { name: 'more' })).toBeNull()
     expect(view.container.querySelector('[data-slot="text"]')).toHaveAttribute('data-expanded', 'true')
+    // Where the words were, and not at the top of the page.
+    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveFocus()
   })
 
   it('says to a reader who hears it what there is more of', async () => {

@@ -21,7 +21,7 @@ import { useTyping } from '@/modules/shell/typing'
 import { submitResolver } from './check.ts'
 import { forgetOffer, offeredAddress } from './prefill.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
-import { RELATIONSHIPS } from './rules.ts'
+import { REFUSALS, RELATIONSHIPS } from './rules.ts'
 import type { SubmitFormValues, SubmitInput } from './schema.ts'
 
 /**
@@ -106,6 +106,8 @@ export function SubmitForm(props: SubmitFormProps) {
     defaultValues: { url: offered, handle: '', notes: '' }
   })
   const errors = form.formState.errors
+  /** What is wrong with a field, in the reader's language. Each has one rule, so its name is enough. */
+  const wrongWith = (name: FieldName) => (errors[name] === undefined ? [] : [{ message: t(REFUSALS[name]) }])
   useTyping(form.formState.isDirty)
 
   const submit = form.handleSubmit(async (values) => {
@@ -204,7 +206,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('url')}
           />
           <FieldDescription id={`${urlId}-description`}>{t('urlDescription')}</FieldDescription>
-          <FieldError id={`${urlId}-error`} errors={[errors.url]} />
+          <FieldError id={`${urlId}-error`} errors={wrongWith('url')} />
         </Field>
 
         <Field data-invalid={errors.handle !== undefined}>
@@ -219,7 +221,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('handle')}
           />
           <FieldDescription id={`${handleId}-description`}>{t('handleDescription')}</FieldDescription>
-          <FieldError id={`${handleId}-error`} errors={[errors.handle]} />
+          <FieldError id={`${handleId}-error`} errors={wrongWith('handle')} />
         </Field>
 
         <Controller
@@ -249,7 +251,7 @@ export function SubmitForm(props: SubmitFormProps) {
                   </Field>
                 ))}
               </RadioGroup>
-              <FieldError id={`${relationshipId}-error`} errors={[state.fieldState.error]} />
+              <FieldError id={`${relationshipId}-error`} errors={wrongWith('relationship')} />
             </FieldSet>
           )}
         />
@@ -265,7 +267,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('notes')}
           />
           <FieldDescription id={`${notesId}-description`}>{t('notesDescription')}</FieldDescription>
-          <FieldError id={`${notesId}-error`} errors={[errors.notes]} />
+          <FieldError id={`${notesId}-error`} errors={wrongWith('notes')} />
         </Field>
       </FieldGroup>
 

@@ -25,7 +25,7 @@ const PAGE_SIZE = 60
  * The filter is the same `data-name` a row already carries — the name, the subtitle and the developer, lowercased
  * — matched in the browser over rows the server rendered: with an empty query every row is in the HTML, and with
  * `?q=` the server renders the narrowed list too, so the page works without JavaScript and a copied link filters
- * the same way. The store switch hides rows in CSS as it always has; this never touches it.
+ * the same way. The reader's store is not its concern: the page is given the apps of that store (ADR 0048).
  */
 interface AppListProps {
   listings: readonly Listing[]

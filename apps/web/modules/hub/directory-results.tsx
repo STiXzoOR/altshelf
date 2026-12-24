@@ -1,14 +1,12 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowRight01Icon, InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
-import type { IconSvgElement } from '@hugeicons/react'
+import { InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import { createLoader, createSearchParamsCache } from 'nuqs/server'
 import type { SourceView } from '@altshelf/constants/catalog'
-import { Icon } from '@altshelf/ui/components/icon'
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
+import { ItemGroup } from '@altshelf/ui/components/item'
 import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
-import { IntentLink } from '@/components/storefront/intent-link'
+import { LinkCard } from '@/components/storefront/link-card'
 import { Pagination } from '@/components/storefront/pagination'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { SourceRow } from '@/components/storefront/source-row'
@@ -52,33 +50,6 @@ function directoryHref(state: DirectoryState, page: number): string {
   const search = query.toString()
 
   return search === '' ? '/sources' : `/sources?${search}`
-}
-
-interface LinkCardProps {
-  href: string
-  icon: IconSvgElement
-  title: string
-  text: string
-}
-
-/** A card that leads somewhere else, at the end of the list. */
-function LinkCard(props: LinkCardProps) {
-  return (
-    <Item
-      data-slot='link-card'
-      render={<IntentLink href={props.href} />}
-      className='flex-nowrap rounded-3xl border-0 bg-card px-4 py-3.5 shadow-sm [a]:hover:bg-muted'
-    >
-      <ItemMedia variant='icon' className='text-primary'>
-        <Icon icon={props.icon} size={24} strokeWidth={1.75} className='size-6' />
-      </ItemMedia>
-      <ItemContent className='gap-0'>
-        <ItemTitle className='text-title-3 font-semibold'>{props.title}</ItemTitle>
-        <ItemDescription className='text-callout'>{props.text}</ItemDescription>
-      </ItemContent>
-      <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2.5} className='text-muted-foreground' />
-    </Item>
-  )
 }
 
 interface DirectoryPlace {
@@ -206,15 +177,18 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
         <EmptyState title={t('sourcesEmptyTitle')} body={t('sourcesEmptyBody')} />
       )}
 
-      <Pagination
-        label={t('pages')}
-        page={page}
-        total={Math.max(1, Math.ceil(directory.total / DIRECTORY_PAGE_SIZE))}
-        hrefFor={(target) => directoryHref({ ...state, q }, target)}
-        previousLabel={t('previous')}
-        nextLabel={t('next')}
-        countLabel={t('pageOf', { page, total: Math.max(1, Math.ceil(directory.total / DIRECTORY_PAGE_SIZE)) })}
-      />
+      {/* None on a page past the end, which is no page of them: what stands there leads back to them all. */}
+      {directory.sources.length === 0 ? null : (
+        <Pagination
+          label={t('pages')}
+          page={page}
+          total={Math.max(1, Math.ceil(directory.total / DIRECTORY_PAGE_SIZE))}
+          hrefFor={(target) => directoryHref({ ...state, q }, target)}
+          previousLabel={t('previous')}
+          nextLabel={t('next')}
+          countLabel={t('pageOf', { page, total: Math.max(1, Math.ceil(directory.total / DIRECTORY_PAGE_SIZE)) })}
+        />
+      )}
 
       <div data-slot='directory-more' className='grid gap-3 sm:grid-cols-2'>
         <LinkCard

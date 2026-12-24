@@ -810,6 +810,8 @@ Asked of the user on 2026-10-19, after an independent builder check of this docu
   2026-10-18.
 - Feeds give a size for 337 of 9335 screenshots. The app's page takes any other for a phone's until it comes, so a wide
   one moves the shelf as it arrives. **Milestone 8:** the indexer records the size of each screenshot when it checks it.
+- A source's Apps page is searched in the sidebar's field, which a phone has not. There the list is narrowed only by an
+  address that has the words already. **Milestone 8:** a phone gets a field over the list.
 
 ## Appendix A: the canvas's values
 

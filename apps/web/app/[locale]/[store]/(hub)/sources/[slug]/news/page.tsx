@@ -33,7 +33,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
   })
 }
 
-/** One source's announcements : the way back to the source, the title with its line, then a card for each. */
+/** One source's announcements: the way back to the source, the title with its line, then a card for each. */
 export default async function NewsPage(props: PageProps<'/[locale]/[store]/sources/[slug]/news'>) {
   const params = await props.params
   // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is

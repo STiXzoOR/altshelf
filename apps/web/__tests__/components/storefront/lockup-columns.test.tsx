@@ -20,6 +20,8 @@ function columnsIn(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll('[data-slot="lockup-column"]')] as HTMLElement[]
 }
 
+const SHELF_WORDS = { previous: 'Scroll back', next: 'Scroll forward' }
+
 describe('lockup-columns', () => {
   it('lays fifteen listings out as five columns of three, inside a shelf named for the reader', () => {
     const view = render(
@@ -28,6 +30,7 @@ describe('lockup-columns', () => {
         label='New and updated'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
       />
     )
@@ -47,6 +50,7 @@ describe('lockup-columns', () => {
         label='New and updated'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
       />
     )
@@ -67,7 +71,14 @@ describe('lockup-columns', () => {
 
   it('gives every row a Get of its own, for the source the shelf is of', () => {
     const view = render(
-      <LockupColumns listings={[DELTA]} label='Apps' getLabel='Get' labelWords={LABEL_WORDS} hrefFor={hrefFor} />
+      <LockupColumns
+        listings={[DELTA]}
+        label='Apps'
+        getLabel='Get'
+        labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
+        hrefFor={hrefFor}
+      />
     )
 
     expect(screen.getByRole('button', { name: 'Get Delta' })).toHaveTextContent('Get')
@@ -81,6 +92,7 @@ describe('lockup-columns', () => {
         label='New and updated'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
       />
     )
@@ -98,6 +110,7 @@ describe('lockup-columns', () => {
         label='Carried by the most sources'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
         ranked
       />
@@ -114,6 +127,7 @@ describe('lockup-columns', () => {
         label='New and updated'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
       />
     )
@@ -128,6 +142,7 @@ describe('lockup-columns', () => {
         label='New and updated'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
       />
     )
@@ -144,6 +159,7 @@ describe('lockup-columns', () => {
         label='New and updated'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
       />
     )
@@ -158,6 +174,7 @@ describe('lockup-columns', () => {
         label='New and updated'
         getLabel='Get'
         labelWords={LABEL_WORDS}
+        shelfWords={SHELF_WORDS}
         hrefFor={hrefFor}
         ranked
       />

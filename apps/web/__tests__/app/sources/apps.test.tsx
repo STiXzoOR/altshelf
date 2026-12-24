@@ -38,6 +38,14 @@ describe("a source's apps", () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
   })
 
+  it('says whose apps they are, and leads back to the source', async () => {
+    const view = render(await AppsPage(params()), { device: 'phone' })
+    const title = view.container.querySelector<HTMLElement>('[data-slot="page-title"]')!
+
+    expect(title.querySelector('[data-slot="page-title-eyebrow"]')).toHaveTextContent('STiX Apps')
+    expect(within(title).getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/sources/${SLUG}`)
+  })
+
   it('keeps 28px between the columns of lockups, and no gap between rows the hairlines already part', async () => {
     const view = render(await AppsPage(params()))
 

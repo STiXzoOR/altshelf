@@ -88,7 +88,12 @@ describe('category-tile', () => {
       'font-bold',
       'text-white'
     )
-    expect(shown.tile).toHaveClass('active:scale-97', 'motion-reduce:transition-none', 'focus-visible:ring-3')
+    expect(shown.tile).toHaveClass(
+      'active:scale-97',
+      'motion-reduce:transition-none',
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring'
+    )
     expect(shown.tile).not.toHaveClass('aspect-video')
   })
 

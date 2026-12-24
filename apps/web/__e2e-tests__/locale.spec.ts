@@ -1,10 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 /**
- * §18.5's proof: the prefix, the negotiation and the fallback, on one non-default locale.
- *
- * `de` is a partial catalogue on purpose — the navigation and the notice classes and nothing else — so these also
- * prove that a page whose words have not been translated still renders in English rather than showing a key.
+ * §18.5's proof: the prefix and the negotiation, on one non-default locale whose catalogue is whole. That a missing word
+ * falls back to English is `catalogue.test.ts`'s.
  */
 test('the default locale has no prefix and the second does', async ({ page }) => {
   await page.goto('/apps')
@@ -22,17 +20,16 @@ test('the translated words are translated', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Quellen' }).first()).toBeVisible()
 })
 
-test('a missing key falls back to the default rather than showing the key', async ({ page }) => {
-  // The directory's own words are translated in part: the note at its foot is read on the server, and the form for a
-  // new source is read in the browser. Both are English in every language still.
+test('the directory is German to its foot, and so is the form for a new source', async ({ page }) => {
   await page.goto('/de/sources')
-
+  await expect(
+    page.getByRole('main').getByText('AltShelf zeigt, was Quellen anderer Anbieter veröffentlichen.')
+  ).toBeVisible()
   // A key that reached the screen would read as `hub.` or `submit.` followed by its name.
-  await expect(page.getByRole('main').getByText(/AltShelf lists what third-party sources publish\./)).toBeVisible()
   await expect(page.getByText(/hub\./)).toHaveCount(0)
 
   await page.goto('/de/sources?submit=true')
-  await expect(page.getByLabel('GitHub username')).toBeVisible()
+  await expect(page.getByLabel('GitHub-Benutzername')).toBeVisible()
   await expect(page.getByText(/submit\./)).toHaveCount(0)
 })
 

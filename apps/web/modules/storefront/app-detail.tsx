@@ -22,6 +22,7 @@ import type { VersionView } from '@/data/types'
 import { formatSize, splitSize } from '@/i18n/size'
 import { categoryHref, categoryKey } from '@/modules/hub/categories'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { shelfWordsOf } from '@/modules/shell/shelf-words'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { permissionsOf } from '@/modules/storefront/permission-words'
 import { TRUST_KEYS } from '@/modules/storefront/trust-words'
@@ -113,7 +114,7 @@ function Byline(props: BylineProps) {
     <p className='wrap-anywhere'>
       <IntentLink
         href={`/sources/${source.slug}`}
-        className='relative rounded-xs font-semibold text-white outline-none after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-white/50'
+        className='relative rounded-xs font-semibold text-white outline-none after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:underline focus-visible:ring-2 focus-visible:ring-white'
       >
         {source.name}
       </IntentLink>
@@ -168,6 +169,7 @@ export function AppDetailView(props: AppDetailViewProps) {
   const t = useTranslations('app')
   const words = useTranslations('source')
   const labelWords = labelWordsOf(useTranslations('labels'))
+  const shelfWords = shelfWordsOf(useTranslations('hub'))
   const notices = useTranslations('notices')
   const format = useFormatter()
 
@@ -280,6 +282,7 @@ export function AppDetailView(props: AppDetailViewProps) {
         title={t('preview')}
         names={props.screenshots.map((_, index) => t('screenshotName', { name: app.name, position: index + 1 }))}
         closeLabel={words('close')}
+        shelfWords={shelfWords}
         sensitive={app.sensitive}
         revealLabel={notices('reveal')}
       />

@@ -105,7 +105,7 @@ describe('segmented', () => {
 
     // The thumb writes its depth into the list the ring writes, so the two paint together (`stylesheet.test.ts`). A
     // `shadow-*` or a `ring-0` for the pressed state would take the place of one of them.
-    expect(chosen).toHaveClass('aria-pressed:material-thumb', 'focus-visible:ring-[3px]', 'focus-visible:ring-ring/30')
+    expect(chosen).toHaveClass('aria-pressed:material-thumb', 'focus-visible:ring-2', 'focus-visible:ring-ring')
     expect(chosen.className).not.toMatch(/aria-pressed:(\S+:)?(ring|shadow)-/)
   })
 

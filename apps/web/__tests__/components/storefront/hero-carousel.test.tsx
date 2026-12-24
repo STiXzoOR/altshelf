@@ -14,7 +14,10 @@ const props = {
   eyebrowFor: () => 'Featured',
   hrefFor: (bundleId: string) => `/apps/${bundleId}`,
   actionLabel: 'Get',
-  labelWords: LABEL_WORDS
+  labelWords: LABEL_WORDS,
+  shelfWords: { previous: 'Scroll back', next: 'Scroll forward' },
+  pagesLabel: 'Pages',
+  pageLabel: (page: number) => `Page ${page}`
 }
 
 beforeEach(() => stubMatchMediaAtWidth(1440))
@@ -29,7 +32,11 @@ describe('hero-carousel', () => {
     // Clear glass: the key colour on a publisher's would vanish.
     expect(strip.getByRole('button', { name: 'Get Delta' })).toHaveClass('material-clear', 'text-white')
     expect(view.container.querySelectorAll('[data-slot="editorial-card"][data-variant="expanded"]')).toHaveLength(2)
-    expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
+    expect(
+      within(screen.getByRole('group', { name: 'Pages' }))
+        .getAllByRole('button')
+        .map((dot) => dot.ariaLabel)
+    ).toEqual(['Page 1', 'Page 2'])
     // The wash measures against the chrome's root (`ambient.test.tsx`), so the section must not be its containing block.
     expect(view.container.querySelector('[data-slot="ambient"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).not.toHaveClass('relative', 'isolate')

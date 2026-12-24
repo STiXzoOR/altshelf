@@ -39,7 +39,7 @@ export function VersionsOverlay(props: VersionsOverlayProps) {
           tabIndex={0}
           role='group'
           aria-label={props.title}
-          className='-mx-6 -mb-6 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset'
+          className='-mx-6 -mb-6 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
         >
           {props.children}
         </div>

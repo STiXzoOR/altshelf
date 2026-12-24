@@ -463,6 +463,29 @@ describe('the rest of the results', () => {
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
   })
 
+  it('says when the rest did not come, keeps what there is, and asks again from the same button', async () => {
+    const user = userEvent.setup()
+    stubHub({ search: () => Promise.resolve({ listings: TWO, total: 3, nextOffset: 2 }) })
+    // The query asks once more by itself.
+    fetchSpy.mockRejectedValueOnce(new Error('gone')).mockRejectedValueOnce(new Error('gone'))
+    fetchSpy.mockResolvedValueOnce(Response.json(MORE))
+    render(await results({ q: 'a' }), { searchParams: 'q=a' })
+    const button = await screen.findByRole('button', { name: 'Show more' })
+    await user.click(button)
+    // The focus stays on it while it waits.
+    expect(button).toHaveFocus()
+    expect(button).toBeEnabled()
+
+    expect(await screen.findByText('The search couldn’t be reached', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Alpha/ })).toBeInTheDocument()
+    expect(button).toHaveTextContent('Try again')
+    expect(button).toHaveFocus()
+
+    await user.click(button)
+    expect(await screen.findByRole('link', { name: /Charlie/ })).toBeInTheDocument()
+    expect(screen.queryByText('The search couldn’t be reached')).toBeNull()
+  })
+
   it('offers none when the first page is the whole answer', async () => {
     stubHub({ search: () => Promise.resolve({ listings: TWO, total: 2, nextOffset: null }) })
     render(await results({ q: 'a' }), { searchParams: 'q=a' })
@@ -547,6 +570,15 @@ describe('a search that finds apps and sources', () => {
     await user.click(show.getByRole('button', { name: 'Apps · 2' }))
     expect(screen.queryByRole('region', { name: 'Sources' })).toBeNull()
     expect(screen.getByRole('link', { name: /Alpha/ })).toBeInTheDocument()
+  })
+
+  it('has the chosen kind in the address, so the way back from a result finds it', async () => {
+    stubHub({ search: () => Promise.resolve(BOTH) })
+    render(await results({ q: 'a', show: 'sources' }), { searchParams: 'q=a&show=sources' })
+    const show = within(await screen.findByRole('group', { name: 'Show' }))
+
+    expect(show.getByRole('button', { name: 'Sources · 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('region', { name: 'Apps' })).toBeNull()
   })
 
   it('has a Get beside each app that a store is known for, and an Add beside each source', async () => {

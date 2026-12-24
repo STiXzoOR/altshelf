@@ -4,7 +4,7 @@ import { InformationCircleIcon, InternetAntenna02Icon, PlusSignCircleIcon } from
 import { Badge } from '@altshelf/ui/components/badge'
 import { Card } from '@altshelf/ui/components/card'
 import { JsonLd } from '@/components/json-ld'
-import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
+import { TrustBadge } from '@/components/storefront/trust-badge'
 import { ApiReference } from '@/modules/hub/api-reference'
 import { HubChrome } from '@/modules/hub/chrome'
 import { CONTACT_ADDRESS } from '@/modules/hub/contact'
@@ -19,7 +19,9 @@ import {
   GuideTitle
 } from '@/modules/hub/guide'
 import { breadcrumbs } from '@/modules/seo/structured-data'
+import { labelWordsOf } from '@/modules/shell/labels'
 import { pageMetadata } from '@/modules/storefront/metadata'
+import { trustLabelsOf } from '@/modules/storefront/trust-words'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -48,12 +50,8 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
   const hub = await getTranslations('hub')
   const guide = await getTranslations('guide')
   const status = await getTranslations('status')
-  const trustLabels: TrustLabels = {
-    official: t('trustOfficial'),
-    developer: t('trustDeveloper'),
-    community: t('trustCommunity'),
-    unverified: t('trustUnverified')
-  }
+  const trustLabels = trustLabelsOf(await getTranslations('source'))
+  const labels = labelWordsOf(await getTranslations('labels'))
 
   return (
     <HubChrome hero={<GuideTitle title={t('title')} lede={t('lede')} back={{ href: '/', label: words('back') }} />}>
@@ -86,9 +84,9 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
         <GuideSection title={t('flagsHeading')} className={GUIDE_MEASURE}>
           <p className='text-muted-foreground'>{t('flagsLede')}</p>
           <Card className={GUIDE_CARD}>
-            <GuideTerm term={<Badge variant='warning'>{t('flagNsfw')}</Badge>}>{t('flagNsfwBody')}</GuideTerm>
-            <GuideTerm term={<Badge variant='warning'>{t('flagTweaked')}</Badge>}>{t('flagTweakedBody')}</GuideTerm>
-            <GuideTerm term={<Badge variant='warning'>{t('flagJailbreak')}</Badge>}>{t('flagJailbreakBody')}</GuideTerm>
+            <GuideTerm term={<Badge variant='warning'>{labels.mature}</Badge>}>{t('flagNsfwBody')}</GuideTerm>
+            <GuideTerm term={<Badge variant='warning'>{labels.tweaked}</Badge>}>{t('flagTweakedBody')}</GuideTerm>
+            <GuideTerm term={<Badge variant='warning'>{labels.jailbreak}</Badge>}>{t('flagJailbreakBody')}</GuideTerm>
           </Card>
         </GuideSection>
 
@@ -105,7 +103,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
           <p>{t('contactBody')}</p>
           <a
             href={`mailto:${CONTACT_ADDRESS}`}
-            className='-my-3 inline-flex min-h-11 items-center self-start rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+            className='-my-3 inline-flex min-h-11 items-center self-start rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
           >
             {CONTACT_ADDRESS}
           </a>

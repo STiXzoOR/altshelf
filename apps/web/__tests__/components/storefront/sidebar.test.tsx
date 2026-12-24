@@ -407,6 +407,31 @@ describe('the search field on the Apps page', () => {
     await waitFor(() => expect(screen.getByTestId('query')).toHaveTextContent('delta|1'))
   })
 
+  it('takes the words of the address the reader went back to, and forgets what was still to be sent', async () => {
+    const user = userEvent.setup()
+    function GoBack() {
+      const [, setQuery] = useQueryState('q', parseAsString)
+      return (
+        <button type='button' onClick={() => void setQuery('delta')}>
+          As Back does
+        </button>
+      )
+    }
+    renderSidebar({ search: SEARCH_FIELD }, { pathname: '/apps', searchParams: 'q=delta' }, <GoBack />)
+    const field = screen.getByRole('searchbox', { name: 'Search apps' })
+    await user.clear(field)
+    await user.type(field, 'clip')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(field).toHaveValue('clip')
+    await user.type(field, 's')
+
+    fireEvent.click(screen.getByRole('button', { name: 'As Back does' }))
+
+    await waitFor(() => expect(field).toHaveValue('delta'))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(field).toHaveValue('delta')
+  })
+
   it('returns to the first page as the reader types, rather than showing page three of a new search', async () => {
     const user = userEvent.setup()
     renderSidebar({ search: SEARCH_FIELD }, { pathname: '/apps', searchParams: 'page=3' }, <QueryEcho />)

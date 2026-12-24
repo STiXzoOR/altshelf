@@ -143,6 +143,8 @@ test('the back button restores the previous query', async ({ page }) => {
 
   await page.goBack()
   await expect(page).toHaveURL(/\?q=delta/)
+  // The words in the field are the ones of the page, and not the ones that were typed last.
+  await expect(page.locator('[data-slot="sidebar-search"] input[name="q"]')).toHaveValue('delta')
 })
 
 test('an empty search says nothing matched rather than showing an empty list', async ({ page }) => {

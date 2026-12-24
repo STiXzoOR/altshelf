@@ -443,6 +443,47 @@
 }
 
 /**
+ * Forced colours, as Windows's contrast themes are. They take away every shadow, and a ring is one, and every ground, which
+ * is how a switch says that it is on and a list which of it is chosen. So the focus is an outline there, and what is
+ * chosen has the reader's own colour for it. In no layer, so that no utility has the last word.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  /* What is around one of these clips. */
+  [class*='ring-inset']:focus-visible {
+    outline-offset: -2px;
+  }
+
+  [data-slot='switch'][data-checked],
+  [data-slot='segmented-item'][aria-pressed='true'],
+  [data-slot='segmented-item'][aria-current='page'],
+  [data-slot='tab-bar-tab'][aria-current='page'],
+  [data-slot='sidebar-menu-button'][data-active] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+
+    & > * {
+      background: none;
+      color: inherit;
+    }
+  }
+
+  [data-slot='switch-thumb'],
+  [data-slot='shelf-dot'] > span {
+    background: ButtonText;
+  }
+
+  [data-slot='switch'][data-checked] > [data-slot='switch-thumb'] {
+    background: HighlightText;
+  }
+}
+
+/**
  * Scoped narrowly and pinned by `apps/web/__tests__/conventions/stylesheet.test.ts`. A bare `cursor: pointer` on
  * `a` would put a hand cursor on every link, which no native interface does; on `*` it would put one on plain text.
  */

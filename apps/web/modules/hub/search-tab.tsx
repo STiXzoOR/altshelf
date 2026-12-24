@@ -48,7 +48,7 @@ export async function SearchTab(props: SearchTabProps) {
               <li key={word} className='border-b-[0.5px] border-border'>
                 <IntentLink
                   href={resultHref(word)}
-                  className='flex h-12 items-center gap-3 rounded-xs text-title-3 text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+                  className='flex h-12 items-center gap-3 rounded-xs text-title-3 text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
                 >
                   <Icon icon={Search01Icon} size={18} strokeWidth={2.2} />
                   <span lang='en'>{word}</span>

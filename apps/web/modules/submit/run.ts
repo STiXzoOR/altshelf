@@ -25,6 +25,7 @@ import { entryJson } from '@altshelf/registry/entry-json'
 import { type RegistryEntry, registryEntrySchema } from '@altshelf/registry/schema'
 import type { RegistryIndexEntry } from '@/data/db/registry'
 import type { SubmitResult } from './result.ts'
+import { REFUSALS } from './rules.ts'
 import { submitSchema } from './schema.ts'
 
 export type { RegistryIndexEntry }
@@ -67,7 +68,7 @@ export async function runSubmission(input: unknown, deps: SubmissionDeps): Promi
 
   const url = normaliseFeedUrl(submission.url)
   if (url === null) {
-    return { ok: false, reason: 'invalid', errors: { url: ['must be an HTTPS address'] } }
+    return { ok: false, reason: 'invalid', errors: { url: [REFUSALS.url] } }
   }
   const id = normalizeSourceId(url)
 

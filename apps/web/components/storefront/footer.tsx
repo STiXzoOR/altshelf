@@ -1,6 +1,6 @@
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
-import { Link } from '@/i18n/navigation'
+import { LocaleLink } from '@/components/storefront/locale-link'
 
 /**
  * `apps.apple.com`'s footer (spec §20.5), on a desktop, where the sidebar is: an iPhone and an iPad have the settings
@@ -65,14 +65,14 @@ export function Footer(props: FooterProps) {
             <li key={locale.href + (locale.locale ?? '')} className={ENTRY}>
               {/* The current language is marked in data rather than `aria-current`: the page is current in one
                   language only, and a reader's "current page" is the section the sidebar already marks. */}
-              <Link
+              <LocaleLink
                 href={locale.href}
                 data-current={locale.current === true ? 'true' : undefined}
                 className='hover:text-foreground data-[current=true]:text-foreground'
                 {...(locale.locale === undefined ? {} : { locale: locale.locale, lang: locale.locale })}
               >
                 {locale.label}
-              </Link>
+              </LocaleLink>
             </li>
           ))}
         </ul>

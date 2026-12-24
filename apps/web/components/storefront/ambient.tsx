@@ -4,7 +4,7 @@ import * as React from 'react'
 import Image from 'next/image'
 import { cn } from '@altshelf/ui/lib/utils'
 import { PageTop } from '@/components/storefront/page-top'
-import { Shelf } from '@/components/storefront/shelf'
+import { Shelf, type ShelfDots, type ShelfWords } from '@/components/storefront/shelf'
 import { isOptimisableImage } from '@/lib/image-hosts'
 import type { WashTop } from '@/lib/page-top'
 
@@ -36,6 +36,8 @@ interface AmbientProps {
   washes: readonly (Wash | undefined)[]
   /** What the strip is called, for a reader: "Featured". */
   label: string
+  words: ShelfWords
+  dots: ShelfDots
   children: React.ReactNode
 }
 
@@ -94,9 +96,10 @@ export function Ambient(props: AmbientProps) {
       ) : null}
       <Shelf
         label={props.label}
+        words={props.words}
         columns={props.washes.length === 1 ? 'shelf-cols-1' : 'shelf-cols-1 tablet:shelf-cols-2 desktop:shelf-cols-2'}
         gap='shelf-gap-4'
-        dots
+        dots={props.dots}
         onPageChange={setCurrent}
       >
         {props.children}

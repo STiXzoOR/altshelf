@@ -56,6 +56,17 @@ describe('sensitive', () => {
     expect(screen.queryByRole('button', { name: 'Show artwork' })).toBeNull()
   })
 
+  it('takes the focus from the control that goes away under it', async () => {
+    const view = render(
+      <Sensitive revealLabel='Show this artwork'>
+        <p>artwork</p>
+      </Sensitive>
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Show this artwork' }))
+
+    expect(view.container.querySelector('[data-slot="sensitive"]')).toHaveFocus()
+  })
+
   it('is blurred again on the next page, because revealing is not a preference', async () => {
     const first = render(
       <Sensitive revealLabel='Show artwork'>

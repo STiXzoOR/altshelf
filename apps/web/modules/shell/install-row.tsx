@@ -137,7 +137,7 @@ export function InstallRow(props: InstallRowProps) {
           data-slot='install-row'
           onClick={() => void panel.show(way).catch(() => sayFailed(get('failed')))}
           className={cn(
-            'flex min-h-14 w-full items-center gap-3 rounded-3xl bg-card px-5 py-3 text-start text-title-3 font-semibold phone:text-body shadow-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
+            'flex min-h-14 w-full items-center gap-3 rounded-3xl bg-card px-5 py-3 text-start text-title-3 font-semibold phone:text-body shadow-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
             props.className
           )}
         >

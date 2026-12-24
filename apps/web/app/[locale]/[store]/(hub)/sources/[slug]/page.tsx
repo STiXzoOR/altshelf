@@ -1,24 +1,24 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Flag, Listing } from '@altshelf/constants/catalog'
-import { type Label, labelsOf } from '@altshelf/constants/labels'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+import type { Listing } from '@altshelf/constants/catalog'
+import { labelsOf } from '@altshelf/constants/labels'
 import { JsonLd } from '@/components/json-ld'
 import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
-import { NoticeGate } from '@/components/storefront/notice-gate'
 import { repository } from '@/data/repository'
 import type { SourceDetail } from '@/data/types'
+import { getPathname } from '@/i18n/navigation'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { breadcrumbs, collection } from '@/modules/seo/structured-data'
 import { appLinks, sourceTrail } from '@/modules/seo/trails'
-import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { getActions } from '@/modules/storefront/get-actions'
 import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront/get-links'
+import { labelNotice } from '@/modules/storefront/label-notice'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail'
@@ -26,9 +26,6 @@ import { emptyWords, isForOthers, leftOutOf, shelfOf, UnknownKindLine } from '@/
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
-
-/** The label a reviewer's flag is said as. */
-const LABEL_OF: Readonly<Record<Flag, Label>> = { nsfw: 'mature', tweaked: 'tweaked', jailbreak: 'jailbreak' }
 
 /**
  * The app on the card across the page: the first the publisher features, else the first with screenshots to fill a card.
@@ -63,8 +60,8 @@ function featuredOf(source: SourceDetail, listings: readonly Listing[]): Listing
  * One source's storefront. ADR 0004: every source page is the storefront.
  *
  * No `generateStaticParams`, per §7.2: the catalogue is a few hundred sources and tens of thousands of app pages,
- * and enumerating them would make every deploy reach the database before anything could serve. The page renders on
- * first request and is cached under `source:<slug>`.
+ * and enumerating them would make every deploy wait for all of them. The page renders the first time it is asked for
+ * and is kept until the next deployment (ADR 0048).
  */
 export async function generateMetadata(props: PageProps<'/[locale]/[store]/sources/[slug]'>): Promise<Metadata> {
   const params = await props.params
@@ -99,11 +96,8 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   const store = storeOf(params.store)
   const [shelf, news, now] = await Promise.all([shelfOf(source, store), catalog.news(source.slug), catalog.instant()])
   const listings = shelf.listings
-  const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
   const t = await getTranslations('source')
-  const words = await getTranslations('notices')
   const panel = await getTranslations('get')
-  const format = await getFormatter()
 
   // What everything in it is labelled, for the badges and for the one sentence that explains them (§9).
   const labels = labelsOf({
@@ -113,16 +107,6 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
     kinds: [],
     patreon: false
   })
-  const labelWords = labelWordsOf(await getTranslations('labels'))
-  const flagged = format.list(source.flags.map((flag) => labelWords[LABEL_OF[flag]]))
-  const sentence =
-    source.trust === 'unverified' && source.flags.length > 0
-      ? words('summaryBoth', { labels: flagged })
-      : source.trust === 'unverified'
-        ? words('summaryUnverified')
-        : source.flags.length > 0
-          ? words('summaryFlagged', { labels: flagged })
-          : undefined
 
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
@@ -147,7 +131,13 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
           actions={add.actions}
           note={add.note}
           barAction={add.barAction}
-          share={<CopyLinkButton url={siteUrl(home)} label={panel('copyLink')} copiedLabel={panel('copied')} />}
+          share={
+            <CopyLinkButton
+              url={siteUrl(getPathname({ href: home, locale: params.locale }))}
+              label={panel('copyLink')}
+              copiedLabel={panel('copied')}
+            />
+          }
         />
       }
     >
@@ -167,13 +157,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
         hrefFor={hrefFor}
         home={home}
         reportHref={reportHref(source.slug, source.feedUrl)}
-        notices={
-          sentence === undefined ? undefined : (
-            <NoticeGate notices={notices} dismissLabel={words('dismiss')}>
-              {sentence}
-            </NoticeGate>
-          )
-        }
+        notices={await labelNotice({ labels, about: 'source', isUnreviewed: source.trust === 'unverified' })}
         empty={
           <EmptyState
             title={nothing.title}

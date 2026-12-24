@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import VersionsPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/versions/page'
+import VersionsPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/versions/page'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -48,6 +48,16 @@ describe('the canonical version history', () => {
     expect(list.querySelector('[data-slot="version-date"]')).toHaveClass('text-callout', 'text-muted-foreground')
     expect(list.querySelector('[data-slot="version-notes"]')).toHaveClass('text-body')
     expect(list.querySelector('h2')).not.toHaveClass('text-base')
+  })
+
+  it('names the source whose versions they are, where another carrier comes first', async () => {
+    const [carrier] = CANONICAL.carriers
+    const other = { ...carrier!, source: { ...carrier!.source, slug: 'other', name: 'Other' }, canonical: false }
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, carriers: [other, carrier!] }) })
+
+    expect((await generateMetadata(paramsFor(BUNDLE_ID))).description).toBe(
+      `Every version of Delta ${carrier!.source.name} has published.`
+    )
   })
 
   it('words each release date and each size', async () => {

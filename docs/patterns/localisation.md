@@ -58,7 +58,9 @@ the English one in all of them. A new kind of page that is mostly a publisher's 
 
 Nothing under `packages/ui/src/components` imports a translation runtime. A string the caller knows — a card title, an
 empty state, a button label — arrives as a prop. A string the component owns as behaviour, like the accessible name of
-its own close button, still arrives as a prop, with an English default beside the component.
+its own close button, still arrives as a prop, with an English default beside the component. Where pages of ours are the
+only callers, there is no default and the prop is required: a default nobody replaced is English on a German page, and
+no type says so. A shelf's paddles were.
 
 The cost of getting this wrong is not translation, it is coupling: a primitive that reads `useTranslations` cannot
 render in a story, a unit test, or any route that has not mounted a provider with the right namespace in scope.
