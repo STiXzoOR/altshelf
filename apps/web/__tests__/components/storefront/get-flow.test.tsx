@@ -928,7 +928,7 @@ describe('Add, for a source', () => {
     await userEvent.click(get())
     const dialog = await sheet()
 
-    expect(await within(dialog).findByText('No store takes this app from its source')).toBeInTheDocument()
+    expect(await within(dialog).findByText('No store can install this app from its source')).toBeInTheDocument()
     expect(dialog).not.toHaveTextContent('Pick another installer below')
     expect(within(dialog).queryByRole('radio')).toBeNull()
   })

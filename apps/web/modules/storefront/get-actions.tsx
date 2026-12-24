@@ -45,11 +45,10 @@ export async function getActions(options: GetActionsOptions): Promise<GetActions
   if (!isForStore(resolved, store) || (store !== 'all' && useful?.includes(store) === false)) {
     const stores = useful ?? storesOf(resolved)
     const copy = stores.length === 0 ? recommendedOf(resolved) : null
-    const isRefused = hasRefusedCopy(resolved)
     const line =
-      store !== 'all' && (stores.length > 0 || isRefused)
-        ? app('unavailableOn', { store: app(STORE_NAME_KEYS[store]) })
-        : app(isRefused ? 'refused' : 'unavailable')
+      store === 'all' || stores.length === 0
+        ? app(hasRefusedCopy(resolved) ? 'refused' : 'unavailable')
+        : app('unavailableOn', { store: app(STORE_NAME_KEYS[store]) })
 
     return {
       actions: (

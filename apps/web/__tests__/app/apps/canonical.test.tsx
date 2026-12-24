@@ -550,8 +550,8 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
   })
 
   it.each([
-    ['pal', 'Not available on AltStore PAL'],
-    ['all', 'No store takes this app from its source']
+    ['pal', 'No store can install this app from its source'],
+    ['all', 'No store can install this app from its source']
   ] as const)('says that nobody takes a PAL app whose source every store refuses, under %s', async (store, line) => {
     chooseStore(store)
     const [carrier] = CANONICAL.carriers

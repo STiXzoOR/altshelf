@@ -546,7 +546,7 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
 
       expect(t('unavailableOn', { store: 'Feather' })).toBe('Nicht verfügbar für Feather')
       expect(t('switchTo', { store: 'AltStore PAL' })).toBe('Zu AltStore PAL wechseln')
-      expect(t('refused')).toBe('Kein Store nimmt diese App aus ihrer Quelle an')
+      expect(t('refused')).toBe('Kein Store kann diese App aus ihrer Quelle installieren')
     })
   })
 

@@ -248,7 +248,7 @@
     "unavailableOn": "Not available on {store}",
     "getFrom": "Get {name} from {source}",
     "unavailable": "AltShelf can’t tell which store installs this app",
-    "refused": "No store takes this app from its source",
+    "refused": "No store can install this app from its source",
     "switchTo": "Switch to {store}",
     "seeSource": "See its source",
     "metaCategory": "Every app in {category}, across every source AltShelf indexes.",

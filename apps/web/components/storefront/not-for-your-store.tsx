@@ -16,7 +16,7 @@ interface NotForYourStoreProps {
   /** "Not available on SideStore". */
   line: string
   stores: readonly SwitchTarget[]
-  /** The page of the source it comes from, where nobody can tell which store takes it: there Add works. */
+  /** The page of the source it comes from, where no store has a Get for it: its Add is there. */
   source?: SourceLink | undefined
 }
 
