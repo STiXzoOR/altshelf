@@ -76,13 +76,14 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@takumi-rs/core'],
   reactCompiler: true,
   /**
-   * A quarter of Turbopack's own 20 KB. It copies what is smaller than this into every page that uses it, and
-   * `next/image` and several parts of ours are. Each part that loads late moves the pieces about: the toasts made nine
-   * copies of `next/image`, and the search suggestions as many of the icons, the links and UI SDK's popup core, 53 KB for
-   * a chunk of 19. At 5 KB (2026-12-24) the whole is under the limit again, for about five more small requests on a page
-   * and 1 to 3 KB more in its first load. To be measured again with the budgets of milestone 4e (Task 62).
+   * Turbopack copies what is smaller than this, in bytes of minified code, into every page that uses it. Its own 20 KB
+   * made nine copies of `next/image`, and each part that loads late, as the toasts, the Get panel and the search
+   * suggestions do, makes more: at 5 KB there were still seven of the app icon. At 3 KB (2026-12-24) the whole is 22 KB
+   * smaller, for five to nine more small requests on a page and 1 to 2 KB more in its first load, which the compiled
+   * messages below more than give back. 2 KB would take 11 KB more off the whole and ask for one to three more.
+   * `pnpm size:copies` says which modules are copied, and fails when one of ours is copied too much.
    */
-  experimental: { turbopackChunking: { minChunkSize: 5_000 } },
+  experimental: { turbopackChunking: { minChunkSize: 3_000 } },
   transpilePackages: ['@altshelf/ui', '@altshelf/constants'],
   images: {
     remotePatterns: IMAGE_PATTERNS.map((hostname) => ({
@@ -100,7 +101,14 @@ const nextConfig: NextConfig = {
   }
 }
 
-const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
+/**
+ * The messages are compiled as the site is built, so no reader downloads a parser for them: 8 KB on every page. `t.raw`
+ * does not work with it. `__tests__/i18n/compiled-messages.test.ts` holds what the build makes of them to what they say.
+ */
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: './i18n/request.ts',
+  experimental: { messages: { path: './messages', format: 'json', locales: 'infer', precompile: true } }
+})
 
 // BotID's rewrites proxy its challenge through this origin (spec §10); the plugin adds them and nothing else. Serwist's
 // keeps the tool that builds the service worker out of the bundle.
