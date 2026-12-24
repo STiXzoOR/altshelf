@@ -23,6 +23,17 @@ const hideKeyboard = (page: Page) =>
     viewport.dispatchEvent(new Event('resize'))
   })
 
+/** A reader's pinch, after the keyboard: the part of the page on screen is smaller, and the page is not. */
+const zoomIn = (page: Page, scale: number) =>
+  page.evaluate((zoom) => {
+    const viewport = window.visualViewport!
+    const seen = { width: viewport.width / zoom, height: viewport.height / zoom, scale: zoom }
+    for (const [name, value] of Object.entries(seen)) {
+      Object.defineProperty(viewport, name, { configurable: true, value })
+    }
+    viewport.dispatchEvent(new Event('resize'))
+  }, scale)
+
 /** Where it stands, to the pixel, once two looks a tenth of a second apart agree. */
 async function restingBox(element: Locator) {
   const look = () =>
@@ -185,15 +196,7 @@ test.describe('on a phone', () => {
     await expect.poll(async () => (await restingBox(sheet)).top).toBe(8)
 
     // UI SDK no longer lifts it over the keyboard then, and a short sheet would be at the foot of the page, out of reach.
-    await page.evaluate(() => {
-      const viewport = window.visualViewport!
-      const zoom = 1.8
-      const seen = { width: viewport.width / zoom, height: viewport.height / zoom, scale: zoom }
-      for (const [name, value] of Object.entries(seen)) {
-        Object.defineProperty(viewport, name, { configurable: true, value })
-      }
-      viewport.dispatchEvent(new Event('resize'))
-    })
+    await zoomIn(page, 1.8)
     await expect.poll(async () => Math.abs((await restingBox(sheet)).top - before.top)).toBeLessThanOrEqual(8)
   })
 })
@@ -219,6 +222,8 @@ test.describe('on a phone on its side', () => {
     const box = await restingBox(field)
     expect(Math.min(box.bottom, line) - Math.max(box.top, body.top)).toBeGreaterThanOrEqual(20)
     expect(box.right).toBeLessThanOrEqual(mark.left)
+    // The mark for a finger goes with the head, or it would lie across the field.
+    expect(await sheet.locator('[data-slot="drawer-grabber"]').evaluate((element) => element.clientHeight)).toBe(0)
   })
 })
 
@@ -261,5 +266,16 @@ test.describe('on an iPad on its side', () => {
     const box = await restingBox(field)
     expect(box.bottom).toBeLessThanOrEqual(body.bottom)
     expect(box.top).toBeGreaterThanOrEqual(body.top)
+  })
+
+  test('a pinch with the keyboard up leaves the dialog as it stands without one', async ({ page }) => {
+    const dialog = await openForm(page)
+    const before = await restingBox(dialog)
+    await dialog.getByLabel('Notes').focus()
+    await showKeyboard(page, KEYBOARD)
+    await expect.poll(async () => (await restingBox(dialog)).bottom).toBeLessThanOrEqual(TABLET.height - KEYBOARD)
+
+    await zoomIn(page, 2)
+    await expect.poll(() => restingBox(dialog)).toEqual(before)
   })
 })
