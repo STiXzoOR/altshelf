@@ -4152,8 +4152,9 @@ Written on 2026-12-24 from the review of the data and the server. Follow it in t
 
 **Before the merge**
 
-- [ ] Keep a copy of the catalogue outside the release: `gh release download snapshot --pattern catalogue.db`. The new
-      `index.yml` keeps the file it replaces, but the one in place until the merge does not.
+- [ ] After that day's scheduled Index run has ended, and while none is running, keep a copy of the catalogue outside
+      the release: `gh release download snapshot --pattern catalogue.db`. The new `index.yml` keeps the file it
+      replaces, but the one in place until the merge does not.
 - [ ] Note the live deployment on Vercel, to return to.
 - [ ] `m4e/kinds` is merged into the branch. Its new kinds need every feed read again, and only the first upgrade of the
       old file asks for that.
@@ -4179,7 +4180,9 @@ Written on 2026-12-24 from the review of the data and the server. Follow it in t
       deployment.
   - It failed before "Publish the snapshot": nothing has changed. Run it again.
   - It failed in that step: the release still has `catalogue.db` or `catalogue-previous.db`, and the next run starts
-    from whichever is there. A deployment needs `catalogue.db`, so run Index first.
+    from whichever was uploaded whole. A deployment needs `catalogue.db`, so run Index first. If
+    `gh release view snapshot --json assets` shows an asset in the state `starter`, its upload broke: delete it first,
+    with `gh release delete-asset snapshot <its name>`.
   - Its log says "starting from an empty one": cancel it, and put the copy from the first step back with
     `gh release upload snapshot catalogue.db --clobber`.
 - [ ] Health runs after it, on the snapshot it published. Only sources that do not answer are missing from Today's
@@ -4190,9 +4193,11 @@ Written on 2026-12-24 from the review of the data and the server. Follow it in t
 - [ ] The purge between the two deployments: `/about`, `/sources` and `/api/v1/sources` answer `x-vercel-cache: MISS`
       first and `HIT` after. `/api/health` cannot show this, because it is never kept.
 - [ ] The limit on submissions: the sixth within an hour is refused. Send the address of a source that is already
-      listed, which opens nothing.
-- [ ] The next scheduled Index run is the first to deploy without being asked. Look at it, and at the Health job in it,
-      that day.
+      listed, which opens nothing. If it is not refused, the site is safe without the limit: BotID stands in front of
+      the form, and every submission is a pull request that somebody reads. The form's own address can be limited at the
+      firewall instead. The maintainer decides whether to do that or to leave it at BotID.
+- [ ] The next scheduled Index run is the first of the new workflow to deploy without being asked. Look at it, and at
+      the Health job in it, that day.
 
 **The way back**
 
