@@ -95,7 +95,8 @@ export function decideCategory(input: CategoryInput): CategoryDecision {
     return { category: borrowed, from: 'other-source' }
   }
 
-  const mapped = input.appStoreGenre === undefined ? undefined : GENRE_TO_CATEGORY[input.appStoreGenre]
+  const genre = input.appStoreGenre
+  const mapped = genre !== undefined && Object.hasOwn(GENRE_TO_CATEGORY, genre) ? GENRE_TO_CATEGORY[genre] : undefined
   if (mapped !== undefined) {
     return { category: mapped, from: 'app-store' }
   }

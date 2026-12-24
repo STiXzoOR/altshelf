@@ -85,4 +85,8 @@ describe('decideCategory', () => {
       expect(category).not.toBe('other')
     }
   })
+
+  it.each(['__proto__', 'constructor', 'toString'])('takes the genre %s for one it does not know', (appStoreGenre) => {
+    expect(decideCategory({ ...none, name: 'Plain', appStoreGenre })).toEqual({ category: 'other', from: 'none' })
+  })
 })

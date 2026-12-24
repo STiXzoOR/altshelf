@@ -49,19 +49,36 @@ describe('sources.bySlug', () => {
     })
   })
 
-  it('says whether the source holds a PAL app, which Feather refuses a whole source for', async () => {
+  it('says whether it holds a PAL app and whether it holds any other, which decide who refuses it', async () => {
     await withTestDb(async (db) => {
-      await seed(db, { id: 'pal.example', slug: 'pal' })
-      await seed(db, { id: 'ipa.example', slug: 'ipa' })
       const delta = { bundleId: 'com.delta', name: 'Delta' }
-      await db.insert(appsTable).values({ ...delta, sourceId: 'ipa.example' })
-      await db.insert(appsTable).values({ ...delta, sourceId: 'pal.example' })
-      await db
-        .insert(appsTable)
-        .values({ sourceId: 'pal.example', bundleId: 'com.clip', name: 'Clip', marketplaceId: '1234567890' })
+      const clip = { bundleId: 'com.clip', name: 'Clip', marketplaceId: '1234567890' }
+      const contents = async (slug: string, apps: readonly (typeof delta | typeof clip)[]) => {
+        const id = `${slug}.example`
+        await seed(db, { id, slug })
+        for (const app of apps) {
+          await db.insert(appsTable).values({ ...app, sourceId: id })
+        }
+        const row = await sources.bySlug(db, slug)
+        return [row?.hasPalApp, row?.hasOtherApp]
+      }
 
-      expect((await sources.bySlug(db, 'pal'))?.hasPalApp).toBe(true)
-      expect((await sources.bySlug(db, 'ipa'))?.hasPalApp).toBe(false)
+      expect(await contents('pal', [clip])).toEqual([true, false])
+      expect(await contents('ipa', [delta])).toEqual([false, true])
+      expect(await contents('both', [delta, clip])).toEqual([true, true])
+      expect(await contents('empty', [])).toEqual([false, false])
+    })
+  })
+
+  it('takes an app that installs as PAL for a PAL app where its identifier was never stored', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'old.example', slug: 'old' })
+      const old = { sourceId: 'old.example', name: 'Old', marketplaceId: null }
+      await db.insert(appsTable).values({ ...old, bundleId: 'com.clip', kinds: ['pal'] })
+      expect(await sources.bySlug(db, 'old')).toMatchObject({ hasPalApp: true, hasOtherApp: false })
+
+      await db.insert(appsTable).values({ ...old, bundleId: 'com.delta', kinds: ['ipa'] })
+      expect(await sources.bySlug(db, 'old')).toMatchObject({ hasPalApp: true, hasOtherApp: true })
     })
   })
 

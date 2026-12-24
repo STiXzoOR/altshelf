@@ -13,6 +13,7 @@ import JSON5 from 'json5'
 import { parseTint } from './colors.ts'
 import { parseFeedDate } from './dates.ts'
 import { FeedError } from './feed-error.ts'
+import { settleKinds } from './kinds.ts'
 import { normalizeApps } from './normalize-app.ts'
 import type { News, Source } from './schema.ts'
 import { normalizeSourceId } from './source-id.ts'
@@ -249,7 +250,7 @@ export function parseFeed(input: Uint8Array | string, options: ParseOptions): Pa
 
   return {
     source,
-    apps: normalizeApps(raw['apps'], { warnings }),
+    apps: settleKinds(normalizeApps(raw['apps'], { warnings })),
     news: normalizeNews(raw['news'], warnings),
     warnings: warnings.list()
   }

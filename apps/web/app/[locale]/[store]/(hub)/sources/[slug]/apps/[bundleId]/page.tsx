@@ -86,6 +86,8 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
       kinds: detail.listing.kinds,
       installHref: href,
       feedUrl: source.feedUrl,
+      hasPalApp: source.hasPalApp,
+      hasOtherApp: source.hasOtherApp,
       ...(detail.latest === undefined ? {} : { version: detail.latest.version }),
       ...(detail.latest?.downloadUrl === undefined ? {} : { downloadUrl: detail.latest.downloadUrl }),
       ...(detail.latest?.size === undefined ? {} : { size: detail.latest.size })

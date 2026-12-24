@@ -1,4 +1,4 @@
-import type { StoreId } from '@altshelf/constants/catalog'
+import type { SourceContents, StoreId } from '@altshelf/constants/catalog'
 import type { Client } from '@altshelf/core/deep-links'
 import type { Kind } from '@altshelf/core/kinds'
 
@@ -49,12 +49,6 @@ const HOME_PER_STORE: Record<StoreId, string> = {
   livecontainer: 'https://github.com/LiveContainer/LiveContainer'
 }
 
-/** What `canAddSource` needs to know about a source. */
-export interface SourceContents {
-  /** Whether any app in the source carries a marketplace identifier. */
-  hasPalApp: boolean
-}
-
 /** Every store, in the order a switch offers them. */
 export const STORE_IDS = [
   'pal',
@@ -91,7 +85,16 @@ export function homeOf(store: StoreId): string {
   return HOME_PER_STORE[store]
 }
 
-/** Whether a store accepts a source. Feather refuses a whole source when one app in it is a PAL app. */
+/**
+ * Whether a store accepts a source, by what its client checks of every app in it before it adds the source.
+ *
+ * AltStore PAL refuses the whole source for one app without a marketplace identifier. AltStore Classic, SideStore and
+ * Feather refuse it for one app with an identifier. LiveContainer does not look. The versions this was read in are in
+ * ADR 0046.
+ */
 export function canAddSource(store: StoreId, source: SourceContents): boolean {
-  return store !== 'feather' || !source.hasPalApp
+  if (store === 'livecontainer') {
+    return true
+  }
+  return store === 'pal' ? !source.hasOtherApp : !source.hasPalApp
 }
