@@ -297,5 +297,10 @@
     "rateLimited": "Too many submissions from your connection. Try again in an hour.",
     "bot": "The submission was refused as automated. If you are a person, try again from a normal browser.",
     "failed": "Something went wrong on our side and the submission was not recorded. Try again later."
+  },
+  "pwa": {
+    "offlineTitle": "You’re offline",
+    "offlineBody": "The pages you’ve opened are still here.",
+    "offlineToday": "Go to Today"
   }
 }

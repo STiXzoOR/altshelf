@@ -142,5 +142,10 @@
     "unavailableOn": "Nicht verfügbar für {store}",
     "clientFeather": "Feather",
     "clientLivecontainer": "LiveContainer"
+  },
+  "pwa": {
+    "offlineTitle": "Du bist offline",
+    "offlineBody": "Die Seiten, die du geöffnet hast, sind noch da.",
+    "offlineToday": "Zu Heute"
   }
 }

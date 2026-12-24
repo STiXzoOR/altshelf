@@ -27,6 +27,9 @@ const routes = globSync(['app/**/page.tsx', 'app/**/route.ts', 'app/**/layout.ts
  */
 const THE_LOCALE_SHELL = 'app/[locale]/layout.tsx'
 
+/** And the service worker, whose parameters are its own two files. It is built with the site and reads no catalogue. */
+const THE_WORKER = 'app/serwist/[path]/route.ts'
+
 describe('parameters are not enumerated at build', () => {
   it('finds the routes it guards', () => {
     expect(routes.length).toBeGreaterThan(0)
@@ -36,7 +39,7 @@ describe('parameters are not enumerated at build', () => {
     // An export rather than the word: a page explaining in a comment why it has none would otherwise fail this.
     const exported = /export\s+(?:async\s+)?(?:function|const)\s+generateStaticParams/
     const offenders = routes
-      .filter((route) => route !== THE_LOCALE_SHELL)
+      .filter((route) => route !== THE_LOCALE_SHELL && route !== THE_WORKER)
       .filter((route) => exported.test(readFileSync(join(web, route), 'utf8')))
 
     expect(offenders).toEqual([])

@@ -1,0 +1,104 @@
+import { assetKey, assetsOf, mayKeep } from './rules.ts'
+
+export const PAGES_CACHE = 'pages'
+export const ASSETS_CACHE = 'assets'
+
+interface KeptPagesOptions {
+  /** Has a file of the build kept, or finds that it already is. */
+  keepAsset: (url: string, event: ExtendableEvent) => Promise<unknown>
+}
+
+/** What a request remembers from its start to its answer. Serwist makes one for each. */
+interface RequestState {
+  switches?: number
+}
+
+interface Started {
+  state?: RequestState
+}
+
+interface Answered extends Started {
+  response: Response
+}
+
+interface Found extends Started {
+  cachedResponse?: Response | undefined
+}
+
+interface Updated {
+  newResponse: Response
+  event: Event
+}
+
+/**
+ * The pages kept for later: a plugin for Serwist's strategy, and what a store switch does to them.
+ *
+ * One address is another page for each store (ADR 0048), and the store is a cookie this worker never reads. So the
+ * pages kept are always of one store: a switch drops them all, and an answer to a request from before the switch is not
+ * kept however late it comes.
+ *
+ * A page is kept with the scripts and styles it names, and is not shown without them. A page from an older deployment
+ * is therefore either whole or not there, and the offline page is shown instead.
+ */
+export class KeptPages {
+  readonly #keepAsset: KeptPagesOptions['keepAsset']
+  #switches = 0
+  #dropped: Promise<unknown> = Promise.resolve()
+
+  constructor(options: KeptPagesOptions) {
+    this.#keepAsset = options.keepAsset
+  }
+
+  /** Drops every kept page: the reader's store is another. */
+  async forget(): Promise<void> {
+    this.#switches += 1
+    this.#dropped = caches.delete(PAGES_CACHE)
+    await this.#dropped
+  }
+
+  /** Whether the page at an address can be shown without a network. */
+  async has(address: string): Promise<boolean> {
+    await this.#dropped
+    const page = await caches.match(address, { cacheName: PAGES_CACHE, ignoreVary: true })
+
+    return page !== undefined && (await this.#isWhole(page))
+  }
+
+  readonly handlerWillStart = async (started: Started): Promise<void> => {
+    if (started.state !== undefined) {
+      started.state.switches = this.#switches
+    }
+  }
+
+  readonly cacheWillUpdate = async (answered: Answered): Promise<Response | null> => {
+    await this.#dropped
+
+    return this.#isCurrent(answered) && mayKeep(answered.response) ? answered.response : null
+  }
+
+  readonly cacheDidUpdate = async (updated: Updated): Promise<void> => {
+    const html = await updated.newResponse.clone().text()
+    await Promise.allSettled(assetsOf(html).map((url) => this.#keepAsset(url, updated.event as ExtendableEvent)))
+  }
+
+  readonly cachedResponseWillBeUsed = async (found: Found): Promise<Response | null> => {
+    const page = found.cachedResponse
+
+    return page !== undefined && this.#isCurrent(found) && (await this.#isWhole(page)) ? page : null
+  }
+
+  #isCurrent(started: Started): boolean {
+    return started.state?.switches === this.#switches
+  }
+
+  async #isWhole(page: Response): Promise<boolean> {
+    const files = assetsOf(await page.clone().text())
+    const kept = await Promise.all(
+      files.map((file) =>
+        caches.match(assetKey(new URL(file, location.origin).href), { cacheName: ASSETS_CACHE, ignoreVary: true })
+      )
+    )
+
+    return kept.every((file) => file !== undefined)
+  }
+}

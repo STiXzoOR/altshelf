@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import { useRouter } from '@/i18n/navigation'
+import { forgetPages } from '@/modules/shell/kept-pages'
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
 import { storeCookie, storeFromCookies, storeOf } from '@/modules/shell/store-cookie'
 import { rememberOpener } from '@/modules/shell/switch-focus'
@@ -48,6 +49,7 @@ export function useStore(known?: StoreFilter): [StoreFilter, (value: StoreFilter
     (value: StoreFilter) => {
       rememberOpener()
       document.cookie = storeCookie(value, { secure: window.location.protocol === 'https:' })
+      forgetPages()
       for (const listener of listeners) {
         listener()
       }

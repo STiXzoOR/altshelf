@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
+import { withSerwist } from '@serwist/turbopack'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 import { EDGE_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
@@ -73,5 +74,6 @@ const nextConfig: NextConfig = {
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
-// BotID's rewrites proxy its challenge through this origin (spec §10); the plugin adds them and nothing else.
-export default withBotId(withNextIntl(nextConfig))
+// BotID's rewrites proxy its challenge through this origin (spec §10); the plugin adds them and nothing else. Serwist's
+// keeps the tool that builds the service worker out of the bundle.
+export default withBotId(withNextIntl(withSerwist(nextConfig)))

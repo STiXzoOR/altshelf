@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
+import { SerwistProvider } from '@serwist/turbopack/react'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { BotIdClient } from 'botid/client'
@@ -13,6 +14,7 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
 import { QueryProvider } from '@/modules/hub/query-provider'
+import { KeepPage } from '@/modules/shell/kept-pages'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
 import '../../styles/globals.css'
@@ -112,7 +114,17 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
           <NuqsAdapter>
             <QueryProvider>
               <ThemeProvider>
-                {props.children}
+                {/* `KeepPage` does what `cacheOnNavigation` would, once per page rather than per letter of a search. The
+                    banner says when the network is back, so nothing reloads under a reader. */}
+                <SerwistProvider
+                  swUrl='/serwist/sw.js'
+                  disable={process.env.NODE_ENV !== 'production'}
+                  cacheOnNavigation={false}
+                  reloadOnOnline={false}
+                >
+                  {props.children}
+                  <KeepPage />
+                </SerwistProvider>
                 <DeferredImages />
               </ThemeProvider>
             </QueryProvider>

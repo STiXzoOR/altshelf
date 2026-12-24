@@ -161,3 +161,10 @@ The hub's front, chosen by rule from what the feeds publish and never written by
 with the day of the last index run: the **feature**, a news item about an app; the **spotlight**, one source with the
 apps it puts first; and the **picks**, the apps a second source features. A card's **candidates** are everything its
 rule lets in, and mature content is never one.
+
+## Kept page
+
+A page the service worker holds for when there is no network. All of them are of the reader's current store, because one
+address is another page for each store (ADR 0048), and choosing another store drops them. A kept page is shown only when
+it is **whole**: every script and style it names is held too. A page that was never opened is answered by the **offline
+page** instead. _Avoid_: cached page, which is one the edge holds for everybody.

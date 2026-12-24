@@ -28,7 +28,8 @@ const PAGES = [
   // every next-intl example ships — would skip it.
   '/sources/stix/apps/com.rileytestut.Delta',
   '/sources/stix/apps/com.rileytestut.Delta/versions',
-  '/apps/org.dolphin-emu.dolphinios'
+  '/apps/org.dolphin-emu.dolphinios',
+  '/offline'
 ]
 
 describe('the proxy matcher', () => {
@@ -70,7 +71,9 @@ describe('the proxy matcher', () => {
     '/brand.css',
     '/favicon.ico',
     '/opengraph-image.png',
-    '/_next/static/chunk.js'
+    '/_next/static/chunk.js',
+    // The service worker. A redirect would be an error to a browser that asks for it.
+    '/serwist/sw.js'
   ])('never runs on %s', (pathname) => {
     // Feeds and the public API are data (§18.1). A feed that changed shape by locale would be a different feed.
     expect(runs(pathname, { headers: GERMAN })).toBe(false)
