@@ -22,8 +22,8 @@ export const SHEET_SCRIM_CLASSNAME = '[--sheet-backdrop:var(--scrim)]'
 
 /**
  * How a surface of glass comes and goes: it grows, and never fades. An opacity on it, or on anything around it, puts the
- * frost out for as long as it runs (`globals.css`). It is a transition and not `animate-in`, whose keyframes write an
- * opacity and a filter whether they are asked to or not.
+ * frost out for as long as it runs. A phone's product bar alone fades, for Safari's sake (`globals.css`). It is a
+ * transition and not `animate-in`, whose keyframes write an opacity and a filter whether they are asked to or not.
  */
 export const OVERLAY_ZOOM_CLASSNAME =
   'transition-[scale] duration-100 data-ending-style:scale-95 data-starting-style:scale-95 motion-reduce:transition-none'

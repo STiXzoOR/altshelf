@@ -4,8 +4,10 @@ import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { BackLink, type BackTarget } from '@/components/storefront/back-link'
+import { PageTop } from '@/components/storefront/page-top'
 import { fourCornerGradient } from '@/lib/four-corner'
 import { isOptimisableImage } from '@/lib/image-hosts'
+import { headerTop } from '@/lib/page-top'
 import { tintPair, tintStyle } from '@/lib/tint'
 import { UNDER_CLEARANCE } from '@/modules/shell/clearance'
 
@@ -61,8 +63,10 @@ const EDGE_TO_EDGE = '-ms-(--dock) ps-[calc(var(--dock)+var(--spare))] pe-(--spa
 export function Hero(props: HeroProps) {
   const art = props.sensitive === true ? undefined : props.art
   // Each darkened until white reads on it, as on a category's tile: a source's words lie on these.
-  const corners = fourCornerGradient((props.colours ?? []).flatMap((colour) => tintPair(colour)?.tint ?? []))
+  const colours = (props.colours ?? []).flatMap((colour) => tintPair(colour)?.tint ?? [])
+  const corners = fourCornerGradient(colours)
   const hasTint = tintPair(props.tint) !== undefined
+  const top = headerTop({ tint: props.tint, hasArt: art !== undefined, colours })
 
   return (
     <header
@@ -76,6 +80,7 @@ export function Hero(props: HeroProps) {
         props.className
       )}
     >
+      <PageTop light={top} dark={top} />
       {/* The filter is outside the shade, so it gives back the colour that black takes from the icon. A grey has none
           to give back: a white icon stays exactly as dark as the shade and the veil leave it. */}
       <div
@@ -108,6 +113,13 @@ export function Hero(props: HeroProps) {
         {art === undefined ? null : <div data-slot='hero-veil' className='absolute inset-0 bg-black/25' />}
         <div data-slot='hero-shade' className='absolute inset-0 bg-linear-to-b from-black/40 to-black/72' />
       </div>
+      {/* The icon may be any colour, and what Safari paints above the header is one, on a phone and on an iPad. There
+          the header starts from that. */}
+      <div
+        data-slot='hero-edge'
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-(--page-top) to-transparent hero-edge'
+      />
 
       <div
         data-slot='hero-content'

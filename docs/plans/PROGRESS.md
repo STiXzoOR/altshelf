@@ -21,7 +21,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 54 | ✅ complete |
 | 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 15 | 🔨 in progress |
-| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 79 | 26 | 🔨 in progress |
+| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 80 | 43 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 16 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -56,17 +56,17 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4d | F — the store as a rewrite | 1 | 1 | ✅ |
 | 4d | G — delivery | 2 | 2 | ✅ |
 | 4d | H — the gate | 3 | 2 | 🔨 |
-| 4e | A — the record | 5 | 2 | 🔨 |
-| 4e | B — the design system: device classes, materials, grounds, type | 6 | 0 | 🔨 |
-| 4e | C — the brand: the cabinet in code | 5 | 0 | 🔨 |
+| 4e | A — the record | 5 | 3 | 🔨 |
+| 4e | B — the design system: device classes, materials, grounds, type | 6 | 4 | 🔨 |
+| 4e | C — the brand: the cabinet in code | 5 | 3 | 🔨 |
 | 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
-| 4e | E — a category and labels for every app | 7 | 4 | 🔨 |
-| 4e | F — the chrome | 6 | 0 | 🔨 |
+| 4e | E — a category and labels for every app | 7 | 6 | 🔨 |
+| 4e | F — the chrome | 6 | 5 | 🔨 |
 | 4e | G — the furniture | 10 | 5 | 🔨 |
 | 4e | H — Get, from anywhere | 5 | 5 | ✅ |
-| 4e | I — the pages | 13 | 5 | 🔨 |
+| 4e | I — the pages | 13 | 6 | 🔨 |
 | 4e | J — the PWA | 6 | 1 | 🔨 |
-| 4e | K — the review loop and the gate | 5 | 0 | ⬜ |
+| 4e | K — the review loop and the gate | 6 | 1 | 🔨 |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
 | 5 | C — home, the sources directory, news and about | 6 | 6 | ✅ |
@@ -93,19 +93,11 @@ Every task not yet settled, in the order it is meant to be done.
 | Milestone | Phase | Task | Steps ticked |
 | --- | --- | --- | --- |
 | 4d | H | 16. the store in the path, so the edge can cache a page | 0/0 |
-| 4e | A | 1b. the controls on UI SDK | 4/5 |
 | 4e | A | 1c. the overlays on UI SDK, and Base UI leaves | 1/4 |
 | 4e | A | 1d. tsrs, and Cloudflare's oxlint preset | 0/3 |
-| 4e | B | 2. the three device classes | 3/7 |
-| 4e | B | 3. the materials | 6/10 |
-| 4e | B | 4. the radii — the stale comment and the sheet's corner | 2/6 |
-| 4e | B | 5. the dark page ground follows the chrome | 3/7 |
-| 4e | B | 6. the type roles follow the chrome | 2/7 |
+| 4e | B | 6. the type roles follow the chrome | 6/7 |
 | 4e | B | 7. Phase B gate and `DESIGN.md` | 2/6 |
-| 4e | C | 8. the mark's geometry | 3/6 |
 | 4e | C | 9. `LogoMark` and the wordmark | 0/10 |
-| 4e | C | 10. the icon and the raster assets | 5/8 |
-| 4e | C | 11. the manifest, the head and the Open Graph card | 3/6 |
 | 4e | C | 12. Phase C gate | 0/4 |
 | 4e | D | 16a. spike — where the proxy runs, and what the edge will cache | 5/7 |
 | 4e | D | 16b. the store in the path (milestone 4d's Task 16) | 3/4 |
@@ -114,21 +106,13 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | D | 16e. links prefetch on intent, not on sight | 4/6 |
 | 4e | D | 16f. production is built in GitHub Actions and deployed prebuilt | 5/6 |
 | 4e | D | 17. Phase D gate | 0/4 |
-| 4e | E | 22. labels for every app | 4/6 |
-| 4e | E | 23. flag suggestions, never applied | 2/4 |
 | 4e | E | 24. Phase E gate | 2/5 |
-| 4e | F | 25. `tab-bar` is the iOS 26 floating tab bar | 5/6 |
-| 4e | F | 26. the chrome is chosen by device class, and the menu bar goes | 6/9 |
-| 4e | F | 27. the sidebar is a floating glass panel, headed by the store switcher | 7/8 |
-| 4e | F | 28. `settings-sheet` holds the preferences on every device | 3/7 |
-| 4e | F | 29. `store-picker` is the store switcher's sheet on a phone | 4/5 |
 | 4e | F | 30. Phase F gate | 0/3 |
 | 4e | G | 31. `lockup` is the one app row, with labels | 6/7 |
 | 4e | G | 36. search suggests as you type | 0/5 |
 | 4e | G | 38. every glass element frosts what is really behind it | 0/4 |
 | 4e | G | 38a. motion, and the affordances that need a mouse | 0/5 |
 | 4e | G | 39. Phase G gate | 0/4 |
-| 4e | I | 45. Today's data, by rule from the feeds | 9/11 |
 | 4e | I | 46. the Today page | 0/10 |
 | 4e | I | 49. the sources directory and the source page | 0/6 |
 | 4e | I | 50. the app page, and version history as a dialog or a pushed page | 0/9 |
@@ -186,4 +170,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**257 of 350 tasks settled** across 13 plan documents.
+**274 of 351 tasks settled** across 13 plan documents.

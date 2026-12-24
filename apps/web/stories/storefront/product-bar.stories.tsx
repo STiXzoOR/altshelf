@@ -4,7 +4,7 @@ import { Button } from '@altshelf/ui/components/button'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { ProductBar } from '@/components/storefront/product-bar'
 
-/** On a phone, scroll: the bar slides in between 250 and 330px. There is none on an iPad or a desktop. */
+/** On a phone, scroll: the bar fades in between 250 and 330px. There is none on an iPad or a desktop. */
 const meta: Meta<typeof ProductBar> = {
   title: 'Storefront/Product bar',
   component: ProductBar,

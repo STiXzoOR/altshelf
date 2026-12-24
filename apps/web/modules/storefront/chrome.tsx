@@ -122,7 +122,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
   }
 
   return (
-    <div data-slot='storefront-chrome' className='relative isolate' style={props.tintStyle}>
+    <div data-slot='storefront-chrome' className='relative isolate bg-background' style={props.tintStyle}>
       <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
           <TabBar

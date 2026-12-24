@@ -108,8 +108,11 @@ function ToastClose({
 
 /**
  * Where every toast shows: the top of the screen, in the browser's top layer, so over a modal sheet as well, and
- * under a phone's product bar. Mounted once,
- * near the end of the page; `toast()` then works from anywhere.
+ * under a phone's product bar. Mounted once, near the end of the page; `toast()` then works from anywhere.
+ *
+ * It is an open popover from the start, and Safari on an iPhone paints a flat strip behind the clock and behind its
+ * address bar for as long as one is displayed. So it is not displayed until it holds a toast. What reads a toast out is
+ * UI SDK's own live region, elsewhere in the page and there from the start.
  *
  * A toast that goes by itself has no Close. One that stays, or offers something to do, has.
  */
@@ -136,7 +139,7 @@ function ToastProvider({
       aria-label={label}
       // It says "Loading" of an action that takes its time, in English. No toast here has one.
       pendingAnnouncement=''
-      className='pointer-events-none toast-corner w-max max-w-[calc(100vw-var(--spacing)*4)] [&>ol]:flex [&>ol]:flex-col [&>ol]:items-center [&>ol]:gap-2'
+      className='pointer-events-none toast-corner not-has-data-[slot=toast]:hidden w-max max-w-[calc(100vw-var(--spacing)*4)] [&>ol]:flex [&>ol]:flex-col [&>ol]:items-center [&>ol]:gap-2'
     >
       {(item) => (
         <Toast>
