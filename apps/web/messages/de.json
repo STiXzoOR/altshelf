@@ -46,7 +46,6 @@
     "browseCategories": "Nach Kategorie stöbern",
     "searchLabel": "Apps suchen",
     "shelfHappening": "Aktuell",
-    "featuredLede": "Ausgewählt aus allen Quellen, die AltShelf indexiert",
     "footerLocales": "Sprache",
     "footerLinks": "Mehr",
     "footerGithub": "GitHub",
@@ -63,7 +62,15 @@
     "sourcesLede": "Alle Quellen, die AltShelf indexiert, und was ein Prüfer darüber entschieden hat, wer sie veröffentlicht.",
     "sourcesCount": "{count, plural, one {# Quelle} other {# Quellen}}",
     "newsTitle": "Neuigkeiten",
-    "newsLede": "Was die von AltShelf indexierten Quellen angekündigt haben, das Neueste zuerst."
+    "newsLede": "Was die von AltShelf indexierten Quellen angekündigt haben, das Neueste zuerst.",
+    "featureEyebrow": "Von {source}",
+    "picksFrom": "Empfehlungen von {source}",
+    "spotlightEyebrow": "Quelle im Fokus",
+    "shelfStart": "Quellen für den Anfang",
+    "catalogueTitle": "Apps und Spiele",
+    "catalogueLede": "Alle Apps und alle Spiele aus allen Quellen, die AltShelf indexiert.",
+    "emptyTitle": "Noch nichts hier",
+    "emptyBody": "Keine Quelle hat etwas veröffentlicht, das der letzte Durchlauf lesen konnte."
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",

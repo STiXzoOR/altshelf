@@ -8,6 +8,7 @@ import {
   aboutCard,
   appCard,
   appsCard,
+  catalogueCard,
   categoryCard,
   emulatorsCard,
   gamesCard,
@@ -79,6 +80,20 @@ describe('the site’s own pages', () => {
       count: '3 apps',
       icons: [icon, { name: 'Provenance', url: PROVENANCE.app.iconUrl }]
     })
+  })
+
+  it('the whole catalogue is the most carried, games among them, and how many there are', async () => {
+    const shelves = vi.fn<HubRepository['shelves']>(() =>
+      Promise.resolve([{ kind: 'popular', listings: [DELTA, PROVENANCE] }])
+    )
+    stubHub({ shelves })
+    expect(await catalogueCard(LOCALE)).toEqual({
+      shape: 'list',
+      title: 'Apps and games',
+      count: '3 apps',
+      icons: [icon, { name: 'Provenance', url: PROVENANCE.app.iconUrl }]
+    })
+    expect(shelves).toHaveBeenCalledWith('all')
   })
 
   it('Games is the most carried of them, and how many there are', async () => {

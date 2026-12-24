@@ -939,6 +939,82 @@ describe('today (redesign spec §7.6)', () => {
     })
   })
 
+  /** Gives every app what the catalogue's featured shelf asks for. */
+  const givenFeatured = async (db: Db, subtitle: string | null = 'A line of its own') => {
+    await db
+      .update(catalogTable)
+      .set({ subtitle, screenshots: [{ url: 'https://cdn.example.invalid/1.png', width: 1170, height: 2532 }] })
+  }
+
+  it('gives the app card another featured app every day, with a line of its own, and never the feature’s', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db)
+
+      let yesterday: string | undefined
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+
+        expect(front.app?.app.subtitle).toBe('A line of its own')
+        expect(front.app?.app.bundleId).not.toBe(front.feature?.listing.app.bundleId)
+        expect(front.app?.app.bundleId).not.toBe(yesterday)
+        yesterday = front.app?.app.bundleId
+      }
+    })
+  })
+
+  it('has no app card where no featured app has a line of its own', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db, null)
+
+      expect(await todayOf('all')).not.toHaveProperty('app')
+    })
+  })
+
+  it('puts no app on a card that no store installs, because the card would have no Get', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db)
+      await db.update(appsTable).set({ kinds: [] })
+      await db.update(catalogTable).set({ kinds: [] })
+
+      const front = await todayOf('all')
+
+      for (const card of ['feature', 'app', 'picks', 'spotlight']) {
+        expect(front, card).not.toHaveProperty(card)
+      }
+      expect(front.newAndUpdated).toHaveLength(3)
+    })
+  })
+
+  it('gives the feature the item’s colour, then its app’s, then its source’s', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      expect((await todayOf('all')).feature?.tint).toBe('oklch(0.7 0.1 200)')
+
+      await db.update(appsTable).set({ tint: 'oklch(0.5 0.1 20)' })
+      expect((await todayOf('all')).feature?.tint).toBe('oklch(0.5 0.1 20)')
+
+      await db.update(newsTable).set({ tint: 'oklch(0.4 0.1 90)' })
+      expect((await todayOf('all')).feature?.tint).toBe('oklch(0.4 0.1 90)')
+    })
+  })
+
+  it('says what the spotlight’s source says of itself, its subtitle before its description', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, () => ({ subtitle: 'Free software', description: 'All of it.' }))
+      expect((await todayOf('all')).spotlight?.line).toBe('Free software')
+
+      await db.update(sourcesTable).set({ subtitle: null })
+      expect((await todayOf('all')).spotlight?.line).toBe('All of it.')
+
+      await db.update(sourcesTable).set({ description: null })
+      expect((await todayOf('all')).spotlight).not.toHaveProperty('line')
+    })
+  })
+
   it('keeps a version dated far ahead out of new and updated', async () => {
     await withCatalogDb(async (db) => {
       await givenThree(db, INDEXED)

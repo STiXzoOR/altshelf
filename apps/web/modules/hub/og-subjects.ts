@@ -129,6 +129,19 @@ export async function appsCard(locale: string): Promise<OgCard> {
   }
 }
 
+export async function catalogueCard(locale: string): Promise<OgCard> {
+  const t = await getTranslations({ locale, namespace: 'hub' })
+  const [front, others, stats] = await Promise.all([hub().shelves('all'), newest(), hub().stats()])
+  const popular = front.find((shelf) => shelf.kind === 'popular')?.listings ?? []
+
+  return {
+    shape: 'list',
+    title: t('catalogueTitle'),
+    count: t('resultCount', { count: stats.apps }),
+    icons: await appIcons([...popular, ...others])
+  }
+}
+
 /** Never `null`, unlike a category's: the page is there before the first game is. */
 export async function gamesCard(locale: string): Promise<OgCard> {
   const t = await getTranslations({ locale, namespace: 'hub' })

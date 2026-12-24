@@ -18,6 +18,8 @@ const KEPT_BY_PATH = [
   '/categories/utilities',
   '/categories/utilities/recent',
   '/de/categories/utilities/name',
+  '/catalogue',
+  '/de/catalogue/recent',
   '/games',
   '/de/games',
   '/games/emulators',

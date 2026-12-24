@@ -1,32 +1,33 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
-import { Skeleton } from '@altshelf/ui/components/skeleton'
+import type { Listing, SourceView } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { CategoryTile } from '@/components/storefront/category-tile'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
-import type { HealthLabels } from '@/components/storefront/health-dot'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { NewsCard } from '@/components/storefront/news-card'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
-import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
+import { PicksCard } from '@/components/storefront/picks-card'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
-import { SourceCard } from '@/components/storefront/source-card'
 import { SourceIcon } from '@/components/storefront/source-icon'
+import { SourceRow } from '@/components/storefront/source-row'
+import { SourceSpotlight } from '@/components/storefront/source-spotlight'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
-import { CATEGORY_ITEMS, categoryHref, categoryKey } from '@/modules/hub/categories'
+import type { TodayFront } from '@/data/hub-types'
+import { tintStyle } from '@/lib/tint'
+import { categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
+import { listHref } from '@/modules/hub/list-address'
 import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
-import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
+import { CATALOGUE_LIST } from '@/modules/shell/tabs'
 import { appTarget } from '@/modules/storefront/get-links'
 import { sharePreview } from '@/modules/storefront/metadata'
 
@@ -48,240 +49,219 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]'>): P
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
 
-/** How many top sources and how many news items the front carries. */
-const TOP_SOURCES = 12
-const NEWS_ITEMS = 6
-/** How many of the largest categories have a shelf here. */
-const CATEGORY_SHELVES = 3
+/** How many of the top sources the page offers: two rows of three. */
+const SOURCES_SHOWN = 6
 
 /**
- * Every shelf below the fold skips its layout and paint until it comes near the viewport. The front is the one
- * page with sixteen hundred elements, and style and layout were a third of its blocking time on the preview; the
- * intrinsic size keeps the scrollbar honest while a shelf is skipped. The accessibility tree is unaffected. What
- * skips its paint also clips it, so the section bleeds as its shelf does.
+ * Every shelf below the fold skips its layout and paint until it comes near the viewport. Style and layout were a third
+ * of this page's blocking time on the preview; the intrinsic size keeps the scrollbar honest while a shelf is skipped.
+ * The accessibility tree is unaffected. What skips its paint also clips it, so the section bleeds as its shelf does.
  */
 const BELOW_FOLD = 'bleed [content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
-/**
- * §19.3: whole cards across the column, as apps.apple.com fits them — one Today card on a phone, two on a tablet,
- * three on a desktop; chart cards two across on a phone and a tablet, four from `lg`, five from `xl`.
- */
-const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'
-/** The charts dump: 20 between chart cards on a phone and a tablet, 24 from `lg`. */
-const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
-/** Event cards: a fixed 298 below `lg`, as the Apps dump lays them, then three across. */
+/** Event cards: a fixed 298 below `lg`, then three across. */
 const NEWS_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
 interface FrontProps {
-  /** The reader's store, from the page's path (ADR 0048). */
-  store: StoreFilter
-}
-
-/** A row of Today cards, and the level their titles sit at in the page's outline. */
-interface TodayRowProps {
-  listings: readonly Listing[]
-  level: 2 | 3
+  front: TodayFront
 }
 
 /**
- * Everything on the front that needs the catalogue (§19.7), in the App Store's order: featured cards, what is new,
- * what the most sources carry, the top sources, a shelf per large category, the latest news, the categories and
- * the numbers.
+ * Today's cards and shelves (redesign §7.6), in the approved order: the feature, an app beside a source's picks, what is
+ * new, the spotlight, what the most sources carry, sources to start with and the news.
  *
- * Its own component, awaited by the page: the shell and the body read as two things, which is §20.6's
- * model. Reading the catalogue above the boundary makes the whole route build-time work, and a build has no
- * database: CI found that rather than a reviewer, because a local build had one in the environment.
+ * What stands on each is `hub().today`'s choice. A card or a shelf with nothing in it is not here, and leaves no heading.
  */
 async function Front(props: FrontProps) {
-  const catalogue = hub()
-  const store = props.store
-  const [shelves, categories, topSources, news, stats, now] = await Promise.all([
-    catalogue.shelves(store),
-    catalogue.categories(store),
-    catalogue.topSources(TOP_SOURCES, store),
-    catalogue.news(NEWS_ITEMS, store),
-    catalogue.stats(),
-    catalogue.instant()
-  ])
+  const front = props.front
+  const now = await hub().instant()
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
+  const get = await getTranslations('get')
   const source = await getTranslations('source')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const format = await getFormatter()
+  const app = front.app
+  const feature = front.feature
+  const picks = front.picks
+  const spotlight = front.spotlight
 
-  const listingsOf = (kind: 'featured' | 'recent' | 'popular'): readonly Listing[] =>
-    shelves.find((shelf) => shelf.kind === kind)?.listings ?? []
-  const featured = listingsOf('featured')
-  const recent = listingsOf('recent')
-  const popular = listingsOf('popular')
-  /** The apps the page already holds in a category, each once, which are what its tile is painted from. */
-  const appsIn = (category: string): readonly AppView[] => [
-    ...new Map(
-      shelves
-        .flatMap((shelf) => shelf.listings)
-        .filter((listing) => listing.app.category === category)
-        .map((listing) => [listing.app.bundleId, listing.app])
-    ).values()
-  ]
-  const byCategory = shelves
-    .flatMap((shelf) =>
-      shelf.kind === 'category' && shelf.listings.length > 0
-        ? [{ category: shelf.category, listings: shelf.listings }]
-        : []
-    )
-    .slice(0, CATEGORY_SHELVES)
-
-  if (shelves.every((shelf) => shelf.listings.length === 0) && topSources.length === 0 && news.length === 0) {
-    return <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
+  const shared = {
+    getLabel: source('get'),
+    hrefFor,
+    labelWords: labelWordsOf(labels),
+    revealLabel: notices('reveal')
   }
-
   const trustLabels: TrustLabels = {
     official: source('trustOfficial'),
     developer: source('trustDeveloper'),
     community: source('trustCommunity'),
     unverified: source('trustUnverified')
   }
-  const healthLabels: HealthLabels = {
-    healthy: source('healthHealthy'),
-    degraded: source('healthDegraded'),
-    unreachable: source('healthUnreachable')
-  }
-  const flagLabels: Record<Flag, string> = {
-    nsfw: notices('flagNsfw'),
-    tweaked: notices('flagTweaked'),
-    jailbreak: notices('flagJailbreak')
-  }
 
-  // The tab in a Today card's corner is the app's category; an app filed under Other, or under nothing, gets the
-  // shelf's own word, as the App Store's cards say Featured rather than a category nobody chose.
+  // An app filed under Other, or under nothing, is Featured rather than in a category nobody chose.
   const eyebrowFor = (listing: Listing): string =>
     listing.app.category === undefined || listing.app.category === 'other'
       ? t('shelfFeatured')
       : words(categoryKey(listing.app.category))
 
-  // Two cards to a Today row, from the featured shelf: the first row leads the page, the second sits under the
-  // Featured section's title, as the App Store's Today groups its cards.
-  const rows = [featured.slice(0, 2), featured.slice(2, 4)].filter((row) => row.length > 0)
+  const add = (entry: SourceView, tone: 'clear' | 'list') => (
+    <GetButton target={{ kind: 'source', slug: entry.slug, name: entry.name }} label={get('add')} tone={tone} />
+  )
 
-  function TodayRow(rowProps: TodayRowProps) {
-    return (
-      <div data-slot='today-row' className='today-row sm:pb-4.5'>
-        {rowProps.listings.map((listing, index) => (
+  const spotlightCard =
+    spotlight === undefined ? null : (
+      <SourceSpotlight
+        source={spotlight.source}
+        href={`/sources/${spotlight.source.slug}`}
+        headerUrl={spotlight.headerUrl}
+        tint={spotlight.tint}
+        line={spotlight.line}
+        eyebrow={t('spotlightEyebrow')}
+        listings={spotlight.featured}
+        addButton={add(spotlight.source, 'clear')}
+        priority={feature === undefined}
+        {...shared}
+      />
+    )
+
+  // The page's first card, across it: a story, or the spotlight on a day that has none.
+  const lead =
+    feature === undefined ? (
+      spotlightCard
+    ) : (
+      <EditorialCard
+        variant='today'
+        stretch
+        priority
+        level={2}
+        listing={feature.listing}
+        eyebrow={t('featureEyebrow', { source: feature.item.sourceName })}
+        title={feature.item.title}
+        blurb={feature.item.caption}
+        image={feature.item.imageUrl}
+        tint={tintStyle(feature.tint)}
+        href={hrefFor(feature.listing.app.bundleId)}
+        action={
+          <GetButton target={appTarget(feature.listing, feature.item.sourceSlug)} label={source('get')} tone='clear' />
+        }
+        labelWords={shared.labelWords}
+        revealLabel={shared.revealLabel}
+      />
+    )
+
+  const isPair = app !== undefined && picks !== undefined
+  const pair =
+    app === undefined && picks === undefined ? null : (
+      <div
+        data-slot='today-pair'
+        className={cn(
+          'grid grid-cols-1 gap-5 tablet:gap-6 desktop:gap-6',
+          isPair && 'tablet:grid-cols-2 desktop:grid-cols-2'
+        )}
+      >
+        {app === undefined ? null : (
           <EditorialCard
-            key={listing.app.bundleId}
             variant='today'
-            listing={listing}
-            level={rowProps.level}
-            stretch={index === 0}
-            eyebrow={eyebrowFor(listing)}
-            action={<GetButton target={appTarget(listing)} label={source('get')} tone='clear' />}
-            labelWords={labelWordsOf(labels)}
-            href={hrefFor(listing.app.bundleId)}
-            revealLabel={notices('reveal')}
+            stretch={!isPair}
+            priority={lead === null}
+            level={2}
+            listing={app}
+            eyebrow={eyebrowFor(app)}
+            href={hrefFor(app.app.bundleId)}
+            action={<GetButton target={appTarget(app)} label={source('get')} tone='clear' />}
+            labelWords={shared.labelWords}
+            revealLabel={shared.revealLabel}
+            // As tall as the picks beside it, whose rows it cannot cut.
+            className={isPair ? 'h-full min-h-100' : undefined}
           />
-        ))}
+        )}
+        {picks === undefined ? null : (
+          <PicksCard
+            eyebrow={picks.source.name}
+            title={t('picksFrom', { source: picks.source.name })}
+            href={`/sources/${picks.source.slug}`}
+            listings={picks.listings}
+            sourceSlug={picks.source.slug}
+            {...shared}
+          />
+        )}
       </div>
     )
-  }
 
-  const columns = {
-    getLabel: source('get'),
-    labelWords: labelWordsOf(labels),
-    revealLabel: notices('reveal'),
-    hrefFor
-  }
-
-  const numbers: RibbonItem[] = [
-    { label: t('numbersSources'), value: format.number(stats.sources) },
-    { label: t('numbersApps'), value: format.number(stats.apps) },
-    ...(stats.lastIndexedAt === null
-      ? []
-      : [
-          {
-            label: t('numbersUpdated'),
-            // A date rather than "two hours ago": the page is kept for a day, and only a date stays true (ADR 0048).
-            value: format.dateTime(new Date(stats.lastIndexedAt), 'short')
-          }
-        ])
-  ]
+  // The item that leads the page is not said twice.
+  const news = front.news.filter((item) => item.id !== feature?.item.id || item.sourceSlug !== feature.item.sourceSlug)
+  const startWith = front.topSources.slice(0, SOURCES_SHOWN)
 
   return (
     <>
-      {/* The App Store's Today leads with a row of two cards and no heading; the first is stretched. Each card's
-          title is a section of the page, so it sits at the level a section title would. */}
-      {rows[0] === undefined ? null : (
-        <section aria-label={t('shelfFeatured')}>
-          <TodayRow listings={rows[0]} level={2} />
+      {lead === null && pair === null ? null : (
+        <section
+          aria-label={t('shelfFeatured')}
+          data-slot='today-cards'
+          className='grid grid-cols-1 gap-5 tablet:gap-6 desktop:gap-6'
+        >
+          {lead}
+          {pair}
         </section>
       )}
 
-      {recent.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfRecent')} href='/apps?sort=recent' linkLabel={t('seeAll')} level={2} />
-          <LockupColumns listings={recent} label={t('shelfRecent')} {...columns} />
-        </section>
-      )}
-
-      {/* Then Today's sections: a title, a lede, and a row of two more cards, the stretched one alternating. */}
-      {rows[1] === undefined ? null : (
-        <section className={BELOW_FOLD}>
+      {front.newAndUpdated.length === 0 ? null : (
+        <section aria-label={t('shelfRecent')} className={BELOW_FOLD}>
           <SectionHeader
-            title={t('shelfFeatured')}
-            lede={t('featuredLede')}
-            href='/apps'
+            title={t('shelfRecent')}
+            href={listHref(CATALOGUE_LIST, { order: 'recent', page: 1 })}
             linkLabel={t('seeAll')}
             level={2}
           />
-          <TodayRow listings={rows[1]} level={3} />
+          <LockupColumns listings={front.newAndUpdated} label={t('shelfRecent')} {...shared} />
         </section>
       )}
 
-      {popular.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfPopular')} href='/apps' linkLabel={t('seeAll')} level={2} />
-          <LockupColumns listings={popular} label={t('shelfPopular')} ranked {...columns} />
+      {feature === undefined || spotlightCard === null ? null : (
+        // Room for the card's shadow, which what skips its paint would cut.
+        <section aria-label={t('spotlightEyebrow')} className={cn(BELOW_FOLD, '-my-4 py-4')}>
+          {spotlightCard}
         </section>
       )}
 
-      {topSources.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap={CHART_GAP}>
-            {topSources.map((entry, index) => (
-              <div key={entry.slug}>
-                <SourceCard
+      {front.popular.length === 0 ? null : (
+        <section aria-label={t('shelfPopular')} className={BELOW_FOLD}>
+          <SectionHeader
+            title={t('shelfPopular')}
+            href={listHref(CATALOGUE_LIST, { order: 'sources', page: 1 })}
+            linkLabel={t('seeAll')}
+            level={2}
+          />
+          <LockupColumns listings={front.popular} label={t('shelfPopular')} ranked {...shared} />
+        </section>
+      )}
+
+      {startWith.length === 0 ? null : (
+        <section aria-label={t('shelfStart')} className={BELOW_FOLD}>
+          <SectionHeader title={t('shelfStart')} href='/sources' linkLabel={t('seeAll')} level={2} />
+          <ul aria-label={t('shelfStart')} className='grid sm:grid-cols-2 sm:gap-x-7 lg:grid-cols-3'>
+            {startWith.map((entry) => (
+              <li key={entry.slug} className='min-w-0'>
+                <SourceRow
                   source={entry}
                   href={`/sources/${entry.slug}`}
                   appCountLabel={source('appCount', { count: entry.appCount })}
                   trustLabels={trustLabels}
-                  healthLabels={healthLabels}
-                  flagLabels={flagLabels}
-                  rank={index + 1}
-                  actionLabel={t('view')}
+                  action={add(entry, 'list')}
+                  rule
                 />
-              </div>
+              </li>
             ))}
-          </Shelf>
+          </ul>
         </section>
       )}
 
-      {byCategory.map((shelf) => (
-        <section key={shelf.category} className={BELOW_FOLD}>
-          <SectionHeader
-            title={words(categoryKey(shelf.category))}
-            href={categoryHref(shelf.category)}
-            linkLabel={t('seeAll')}
-            level={2}
-          />
-          <LockupColumns listings={shelf.listings} label={words(categoryKey(shelf.category))} {...columns} />
-        </section>
-      ))}
-
       {news.length === 0 ? null : (
-        <section className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfNews')} href='/news' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfNews')} columns={NEWS_COLUMNS}>
+        <section aria-label={t('news')} className={BELOW_FOLD}>
+          <SectionHeader title={t('news')} href='/news' linkLabel={t('seeAll')} level={2} />
+          <Shelf label={t('news')} columns={NEWS_COLUMNS}>
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-1.5'>
                 <NewsCard
@@ -307,43 +287,18 @@ async function Front(props: FrontProps) {
           </Shelf>
         </section>
       )}
-
-      {categories.length === 0 ? null : (
-        <section className={BELOW_FOLD} aria-label={t('browseCategories')}>
-          <SectionHeader title={t('browseCategories')} level={2} />
-          {/* A tile per category the catalogue holds. */}
-          <div
-            data-slot='category-tiles'
-            className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 xl:grid-cols-5'
-          >
-            {CATEGORY_ITEMS.filter((item) => categories.some((category) => category.id === item.id)).map((item) => (
-              <CategoryTile
-                key={item.id}
-                label={words(categoryKey(item.id))}
-                href={categoryHref(item.id)}
-                icon={item.icon}
-                apps={appsIn(item.id)}
-                tint={item.tint}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* The numbers, last and quiet: how much the catalogue holds and how fresh it is. */}
-      <section aria-label={t('numbersLabel')} className={cn(BELOW_FOLD, 'border-t border-border/60 pt-6')}>
-        <Ribbon items={numbers} />
-      </section>
     </>
   )
 }
 
+const isEmpty = (front: TodayFront): boolean =>
+  [front.newAndUpdated, front.popular, front.topSources, front.news].every((shelf) => shelf.length === 0)
+
 /**
- * The front page of the hub (§19.7).
+ * The front page of the hub (redesign §7.6).
  *
  * Every app on it links to its canonical page rather than to a source's listing of it: one app is one page whoever
- * carries it, and linking into a source here would make the shelf an advertisement for whichever source happened
- * to be canonical.
+ * carries it.
  */
 export default async function Home(props: PageProps<'/[locale]/[store]'>) {
   const params = await props.params
@@ -351,22 +306,30 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
   // stops being static. Every page under `[locale]` calls it; a layout's call does not cover a page, because Next
   // renders the two in parallel.
   setRequestLocale(params.locale)
+  const store = storeOf(params.store)
+  const front = await hub().today(store)
   const t = await getTranslations('hub')
+  const format = await getFormatter()
 
   return (
     <HubChrome
       section='today'
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
-          <PageTitle title={t('today')} accessory={<StorePill known={storeOf(params.store)} />} />
+          <PageTitle
+            title={t('today')}
+            // The catalogue's day and not the reader's: the page is kept until the next one.
+            eyebrow={front.day === null ? undefined : format.dateTime(new Date(front.day), 'day')}
+            accessory={<StorePill known={store} />}
+          />
         </div>
       }
     >
       <div
         data-slot='front-stack'
-        className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:pt-4 lg:pb-8'
+        className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-1.25 pb-6 lg:pb-8 desktop:gap-10'
       >
-        {await Front({ store: storeOf(params.store) })}
+        {isEmpty(front) ? <EmptyState title={t('emptyTitle')} body={t('emptyBody')} /> : await Front({ front })}
       </div>
     </HubChrome>
   )

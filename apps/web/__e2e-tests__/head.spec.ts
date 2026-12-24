@@ -44,6 +44,7 @@ const SHARED = [
   '/apps/com.rileytestut.Delta',
   '/apps/com.rileytestut.Delta/versions',
   '/categories/utilities',
+  '/catalogue',
   '/games',
   '/games/emulators',
   '/sources',

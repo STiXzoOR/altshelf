@@ -6,7 +6,7 @@
  * goes stale for one visitor and never for anyone else.
  */
 import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
-import { kindsFor } from '@altshelf/constants/stores'
+import { kindsFor, STORE_IDS } from '@altshelf/constants/stores'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
@@ -328,20 +328,29 @@ const inOrder = (left: string, right: string): number => (left === right ? 0 : l
 const featureOrder = (left: FeatureCandidate, right: FeatureCandidate): number =>
   inOrder(left.source.slug, right.source.slug) || inOrder(left.item.identifier, right.item.identifier)
 
-type TodayCards = Pick<TodayFront, 'feature' | 'picks' | 'spotlight'>
+type TodayCards = Pick<TodayFront, 'app' | 'feature' | 'picks' | 'spotlight'>
+
+/** What any store installs. A card invites a reader to get its app, so one that no store installs is not on one. */
+const INSTALLABLE = { kinds: [...new Set(STORE_IDS.flatMap((store) => kindsFor(store)))] }
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
 async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
   const db = handle()
-  const scope = scopeOf(store)
-  const options = scope === undefined ? {} : { scope }
-  const [spotlights, recent, lists] = await Promise.all([
-    today.spotlightCandidates(db, options),
-    today.featureCandidates(db, { ...options, now }),
-    today.picksCandidates(db, options)
+  const scope = scopeOf(store) ?? INSTALLABLE
+  const [spotlights, recent, lists, leading] = await Promise.all([
+    today.spotlightCandidates(db, { scope }),
+    today.featureCandidates(db, { scope, now }),
+    today.picksCandidates(db, { scope }),
+    catalog.featured(db, FEATURED_SIZE, undefined, scope, now)
   ])
 
   const feature = pickDaily(recent.toSorted(featureOrder), day)
+
+  const app = pickDailyApart(
+    leading.filter((row) => row.subtitle !== null).toSorted((left, right) => inOrder(left.bundleId, right.bundleId)),
+    day,
+    (row) => row.bundleId === feature?.app.bundleId
+  )
 
   // The picks take a plain turn, and the spotlight, which has far more to choose from, steps round them.
   const turn = pickDaily(lists, day)
@@ -357,6 +366,8 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
       : turn
 
   const headerUrl = spotlight?.source.headerUrl ?? null
+  const line = spotlight?.source.subtitle ?? spotlight?.source.description ?? null
+  const tint = feature?.item.tint ?? feature?.app.tint ?? feature?.source.tint ?? null
   const item =
     feature === undefined
       ? null
@@ -371,7 +382,13 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
   return {
     ...(feature === undefined || item === null
       ? {}
-      : { feature: { item, listing: toListing(feature.app, feature.source) } }),
+      : {
+          feature: {
+            item,
+            listing: toListing(feature.app, feature.source),
+            ...(tint === null ? {} : { tint })
+          }
+        }),
     ...(spotlight === undefined || headerUrl === null
       ? {}
       : {
@@ -379,9 +396,11 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
             source: toSourceView(spotlight.source),
             headerUrl,
             ...(spotlight.source.tint === null ? {} : { tint: spotlight.source.tint }),
+            ...(line === null ? {} : { line }),
             featured: spotlight.featured.map((app) => toListing(app, spotlight.source))
           }
         }),
+    ...(app === undefined ? {} : { app: toCatalogListing(app) }),
     ...(picks === undefined
       ? {}
       : {

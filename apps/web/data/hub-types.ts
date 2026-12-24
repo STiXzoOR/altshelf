@@ -106,15 +106,24 @@ export interface HubNewsItem extends NewsItem {
 
 /**
  * Today, chosen by rule from what the feeds publish (redesign spec §7.6). A card nothing qualifies for is absent, and
- * nothing here is chosen by the moment the page is rendered.
+ * nothing here is chosen by the moment the page is rendered. Every app on a card is one that some store installs.
  */
 export interface TodayFront {
-  /** The UTC day of the last index run, which picks the three cards. `null` before the first, and then there are none. */
+  /** The UTC day of the last index run, which picks the cards. `null` before the first, and then there are none. */
   day: string | null
-  /** A news item with a picture, and the app it is about. Never mature. */
-  feature?: { item: HubNewsItem; listing: Listing }
+  /** A news item with a picture, and the app it is about, in the item's colour, or the app's, or the source's. Never mature. */
+  feature?: { item: HubNewsItem; listing: Listing; tint?: string }
   /** One source and the apps it puts first. Never mature. */
-  spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }
+  spotlight?: {
+    source: SourceView
+    headerUrl: string
+    tint?: string
+    /** What the source says of itself, in its own words. */
+    line?: string
+    featured: readonly Listing[]
+  }
+  /** One of the catalogue's featured apps, with a subtitle to be its headline. Never the feature's app. */
+  app?: Listing
   /** The apps a second source chose, three to five of them. Never mature, never the spotlight's source. */
   picks?: { source: SourceView; listings: readonly Listing[] }
   newAndUpdated: readonly Listing[]

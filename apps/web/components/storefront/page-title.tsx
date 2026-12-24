@@ -27,6 +27,8 @@ const TOP = 'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-
  */
 interface PageTitleProps {
   title: string
+  /** One short line over the title: the day, on Today. */
+  eyebrow?: string | undefined
   /** One sentence under the title, in the caller's words. */
   lede?: string
   /** A control that belongs to the page: the submit link on the directory. */
@@ -67,6 +69,14 @@ export function PageTitle(props: PageTitleProps) {
               'mb-2 size-11 rounded-full material-glass hover:bg-transparent desktop:hidden'
             )}
           />
+        )}
+        {props.eyebrow === undefined ? null : (
+          <p
+            data-slot='page-title-eyebrow'
+            className='text-callout font-semibold tracking-[0.02em] text-muted-foreground uppercase'
+          >
+            {props.eyebrow}
+          </p>
         )}
         <div data-slot='page-title-row' className='flex items-end gap-4'>
           <h1

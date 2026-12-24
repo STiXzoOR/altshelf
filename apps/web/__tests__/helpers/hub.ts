@@ -96,6 +96,16 @@ export const NEWS: readonly HubNewsItem[] = [
   }
 ]
 
+/** What a second source said, with no picture and about no app. */
+const OTHER_NEWS: HubNewsItem = {
+  id: 'fringe-moves',
+  title: 'Fringe Repo has moved',
+  date: '2026-09-01T00:00:00.000Z',
+  sourceSlug: FRINGE.slug,
+  sourceName: FRINGE.name,
+  source: FRINGE
+}
+
 const RESULTS: SearchResult = { listings: [DELTA], total: 1, nextOffset: null }
 
 const STATS: Stats = {
@@ -118,20 +128,25 @@ export const GAMES_FRONT: CategoryFront = {
 export const UTILITIES_FRONT: CategoryFront = { ...GAMES_FRONT, category: 'utilities' }
 
 /** Today with every card in it: the feature, the spotlight, another source's picks, and the shelves. */
-const TODAY: TodayFront = {
+export const TODAY: TodayFront = {
   day: '2026-09-03',
-  feature: { item: NEWS[0]!, listing: DELTA },
+  feature: {
+    item: { ...NEWS[0]!, imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png' },
+    listing: DELTA
+  },
   spotlight: {
     source: STIX,
     headerUrl: 'https://cdn.example.invalid/header.png',
     tint: 'oklch(0.7 0.1 200)',
+    line: 'Emulators and utilities',
     featured: [DELTA, CLIP, DOLPHIN]
   },
+  app: UTM,
   picks: { source: FRINGE, listings: [DOLPHIN, DELTA_BETA, PROVENANCE] },
   newAndUpdated: [DELTA, CLIP],
   popular: [DOLPHIN],
   topSources: [STIX, FRINGE],
-  news: NEWS
+  news: [...NEWS, OTHER_NEWS]
 }
 
 const HEALTH: HealthReport = {

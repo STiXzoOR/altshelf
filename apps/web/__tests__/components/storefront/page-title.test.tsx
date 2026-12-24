@@ -41,6 +41,16 @@ describe('page-title', () => {
     )
   })
 
+  it('has a line over the title where there is one to say, which is no heading', () => {
+    const view = render(<PageTitle title='Today' eyebrow='Wednesday 23 December' />)
+    const eyebrow = view.container.querySelector('[data-slot="page-title-eyebrow"]')
+
+    expect(eyebrow).toHaveTextContent('Wednesday 23 December')
+    expect(eyebrow).toHaveClass('text-callout', 'font-semibold', 'uppercase', 'text-muted-foreground')
+    const heading = screen.getByRole('heading', { level: 1, name: 'Today' })
+    expect((eyebrow as Element).compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0)
+  })
+
   it('has a way back above the title where the page has one above it, and none on a desktop, whose sidebar says where', () => {
     render(<PageTitle title='Utilities' back={{ href: '/apps', label: 'Back' }} />, { device: 'phone' })
     const back = screen.getByRole('link', { name: 'Back' })

@@ -18,6 +18,7 @@ const PAGES = [
   { path: '/', name: 'the home page', heading: 'Today' },
   { path: '/sources', name: 'the sources directory', heading: 'Sources' },
   { path: '/news', name: 'the hub news page', heading: 'News' },
+  { path: '/catalogue', name: 'the list of apps and games', heading: 'Apps and games' },
   { path: '/about', name: 'the about page', heading: 'About AltShelf' },
   { path: '/guide', name: 'the guide', heading: 'How installing works' },
   { path: '/status', name: 'source health', heading: 'Source health' },
@@ -122,16 +123,40 @@ test('the app page is the product page, in the order §19.7 fixes', async ({ pag
   expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
 })
 
-test("the home is the App Store's Today: a row of cards first, then at least three more shelves", async ({ page }) => {
+test('the home is Today: a story first, an app beside a source’s picks, then what is new and the spotlight', async ({
+  page
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
-  const row = page.locator('[data-slot="today-row"]').first()
+  const main = page.getByRole('main')
+  const lead = main.locator('[data-slot="editorial-card"]').first()
 
-  await expect(row).toBeVisible()
-  await expect(row.locator('[data-slot="editorial-card"]').first()).toBeVisible()
+  await expect(main.getByText('Thursday 3 September')).toBeVisible()
+  await expect(lead.getByRole('heading', { level: 2 })).toHaveText('Delta 1.7 brings Nintendo DS support')
+  await expect(lead.getByRole('button', { name: 'Get Delta' })).toBeVisible()
 
-  const headings = await page.getByRole('heading', { level: 2 }).allTextContents()
-  expect(headings.length).toBeGreaterThanOrEqual(4)
+  const wanted = [
+    'Delta 1.7 brings Nintendo DS support',
+    'Every bill in one place',
+    'Picks from Harbour Tools',
+    'New and updated',
+    'STiX Apps',
+    'Carried by the most sources',
+    'Sources to start with',
+    'News'
+  ]
+  expect(inOrder(await main.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
+})
+
+test('what is new, and what the most carry, lead to a list with the games in it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'See All New and updated' }).click()
+
+  await expect(page).toHaveURL(/\/catalogue\/recent$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Apps and games' })).toBeVisible()
+  const list = page.getByRole('list', { name: 'Apps and games' })
+  await expect(list.getByRole('link', { name: /DolphiniOS/ })).toBeVisible()
+  await expect(list.getByRole('link', { name: /Clip/ })).toBeVisible()
 })
 
 test('the source page opens as the product page, and shelves its sections in order', async ({ page }) => {
