@@ -509,6 +509,18 @@ describe('sources.search', () => {
     })
   })
 
+  it('is searched for the first words of a pasted article, and is no error', async () => {
+    await withTestDb(async (db) => {
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'stix', slug: 'stix', url: 'https://stix', trust: 'community', name: 'STiX' })
+
+      const page = await sources.search(db, 'stix '.repeat(5000), { limit: 10 })
+      expect(page.rows.map((row) => row.slug)).toEqual(['stix'])
+      expect(await sources.search(db, 'zzz '.repeat(5000), { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
   it('has a name with a word that begins so before one that holds it inside a word', async () => {
     await withTestDb(async (db) => {
       const named = { trust: 'community' } as const

@@ -95,8 +95,11 @@ export async function similarNames(db: Db, query: string): Promise<Similar> {
 export const similarBundleIds = async (db: Db, query: string): Promise<string[]> =>
   (await similarNames(db, query)).bundleIds
 
+/** Each word is a condition of its own, and SQLite refuses a thousand of them. No name is longer. */
+const WORDS = 32
+
 /**
- * What a reader typed as words, without the characters that are syntax inside a quoted term, and without a NUL, where
+ * What a reader typed as words, the first of them where it is an article, without the characters that are syntax inside a quoted term, and without a NUL, where
  * SQLite takes a text to end. None is left of a lone quote, and FTS5 refuses an empty query: a caller asks for nothing.
  */
 export const termsOf = (query: string): string[] =>
@@ -104,9 +107,13 @@ export const termsOf = (query: string): string[] =>
     .split(/\s+/u)
     .map((word) => word.replace(/["*]/gu, '').replaceAll('\0', ''))
     .filter((word) => word !== '')
+    .slice(0, WORDS)
 
 /** A beginning shorter than this is in half the catalogue, and is no help. */
 const SHORTEST_BEGINNING = 2
+
+/** How much of a word the index knows: it drops the signs, so to it "C++" is one letter. */
+const lengthInIndex = (word: string): number => word.match(/[\p{L}\p{N}]/gu)?.length ?? 0
 
 /**
  * The FTS5 query for what a reader typed, with every term quoted so their punctuation is not syntax.
@@ -119,7 +126,7 @@ export function ftsQuery(query: string): string {
 
   return terms
     .map((word, index) =>
-      index === terms.length - 1 && word.length >= SHORTEST_BEGINNING
+      index === terms.length - 1 && lengthInIndex(word) >= SHORTEST_BEGINNING
         ? `("${word}" OR {name subtitle developer} : "${word}"*)`
         : `"${word}"`
     )

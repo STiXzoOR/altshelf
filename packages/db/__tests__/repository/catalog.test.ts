@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { apps } from '../../src/repository/apps.ts'
 import { catalog, type SearchSort } from '../../src/repository/catalog.ts'
+import { termsOf } from '../../src/repository/similar.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../../src/schema/catalog.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
@@ -701,6 +702,17 @@ describe('a word still being typed', () => {
     })
   })
 
+  it.each(['C++', 'c#', 'c)'])('takes %s for the one letter in it, because the index has no signs', async (query) => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.clip', 'Clip')
+      await givenApp(db, 'a.example', 'com.compiler', 'C++ Compiler')
+      await recomputeCatalog(db, ['com.clip', 'com.compiler'])
+
+      expect((await catalog.search(db, query, { match: 'text' })).map((row) => row.name)).toEqual(['C++ Compiler'])
+    })
+  })
+
   it('takes one letter for a word and not for a beginning', async () => {
     await withTestDb(async (db) => {
       await given(db)
@@ -715,6 +727,20 @@ const CHARACTERS = [
   ...Array.from({ length: 128 }, (_unused, code) => String.fromCharCode(code)),
   ...['“', '”', '’', '–', '\uD800', '\uFEFF', '\u202E', '漫', '🎮', 'é', '%00']
 ]
+
+describe('a pasted article', () => {
+  it('is a search of its first words, and not an error', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.searchPage(db, 'delta '.repeat(5000), {})).rows.map((row) => row.name)).toEqual(['Delta'])
+      expect(await catalog.searchPage(db, 'zzzz '.repeat(5000), {})).toEqual({ rows: [], total: 0 })
+      expect(termsOf('word '.repeat(5000))).toHaveLength(32)
+    })
+  })
+})
 
 describe('any character a reader can type', () => {
   it('is safe in the index and in the typo pass, alone, doubled, and beside a word', async () => {
