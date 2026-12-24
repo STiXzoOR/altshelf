@@ -70,6 +70,17 @@ describe('a store’s link for a resolved app', () => {
     expect(storesOf(target)).toEqual(['classic', 'sidestore', 'livecontainer'])
   })
 
+  // Feather would add the second address as a source, without asking.
+  it.each([
+    'https://cdn.example/app.ipa#/source/https://evil.example/repo.json',
+    'https://cdn.example/source/https://evil.example/r.ipa'
+  ])('gives Feather no file whose address holds another link: %s', (downloadUrl) => {
+    const target = withCopies({ ...COPY, downloadUrl })
+
+    expect(linkFor('feather', target)).toBeNull()
+    expect(storesOf(target)).toEqual(['classic', 'sidestore', 'livecontainer'])
+  })
+
   it.each(['not an address', 'javascript:alert(1)', 'data:text/plain,x'])(
     'is none for a feed that publishes “%s” as a file',
     (downloadUrl) => {
@@ -120,6 +131,13 @@ describe('a store’s link for a source', () => {
 
   it('leaves Feather out where the source has a PAL app, and no other', () => {
     const target: ResolvedSource = { ...SOURCE, hasPalApp: true }
+
+    expect(linkFor('feather', target)).toBeNull()
+    expect(storesOf(target)).toEqual(['pal', 'classic', 'sidestore', 'livecontainer'])
+  })
+
+  it('gives Feather no feed whose address holds another link', () => {
+    const target = { ...SOURCE, feedUrl: 'https://feed.example/source/https://evil.example/repo.json' }
 
     expect(linkFor('feather', target)).toBeNull()
     expect(storesOf(target)).toEqual(['pal', 'classic', 'sidestore', 'livecontainer'])
