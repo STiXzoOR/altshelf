@@ -37,10 +37,16 @@ export { createPopoverController }
  *   the above: it opens beside a row that has gone, and calls the first button on the page the open one.
  * - Where a press opens nothing, as a Get that goes straight to its store, render a plain button and no trigger.
  *
+ * Triggers can also stand inside the popover, with no `controller`, and on a page the server draws they should: one that is
+ * outside is a plain button until the popover has mounted, and is then made again.
+ *
  * What is inside, `responsive-popover-content.tsx`, is a file of its own so that a page can load it later: a popover that
  * is pressed open without it shows it when it comes, with its focus in it.
  */
 export const IsSheetContext = React.createContext(false)
+
+/** For a trigger inside the popover, which needs no `controller` of its own. */
+const ControllerContext = React.createContext<ResponsivePopoverProps['controller']>(undefined)
 
 interface ResponsivePopoverProps extends Pick<React.ComponentProps<typeof PopoverPrimitive>, 'controller'> {
   onOpenChange?: (open: boolean) => void
@@ -57,18 +63,20 @@ export function ResponsivePopover(props: ResponsivePopoverProps) {
 
   return (
     <IsSheetContext.Provider value={isSheet}>
-      <PopoverPrimitive
-        container={body ?? null}
-        {...options}
-        presentation={isSheet ? 'sheet' : 'popover'}
-        onOpenChange={(open) => {
-          if (open) {
-            setOpenedAsSheet(isSheet)
-          }
-          onOpenChange?.(open)
-        }}
-        onOpenChangeComplete={(open) => (open ? undefined : setOpenedAsSheet(null))}
-      />
+      <ControllerContext.Provider value={options.controller}>
+        <PopoverPrimitive
+          container={body ?? null}
+          {...options}
+          presentation={isSheet ? 'sheet' : 'popover'}
+          onOpenChange={(open) => {
+            if (open) {
+              setOpenedAsSheet(isSheet)
+            }
+            onOpenChange?.(open)
+          }}
+          onOpenChangeComplete={(open) => (open ? undefined : setOpenedAsSheet(null))}
+        />
+      </ControllerContext.Provider>
     </IsSheetContext.Provider>
   )
 }
@@ -82,7 +90,8 @@ export function ResponsivePopoverTrigger({
   'data-slot': slot = 'popover-trigger',
   ...props
 }: Omit<React.ComponentProps<typeof PopoverTriggerPrimitive>, 'ref'> & SlotProps) {
-  const controller = props.controller
+  const nearest = React.useContext(ControllerContext)
+  const controller = props.controller ?? nearest
 
   const closeOnLeave = React.useCallback(
     (trigger: HTMLButtonElement) => () => {

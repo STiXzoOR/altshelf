@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { homeOf } from '@altshelf/constants/stores'
 import { GetFlowProvider } from '@/components/storefront/get-flow'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
+import '@/modules/shell/on-every-page'
 
 const loadEngine = async () => (await import('@/modules/storefront/get-panel')).getEngine
 

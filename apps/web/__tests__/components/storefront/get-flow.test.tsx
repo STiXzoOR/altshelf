@@ -18,7 +18,7 @@ import { storeNamedIn } from '@/modules/shell/store-cookie'
 import { rememberStore } from '@/modules/shell/store-memory'
 import { appTarget, type GetTarget, type ResolvedApp, type ResolvedSource } from '@/modules/storefront/get-links'
 import { getEngine } from '@/modules/storefront/get-panel'
-import { render } from '../../helpers/render'
+import { render, renderOnServer } from '../../helpers/render'
 
 const refresh = vi.fn<() => void>()
 
@@ -140,6 +140,21 @@ describe('a row’s Get under every store', () => {
     expect(within(dialog).queryByRole('radio', { name: 'AltStore PAL' })).toBeNull()
     expect(dialog).toHaveTextContent('Version 1.7.1 · 42 MB')
     expect(dialog).toHaveTextContent('AltShelf never hosts apps. Delta comes straight from the STiX Apps source.')
+  })
+
+  it('is the server’s own button for good, so what a reader does before the page is ready is not lost', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderOnServer(row)
+    const button = container.querySelector('[data-slot="get-button"]')
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+
+    render(row, { container, hydrate: true })
+    await userEvent.click(get())
+    await sheet()
+
+    expect(button).toBeInTheDocument()
+    expect(button).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('stands each store’s icon in the middle of its row, and the Close in the middle of the head', async () => {

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { renderToString } from 'react-dom/server'
 import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
@@ -158,3 +159,6 @@ export async function renderPage(ui: React.ReactNode, options?: AltshelfRenderOp
   }
   return view
 }
+
+/** The markup the server sends, for a test of what becomes of it: `render` with `hydrate` takes it over. */
+export const renderOnServer = (ui: React.ReactNode): string => renderToString(<Providers>{ui}</Providers>)

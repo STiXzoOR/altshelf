@@ -147,7 +147,8 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
 
   return (
     <GetFlowContext.Provider value={{ controller, store, device, words, load, engine, open }}>
-      {props.children}
+      {/* The page is inside it: a trigger that is not is a plain button until the popover finds it, and is then made
+          again, which would lose the focus of a reader who was there first. */}
       <ResponsivePopover
         controller={controller}
         onOpenChange={(isOpen) => {
@@ -157,6 +158,7 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
           }
         }}
       >
+        {props.children}
         {engine === undefined ? null : (
           <engine.Panel device={device} onOpen={(chosen, href) => open(engine, chosen, href)} />
         )}
@@ -272,7 +274,6 @@ export function GetButton(props: GetButtonProps) {
   if (chosen === undefined) {
     return (
       <ResponsivePopoverTrigger
-        controller={flow.controller}
         payload={request}
         render={<Button ref={button} variant={tone.variant} size='pill' />}
         {...shared}

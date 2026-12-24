@@ -47,6 +47,8 @@ interface PageProps {
   onOpenChange?: (open: boolean) => void
   /** Opens it from code as the page mounts, for the first row. */
   isOpenedAtOnce?: boolean
+  /** The rows are inside the popover, and need no controller. */
+  isInside?: boolean
 }
 
 /** One popover for a list of rows, as the Get flow has, whose rows can leave while it is open. */
@@ -61,13 +63,16 @@ function Page(props: PageProps) {
     }
   }, [controller, isOpenedAtOnce])
 
+  const isInside = props.isInside === true
+  const list = rows.map((row) => (
+    <ResponsivePopoverTrigger key={row} {...(isInside ? {} : { controller })} payload={row}>
+      {row}
+    </ResponsivePopoverTrigger>
+  ))
+
   return (
     <div>
-      {rows.map((row) => (
-        <ResponsivePopoverTrigger key={row} controller={controller} payload={row}>
-          {row}
-        </ResponsivePopoverTrigger>
-      ))}
+      {isInside ? null : list}
       <button type='button' data-testid='remove' onClick={() => setRows(rows.filter((row) => row !== 'Beta'))}>
         Remove
       </button>
@@ -75,6 +80,7 @@ function Page(props: PageProps) {
         controller={controller}
         {...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange })}
       >
+        {isInside ? list : null}
         <ResponsivePopoverContent<string> closeLabel='Schließen'>
           {({ payload }) => (
             <>
@@ -218,18 +224,21 @@ describe('its shell', () => {
 })
 
 describe('one popover for many triggers', () => {
-  it('closes when the button that opened it is pressed again', async () => {
-    const onOpenChange = vi.fn()
-    render(<Page onOpenChange={onOpenChange} />)
-    await userEvent.click(rowButton('Beta'))
-    await screen.findByRole('dialog', { name: 'Get Beta' })
+  it.each([false, true])(
+    'closes when the button that opened it is pressed again, with the rows inside it: %s',
+    async (isInside) => {
+      const onOpenChange = vi.fn()
+      render(<Page onOpenChange={onOpenChange} isInside={isInside} />)
+      await userEvent.click(rowButton('Beta'))
+      await screen.findByRole('dialog', { name: 'Get Beta' })
 
-    await userEvent.click(rowButton('Beta'))
+      await userEvent.click(rowButton('Beta'))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await later()
-    expect(onOpenChange.mock.calls).toEqual([[true], [false]])
-  })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await later()
+      expect(onOpenChange.mock.calls).toEqual([[true], [false]])
+    }
+  )
 
   it("is taken over by another row's button, without closing", async () => {
     const onOpenChange = vi.fn()
@@ -273,12 +282,14 @@ describe('one popover for many triggers', () => {
   })
 
   it.each([
-    ['a sheet', PHONE],
-    ['a popover', DESKTOP]
-  ])('as %s closes once when its row leaves the page', async (_name, device) => {
+    ['a sheet', PHONE, false],
+    ['a popover', DESKTOP, false],
+    ['a sheet around its rows', PHONE, true],
+    ['a popover around its rows', DESKTOP, true]
+  ])('as %s closes once when its row leaves the page', async (_name, device, isInside) => {
     stubScreen(device)
     const onOpenChange = vi.fn()
-    render(<Page onOpenChange={onOpenChange} />)
+    render(<Page onOpenChange={onOpenChange} isInside={isInside} />)
     await userEvent.click(rowButton('Beta'))
     await screen.findByRole('dialog', { name: 'Get Beta' })
 
