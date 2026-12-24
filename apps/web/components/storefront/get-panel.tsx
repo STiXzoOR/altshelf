@@ -64,6 +64,8 @@ interface GetHeadProps {
   title: string
   /** "Version 2.0.1 · 207 MB", or a source's trust and how many apps it has. */
   detail?: string | undefined
+  /** What `Warning` says under it, for a listener, who is read this as the panel opens. */
+  warning?: string | undefined
   icon?: React.ReactNode
 }
 
@@ -83,6 +85,12 @@ export function GetHead(props: GetHeadProps) {
         {props.detail === undefined ? null : (
           <ResponsivePopoverDescription className='mt-0 text-callout tabular-nums'>
             {props.detail}
+            {props.warning === undefined ? null : (
+              <>
+                {' '}
+                <span className='sr-only'>{props.warning}</span>
+              </>
+            )}
           </ResponsivePopoverDescription>
         )}
       </div>
@@ -121,16 +129,22 @@ export function GetWaiting(props: GetWaitingProps) {
 }
 
 interface WarningProps {
-  children: string
+  /** Nothing yet, for a region that is there before its words: only such a one is sure to be read out. */
+  children: string | undefined
 }
 
 /** Amber on its own tint, on a solid ground: on bare glass it falls below what can be read. */
 export const Warning = (props: WarningProps) => (
-  <div data-slot='get-warning' className={GROUP}>
-    <p className='flex gap-2.5 bg-warning-tint px-4 py-3 text-callout text-warning'>
-      <Icon icon={InformationCircleIcon} size={17} strokeWidth={2} className='shrink-0' />
-      {props.children}
-    </p>
+  // Empty, it takes back the gap that the list gives it.
+  <div role='status' className='shrink-0 empty:-mb-3.5'>
+    {props.children === undefined ? null : (
+      <div data-slot='get-warning' className={GROUP}>
+        <p className='flex gap-2.5 bg-warning-tint px-4 py-3 text-callout text-warning'>
+          <Icon icon={InformationCircleIcon} size={17} strokeWidth={2} className='shrink-0' />
+          {props.children}
+        </p>
+      </div>
+    )}
   </div>
 )
 
@@ -165,7 +179,7 @@ export function StoreChoice(props: StoreChoiceProps) {
 
   return (
     <ResponsivePopoverBody data-slot='store-choice' className={BODY}>
-      {props.warning === undefined ? null : <Warning>{props.warning}</Warning>}
+      <Warning>{props.warning}</Warning>
       <div>
         <p id={`${id}-label`} className={cn(HEADING, 'px-4')}>
           {props.label}
@@ -328,7 +342,7 @@ export function ComputerPanel(props: ComputerPanelProps) {
               icon={Download01Icon}
               title={props.file.label}
               line={props.file.line}
-              render={<a href={props.file.href} />}
+              render={<a href={props.file.href} rel='noopener noreferrer' />}
             />
           )}
           <ActionRow

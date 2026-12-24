@@ -187,7 +187,8 @@
     "unavailableOn": "Not available on {store}",
     "getFrom": "Get {name} from {source}",
     "unavailable": "AltShelf can’t tell which store installs this app",
-    "switchTo": "Switch to {store}"
+    "switchTo": "Switch to {store}",
+    "seeSource": "See its source"
   },
   "settings": {
     "close": "Close",

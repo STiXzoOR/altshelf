@@ -190,7 +190,8 @@
     "categoryUtilities": "Dienstprogramme",
     "getFrom": "{name} von {source} laden",
     "unavailable": "AltShelf weiß nicht, welcher Store diese App installiert",
-    "switchTo": "Zu {store} wechseln"
+    "switchTo": "Zu {store} wechseln",
+    "seeSource": "Zur Quelle der App"
   },
   "about": {
     "title": "Über AltShelf",

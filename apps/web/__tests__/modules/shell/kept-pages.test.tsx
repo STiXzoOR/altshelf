@@ -140,6 +140,33 @@ describe('the page a reader is on', () => {
     expect(told(controller)).toEqual([keep('/apps/a'), keep('/')])
   })
 
+  it('is brought again in the store another tab has chosen, and what shows the store is told', async () => {
+    await openAt('/apps/a')
+    const memory = await import('@/modules/shell/store-memory')
+    const told = vi.fn()
+    memory.subscribeToStore(told)
+    document.cookie = `${KEY}=classic; path=/`
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+
+    expect(told).toHaveBeenCalledOnce()
+    expect(refresh).toHaveBeenCalledOnce()
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'altshelf-other' })))
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('stays as it is where it stands in for another, whatever another tab chooses', async () => {
+    await openAt('/apps/a', 'all', true)
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('is not brought again without a network when another tab chooses', async () => {
+    await openAt('/apps/a')
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
   it('is not asked for without a network', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     withWorker({ controller: null, ready: Promise.resolve({ active }) })

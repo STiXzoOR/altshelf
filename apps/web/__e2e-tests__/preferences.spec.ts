@@ -113,6 +113,33 @@ test.describe('Get with a store chosen', () => {
   })
 })
 
+/** The page a switch brings is made anew. What it has to say is said by a region that was there before it. */
+test('a store that cannot install the app is read out after the switch to it', async ({ page }) => {
+  await page.goto('/apps/com.rileytestut.Clip')
+  const news = page.locator('[data-slot="store-news"]')
+  await expect(news).toBeEmpty()
+
+  await chooseStore(page, 'SideStore')
+  await expect(page.locator('[data-slot="hero"]').getByText('Not available on SideStore')).toBeVisible()
+  await expect(news).toHaveText('Not available on SideStore')
+
+  await chooseStore(page, 'PAL')
+  await expect(page.locator('[data-slot="hero"]').getByRole('button', { name: 'Get Clip' })).toBeVisible()
+  await expect(news).toBeEmpty()
+})
+
+test('a store chosen in one tab is the other tab’s as well', async ({ page, context }) => {
+  await page.goto('/apps/com.rileytestut.Clip')
+  await expect(page.locator('[data-slot="hero"]').getByRole('button', { name: 'Get Clip' })).toBeVisible()
+  const other = await context.newPage()
+  await other.setViewportSize({ width: 1280, height: 900 })
+  await other.goto('/')
+  await chooseStore(other, 'SideStore')
+
+  await expect(page.locator('[data-slot="hero"]').getByText('Not available on SideStore')).toBeVisible()
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('SideStore')
+})
+
 /** The switch brings the page again with every control made anew, and a reader at a keyboard stays where they were. */
 test.describe('the focus after a store switch', () => {
   test.skip(({ browserName }) => browserName === 'webkit', 'Safari leaves buttons out of the Tab order')
