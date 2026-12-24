@@ -330,15 +330,16 @@ describe('catalog.carriers', () => {
       const app = { bundleId: 'com.delta', name: 'Delta' }
       const early = new Date('2026-01-01T00:00:00.000Z')
       const late = new Date('2026-06-01T00:00:00.000Z')
-      for (const [id, trust, latestDate] of [
-        ['a-unverified.example', 'unverified', late],
-        ['b-old.example', 'community', early],
-        ['c-new.example', 'community', late],
-        ['d-developer.example', 'developer', early],
-        ['e-official.example', 'official', early]
+      for (const [id, trust, latestDate, kinds] of [
+        ['a-unverified.example', 'unverified', late, ['ipa']],
+        ['b-old.example', 'community', early, ['ipa']],
+        ['c-new.example', 'community', late, ['ipa']],
+        ['d-developer.example', 'developer', early, []],
+        ['e-official.example', 'official', early, ['pal']],
+        ['f-newest.example', 'community', new Date('2026-07-01T00:00:00.000Z'), []]
       ] as const) {
         await givenSource(db, id, trust)
-        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate })
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate, kinds: [...kinds] })
       }
       await recomputeCatalog(db, ['com.delta'])
 
@@ -347,6 +348,7 @@ describe('catalog.carriers', () => {
         'd-developer.example',
         'c-new.example',
         'b-old.example',
+        'f-newest.example',
         'a-unverified.example'
       ])
     })

@@ -193,7 +193,7 @@
     "otherCarriers": "{count, plural, one {Listed in # other source} other {Listed in # other sources}}",
     "carriersTitle": "{name} is in {count, plural, one {# source} other {# sources}}",
     "carriersLine": "Get uses the recommended one, unless your store can’t install it.",
-    "whyRecommended": "Labels describe each source’s copy, not {name} itself. AltShelf recommends the copy from the source with the highest trust, then the newest, then the one from the source with the most apps.",
+    "whyRecommended": "Labels describe each source’s copy, not {name} itself. AltShelf recommends the copy from the source with the highest trust, then one that can be installed, then the newest, then the one from the source with the most apps.",
     "atAGlance": "At a glance"
   },
   "settings": {

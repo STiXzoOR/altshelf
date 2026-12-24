@@ -83,7 +83,9 @@ describe('the canonical app page', () => {
     for (const get of within(dialog).getAllByRole('button', { name: /^Get Delta from/ })) {
       expect(get).toHaveClass('h-7.5', 'text-body', 'after:-inset-2')
     }
-    expect(within(dialog).getByText(/the source with the highest trust, then the newest/)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/the source with the highest trust, then one that can be installed, then the newest/)
+    ).toBeInTheDocument()
   })
 
   it('renders publisher text with its own lang when the feed declared one', async () => {

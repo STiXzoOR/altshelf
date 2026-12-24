@@ -3,7 +3,8 @@
  *
  * `apps` answers "what does this source say about this app". This answers "what is this app, and who carries it",
  * which is what search, browse and the app page read. The rule for whose text and artwork win is spec §6's, in
- * order: highest trust, then the newest latest-version date, then the source carrying more apps.
+ * order: highest trust, then a copy of a known kind, then the newest latest-version date, then the source carrying more
+ * apps.
  *
  * Flags are the union rather than the canonical source's, because an app is as flagged as the most flagged source
  * offering it. Taking only the winner's would let a clean developer listing hide that the same binary is also

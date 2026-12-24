@@ -23,6 +23,7 @@ interface AppSpec {
   bundleId: string
   name: string
   latestDate?: string
+  kinds?: string[]
   category?: string
 }
 
@@ -42,6 +43,7 @@ const givenApp = async (db: TestDatabase, spec: AppSpec) =>
     bundleId: spec.bundleId,
     name: spec.name,
     category: spec.category ?? 'utilities',
+    kinds: spec.kinds ?? [],
     latestDate: spec.latestDate === undefined ? null : new Date(spec.latestDate)
   })
 
@@ -75,6 +77,32 @@ describe('recomputeCatalog', () => {
       const entry = await row(db, 'com.x')
       expect(entry?.canonicalSourceId).toBe('developer.example')
       expect(entry?.name, "the canonical listing's text is what shows").toBe('Developer copy')
+    })
+  })
+
+  it('prefers a copy that something installs over a newer one that nobody can tell how to', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'known.example' })
+      await givenSource(db, { id: 'unknown.example', appCount: 500 })
+      const app = { bundleId: 'com.x', name: 'X' }
+      await givenApp(db, { ...app, sourceId: 'known.example', latestDate: '2026-01-01', kinds: ['ipa'] })
+      await givenApp(db, { ...app, sourceId: 'unknown.example', latestDate: '2026-06-01', kinds: [] })
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('known.example')
+    })
+  })
+
+  it('still prefers the higher trust, whatever is known of its copy', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'official.example', trust: 'official' })
+      await givenSource(db, { id: 'other.example' })
+      const app = { bundleId: 'com.x', name: 'X' }
+      await givenApp(db, { ...app, sourceId: 'official.example', kinds: [] })
+      await givenApp(db, { ...app, sourceId: 'other.example', kinds: ['ipa'] })
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('official.example')
     })
   })
 
