@@ -53,6 +53,20 @@ describe('loadTree', () => {
   })
 })
 
+describe('keys that every object has a name for', () => {
+  const read = (): Record<string, unknown> => JSON.parse('{"__proto__":{"a":1},"constructor":"x","name":"y"}')
+
+  it('are kept when the keys are put in order', () => {
+    expect(Object.keys(orderKeys(read(), ['name']))).toEqual(['name', '__proto__', 'constructor'])
+    expect(Object.keys(orderKeys({ name: 'y' }, ['constructor', 'name']))).toEqual(['name'])
+  })
+
+  it('are kept when the addresses are resolved', () => {
+    expect(resolveUrls(read(), 'https://a.example')).toEqual(read())
+    expect(Object.keys(resolveUrls(read(), 'https://a.example') as object)).toEqual(Object.keys(read()))
+  })
+})
+
 describe('orderKeys', () => {
   // A deterministic file means a diff shows the change and nothing else.
   it('puts known keys in order and the rest alphabetically', () => {

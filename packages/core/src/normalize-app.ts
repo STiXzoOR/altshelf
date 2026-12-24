@@ -349,7 +349,8 @@ export function normalizeLocalized(
   context: NormalizeContext,
   path: string
 ): Record<string, Record<string, string>> | undefined {
-  const bag: Record<string, Record<string, string>> = {}
+  // A map, because the locales are the feed's own words, and a plain object already answers to some of them.
+  const bag = new Map<string, Record<string, string>>()
   let found = false
 
   for (const [key, field] of Object.entries(LOCALIZED_KEYS)) {
@@ -363,8 +364,7 @@ export function normalizeLocalized(
       if (asText === undefined) {
         continue
       }
-      bag[locale] ??= {}
-      bag[locale][field] = asText
+      bag.set(locale, { ...bag.get(locale), [field]: asText })
     }
   }
 
@@ -372,7 +372,7 @@ export function normalizeLocalized(
     return undefined
   }
   context.warnings.add('localized-keys', { path })
-  return Object.keys(bag).length === 0 ? undefined : bag
+  return bag.size === 0 ? undefined : Object.fromEntries(bag)
 }
 
 const APP_KEYS = new Set([

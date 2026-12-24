@@ -103,18 +103,12 @@ const STRIP = {
 } as const
 
 export function orderKeys(value: Record<string, unknown>, order: readonly string[]): Record<string, unknown> {
-  const ordered: Record<string, unknown> = {}
-  for (const key of order) {
-    if (key in value) {
-      ordered[key] = value[key]
-    }
-  }
-  for (const key of Object.keys(value).toSorted()) {
-    if (!(key in ordered)) {
-      ordered[key] = value[key]
-    }
-  }
-  return ordered
+  const first = order.filter((key) => Object.hasOwn(value, key))
+  const rest = Object.keys(value)
+    .filter((key) => !first.includes(key))
+    .toSorted()
+
+  return Object.fromEntries([...first, ...rest].map((key) => [key, value[key]]))
 }
 
 const omit = (value: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> => {
@@ -302,25 +296,21 @@ export function resolveUrls(node: unknown, baseURL: string | undefined): unknown
     return node
   }
 
-  const resolved: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(node)) {
-    if (URL_KEYS.has(key) && typeof value === 'string' && !isAbsolute(value)) {
-      resolved[key] = new URL(value.replace(/^\.\//, ''), baseURL).href
-    } else if (key === 'assetURLs' && isObject(value)) {
-      resolved[key] = Object.fromEntries(
-        Object.entries(value).map(([name, url]) => [
-          name,
-          typeof url === 'string' && !isAbsolute(url) ? new URL(url.replace(/^\.\//, ''), baseURL).href : url
-        ])
-      )
-    } else if (key === 'screenshots') {
-      resolved[key] = resolveUrls(value, baseURL)
-    } else {
-      resolved[key] = resolveUrls(value, baseURL)
-    }
-  }
-  return resolved
+  return Object.fromEntries(
+    Object.entries(node).map(([key, value]) => {
+      if (URL_KEYS.has(key)) {
+        return [key, resolveUrl(value, baseURL)]
+      }
+      if (key === 'assetURLs' && isObject(value)) {
+        return [key, Object.fromEntries(Object.entries(value).map(([name, url]) => [name, resolveUrl(url, baseURL)]))]
+      }
+      return [key, resolveUrls(value, baseURL)]
+    })
+  )
 }
+
+const resolveUrl = (value: unknown, baseURL: string): unknown =>
+  typeof value === 'string' && !isAbsolute(value) ? new URL(value.replace(/^\.\//, ''), baseURL).href : value
 
 export const OUTPUTS = {
   pal: { kind: 'pal', file: 'source.pal.json' },

@@ -39,7 +39,7 @@ function humanize(key: string): string {
 }
 
 export function describeEntitlement(key: string): EntitlementDescription {
-  const entry = ENTITLEMENTS[key]
+  const entry = Object.hasOwn(ENTITLEMENTS, key) ? ENTITLEMENTS[key] : undefined
   return {
     key,
     name: entry?.name ?? key,
@@ -50,7 +50,7 @@ export function describeEntitlement(key: string): EntitlementDescription {
 }
 
 export function describePrivacyKey(key: string, usageDescription: string): PrivacyDescription {
-  const entry = PRIVACY[key]
+  const entry = Object.hasOwn(PRIVACY, key) ? PRIVACY[key] : undefined
   return {
     key,
     name: entry?.name ?? humanize(key),
