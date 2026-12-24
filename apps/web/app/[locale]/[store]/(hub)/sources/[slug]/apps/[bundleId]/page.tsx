@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { JsonLd } from '@/components/json-ld'
 import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
+import { breadcrumbs, softwareApplication } from '@/modules/seo/structured-data'
+import { sourceAppTrail } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
@@ -35,11 +38,14 @@ export async function generateMetadata(
     return {}
   }
 
+  const t = await getTranslations('source')
+  const names = { app: detail.listing.app.name, name: source.name }
+
   return pageMetadata({
-    title: detail.listing.app.name,
-    description:
-      detail.listing.app.subtitle ?? detail.description ?? `${detail.listing.app.name}, from ${source.name}.`,
-    canonical: `/sources/${source.slug}/apps/${params.bundleId}`
+    title: t('metaAppTitle', names),
+    description: detail.listing.app.subtitle ?? detail.description ?? t('metaApp', names),
+    canonical: `/sources/${source.slug}/apps/${encodeURIComponent(detail.listing.app.bundleId)}`,
+    isMature: source.sensitive || detail.listing.app.sensitive
   })
 }
 
@@ -55,7 +61,11 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
   const catalog = repository()
   const bundleId = idOf(params.bundleId)
   const store = storeOf(params.store)
-  const [source, detail] = await Promise.all([catalog.source(params.slug), catalog.app(params.slug, bundleId)])
+  const [source, detail, now] = await Promise.all([
+    catalog.source(params.slug),
+    catalog.app(params.slug, bundleId),
+    catalog.instant()
+  ])
   if (source === null || detail === null) {
     notFound()
   }
@@ -125,6 +135,22 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
           }
         ]}
         reportHref={reportHref(source.slug, source.feedUrl)}
+      />
+      <JsonLd
+        data={[
+          softwareApplication({
+            path: href,
+            name: detail.listing.app.name,
+            description: described?.text ?? detail.listing.app.subtitle,
+            iconUrl: detail.listing.app.iconUrl,
+            category: detail.listing.app.category,
+            developer: detail.listing.app.developer,
+            latest: detail.latest,
+            labels: detail.listing.app.labels,
+            now
+          }),
+          breadcrumbs(await sourceAppTrail(source, detail.listing.app.name, href))
+        ]}
       />
     </StorefrontChrome>
   )

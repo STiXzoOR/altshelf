@@ -16,6 +16,7 @@ import type {
   HealthReport,
   HubNewsItem,
   HubRepository,
+  HubStory,
   SearchResult,
   Shelf,
   Stats,
@@ -56,6 +57,7 @@ const DIRECTORY: DirectoryPage = { sources: [STIX], total: 1 }
 
 export const CANONICAL: CanonicalApp = {
   listing: DELTA,
+  category: 'games',
   description: 'An all-in-one emulator for classic consoles, with save states and controller support.',
   tint: 'oklch(0.6 0.2 20)',
   latest: { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, minOs: '15.0' },
@@ -99,6 +101,22 @@ export const NEWS: readonly HubNewsItem[] = [
   }
 ]
 
+/** What a second source said, with no picture and about no app. */
+/** An item as its own page reads it: first at its own source, as most are. */
+export const storyFrom = (item: HubNewsItem): HubStory => ({
+  ...item,
+  original: { slug: item.sourceSlug, id: item.id }
+})
+
+export const OTHER_NEWS: HubNewsItem = {
+  id: 'fringe-moves',
+  title: 'Fringe Repo has moved',
+  date: '2026-09-01T00:00:00.000Z',
+  sourceSlug: FRINGE.slug,
+  sourceName: FRINGE.name,
+  source: FRINGE
+}
+
 const RESULTS: SearchResult = { listings: [DELTA], total: 1, nextOffset: null }
 
 const STATS: Stats = {
@@ -121,20 +139,26 @@ export const GAMES_FRONT: CategoryFront = {
 export const UTILITIES_FRONT: CategoryFront = { ...GAMES_FRONT, category: 'utilities' }
 
 /** Today with every card in it: the feature, the spotlight, another source's picks, and the shelves. */
-const TODAY: TodayFront = {
+export const TODAY: TodayFront = {
   day: '2026-09-03',
-  feature: { item: NEWS[0]!, listing: DELTA },
+  feature: {
+    item: { ...NEWS[0]!, imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png' },
+    listing: DELTA,
+    getFrom: STIX.slug
+  },
   spotlight: {
     source: STIX,
     headerUrl: 'https://cdn.example.invalid/header.png',
     tint: 'oklch(0.7 0.1 200)',
+    line: 'Emulators and utilities',
     featured: [DELTA, CLIP, DOLPHIN]
   },
-  picks: { source: FRINGE, listings: [DOLPHIN, DELTA_BETA, PROVENANCE] },
+  app: UTM,
+  picks: { source: FRINGE, listings: [DOLPHIN, DELTA_BETA, PROVENANCE], isOwnChoice: true },
   newAndUpdated: [DELTA, CLIP],
   popular: [DOLPHIN],
   topSources: [STIX, FRINGE],
-  news: NEWS
+  news: [...NEWS, OTHER_NEWS]
 }
 
 const HEALTH: HealthReport = {
@@ -157,9 +181,16 @@ const FULL: HubRepository = {
   canonicalApp: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? CANONICAL : null),
   versions: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? VERSIONS : []),
   news: () => Promise.resolve(NEWS),
+  story: (slug, id) => {
+    const item = [...NEWS, OTHER_NEWS].find((entry) => entry.sourceSlug === slug && entry.id === id)
+    return Promise.resolve(item === undefined ? null : storyFrom(item))
+  },
   search: () => Promise.resolve(RESULTS),
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
-  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId]),
+  appChanges: () => Promise.resolve([{ id: DELTA.app.bundleId, changed: '2026-09-01' }, { id: CLIP.app.bundleId }]),
+  sourceIds: () => Promise.resolve({ 'stix.example/apps.json': STIX.slug }),
+  sourceChanges: () => Promise.resolve([{ id: STIX.slug, changed: '2026-09-02' }, { id: FRINGE.slug }]),
+  storyChanges: () => Promise.resolve([{ slug: STIX.slug, id: 'delta-1-7', changed: '2026-09-02' }]),
   topSources: () => Promise.resolve([STIX, FRINGE]),
   stats: () => Promise.resolve(STATS),
   health: () => Promise.resolve(HEALTH)
@@ -194,7 +225,9 @@ export const EMPTY: Partial<HubRepository> = {
   news: () => Promise.resolve([]),
   search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null }),
   lastIndexedAt: () => Promise.resolve(null),
-  bundleIds: () => Promise.resolve([]),
+  appChanges: () => Promise.resolve([]),
+  sourceIds: () => Promise.resolve({}),
+  sourceChanges: () => Promise.resolve([]),
   topSources: () => Promise.resolve([]),
   stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null }),
   health: () => Promise.resolve({ checkedAt: null, total: 0, working: 0, failing: [] })

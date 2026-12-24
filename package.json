@@ -27,6 +27,7 @@
     "ui:diff": "pnpm --filter @altshelf/ui exec shadcn add --diff",
     "ui:drift": "node packages/ui/scripts/ui-drift.ts",
     "size-limit": "size-limit",
+    "size:copies": "pnpm --filter @altshelf/web size:copies",
     "changeset": "changeset",
     "prepare": "lefthook install --force",
     "lighthouse": "lhci autorun",

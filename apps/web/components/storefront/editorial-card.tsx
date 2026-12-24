@@ -277,10 +277,11 @@ export function EditorialCard(props: EditorialCardProps) {
           isMature && 'relative'
         )}
       >
-        <div className='grid gap-1'>
+        {/* One column that cannot grow: a source's name in the eyebrow may be one long word. */}
+        <div className='grid grid-cols-1 gap-1'>
           <p
             data-slot='editorial-card-eyebrow'
-            className='text-callout font-semibold tracking-[0.02em] text-white/85 uppercase'
+            className='truncate text-callout font-semibold tracking-[0.02em] text-white/85 uppercase'
           >
             {props.eyebrow}
           </p>

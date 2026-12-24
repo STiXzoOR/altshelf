@@ -17,7 +17,9 @@ import { defineRouting } from 'next-intl/routing'
 export const routing = defineRouting({
   locales: ['en-GB', 'de'],
   defaultLocale: 'en-GB',
-  localePrefix: 'as-needed'
+  localePrefix: 'as-needed',
+  // The header would name every language, whole or not. The sitemap names the ones in `i18n/offered.ts`.
+  alternateLinks: false
 })
 
 export type Locale = (typeof routing.locales)[number]

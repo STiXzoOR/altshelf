@@ -103,5 +103,6 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
       - run: pnpm turbo run build --filter=@altshelf/web
       - run: pnpm size-limit
+      - run: pnpm size:copies
       - uses: actions/upload-artifact@v6
         with: { name: storybook, path: apps/web/storybook-static, if-no-files-found: error }

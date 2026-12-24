@@ -433,6 +433,35 @@ describe('a card lit by white art', () => {
 })
 
 /**
+ * A source's spotlight (the plan's amendment 35). Its picture stands beside its words and never under them, so the worst
+ * they can lie on is the lightest colour a publisher is allowed, white included, under the shade the component names.
+ */
+describe('a spotlight on the lightest colours', () => {
+  const spotlight = readFileSync(join(root, 'apps/web/components/storefront/source-spotlight.tsx'), 'utf8')
+  const shades = /bg-\[linear-gradient\(0deg,oklch\(0_0_0\/([\d.]+)\),oklch\(0_0_0\/([\d.]+)\)\)\]/.exec(spotlight)
+  const thinnest = Math.min(Number(shades?.[1]), Number(shades?.[2]))
+  const clear = blockIn(stripComments(css), '@utility material-clear')
+  const underGlass = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''
+  const stops = (/--material-fill:\s*([^;]+);/.exec(clear)?.[1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+  const TINTS = ['oklch(1 0 0)', ...Array.from({ length: 24 }, (_, index) => `oklch(0.9 0.3 ${index * 15})`)].map(
+    (colour) => tintPair(colour)?.tint ?? ''
+  )
+
+  it('keeps its words, its labels and its clear pills at AA', () => {
+    expect(thinnest).toBeGreaterThan(0)
+    expect(stops).toHaveLength(2)
+    for (const tint of TINTS) {
+      const ground = flatten(`oklch(0 0 0 / ${thinnest})`, tint)
+      expect(contrast('oklch(1 0 0 / 0.8)', ground), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('oklch(1 0 0)', 'oklch(1 0 0 / 0.12)', ground), tint).toBeGreaterThanOrEqual(4.5)
+      for (const stop of stops) {
+        expect(contrast('oklch(1 0 0)', stop, flatten(underGlass, ground)), tint).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
+/**
  * A product header over the worst icon a publisher can send, a white one (the plan's amendment 35). The numbers are read
  * from the component, so a thinner shade fails here.
  */

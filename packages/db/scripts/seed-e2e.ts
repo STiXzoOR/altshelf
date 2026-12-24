@@ -28,6 +28,24 @@ if (path === undefined || path === '') {
 const HOST = 'stix.example'
 const SOURCE_ID = `${HOST}/apps.json`
 
+/**
+ * A second source, whose own choice of three apps fills Today's picks, and a mature one, whose pictures wait to be asked
+ * for, in News as everywhere.
+ */
+const PICKS_ID = 'harbour.example/apps.json'
+const MATURE_ID = 'midnight.example/apps.json'
+/**
+ * The second source's apps. It features all but the first, which has a picture and so may stand on a card alone: no app
+ * stands on two of Today's cards.
+ */
+const HARBOUR = [
+  { bundleId: 'example.harbour.ledger', name: 'Ledger', subtitle: 'Every bill in one place' },
+  { bundleId: 'example.harbour.tides', name: 'Tides', subtitle: 'High water, wherever you are' },
+  { bundleId: 'example.harbour.lantern', name: 'Lantern', subtitle: 'A torch that dims slowly' },
+  { bundleId: 'example.harbour.logbook', name: 'Logbook', subtitle: 'Where you sailed, and when' }
+]
+const MATURE_APP = 'example.midnight.gallery'
+
 rmSync(path, { force: true })
 const db = createSnapshot(path)
 
@@ -44,10 +62,39 @@ await db.insert(sourcesTable).values({
   headerUrl: 'https://example.com/header.png',
   tint: 'oklch(0.55 0.15 250)',
   featuredApps: ['com.rileytestut.Delta'],
-  appCount: 4,
+  appCount: 5,
   status: 'ok',
   lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
 })
+
+await db.insert(sourcesTable).values([
+  {
+    id: PICKS_ID,
+    slug: 'harbour',
+    url: `https://${PICKS_ID}`,
+    trust: 'community',
+    flags: [],
+    name: 'Harbour Tools',
+    tint: 'oklch(0.5 0.1 160)',
+    featuredApps: HARBOUR.slice(1).map((app) => app.bundleId),
+    appCount: HARBOUR.length,
+    status: 'ok',
+    lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
+  },
+  {
+    id: MATURE_ID,
+    slug: 'midnight',
+    url: `https://${MATURE_ID}`,
+    // Not `unverified`: the directory's test filters by that to find nothing.
+    trust: 'community',
+    flags: ['nsfw'],
+    name: 'Midnight Shelf',
+    featuredApps: [],
+    appCount: 1,
+    status: 'ok',
+    lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
+  }
+])
 
 await db.insert(appsTable).values([
   {
@@ -60,6 +107,8 @@ await db.insert(appsTable).values([
     category: 'games',
     kinds: ['ipa'],
     beta: false,
+    latestVersion: '1.7.1',
+    latestDate: new Date('2026-09-01T00:00:00.000Z'),
     tint: 'oklch(0.6 0.2 20)',
     screenshots: [
       { url: 'https://example.com/delta-1.png', width: 1170, height: 2532, device: 'iphone' },
@@ -100,6 +149,41 @@ await db.insert(appsTable).values([
     beta: true,
     tint: 'oklch(0.6 0.2 20)',
     screenshots: []
+  },
+  // A real one's id, which ends like a file and is a page all the same.
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'in.umango.xml',
+    name: 'Umango',
+    category: 'utilities',
+    kinds: ['pal', 'ipa'],
+    beta: false,
+    screenshots: []
+  }
+])
+
+await db.insert(appsTable).values([
+  ...HARBOUR.map((app, index) => ({
+    ...app,
+    sourceId: PICKS_ID,
+    developer: 'Harbour',
+    category: 'utilities',
+    kinds: ['pal', 'ipa'],
+    beta: false,
+    // One of them is new: New and updated shows at most one app of a source.
+    ...(index === 0 ? { latestDate: new Date('2026-08-31T00:00:00.000Z') } : {}),
+    tint: 'oklch(0.5 0.1 160)',
+    screenshots:
+      index === 0 ? [{ url: 'https://example.com/ledger-1.png', width: 1170, height: 2532, device: 'iphone' }] : []
+  })),
+  {
+    sourceId: MATURE_ID,
+    bundleId: MATURE_APP,
+    name: 'Night Gallery',
+    category: 'entertainment',
+    kinds: ['ipa'],
+    beta: false,
+    screenshots: []
   }
 ])
 
@@ -137,6 +221,7 @@ await db.insert(newsTable).values([
     caption: 'Two screens, one app, and a control layout you can move where you like.',
     date: new Date('2026-09-02T00:00:00.000Z'),
     appBundleId: 'com.rileytestut.Delta',
+    imageUrl: 'https://example.com/news-delta.png',
     tint: 'oklch(0.5 0.15 250)'
   },
   {
@@ -144,6 +229,15 @@ await db.insert(newsTable).values([
     identifier: 'pal-open',
     title: 'AltStore PAL is open in France',
     date: new Date('2026-08-28T00:00:00.000Z')
+  },
+  {
+    sourceId: MATURE_ID,
+    identifier: 'new-pictures',
+    title: 'New pictures in the gallery',
+    caption: 'Forty of them.',
+    date: new Date('2026-08-30T00:00:00.000Z'),
+    imageUrl: 'https://example.com/news-midnight.png',
+    appBundleId: MATURE_APP
   }
 ])
 
@@ -153,7 +247,10 @@ await recomputeCatalog(db, [
   'com.rileytestut.Delta',
   'com.rileytestut.Clip',
   'org.dolphin-emu.dolphinios',
-  'com.rileytestut.Delta.Beta'
+  'com.rileytestut.Delta.Beta',
+  ...HARBOUR.map((app) => app.bundleId),
+  MATURE_APP,
+  'in.umango.xml'
 ])
 
 await rebuildSearchIndex(db)

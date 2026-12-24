@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Flag } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
+import { JsonLd } from '@/components/json-ld'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { GetButton } from '@/components/storefront/get-flow'
@@ -14,6 +15,8 @@ import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { canonicalTarget } from '@/modules/hub/canonical-target'
 import { HubChrome } from '@/modules/hub/chrome'
+import { breadcrumbs, softwareApplication } from '@/modules/seo/structured-data'
+import { appTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { EMULATORS_HREF } from '@/modules/shell/tabs'
@@ -48,7 +51,8 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps/
   return pageMetadata({
     title: app.listing.app.name,
     description: app.listing.app.subtitle ?? app.description ?? t('carriedBy', { count: app.carriers.length }),
-    canonical: `/apps/${params.bundleId}`
+    canonical: `/apps/${encodeURIComponent(app.listing.app.bundleId)}`,
+    isMature: app.listing.app.sensitive
   })
 }
 
@@ -87,9 +91,12 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   const warnings = own.flatMap((label) => FLAG_OF[label] ?? [])
   const labelWords = labelWordsOf(await getTranslations('labels'))
   const warningWords = own.filter((label) => FLAG_OF[label] !== undefined).map((label) => labelWords[label])
-  const moreFrom = recommended === undefined ? [] : await repository().listings(recommended.source.slug, store)
-  // One more than are shown, because this app may be one of them, and another to know that there are more.
-  const emulators = app.isEmulator ? await hub().emulators(store, 8) : []
+  const [moreFrom, emulators, now] = await Promise.all([
+    recommended === undefined ? [] : repository().listings(recommended.source.slug, store),
+    // One more than are shown, because this app may be one of them, and another to know that there are more.
+    app.isEmulator ? hub().emulators(store, 8) : [],
+    hub().instant()
+  ])
 
   // The publisher's own words, in the reader's language where the feed carries them, tagged with the language
   // they are actually in. §18.4.
@@ -177,6 +184,22 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
             ? reportHref(bundleId, '')
             : reportHref(recommended.source.slug, recommended.feedUrl)
         }
+      />
+      <JsonLd
+        data={[
+          softwareApplication({
+            path: href,
+            name: app.listing.app.name,
+            description: described?.text ?? app.listing.app.subtitle,
+            iconUrl: app.listing.app.iconUrl,
+            category: app.category,
+            developer: app.listing.app.developer,
+            latest: app.latest,
+            labels: app.listing.app.labels,
+            now
+          }),
+          breadcrumbs(await appTrail(app, href))
+        ]}
       />
     </HubChrome>
   )

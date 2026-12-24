@@ -6,17 +6,21 @@
  * goes stale for one visitor and never for anyone else.
  */
 import type { CarrierView, Listing, SourceView } from '@altshelf/constants/catalog'
-import { kindsFor } from '@altshelf/constants/stores'
+import { kindsFor, STORE_IDS } from '@altshelf/constants/stores'
 import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
 import { catalogLabels } from '@altshelf/db/repository/listing-labels'
-import { news, type NewsWithSource } from '@altshelf/db/repository/news'
+import { news, type NewsWithSource, type RecentOptions } from '@altshelf/db/repository/news'
+import { isSameToReader } from '@altshelf/db/repository/source-name'
 import { sources } from '@altshelf/db/repository/sources'
-import { type FeatureCandidate, today } from '@altshelf/db/repository/today'
+import { type AppCandidate, type FeatureCandidate, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
+import { inTiers, inTurns } from '@altshelf/db/repository/vouched'
+import type { AppRow } from '@altshelf/db/schema/apps'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
+import type { SourceRow } from '@altshelf/db/schema/sources'
 import { pickDaily, pickDailyApart } from '@/lib/daily'
 import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
 import { reasonOf } from '@/modules/hub/health-reasons'
@@ -24,18 +28,22 @@ import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
+  type CatalogPart,
   type CategoryCount,
   type CategoryFront,
   type CategoryScope,
+  type Change,
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
   type HealthReport,
   type HubNewsItem,
+  type HubStory,
   type SearchQuery,
   type SearchResult,
   type Shelf,
   type Stats,
+  type StoryChange,
   type TodayFront
 } from '../hub-types.ts'
 import {
@@ -61,6 +69,17 @@ const FEATURED_SIZE = 6
 // Twenty-four rather than fifty: a page of the Apps tab is a page of raw feed icons from hosts the optimiser
 // cannot reach, and fifty of them weighed five megabytes on the preview (§7.10).
 const SEARCH_PAGE_SIZE = 24
+
+/** How many sources a search answers with. More than this is one or two letters, which name nothing yet. */
+const SEARCH_SOURCES = 100
+
+const isForWordsAlone = (query: SearchQuery): boolean =>
+  query.q.trim() !== '' &&
+  query.category === undefined &&
+  query.except === undefined &&
+  query.source === undefined &&
+  query.trust === undefined &&
+  (query.flags === undefined || query.flags.length === 0)
 
 /** `pal` and `ipa` are the whole set; anything else in the column was written by a schema that has moved on. */
 const asKinds = (values: readonly string[]): readonly Kind[] =>
@@ -251,6 +270,7 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     // the catalogue's own thin view is better than a 404 on an app that exists.
     return {
       listing: toCatalogListing(entry),
+      ...(entry.category === null ? {} : { category: entry.category }),
       localized: {},
       screenshots: [],
       versionCount: 0,
@@ -266,6 +286,7 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
 
   return {
     listing: withRowBlur(detail.listing, entry),
+    ...(entry.category === null ? {} : { category: entry.category }),
     ...(detail.description === undefined ? {} : { description: detail.description }),
     ...(detail.tint === undefined ? {} : { tint: detail.tint }),
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
@@ -331,15 +352,20 @@ function toHubNewsItem(row: NewsWithSource): HubNewsItem | null {
       }
 }
 
-export async function newsOf(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]> {
-  const rows = await news.recent(handle(), limit, scopeOf(store), (await instantOf()) ?? undefined)
+export async function newsOf(
+  limit: number,
+  store: StoreFilter,
+  options?: RecentOptions
+): Promise<readonly HubNewsItem[]> {
+  const rows = await news.recent(handle(), limit, scopeOf(store), (await instantOf()) ?? undefined, options)
 
   return rows.map(toHubNewsItem).filter((item) => item !== null)
 }
 
 /** How many apps, sources and news items Today's shelves hold. */
-const NEW_AND_UPDATED_SIZE = 10
-const TOP_SOURCES_SIZE = 12
+// Twelve new apps fill four columns of three, so none has one app alone.
+const NEW_AND_UPDATED_SIZE = 12
+const TOP_SOURCES_SIZE = 6
 const NEWS_SIZE = 6
 
 /** Text by its code units, which is the order SQLite gives a slug. */
@@ -349,35 +375,129 @@ const inOrder = (left: string, right: string): number => (left === right ? 0 : l
 const featureOrder = (left: FeatureCandidate, right: FeatureCandidate): number =>
   inOrder(left.source.slug, right.source.slug) || inOrder(left.item.identifier, right.item.identifier)
 
-type TodayCards = Pick<TodayFront, 'feature' | 'picks' | 'spotlight'>
+type TodayCards = Pick<TodayFront, 'app' | 'feature' | 'picks' | 'spotlight'>
+
+/** What any store installs. A card invites a reader to get its app, so one that no store installs is not on one. */
+const INSTALLABLE = { kinds: [...new Set(STORE_IDS.flatMap((store) => kindsFor(store)))] }
+
+/** Anything a card could show, by whose it is. */
+interface OfSource {
+  source: SourceRow
+}
+
+/** What the first group with an answer gives. */
+function firstOf<T, R>(
+  groups: readonly (readonly T[])[],
+  choose: (group: readonly T[]) => R | undefined
+): R | undefined {
+  for (const group of groups) {
+    const chosen = choose(group)
+    if (chosen !== undefined) {
+      return chosen
+    }
+  }
+
+  return undefined
+}
+
+/** The candidates of the sources that are vouched for, then the rest. */
+const byTurn = <T extends OfSource>(candidates: readonly T[]): T[][] =>
+  inTurns(candidates, (candidate) => candidate.source)
+
+/**
+ * The newest story, from candidates in that order. Between two of one date a store's own source comes first, then one
+ * that is vouched for, and the day decides the rest.
+ */
+function newestOf(candidates: readonly FeatureCandidate[], day: string): FeatureCandidate | undefined {
+  const date = candidates[0]?.item.date?.getTime()
+  const newest = candidates.filter((candidate) => candidate.item.date?.getTime() === date).toSorted(featureOrder)
+
+  return firstOf(
+    inTiers(newest, (candidate) => candidate.source),
+    (tier) => pickDaily(tier, day)
+  )
+}
+
+/** One item with the app it is about, which has a Get for the reader's store or is not named. */
+export async function storyOf(slug: string, id: string, store: StoreFilter): Promise<HubStory | null> {
+  const row = await news.bySlug(handle(), slug, id, scopeOf(store) ?? INSTALLABLE)
+  const item = row === undefined ? null : toHubNewsItem(row)
+  if (row === undefined || item === null) {
+    return null
+  }
+
+  const listing = row.recommended === null ? item.listing : toCatalogListing(row.recommended)
+  const original = await news.original(handle(), row)
+
+  return {
+    ...item,
+    ...(item.listing === undefined ? {} : { getFrom: item.sourceSlug }),
+    // The catalogue's copy may be mature where this source's says nothing of it, as on the app's own page.
+    ...(listing === undefined ? {} : { listing: row.known === null ? listing : withRowBlur(listing, row.known) }),
+    original: { slug: original.sourceSlug, id: original.identifier }
+  }
+}
+
+const idsOf = (apps: readonly AppRow[] = []): string[] => apps.map((app) => app.bundleId)
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
 async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
   const db = handle()
-  const scope = scopeOf(store)
-  const options = scope === undefined ? {} : { scope }
-  const [spotlights, recent, lists] = await Promise.all([
-    today.spotlightCandidates(db, options),
-    today.featureCandidates(db, { ...options, now }),
-    today.picksCandidates(db, options)
+  const scope = scopeOf(store) ?? INSTALLABLE
+  const [recent, leading] = await Promise.all([
+    today.featureCandidates(db, { scope, now }),
+    today.appCandidates(db, { scope, now })
   ])
 
-  const feature = pickDaily(recent.toSorted(featureOrder), day)
+  // One card after the other, because none repeats what stands on the ones before it.
+  const feature = firstOf(byTurn(recent), (tier) => newestOf(tier, day))
+  const onFeature = feature === undefined ? [] : [feature.app.bundleId]
+  const isFeatured = (candidate: OfSource): boolean =>
+    feature !== undefined && isSameToReader(candidate.source, feature.source)
 
-  // The picks take a plain turn, and the spotlight, which has far more to choose from, steps round them.
-  const turn = pickDaily(lists, day)
-  const spotlight =
-    pickDailyApart(spotlights, day, (candidate) => candidate.source.id === turn?.source.id) ?? spotlights[0]
-  // Differs from the turn only when the turn's source is the one source the spotlight can show.
+  const turnsWithout = async (except: readonly string[]) =>
+    byTurn((await today.picksCandidates(db, { scope, now, except })).filter((candidate) => !isFeatured(candidate)))
+  // A store's own source takes turns with the others that are vouched for: alone it would have the card for good.
+  const turn = firstOf(await turnsWithout(onFeature), (group) => pickDaily(group, day))
+
+  const isPicked = (candidate: OfSource): boolean => turn !== undefined && isSameToReader(candidate.source, turn.source)
+  const every = await today.spotlightCandidates(db, { scope, except: onFeature })
+  // Without what the picks show, so the five that are left are chosen after.
+  const free = await today.spotlightCandidates(db, { scope, except: [...onFeature, ...idsOf(turn?.apps)] })
+  const freeOf = (candidate: OfSource) =>
+    isPicked(candidate) ? undefined : free.find((other) => other.source.id === candidate.source.id)
+  // The turn goes round every candidate, and not only the free ones, which change with the picks.
+  const lit = firstOf(byTurn(every), (group) =>
+    pickDailyApart(group, day, (candidate) => freeOf(candidate) === undefined || isFeatured(candidate))
+  )
+  // Better the feature's source again than no picks, and better other picks than no spotlight.
+  const spotlight = lit === undefined ? (free.find((candidate) => !isPicked(candidate)) ?? every[0]) : freeOf(lit)
   const picks =
-    turn !== undefined && turn.source.id === spotlight?.source.id
-      ? pickDaily(
-          lists.filter((candidate) => candidate !== turn),
-          day
+    spotlight !== undefined && isPicked(spotlight)
+      ? firstOf(await turnsWithout([...onFeature, ...idsOf(spotlight.featured)]), (group) =>
+          pickDaily(
+            group.filter((candidate) => !isPicked(candidate)),
+            day
+          )
         )
       : turn
 
+  const onCards = new Set([...onFeature, ...idsOf(picks?.apps), ...idsOf(spotlight?.featured)])
+  const isTaken = (candidate: AppCandidate): boolean => onCards.has(candidate.row.bundleId)
+  // The six stay the same while the other cards change by the day, so the turn goes round all of them.
+  const app = firstOf(
+    byTurn(leading.filter((candidate) => !onFeature.includes(candidate.row.bundleId))),
+    (group) =>
+      pickDailyApart(
+        group.slice(0, FEATURED_SIZE).toSorted((left, right) => inOrder(left.row.bundleId, right.row.bundleId)),
+        day,
+        isTaken
+      ) ?? group.find((candidate) => !isTaken(candidate))
+  )
+
   const headerUrl = spotlight?.source.headerUrl ?? null
+  const line = spotlight?.source.subtitle ?? spotlight?.source.description ?? null
+  const tint = feature?.item.tint ?? feature?.app.tint ?? feature?.source.tint ?? null
   const item =
     feature === undefined
       ? null
@@ -386,13 +506,23 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
           sourceSlug: feature.source.slug,
           sourceName: feature.source.name,
           source: feature.source,
-          app: feature.app
+          app: feature.app,
+          // No mature item is a candidate.
+          isMature: false
         })
 
   return {
     ...(feature === undefined || item === null
       ? {}
-      : { feature: { item, listing: toListing(feature.app, feature.source) } }),
+      : {
+          feature: {
+            item,
+            ...(feature.recommended === null
+              ? { listing: toListing(feature.app, feature.source), getFrom: feature.source.slug }
+              : { listing: toCatalogListing(feature.recommended) }),
+            ...(tint === null ? {} : { tint })
+          }
+        }),
     ...(spotlight === undefined || headerUrl === null
       ? {}
       : {
@@ -400,15 +530,18 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
             source: toSourceView(spotlight.source),
             headerUrl,
             ...(spotlight.source.tint === null ? {} : { tint: spotlight.source.tint }),
+            ...(line === null ? {} : { line }),
             featured: spotlight.featured.map((app) => toListing(app, spotlight.source))
           }
         }),
+    ...(app === undefined ? {} : { app: toCatalogListing(app.row) }),
     ...(picks === undefined
       ? {}
       : {
           picks: {
             source: toSourceView(picks.source),
-            listings: picks.featured.map((app) => toListing(app, picks.source))
+            listings: picks.apps.map((entry) => toListing(entry, picks.source)),
+            isOwnChoice: picks.isOwnChoice
           }
         })
   }
@@ -425,7 +558,7 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
     today.newAndUpdated(db, { now, limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
     catalog.shelf(db, 'popular', SHELF_SIZE, scope),
     topSourcesOf(TOP_SOURCES_SIZE, store),
-    newsOf(NEWS_SIZE, store)
+    newsOf(NEWS_SIZE, store, { isOnePerSource: true })
   ])
 
   return {
@@ -438,14 +571,31 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
   }
 }
 
-/**
- * Every bundle id the catalogue holds, for the sitemap.
- *
- * Tagged `catalog` like every other read across sources: a new app should appear in the sitemap on the run that
- * indexed it rather than an hour later.
- */
-export async function bundleIdsOf(limit: number): Promise<readonly string[]> {
-  return catalog.bundleIds(handle(), limit)
+/** A day, or nothing for one that is unknown or after the last run: a search engine stops believing a wrong date. */
+const changedOn = (at: Date | null, now: Date | null): Pick<Change, 'changed'> =>
+  at === null || (now !== null && at > now) ? {} : { changed: at.toISOString().slice(0, 10) }
+
+export async function appChangesOf(part: CatalogPart): Promise<readonly Change[]> {
+  const [rows, now] = await Promise.all([catalog.changes(handle(), part), instantOf()])
+
+  return rows.map((row) => ({ id: row.bundleId, ...changedOn(row.changedAt, now) }))
+}
+
+export async function sourceIdsOf(): Promise<Readonly<Record<string, string>>> {
+  return Object.fromEntries((await sources.all(handle())).map((row) => [row.id, row.slug]))
+}
+
+export async function sourceChangesOf(): Promise<readonly Change[]> {
+  const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
+
+  // The page of a source with no apps says only that, and a search engine takes it for one that is missing.
+  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
+}
+
+export async function storyChangesOf(): Promise<readonly StoryChange[]> {
+  const [rows, now] = await Promise.all([news.originals(handle()), instantOf()])
+
+  return rows.map((row) => ({ slug: row.sourceSlug, id: row.identifier, ...changedOn(row.date, now) }))
 }
 
 /**
@@ -514,11 +664,22 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
     offset
   }
 
-  const page = await catalog.searchPage(db, query.q, filters)
+  const [page, found] = await Promise.all([
+    catalog.searchPage(db, query.q, filters),
+    // The filters are about apps, and a later page has the sources of the first.
+    isForWordsAlone(query) && offset === 0
+      ? sources.search(db, query.q, {
+          limit: query.limit ?? SEARCH_SOURCES,
+          ...(query.store === undefined ? {} : { kinds: kindsFor(query.store) })
+        })
+      : undefined
+  ])
 
   return {
     listings: page.rows.map(toCatalogListing),
     total: page.total,
-    nextOffset: offset + page.rows.length < page.total ? offset + page.rows.length : null
+    nextOffset: offset + page.rows.length < page.total ? offset + page.rows.length : null,
+    ...(page.isLoose === true ? { isLoose: true } : {}),
+    ...(found === undefined ? {} : { sources: found.rows.map(toSourceView), sourcesTotal: found.total })
   }
 }

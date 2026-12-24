@@ -36,6 +36,9 @@ const isObject = (value: unknown): value is Raw => typeof value === 'object' && 
 
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 
+/** A bundle identifier that names an app, read as `normalizeApp` reads the app's own: without the spaces around it. */
+const asBundleId = (value: unknown): string | undefined => asString(asString(value)?.trim())
+
 /** Strips a UTF-8 byte-order mark, which several feeds carry and `JSON.parse` refuses. */
 function decode(input: Uint8Array | string): string {
   const text = typeof input === 'string' ? input : new TextDecoder('utf-8').decode(input)
@@ -117,7 +120,7 @@ function normalizeNews(raw: unknown, warnings: WarningCollector): News[] {
     if (url !== undefined) {
       item.url = url
     }
-    const appID = asString(entry['appID'])
+    const appID = asBundleId(entry['appID'])
     if (appID !== undefined) {
       item.appID = appID
     }
@@ -237,7 +240,8 @@ export function parseFeed(input: Uint8Array | string, options: ParseOptions): Pa
   }
 
   if (Array.isArray(raw['featuredApps'])) {
-    const featured = raw['featuredApps'].filter((entry): entry is string => typeof entry === 'string')
+    const named = raw['featuredApps'].map(asBundleId).filter((bundleId) => bundleId !== undefined)
+    const featured = [...new Set(named)]
     if (featured.length > 0) {
       source.featuredApps = featured
     }

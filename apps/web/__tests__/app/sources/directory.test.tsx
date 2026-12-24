@@ -7,7 +7,7 @@ import { axe } from 'vitest-axe'
 import { FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
 import Directory from '@/app/[locale]/[store]/(hub)/sources/page'
 import type { HubRepository } from '@/data/hub-types'
-import german from '@/messages/de.json' with { type: 'json' }
+import german from '@/messages/de.json'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { currentHub, EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'

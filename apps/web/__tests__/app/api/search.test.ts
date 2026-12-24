@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { Listing } from '@altshelf/constants/catalog'
-import { DELTA } from '@altshelf/constants/test-support/catalog'
+import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
 import { searchQueryFrom, searchResponseSchema } from '@/lib/api/search-schema'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 
@@ -221,5 +221,35 @@ describe("a listing's screenshots", () => {
     const body = (await json(await route.GET(request('/api/v1/search?q=delta')))) as Body
 
     expect(body.results[0]?.screenshots).toEqual([{ url: 'https://example.invalid/pad.png', device: 'ipad' }])
+  })
+})
+
+describe('what a search answers beside its apps', () => {
+  it('says whether the match was loose, and answers with the apps either way', async () => {
+    const search = (isLoose: boolean) => () =>
+      Promise.resolve({ listings: [DELTA], total: 1, nextOffset: null, ...(isLoose ? { isLoose: true as const } : {}) })
+    const answers = []
+    for (const isLoose of [false, true]) {
+      stubHub({ search: search(isLoose) })
+      answers.push(searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delda')))))
+    }
+
+    expect(answers.map((answer) => [answer.loose, answer.results.length])).toEqual([
+      [false, 1],
+      [true, 1]
+    ])
+  })
+
+  it('answers with the sources that matched, and none where none was asked for', async () => {
+    stubHub({
+      search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null, sources: [STIX], sourcesTotal: 3 })
+    })
+    const found = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=stix'))))
+    expect(found.sources.map((source) => source.slug)).toEqual(['stix'])
+    expect(found.sourcesTotal).toBe(3)
+
+    resetHub()
+    const without = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delta'))))
+    expect(without).toMatchObject({ sources: [], sourcesTotal: 0 })
   })
 })

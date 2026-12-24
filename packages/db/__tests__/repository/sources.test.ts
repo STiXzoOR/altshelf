@@ -342,6 +342,7 @@ describe('sources.top and the directory’s order', () => {
         id: row.id,
         slug: row.id.replace(/[^a-z0-9]+/g, '-'),
         url: `https://${row.id}`,
+        name: row.id,
         trust: row.trust ?? 'unverified',
         appCount: row.appCount,
         status: row.status,
@@ -359,15 +360,104 @@ describe('sources.top and the directory’s order', () => {
     { id: 'gone.example', trust: 'official', appCount: 500, status: 'ok', blocked: true }
   ]
 
-  it('ranks the top sources by apps carried, healthy first, the tie broken by trust', async () => {
+  it('ranks the top sources by a store’s word, then by apps carried, healthy first, the tie broken by trust', async () => {
     await withTestDb(async (db) => {
       await given(db, CORPUS)
       expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
         'big.example',
+        'dev.example',
+        'down.example'
+      ])
+    })
+  })
+
+  it('puts the ones a store’s own list names first, however few apps they carry', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['seed', 'sidestore-default'] })
+        .where(eq(sourcesTable.id, 'dev.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
+        'dev.example',
+        'big.example',
+        'down.example'
+      ])
+      // The limit counts what is left after that, so the first tier is never cut for a bigger source.
+      expect((await sources.top(db, 2)).map((row) => row.id)).toEqual(['official.example', 'dev.example'])
+    })
+  })
+
+  it('has two sources of one name once: the one vouched for, or else the one with more apps', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      const call = async (id: string, name: string) =>
+        db.update(sourcesTable).set({ name }).where(eq(sourcesTable.id, id))
+      await call('big.example', 'Shelf')
+      await call('official.example', ' shelf')
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
         'official.example',
         'dev.example',
         'down.example'
       ])
+
+      await call('official.example', 'Its own')
+      await call('dev.example', 'Shelf')
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
+        'big.example',
+        'down.example'
+      ])
+    })
+  })
+
+  it('puts a store’s own source before one its list names, though that one carries more, and keeps it of two', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['altstore-pal-trusted'] })
+        .where(eq(sourcesTable.id, 'big.example'))
+      const ids = async () => (await sources.top(db, 10)).map((row) => row.id)
+      expect(await ids()).toEqual(['official.example', 'big.example', 'dev.example', 'down.example'])
+
+      await db.update(sourcesTable).set({ name: 'AltStore' }).where(eq(sourcesTable.id, 'big.example'))
+      await db.update(sourcesTable).set({ name: 'AltStore' }).where(eq(sourcesTable.id, 'official.example'))
+      expect(await ids()).toEqual(['official.example', 'dev.example', 'down.example'])
+    })
+  })
+
+  it('never lists a mature source, though a store’s list names it', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['altstore-pal-trusted'], flags: ['nsfw'] })
+        .where(eq(sourcesTable.id, 'big.example'))
+      await db.update(sourcesTable).set({ feedNsfw: true }).where(eq(sourcesTable.id, 'dev.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual(['official.example', 'down.example'])
+    })
+  })
+
+  it('never lists a failing source before a working one, whoever vouches for it', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db.update(sourcesTable).set({ trust: 'official' }).where(eq(sourcesTable.id, 'down.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id).at(-1)).toBe('down.example')
+    })
+  })
+
+  it('never lists a source with no name, which is one no run has read', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db.update(sourcesTable).set({ name: null }).where(eq(sourcesTable.id, 'official.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual(['big.example', 'dev.example', 'down.example'])
     })
   })
 
@@ -433,7 +523,7 @@ describe('sources under a store’s scope', () => {
     await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
     await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
     await seed(db, { id: 'c.example', slug: 'charlie', trust: 'developer' })
-    await db.update(sourcesTable).set({ appCount: 3, status: 'ok' })
+    await db.update(sourcesTable).set({ name: sourcesTable.slug, appCount: 3, status: 'ok' })
     const app = (sourceId: string, bundleId: string, kinds: string[]) =>
       db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, category: 'games', kinds })
     await app('a.example', 'com.a1', ['pal'])
@@ -450,6 +540,8 @@ describe('sources under a store’s scope', () => {
   it('the top sources are ranked by what the store can install, and one with nothing is not there', async () => {
     await withTestDb(async (db) => {
       await given(db)
+      // No store vouches for either, so the count alone decides.
+      await db.update(sourcesTable).set({ trust: 'developer' }).where(eq(sourcesTable.id, 'a.example'))
       const rows = await sources.top(db, 10, undefined, PAL)
 
       expect(rows.map((row) => row.slug)).toEqual(['bravo', 'alpha'])
@@ -556,10 +648,10 @@ describe('sources.withLastReached', () => {
       const query = prepare.mock.calls[0]![0]
       prepare.mockRestore()
       const plan = file.prepare(`explain query plan ${query}`).all()
-      const subquery = plan.find((step) => step['detail'] === 'CORRELATED SCALAR SUBQUERY 1')
+      const log = plan.find((step) => String(step['detail']).includes('fetch_log'))
 
       // A sort of the log would be a second step under the subquery. The one the plan does have is of the sources.
-      expect(plan.filter((step) => step['parent'] === subquery?.['id']).map((step) => step['detail'])).toEqual([
+      expect(plan.filter((step) => step['parent'] === log?.['parent']).map((step) => step['detail'])).toEqual([
         'SEARCH fetch_log USING INDEX fetch_log_source_at_idx (source_id=?)'
       ])
     })
@@ -588,6 +680,114 @@ describe('sources.lastReachedAt', () => {
       await db.insert(fetchLogTable).values({ sourceId: 'a.example', at: new Date(), status: 'dns' })
 
       expect(await sources.lastReachedAt(db, 'a.example')).toBeNull()
+    })
+  })
+})
+
+describe('sources.search', () => {
+  const given = async (db: TestDatabase) => {
+    await db.insert(sourcesTable).values([
+      { id: 'big', slug: 'big', url: 'https://big', trust: 'community', name: 'All the STiX things', appCount: 90 },
+      { id: 'stix', slug: 'stix', url: 'https://stix', trust: 'developer', name: 'STiX', appCount: 1 },
+      { id: 'apps', slug: 'stix-apps', url: 'https://apps', trust: 'developer', name: 'STiX Apps', appCount: 2 },
+      {
+        id: 'line',
+        slug: 'line',
+        url: 'https://line',
+        trust: 'community',
+        name: 'Other',
+        subtitle: 'By stix',
+        appCount: 3
+      },
+      { id: 'gone', slug: 'gone', url: 'https://gone', trust: 'official', name: 'STiX', appCount: 9, blocked: true }
+    ])
+  }
+
+  it('finds a source by its name or its line, whatever the capitals, the name typed first', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await sources.search(db, ' StiX ', { limit: 10 })
+
+      expect(page.rows.map((row) => row.slug)).toEqual(['stix', 'stix-apps', 'big', 'line'])
+      expect(page.total).toBe(4)
+    })
+  })
+
+  it('finds the words in any order, the last of them as a beginning', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await sources.search(db, 'apps sti', { limit: 10 })).rows.map((row) => row.slug)).toContain('stix-apps')
+      expect(await sources.search(db, 'apps zzz', { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it.each(['"', '*', '\0', '"" **'])('finds nothing for %j, which holds no word', async (query) => {
+    await withTestDb(async (db) => {
+      await db.insert(sourcesTable).values({
+        id: 'star',
+        slug: 'star',
+        url: 'https://star',
+        trust: 'community',
+        name: 'The "Star" *'
+      })
+
+      expect(await sources.search(db, query, { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('is searched for the first words of a pasted article, and is no error', async () => {
+    await withTestDb(async (db) => {
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'stix', slug: 'stix', url: 'https://stix', trust: 'community', name: 'STiX' })
+
+      const page = await sources.search(db, 'stix '.repeat(5000), { limit: 10 })
+      expect(page.rows.map((row) => row.slug)).toEqual(['stix'])
+      expect(await sources.search(db, 'zzz '.repeat(5000), { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('has a name with a word that begins so before one that holds it inside a word', async () => {
+    await withTestDb(async (db) => {
+      const named = { trust: 'community' } as const
+      await db.insert(sourcesTable).values([
+        { ...named, id: 'crisp', slug: 'crisp', url: 'https://crisp', name: 'Crisp Tools', appCount: 90 },
+        { ...named, id: 'line', slug: 'line', url: 'https://line', name: 'Other', subtitle: 'Spotify', appCount: 95 },
+        { ...named, id: 'mine', slug: 'mine', url: 'https://mine', name: 'My Spotify', appCount: 1 },
+        { ...named, id: 'first', slug: 'first', url: 'https://first', name: 'Spotted', appCount: 1 }
+      ])
+
+      expect((await sources.search(db, 'sp', { limit: 10 })).rows.map((row) => row.slug)).toEqual([
+        'first',
+        'mine',
+        'crisp',
+        'line'
+      ])
+    })
+  })
+
+  it('counts every match, not the page, and takes a reader’s % for a character', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await sources.search(db, 'stix', { limit: 1 })).toMatchObject({ rows: [{ slug: 'stix' }], total: 4 })
+      expect(await sources.search(db, '%', { limit: 10 })).toEqual({ rows: [], total: 0 })
+      expect(await sources.search(db, '  ', { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('leaves out a source with nothing the reader’s store can install, and counts only what it can', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.insert(appsTable).values([
+        { sourceId: 'stix', bundleId: 'com.a', name: 'A', kinds: ['pal'] },
+        { sourceId: 'apps', bundleId: 'com.b', name: 'B', kinds: ['ipa'] }
+      ])
+      const page = await sources.search(db, 'stix', { limit: 10, kinds: ['pal'] })
+
+      expect(page.rows.map((row) => [row.slug, row.appCount])).toEqual([['stix', 1]])
+      expect(page.total).toBe(1)
     })
   })
 })

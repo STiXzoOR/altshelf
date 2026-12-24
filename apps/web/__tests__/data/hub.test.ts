@@ -6,7 +6,7 @@ describe('the hub repository', () => {
     // Deliberately a separate seam from `repository()`. Single-source mode has to satisfy that one and has no
     // answer to any of these, so keeping them apart is what stops the interface it must implement growing.
     expect(Object.keys(hub()).toSorted()).toEqual([
-      'bundleIds',
+      'appChanges',
       'canonicalApp',
       'categories',
       'categoryFront',
@@ -18,7 +18,11 @@ describe('the hub repository', () => {
       'news',
       'search',
       'shelves',
+      'sourceChanges',
+      'sourceIds',
       'stats',
+      'story',
+      'storyChanges',
       'today',
       'topSources',
       'versions'

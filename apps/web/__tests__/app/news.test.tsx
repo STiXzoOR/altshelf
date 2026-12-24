@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import News from '@/app/[locale]/[store]/(hub)/news/page'
@@ -44,12 +44,23 @@ describe('the hub news page', () => {
     expect(titles).toEqual(['Older', 'Newest'])
   })
 
+  it('shows a mature source by its initial, in the line and in place of a picture', async () => {
+    const source = { ...NEWS[0]!.source, flags: ['nsfw'] as const, sensitive: true as const }
+    const { imageUrl: _image, ...bare } = NEWS[0]!
+    stubHub({ news: () => Promise.resolve([{ ...bare, source, sensitive: true }]) })
+    const view = render(await News(params))
+
+    const icons = [...view.container.querySelectorAll('[data-slot="news-card"] [data-slot="source-icon"]')]
+    expect(icons).toHaveLength(2)
+    expect(icons.every((icon) => icon.textContent === 'S' && icon.querySelector('img') === null)).toBe(true)
+  })
+
   it('keeps every card inside its grid column, so a phone never scrolls sideways', async () => {
     // A clamped line's minimum width is the whole line, and a grid column sizes to its item's minimum: without
     // `min-w-0` on the cell the first card ran to 630 pixels on a 390-pixel phone.
     render(await News(params))
     const card = (await screen.findAllByRole('heading', { level: 2 }))[0]?.closest('[data-slot="news-card"]')
-    const grid = card?.closest('.grid') as HTMLElement
+    const grid = card?.closest('[data-slot="news-grid"]') as HTMLElement
 
     expect(grid.children.length).toBeGreaterThan(0)
     for (const cell of grid.children) {
@@ -57,16 +68,23 @@ describe('the hub news page', () => {
     }
   })
 
-  it('names the source that published each item, and links to it', async () => {
-    render(await News(params))
+  it('says who published each item, and leads to the item’s own page', async () => {
+    const view = render(await News(params))
 
-    expect(await screen.findByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', '/sources/stix')
+    expect(await screen.findByRole('link', { name: 'Delta 1.7 adds Nintendo DS' })).toHaveAttribute(
+      'href',
+      '/news/stix/delta-1-7'
+    )
+    expect(view.container.querySelector('[data-slot="news-card-byline"]')).toHaveTextContent('STiX Apps')
   })
 
-  it('writes the date the British way, through the formatter', async () => {
-    render(await News(params))
+  it('covers the picture of an item from a mature source, or about a mature app', async () => {
+    const picture = { ...NEWS[0]!, imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news.png' }
+    stubHub({ news: async () => [picture, { ...picture, id: 'mature', sensitive: true }] })
+    const view = render(await News(params))
+    const cards = [...view.container.querySelectorAll('[data-slot="news-card"]')]
 
-    expect(await screen.findByText('2 September 2026')).toBeInTheDocument()
+    expect(cards.map((card) => card.querySelector('[data-slot="sensitive"]') !== null)).toEqual([false, true])
   })
 
   it('renders the publisher’s own words untranslated', async () => {
@@ -94,13 +112,24 @@ describe('the hub news page', () => {
   })
 })
 
-/** Milestone 4b (§19.7): news cards on the publisher's colour, with the app beneath and the source as a byline. */
-describe('the hub news page under the App Store layout', () => {
-  it("opens with the title alone, as the App Store's pages do", async () => {
-    await renderPage(await News(params))
+/** The approved list of news: the way back, the title and its line, then cards in one, two or three columns. */
+describe('the hub news page as a list', () => {
+  it('has the way back to Today, the title and one line', async () => {
+    const view = await renderPage(await News(params))
 
+    expect(view.container.querySelector('[data-slot="back-link"]')).toHaveAttribute('href', '/')
     expect(screen.getByRole('heading', { level: 1, name: 'News' })).toBeInTheDocument()
-    expect(screen.queryByText(/have announced, newest first/)).toBeNull()
+    expect(screen.getByText(/have announced, newest first/)).toBeInTheDocument()
+  })
+
+  it('has one column on a phone, two on an iPad and three on a desktop', async () => {
+    const view = await renderPage(await News(params))
+
+    expect(view.container.querySelector('[data-slot="news-grid"]')).toHaveClass(
+      'grid-cols-1',
+      'tablet:grid-cols-2',
+      'desktop:grid-cols-3'
+    )
   })
 
   it('paints each card with the item’s own colour', async () => {
@@ -108,24 +137,6 @@ describe('the hub news page under the App Store layout', () => {
     const body = view.container.querySelector<HTMLElement>('[data-slot="news-card-media"]')
 
     expect(body?.style.getPropertyValue('--tint')).toBe('oklch(0.42 0.1188 250)')
-  })
-
-  it('puts the app’s lockup beneath an item that names one, leading to the app', async () => {
-    const view = await renderPage(await News(params))
-    const beneath = view.container.querySelector<HTMLElement>('[data-slot="news-card-app"]')
-
-    expect(within(beneath as HTMLElement).getByRole('link', { name: /Delta/ })).toHaveAttribute(
-      'href',
-      '/apps/com.rileytestut.Delta'
-    )
-  })
-
-  it('puts nothing beneath an item that names no app', async () => {
-    const { bundleId: _bundleId, listing: _listing, ...general } = NEWS[0]!
-    stubHub({ news: () => Promise.resolve([general]) })
-    const view = await renderPage(await News(params))
-
-    expect(view.container.querySelector('[data-slot="news-card-app"]')).toBeNull()
   })
 })
 
@@ -155,15 +166,5 @@ describe('a card without a picture on the hub (2026-09-07)', () => {
     expect(icons).toHaveLength(2)
     expect(icons[0]?.querySelector('[data-slot="app-icon"]')).not.toBeNull()
     expect(icons[1]?.querySelector('[data-slot="source-icon"]')).not.toBeNull()
-  })
-})
-
-describe('the hub news page’s clock (ADR 0048)', () => {
-  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
-    stubHub({ news: () => Promise.resolve([{ ...NEWS[0]!, date: '2026-09-04T00:00:00.000Z' }]) })
-    render(await News(params))
-
-    expect(await screen.findByText('Pinned')).toBeInTheDocument()
-    expect(screen.queryByText('4 September 2026')).toBeNull()
   })
 })

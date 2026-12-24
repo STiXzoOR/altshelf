@@ -6,7 +6,6 @@ import type { Listing, Trust } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { canAddSource, storesFor } from '@altshelf/constants/stores'
 import { Icon } from '@altshelf/ui/components/icon'
-import { AppIcon } from '@/components/storefront/app-icon'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { GetButton } from '@/components/storefront/get-flow'
 import { HealthLine } from '@/components/storefront/health-line'
@@ -14,7 +13,6 @@ import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
 import { LabelBadges } from '@/components/storefront/lockup'
 import { LockupList } from '@/components/storefront/lockup-list'
-import { NewsCard } from '@/components/storefront/news-card'
 import { ProductBar } from '@/components/storefront/product-bar'
 import { ReportLink } from '@/components/storefront/report-link'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
@@ -24,7 +22,7 @@ import { SourceIcon } from '@/components/storefront/source-icon'
 import { SourceUrlChip } from '@/components/storefront/source-url-chip'
 import { Text } from '@/components/storefront/text'
 import type { NewsItem, SourceDetail } from '@/data/types'
-import { toNewsView } from '@/modules/hub/news-view'
+import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
@@ -85,9 +83,6 @@ const APPS_ON_HOME = 9
 
 /** How many news cards the front shelves before See All. */
 const NEWS_ON_HOME = 6
-
-/** One card and the edge of the next on a phone, two on an iPad and three on a desktop. */
-const NEWS_COLUMNS = '[grid-auto-columns:min(78vw,320px)] tablet:shelf-cols-2 desktop:shelf-cols-3'
 
 const TRUST_GLYPHS: Readonly<Record<Trust, IconSvgElement>> = {
   official: ShieldCheckIcon,
@@ -290,17 +285,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
               const named = props.listings.find((listing) => listing.app.bundleId === item.bundleId)
               return (
                 <div key={item.id}>
-                  <NewsCard
-                    item={toNewsView(format, item, { pinned: t('newsPinned'), now: props.now })}
-                    level={3}
-                    icon={
-                      item.imageUrl !== undefined ? undefined : named === undefined ? (
-                        <SourceIcon source={source} size='hero' />
-                      ) : (
-                        <AppIcon app={named.app} size='hero' revealLabel={notices('reveal')} />
-                      )
-                    }
-                  />
+                  <NewsTile item={item} source={source} listing={named} own={{ now: props.now }} level={3} />
                 </div>
               )
             })}

@@ -5,6 +5,8 @@
  * placeholder, an icon-health flag — and adding a field to a page's type should not change what the API publishes.
  */
 import type { Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
+import type { SearchResult } from '@/data/hub-types'
+import type { SearchResponse } from '@/lib/api/search-schema'
 import { cardScreenshots } from '@/lib/card-screenshots'
 
 export function toApiSource(source: SourceView) {
@@ -43,5 +45,17 @@ function toApiScreenshot(shot: Screenshot) {
     ...(shot.width === undefined ? {} : { width: shot.width }),
     ...(shot.height === undefined ? {} : { height: shot.height }),
     ...(shot.device === undefined ? {} : { device: shot.device })
+  }
+}
+
+/** One page of a search, as the endpoint answers it and as the page puts its first one in the island's cache. */
+export function toSearchResponse(result: SearchResult): SearchResponse {
+  return {
+    results: result.listings.map(toApiListing),
+    total: result.total,
+    nextOffset: result.nextOffset,
+    loose: result.isLoose === true,
+    sources: (result.sources ?? []).map(toApiSource),
+    sourcesTotal: result.sourcesTotal ?? 0
   }
 }

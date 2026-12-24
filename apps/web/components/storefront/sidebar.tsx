@@ -1,13 +1,12 @@
 'use client'
 
 import * as React from 'react'
-import { Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons'
+import { Settings01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs'
 import { useDebounceCallback } from 'usehooks-ts'
 import { LogoMark } from '@altshelf/ui/brand/logo-mark'
 import { Icon } from '@altshelf/ui/components/icon'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@altshelf/ui/components/input-group'
 import {
   Sidebar,
   SidebarContent,
@@ -23,6 +22,8 @@ import {
 } from '@altshelf/ui/components/sidebar'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { SearchField } from '@/components/storefront/search-field'
+import type { Suggestions } from '@/components/storefront/search-suggestions'
 import { StoreMenu, type StoreMenuOption } from '@/components/storefront/store-menu'
 import { Wordmark } from '@/components/storefront/wordmark'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -76,6 +77,10 @@ interface SidebarSearch {
   action: string
   /** The same route without the prefix, as `usePathname` reports it, so the field knows when it is already there. */
   path: string
+  /** Whether a search sent from here is one of the reader's recent ones. */
+  remembers?: boolean | undefined
+  /** What it suggests as the reader types. Not on the results, which are the suggestions there. */
+  suggestions?: Suggestions | undefined
 }
 
 export interface SidebarGroupItems {
@@ -172,11 +177,6 @@ function NavGroup(props: NavGroupProps) {
   )
 }
 
-/** `false` on the server and during hydration, `true` once the client has taken over: the store never changes. */
-const subscribe = () => () => {}
-const onClient = () => true
-const onServer = () => false
-
 /** How long the field waits after a keystroke before the address changes: the browse page's own 150ms. */
 const SEARCH_DEBOUNCE_MS = 150
 
@@ -184,49 +184,25 @@ interface SearchFormProps {
   search: SidebarSearch
 }
 
-interface SearchFieldProps {
+interface SidebarSearchFieldProps extends Pick<
+  React.ComponentProps<typeof SearchField>,
+  'defaultValue' | 'suggestions' | 'onChange' | 'onSubmit'
+> {
   search: SidebarSearch
-  /** The query the field opens with, on the results route. */
-  defaultValue?: string | undefined
-  onChange?: ((value: string) => void) | undefined
-  onSubmit?: ((event: React.FormEvent<HTMLFormElement>) => void) | undefined
 }
 
-/**
- * The form and its field: a pill, on a fill of the label colour rather than on glass, because the sidebar under it is
- * glass. Its placeholder is stronger than the secondary label, which is short of AA on that fill in dark.
- */
-function SearchField(props: SearchFieldProps) {
-  // Written on the form so a test can wait for the field to be listening before it types (`search-field` does the same).
-  const hydrated = React.useSyncExternalStore(subscribe, onClient, onServer)
-
+function SidebarSearchField({ search, ...props }: SidebarSearchFieldProps) {
   return (
-    <form
-      role='search'
-      aria-label={props.search.label}
-      action={props.search.action}
-      method='get'
+    <SearchField
+      {...props}
+      label={search.label}
+      placeholder={search.placeholder}
+      action={search.action}
+      remembers={search.remembers}
+      surface='plain'
       data-slot='sidebar-search'
-      data-hydrated={hydrated ? 'true' : undefined}
       className='px-3.5'
-      onSubmit={props.onSubmit}
-    >
-      <InputGroup className='h-9 rounded-full border-0 bg-foreground/6 any-pointer-coarse:h-11'>
-        <InputGroupAddon className='ps-3'>
-          <Icon icon={Search01Icon} size={16} strokeWidth={2.2} className='text-foreground/75' />
-        </InputGroupAddon>
-        <InputGroupInput
-          type='search'
-          name='q'
-          aria-label={props.search.label}
-          placeholder={props.search.placeholder}
-          autoComplete='off'
-          defaultValue={props.defaultValue}
-          onChange={props.onChange === undefined ? undefined : (event) => props.onChange?.(event.currentTarget.value)}
-          className='h-full text-sm placeholder:text-foreground/75 any-pointer-coarse:text-base'
-        />
-      </InputGroup>
-    </form>
+    />
   )
 }
 
@@ -252,7 +228,7 @@ function LiveSearchForm(props: SearchFormProps) {
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
 
   return (
-    <SearchField
+    <SidebarSearchField
       search={props.search}
       defaultValue={state.q}
       onChange={search}
@@ -276,11 +252,11 @@ function SearchForm(props: SearchFormProps) {
   const pathname = usePathname()
 
   if (pathname !== props.search.path) {
-    return <SearchField search={props.search} />
+    return <SidebarSearchField search={props.search} suggestions={props.search.suggestions} />
   }
 
   return (
-    <React.Suspense fallback={<SearchField search={props.search} />}>
+    <React.Suspense fallback={<SidebarSearchField search={props.search} />}>
       <LiveSearchForm search={props.search} />
     </React.Suspense>
   )

@@ -61,13 +61,14 @@ pnpm exec lefthook install --force
 `pnpm check` is what CI runs first, and it is what your pull request will be judged against before anything else. Run it
 before you push. The full set:
 
-| Command           | Checks                                             |
-| ----------------- | -------------------------------------------------- |
-| `pnpm check`      | oxlint, oxfmt and typecheck across every workspace |
-| `pnpm test`       | unit tests                                         |
-| `pnpm e2e`        | Playwright, Chromium and WebKit                    |
-| `pnpm exec knip`  | unused files, exports and dependencies             |
-| `pnpm size-limit` | the bundle guard                                   |
+| Command            | Checks                                             |
+| ------------------ | -------------------------------------------------- |
+| `pnpm check`       | oxlint, oxfmt and typecheck across every workspace |
+| `pnpm test`        | unit tests                                         |
+| `pnpm e2e`         | Playwright, Chromium and WebKit                    |
+| `pnpm exec knip`   | unused files, exports and dependencies             |
+| `pnpm size-limit`  | the bundle guard                                   |
+| `pnpm size:copies` | which modules are copied from chunk to chunk       |
 
 Commits are Conventional Commits, enforced by commitlint: `type(scope): subject`, subject at most 100 characters, and
 the scope must be one of `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `stix`, `docs`, `ci`, `lint`.

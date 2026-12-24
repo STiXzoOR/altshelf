@@ -23,8 +23,9 @@ const SHARE_IMAGE = '(?:.*/)?opengraph-image'
  *
  * "A real file" is a path *ending* in an asset extension, not any path with a dot in it. A bundle id is reverse-DNS, so
  * `/sources/stix/apps/com.rileytestut.Delta` is full of dots, and leaving it out makes every app page a 404.
+ * One id does end like a file, `in.umango.xml`, so nothing under an app list is ever read as one.
  */
-export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|${SHARE_IMAGE}$|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
+export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|${SHARE_IMAGE}$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
 
 const UNDER_A_LOCALE = `(?!${SHARE_IMAGE}$).+`
 
@@ -62,6 +63,15 @@ export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((local
     ? [...byStore('/', locale, ''), ...byStore(`/:path(${UNPREFIXED})`, locale, '/:path')]
     : [...byStore(`/${locale}`, locale, ''), ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')])
 ])
+
+/**
+ * A file of the sitemap, at the root. One in a folder speaks only for the addresses under that folder, until somebody
+ * hands it in by hand (Google's "Build and submit a sitemap").
+ */
+export const SITEMAP_REWRITE: Rewrite = {
+  source: '/sitemap-:id([a-z0-9-]+).xml',
+  destination: '/sitemaps/sitemap/:id.xml'
+}
 
 /** The pages whose state is their query, which a path cannot describe. Next renders them for every request. */
 const QUERY_PAGES = ['/apps', '/sources', '/sources/:slug/apps']

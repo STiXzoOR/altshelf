@@ -80,6 +80,8 @@ export type Health = 'healthy' | 'degraded' | 'unreachable'
 
 /** One publisher, as the hub knows it. */
 export interface SourceView {
+  /** Everything in it is mature, so its icon is blurred, or its initial stands there where no blur can be lifted. */
+  sensitive?: boolean
   slug: string
   name: string
   /** The publisher's own line. */
@@ -88,8 +90,6 @@ export interface SourceView {
   iconHealthy?: boolean
   trust: Trust
   flags: readonly Flag[]
-  /** A reviewer or the feed itself calls everything in it mature. */
-  sensitive?: boolean
   health: Health
   appCount: number
   website?: string
@@ -139,4 +139,6 @@ export interface NewsItemView {
   bundleId?: string
   /** The publisher's colour for this item, as canonical oklch; the card's ground through the `--tint` pair. */
   tint?: string
+  /** Its picture is blurred until the reader asks for it. */
+  sensitive?: true
 }

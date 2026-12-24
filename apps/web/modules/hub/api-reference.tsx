@@ -1,5 +1,5 @@
 import { appSchema, carrierSchema, listingSchema, sourceDetailSchema, sourceSchema } from '@/lib/api/schemas'
-import { searchQuerySchema } from '@/lib/api/search-schema'
+import { searchQuerySchema, searchResponseSchema } from '@/lib/api/search-schema'
 
 /**
  * What the public API answers, read off the schemas rather than written out.
@@ -41,8 +41,13 @@ export function ApiReference(props: ApiReferenceProps) {
     {
       path: '/api/v1/search',
       description: props.descriptions.search,
-      // The query's own keys, because what a caller can ask is the half of a search endpoint that is not obvious.
-      fields: [...fieldsOf(listingSchema.shape), ...fieldsOf(searchQuerySchema.shape).map((key) => `?${key}`)]
+      // What stands around the results, one result's own, and the query's keys, because what a caller can ask is the half
+      // of a search endpoint that is not obvious.
+      fields: [
+        ...fieldsOf(searchResponseSchema.shape),
+        ...fieldsOf(listingSchema.shape),
+        ...fieldsOf(searchQuerySchema.shape).map((key) => `?${key}`)
+      ]
     }
   ]
 

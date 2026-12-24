@@ -1,10 +1,11 @@
 import { getTranslations } from 'next-intl/server'
 import { ArrowRight01Icon, InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
-import { createSearchParamsCache } from 'nuqs/server'
+import { createLoader, createSearchParamsCache } from 'nuqs/server'
 import type { SourceView } from '@altshelf/constants/catalog'
 import { Icon } from '@altshelf/ui/components/icon'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
 import { IntentLink } from '@/components/storefront/intent-link'
@@ -15,11 +16,14 @@ import { hub } from '@/data/hub'
 import { DIRECTORY_PAGE_SIZE, type HealthReport } from '@/data/hub-types'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { directoryParsers, type DirectoryState } from '@/modules/hub/directory-params'
+import { collection } from '@/modules/seo/structured-data'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { healthLabelsOf, trustLabelsOf } from '@/modules/storefront/trust-words'
 
 const params = createSearchParamsCache(directoryParsers)
+/** The same, for the metadata, which is not in the request's cache. */
+const readDirectory = createLoader(directoryParsers)
 
 export interface DirectoryResultsProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -31,6 +35,9 @@ export interface DirectoryResultsProps {
 }
 
 /** The address of one page of the directory, with nothing at its default in it. */
+/** The directory as it opens, with nothing narrowed. */
+const EVERY_SOURCE: DirectoryState = { trust: 'all', q: '', page: 1 }
+
 function directoryHref(state: DirectoryState, page: number): string {
   const query = new URLSearchParams()
   if (state.trust !== 'all') {
@@ -72,6 +79,27 @@ function LinkCard(props: LinkCardProps) {
       <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2.5} className='text-muted-foreground' />
     </Item>
   )
+}
+
+interface DirectoryPlace {
+  page: number
+  path: string
+}
+
+/**
+ * The page of the whole directory an address is, for a search engine: each has other sources. A filtered page has some of
+ * the same again, and one past the end has none, so those are the first.
+ */
+export async function directoryPlace(searchParams: DirectoryResultsProps['searchParams']): Promise<DirectoryPlace> {
+  const state = readDirectory(await searchParams)
+  const isAPage =
+    state.trust === 'all' &&
+    state.q.trim() === '' &&
+    state.page > 1 &&
+    (await hub().directory({ page: state.page }, 'all')).sources.length > 0
+  const page = isAPage ? state.page : 1
+
+  return { page, path: directoryHref(EVERY_SOURCE, page) }
 }
 
 /**
@@ -203,6 +231,17 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       </div>
 
       <p className='text-callout text-muted-foreground'>{words('footerNote')}</p>
+
+      <JsonLd
+        data={[
+          collection({
+            path: directoryHref(EVERY_SOURCE, isNarrowed ? 1 : page),
+            name: t('sourcesTitle'),
+            description: t('sourcesLede'),
+            items: directory.sources.map((source) => ({ name: source.name, path: `/sources/${source.slug}` }))
+          })
+        ]}
+      />
     </>
   )
 }

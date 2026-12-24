@@ -68,7 +68,7 @@ describe("a source's apps", () => {
 
   it('says what it lists and whose it is', async () => {
     const metadata = await generateMetadata(params())
-    expect(metadata.title).toBe('Apps')
+    expect(metadata.title).toBe('Apps from STiX Apps')
     expect(metadata.alternates?.canonical).toBe(`/sources/${SLUG}/apps`)
   })
 })

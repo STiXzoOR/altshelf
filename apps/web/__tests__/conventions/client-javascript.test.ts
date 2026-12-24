@@ -87,7 +87,26 @@ function trespassers(): string[] {
   return found
 }
 
+/** The autocomplete is the heaviest part this site has, and most readers never search. */
+const ON_USE = ['@altshelf/ui/components/autocomplete', '@/components/storefront/search-suggestions']
+
+/** A statement brings a module with the page. A call brings it when it runs. */
+const statementsOf = (code: string): string[] => {
+  const calls = new Set([...code.matchAll(/\bimport\('([^']+)'\)/g)].map((match) => match[1]))
+  return importsOf(code).filter((specifier) => !calls.has(specifier))
+}
+
 describe('the JavaScript a reader downloads', () => {
+  it('has the suggestions only once a field is used', () => {
+    const withThePage = sources
+      .filter((file) => statementsOf(readFileSync(file, 'utf8')).some((specifier) => ON_USE.includes(specifier)))
+      .map((file) => relative(web, file))
+
+    // The one that is itself loaded on use.
+    expect(withThePage).toEqual(['components/storefront/search-suggestions.tsx'])
+    expect(importsOf(readFileSync(join(web, 'components/storefront/search-field.tsx'), 'utf8'))).toContain(ON_USE[1])
+  })
+
   it('has no library in it that no page needs there', () => {
     expect(trespassers()).toEqual([])
   })

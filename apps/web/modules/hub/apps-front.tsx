@@ -1,26 +1,26 @@
 import { getFormatter, getTranslations } from 'next-intl/server'
 import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
-import { AppIcon } from '@/components/storefront/app-icon'
+import { JsonLd } from '@/components/json-ld'
 import { CategoryChip } from '@/components/storefront/category-chip'
-import { CategoryTile } from '@/components/storefront/category-tile'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
-import { NewsCard } from '@/components/storefront/news-card'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
-import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import type { CategoryScope } from '@/data/hub-types'
-import { categoryHref, categoryIcon, categoryKey, categoryTint, listedCategories } from '@/modules/hub/categories'
+import { categoryHref, categoryKey, listedCategories } from '@/modules/hub/categories'
+import { CategoryTiles } from '@/modules/hub/category-tiles'
 import { listHref } from '@/modules/hub/list-address'
-import { toNewsView } from '@/modules/hub/news-view'
+import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
+import { collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
-import { EMULATORS_HREF, GAMES_LIST } from '@/modules/shell/tabs'
+import { EMULATORS_HREF, GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -34,12 +34,10 @@ const NEWS_ITEMS = 6
  */
 const BELOW_FOLD = 'bleed [content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
-/** §20.6: chart cards two across below `lg`, four from it and five from `xl`; event cards three across from `lg`. */
+/** §20.6: chart cards two across below `lg`, four from it and five from `xl`. */
 const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'
 /** The charts dump: 20 between chart cards on a phone and a tablet, 24 from `lg` — five 200.8 columns at 1440. */
 const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
-/** The Apps dump's event cards: a fixed 298 below `lg`, as the lockups, then three across. */
-const EVENT_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
 /** How many emulators the shelf in Games holds. */
 const EMULATORS = 15
@@ -71,13 +69,12 @@ export async function AppsFront(props: AppsFrontProps) {
   const store = props.store
   const only = 'only' in props.scope ? props.scope.only : undefined
   const isWhole = only === undefined
-  const [shelves, emulators, categories, topSources, news, now] = await Promise.all([
+  const [shelves, emulators, categories, topSources, news] = await Promise.all([
     catalogue.shelves(store, props.scope),
     only === 'games' ? catalogue.emulators(store, EMULATORS) : [],
     isWhole ? catalogue.categories(store) : [],
     isWhole ? catalogue.topSources(TOP_SOURCES, store) : [],
-    isWhole ? catalogue.news(NEWS_ITEMS, store) : [],
-    catalogue.instant()
+    isWhole ? catalogue.news(NEWS_ITEMS, store) : []
   ])
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
@@ -92,10 +89,6 @@ export async function AppsFront(props: AppsFrontProps) {
   const recent = listingsOf('recent')
   const popular = listingsOf('popular')
   const listed = listedCategories(categories)
-  const appsIn = (category: string): readonly AppView[] =>
-    shelves
-      .flatMap((shelf) => (shelf.kind === 'category' && shelf.category === category ? shelf.listings : []))
-      .map((listing) => listing.app)
   // Never an "Other" shelf: the App Store would not shelve what it could not name. Other stays a chip and a tile.
   const byCategory = shelves
     .flatMap((shelf) =>
@@ -210,10 +203,10 @@ export async function AppsFront(props: AppsFrontProps) {
       )}
 
       {topSources.length === 0 ? null : (
-        <section aria-label={t('shelfTopSources')} className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap={CHART_GAP}>
-            {topSources.map((entry, index) => (
+        <section aria-label={t('shelfStart')} className={BELOW_FOLD}>
+          <SectionHeader title={t('shelfStart')} href='/sources' linkLabel={t('seeAll')} level={2} />
+          <Shelf label={t('shelfStart')} columns={CHART_COLUMNS} gap={CHART_GAP}>
+            {topSources.map((entry) => (
               <div key={entry.slug}>
                 <SourceCard
                   source={entry}
@@ -222,7 +215,6 @@ export async function AppsFront(props: AppsFrontProps) {
                   trustLabels={trustLabels}
                   healthLabels={healthLabels}
                   flagLabels={flagLabels}
-                  rank={index + 1}
                   actionLabel={t('view')}
                 />
               </div>
@@ -246,43 +238,32 @@ export async function AppsFront(props: AppsFrontProps) {
       {listed.length === 0 ? null : (
         <section aria-label={t('categories')} className={BELOW_FOLD}>
           <SectionHeader title={t('categories')} level={2} />
-          <div data-slot='category-tiles' className='grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4'>
-            {listed.map((category) => (
-              <CategoryTile
-                key={category}
-                label={words(categoryKey(category))}
-                href={categoryHref(category)}
-                icon={categoryIcon(category)}
-                apps={appsIn(category)}
-                tint={categoryTint(category)}
-              />
-            ))}
-          </div>
+          {await CategoryTiles({ categories: listed, shelves })}
         </section>
       )}
 
       {news.length === 0 ? null : (
         <section aria-label={t('shelfHappening')} className={BELOW_FOLD}>
           <SectionHeader title={t('shelfHappening')} href='/news' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfHappening')} columns={EVENT_COLUMNS}>
+          <Shelf label={t('shelfHappening')} columns={NEWS_COLUMNS}>
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`}>
-                <NewsCard
-                  item={toNewsView(format, item, { pinned: source('newsPinned'), now })}
-                  level={3}
-                  icon={
-                    item.imageUrl !== undefined ? undefined : item.listing === undefined ? (
-                      <SourceIcon source={item.source} size='hero' />
-                    ) : (
-                      <AppIcon app={item.listing.app} size='hero' revealLabel={notices('reveal')} />
-                    )
-                  }
-                />
+                <NewsTile item={item} source={item.source} listing={item.listing} level={3} />
               </div>
             ))}
           </Shelf>
         </section>
       )}
+      <JsonLd
+        data={[
+          collection({
+            path: isWhole ? '/apps' : GAMES_HREF,
+            name: isWhole ? t('browseTitle') : t('games'),
+            description: isWhole ? t('browseLede') : t('gamesLede'),
+            items: appLinks([...featured, ...recent, ...popular])
+          })
+        ]}
+      />
     </div>
   )
 }

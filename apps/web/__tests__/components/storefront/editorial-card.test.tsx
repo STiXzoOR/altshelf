@@ -105,6 +105,9 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
 
     expect(eyebrow).toHaveTextContent('Games')
     expect(eyebrow).toHaveClass('text-callout', 'font-semibold', 'uppercase', 'text-white/85')
+    // It may name a source, whose name can be one long word: it is cut, and never widens the card's column.
+    expect(eyebrow).toHaveClass('truncate')
+    expect(eyebrow.parentElement).toHaveClass('grid-cols-1')
     expect(screen.queryByRole('heading', { name: 'Games' })).toBeNull()
   })
 

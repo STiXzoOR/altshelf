@@ -7,6 +7,7 @@ import { newsTable } from '@altshelf/db/schema/news'
 import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import {
+  appChangesOf,
   canonicalAppOf,
   categoriesOf,
   categoryFrontOf,
@@ -16,7 +17,11 @@ import {
   newsOf,
   searchOf,
   shelvesOf,
+  sourceChangesOf,
+  sourceIdsOf,
   statsOf,
+  storyChangesOf,
+  storyOf,
   todayOf,
   topSourcesOf,
   versionsOf
@@ -474,6 +479,37 @@ describe('the hub reads the catalogue', () => {
       expect(first.nextOffset).toBeNull()
     })
   })
+
+  it('finds sources beside the apps, on the first page of a search for words alone', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedSecondSource(db)
+
+      const found = await searchOf({ q: 'apps' })
+      expect(found.sources?.map((source) => source.slug)).toEqual([SLUG, SECOND_SLUG])
+      expect(found.sourcesTotal).toBe(2)
+      expect((await searchOf({ q: 'apps', limit: 1 })).sources).toHaveLength(1)
+
+      // A filter is about apps, the next page has them already, and no words name no source.
+      for (const query of [
+        { q: 'apps', category: 'games' },
+        { q: 'apps', source: SLUG },
+        { q: 'apps', offset: 24 },
+        { q: '' }
+      ]) {
+        expect((await searchOf(query)).sources).toBeUndefined()
+      }
+    })
+  })
+
+  it('says so where the names are only near what was typed', async () => {
+    await withCatalogDb(async (db) => {
+      await seedDecided(db, 'games')
+
+      expect((await searchOf({ q: 'delda' })).isLoose).toBe(true)
+      expect((await searchOf({ q: 'delt' })).isLoose).toBeUndefined()
+    })
+  })
 })
 
 describe('the news and the apps they name', () => {
@@ -506,6 +542,100 @@ describe('the news and the apps they name', () => {
       await seedNews(db, { identifier: 'one' })
 
       expect((await newsOf(10, 'all'))[0]?.listing).toBeUndefined()
+    })
+  })
+})
+
+describe('one item of the news', () => {
+  it('is read by its source’s slug and its own name, with the app it is about', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedNews(db, { identifier: 'v1/2' })
+
+      const story = await storyOf(SLUG, 'v1/2', 'all')
+
+      expect(story).toMatchObject({ id: 'v1/2', sourceSlug: SLUG, sourceName: 'STiX Apps' })
+      expect(story?.listing?.app.bundleId).toBe(BUNDLE_ID)
+      expect(story?.getFrom).toBe(SLUG)
+      expect(story).not.toHaveProperty('sensitive')
+    })
+  })
+
+  it('covers the app’s icon where the catalogue’s copy is mature, though its own source is not', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedDecided(db, 'games')
+      await db.update(catalogTable).set({ labels: ['mature'] })
+      await seedNews(db, { identifier: 'one' })
+
+      const story = await storyOf(SLUG, 'one', 'all')
+
+      expect(story?.sensitive).toBe(true)
+      expect(story?.listing?.app.sensitive).toBe(true)
+      expect(story?.listing?.app.labels).toContain('mature')
+    })
+  })
+
+  it('has one address for a story that several carry: the one of the source News credits', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.update(sourcesTable).set({ trust: 'unverified', origins: ['altstore-pal-trusted'] })
+      await db
+        .insert(sourcesTable)
+        .values({ id: SECOND_ID, slug: 'a-mirror', url: `https://${SECOND_ID}/apps.json`, trust: 'unverified' })
+      await seedNews(db, { identifier: 'one', title: 'Out now' })
+      await db
+        .insert(newsTable)
+        .values((await db.select().from(newsTable)).map((row) => ({ ...row, sourceId: SECOND_ID, identifier: 'copy' })))
+
+      expect(await storyChangesOf()).toEqual([{ slug: SLUG, id: 'one', changed: expect.any(String) }])
+      expect((await storyOf('a-mirror', 'copy', 'all'))?.original).toEqual({ slug: SLUG, id: 'one' })
+      expect((await storyOf(SLUG, 'one', 'all'))?.original).toEqual({ slug: SLUG, id: 'one' })
+    })
+  })
+
+  it('gets the app from the recommended source where its own does not say how it installs', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { kinds: [] })
+      await seedDecided(db, 'games')
+      await db.update(catalogTable).set({ kinds: ['ipa'] })
+      await seedNews(db, { identifier: 'one' })
+
+      const story = await storyOf(SLUG, 'one', 'all')
+
+      expect(story?.listing?.kinds).toEqual(['ipa'])
+      expect(story).not.toHaveProperty('getFrom')
+    })
+  })
+
+  it('names no app that no store installs, whose row would have no Get', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { kinds: ['deb'] })
+      await seedNews(db, { identifier: 'one' })
+
+      expect(await storyOf(SLUG, 'one', 'all')).not.toHaveProperty('listing')
+    })
+  })
+
+  it('is nothing where the source has no such item', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+
+      expect(await storyOf(SLUG, 'nothing', 'all')).toBeNull()
+    })
+  })
+
+  it('is marked for the blur, alone and in the list, when its source is mature', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['nsfw'] })
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await storyOf(SLUG, 'one', 'all'))?.sensitive).toBe(true)
+      expect((await newsOf(10, 'all'))[0]?.sensitive).toBe(true)
     })
   })
 })
@@ -897,30 +1027,301 @@ describe('today (redesign spec §7.6)', () => {
     }
   }
 
+  /** Gives every app what the catalogue's featured shelf asks for. */
+  const givenFeatured = async (db: Db, subtitle: string | null = 'A line of its own') => {
+    await db
+      .update(catalogTable)
+      .set({ subtitle, screenshots: [{ url: 'https://cdn.example.invalid/1.png', width: 1170, height: 2532 }] })
+  }
+
+  it('leads with the newest story, and only two of one date take turns', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        expect((await todayOf('all')).feature?.item.id).toBe('news-charlie')
+      }
+
+      await db.update(newsTable).set({ date: new Date('2026-10-17T00:00:00.000Z') })
+      const ids = SOURCES.map((id) => `news-${id}`)
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        expect((await todayOf('all')).feature?.item.id).toBe(pickDaily(ids, day))
+      }
+    })
+  })
+
+  describe('and the sources a store’s own list names', () => {
+    const VOUCHED = { origins: ['seed', 'altstore-pal-trusted'] }
+    const DAYS = ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21']
+
+    it('fill every card while they can, though another source is newer', async () => {
+      await withCatalogDb(async (db) => {
+        // Charlie has the newest story, and would have a turn on each of the others.
+        await givenThree(db, INDEXED, (index) => (index < 2 ? VOUCHED : {}))
+        await givenFeatured(db)
+
+        for (const day of DAYS) {
+          vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+          const front = await todayOf('all')
+
+          expect(front.feature?.item.id).toBe('news-bravo')
+          // Bravo's story leads, so the spotlight goes to the one source left.
+          expect(front.picks?.source.slug).toBe('alpha')
+          expect(front.spotlight?.source.slug).toBe('charlie')
+          expect(front.app?.app.bundleId).toMatch(/^com\.(alpha|bravo)\./)
+          expect(front.topSources.map((source) => source.slug)).toEqual(['alpha', 'bravo', 'charlie'])
+        }
+      })
+    })
+
+    it('share the feature and the app card with a store’s own source, which comes first only between two', async () => {
+      await withCatalogDb(async (db) => {
+        // Alpha is a store's own, and has the oldest story and the oldest apps.
+        await givenThree(db, INDEXED, (index) => (index === 0 ? { trust: 'official' } : VOUCHED))
+        await givenFeatured(db)
+        await db.update(sourcesTable).set({ featuredApps: [] })
+
+        const apps = new Set<string | undefined>()
+        for (let day = 18; day < 31; day += 1) {
+          vi.stubEnv('ALTSHELF_NOW', `2026-10-${day}T09:00:00Z`)
+          const front = await todayOf('all')
+
+          expect(front.feature?.item.id).toBe('news-charlie')
+          expect(front.topSources[0]?.slug).toBe('alpha')
+          apps.add(front.app?.app.bundleId.split('.')[1])
+        }
+        expect(apps).toContain('charlie')
+
+        await db.update(newsTable).set({ date: new Date('2026-10-17T00:00:00.000Z') })
+        for (const day of DAYS) {
+          vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+          expect((await todayOf('all')).feature?.item.id).toBe('news-alpha')
+        }
+      })
+    })
+
+    it('leave a card to the rest when they have nothing for it', async () => {
+      await withCatalogDb(async (db) => {
+        await givenThree(db, INDEXED, (index) => (index === 0 ? { ...VOUCHED, headerUrl: null, featuredApps: [] } : {}))
+        // The others' stories again, and none of alpha's.
+        const stories = await db.select().from(newsTable)
+        await db.delete(newsTable)
+        await db.insert(newsTable).values(stories.filter((story) => story.sourceId === 'charlie'))
+        // Two apps are too few for a list.
+        const listed = await db.select().from(appsTable)
+        await db.delete(appsTable)
+        await db.insert(appsTable).values(listed.filter((entry) => entry.bundleId !== 'com.alpha.three'))
+
+        const front = await todayOf('all')
+
+        expect(front.feature?.item.id).toBe('news-charlie')
+        expect(front.picks?.source.slug).toBe('bravo')
+        expect(front.spotlight?.source.slug).toBe('charlie')
+      })
+    })
+
+    it('take turns with a store’s own source at the picks, which would else be one source’s for good', async () => {
+      await withCatalogDb(async (db) => {
+        await givenThree(db, INDEXED, (index) => (index === 0 ? { trust: 'official' } : index === 1 ? VOUCHED : {}))
+        await db.delete(newsTable)
+        await db.update(sourcesTable).set({ headerUrl: null })
+
+        const shown = new Set<string | undefined>()
+        for (const day of DAYS) {
+          vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+          shown.add((await todayOf('all')).picks?.source.slug)
+        }
+
+        expect([...shown].toSorted()).toEqual(['alpha', 'bravo'])
+      })
+    })
+  })
+
+  it('shows no app on two of its cards, and no source on two while there are others', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db)
+      // Every source carries the others' apps too, as mirrors do.
+      for (const id of SOURCES) {
+        for (const other of SOURCES.filter((entry) => entry !== id)) {
+          await db
+            .insert(appsTable)
+            .values({ sourceId: id, bundleId: `com.${other}.two`, name: `com.${other}.two`, kinds: ['ipa'] })
+        }
+      }
+      await db
+        .update(sourcesTable)
+        .set({ featuredApps: ['alpha', 'bravo', 'charlie'].flatMap((id) => [`com.${id}.two`, `com.${id}.one`]) })
+
+      for (let day = 18; day < 31; day += 1) {
+        vi.stubEnv('ALTSHELF_NOW', `2026-10-${day}T09:00:00Z`)
+        const front = await todayOf('all')
+        const apps = [
+          front.feature?.listing,
+          front.app,
+          ...(front.picks?.listings ?? []),
+          ...(front.spotlight?.featured ?? [])
+        ].flatMap((listing) => listing?.app.bundleId ?? [])
+        const slugs = [front.feature?.item.sourceSlug, front.picks?.source.slug, front.spotlight?.source.slug]
+
+        expect(new Set(apps).size, `${day}`).toBe(apps.length)
+        expect(new Set(slugs).size, `${day}`).toBe(3)
+      }
+    })
+  })
+
+  it('keeps both cards full where sources feature the same apps, and shows each app once', async () => {
+    await withCatalogDb(async (db) => {
+      const shared = Array.from({ length: 5 }, (_, index) => `com.shared.${index}`)
+      // Only one of them can be in the spotlight, which so is the picks' own source on some days.
+      await givenThree(db, INDEXED, (index) => ({ featuredApps: shared, ...(index === 1 ? {} : { headerUrl: null }) }))
+      await db.delete(newsTable)
+      for (const sourceId of SOURCES) {
+        await db
+          .insert(appsTable)
+          .values(shared.map((bundleId) => ({ sourceId, bundleId, name: bundleId, kinds: ['ipa'] })))
+      }
+
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+        const picked = front.picks?.listings.map((listing) => listing.app.bundleId) ?? []
+        const lit = front.spotlight?.featured.map((listing) => listing.app.bundleId) ?? []
+
+        expect(front.spotlight?.source.slug, day).toBe('bravo')
+        expect(front.picks?.source.slug, day).not.toBe('bravo')
+        expect([picked.length, lit.length].toSorted(), day).toEqual([3, 5])
+        expect(new Set([...picked, ...lit]).size, day).toBe(8)
+      }
+    })
+  })
+
+  it('goes on to the seventh app that is vouched for before any that is not', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, (index) => (index < 2 ? { origins: ['altstore-pal-trusted'] } : {}))
+      await db.delete(newsTable)
+      await db.insert(catalogTable).values({
+        bundleId: 'com.alpha.old',
+        canonicalSourceId: 'alpha',
+        sourceIds: ['alpha'],
+        sourceCount: 1,
+        name: 'Old',
+        kinds: ['ipa'],
+        labels: [],
+        latestDate: new Date('2024-01-01T00:00:00.000Z')
+      })
+      await givenFeatured(db)
+
+      expect((await todayOf('all')).app?.app.bundleId).toBe('com.alpha.old')
+    })
+  })
+
+  it('has one story of each source, while the list of news stays whole', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await db.insert(newsTable).values(
+        Array.from({ length: 6 }, (_, index) => ({
+          sourceId: 'charlie',
+          identifier: `more-${index}`,
+          title: `More ${index}`,
+          date: new Date(Date.UTC(2026, 9, 17, index + 1))
+        }))
+      )
+
+      expect((await todayOf('all')).news.map((item) => item.id)).toEqual(['more-5', 'news-bravo', 'news-alpha'])
+      expect(await newsOf(20, 'all')).toHaveLength(9)
+    })
+  })
+
+  it('offers six sources to start with', async () => {
+    await withCatalogDb(async (db) => {
+      for (let index = 0; index < 8; index += 1) {
+        const id = `source-${index}`
+        await db.insert(sourcesTable).values({
+          id,
+          slug: id,
+          name: id,
+          url: `https://${id}.example`,
+          trust: 'community',
+          status: 'ok',
+          appCount: 1
+        })
+      }
+
+      expect((await todayOf('all')).topSources).toHaveLength(6)
+    })
+  })
+
+  it('says whether a source chose its picks, or they are its newest', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      expect((await todayOf('all')).picks?.isOwnChoice).toBe(true)
+
+      await db.update(sourcesTable).set({ featuredApps: [] })
+      const picks = (await todayOf('all')).picks
+      expect(picks?.isOwnChoice).toBe(false)
+      expect(picks?.listings).toHaveLength(3)
+    })
+  })
+
+  it('hands over the recommended copy where the story’s own source does not say how its copy installs', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      expect((await todayOf('all')).feature?.getFrom).toBe('charlie')
+
+      await db.update(appsTable).set({ kinds: [] })
+      const feature = (await todayOf('all')).feature
+
+      expect(feature?.item.id).toBe('news-charlie')
+      expect(feature?.listing.kinds).toEqual(['ipa'])
+      expect(feature).not.toHaveProperty('getFrom')
+    })
+  })
+
+  it('holds twelve of what is new, which fills every column of three', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      for (let index = 0; index < 13; index += 1) {
+        const id = `more-${index}`
+        await db.insert(sourcesTable).values({ id, slug: id, url: `https://${id}.example`, trust: 'community' })
+        await db.insert(catalogTable).values({
+          bundleId: `com.${id}`,
+          canonicalSourceId: id,
+          sourceIds: [id],
+          sourceCount: 1,
+          name: id,
+          latestDate: new Date('2026-10-12T00:00:00.000Z')
+        })
+      }
+
+      expect((await todayOf('all')).newAndUpdated).toHaveLength(12)
+    })
+  })
+
   it('picks each card by the day, and never the picks from the spotlight’s source', async () => {
     await withCatalogDb(async (db) => {
       await givenThree(db, INDEXED)
       const spotlights = await today.spotlightCandidates(db, {})
       expect(spotlights).toHaveLength(3)
-      expect(await today.picksCandidates(db, {})).toHaveLength(3)
+      expect(await today.picksCandidates(db, { now: INDEXED })).toHaveLength(3)
       const slugs = spotlights.map((candidate) => candidate.source.slug)
+      // Charlie's story leads the page.
+      const others = ['alpha', 'bravo']
 
       for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
         vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
-        const features = await today.featureCandidates(db, { now: new Date(`${day}T09:00:00Z`) })
         const front = await todayOf('all')
 
-        const items = features.map((candidate) => candidate.item.identifier).toSorted()
         expect(front.day).toBe(day)
-        expect(front.picks?.source.slug).toBe(pickDaily(slugs, day))
-        expect(front.feature?.item.id).toBe(pickDaily(items, day))
+        expect(front.picks?.source.slug).toBe(pickDaily(others, day))
         expect(slugs).toContain(front.spotlight?.source.slug)
-        expect(front.spotlight?.source.slug).not.toBe(front.picks?.source.slug)
+        expect([front.picks?.source.slug, front.spotlight?.source.slug].toSorted()).toEqual(others)
       }
     })
   })
 
-  it('changes all three cards every day while more than one qualifies', async () => {
+  it('changes the spotlight and the picks every day while more than one qualifies', async () => {
     await withCatalogDb(async (db) => {
       await givenThree(db, INDEXED)
 
@@ -934,7 +1335,6 @@ describe('today (redesign spec §7.6)', () => {
         const front = await todayOf('all')
 
         if (yesterday !== undefined) {
-          expect(front.feature?.item.id).not.toBe(yesterday.feature?.item.id)
           expect(front.spotlight?.source.slug).not.toBe(yesterday.spotlight?.source.slug)
           expect(front.picks?.source.slug).not.toBe(yesterday.picks?.source.slug)
         }
@@ -992,6 +1392,106 @@ describe('today (redesign spec §7.6)', () => {
       expect(front.popular).toHaveLength(9)
       expect(front.topSources.map((source) => source.slug)).toEqual([...SOURCES])
       expect(front.news.map((item) => item.id)).toEqual(['news-charlie', 'news-bravo', 'news-alpha'])
+    })
+  })
+
+  it('gives the app card another featured app every day, with a line of its own, and never the feature’s', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db)
+
+      let yesterday: string | undefined
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+
+        expect(front.app?.app.subtitle).toBe('A line of its own')
+        expect(front.app?.app.bundleId).not.toBe(front.feature?.listing.app.bundleId)
+        expect(front.app?.app.bundleId).not.toBe(yesterday)
+        yesterday = front.app?.app.bundleId
+      }
+    })
+  })
+
+  it('takes the app card’s turns among the six newest, so that no app of years ago has one', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      // Eight more, each a day older than the last, from a source that is on no other card.
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'delta', slug: 'delta', url: 'https://delta.example', trust: 'community' })
+      await db.insert(catalogTable).values(
+        Array.from({ length: 8 }, (_, index) => ({
+          bundleId: `com.delta.${index}`,
+          canonicalSourceId: 'delta',
+          sourceIds: ['delta'],
+          sourceCount: 1,
+          name: `com.delta.${index}`,
+          kinds: ['ipa'],
+          labels: [],
+          latestDate: new Date(Date.UTC(2026, 9, 9 - index))
+        }))
+      )
+      await givenFeatured(db)
+      const shown = new Set<string | undefined>()
+      for (let day = 18; day < 31; day += 1) {
+        vi.stubEnv('ALTSHELF_NOW', `2026-10-${day}T09:00:00Z`)
+        shown.add((await todayOf('all')).app?.app.bundleId)
+      }
+
+      // Of the six newest beside the feature's app, Bravo's and Alpha's are on the other cards.
+      expect([...shown].toSorted()).toEqual(['com.charlie.three', 'com.charlie.two'])
+    })
+  })
+
+  it('has no app card where no featured app has a line of its own', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db, null)
+
+      expect(await todayOf('all')).not.toHaveProperty('app')
+    })
+  })
+
+  it('puts no app on a card that no store installs, because the card would have no Get', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db)
+      await db.update(appsTable).set({ kinds: [] })
+      await db.update(catalogTable).set({ kinds: [] })
+
+      const front = await todayOf('all')
+
+      for (const card of ['feature', 'app', 'picks', 'spotlight']) {
+        expect(front, card).not.toHaveProperty(card)
+      }
+      expect(front.newAndUpdated).toHaveLength(3)
+    })
+  })
+
+  it('gives the feature the item’s colour, then its app’s, then its source’s', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      expect((await todayOf('all')).feature?.tint).toBe('oklch(0.7 0.1 200)')
+
+      await db.update(appsTable).set({ tint: 'oklch(0.5 0.1 20)' })
+      expect((await todayOf('all')).feature?.tint).toBe('oklch(0.5 0.1 20)')
+
+      await db.update(newsTable).set({ tint: 'oklch(0.4 0.1 90)' })
+      expect((await todayOf('all')).feature?.tint).toBe('oklch(0.4 0.1 90)')
+    })
+  })
+
+  it('says what the spotlight’s source says of itself, its subtitle before its description', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, () => ({ subtitle: 'Free software', description: 'All of it.' }))
+      expect((await todayOf('all')).spotlight?.line).toBe('Free software')
+
+      await db.update(sourcesTable).set({ subtitle: null })
+      expect((await todayOf('all')).spotlight?.line).toBe('All of it.')
+
+      await db.update(sourcesTable).set({ description: null })
+      expect((await todayOf('all')).spotlight).not.toHaveProperty('line')
     })
   })
 
@@ -1116,6 +1616,66 @@ describe('the health of the sources', () => {
       await seedHealth(db, { slug: 'new', status: 'never' })
 
       expect(await healthOf()).toEqual({ checkedAt: null, total: 1, working: 0, failing: [] })
+    })
+  })
+})
+
+describe('what the sitemap reads', () => {
+  it('is every app with the date of its newest version, and every source with the date its feed last changed', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, {
+        lastChangedAt: new Date('2026-08-20T10:00:00.000Z'),
+        lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
+      })
+      await seedApp(db)
+      await recomputeCatalog(db, [BUNDLE_ID])
+      await db.update(catalogTable).set({ latestDate: new Date('2026-09-01T09:30:00.000Z') })
+
+      expect(await appChangesOf({ limit: 10, offset: 0 })).toEqual([{ id: BUNDLE_ID, changed: '2026-09-01' }])
+      expect(await appChangesOf({ limit: 10, offset: 1 })).toEqual([])
+      expect(await sourceChangesOf()).toEqual([{ id: SLUG, changed: '2026-08-20' }])
+    })
+  })
+
+  it('gives no date to what was never dated, or is dated after the last run, which nobody can vouch for', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { lastFetchedAt: new Date('2026-09-03T00:00:00.000Z') })
+      await seedApp(db)
+      await recomputeCatalog(db, [BUNDLE_ID])
+      await db.update(catalogTable).set({ latestDate: new Date('2027-09-01T00:00:00.000Z') })
+
+      expect(await appChangesOf({ limit: 10, offset: 0 })).toEqual([{ id: BUNDLE_ID }])
+      expect(await sourceChangesOf()).toEqual([{ id: SLUG }])
+    })
+  })
+
+  it('leaves out a source with no apps, whose page has nothing to find, and still knows it when it is shared', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { appCount: 0 })
+
+      expect(await sourceChangesOf()).toEqual([])
+      expect(Object.values(await sourceIdsOf())).toEqual([SLUG])
+    })
+  })
+
+  it('leaves a blocked source out', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { blocked: true })
+
+      expect(await sourceChangesOf()).toEqual([])
+      expect(await sourceIdsOf()).toEqual({})
+    })
+  })
+})
+
+describe('what a shared address is looked up in', () => {
+  it('is every source’s slug by the identity its feed’s address has', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedSecondSource(db)
+
+      expect(Object.values(await sourceIdsOf()).toSorted()).toEqual([SLUG, SECOND_SLUG].toSorted())
+      expect((await sourceIdsOf())[SECOND_ID]).toBe(SECOND_SLUG)
     })
   })
 })

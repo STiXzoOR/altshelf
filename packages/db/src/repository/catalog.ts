@@ -25,7 +25,8 @@ import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
 import { silentSources } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
-import { matches, similarBundleIds } from './similar.ts'
+import { matches, matchesByName, similarBundleIds, similarNames, termsOf } from './similar.ts'
+import { sourceColumns } from './source-columns.ts'
 import { sources } from './sources.ts'
 import { archiveUrl } from './versions.ts'
 
@@ -34,6 +35,18 @@ export interface Stats {
   sources: number
   apps: number
   lastIndexedAt: Date | null
+}
+
+/** Some of the catalogue's rows: how many, and after how many. */
+export interface CatalogPart {
+  limit: number
+  offset: number
+}
+
+/** An app, and the date its feed gives its newest version. */
+export interface AppChange {
+  bundleId: string
+  changedAt: Date | null
 }
 
 /** One category alone, or every app but one category's: Games is a page of its own, and Apps is the rest. */
@@ -49,6 +62,8 @@ export type ShelfKind = 'recent' | 'popular' | (CategoryScope & { by?: 'recent' 
 export interface SearchPage {
   rows: CatalogRow[]
   total: number
+  /** Nothing holds what was typed, and these are only the nearest names. */
+  isLoose?: true
 }
 
 /** One category and how many apps are in it, for the chips the home page offers. */
@@ -109,7 +124,12 @@ export interface SearchFilters {
    * names (`similar.ts`), so the query filters by what it found rather than scoring rows itself.
    */
   bundleIds?: readonly string[]
+  /** Whether relevance is the order of `bundleIds`, the nearest name first. */
+  byCloseness?: boolean
 }
+
+/** How many sources carry an app that most readers know. */
+const WIDELY_CARRIED = 10
 
 /** The catalogue under a second name, for an app's other version. */
 const twin = alias(catalogTable, 'twin')
@@ -153,7 +173,7 @@ const finished = alias(appsTable, 'finished')
  * Featured is the hub's own recommendation, so it is never an app with a label that warns. A row no run has labelled is
  * judged by its carriers' joined flags, as `catalogLabels` does.
  */
-const mayLead = (
+export const mayLead = (
   app: CatalogColumns,
   category: CategoryScope | undefined,
   scope: StoreScope | undefined
@@ -171,7 +191,7 @@ const mayLead = (
  * AltStore's feed does: the two are one app to a reader, and a page that leads with both leads with it twice. Where the
  * finished app may not lead, because the reader's store cannot install it, say, the beta may.
  */
-const isSecondOfTwo = (category: CategoryScope | undefined, scope: StoreScope | undefined): SQL => sql`exists (
+export const isSecondOfTwo = (category: CategoryScope | undefined, scope: StoreScope | undefined): SQL => sql`exists (
   select 1 from ${appsTable} as beta inner join ${appsTable} as finished
     on ${finished.sourceId} = ${beta.sourceId} and ${finished.name} = ${beta.name} and ${finished.beta} = 0
     inner join ${catalogTable} as twin on ${twin.bundleId} = ${finished.bundleId}
@@ -244,7 +264,12 @@ function searchOrder(query: string, sort: SearchSort, match: SearchMatch, now?: 
     // typed is a character and not a wildcard.
     sql`(lower(${catalogTable.name}) = lower(${query})) desc`,
     sql`(substr(lower(${catalogTable.name}), 1, length(${query})) = lower(${query})) desc`,
+    // A name that holds the words before a line about the app that does.
+    sql`${matchesByName(query)} desc`,
     sql`${catalogTable.minTrustRank} asc`,
+    // Half a word begins many names, and "sp" is Spotify to most readers. A name in four sources says no more than
+    // one in three, so only many counts, and then the shorter name.
+    sql`(${catalogTable.sourceCount} >= ${WIDELY_CARRIED}) desc`,
     sql`length(${catalogTable.name}) asc`,
     sql`${catalogTable.bundleId}`
   ]
@@ -257,6 +282,10 @@ function searchOrder(query: string, sort: SearchSort, match: SearchMatch, now?: 
   }
   return relevance
 }
+
+/** The place of a row in the typo pass's own order, which SQL cannot work out for itself. */
+const closeness = (bundleIds: readonly string[]): SQL =>
+  sql`(select key from json_each(${JSON.stringify(bundleIds)}) where value = ${catalogTable.bundleId})`
 
 export const catalog = {
   async byBundleId(db: Db, bundleId: string): Promise<CatalogRow | undefined> {
@@ -358,19 +387,17 @@ export const catalog = {
   },
 
   /**
-   * Every bundle id in the catalogue, for the sitemap.
+   * A part of the catalogue as the sitemap lists it: every app by its id, and when its newest version came out.
    *
-   * One indexed column and a cap, because a sitemap is the one place that is *meant* to enumerate the catalogue —
-   * §7.2's ban on enumerating is about the build, and this runs on a request that is cached for an hour.
+   * By id, so that an update moves no app from one file of the sitemap to another.
    */
-  async bundleIds(db: Db, limit: number): Promise<string[]> {
-    const rows = await db
-      .select({ bundleId: catalogTable.bundleId })
+  async changes(db: Db, part: CatalogPart): Promise<AppChange[]> {
+    return db
+      .select({ bundleId: catalogTable.bundleId, changedAt: catalogTable.latestDate })
       .from(catalogTable)
-      .orderBy(newestFirst(), catalogTable.bundleId)
-      .limit(limit)
-
-    return rows.map((row) => row.bundleId)
+      .orderBy(catalogTable.bundleId)
+      .limit(part.limit)
+      .offset(part.offset)
   },
 
   /**
@@ -402,7 +429,7 @@ export const catalog = {
     }
 
     const rows = await db
-      .select({ source: sourcesTable, app: appsTable, newest: versionsTable })
+      .select({ source: sourceColumns, app: appsTable, newest: versionsTable })
       .from(sourcesTable)
       .innerJoin(appsTable, and(eq(appsTable.sourceId, sourcesTable.id), eq(appsTable.bundleId, bundleId)))
       // Position 0 is the newest: the writer numbers a feed's versions in the feed's own order.
@@ -435,7 +462,7 @@ export const catalog = {
   async search(db: Db, query: string, filters: SearchFilters): Promise<CatalogRow[]> {
     const trimmed = query.trim()
     const match = filters.match ?? 'both'
-    if (trimmed === '' && match !== 'all') {
+    if (termsOf(trimmed).length === 0 && match !== 'all') {
       return []
     }
 
@@ -450,7 +477,11 @@ export const catalog = {
       .select()
       .from(catalogTable)
       .where(and(...searchConditions(trimmed, resolved)))
-      .orderBy(...searchOrder(trimmed, resolved.sort ?? 'relevance', match, resolved.now))
+      .orderBy(
+        ...(resolved.byCloseness === true && (resolved.sort ?? 'relevance') === 'relevance'
+          ? [closeness(resolved.bundleIds ?? [])]
+          : searchOrder(trimmed, resolved.sort ?? 'relevance', match, resolved.now))
+      )
       .limit(resolved.limit ?? 50)
       .offset(resolved.offset ?? 0)
   },
@@ -472,6 +503,10 @@ export const catalog = {
       return { rows: total === 0 ? [] : await this.search(db, query, everything), total }
     }
 
+    if (termsOf(query).length === 0) {
+      return { rows: [], total: 0 }
+    }
+
     const textTotal = await this.searchTotal(db, query, { ...filters, match: 'text' })
     if (textTotal > 0) {
       return { rows: await this.search(db, query, { ...filters, match: 'text' }), total: textTotal }
@@ -479,10 +514,20 @@ export const catalog = {
 
     // Nothing matched the index, which is what a typo looks like: the similarity pass reads the catalogue's names
     // and offers what the reader probably meant (§6, `similar.ts`).
-    const fuzzy: SearchFilters = { ...filters, match: 'fuzzy', bundleIds: await similarBundleIds(db, query) }
+    const similar = await similarNames(db, query)
+    const fuzzy: SearchFilters = { ...filters, match: 'fuzzy', bundleIds: similar.bundleIds }
     const total = await this.searchTotal(db, query, fuzzy)
+    if (total === 0) {
+      return { rows: [], total }
+    }
 
-    return { rows: total === 0 ? [] : await this.search(db, query, fuzzy), total }
+    // Asked under the reader's filters: a name in another store is no answer to this search.
+    const holding = await this.searchTotal(db, query, { ...fuzzy, bundleIds: similar.holding })
+    if (holding > 0) {
+      return { rows: await this.search(db, query, fuzzy), total }
+    }
+
+    return { rows: await this.search(db, query, { ...fuzzy, byCloseness: true }), total, isLoose: true }
   },
 
   /**
@@ -493,7 +538,7 @@ export const catalog = {
    */
   async searchTotal(db: Db, query: string, filters: SearchFilters): Promise<number> {
     const trimmed = query.trim()
-    if (trimmed === '' && (filters.match ?? 'both') !== 'all') {
+    if (termsOf(trimmed).length === 0 && (filters.match ?? 'both') !== 'all') {
       return 0
     }
 

@@ -2483,7 +2483,7 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
     with shadcn `combobox`'s Luma classes and the popup on `material-glass` `rounded-3xl` in a portal.
   - `SearchSuggestions(props: { label: string; action: string; words: SuggestionWords })`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `autocomplete.test.tsx`: `'filters as the reader types and moves with the arrow keys'`;
     `'renders its popup in a portal'`; axe.
   - `search-suggestions.test.tsx`:
@@ -2492,11 +2492,23 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
     - `'Enter submits the GET form to the results page'`;
     - `'works as a plain form without JavaScript'`: the server render has a `form` with `method="get"` and the `action`;
     - `'debounces its requests'`: one request for "emul" typed quickly.
-- [ ] Run them; they fail.
-- [ ] Implement. Recents come from `usePreference('recent-searches', '')`, a JSON list of up to 5; the fetch goes
+- [x] Run them; they fail.
+- [x] Implement. Recents come from `usePreference('recent-searches', '')`, a JSON list of up to 5; the fetch goes
       through the existing TanStack Query provider.
-- [ ] The tests pass. Story: the panel open over the page beside the sidebar, at 1440, in both schemes.
-- [ ] `pnpm check`; commit `feat(web): search suggestions as you type, in glass`; `pnpm plan:status`.
+- [x] The tests pass. Story: the panel open over the page beside the sidebar, at 1440, in both schemes.
+- [x] `pnpm check`; commit `feat(web): search suggestions as you type, in glass`; `pnpm plan:status`.
+
+**Built, 2026-12-24.** On UI SDK's autocomplete, since Base UI is gone (ADR 0049); its popup part is
+`AutocompleteContent`. The axe check is in `search-suggestions.test.tsx`, because `packages/ui` has none. Where it
+differs:
+
+- The suggestions load when the field is first used and take the plain field's place, with its words, caret and focus.
+  The recent searches are Task 51's six. UI SDK's `useAsyncOptions` waits and cancels, and TanStack Query is not used
+  here.
+- Each suggestion is a link. Sources that match are suggested too, and names that are only near stand under "Closest
+  matches". A mature app has its initial and no picture.
+- A phone and an iPad have them on the Search tab and over the results. The field on a source's pages searches that
+  source and suggests nothing, and neither does the sidebar's on the results, which change as the reader types.
 
 ### Task 37: the offline banner
 
@@ -3003,6 +3015,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
 ### Task 46: the Today page
 
+**Corrected on 2026-12-24** (the maintainer, after Today was seen on the real catalogue): sources a store vouches for
+are asked first for every card and for the sources to start with; the feature is the newest story of its tier; New and
+updated holds twelve; two sources of one name are shown once. The rule is `packages/db/src/repository/vouched.ts`, and
+the reason is in §7.6.
+
 **Files.**
 
 - Create:
@@ -3030,9 +3047,9 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `SourceSpotlight(props: { source: SourceView; href: string; headerUrl: string; colours: readonly string[]; listings: readonly Listing[]; eyebrow: string; addButton: ReactNode; labelWords: Readonly<Record<Label, string>> })`.
   - `PicksCard(props: { title: string; href: string; colours: readonly string[]; listings: readonly Listing[]; labelWords: Readonly<Record<Label, string>> })`.
 
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
-- [ ] Failing tests, `home.test.tsx`, with the hub stubbed with `TODAY`:
+- [x] Failing tests, `home.test.tsx`, with the hub stubbed with `TODAY`:
   - "the sections come in §7.6's order: feature, spotlight, New and updated, the picks, Carried by the most sources, Top
     sources, News".
   - "with no feature candidate, the spotlight takes the first place".
@@ -3041,11 +3058,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - "no numbers ribbon, no category tiles, no per-category shelves".
   - "the title has the store pill on a phone and an iPad, and not on a desktop".
   - axe clean.
-- [ ] Failing tests for `SourceSpotlight` (the header image with `alt=""`, the source lockup with its Add, five lockups,
+- [x] Failing tests for `SourceSpotlight` (the header image with `alt=""`, the source lockup with its Add, five lockups,
       the four-corner ground from `colours`) and `PicksCard` ("Picks from AltStore", three lockups, recipe D). axe clean
       for both.
-- [ ] Run them and see them fail.
-- [ ] Rewrite `Front` from `hub().today(store)`.
+- [x] Run them and see them fail.
+- [x] Rewrite `Front` from `hub().today(store)`.
   - Feature: the today `EditorialCard` with `listing` (the item's app), `image` (the news image), `title` and `blurb`
     (the caption), and `action={<GetButton …/>}` beside the chin's lockup. Its `tint` is `tintStyle` of the item's tint,
     then the app's, then the source's.
@@ -3057,19 +3074,19 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
   `BELOW_FOLD` stays on everything after the second section.
 
-- [ ] The e2e seed (`pnpm --filter @altshelf/db db:seed-e2e`) gains, so Today's e2e runs and Task 60's screenshots see
+- [x] The e2e seed (`pnpm --filter @altshelf/db db:seed-e2e`) gains, so Today's e2e runs and Task 60's screenshots see
       every card:
   - a news item dated within 30 days of `ALTSHELF_NOW`, with an image and an app the same source lists;
   - a source with a header image that differs from its icon, and featured apps;
   - a second source with three or more featured apps that resolve, for the picks;
   - a mature source with news;
   - an app in the `games` category.
-- [ ] Messages: `hub.picksFrom` "Picks from {source}"; `hub.spotlightEyebrow` "Source spotlight"; `hub.featureEyebrow`
+- [x] Messages: `hub.picksFrom` "Picks from {source}"; `hub.spotlightEyebrow` "Source spotlight"; `hub.featureEyebrow`
       "From {source}".
-- [ ] E2e `storefront.spec.ts`: "the home is Today: a feature card first, then the spotlight, then New and updated"
+- [x] E2e `storefront.spec.ts`: "the home is Today: a feature card first, then the spotlight, then New and updated"
       replaces "a row of cards first".
-- [ ] Run them and see them pass; the stories; `pnpm check`.
-- [ ] Commit: `feat(web): Today is built from the feeds — news, a spotlight, picks, what is new`, then run
+- [x] Run them and see them pass; the stories; `pnpm check`.
+- [x] Commit: `feat(web): Today is built from the feeds — news, a spotlight, picks, what is new`, then run
       `pnpm plan:status`.
 
 ### Task 47: Apps and Games
@@ -3300,7 +3317,7 @@ A screenshot of no known size is a phone's until it comes; the sizes themselves 
   - `RecentSearches(props: { label: string; clearLabel: string })`, which keeps at most 6 recent searches in
     `usePreference('recentSearches')`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `search.test.tsx`: "`/search` is a large title, a glass search field that submits to `/apps?q=`, Recent, Discover
     (the five names carried by the most sources, as suggested searches) and the category tiles at or above
     `CATEGORY_MINIMUM_APPS`". axe clean.
@@ -3309,13 +3326,13 @@ A screenshot of no known size is a phone's until it comes; the sizes themselves 
   - `browse.test.tsx`: "a search with no results says `No results for “minecraft”` and
     `No source we know lists it. Check the spelling, or try a category.`, shows two closest matches (`match: 'fuzzy'`)
     and links Suggest a source to `/sources?submit=true`".
-- [ ] Run them and see them fail.
-- [ ] The Search tab is a server page.
+- [x] Run them and see them fail.
+- [x] The Search tab is a server page.
   - Discover reads `hub().shelves(store)`'s popular shelf.
   - Recents is a client island.
   - `searchOf` passes `match: 'fuzzy'` through to `catalog.search`.
   - Results stay at `/apps?q=`.
-- [ ] Messages:
+- [x] Messages:
   - `hub.searchTitle` "Search"; `hub.recent` "Recent"; `hub.clearRecent` "Clear"; `hub.discover` "Discover";
   - `hub.noResultsFor` "No results for “{query}”";
   - `hub.noResultsBody` "No source we know lists it. Check the spelling, or try a category.";
@@ -3323,9 +3340,20 @@ A screenshot of no known size is a phone's until it comes; the sizes themselves 
 
   These replace `searchEmptyTitle` and `searchEmptyBody` where the search had a query.
 
-- [ ] E2e `browse.spec.ts`: "the phone's Search button opens the Search tab, and a recent search returns".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a Search tab, and an empty search that offers what is closest`, then run `pnpm plan:status`.
+- [x] E2e `browse.spec.ts`: "the phone's Search button opens the Search tab, and a recent search returns".
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a Search tab, and an empty search that offers what is closest`, then run `pnpm plan:status`.
+
+**Built, 2026-12-24.** Where it differs from the text above:
+
+- The words are "Nothing for “…”" and "Submit a source", as the approved pictures and the rest of the site have them.
+- Discover is up to four searches from a short constant, `modules/hub/discover.ts`, and only those that find something
+  in the reader's store. Five app names were links to five apps, and not searches.
+- There is no `match: 'fuzzy'`. The search already fell back to near names; it now says so (`loose`), and the page
+  offers the two closest instead of calling them results. `/api/v1/search` finds what it found before and says the same.
+- A search finds sources by name as well, `sources` and `sourcesTotal` in the answer, with All, Apps and Sources over
+  the results where there are both.
+- Recent searches are kept under the key `recent-searches`. A phone and an iPad have the field over the results too.
 
 ### Task 52: How installing works, and About on its layout
 
@@ -3473,21 +3501,22 @@ changed was read. Task 49's own query has to do the same.
   - It shows two lockups with their Get, or nothing.
   - Its loading state is allowed, because a pathname is request-shaped (§3).
 
-- [ ] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
+- [x] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
       list and on its own page. It never was (found on 2026-12-23).
-- [ ] Failing tests:
+- [x] Failing tests:
   - `not-found.test.tsx`: "an unknown address shows the mark, `This page isn't on the shelf`, closest matches for its
     last segment, and Today and Search buttons". axe clean.
-  - `error.test.tsx`: "an error shows the mark, one plain sentence and Try again, which calls `reset`".
+  - `error.test.tsx`: "an error shows the mark, one plain sentence and Try again, which calls `retry` (it asks the
+    server; `reset` only draws the failed answer again)".
   - `news.test.tsx`: "`/news` is the See All template with news cards: back, large title, then cards newest first".
   - `sitemap.test.ts`: "the sitemap lists `/games`, `/guide` and `/status`".
-- [ ] Run them and see them fail.
-- [ ] `not-found.tsx` follows next-intl's documented not-found setup for a `[locale]` segment (the catch-all, plus
+- [x] Run them and see them fail.
+- [x] `not-found.tsx` follows next-intl's documented not-found setup for a `[locale]` segment (the catch-all, plus
       `setRequestLocale` where the docs call for it). It renders inside `HubChrome`.
-- [ ] Messages: `hub.notFoundTitle` "This page isn't on the shelf"; `hub.notFoundBody` "It may have moved, or the source
+- [x] Messages: `hub.notFoundTitle` "This page isn't on the shelf"; `hub.notFoundBody` "It may have moved, or the source
       that listed it took it down."; `hub.goSearch` "Search".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
 
 ### Task 54a: a share image for every page
 
@@ -3536,13 +3565,13 @@ Task 10.
 `softwareApplication(app)`, `collection(list)` and `breadcrumbs(trail)`. `JsonLd({ data })` writes one
 `<script type="application/ld+json">` with `<` escaped, because names and descriptions are publishers' text.
 
-- [ ] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
+- [x] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
       lists 54 apps whose ids differ from the real one by a leading or trailing space, so each has a page and an address
       of its own. A failing test in `packages/core` first, and a changeset. The first copy wins, as for any duplicate.
-- [ ] Failing tests:
+- [x] Failing tests:
   - Today carries `WebSite` with its `SearchAction` on `/search?q=`, and `Organization` with the icon;
   - an app page carries `SoftwareApplication`: name, description, image, `operatingSystem`, `applicationCategory`,
-    `softwareVersion`, `datePublished`, `author`, `offers` at price 0 and its canonical address. It carries **no rating
+    `softwareVersion`, `dateModified`, `author`, `offers` at price 0 and its canonical address. It carries **no rating
     and no review**: AltShelf has none, and never invents one. An app that needs a Patreon pledge has no `offers`;
   - a source, a category, Games, Apps and a source's apps carry `CollectionPage` with an `ItemList`; everything below
     the root carries `BreadcrumbList`;
@@ -3555,9 +3584,26 @@ Task 10.
   - a locale is offered to search engines only when its catalogue is complete. German translates the navigation alone,
     so its pages keep the English page as their canonical and nothing announces them as a German version. The `Link`
     header next-intl sends follows the same rule.
-- [ ] Implement, against Google's and schema.org's current documentation, not from memory.
+- [x] Implement, against Google's and schema.org's current documentation, not from memory.
 - [ ] Run the preview's pages through the schema.org validator and Lighthouse's SEO audits. Record the results here.
-- [ ] Commit `feat(web): structured data, a complete sitemap, and a rule for every page's metadata`; `pnpm plan:status`.
+      Owed: there is no preview yet. Every type and property was checked against schema.org's published vocabulary on
+      2026-12-24, over one page of each kind, with nothing wrong.
+- [x] Commit `feat(web): structured data, a complete sitemap, and a rule for every page's metadata`; `pnpm plan:status`.
+
+Decided while building (2026-12-24):
+
+- `SearchAction` points at `/apps?q=`, where results are. Google stopped drawing a search field for it in November 2024;
+  it does no harm, and other readers of the vocabulary use it.
+- An app never gets Google's own kind of result for software, which asks for a rating. AltShelf has none.
+- Mature apps and sources stay in search engines and in the sitemap, with `<meta name="rating" content="adult">` on each
+  of their pages, which is what Google's SafeSearch guidance asks for. Their icons are left out of the structured data.
+- A page in a language whose catalogue is not whole has the English page's address. `i18n/offered.ts` compares the
+  catalogues, so German is announced on the day it is whole.
+- `/sitemap.xml` is an index. Its files are at the root (`/sitemap-pages.xml`, `/sitemap-apps-1.xml`), because one in a
+  folder speaks only for that folder. A page added without a line in `app/sitemaps/sitemap.ts` fails `sitemap.test.ts`.
+- `dateModified` and not `datePublished`: the date is the newest version's, and no feed says when an app first came out.
+- From page 2 a list in any order but its main one is `noindex`: it is the same apps again. A source with no apps is not
+  in the sitemap.
 
 ### Task 55: Phase I gate
 
@@ -3782,9 +3828,9 @@ describe('shouldOfferInstall', () => {
 - Test: `apps/web/__tests__/app/manifest.test.ts`, `apps/web/__tests__/app/share.test.tsx`,
   `apps/web/__e2e-tests__/pwa.spec.ts`.
 
-- [ ] Failing tests:
-  - the manifest has a fixed `id` and `scope`, `lang`, `dir`, `categories`, `display_override`, and `launch_handler`
-    that reuses the open window;
+- [x] Failing tests:
+  - the manifest has a fixed `id` and `scope`, `lang`, `dir`, `categories`, and `launch_handler` that reuses the open
+    window;
   - `shortcuts` for Search, Games and Sources, each with its icon;
   - `screenshots`, four narrow and three wide, each with a label, of the built site's own pages: this is what the
     install dialog on Android and desktop Chrome shows;
@@ -3792,9 +3838,25 @@ describe('shouldOfferInstall', () => {
     has it and offers Submit with the address filled in when it does not. It only ever reads the address: nothing is
     fetched or sent before the reader presses Submit;
   - iOS launch screens, light and dark, for every iPhone and iPad size in Task 61's list: the mark on the page's ground.
-- [ ] Check each member against the browsers' current support, and leave out one that nothing reads. Write down which
+- [x] Check each member against the browsers' current support, and leave out one that nothing reads. Write down which
       members iOS ignores.
-- [ ] Commit `feat(web): shortcuts, install screenshots, launch screens and a share target`; `pnpm plan:status`.
+- [x] Commit `feat(web): shortcuts, install screenshots, launch screens and a share target`; `pnpm plan:status`.
+
+Decided while building (2026-12-24):
+
+- The pictures of the install dialog are not taken: the pages they show are still being built. The list, the script
+  (`pnpm --filter @altshelf/web capture:install`) and their tests are there, and the manifest announces only pictures
+  that exist. Taking them is a step of Task 62a.
+- iOS reads `id`, the names, `start_url`, `scope`, `display`, `icons` and `theme_color`. It ignores `lang`, `dir`,
+  `description`, `background_color`, `categories`, `launch_handler`, `shortcuts`, `screenshots` and `share_target`
+  (MDN's compatibility data, 2026-12-17). No browser reads `categories`; app stores that list web apps do.
+- Fifty-eight launch screens weigh 249 KB, and the links to them add 0.8 KB to a page once it is compressed. An iPhone
+  on its side has none.
+- A shared link is posted to `/share`, where the service worker keeps it on the device. The page looks it up in the
+  whole list of sources (`/api/source-ids`), so the server never learns which one it was. Without the worker the post
+  reaches the server, which reads nothing of it and answers with the page, and that says there is no link; an installed
+  app has the worker.
+- No `display_override`: it would name `standalone` and the fallback `standalone` already has.
 
 ### Task 58b: a new version arrives politely
 
@@ -3921,6 +3983,10 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
     - Increase Contrast gives glass its 1 px edge;
     - Reduce Motion cross-fades instead of sliding.
   - **Dark mode:** a black ground under the phone and tablet chromes.
+  - **Launch screens** (Task 58a): added to the Home Screen, the app starts with the mark on the page's ground, in light
+    and in dark, and on the iPad both ways up.
+  - **Sharing to AltShelf** (Task 58a): on an Android phone, with the app installed, a source's address shared from
+    another app opens that source, and one AltShelf does not have opens the submit form with the address in it.
 - [ ] Fix every finding with a test where one can pin it, or record it with its milestone in the redesign doc's §12 (ADR
       0025: nothing deferred silently).
 - [ ] Commit: `fix(web): …` for each fix, and `docs: real-device findings for milestone 4e`. Run `pnpm plan:status`.
@@ -3956,6 +4022,10 @@ open popover for as long as the page is, and the `translate` on the fixed produc
 
 - [ ] Run `pnpm --filter @altshelf/web build && pnpm size-limit` and read the total against the 550 KB limit (549 KB
       measured on 2026-09-07).
+- [ ] Look again at `minChunkSize` in `next.config.ts` and at each page's first load. It went from 10 KB to 5 on
+      2026-12-24 for the search suggestions, and up to 10 KB above that day's first load was accepted for a page. The
+      table is in that commit's message: with everything in, Today 382.9 KB in 32 files, Apps 400.3 in 35, an app 397.8
+      in 35, a source 391.9 in 36, Sources 401.4 in 32, and 544.3 KB in all.
 - [ ] If it is over, load what only a tap needs on the tap:
   - the Get flow's sheet and QR (`next/dynamic` inside `GetFlowProvider`);
   - the install sheet;
@@ -3982,6 +4052,8 @@ open popover for as long as the page is, and the `translate` on the fixed produc
       `pnpm --filter @altshelf/web capture --readme`. Under 1.5 MB together.
 - [ ] It says what AltShelf is, links altshelf.app, and covers adding a source, running it, the workspaces, the API and
       the licence, in that order. "Status: foundation" goes.
+- [ ] Owed by Task 58a: the seven pictures of the install dialog, from the finished site with the real catalogue, with
+      `pnpm --filter @altshelf/web capture:install`. Look at each, and commit them with the list the script writes.
 - [ ] The repository's social preview is the share card. Setting it is the maintainer's step, in GitHub's settings.
 - [ ] Commit `docs: a front page that shows the site`; `pnpm plan:status`.
 

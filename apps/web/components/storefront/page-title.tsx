@@ -13,7 +13,8 @@ export const PAGE_TITLE_INSET = 'px-(--gutter)'
  * Where the title starts, from the top of the room the chrome leaves (`CONTENT_CLEARANCE`): 20px from the top of an
  * iPhone's screen or 8 under its clock, 96 from the top of an iPad's, which has a bar there, and 36 on a desktop.
  */
-const TOP = 'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-inset-top)))] tablet:pt-1 desktop:pt-9'
+export const PAGE_TITLE_TOP =
+  'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-inset-top)))] tablet:pt-1 desktop:pt-9'
 
 /**
  * Every hub page's large title (spec §20.6), at the `large-title` role on every device, so it names no size.
@@ -26,7 +27,10 @@ const TOP = 'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-
  * It is a server component with no state.
  */
 interface PageTitleProps {
-  title: string
+  /** Text, or what writes it. */
+  title: React.ReactNode
+  /** One short line over the title: the day, on Today. */
+  eyebrow?: string | undefined
   /** One sentence under the title, in the caller's words. */
   lede?: string
   /** A control that belongs to the page: the submit link on the directory. */
@@ -51,7 +55,7 @@ export function PageTitle(props: PageTitleProps) {
       data-slot='page-title'
       className={cn(
         'flex flex-col gap-4 pb-2.75',
-        TOP,
+        PAGE_TITLE_TOP,
         hasAccessory
           ? 'desktop:flex-row desktop:items-end desktop:justify-between desktop:gap-6'
           : 'sm:flex-row sm:items-end sm:justify-between sm:gap-6',
@@ -67,6 +71,14 @@ export function PageTitle(props: PageTitleProps) {
               'mb-2 size-11 rounded-full material-glass hover:bg-transparent desktop:hidden'
             )}
           />
+        )}
+        {props.eyebrow === undefined ? null : (
+          <p
+            data-slot='page-title-eyebrow'
+            className='text-callout font-semibold tracking-[0.02em] text-muted-foreground uppercase'
+          >
+            {props.eyebrow}
+          </p>
         )}
         <div data-slot='page-title-row' className='flex items-end gap-4'>
           <h1

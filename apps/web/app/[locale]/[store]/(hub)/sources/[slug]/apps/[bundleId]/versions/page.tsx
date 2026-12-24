@@ -2,10 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
+import { breadcrumbs } from '@/modules/seo/structured-data'
+import { sourceAppTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { appTarget } from '@/modules/storefront/get-links'
@@ -33,9 +36,10 @@ export async function generateMetadata(
   const t = await getTranslations('source')
 
   return pageMetadata({
-    title: t('metaVersionsTitle', { app: detail.listing.app.name }),
+    title: t('metaSourceVersionsTitle', { app: detail.listing.app.name, name: source.name }),
     description: t('metaVersions', { app: detail.listing.app.name, name: source.name }),
-    canonical: `/sources/${source.slug}/apps/${params.bundleId}/versions`
+    canonical: `/sources/${source.slug}/apps/${encodeURIComponent(detail.listing.app.bundleId)}/versions`,
+    isMature: source.sensitive || detail.listing.app.sensitive
   })
 }
 
@@ -86,6 +90,14 @@ export default async function VersionsPage(
       <div className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         <VersionList versions={versions} />
       </div>
+      <JsonLd
+        data={[
+          breadcrumbs([
+            ...(await sourceAppTrail(source, detail.listing.app.name, href)),
+            { name: t('versionHistory'), path: `${href}/versions` }
+          ])
+        ]}
+      />
     </StorefrontChrome>
   )
 }

@@ -41,9 +41,11 @@ test('every icon the manifest lists is there', async ({ request }) => {
 const SHARED = [
   '/',
   '/apps',
+  '/search',
   '/apps/com.rileytestut.Delta',
   '/apps/com.rileytestut.Delta/versions',
   '/categories/utilities',
+  '/catalogue',
   '/games',
   '/games/emulators',
   '/sources',
@@ -53,6 +55,7 @@ const SHARED = [
   '/sources/stix/apps/com.rileytestut.Delta',
   '/sources/stix/apps/com.rileytestut.Delta/versions',
   '/news',
+  '/news/stix/delta-1-7',
   '/guide',
   '/status',
   '/about'
@@ -124,6 +127,7 @@ test('a page that is not there is shared with no picture, and says no store', as
 
     expect(response.status(), address).toBe(404)
     expect(html, address).not.toMatch(/<meta (?:property|name)="(?:og|twitter):image/)
+    expect(html, address).toMatch(/<meta name="robots" content="noindex/)
   }
 })
 
@@ -135,5 +139,122 @@ test('the place of an image in the tree is no address for it', async ({ request 
     '/all/opengraph-image'
   ]) {
     expect((await request.get(address)).status(), address).toBe(404)
+  }
+})
+
+/** What a page says of itself in schema.org's words, from the text, because a crawler may run no script. */
+function thingsIn(html: string): Record<string, unknown>[] {
+  const scripts = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+
+  return scripts.flatMap((script) => JSON.parse(script[1] ?? '')['@graph'])
+}
+
+const canonicalIn = (html: string): string | undefined => /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1]
+
+for (const path of SHARED) {
+  test(`${path} says what it is, and which address is its own`, async ({ request }) => {
+    const html = await (await request.get(path)).text()
+
+    expect(thingsIn(html).map((thing) => thing['@type'])).toContain(path === '/' ? 'WebSite' : 'BreadcrumbList')
+    expect(canonicalIn(html)).toBe(`${SITE}${path === '/' ? '' : path}`)
+    expect(html).not.toContain('<meta name="robots"')
+  })
+}
+
+test('an app is an app, with no rating anybody made up', async ({ request }) => {
+  const things = thingsIn(await (await request.get('/apps/com.rileytestut.Delta')).text())
+  const app = things.find((thing) => thing['@type'] === 'SoftwareApplication')
+
+  expect(app).toMatchObject({ name: 'Delta', url: `${SITE}/apps/com.rileytestut.Delta` })
+  expect(app).not.toHaveProperty('aggregateRating')
+})
+
+test('a German page has the English address while German is not whole, and nothing announces it', async ({
+  request
+}) => {
+  const response = await request.get('/de/apps')
+  const html = await response.text()
+
+  expect(canonicalIn(html)).toBe(`${SITE}/apps`)
+  expect(html).toMatch(/<html[^>]* lang="de"/)
+  expect(html).not.toMatch(/<link[^>]* hreflang/i)
+  expect(response.headers()['link'] ?? '').not.toMatch(/hreflang/i)
+})
+
+test('what nobody should find by searching says so, and gives no address', async ({ request }) => {
+  for (const path of [
+    '/apps?q=delta',
+    '/sources/stix/apps?q=delta',
+    '/offline',
+    '/apps/com.example.nobody',
+    '/no/where'
+  ]) {
+    const html = await (await request.get(path)).text()
+
+    expect(html, path).toMatch(/<meta name="robots" content="noindex/)
+    expect(canonicalIn(html), path).toBeUndefined()
+  }
+})
+
+/** An address a rule about addresses may trip over: it is escaped, ends like a file, or has more than words and dots. */
+const ODD = /%|\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|m?js|map|json|txt|xml|webmanifest|woff2?|ttf)$|[^\w./:-]/i
+
+test('the sitemap leads to every file of it, and the files to pages that are there', async ({ request }) => {
+  const index = await request.get('/sitemap.xml')
+  expect(index.headers()['content-type']).toMatch(/^application\/xml/)
+  const locations = (xml: string): string[] => [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1] ?? '')
+  const files = locations(await index.text())
+  const unusual: string[] = []
+  expect(files.length).toBeGreaterThanOrEqual(2)
+
+  for (const file of files) {
+    const answer = await request.get(new URL(file).pathname)
+    const pages = locations(await answer.text())
+    expect(answer.status(), file).toBe(200)
+    expect(pages.length, file).toBeGreaterThan(0)
+    const odd = pages.filter((page) => ODD.test(page))
+    unusual.push(...odd)
+    for (const page of new Set([...pages.slice(0, 12), ...odd])) {
+      const html = await (await request.get(new URL(page).pathname)).text()
+      expect(canonicalIn(html), page).toBe(page)
+    }
+  }
+  expect(unusual, 'the catalogue has an app whose id ends like a file').toContain(`${SITE}/apps/in.umango.xml`)
+})
+
+test('an app whose id ends like a file has a page, in every store and every language', async ({ request }) => {
+  for (const path of ['/apps/in.umango.xml', '/sources/stix/apps/in.umango.xml']) {
+    for (const [prefix, cookie] of [
+      ['', ''],
+      ['', 'altshelf-store=pal'],
+      ['/de', 'NEXT_LOCALE=de; altshelf-store=pal'],
+      // Sent to the German page by the proxy, which has to know the address for a page too.
+      ['', 'NEXT_LOCALE=de']
+    ] as const) {
+      const response = await request.get(`${prefix}${path}`, { headers: { cookie } })
+      const html = await response.text()
+
+      expect(response.status(), `${prefix}${path} ${cookie}`).toBe(200)
+      expect(canonicalIn(html)).toBe(`${SITE}${path}`)
+      expect(html).toMatch(cookie.includes('NEXT_LOCALE') ? /<html[^>]* lang="de"/ : /<html[^>]* lang="en-GB"/)
+    }
+  }
+})
+
+test('every picture the head and the manifest name is there', async ({ request }) => {
+  const html = await (await request.get('/')).text()
+  const screens = [...html.matchAll(/<link rel="apple-touch-startup-image" href="([^"]*)"/g)].map(
+    (match) => match[1] ?? ''
+  )
+  const manifest: { shortcuts: { icons: { src: string }[] }[]; screenshots?: { src: string }[] } = await (
+    await request.get('/manifest.webmanifest')
+  ).json()
+  const pictures = [...manifest.shortcuts.flatMap((shortcut) => shortcut.icons), ...(manifest.screenshots ?? [])]
+
+  expect(screens).toHaveLength(58)
+  for (const address of [...screens, ...pictures.map((picture) => picture.src)]) {
+    const answer = await request.get(address)
+    expect(answer.status(), address).toBe(200)
+    expect(answer.headers()['content-type'], address).toMatch(/^image\//)
   }
 })

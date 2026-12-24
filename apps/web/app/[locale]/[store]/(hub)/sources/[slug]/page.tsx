@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { type Label, labelsOf } from '@altshelf/constants/labels'
+import { JsonLd } from '@/components/json-ld'
 import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
@@ -11,6 +12,8 @@ import { repository } from '@/data/repository'
 import type { SourceDetail } from '@/data/types'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
+import { breadcrumbs, collection } from '@/modules/seo/structured-data'
+import { appLinks, sourceTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
@@ -75,7 +78,8 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
   return pageMetadata({
     title: source.name,
     description: source.subtitle ?? source.description ?? t('metaSource', { name: source.name }),
-    canonical: `/sources/${source.slug}`
+    canonical: `/sources/${source.slug}`,
+    isMature: source.sensitive
   })
 }
 
@@ -181,6 +185,17 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
             }
           />
         }
+      />
+      <JsonLd
+        data={[
+          collection({
+            path: home,
+            name: source.name,
+            description: source.subtitle ?? source.description ?? t('metaSource', { name: source.name }),
+            items: appLinks(listings, `${home}/apps`)
+          }),
+          breadcrumbs(await sourceTrail(source))
+        ]}
       />
     </StorefrontChrome>
   )

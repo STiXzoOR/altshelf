@@ -96,6 +96,12 @@ export const listedCategories = (categories: readonly CategoryCount[]): readonly
     .filter(isListed)
     .toSorted((a, b) => Number(a === 'other') - Number(b === 'other'))
 
+/** The same with Games at the front, for a page that has the categories and no tab beside them. */
+export const withGames = (counts: readonly CategoryCount[], listed: readonly Category[]): readonly Category[] =>
+  counts.some((category) => category.id === 'games' && category.count >= CATEGORY_MINIMUM_APPS)
+    ? ['games', ...listed]
+    : listed
+
 /** Where a category's page is. Games' is the tab's. */
 export const categoryHref = (category: string): string =>
   category === 'games' ? GAMES_HREF : `/categories/${encodeURIComponent(category)}`
