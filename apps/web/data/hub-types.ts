@@ -7,27 +7,32 @@
  * has no answer to any of these (ADR 0038).
  */
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type { CategoryScope } from '@altshelf/db/repository/catalog'
+import type { HealthReason } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
+export type { CategoryScope }
+
 /**
- * One row of the home page (§19.7).
+ * One row of a front page (§19.7).
  *
  * A discriminated union rather than a string id a page has to parse: the three fixed shelves — featured, what is
- * new, what the most sources carry — and one per category among the largest, which needs to say which category.
+ * new, what the most sources carry — and one per category that fills a shelf, which needs to say which category.
  */
 export type Shelf =
   | { kind: 'featured' | 'recent' | 'popular'; listings: readonly Listing[] }
   | { kind: 'category'; category: string; listings: readonly Listing[] }
 
 /**
- * One category's page (§20.8, the grouping page): its featured apps for the hero carousel, what is new in it, what
- * the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
+ * One category's page beside its list (redesign §5): how many apps it has, its featured apps, the first of which is the
+ * hero, what the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
  */
 export interface CategoryFront {
   category: string
+  /** Under the reader's store, which can be none. */
+  total: number
   featured: readonly Listing[]
-  recent: readonly Listing[]
   popular: readonly Listing[]
   sources: readonly SourceView[]
 }
@@ -38,6 +43,25 @@ export interface Stats {
   apps: number
   /** When a run last read any feed successfully, as an ISO instant; `null` before the first run. */
   lastIndexedAt: string | null
+}
+
+/** A source the last run could not read. */
+interface FailingSource {
+  source: SourceView
+  /** When it was last read, as an ISO instant; `null` for one that never was. */
+  since: string | null
+  reason: HealthReason
+}
+
+/** How the sources are doing. No stored error is in it, which would hold an address or a status code. */
+export interface HealthReport {
+  /** When a run last asked any source, as an ISO instant; `null` before the first run. */
+  checkedAt: string | null
+  /** Every listed source, one no run has asked yet included, which is in neither of the other two. */
+  total: number
+  working: number
+  /** The newest failure first, and the ones that were never read last. */
+  failing: readonly FailingSource[]
 }
 
 /** One category and how many apps are in it, for the chips the home page offers. */
@@ -113,16 +137,21 @@ export interface SearchQuery {
   q: string
   store?: StoreId
   category?: string
+  /** A category to leave out: Apps lists everything but games. */
+  except?: string
   source?: string
   flags?: readonly Flag[]
   trust?: Trust
-  sort?: 'relevance' | 'recent' | 'name'
+  sort?: 'relevance' | 'sources' | 'recent' | 'name'
   offset?: number
   limit?: number
 }
 
 /** How many sources one page of the directory lists: the seam pages by it, and the page paginates by it. */
 export const DIRECTORY_PAGE_SIZE = 24
+
+/** How many emulators their page lists. It has no second page, and a rule that took every game for one stops here. */
+export const EMULATORS_LIMIT = 200
 
 /** What the directory page is asked for. */
 export interface DirectoryQuery {
@@ -140,7 +169,10 @@ export interface DirectoryQuery {
 export interface HubRepository {
   /** Every read that answers with listings, sources, news or counts takes the reader's store (ADR 0043). */
   today(store: StoreFilter): Promise<TodayFront>
-  shelves(store: StoreFilter): Promise<readonly Shelf[]>
+  /** The whole catalogue's shelves, or one side's: Apps is everything but games, and Games only them. */
+  shelves(store: StoreFilter, scope?: CategoryScope): Promise<readonly Shelf[]>
+  /** The emulators in Games, the most carried first. */
+  emulators(store: StoreFilter, limit: number): Promise<readonly Listing[]>
   categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
   categories(store: StoreFilter): Promise<readonly CategoryCount[]>
   directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>
@@ -159,4 +191,6 @@ export interface HubRepository {
   topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>
   /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */
   stats(): Promise<Stats>
+  /** Which sources could not be read, whatever store the reader has: it is about the sources and not their apps. */
+  health(): Promise<HealthReport>
 }

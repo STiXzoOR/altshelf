@@ -1,9 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import type { Listing } from '@altshelf/constants/catalog'
 import { CLIP, DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { GetButton } from '@/components/storefront/get-flow'
+import { tintStyle } from '@/lib/tint'
 import { appTarget } from '@/modules/storefront/get-links'
+
+const washOf = (listing: Listing) => ({ art: listing.app.iconUrl, tint: tintStyle(listing.app.tint) })
 
 /**
  * The page wash and the strip it follows. The wash measures against the chrome's root, which the decorator stands in
@@ -13,7 +17,7 @@ const meta: Meta<typeof Ambient> = {
   title: 'Storefront/Ambient',
   component: Ambient,
   parameters: { layout: 'fullscreen' },
-  args: { artworks: [DELTA.app.iconUrl, CLIP.app.iconUrl], label: 'Featured' },
+  args: { washes: [washOf(DELTA), washOf(CLIP)], label: 'Featured' },
   decorators: [
     (Story) => (
       <div className='relative isolate flex min-h-svh'>
@@ -51,4 +55,4 @@ type Story = StoryObj<typeof Ambient>
 export const Default: Story = {}
 
 /** The first card's artwork is mature, so the page has no wash until the strip is on the second. */
-export const NothingToPaintFirst: Story = { args: { artworks: [undefined, CLIP.app.iconUrl] } }
+export const NothingToPaintFirst: Story = { args: { washes: [undefined, washOf(CLIP)] } }

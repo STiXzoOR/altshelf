@@ -149,10 +149,10 @@ can lift a blur, so artwork that is mature, or from a feed not read since an upg
 
 The apps a page puts first. A source's featured apps are the bundle ids its feed lists as `featuredApps`, in the
 publisher's order; the hub's featured shelf is the catalogue's own choice — apps whose canonical listing carries at
-least one screenshot, ordered by trust and then by recency — because no feed speaks for the whole catalogue. A
-category's hero is its featured apps followed by its most-carried apps with screenshots, so every category with a
-pictured app has one. Featured is presentation, not endorsement: it changes what is shown first and nothing about trust
-or flags.
+least one screenshot and no label that warns, ordered by trust and then by recency, without a beta whose source also
+lists the finished app — because no feed speaks for the whole catalogue. It is at most six apps. A category's hero is
+the first of its featured apps alone, and a category without one has no hero. Featured is a recommendation of the hub's,
+which is why nothing that warns is in it; it changes what is shown first and nothing about trust or flags.
 
 ## Pinned
 
@@ -167,6 +167,15 @@ The hub's front, chosen by rule from what the feeds publish and never written by
 with the day of the last index run: the **feature**, a news item about an app; the **spotlight**, one source with the
 apps it puts first; and the **picks**, the apps a second source features. A card's **candidates** are everything its
 rule lets in, and mature content is never one.
+
+## Source health
+
+Whether the last index run could read a source. A source is **working** when it could and **failing** when it could not;
+one that no run has asked yet is neither. **Last read** is the newest fetch that was answered with a feed, whether or
+not the feed had changed, and not the newest attempt.
+
+A reader is told a failure as one of six reasons, in a sentence that says what was seen and blames nobody. The error the
+indexer stores is never shown.
 
 ## Kept page
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CLIP, DELTA, DELTA_BETA, DOLPHIN, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
 import { CATEGORIES } from '@altshelf/core/categories'
-import type { SearchQuery } from '@/data/hub-types'
+import type { HubRepository, SearchQuery } from '@/data/hub-types'
 import german from '@/messages/de.json' with { type: 'json' }
 import { categoryKey } from '@/modules/hub/categories'
 import {
@@ -9,13 +9,17 @@ import {
   appCard,
   appsCard,
   categoryCard,
+  emulatorsCard,
+  gamesCard,
+  guideCard,
   homeCard,
   newsCard,
   sourceAppCard,
   sourceAppsCard,
   sourceCard,
   sourceNewsCard,
-  sourcesCard
+  sourcesCard,
+  statusCard
 } from '@/modules/hub/og-subjects'
 import { APP, BUNDLE_ID, resetCatalog, SLUG, SOURCE, stubCatalog } from '../../helpers/catalog.ts'
 import { CANONICAL, EMPTY, GAMES_FRONT, resetHub, stubHub } from '../../helpers/hub.ts'
@@ -36,6 +40,7 @@ afterEach(() => {
 const LOCALE = 'en-GB'
 
 const MATURE = { ...DELTA, app: { ...DELTA.app, labels: ['mature' as const], sensitive: true } }
+const TOOL = { ...PROVENANCE, app: { ...PROVENANCE.app, name: 'Tool', category: 'utilities' } }
 const icon = { name: 'Delta', url: DELTA.app.iconUrl }
 
 /** Everything a card would draw a picture from. */
@@ -59,9 +64,11 @@ describe('the site’s own pages', () => {
     })
   })
 
-  it('News and About are a title and a line', async () => {
+  it('News, About, the guide and Source health are a title and a line', async () => {
     expect(await newsCard(LOCALE)).toMatchObject({ shape: 'page', title: 'News' })
     expect(await aboutCard(LOCALE)).toMatchObject({ shape: 'page', title: 'About AltShelf' })
+    expect(await guideCard(LOCALE)).toMatchObject({ shape: 'page', title: 'How installing works' })
+    expect(await statusCard(LOCALE)).toMatchObject({ shape: 'page', title: 'Source health' })
   })
 
   it('Apps is the most carried ones, and how many there are', async () => {
@@ -72,6 +79,28 @@ describe('the site’s own pages', () => {
       count: '3 apps',
       icons: [icon, { name: 'Provenance', url: PROVENANCE.app.iconUrl }]
     })
+  })
+
+  it('Games is the most carried of them, and how many there are', async () => {
+    expect(await gamesCard(LOCALE)).toEqual({ shape: 'list', title: 'Games', count: '7 apps', icons: [icon] })
+    expect(await gamesCard('de')).toMatchObject({ title: 'Spiele', count: '7 Apps' })
+  })
+
+  it('Emulators is every one of them', async () => {
+    expect(await emulatorsCard(LOCALE)).toEqual({ shape: 'list', title: 'Emulators', count: '2 apps', icons: [icon] })
+    expect(await emulatorsCard('de')).toMatchObject({ title: 'Emulatoren' })
+  })
+
+  it('Games has a card before there is a game, because it has a page', async () => {
+    stubHub(EMPTY)
+    expect(await gamesCard(LOCALE)).toMatchObject({ shape: 'list', title: 'Games', count: 'No apps', icons: [] })
+  })
+
+  it('Apps leaves games to Games', async () => {
+    const shelves = vi.fn<HubRepository['shelves']>(() => Promise.resolve([]))
+    stubHub({ shelves })
+    expect(await appsCard(LOCALE)).toMatchObject({ icons: [] })
+    expect(shelves).toHaveBeenCalledWith('all', { except: 'games' })
   })
 
   it('the directory is its top sources, and how many there are', async () => {
@@ -100,9 +129,11 @@ describe('the words of a card', () => {
       title: 'Über AltShelf',
       line: expect.stringMatching(/^AltShelf ist/)
     })
+    expect(await guideCard('de')).toMatchObject({ title: 'So wird installiert' })
+    expect(await statusCard('de')).toMatchObject({ title: 'Zustand der Quellen' })
     expect(await appsCard('de')).toMatchObject({ title: 'Apps', count: '3 Apps' })
     expect(await sourcesCard('de')).toMatchObject({ title: 'Quellen', count: '2 Quellen' })
-    expect(await categoryCard('de', 'games')).toMatchObject({ title: 'Spiele', count: '2 Apps' })
+    expect(await categoryCard('de', 'games')).toMatchObject({ title: 'Spiele', count: '7 Apps' })
     expect(await sourceCard('de', SLUG)).toMatchObject({
       name: SOURCE.name,
       nameless: 'Eine Quelle auf AltShelf',
@@ -156,11 +187,13 @@ describe('the icons on a shelf', () => {
       categoryFront: () => Promise.resolve({ ...GAMES_FRONT, popular: [CLIP] }),
       search: (query) => {
         asked.push(query)
-        return Promise.resolve({ listings: [DELTA, PROVENANCE], total: 2, nextOffset: null })
+        const listings = query.category === undefined ? [DELTA, TOOL] : [DELTA, PROVENANCE]
+        return Promise.resolve({ listings, total: 2, nextOffset: null })
       }
     })
 
-    expect(await appsCard(LOCALE)).toMatchObject({ icons: [{ name: 'Delta' }, { name: 'Provenance' }] })
+    // Delta is a game, and Apps leaves games to Games.
+    expect(await appsCard(LOCALE)).toMatchObject({ icons: [{ name: 'Tool' }] })
     expect(await categoryCard(LOCALE, 'games')).toMatchObject({ icons: [{ name: 'Delta' }, { name: 'Provenance' }] })
     expect(asked).toMatchObject([
       { q: '', sort: 'recent' },
@@ -185,7 +218,7 @@ describe('a category', () => {
     expect(await categoryCard(LOCALE, 'games')).toEqual({
       shape: 'list',
       title: 'Games',
-      count: '2 apps',
+      count: '7 apps',
       icons: [icon]
     })
   })

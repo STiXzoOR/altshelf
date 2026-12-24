@@ -15,9 +15,19 @@ import {
   ResponsiveDialogTrigger
 } from '@altshelf/ui/components/responsive-dialog'
 import { cn } from '@altshelf/ui/lib/utils'
+import { IntentLink } from '@/components/storefront/intent-link'
 import { StoreIcon } from '@/components/storefront/store-icon'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import type { StoreOption } from '@/modules/shell/store-options'
+
+/** The line under the stores, for a reader who has none of them. */
+export interface StorePickerHelp {
+  /** What the line opens with: "New to this?" */
+  lead: string
+  /** The link's own words. */
+  label: string
+  href: string
+}
 
 /**
  * The store switcher where there is no sidebar to hold it (redesign §7.2): the menu's stores by their full names, as
@@ -41,6 +51,8 @@ interface StorePickerProps {
   closeLabel: string
   /** What stands under the stores: the appearance and the settings, where the picker is the way to them. */
   children?: React.ReactNode
+  /** The last line: the way to the page that explains what a store is. */
+  help?: StorePickerHelp | undefined
 }
 
 export function StorePicker(props: StorePickerProps) {
@@ -115,6 +127,21 @@ export function StorePicker(props: StorePickerProps) {
             ))}
           </RadioGroup>
           {props.children}
+          {props.help === undefined ? null : (
+            <p
+              data-slot='store-picker-help'
+              className='-my-3 flex flex-wrap items-center justify-center gap-x-1 text-callout text-muted-foreground'
+            >
+              {props.help.lead}{' '}
+              <IntentLink
+                href={props.help.href}
+                onClick={() => onOpenChange(false)}
+                className='inline-flex min-h-11 items-center rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+              >
+                {props.help.label}
+              </IntentLink>
+            </p>
+          )}
         </ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

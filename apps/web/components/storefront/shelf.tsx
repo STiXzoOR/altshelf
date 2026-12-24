@@ -15,10 +15,10 @@ import { cn } from '@altshelf/ui/lib/utils'
  *
  * A caller that names `columns` — `shelf-cols-*` and `shelf-gap-*` steps per breakpoint, from `globals.css` — gets
  * a `grid-auto-flow: column` grid whose columns are the column's width less the gaps, divided by how many fit, and
- * `rows` deep. The list bleeds 15px on every side so a card's shadow is not clipped; from `lg` it is masked over that
- * bleed so the strip fades at both edges, and two paddles — 28 × 64, rounded at 6, 6px in from the column, on glass —
- * page it by one width and go away when there is nowhere to go. Below `lg` there are no paddles and the strip runs
- * under the page gutter to the screen's edge, as every iOS shelf does. A caller that names no columns — the screenshot
+ * `rows` deep. At every width the strip runs to the edges of the screen, a desktop's sidebar being one, and rests in line
+ * with the content, so the next card shows in the gutter (`bleed`): a shelf stands in a page's gutter, and in nothing that
+ * clips. From `lg` two paddles — 28 × 64, rounded at 6, 6px in from the column, on glass — page it by the content's width
+ * and go away when there is nowhere to go. A caller that names no columns — the screenshot
  * strip, whose images have their own widths — keeps the plain flex strip.
  */
 interface ShelfProps {
@@ -56,13 +56,9 @@ interface ShelfProps {
   className?: string | undefined
 }
 
-/**
- * Every strip: the scroll, the snap, no scrollbar, the vertical bleed for shadows, and the horizontal bleed — to
- * the screen's edge under the gutter below `lg` (16px on a phone, 24 from `sm`), the 15px shadow offset with the
- * mask from it.
- */
+/** Every strip: the scroll, the snap, no scrollbar, the way to the screen's edges, and room above and below for shadows. */
 const STRIP =
-  'no-scrollbar -mx-6.25 -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth px-6.25 py-3.75 scroll-px-6.25 motion-reduce:scroll-auto lg:shelf-bleed lg:shelf-mask *:snap-start'
+  'bleed no-scrollbar -my-3.75 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth py-3.75 motion-reduce:scroll-auto *:snap-start'
 
 /**
  * `.shelf-grid-nav__arrow` on glass (redesign §4.2): the glyph in the secondary label, a shade darker under the pointer
@@ -74,8 +70,8 @@ const PADDLE =
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 
-/** `--grid-column-gap-*`: 10px between columns below `lg` and 20 from it (the Apps dump at 390, 834 and 1440). */
-const GAP = 'shelf-gap-2.5 lg:shelf-gap-5'
+/** 16px between columns below `lg`, as approved, and 20 from it (the Apps dump at 1440). */
+const GAP = 'shelf-gap-4 lg:shelf-gap-5'
 
 /** At most seven dots in view, 24px apart, the list scrolled to keep the current one in. */
 const DOTS_IN_VIEW = 7
@@ -91,6 +87,12 @@ function stepOf(list: HTMLElement): number {
   const [first, second] = list.children
   const apart = first instanceof HTMLElement && second instanceof HTMLElement ? second.offsetLeft - first.offsetLeft : 0
   return Math.max(1, apart > 0 ? apart : list.clientWidth)
+}
+
+/** How much of the strip is in line with the content: its own width without the edges it bleeds into. */
+function widthOf(list: HTMLElement): number {
+  const style = getComputedStyle(list)
+  return list.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
 }
 
 export function Shelf(props: ShelfProps) {
@@ -125,7 +127,7 @@ export function Shelf(props: ShelfProps) {
     if (list === null) {
       return
     }
-    list.scrollBy({ left: direction * list.clientWidth, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+    list.scrollBy({ left: direction * widthOf(list), behavior: prefersReducedMotion ? 'auto' : 'smooth' })
   }
 
   function pageTo(index: number): void {

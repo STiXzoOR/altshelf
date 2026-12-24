@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { contrast, toOklchParts } from '@altshelf/core/colors'
+import { contrast, fitToSrgb, toOklchParts } from '@altshelf/core/colors'
 import { tintPair, tintStyle } from '@/lib/tint'
 
 /**
  * The one way a publisher's colour reaches a page (ADR 0040).
  *
  * The ground is the publisher's; the foreground is ours to choose, and it is chosen once, on the server, so that
- * white words over a pale yellow are never the reader's problem. Hue and chroma survive every adjustment — only L
- * moves — because a darkened orange must still read as that publisher's orange.
+ * white words over a pale yellow are never the reader's problem. The hue survives every adjustment, and the chroma as far as
+ * sRGB holds it, because a darkened orange must still read as that publisher's orange.
  */
 const WHITE = 'oklch(1 0 0)'
 const BLACK = 'oklch(0 0 0)'
@@ -33,12 +33,12 @@ describe('tintPair', () => {
     expect(tintPair('oklch(0.95 0.05 100)')?.foreground).not.toBe(BLACK)
   })
 
-  it('darkens a bright tint along L only, until white reads on it', () => {
+  it('darkens a bright tint at its own hue, until white reads on it', () => {
     const pair = tintPair('oklch(0.72 0.19 60)')
 
     expect(pair?.foreground).toBe(WHITE)
     expect(contrast(pair?.tint ?? '', WHITE)).toBeGreaterThanOrEqual(4.5)
-    expect(toOklchParts(pair?.tint ?? '')).toMatchObject({ c: expect.closeTo(0.19, 2), h: expect.closeTo(60, 0) })
+    expect(toOklchParts(pair?.tint ?? '')).toMatchObject({ h: 60 })
     expect(toOklchParts(pair?.tint ?? '')?.l).toBeLessThan(0.72)
   })
 
@@ -94,5 +94,37 @@ describe('the pair on a screen', () => {
     expect(pair).toBeDefined()
     expect(contrast(pair?.tint ?? '', 'oklch(1 0 0)')).toBeGreaterThanOrEqual(4.5)
     expect(Number(/oklch\(([\d.]+)/.exec(pair?.tint ?? '')?.[1])).toBeLessThan(0.6)
+  })
+})
+
+describe('the hue of the pair on an sRGB screen', () => {
+  // A browser there clips each channel of a colour outside sRGB, which turns its hue: Delta's violet read magenta.
+  it.each([
+    ['Delta', 'oklch(0.5498 0.2718 297.43)'],
+    ['SideStore', 'oklch(0.5702 0.2925 306.18)'],
+    ['a yellow', 'oklch(0.8479 0.1736 86.06)'],
+    ['a tint that needs no darkening', 'oklch(0.35 0.25 150)']
+  ])('is the publisher’s own for %s', (_name, value) => {
+    const tint = tintPair(value)?.tint ?? ''
+
+    expect(fitToSrgb(tint)).toBe(tint)
+    expect(toOklchParts(tint)?.h).toBe(toOklchParts(value)?.h)
+    expect(contrast(pillGround(tint), WHITE)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('is what was asked for at every hue, and white still reads on the pill', () => {
+    for (let hue = 0; hue < 360; hue += 5) {
+      for (const [l, c] of [
+        [0.4, 0.3],
+        [0.6, 0.25],
+        [0.85, 0.18]
+      ]) {
+        const tint = tintPair(`oklch(${l} ${c} ${hue})`)?.tint ?? ''
+
+        expect(fitToSrgb(tint), tint).toBe(tint)
+        expect(toOklchParts(tint)?.h, tint).toBe(hue)
+        expect(contrast(pillGround(tint), WHITE), tint).toBeGreaterThanOrEqual(4.5)
+      }
+    }
   })
 })

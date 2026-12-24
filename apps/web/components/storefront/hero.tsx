@@ -83,7 +83,7 @@ export function Hero(props: HeroProps) {
         aria-hidden='true'
         className={cn(
           'pointer-events-none absolute inset-0 overflow-hidden [content-visibility:auto]',
-          hasTint ? 'saturate-275' : 'saturate-200'
+          hasTint ? 'saturate-325' : 'saturate-200'
         )}
       >
         {art === undefined ? null : (

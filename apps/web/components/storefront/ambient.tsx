@@ -2,12 +2,21 @@
 
 import * as React from 'react'
 import Image from 'next/image'
+import { cn } from '@altshelf/ui/lib/utils'
 import { Shelf } from '@/components/storefront/shelf'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
+/** What one card's wash is painted from. */
+interface Wash {
+  /** The card's picture. Without one its colour is the whole wash. */
+  art?: string | undefined
+  /** The publisher's colour as the `--tint` pair, from `tintStyle`. The stylesheet's own where there is none. */
+  tint?: React.CSSProperties | undefined
+}
+
 /**
- * The page wash (redesign §4.3, recipe A) and the strip of cards it follows: the current card's artwork, blurred behind
- * the page's title and the top of its content.
+ * The page wash (redesign §4.3, recipe A) and the strip of cards it follows: the current card's colour, with its
+ * artwork very soft over it, behind the page's title and the top of its content.
  *
  * It is one island because the two share one fact, which card the strip is on. The cards arrive as children already
  * rendered on the server, so the listings never reach the client.
@@ -19,8 +28,8 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * fading, because an opacity that moves over a blurred layer is what a phone drops frames on.
  */
 interface AmbientProps {
-  /** One picture per card, in the strip's order, or nothing for a card whose artwork must not be painted. */
-  artworks: readonly (string | undefined)[]
+  /** One wash per card, in the strip's order, or nothing for a card whose artwork must not be painted. */
+  washes: readonly (Wash | undefined)[]
   /** What the strip is called, for a reader: "Featured". */
   label: string
   children: React.ReactNode
@@ -34,50 +43,43 @@ const AROUND = 1
 
 export function Ambient(props: AmbientProps) {
   const [current, setCurrent] = React.useState(0)
-  const hasArtwork = props.artworks.some((artwork) => artwork !== undefined)
+  const hasWash = props.washes.some((wash) => wash !== undefined)
 
   return (
     <>
-      {hasArtwork ? (
+      {hasWash ? (
         <div
           data-slot='ambient'
           aria-hidden='true'
           className='pointer-events-none absolute inset-x-0 top-0 -z-10 h-160 overflow-hidden [content-visibility:auto]'
         >
-          {props.artworks.map((artwork, index) =>
-            artwork === undefined || Math.abs(index - current) > AROUND ? null : (
+          {props.washes.map((wash, index) =>
+            wash === undefined || Math.abs(index - current) > AROUND ? null : (
               <div
                 // Layers are positional: the strip's cards never reorder, and two cards may share a picture.
                 // eslint-disable-next-line react/no-array-index-key -- see above
                 key={index}
                 data-slot='ambient-layer'
                 data-active={index === current ? '' : undefined}
-                className='ambient-layer'
+                style={wash.tint}
+                className='ambient-layer bg-tint'
               >
-                <Image
-                  data-slot='ambient-art'
-                  src={artwork}
-                  alt=''
-                  fill
-                  sizes={SIZES}
-                  priority={index === 0}
-                  unoptimized={!isOptimisableImage(artwork)}
-                  suppressHydrationWarning
-                  className='ambient-art data-broken:invisible'
-                />
-                <div data-slot='ambient-overlay' className='ambient-overlay'>
+                {wash.art === undefined ? null : (
                   <Image
-                    data-slot='ambient-overlay-art'
-                    src={artwork}
+                    data-slot='ambient-art'
+                    src={wash.art}
                     alt=''
                     fill
                     sizes={SIZES}
                     priority={index === 0}
-                    unoptimized={!isOptimisableImage(artwork)}
+                    unoptimized={!isOptimisableImage(wash.art)}
                     suppressHydrationWarning
-                    className='origin-bottom-right scale-250 object-cover data-broken:invisible'
+                    className={cn(
+                      wash.tint === undefined ? 'ambient-art' : 'ambient-glow',
+                      'object-fill data-broken:invisible'
+                    )}
                   />
-                </div>
+                )}
               </div>
             )
           )}
@@ -86,7 +88,7 @@ export function Ambient(props: AmbientProps) {
       ) : null}
       <Shelf
         label={props.label}
-        columns='shelf-cols-1 tablet:shelf-cols-2 desktop:shelf-cols-2'
+        columns={props.washes.length === 1 ? 'shelf-cols-1' : 'shelf-cols-1 tablet:shelf-cols-2 desktop:shelf-cols-2'}
         gap='shelf-gap-4'
         dots
         onPageChange={setCurrent}

@@ -2,6 +2,7 @@ import {
   Camera01Icon,
   ClapperboardIcon,
   GameController03Icon,
+  InformationCircleIcon,
   InternetAntenna02Icon,
   Layers01Icon,
   News01Icon,
@@ -27,7 +28,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
     items: [
       { href: '/', label: 'Today', icon: News01Icon, current: true },
       { href: '/apps', label: 'Apps', icon: Layers01Icon },
-      { href: '/categories/games', label: 'Games', icon: GameController03Icon },
+      { href: '/games', label: 'Games', icon: GameController03Icon },
       { href: '/sources', label: 'Sources', icon: InternetAntenna02Icon }
     ],
     store: {
@@ -38,6 +39,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
         { value: 'pal', label: 'AltStore PAL', icon: Store01Icon }
       ]
     },
+    guide: { href: '/guide', label: 'How installing works', icon: InformationCircleIcon },
     settings: <SidebarSettingsRow label='Settings' />,
     search: { label: 'Search apps', placeholder: 'Search', action: '/apps', path: '/apps' },
     categories: {

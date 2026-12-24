@@ -19,6 +19,8 @@ const PAGES = [
   { path: '/sources', name: 'the sources directory', heading: 'Sources' },
   { path: '/news', name: 'the hub news page', heading: 'News' },
   { path: '/about', name: 'the about page', heading: 'About AltShelf' },
+  { path: '/guide', name: 'the guide', heading: 'How installing works' },
+  { path: '/status', name: 'source health', heading: 'Source health' },
   { path: '/apps', name: 'the browse page', heading: 'Apps' },
   { path: '/apps/com.rileytestut.Delta', name: 'the canonical app page', heading: 'Delta' },
   {

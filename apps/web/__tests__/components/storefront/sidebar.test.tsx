@@ -352,6 +352,30 @@ describe('the foot', () => {
     expect(sidebar(view.container).lastElementChild).toHaveAttribute('data-slot', 'sidebar-settings')
   })
 
+  it('has the caller’s own link above Settings, as quiet as it is, and none without one', () => {
+    const guide = { href: '/guide', label: 'How installing works', icon: News01Icon }
+    const plain = renderSidebar()
+    expect(screen.queryByRole('link', { name: 'How installing works' })).toBeNull()
+    plain.unmount()
+
+    const view = renderSidebar({ guide })
+    const foot = within(view.container.querySelector<HTMLElement>('[data-slot="sidebar-settings"]')!)
+    const link = foot.getByRole('link', { name: 'How installing works' })
+
+    expect(link).toHaveAttribute('href', '/guide')
+    expect(link).not.toHaveAttribute('aria-current')
+    expect(link).toHaveClass('h-7.5', 'any-pointer-coarse:h-11', 'text-sm')
+    expect(
+      link.compareDocumentPosition(foot.getByRole('button', { name: 'Settings' })) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('lights that link on its own page', () => {
+    renderSidebar({ guide: { href: '/guide', label: 'How installing works', icon: News01Icon, current: true } })
+
+    expect(screen.getByRole('link', { name: 'How installing works' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('draws Settings as a row of its own, that opens whatever the caller gives it', () => {
     renderSidebar()
     const row = screen.getByRole('button', { name: 'Settings' })

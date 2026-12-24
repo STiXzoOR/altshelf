@@ -1,5 +1,5 @@
 import type * as React from 'react'
-import { contrast, parseTint, toOklchParts } from '@altshelf/core/colors'
+import { contrast, fitToSrgb, toOklchParts } from '@altshelf/core/colors'
 
 /**
  * The one way a publisher's colour reaches a page (ADR 0040, spec §19.5).
@@ -7,14 +7,13 @@ import { contrast, parseTint, toOklchParts } from '@altshelf/core/colors'
  * A feed's `tintColor` is stored as canonical oklch. A hero, an editorial card or a news card paints it
  * through the `--tint` / `--tint-foreground` pair, and this is what decides the pair: the foreground is white, as
  * the App Store's hero text is, and where white does not reach AA on the transparent pill over the tint the tint is
- * moved along L alone — hue and chroma untouched — towards black until it does. A darkened orange is still that
- * publisher's orange.
+ * moved along L towards black until it does. Its hue stays, and its chroma comes down to what sRGB holds at that lightness,
+ * or a browser would clip it and turn the hue. A darkened orange is still that publisher's orange.
  *
  * Decided once, on the server, per page. ADR 0036's objection to the old `--tint` was a contrast computation per row
  * at runtime, and that objection still holds; this runs once for the one element that paints the colour.
  *
- * Nothing here is new colour maths: `@altshelf/core/colors` owns the conversion and the contrast, so the published
- * package is unchanged.
+ * Nothing here is new colour maths: `@altshelf/core/colors` owns the conversion, the gamut and the contrast.
  */
 interface TintPair {
   /** The ground, as canonical oklch. */
@@ -32,7 +31,6 @@ const PILL_WHITE = 0.25
 
 const round = (value: number, places: number): number => Number(value.toFixed(places))
 
-/** The same rounding `@altshelf/core/colors` formats with, so a tint that needed no change is returned byte for byte. */
 const format = (l: number, c: number, h: number): string => `oklch(${round(l, 4)} ${round(c, 4)} ${round(h, 2)})`
 
 /**
@@ -43,29 +41,25 @@ const format = (l: number, c: number, h: number): string => `oklch(${round(l, 4)
 const pillGround = (l: number, c: number, h: number): string =>
   format(l + (1 - l) * PILL_WHITE, c * (1 - PILL_WHITE), h)
 
-const readsOnPill = (l: number, c: number, h: number): boolean => contrast(pillGround(l, c, h), WHITE) >= AA_BODY_TEXT
+const readsOnPill = (tint: string): boolean => {
+  const parts = toOklchParts(tint)
+  return parts !== null && contrast(pillGround(parts.l, parts.c, parts.h), WHITE) >= AA_BODY_TEXT
+}
 
 export function tintPair(value: string | undefined): TintPair | undefined {
-  const canonical = parseTint(value)
-  if (canonical === null) {
-    return undefined
-  }
-  const parts = toOklchParts(canonical)
+  const parts = value === undefined ? null : toOklchParts(value)
   if (parts === null) {
     return undefined
   }
-  if (readsOnPill(parts.l, parts.c, parts.h)) {
-    return { tint: canonical, foreground: WHITE }
-  }
 
-  for (let step = 1; step <= STEPS; step += 1) {
-    const l = parts.l * (1 - step / STEPS)
-    if (readsOnPill(l, parts.c, parts.h)) {
-      return { tint: format(l, parts.c, parts.h), foreground: WHITE }
+  for (let step = 0; step < STEPS; step += 1) {
+    const tint = fitToSrgb(format(parts.l * (1 - step / STEPS), parts.c, parts.h))
+    if (tint !== null && readsOnPill(tint)) {
+      return { tint, foreground: WHITE }
     }
   }
 
-  return { tint: format(0, parts.c, parts.h), foreground: WHITE }
+  return { tint: format(0, 0, parts.h), foreground: WHITE }
 }
 
 /**

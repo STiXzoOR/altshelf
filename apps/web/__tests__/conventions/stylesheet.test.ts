@@ -420,6 +420,17 @@ describe("the token vocabulary is shadcn's", () => {
     )
   })
 
+  it('lights a publisher’s colour with the picture, the same on a card and behind a page', () => {
+    // Dodged, a colour keeps the channels it has: white makes it brighter and not paler, and black leaves it alone.
+    // Nothing saturates it: that clips, and turns the hue.
+    const light = 'contrast(0.6) brightness(0.38); mix-blend-mode: color-dodge; opacity: 0.9;'
+
+    expect(flat(utilityBlock('hero-glow'))).toBe(
+      `filter: blur(40px) ${light} transform: scale(1.2); will-change: transform;`
+    )
+    expect(flat(utilityBlock('ambient-glow'))).toBe(`filter: blur(100px) ${light} transform: scale(1.4);`)
+  })
+
   it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room, the product bar’s and the rem’s scale', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
@@ -502,13 +513,12 @@ describe("the token vocabulary is shadcn's", () => {
   })
 
   it('declares the utilities §20 names and no other', () => {
-    // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows, the 15px bleed
-    // that keeps a card's shadow out of the clip and the mask that fades the strip's edges — and the Today row,
-    // two cards with the first stretched beside a 400px one at 400px from `xl` (§20.6). `bleed` and `flood` take a
+    // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows — and the Today
+    // row, two cards with the first stretched beside a 400px one at 400px from `xl` (§20.6). `bleed` and `flood` take a
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
-    // (redesign §4.2). `hero-fill` is a card's own wash, and the four
+    // (redesign §4.2). `hero-fill` and `hero-glow` are a card's own wash, without its publisher's colour and with it, and the four
     // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `product-bar` is the bar that
     // arrives as a phone's header leaves, and `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
     // does.
@@ -516,8 +526,6 @@ describe("the token vocabulary is shadcn's", () => {
       'shelf-gap-*',
       'shelf-cols-*',
       'shelf-rows-*',
-      'shelf-bleed',
-      'shelf-mask',
       'bleed',
       'flood',
       'today-row',
@@ -540,10 +548,11 @@ describe("the token vocabulary is shadcn's", () => {
       'material-tinted',
       'material-thumb',
       'hero-fill',
+      'hero-glow',
       'ambient-layer',
       'ambient-art',
+      'ambient-glow',
       'ambient-veil',
-      'ambient-overlay',
       'product-bar',
       'product-corner',
       'toast-corner'
@@ -728,30 +737,25 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
 
 /** The page wash, recipe A (redesign §4.3), as numbers a component cannot show. */
 describe('the page wash', () => {
-  it('blurs a layer 24 and saturates it 1.3 at 1.2, and shows one at a time without fading it', () => {
-    const layer = flat(utilityBlock('ambient-layer'))
+  it('lays a very soft picture over the card’s colour, and shows one layer at a time without fading it', () => {
+    const art = flat(utilityBlock('ambient-art'))
 
-    expect(layer).toContain('filter: blur(24px) saturate(1.3);')
-    expect(layer).toContain('transform: scale(1.2);')
-    expect(layer).toContain('visibility: hidden;')
-    // A blurred layer is never animated by its opacity.
-    for (const name of ['ambient-layer', 'ambient-art', 'ambient-veil', 'ambient-overlay']) {
-      expect(utilityBlock(name), name).not.toMatch(/transition|animation/)
+    // Wide enough that no shape of an icon is left, and faint enough that its white is a tint of the colour under it.
+    expect(art).toContain('filter: blur(100px) saturate(2);')
+    expect(art).toContain('transform: scale(1.4);')
+    expect(art).toContain('opacity: 0.2;')
+    expect(flat(utilityBlock('ambient-layer'))).toContain('visibility: hidden;')
+    // A blurred layer is never animated by its opacity, and is blended with nothing.
+    for (const name of ['ambient-layer', 'ambient-art', 'ambient-veil']) {
+      expect(utilityBlock(name), name).not.toMatch(/transition|animation|mix-blend/)
     }
   })
 
-  it('lays the desaturated copy at 30 % in overlay', () => {
-    const overlay = flat(utilityBlock('ambient-overlay'))
-
-    expect(overlay).toContain('mix-blend-mode: overlay;')
-    expect(overlay).toContain('opacity: 0.3;')
-  })
-
-  it('veils it at 65 % light and 50 % dark, and has gone into the page by 80 % of its height', () => {
+  it('veils it at 62 % light and 45 % dark, and has gone into the page by 80 % of its height', () => {
     const veil = flat(utilityBlock('ambient-veil'))
 
-    expect(veil).toContain('--ambient-veil: oklch(0.9551 0 0 / 0.65);')
-    expect(veil).toContain('--ambient-veil: oklch(0 0 0 / 0.5);')
+    expect(veil).toContain('--ambient-veil: oklch(0.97 0.002 286 / 0.62);')
+    expect(veil).toContain('--ambient-veil: oklch(0 0 0 / 0.45);')
     expect(veil).toContain('linear-gradient(180deg, transparent 30%, var(--background) 80%)')
   })
 })

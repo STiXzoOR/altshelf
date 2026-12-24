@@ -78,7 +78,15 @@ describe('every page under [store] is cached until the next deployment', () => {
 
   it('says nothing about an address that is not one of those pages', async () => {
     // The API names its own, and `/api/health` must never be kept.
-    for (const address of ['/api/health', '/api/v1/search', '/sources/stix', '/apps/com.rileytestut.Delta']) {
+    for (const address of [
+      '/api/health',
+      '/api/v1/search',
+      '/sources/stix',
+      '/apps/com.rileytestut.Delta',
+      // A category's order and page are in its path, so whatever is made up behind a `?` is the same copy.
+      '/categories/utilities?page=9999',
+      '/categories/utilities/recent/2'
+    ]) {
       expect((await headersFor(address)).get('vercel-cdn-cache-control'), address).toBeNull()
     }
   })

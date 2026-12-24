@@ -10,7 +10,7 @@ const meta: Meta<typeof CategoryTile> = {
   component: CategoryTile,
   args: {
     label: 'Games',
-    href: '/categories/games',
+    href: '/games',
     icon: GameController01Icon,
     apps: [DELTA.app, DOLPHIN.app, PROVENANCE.app],
     tint: 'oklch(0.66 0.17 145)'

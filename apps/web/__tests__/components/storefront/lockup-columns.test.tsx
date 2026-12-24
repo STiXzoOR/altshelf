@@ -40,7 +40,7 @@ describe('lockup-columns', () => {
     }
   })
 
-  it("lays the App Store's fixed 298px column below lg — one and the edge of the next on a phone — and whole columns from it", () => {
+  it('lays one column and the edge of the next on a phone, two on an iPad and three on a desktop, each with the edge of the next, as approved', () => {
     const view = render(
       <LockupColumns
         listings={MANY}
@@ -52,9 +52,11 @@ describe('lockup-columns', () => {
     )
 
     expect(view.container.querySelector('[data-slot="shelf-list"]')).toHaveClass(
-      '[grid-auto-columns:298px]',
-      'lg:shelf-cols-3',
-      '2xl:shelf-cols-4'
+      '[grid-auto-columns:min(86vw,340px)]',
+      'shelf-gap-5',
+      'tablet:shelf-cols-2',
+      'desktop:[grid-auto-columns:minmax(300px,calc((100%-56px)/3))]',
+      'desktop:shelf-gap-7'
     )
     expect(view.container.querySelector('[data-slot="shelf-list"]')).not.toHaveClass(
       'shelf-cols-11/10',

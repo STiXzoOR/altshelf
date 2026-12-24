@@ -8,10 +8,10 @@ import { render } from '../../helpers/render'
 /** A category as a glass pill: a link into its page, or a filter a reader turns on and off. */
 describe('category-chip', () => {
   it('renders a link-shaped chip as a badge link', () => {
-    const view = render(<CategoryChip label='Games' href='/categories/games' />)
+    const view = render(<CategoryChip label='Games' href='/games' />)
     const chip = screen.getByRole('link', { name: 'Games' })
 
-    expect(chip).toHaveAttribute('href', '/categories/games')
+    expect(chip).toHaveAttribute('href', '/games')
     expect(chip).toHaveAttribute('data-variant', 'outline')
     expect(chip).not.toHaveAttribute('aria-pressed')
     expect(view.container.querySelector('button')).toBeNull()
@@ -43,7 +43,7 @@ describe('category-chip', () => {
   })
 
   it('is 34px tall with its word at 14 medium in either shape, and answers a finger over 44', () => {
-    render(<CategoryChip label='Games' href='/categories/games' />)
+    render(<CategoryChip label='Games' href='/games' />)
     render(<CategoryChip label='Social' pressed={false} onPress={() => {}} />)
 
     for (const chip of [screen.getByRole('link'), screen.getByRole('button')]) {
@@ -57,7 +57,7 @@ describe('category-chip', () => {
 
   it('has no axe violations in either shape', async () => {
     for (const chip of [
-      <CategoryChip key='link' label='Games' href='/categories/games' />,
+      <CategoryChip key='link' label='Games' href='/games' />,
       <CategoryChip key='toggle' label='Games' pressed onPress={() => {}} />
     ]) {
       const view = render(chip)

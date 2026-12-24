@@ -80,10 +80,13 @@ function ratioOf(shot: Screenshot): string {
   return isTaller ? `${PHONE.width} / ${PHONE.height}` : `${width} / ${height}`
 }
 
-/** The approved heights: a hero's, and a Today card's, which on a phone is shorter when it has no picture. */
-function heightOf(variant: 'expanded' | 'today', hasPictures: boolean): string {
+/**
+ * The approved heights: a hero's, and a Today card's, which on a phone is shorter when it has no picture. A hero with its
+ * words beside its pictures is as low as a Today card.
+ */
+function heightOf(variant: 'expanded' | 'today', hasPictures: boolean, isStretched: boolean): string {
   if (variant === 'expanded') {
-    return 'h-137 phone:h-122'
+    return cn('phone:h-122', isStretched ? 'h-100' : 'h-137')
   }
 
   return cn('h-100', hasPictures ? 'phone:h-120.5' : 'phone:h-full phone:max-h-120.5 phone:min-h-100')
@@ -186,25 +189,26 @@ export function EditorialCard(props: EditorialCardProps) {
   const lockupOf: Listing = title === subtitle ? { ...props.listing, app: unlined } : props.listing
 
   const art = <Art {...props} />
+  const colour = props.tint ?? tintStyle(app.tint)
 
   return (
     <article
       data-slot='editorial-card'
       data-variant={props.variant}
-      style={props.tint ?? tintStyle(app.tint)}
+      style={colour}
       className={cn(
         'relative isolate flex flex-col overflow-hidden rounded-4xl bg-tint text-white shadow-[0_4px_14px_oklch(0_0_0/0.07)] ring-1 ring-foreground/5 phone:rounded-3xl dark:shadow-[0_4px_14px_oklch(0_0_0/0.4)] dark:ring-foreground/9',
         'transition-[scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] has-[a:active]:scale-[0.985] motion-reduce:transition-none',
         'has-[[data-slot=editorial-card-link]:focus-visible]:ring-3 has-[[data-slot=editorial-card-link]:focus-visible]:ring-ring',
-        heightOf(props.variant, hasPictures),
+        heightOf(props.variant, hasPictures, isStretched),
         isStretched && 'grid grid-cols-[1.15fr_1fr] items-center phone:flex phone:items-stretch',
         props.className
       )}
     >
       {fill === undefined || fill === '' ? null : (
         // Off screen it costs no paint. On a box of its own, because the containment would clip the card's shadow and its
-        // focus ring.
-        <span aria-hidden='true' className='absolute inset-0 -z-1 overflow-hidden [content-visibility:auto]'>
+        // focus ring; and with the ground on it too, because a blend reaches no further than the containment.
+        <span aria-hidden='true' className='absolute inset-0 -z-1 overflow-hidden bg-tint [content-visibility:auto]'>
           <Image
             data-slot='editorial-card-fill'
             src={fill}
@@ -212,7 +216,7 @@ export function EditorialCard(props: EditorialCardProps) {
             fill
             sizes={FILL_SIZES}
             unoptimized={!isOptimisableImage(fill)}
-            className='hero-fill object-fill data-broken:invisible'
+            className={cn(colour === undefined ? 'hero-fill' : 'hero-glow', 'object-fill data-broken:invisible')}
           />
         </span>
       )}

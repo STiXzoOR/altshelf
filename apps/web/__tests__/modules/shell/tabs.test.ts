@@ -12,7 +12,7 @@ describe('hubTabs', () => {
     expect(tabs.map((tab) => tab.label)).toEqual(['hub.today', 'hub.apps', 'hub.games', 'hub.sources'])
     expect(tabs.map((tab) => tab.href)).toEqual(['/', '/apps', GAMES_HREF, '/sources'])
     expect(tabs.map((tab) => tab.icon)).toEqual([News01Icon, Layers01Icon, GameController03Icon, InternetAntenna02Icon])
-    expect(GAMES_HREF).toBe('/categories/games')
+    expect(GAMES_HREF).toBe('/games')
   })
 
   it('marks the one the reader is in, and none outside all four', () => {

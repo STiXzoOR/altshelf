@@ -44,7 +44,7 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
     <HubChrome
       section='sources'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle
             title={t('sourcesTitle')}
             accessory={<StorePill known={storeOf(params.store)} />}
@@ -62,7 +62,7 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
       }
     >
       {/* The control row 8 under the title box below lg and 16 from it, as the charts dump pads its section. */}
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-(--gutter) pt-2 pb-6 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pt-2 pb-6 lg:pt-4 lg:pb-8'>
         {await DirectoryResults({ searchParams: props.searchParams, store: storeOf(params.store) })}
       </div>
       {/* Submitting a source (§10) is a dialog over this page, open when the address says `?submit=true`. */}

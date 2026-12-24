@@ -25,52 +25,37 @@ describe('section-header', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('names the link for the section it opens, not just "See all"', () => {
-    // Six shelves on a page means six links called "See all", which is a screen-reader list of nothing.
-    render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
+  it('ends the title row with See All in the key colour, named for the section it opens', () => {
+    const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See All' />)
 
-    // The visible words are the name: axe's label-content-name-mismatch failed the previous "See all New and
-    // updated" label because the words on screen were not inside it (review against the preview, 2026-09-04).
-    const link = screen.getByRole('link', { name: 'New and updated See all' })
+    // Six shelves on a page are six links called "See All", which is a screen-reader list of nothing. The visible words
+    // come first in the name, as axe's label-content-name-mismatch asks.
+    const link = screen.getByRole('link', { name: 'See All New and updated' })
     expect(link).toHaveAttribute('href', '/apps')
-    expect(link).not.toHaveAttribute('aria-label')
+    expect(link).toHaveClass('text-primary', 'text-title-3', 'shrink-0')
+    expect(view.container.querySelector('[data-slot="section-header-row"]')).toHaveClass(
+      'justify-between',
+      'items-baseline'
+    )
+    expect(view.container.querySelector('svg')).toBeNull()
+    // The title is words, and not a second way to the same page.
+    expect(link).not.toContainElement(screen.getByRole('heading', { level: 2 }))
+  })
+
+  it('answers a finger 44px high', () => {
+    render(<SectionHeader title='New and updated' href='/apps' linkLabel='See All' />)
+
+    expect(screen.getByRole('link')).toHaveClass('relative', 'after:absolute', 'after:-inset-y-3')
   })
 
   it('has no axe violations', async () => {
-    const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
+    const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See All' />)
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 
-  /** §20.6: `apps.apple.com`'s title-with-chevron at every width. */
-  describe('with the chevron', () => {
-    it('is one link at every width, with the title inside it', () => {
-      const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
-      const links = screen.getAllByRole('link')
-
-      expect(links).toHaveLength(1)
-      expect(links[0]).toContainElement(screen.getByRole('heading', { level: 2 }))
-      // apps.apple.com puts the chevron after the title at every width; the words are for a screen reader.
-      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).toHaveClass('inline')
-      expect(view.container.querySelector('[data-slot="section-header-chevron"]')).not.toHaveClass('hidden')
-      expect(view.container.querySelector('[data-slot="section-header-link-label"]')).toHaveClass('sr-only')
-    })
-
-    it("draws the App Store's chevron: 12px, 6px after the title, moving a pixel along under the pointer", () => {
-      const view = render(<SectionHeader title='New and updated' href='/apps' linkLabel='See all' />)
-      const chevron = view.container.querySelector('[data-slot="section-header-chevron"]')
-
-      expect(chevron?.querySelector('svg')).toHaveAttribute('width', '12')
-      expect(chevron).toHaveClass(
-        'ms-1.5',
-        'transition-transform',
-        'duration-200',
-        'ease-out',
-        'group-hover/link:translate-x-px'
-      )
-    })
-
+  describe('in type and space', () => {
     it('sets the title at the section role', () => {
       render(<SectionHeader title='New and updated' />)
 

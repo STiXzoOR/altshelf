@@ -5,26 +5,35 @@ import { CATEGORIES } from '@altshelf/core/categories'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
+import { permanentRedirect } from '@/i18n/navigation'
 import { categoryKey } from '@/modules/hub/categories'
 import { CategoryFrontView } from '@/modules/hub/category-front'
 import { HubChrome } from '@/modules/hub/chrome'
+import { type AppList, canonicalOf, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
+import { sortedApps } from '@/modules/hub/sorted-list'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
+import { GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
+
+const listOf = (category: string): AppList => ({ path: `/categories/${category}`, isPlain: true })
 
 /** A category the catalogue documents, or nothing for a word somebody typed into the address. */
 function known(category: string): string | undefined {
   return CATEGORIES.includes(category as (typeof CATEGORIES)[number]) ? category : undefined
 }
 
-export async function generateMetadata(props: PageProps<'/[locale]/[store]/categories/[category]'>): Promise<Metadata> {
+export async function generateMetadata(
+  props: PageProps<'/[locale]/[store]/categories/[category]/[[...list]]'>
+): Promise<Metadata> {
   const params = await props.params
   setRequestLocale(params.locale)
   const category = known(params.category)
-  if (category === undefined) {
+  const place = placeOf(params.list)
+  if (category === undefined || place === undefined) {
     return {}
   }
   const t = await getTranslations('app')
@@ -32,22 +41,36 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/categ
   return pageMetadata({
     title: t(categoryKey(category)),
     description: t(categoryKey(category)),
-    canonical: `/categories/${category}`
+    canonical: canonicalOf(listOf(category), place),
+    picture: `/categories/${category}`
   })
 }
 
 /**
- * One category: its name as the title, its featured apps as the hero carousel over the page wash, then the shelves.
+ * One category: its name as the title with the way back to Apps, one hero card over the page wash, and one list. The rest
+ * of the path is the list's order and page, and every other way to write one is sent to the one address it has.
  */
-export default async function CategoryPage(props: PageProps<'/[locale]/[store]/categories/[category]'>) {
+export default async function CategoryPage(props: PageProps<'/[locale]/[store]/categories/[category]/[[...list]]'>) {
   const params = await props.params
   setRequestLocale(params.locale)
   const category = known(params.category)
-  if (category === undefined) {
+  const place = placeOf(params.list)
+  if (category === undefined || place === undefined) {
     notFound()
   }
-  const front = await hub().categoryFront(category, storeOf(params.store))
-  if (front === null) {
+  // Games was a category page until it had a page of its own (redesign §7.9). The store is in the reader's cookie and
+  // not in the address, so it comes along.
+  if (category === 'games') {
+    const href = params.list === undefined ? GAMES_HREF : listHref(GAMES_LIST, place)
+    permanentRedirect({ href, locale: params.locale })
+  }
+  const list = listOf(category)
+  if (!isWrittenOut(list, params.list, place)) {
+    permanentRedirect({ href: listHref(list, place), locale: params.locale })
+  }
+  const store = storeOf(params.store)
+  const [front, apps] = await Promise.all([hub().categoryFront(category, store), sortedApps(category, store, place)])
+  if (front === null || apps === null) {
     notFound()
   }
   const t = await getTranslations('app')
@@ -57,21 +80,21 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
   // (ADR 0043): the address is right, the store is the reason. Awaited rather than rendered, as the Apps front is:
   // the view is a server component and the chrome's children reach a client tree.
   const view =
-    front.recent.length === 0 ? (
+    front.total === 0 ? (
       <EmptyState title={nav('categoryEmptyTitle')} body={nav('categoryEmptyBody', { category: title })} />
     ) : (
-      await CategoryFrontView({ front, title })
+      await CategoryFrontView({ front, title, list, apps })
     )
 
   return (
     <HubChrome category={category}>
       {/* Not positioned: the wash measures against the chrome's root, and a positioned body would clip it to the centred
           column. */}
-      <div data-slot='category-body' className='mx-auto max-w-7xl px-(--gutter) pb-6 lg:pb-8'>
+      <div data-slot='category-body' className='mx-auto max-w-(--measure) px-(--gutter) pb-6 lg:pb-8'>
         <div data-slot='category-title'>
-          <PageTitle title={title} accessory={<StorePill known={storeOf(params.store)} />} />
+          <PageTitle title={title} accessory={<StorePill known={store} />} back={{ href: '/apps', label: t('back') }} />
         </div>
-        <div className='pt-3.25'>{view}</div>
+        {view}
       </div>
     </HubChrome>
   )

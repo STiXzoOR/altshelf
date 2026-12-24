@@ -19,8 +19,20 @@ describe('the sitemap', () => {
 
     expect(urls).toContain('https://altshelf.app')
     expect(urls).toContain('https://altshelf.app/apps')
+    expect(urls).toContain('https://altshelf.app/games')
+    expect(urls).toContain('https://altshelf.app/games/sources')
+    expect(urls).toContain('https://altshelf.app/games/emulators')
     expect(urls).toContain('https://altshelf.app/sources')
     expect(urls).toContain('https://altshelf.app/about')
+  })
+
+  it.each(['/guide', '/status'])('lists %s, in every language', async (path) => {
+    const page = (await sitemap()).find((entry) => entry.url === `https://altshelf.app${path}`)
+
+    expect(page?.alternates?.languages).toEqual({
+      'en-GB': `https://altshelf.app${path}`,
+      de: `https://altshelf.app/de${path}`
+    })
   })
 
   it('lists sources and canonical apps', async () => {

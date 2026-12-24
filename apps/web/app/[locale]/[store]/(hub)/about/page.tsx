@@ -1,11 +1,22 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { IntentLink } from '@/components/storefront/intent-link'
-import { PageTitle } from '@/components/storefront/page-title'
-import { SectionHeader } from '@/components/storefront/section-header'
+import { InformationCircleIcon, InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
+import { Badge } from '@altshelf/ui/components/badge'
+import { Card } from '@altshelf/ui/components/card'
+import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 import { ApiReference } from '@/modules/hub/api-reference'
 import { HubChrome } from '@/modules/hub/chrome'
 import { CONTACT_ADDRESS } from '@/modules/hub/contact'
+import {
+  GUIDE_CARD,
+  GUIDE_MEASURE,
+  GUIDE_STACK,
+  GuideLink,
+  GuideOpening,
+  GuideSection,
+  GuideTerm,
+  GuideTitle
+} from '@/modules/hub/guide'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -19,26 +30,11 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/about
   return pageMetadata({ title: t('title'), description: t('lede'), canonical: '/about' })
 }
 
-/** One term and what it means. Every entry on this page is one of these, so they are one shape. */
-interface TermProps {
-  term: string
-  body: string
-}
-
-function Term(props: TermProps) {
-  return (
-    <div data-slot='about-term'>
-      <h3 className='text-base font-semibold'>{props.term}</h3>
-      <p className='text-muted-foreground'>{props.body}</p>
-    </div>
-  )
-}
-
 /**
- * What AltShelf is, what the labels mean, and how to get something removed.
+ * What AltShelf is, what the labels mean, and how to get something removed, on the guide's layout (redesign §5).
  *
  * §9 fixes the contents: the policy, the trust levels, the flags, the takedown process and the contact address
- * from `SECURITY.md`. `#api` is the anchor the API documentation links to; Phase F fills it from the response
+ * from `SECURITY.md`. `#api` is the anchor the API documentation links to, and its fields come from the response
  * schemas, so the documentation cannot describe a field the API does not return.
  */
 export default async function About(props: PageProps<'/[locale]/[store]/about'>) {
@@ -46,70 +42,90 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
   setRequestLocale(params.locale)
 
   const t = await getTranslations('about')
+  const words = await getTranslations('app')
+  const hub = await getTranslations('hub')
+  const guide = await getTranslations('guide')
+  const status = await getTranslations('status')
+  const trustLabels: TrustLabels = {
+    official: t('trustOfficial'),
+    developer: t('trustDeveloper'),
+    community: t('trustCommunity'),
+    unverified: t('trustUnverified')
+  }
 
   return (
-    <HubChrome>
-      <div className='mx-auto flex max-w-3xl flex-col gap-10 px-(--gutter) pb-6 lg:pb-10'>
-        <PageTitle title={t('title')} lede={t('lede')} />
+    <HubChrome hero={<GuideTitle title={t('title')} lede={t('lede')} back={{ href: '/', label: words('back') }} />}>
+      <div className={GUIDE_STACK}>
+        <GuideOpening>{hub('ogSubtitle')}</GuideOpening>
 
-        <section className='flex flex-col gap-3'>
-          <SectionHeader title={t('hostingHeading')} level={2} />
+        <GuideSection title={t('hostingHeading')} className={GUIDE_MEASURE}>
           <p>{t('hosting')}</p>
           <p className='text-muted-foreground'>{t('affiliation')}</p>
-        </section>
+          <GuideLink href='/guide' icon={InformationCircleIcon} label={guide('title')} />
+          <GuideLink href='/status' icon={InternetAntenna02Icon} label={status('title')} />
+        </GuideSection>
 
-        <section className='flex flex-col gap-3'>
-          <SectionHeader title={t('trustHeading')} level={2} />
+        <GuideSection title={t('trustHeading')} className={GUIDE_MEASURE}>
           <p className='text-muted-foreground'>{t('trustLede')}</p>
-          <Term term={t('trustOfficial')} body={t('trustOfficialBody')} />
-          <Term term={t('trustDeveloper')} body={t('trustDeveloperBody')} />
-          <Term term={t('trustCommunity')} body={t('trustCommunityBody')} />
-          <Term term={t('trustUnverified')} body={t('trustUnverifiedBody')} />
-        </section>
+          <Card className={GUIDE_CARD}>
+            <GuideTerm term={<TrustBadge trust='official' labels={trustLabels} />}>{t('trustOfficialBody')}</GuideTerm>
+            <GuideTerm term={<TrustBadge trust='developer' labels={trustLabels} />}>
+              {t('trustDeveloperBody')}
+            </GuideTerm>
+            <GuideTerm term={<TrustBadge trust='community' labels={trustLabels} />}>
+              {t('trustCommunityBody')}
+            </GuideTerm>
+            <GuideTerm term={<TrustBadge trust='unverified' labels={trustLabels} />}>
+              {t('trustUnverifiedBody')}
+            </GuideTerm>
+          </Card>
+        </GuideSection>
 
-        <section className='flex flex-col gap-3'>
-          <SectionHeader title={t('flagsHeading')} level={2} />
+        <GuideSection title={t('flagsHeading')} className={GUIDE_MEASURE}>
           <p className='text-muted-foreground'>{t('flagsLede')}</p>
-          <Term term={t('flagNsfw')} body={t('flagNsfwBody')} />
-          <Term term={t('flagTweaked')} body={t('flagTweakedBody')} />
-          <Term term={t('flagJailbreak')} body={t('flagJailbreakBody')} />
-        </section>
+          <Card className={GUIDE_CARD}>
+            <GuideTerm term={<Badge variant='warning'>{t('flagNsfw')}</Badge>}>{t('flagNsfwBody')}</GuideTerm>
+            <GuideTerm term={<Badge variant='warning'>{t('flagTweaked')}</Badge>}>{t('flagTweakedBody')}</GuideTerm>
+            <GuideTerm term={<Badge variant='warning'>{t('flagJailbreak')}</Badge>}>{t('flagJailbreakBody')}</GuideTerm>
+          </Card>
+        </GuideSection>
 
-        <section className='flex flex-col gap-3'>
-          <SectionHeader title={t('submitHeading')} level={2} />
+        <GuideSection title={t('submitHeading')} className={GUIDE_MEASURE}>
           <p>{t('submitBody')}</p>
-          <IntentLink href='/sources?submit=true' className='self-start font-medium text-primary hover:underline'>
-            {t('submitLink')}
-          </IntentLink>
-        </section>
+          <GuideLink href='/sources?submit=true' icon={PlusSignCircleIcon} label={t('submitLink')} />
+        </GuideSection>
 
-        <section className='flex flex-col gap-3'>
-          <SectionHeader title={t('takedownHeading')} level={2} />
+        <GuideSection title={t('takedownHeading')} className={GUIDE_MEASURE}>
           <p>{t('takedownBody')}</p>
-        </section>
+        </GuideSection>
 
-        <section className='flex flex-col gap-3'>
-          <SectionHeader title={t('contactHeading')} level={2} />
+        <GuideSection title={t('contactHeading')} className={GUIDE_MEASURE}>
           <p>{t('contactBody')}</p>
-          <a href={`mailto:${CONTACT_ADDRESS}`} className='self-start font-medium text-primary hover:underline'>
+          <a
+            href={`mailto:${CONTACT_ADDRESS}`}
+            className='-my-3 inline-flex min-h-11 items-center self-start rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+          >
             {CONTACT_ADDRESS}
           </a>
-        </section>
+        </GuideSection>
 
-        <section id='api' className='flex flex-col gap-4'>
-          <SectionHeader title={t('apiHeading')} level={2} />
+        <GuideSection id='api' title={t('apiHeading')} className={GUIDE_MEASURE}>
           <p className='text-muted-foreground'>{t('apiLede')}</p>
-          <ApiReference
-            descriptions={{
-              sources: t('apiSources'),
-              source: t('apiSource'),
-              app: t('apiApp'),
-              search: t('apiSearch')
-            }}
-            fieldsLabel={t('apiFields')}
-          />
-          <p className='text-sm text-muted-foreground'>{t('apiNoKey')}</p>
-        </section>
+          <Card className={GUIDE_CARD}>
+            <div className='p-5'>
+              <ApiReference
+                descriptions={{
+                  sources: t('apiSources'),
+                  source: t('apiSource'),
+                  app: t('apiApp'),
+                  search: t('apiSearch')
+                }}
+                fieldsLabel={t('apiFields')}
+              />
+            </div>
+          </Card>
+          <p className='text-muted-foreground'>{t('apiNoKey')}</p>
+        </GuideSection>
       </div>
     </HubChrome>
   )

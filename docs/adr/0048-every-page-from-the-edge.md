@@ -76,14 +76,21 @@ on a connection of its own, two requests per page after the one that filled the 
   deployment. It is not B, although B hits, because B renders a page once for every page a reader came from, and once
   more for the document. Nothing is enumerated at build, so the build stays as long as it was.
 - **B for the pages that read a query**, which cannot be kept by path: `/apps` (`q`, `sort`, `category`, `source`,
-  `trust`, `flags`), `/sources` (`trust`, `page`) and `/sources/<slug>/apps` (`q`, `page`). Splitting each into a kept
+  `trust`, `flags`), `/sources` (`trust`, `page`), `/sources/<slug>/apps` (`q`, `page`). Splitting each into a kept
   front and a rendered rest was considered. The two would be different pages to the router, so clearing the search field
   would replace the field under the reader's cursor.
 - **An answer that can carry an error is kept for a minute.** The edge keeps a 200 and never a 500, and Next answers the
-  router's request with a 200 even when the render failed (amended 2026-12-23, after review). On the three query pages a
+  router's request with a 200 even when the render failed (amended 2026-12-23, after review). On the query pages a
   document is kept until the next deployment and anything else for 60 seconds. Every document waits for its metadata
   (`htmlLimitedBots`), because Next streams metadata after the 200. The A pages need none of this: Next answers their
   failed render with a 500.
+- **A list's order and page are its path** (amended 2026-12-24, after review). `/categories/utilities` is the most
+  carried first, then `/categories/utilities/recent`, `/categories/utilities/name` and `/categories/utilities/recent/2`,
+  and `/games/recent` in the same way. As a query they made the category a B page, and `?page=9999` or `?utm_source=…`
+  would each have been a render and a copy for a year. As a path they are A: a few addresses, each kept once, and what
+  stands behind a `?` falls on the one copy. An order spelled out where it goes without saying, and page 1, are a 308 to
+  the one address. An unknown order and a page past the end are a 404. A page only the reader's store does not reach
+  shows that store's last one, because the store is no part of the address (ADR 0043).
 - No page reads `cookies()` or `headers()`. A kept page declares `dynamic = 'error'`, so one that tries fails instead of
   being kept for the wrong reader.
 - Pages, API responses and share images are cached at the edge until the next deployment.
@@ -106,9 +113,9 @@ on a connection of its own, two requests per page after the one that filled the 
 - A page is as fresh as the last deployment, which the daily index run asks for. Nothing on a page may be worded
   relative to now.
 - The first reader of a page after a deployment waits for its render, 0.4 to 0.9 s.
-- A client navigation to one of the three query pages is kept once per page it is made from, and for a minute. A second
-  reader who makes the same one within the minute gets a hit; after it, the navigation is a render, as it was before
-  this record. Their documents, and every other page, lose nothing.
+- A client navigation to one of the query pages is kept once per page it is made from, and for a minute. A second reader
+  who makes the same one within the minute gets a hit; after it, the navigation is a render, as it was before this
+  record. Their documents, and every other page, lose nothing.
 - The proxy no longer sees every request, so three things it did are gone: the `Link` header that announced each page's
   other language (the sitemap still does), the cookie that remembered a language from a link that was only followed, and
   the header that told a page its locale. Every page and every `generateMetadata` calls `setRequestLocale`.

@@ -269,3 +269,43 @@ test('the reading order on a phone is the skip link, then the page, then the tab
   const box = await page.locator('[data-slot="skip-link"]').boundingBox()
   expect(box?.width ?? 0).toBeGreaterThan(1)
 })
+
+/** The room is wider than the content at the last two, which is where a page that forgets the measure goes wrong. */
+for (const width of [1180, 1440, 1920, 2560]) {
+  test(`every shelf reaches both edges of the page at ${String(width)}, and nothing on the way clips it`, async ({
+    page
+  }) => {
+    await settle(page, width)
+
+    for (const route of ['/', '/apps', '/games', '/sources/stix', '/sources/stix/apps/com.rileytestut.Delta']) {
+      await page.goto(route)
+      const strips = await page.getByRole('main').evaluate((main) => {
+        const room = main.getBoundingClientRect()
+        const isShort = (box: DOMRect): boolean => box.left > room.left + 1 || box.right < room.right - 1
+
+        return [...main.querySelectorAll('[data-slot="shelf-list"]')].map((strip) => {
+          const clips: Element[] = []
+          for (let around = strip.parentElement; around !== null && around !== main; around = around.parentElement) {
+            const style = getComputedStyle(around)
+            if (
+              (style.overflowX !== 'visible' || style.contentVisibility === 'auto') &&
+              isShort(around.getBoundingClientRect())
+            ) {
+              clips.push(around)
+            }
+          }
+          const box = strip.getBoundingClientRect()
+
+          return {
+            left: Math.round(box.left - room.left),
+            right: Math.round(box.right - room.right),
+            clips: clips.length
+          }
+        })
+      })
+
+      expect(strips.length, route).toBeGreaterThan(0)
+      expect(strips, route).toEqual(strips.map(() => ({ left: 0, right: 0, clips: 0 })))
+    }
+  })
+}

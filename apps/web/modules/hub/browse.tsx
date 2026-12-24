@@ -5,13 +5,10 @@ import { useTranslations } from 'next-intl'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
 import type { Screenshot } from '@altshelf/constants/catalog'
-import { CategoryChip } from '@/components/storefront/category-chip'
-import type { SearchQuery } from '@/data/hub-types'
 import { useStore } from '@/hooks/use-store'
 import type { SearchResponse } from '@/lib/api/search-schema'
-import { categoryKey } from '@/modules/hub/categories'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
-import { isFront, searchParsers } from '@/modules/hub/search-params'
+import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
@@ -28,8 +25,6 @@ import type { StoreFilter } from '@/modules/shell/preferences'
  * until the reader changes something.
  */
 interface BrowseProps {
-  /** Every category with something in it, for the chips. */
-  categories: readonly string[]
   /**
    * The App Store's Apps page — the hero carousel and the shelves — rendered on the server for an address that
    * asks for nothing, and shown in place of the results until the reader asks for something (§20.8).
@@ -61,20 +56,11 @@ export function Browse(props: BrowseProps) {
   // cookie to read while it renders.
   const [store] = useStore(props.store)
   const t = useTranslations('hub')
-  const words = useTranslations('app')
   const source = useTranslations('source')
   const labels = useTranslations('labels')
   const notices = useTranslations('notices')
 
-  const query: SearchQuery = {
-    q: state.q,
-    ...(store === 'all' ? {} : { store }),
-    ...(state.category === null ? {} : { category: state.category }),
-    ...(state.source === null ? {} : { source: state.source }),
-    ...(state.trust === null ? {} : { trust: state.trust }),
-    ...(state.flags.length === 0 ? {} : { flags: state.flags }),
-    sort: state.sort
-  }
+  const query = queryOf(state, store)
 
   // An address that asks for nothing shows the shelves the server rendered, and fetches nothing. A reader who
   // reaches that address by clearing the box was sent to the server for the shelves (`sidebar.tsx`), so with none
@@ -124,25 +110,6 @@ export function Browse(props: BrowseProps) {
 
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>
-      {/* Links to the category pages, 8 apart, in one row that scrolls under the gutter; none over a search. The row is
-          bled by the glass's shadow, 10px down with a blur of 30, because a scroller clips at its own box. */}
-      {showFront ? (
-        <div
-          role='group'
-          aria-label={t('browseCategories')}
-          data-slot='category-chips'
-          className='no-scrollbar -mx-6.25 -mt-5 -mb-10 flex gap-2 overflow-x-auto px-6.25 pt-5 pb-10 lg:-mx-7.5 lg:px-7.5'
-        >
-          {props.categories.map((category) => (
-            <CategoryChip
-              key={category}
-              label={words(categoryKey(category))}
-              href={`/categories/${encodeURIComponent(category)}`}
-            />
-          ))}
-        </div>
-      ) : null}
-
       {showFront ? (
         props.front
       ) : front ? null : (

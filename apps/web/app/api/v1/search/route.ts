@@ -27,6 +27,7 @@ function asSearchQuery(parsed: z.infer<typeof searchQuerySchema>): SearchQuery {
     q: parsed.q,
     ...(parsed.store === undefined ? {} : { store: parsed.store }),
     ...(parsed.category === undefined ? {} : { category: parsed.category }),
+    ...(parsed.except === undefined ? {} : { except: parsed.except }),
     ...(parsed.source === undefined ? {} : { source: parsed.source }),
     ...(parsed.flags === undefined ? {} : { flags: parsed.flags }),
     ...(parsed.trust === undefined ? {} : { trust: parsed.trust }),

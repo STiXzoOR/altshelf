@@ -14,7 +14,7 @@ import { render } from '../../helpers/render'
 const TABS = [
   { href: '/', label: 'Today', icon: News01Icon, current: false },
   { href: '/apps', label: 'Apps', icon: Layers01Icon, current: true },
-  { href: '/categories/games', label: 'Games', icon: GameController03Icon, current: false },
+  { href: '/games', label: 'Games', icon: GameController03Icon, current: false },
   { href: '/sources', label: 'Sources', icon: InternetAntenna02Icon, current: false }
 ]
 

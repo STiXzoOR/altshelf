@@ -110,6 +110,8 @@ interface StorefrontSidebarProps {
    * glass an iPad's top bar opens, with no page beside it.
    */
   variant?: 'rail' | 'panel' | undefined
+  /** The page that explains the site, at the foot over the settings. */
+  guide?: SidebarNavItem | undefined
   /** What stands at the foot: the settings, opened by a `SidebarSettingsRow`. */
   settings: React.ReactNode
   className?: string
@@ -369,7 +371,10 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           )}
         </SidebarContent>
 
-        <SidebarFooter data-slot='sidebar-settings' className='px-3.5 py-0'>
+        <SidebarFooter data-slot='sidebar-settings' className='gap-0.5 px-3.5 py-0'>
+          {props.guide === undefined ? null : (
+            <NavGroup label={props.guide.label} items={[props.guide]} landmark={false} />
+          )}
           {props.settings}
         </SidebarFooter>
       </Sidebar>

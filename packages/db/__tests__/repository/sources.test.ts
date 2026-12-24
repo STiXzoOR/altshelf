@@ -1,7 +1,9 @@
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { DatabaseSync } from 'node:sqlite'
+import { describe, expect, it, vi } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
 import { appsTable } from '../../src/schema/apps.ts'
+import { fetchLogTable } from '../../src/schema/fetch-log.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
 
@@ -400,6 +402,57 @@ describe('sources.forFlagReview', () => {
     await withTestDb(async (db) => {
       await seed(db, { id: 'x.example', blocked: true })
       expect(await sources.forFlagReview(db)).toEqual([])
+    })
+  })
+})
+
+describe('sources.withLastReached', () => {
+  const log = async (db: TestDatabase, sourceId: string, day: number, status: string) =>
+    db.insert(fetchLogTable).values({ sourceId, at: new Date(Date.UTC(2026, 11, day)), status })
+
+  it('is the newest fetch that was answered, changed or not, and not the newest attempt', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await log(db, 'a.example', 1, 'ok')
+      await log(db, 'a.example', 5, 'unchanged')
+      await log(db, 'a.example', 9, 'http-error')
+      await log(db, 'a.example', 10, 'unparseable')
+
+      const rows = await sources.withLastReached(db)
+      expect(rows.map((row) => [row.source.slug, row.lastReachedAt])).toEqual([
+        ['alpha', new Date(Date.UTC(2026, 11, 5))]
+      ])
+    })
+  })
+
+  it('is nothing for a source that never was, and leaves out a blocked one', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'b.example', slug: 'beta' })
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await seed(db, { id: 'c.example', slug: 'gone', blocked: true })
+      await log(db, 'a.example', 9, 'dns')
+
+      const rows = await sources.withLastReached(db)
+      expect(rows.map((row) => [row.source.slug, row.lastReachedAt])).toEqual([
+        ['alpha', null],
+        ['beta', null]
+      ])
+    })
+  })
+  it('walks each source’s log from the newest fetch, by the index, without sorting it', async () => {
+    await withTestDb(async (db) => {
+      const prepare = vi.spyOn(DatabaseSync.prototype, 'prepare')
+      await sources.withLastReached(db)
+      const file = prepare.mock.contexts[0] as DatabaseSync
+      const query = prepare.mock.calls[0]![0]
+      prepare.mockRestore()
+      const plan = file.prepare(`explain query plan ${query}`).all()
+      const subquery = plan.find((step) => step['detail'] === 'CORRELATED SCALAR SUBQUERY 1')
+
+      // A sort of the log would be a second step under the subquery. The one the plan does have is of the sources.
+      expect(plan.filter((step) => step['parent'] === subquery?.['id']).map((step) => step['detail'])).toEqual([
+        'SEARCH fetch_log USING INDEX fetch_log_source_at_idx (source_id=?)'
+      ])
     })
   })
 })

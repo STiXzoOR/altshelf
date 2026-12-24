@@ -3,7 +3,7 @@ import { WhatsNew } from '@/components/storefront/whats-new'
 
 /**
  * What's New, as `apps.apple.com` lays it out: the notes on the left, the version and its date on the right from
- * `lg`, the Version history link as the section's chevron. Below `lg` the version line sits above the notes.
+ * `lg`, the Version history link at the end of the title row. Below `lg` the version line sits above the notes.
  */
 const meta: Meta<typeof WhatsNew> = {
   title: "Storefront/What's New",

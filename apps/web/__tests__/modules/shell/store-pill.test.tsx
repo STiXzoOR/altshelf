@@ -21,13 +21,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('store-pill', () => {
-  it('opens the stores, then the appearance, then the settings', async () => {
+  it('opens the stores, then the appearance, then the settings, then the way to the guide', async () => {
     const opened = await openPill()
     const sheet = within(opened.sheet)
     const order = [
       sheet.getByRole('radiogroup', { name: 'Get opens' }),
       sheet.getByRole('group', { name: 'Appearance' }),
-      sheet.getByRole('button', { name: 'Settings' })
+      sheet.getByRole('button', { name: 'Settings' }),
+      sheet.getByRole('link', { name: 'How installing works' })
     ]
 
     expect(sheet.getAllByRole('radio')).toHaveLength(6)
@@ -45,6 +46,8 @@ describe('store-pill', () => {
     await opened.user.click(within(opened.sheet).getByRole('button', { name: 'Settings' }))
     const settings = await screen.findByRole('dialog', { name: 'Settings' })
     expect(within(settings).getByRole('heading', { name: 'Language' })).toBeInTheDocument()
+    // Opened from Settings the picker is the stores alone (amendment 39), so only the pill's has the line.
+    expect(within(settings).queryByRole('link', { name: 'How installing works' })).toBeNull()
     await opened.user.keyboard('{Escape}')
 
     expect(await screen.findByRole('dialog', { name: 'Get opens' })).toBeInTheDocument()

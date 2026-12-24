@@ -2715,6 +2715,9 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 
 ### Task 41: Opening — the toast and the pill's spinner
 
+**Owed here (2026-12-24).** The guide's five store rows (`GuideStores` in `apps/web/modules/hub/guide.tsx`) lead nowhere
+yet. Once `homeOf` exists, link each row to its store's own address: step 1 sends the reader to the store's own page.
+
 **Files.**
 
 - Modify: `apps/web/components/storefront/get-flow.tsx`, `packages/constants/src/stores.ts`, and the `get` messages in
@@ -3093,12 +3096,12 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `AppsFront(props: { scope: CategoryScope })`.
   - The route `/games`.
 
-- [ ] (2026-12-24, seen on the joined site.) As approved, Apps' chips stand below the hero on a phone and an iPad and
+- [x] (2026-12-24, seen on the joined site.) As approved, Apps' chips stand below the hero on a phone and an iPad and
       are not drawn on a desktop, where the sidebar lists the categories.
-- [ ] (2026-12-24.) The hero never shows one app twice: AltStore's source carries `AltStore` and its beta under the same
+- [x] (2026-12-24.) The hero never shows one app twice: AltStore's source carries `AltStore` and its beta under the same
       name. `catalog.featured` leaves a beta out when its canonical source also carries an app of the same name that is
       not a beta; a beta with no such app stays. A failing test in `catalog.test.ts` first.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `catalog.test.ts`: "`{ except: 'games' }` leaves games out of the featured shelf, the recent shelf and the category
     counts"; "`{ only: 'games' }` keeps only games".
   - `browse.test.tsx`: "the Apps front has no games, and its chips and tiles hide categories under
@@ -3106,21 +3109,29 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `games.test.tsx`: "Games has its large title, the hero with the wash and only games"; axe clean.
   - `category.test.tsx`: "`/categories/games` redirects permanently to `/games`".
   - `sitemap.test.ts`: the sitemap lists `/games`.
-- [ ] Run them and see them fail.
-- [ ] `CategoryScope` through the catalogue reads (`category <> ?` for `except`).
+- [x] Run them and see them fail.
+- [x] `CategoryScope` through the catalogue reads (`category <> ?` for `except`).
   - `AppsFront` takes the scope: Apps uses `{ except: 'games' }`, and Games `{ only: 'games' }`, which drops the chips
     and the per-category shelves.
   - The Games page is the Apps page's shell with `section='games'`; Task 26's tab bar lights it. `GAMES_HREF` in
     `apps/web/modules/shell/tabs.ts` changes from `/categories/games` to `/games`, and its test with it.
   - The category page calls next-intl's `permanentRedirect('/games')` for `games`, from `@/i18n/navigation`.
   - Chips, tiles and per-category shelves require `count >= CATEGORY_MINIMUM_APPS`.
-- [ ] (2026-12-23, from Task 45's review.) `catalog.shelf('recent')` has no upper limit on a version's date, so one a
+- [x] (2026-12-23, from Task 45's review.) `catalog.shelf('recent')` has no upper limit on a version's date, so one a
       feed dates 2036 leads it until then. Leave out a version dated more than a day after the last index run, as
       `today.newAndUpdated` does; a failing test in `catalog.test.ts` first.
-- [ ] Messages: `hub.games` "Games".
-- [ ] E2e `browse.spec.ts`: "Games lists only games, and the old category address lands there".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): Games is its own tab, and Apps leaves games to it`, then run `pnpm plan:status`.
+- [x] Messages: `hub.games` "Games".
+- [x] E2e `browse.spec.ts`: "Games lists only games, and the old category address lands there".
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): Games is its own tab, and Apps leaves games to it`, then run `pnpm plan:status`.
+
+**As built.** `/games/emulators` is the Emulators shelf's See All (amendment 23): one plain list, kept by its path like
+Games. `hub().emulators(store)` answers both. A games row that is an emulator is one the run decided, in the `games`
+category. `/games/recent`, `/games/name` and their pages are the whole list, where the shelves of games lead, and Apps'
+newest list leaves games out as its shelf does. Every shelf runs to the edges of the screen, so the next card and the
+edge of the next column show at any width, and ends its title with "See All" in the key colour. The hero is six apps at
+most and none that a label warns about; a category with nothing else has no hero. The page wash is the card's colour
+with its picture very soft over it.
 
 ### Task 48: the category page
 
@@ -3136,24 +3147,33 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `apps/web/__tests__/app/categories/category.test.tsx`
   - `packages/db/__tests__/repository/catalog.test.ts`
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "the sort `sources` orders by `source_count` descending, then trust, then newest".
   - "the category page is the wash, the large title with a back button, the hero card, a segmented sort (Most sources ·
     Recently updated · A–Z, Most sources first) and one lockup list; `?sort=recent` and `?sort=name` reorder it".
   - "the list pages at 48 with today's `Pagination`".
   - "Sources with Utilities lists the category's sources".
   - axe clean.
-- [ ] Run them and see them fail.
-- [ ] Read the list with `hub().search({ q: '', category, sort, offset, limit: 48 })`, using the `'all'` match the
+- [x] Run them and see them fail.
+- [x] Read the list with `hub().search({ q: '', category, sort, offset, limit: 48 })`, using the `'all'` match the
       browse front already uses.
   - The sort is a nuqs parser over `sources | recent | name`, defaulting to `sources`.
   - The control is Task 33's glass `segmented`.
   - The hero is the category front's first featured listing, as today.
   - The sources shelf is `CategoryFront.sources`.
-- [ ] Messages: `hub.sortSources` "Most sources"; `hub.sortRecent` "Recently updated"; `hub.sortName` "A–Z";
+- [x] Messages: `hub.sortSources` "Most sources"; `hub.sortRecent` "Recently updated"; `hub.sortName` "A–Z";
       `hub.sourcesWith` "Sources with {category}".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a category is one list, sorted by most sources, recency or name`, then run `pnpm plan:status`.
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a category is one list, sorted by most sources, recency or name`, then run `pnpm plan:status`.
+
+**As built.** The order and the page are the path's (ADR 0048, amended 2026-12-24 after review), and `CategoryFront`
+lost `recent` and gained `total`. A page past the end is a 404. "Recently updated" puts an app dated after the last
+index run with the undated ones, in search too, and A–Z ignores capitals. An only hero card is as wide as the page, with
+its words beside its pictures. The count is beside the sort, and on a phone a screen reader alone hears it.
+
+**Left open.** A–Z folds the capitals of ASCII letters alone, because that is what SQLite does, so "Écran" stands after
+"Zsign". No name in the catalogue began with an accented Latin letter on 2026-12-24. A folded sort column, written by
+the index run, is the fix when one does.
 
 ### Task 49: the sources directory and the source page
 
@@ -3316,6 +3336,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
 ### Task 52: How installing works, and About on its layout
 
+**As built (2026-12-24).** The pages live under `app/[locale]/[store]/`. The facts about the stores are the projects'
+own of that day: AltStore PAL is also in Brazil, and AltStore Classic needs a computer to set it up and, since 2.3, not
+afterwards. About is translated whole, so `locale.spec.ts` proves the fallback on the submit form instead. The picker
+has its line to the guide only where the title's pill opens it (amendment 39).
+
 **Files.**
 
 - Create:
@@ -3335,9 +3360,9 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - Consumes: Task 9's `LogoMark`; Task 29's `StorePicker`; Task 15's store names and one-liners.
 - Produces: the route `/guide`; `GuideSection(props: { title: string; children: ReactNode })`, which About also uses.
 
-- [ ] The sidebar's foot gets "How installing works" above Settings, on a desktop and in the iPad's panel, and the store
+- [x] The sidebar's foot gets "How installing works" above Settings, on a desktop and in the iPad's panel, and the store
       picker's last line links to it, as approved.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `guide.test.tsx`: "the guide is, in order:
     - the mark;
     - three steps: Pick the app that installs (the five stores, each with its one line), Add the source, Get the app;
@@ -3349,15 +3374,35 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
   - `about.test.tsx`: "About is set in `GuideSection`s".
   - `sitemap.test.ts`: "the sitemap lists `/guide`".
-- [ ] Run them and see them fail.
-- [ ] The guide is static: no catalogue read. Its copy is all in the `guide` namespace.
-- [ ] Messages: the `guide` namespace in en-GB, with the words above, the canvas's step copy, and one line per store
+- [x] Run them and see them fail.
+- [x] The guide is static: no catalogue read. Its copy is all in the `guide` namespace.
+- [x] Messages: the `guide` namespace in en-GB, with the words above, the canvas's step copy, and one line per store
       ("Adds the source, then installs" for AltStore and SideStore; "Installs with your own certificate" for Feather;
       "Runs apps inside itself, without app extensions" for LiveContainer); then de.
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): how installing works, for a reader who has never sideloaded`, then run `pnpm plan:status`.
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): how installing works, for a reader who has never sideloaded`, then run `pnpm plan:status`.
 
 ### Task 53: source health
+
+**As built (2026-12-24).** A page is kept until the next deployment, so it says "Checked 23 December 2026 at 20:45 UTC"
+where the tests below say "12 minutes ago". It names other people's sources in public, so these things differ from the
+text below, each because the text claimed more than was seen:
+
+- The third column is "Last read", with the date of the newest fetch that worked, or "Not read yet". Most of the failing
+  sources were never read, and none was watched on the day it stopped.
+- `gone` is "The source's address couldn't be found." and `unreadable` "What the address sent doesn't read as an
+  AltStore source.": the first does not know that the address is gone for good, nor the second that it was ever a
+  source.
+- A source no run has asked yet is counted in the total and is not listed as failing. "Every source could be read" is
+  said only when all of them were; otherwise it is "No source failed at the last check". It is the section's heading
+  then, and there is no table.
+- The heading, the tile and the table say "Couldn't be read" and not "Not responding": most of the sources listed did
+  answer, with an error or with something that is no feed.
+- `too-large:` is `unknown` and not `unreadable`: such a feed is refused for its size and nobody looked at it.
+
+`lastReachedAt` was Task 49's, which is not built. The repository has `sources.withLastReached`, one query for all of
+them, which stops at each source's newest fetch that worked. It counts `unchanged` as well as `ok`: a feed that has not
+changed was read. Task 49's own query has to do the same.
 
 **Files.**
 
@@ -3383,7 +3428,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `reasonOf(error: string | null): HealthReason`, where
     `HealthReason = 'slow' | 'gone' | 'refused' | 'server' | 'unreadable' | 'unknown'`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `health-reasons.test.ts` maps each stored prefix:
     - `timeout:` → `slow`;
     - `dns:` → `gone`;
@@ -3395,18 +3440,18 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
     with `since` from `lastReachedAt`".
   - `status.test.tsx`: "Source health shows `Checked 12 minutes ago`, three tiles (Sources, Working, Not responding) and
     a table: source, Not responding since, What happened, in words, never the stored error". axe clean.
-- [ ] Run them and see them fail.
-- [ ] `health` reads `sources` (listed, not blocked) and `sources.lastReachedAt`. The page formats the check with
+- [x] Run them and see them fail.
+- [x] `health` reads `sources` (listed, not blocked) and `sources.lastReachedAt`. The page formats the check with
       `relativeTime` against the snapshot's read time, never `Date.now()`.
-- [ ] Messages: the `status` namespace, with one sentence per reason:
+- [x] Messages: the `status` namespace, with one sentence per reason:
   - `slow` "The source took too long to answer."
   - `gone` "The source's address no longer exists."
   - `refused` "The address isn't one AltShelf will read."
   - `server` "The source's server answered with an error."
   - `unreadable` "The source no longer reads as an AltStore source."
   - `unknown` "The source couldn't be read."
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a page that says which sources are not answering, in plain words`, then run
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a page that says which sources are not answering, in plain words`, then run
       `pnpm plan:status`.
 
 ### Task 54: not found, errors, and the news pages

@@ -14,6 +14,7 @@ import { getTranslations } from 'next-intl/server'
 import type { AppView, Listing, SourceView, Trust } from '@altshelf/constants/catalog'
 import { CATEGORIES } from '@altshelf/core/categories'
 import { hub } from '@/data/hub'
+import { type CategoryScope, EMULATORS_LIMIT } from '@/data/hub-types'
 import { repository } from '@/data/repository'
 import { share } from '@/data/share'
 import type { SourceDetail } from '@/data/types'
@@ -61,6 +62,9 @@ const newest = async (category?: string): Promise<readonly Listing[]> => {
   return found.listings
 }
 
+const mostCarried = async (scope: CategoryScope): Promise<readonly Listing[]> =>
+  (await hub().shelves('all', scope)).find((shelf) => shelf.kind === 'popular')?.listings ?? []
+
 async function appIcons(listings: readonly Listing[]): Promise<OgIcon[]> {
   const calm = listings
     .map((listing) => listing.app)
@@ -101,16 +105,56 @@ export async function aboutCard(locale: string): Promise<OgCard> {
   return { shape: 'page', title: t('title'), line: t('lede') }
 }
 
+export async function guideCard(locale: string): Promise<OgCard> {
+  const t = await getTranslations({ locale, namespace: 'guide' })
+
+  return { shape: 'page', title: t('title'), line: t('lede') }
+}
+
+export async function statusCard(locale: string): Promise<OgCard> {
+  const t = await getTranslations({ locale, namespace: 'status' })
+
+  return { shape: 'page', title: t('title'), line: t('lede') }
+}
+
 export async function appsCard(locale: string): Promise<OgCard> {
   const t = await getTranslations({ locale, namespace: 'hub' })
-  const [shelves, stats] = await Promise.all([hub().shelves('all'), hub().stats()])
-  const popular = shelves.find((shelf) => shelf.kind === 'popular')?.listings ?? []
+  const [popular, others, stats] = await Promise.all([mostCarried({ except: 'games' }), newest(), hub().stats()])
 
   return {
     shape: 'list',
     title: t('browseTitle'),
     count: t('resultCount', { count: stats.apps }),
-    icons: await appIcons([...popular, ...(await newest())])
+    icons: await appIcons([...popular, ...others.filter((listing) => listing.app.category !== 'games')])
+  }
+}
+
+/** Never `null`, unlike a category's: the page is there before the first game is. */
+export async function gamesCard(locale: string): Promise<OgCard> {
+  const t = await getTranslations({ locale, namespace: 'hub' })
+  const [popular, others, categories] = await Promise.all([
+    mostCarried({ only: 'games' }),
+    newest('games'),
+    hub().categories('all')
+  ])
+
+  return {
+    shape: 'list',
+    title: t('games'),
+    count: t('resultCount', { count: categories.find((entry) => entry.id === 'games')?.count ?? 0 }),
+    icons: await appIcons([...popular, ...others])
+  }
+}
+
+export async function emulatorsCard(locale: string): Promise<OgCard> {
+  const t = await getTranslations({ locale, namespace: 'hub' })
+  const emulators = await hub().emulators('all', EMULATORS_LIMIT)
+
+  return {
+    shape: 'list',
+    title: t('emulators'),
+    count: t('resultCount', { count: emulators.length }),
+    icons: await appIcons(emulators)
   }
 }
 
@@ -136,7 +180,7 @@ export async function categoryCard(locale: string, category: string): Promise<Og
   }
   const t = await getTranslations({ locale, namespace: 'hub' })
   const words = await getTranslations({ locale, namespace: 'app' })
-  const count = categories.find((entry) => entry.id === category)?.count ?? front.recent.length
+  const count = categories.find((entry) => entry.id === category)?.count ?? front.total
 
   return {
     shape: 'list',

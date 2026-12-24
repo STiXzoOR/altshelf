@@ -23,11 +23,26 @@ test('the translated words are translated', async ({ page }) => {
 })
 
 test('a missing key falls back to the default rather than showing the key', async ({ page }) => {
-  await page.goto('/de/about')
+  // The directory's own words are translated in part: the line that asks for a new source is read on the server, and
+  // the form it opens is read in the browser. Both are English in every language still.
+  await page.goto('/de/sources')
 
-  // A key that reached the screen would read as `about.` followed by its name.
-  await expect(page.getByText(/about\./)).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'What AltShelf is' })).toBeVisible()
+  // A key that reached the screen would read as `hub.` or `submit.` followed by its name.
+  await expect(page.getByText('Know a feed that is not on the shelf yet?')).toBeVisible()
+  await expect(page.getByText(/hub\./)).toHaveCount(0)
+
+  await page.goto('/de/sources?submit=true')
+  await expect(page.getByLabel('GitHub username')).toBeVisible()
+  await expect(page.getByText(/submit\./)).toHaveCount(0)
+})
+
+test('the pages that explain are translated whole', async ({ page }) => {
+  await page.goto('/de/guide')
+  await expect(page.getByRole('heading', { level: 1, name: 'So wird installiert' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Wähle deinen Store' })).toBeVisible()
+
+  await page.goto('/de/about')
+  await expect(page.getByRole('heading', { name: 'Was AltShelf ist' })).toBeVisible()
 })
 
 test('Accept-Language negotiates', async ({ browser }) => {

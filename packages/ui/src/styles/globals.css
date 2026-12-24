@@ -488,21 +488,6 @@ button:not(:disabled),
 }
 
 /**
- * apps.apple.com's `--standard-lockup-shadow-offset`: the list extends 15px past the column on the inline axis and
- * pads by the same, so a card's shadow paints into the bleed instead of being clipped, and the first card still
- * sits on the column. The mask is what fades the strip at both edges from `lg`, over exactly that bleed.
- */
-@utility shelf-bleed {
-  margin-inline: -15px;
-  padding-inline: 15px;
-  scroll-padding-inline: 15px;
-}
-
-@utility shelf-mask {
-  mask-image: linear-gradient(90deg, transparent 0, #000 15px, #000 calc(100% - 15px), transparent 100%);
-}
-
-/**
  * To the edges of the screen (redesign, amended 2026-12-23). `bleed` is for a shelf, inside the gutter: it scrolls to
  * the screen's edge and rests in line with the content. On a desktop its other edge is the dock's.
  */
@@ -798,8 +783,8 @@ button:not(:disabled),
 }
 
 /*
- * A card's own wash: its app's icon, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
- * darkened and laid over the publisher's colour at three fifths, so white words read on it whatever the picture. The
+ * A card's own wash where the publisher chose no colour: its app's icon, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
+ * darkened and laid over the key colour at three fifths, so white words read on it whatever the picture. The
  * pictures in front of it keep their own light. The opacity is never animated. It has a layer of its own, so that a strip
  * which scrolls moves the blur and does not make it again; a card off screen holds none.
  */
@@ -811,48 +796,62 @@ button:not(:disabled),
 }
 
 /*
- * The page wash behind the top of Apps, Games and a category (redesign §4.3, recipe A). A layer is one card's artwork
- * with a desaturated copy of itself over it, blurred 24 and saturated 1.3, at 1.2 so the blur's edges never show. One
- * layer shows at a time, and none of it moves: an animated opacity over a blurred layer repaints the blur every frame.
+ * A card's own wash where the publisher chose a colour: the icon, blurred as above, lights that colour. Dodged, a colour
+ * keeps the channels it has, so its hue holds; a white icon makes it brighter and not paler, and a black one leaves it
+ * alone. The contrast comes down first, so a white icon gives little more light than a coloured one. Nothing saturates it,
+ * because that clips and turns the hue. It blends with the ground of its own group, so the
+ * element around it carries the colour.
+ */
+@utility hero-glow {
+  filter: blur(40px) contrast(0.6) brightness(0.38);
+  mix-blend-mode: color-dodge;
+  opacity: 0.9;
+  transform: scale(1.2);
+  will-change: transform;
+}
+
+/*
+ * The page wash behind the top of Apps, Games and a category (redesign §4.3, recipe A), made as a card's own wash is: one
+ * card's picture, very soft, over its publisher's colour. One layer shows at a time, and none of it moves: an animated
+ * opacity over a blurred layer repaints the blur every frame.
  */
 @utility ambient-layer {
   position: absolute;
   inset: 0;
   isolation: isolate;
   overflow: hidden;
-  filter: blur(24px) saturate(1.3);
-  transform: scale(1.2);
   visibility: hidden;
   &[data-active] {
     visibility: visible;
   }
 }
 
+/* Without a publisher's colour: blurred until no shape of an icon is left, and faint over the key colour. */
 @utility ambient-art {
-  object-fit: cover;
+  filter: blur(100px) saturate(2);
+  transform: scale(1.4);
+  opacity: 0.2;
+}
+
+/* With one: the light `hero-glow` gives, so the page is the colour of its card. */
+@utility ambient-glow {
+  filter: blur(100px) contrast(0.6) brightness(0.38);
+  mix-blend-mode: color-dodge;
+  opacity: 0.9;
+  transform: scale(1.4);
 }
 
 /* One veil over the layers, which leaves the page's own colour by 80 % of the wash's height. */
 @utility ambient-veil {
-  --ambient-veil: oklch(0.9551 0 0 / 0.65);
+  --ambient-veil: oklch(0.97 0.002 286 / 0.62);
   &:is(.dark *) {
-    --ambient-veil: oklch(0 0 0 / 0.5);
+    --ambient-veil: oklch(0 0 0 / 0.45);
   }
   position: absolute;
   inset: 0;
   background-image:
     linear-gradient(180deg, transparent 30%, var(--background) 80%),
     linear-gradient(var(--ambient-veil), var(--ambient-veil));
-}
-
-/* The same artwork at 250 % from the far corner, which gives the wash its light and shade. */
-@utility ambient-overlay {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  filter: brightness(1.3) saturate(0);
-  mix-blend-mode: overlay;
-  opacity: 0.3;
 }
 
 /*

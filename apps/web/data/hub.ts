@@ -14,6 +14,8 @@ import {
   categoriesOf,
   categoryFrontOf,
   directoryOf,
+  emulatorsOf,
+  healthOf,
   lastIndexedAtOf,
   newsOf,
   searchOf,
@@ -38,6 +40,7 @@ export function hub(): HubRepository {
     shelves: shelvesOf,
     categoryFront: categoryFrontOf,
     categories: categoriesOf,
+    emulators: emulatorsOf,
     directory: directoryOf,
     canonicalApp: canonicalAppOf,
     versions: versionsOf,
@@ -47,6 +50,7 @@ export function hub(): HubRepository {
     instant: instantOf,
     bundleIds: bundleIdsOf,
     topSources: topSourcesOf,
-    stats: statsOf
+    stats: statsOf,
+    health: healthOf
   }
 }

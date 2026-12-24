@@ -1,5 +1,6 @@
+import { clampRgb, converter } from 'culori'
 import { describe, expect, it } from 'vitest'
-import { contrast, parseTint, readableTint } from '../src/colors.ts'
+import { contrast, fitToSrgb, parseTint, readableTint, toOklchParts } from '../src/colors.ts'
 
 const OKLCH = /^oklch\([\d.]+ [\d.]+ [\d.]+\)$/
 
@@ -74,12 +75,18 @@ describe('readableTint', () => {
 
   // This is the reason for working in oklch rather than mixing towards black in sRGB: only lightness moves, so a
   // publisher's orange stays orange instead of turning into a muddy brown.
-  it('moves lightness only, keeping the hue and chroma the publisher chose', () => {
+  it('keeps the hue the publisher chose, and as much of the chroma as sRGB holds at the new lightness', () => {
     const original = parseTint('#FF9500')!
     const adjusted = readableTint('#FF9500', 'light')
     expect(adjusted).not.toBe(original)
     expect(hueOf(adjusted)).toBeCloseTo(hueOf(original), 6)
-    expect(chromaOf(adjusted)).toBeCloseTo(chromaOf(original), 6)
+    expect(chromaOf(adjusted)).toBeLessThan(chromaOf(original))
+    expect(fitToSrgb(adjusted)).toBe(adjusted)
+  })
+
+  it('keeps the whole chroma where sRGB holds it', () => {
+    const adjusted = readableTint('oklch(0.75 0.06 250)', 'light')
+    expect(toOklchParts(adjusted)).toMatchObject({ c: 0.06, h: 250 })
   })
 
   it('returns a usable tint for an unparseable value rather than throwing', () => {
@@ -110,5 +117,57 @@ describe('readableTint on a screen', () => {
   it('darkens a red outside sRGB until white reads on what a screen shows', () => {
     const tint = readableTint('oklch(0.6 0.26 29)', 'light')
     expect(contrast(tint, 'oklch(1 0 0)')).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('fitToSrgb', () => {
+  const oklch = converter('oklch')
+  const rgb = converter('rgb')
+  /** The hue an sRGB screen shows: each channel clipped, and read back. */
+  const paintedHue = (color: string): number => oklch(clampRgb(rgb(color)!)).h ?? 0
+  const turn = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180)
+
+  it('changes nothing sRGB holds', () => {
+    expect(fitToSrgb('oklch(0.55 0.15 250)')).toBe('oklch(0.55 0.15 250)')
+  })
+
+  it.each(['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff', '#ff00ff', '#ffffff', '#000000'])(
+    'leaves %s, at the very edge of sRGB, as it is',
+    (hex) => {
+      // Four places of oklch put a corner of sRGB a hair outside it, so the last place may move.
+      const own = toOklchParts(hex)!
+      const fitted = toOklchParts(fitToSrgb(hex)!)!
+      expect(fitted).toMatchObject({ l: own.l, h: own.h })
+      expect(Math.abs(fitted.c - own.c)).toBeLessThan(0.0002)
+    }
+  )
+
+  it.each([
+    ['Delta, darkened', 'oklch(0.44 0.2718 297.43)'],
+    ['a yellow, darkened', 'oklch(0.5 0.1736 86.06)'],
+    ['a colour nobody darkened', 'oklch(0.6 0.3 30)']
+  ])('takes chroma alone from %s, and no more than it must', (_name, color) => {
+    const asked = toOklchParts(color)!
+    const fitted = toOklchParts(fitToSrgb(color)!)!
+
+    expect(fitted).toMatchObject({ l: asked.l, h: asked.h })
+    expect(fitted.c).toBeLessThan(asked.c)
+    // Asked for a little more, it answers the same: that is all sRGB holds.
+    const more = toOklchParts(fitToSrgb(`oklch(${fitted.l} ${fitted.c + 0.01} ${fitted.h})`)!)!
+    expect(more.c).toBeCloseTo(fitted.c, 3)
+  })
+
+  it('paints the hue it was asked for, at every hue', () => {
+    for (let hue = 0; hue < 360; hue += 5) {
+      for (const l of [0.35, 0.45, 0.6, 0.8]) {
+        const fitted = fitToSrgb(`oklch(${l} 0.3 ${hue})`)!
+        expect(turn(paintedHue(fitted), hue), fitted).toBeLessThan(1)
+      }
+    }
+  })
+
+  it('answers grey where the lightness leaves no room for a colour, and null for no colour', () => {
+    expect(fitToSrgb('oklch(0 0.2 90)')).toBe('oklch(0 0 90)')
+    expect(fitToSrgb('chartreuse-ish')).toBeNull()
   })
 })

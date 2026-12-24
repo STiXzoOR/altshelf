@@ -176,7 +176,7 @@ test('the store choice survives a reload, because it is a cookie', async ({ page
 
 test('a store switch reaches the next page', async ({ page }) => {
   // The page is in the router's cache for every store before the switch, so a stale one would be shown after it.
-  const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/categories/games')
+  const prefetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/games')
   await page.goto('/')
   // The sidebar's own Games: a link that is there for every store. Today's tiles are not, because Today lists only the
   // categories in which the reader's store has something (ADR 0043).
@@ -189,7 +189,7 @@ test('a store switch reaches the next page', async ({ page }) => {
   await games.click()
 
   // Delta is a game for every store but PAL.
-  await expect(page).toHaveURL(/\/categories\/games$/)
+  await expect(page).toHaveURL(/\/games$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
   await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]')).toHaveCount(0)
 

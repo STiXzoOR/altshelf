@@ -5,12 +5,15 @@
  * `hub()` and answers across all of them. The rows come from `@altshelf/constants/test-support/catalog` so a page
  * test and a component story show the same apps.
  */
+import type { Listing } from '@altshelf/constants/catalog'
 import { CLIP, DELTA, DELTA_BETA, DOLPHIN, FRINGE, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
 import type {
   CanonicalApp,
   CategoryCount,
   CategoryFront,
+  CategoryScope,
   DirectoryPage,
+  HealthReport,
   HubNewsItem,
   HubRepository,
   SearchResult,
@@ -20,16 +23,33 @@ import type {
 } from '@/data/hub-types'
 import type { VersionView } from '@/data/types'
 
+/** A catalogue's shelves on either side of games, or all of them, as the data layer answers them. */
+const shelvesIn = (scope?: CategoryScope): readonly Shelf[] => {
+  const isIn = (category: string | undefined): boolean =>
+    scope === undefined || ('only' in scope ? category === scope.only : category !== scope.except)
+
+  return SHELVES.filter(
+    (shelf) => shelf.kind !== 'category' || (isIn(shelf.category) && (scope === undefined || 'except' in scope))
+  ).map((shelf) => ({ ...shelf, listings: shelf.listings.filter((listing) => isIn(listing.app.category)) }))
+}
+
+/** An app with screenshots that is no game, for a hero on Apps. */
+const UTM: Listing = {
+  ...PROVENANCE,
+  app: { ...PROVENANCE.app, bundleId: 'com.utmapp.UTM', name: 'UTM', category: 'utilities' }
+}
+
 const SHELVES: readonly Shelf[] = [
-  { kind: 'featured', listings: [DELTA, PROVENANCE] },
+  { kind: 'featured', listings: [DELTA, PROVENANCE, CLIP, UTM] },
   { kind: 'recent', listings: [DELTA, CLIP] },
-  { kind: 'popular', listings: [DOLPHIN] },
+  { kind: 'popular', listings: [DOLPHIN, CLIP] },
   { kind: 'category', category: 'games', listings: [DELTA, DOLPHIN, DELTA_BETA] }
 ]
 
 const CATEGORIES: readonly CategoryCount[] = [
-  { id: 'games', count: 2 },
-  { id: 'utilities', count: 1 }
+  { id: 'games', count: 7 },
+  { id: 'utilities', count: 6 },
+  { id: 'lifestyle', count: 5 }
 ]
 
 const DIRECTORY: DirectoryPage = { sources: [STIX], total: 1 }
@@ -85,14 +105,17 @@ const STATS: Stats = {
 }
 
 /** What a page reads when the test has not said otherwise. */
-/** A category's page: Delta featured and new, Clip the most carried, STiX the source carrying most of it. */
+/** A category's page: Delta featured, Clip the most carried, STiX the source carrying most of it. */
 export const GAMES_FRONT: CategoryFront = {
   category: 'games',
-  featured: [DELTA],
-  recent: [DELTA, CLIP],
+  total: 7,
+  featured: [DELTA, PROVENANCE],
   popular: [CLIP, DELTA],
   sources: [STIX]
 }
+
+/** Another category's, for the pages that are not Games. */
+export const UTILITIES_FRONT: CategoryFront = { ...GAMES_FRONT, category: 'utilities' }
 
 /** Today with every card in it: the feature, the spotlight, another source's picks, and the shelves. */
 const TODAY: TodayFront = {
@@ -111,11 +134,20 @@ const TODAY: TodayFront = {
   news: NEWS
 }
 
+const HEALTH: HealthReport = {
+  checkedAt: '2026-09-03T00:00:00.000Z',
+  total: 2,
+  working: 1,
+  failing: [{ source: FRINGE, since: '2026-09-01T00:00:00.000Z', reason: 'slow' }]
+}
+
 const FULL: HubRepository = {
   today: () => Promise.resolve(TODAY),
   instant: () => Promise.resolve(new Date('2026-09-03T00:00:00.000Z')),
-  shelves: () => Promise.resolve(SHELVES),
-  categoryFront: (category) => Promise.resolve(category === 'games' ? GAMES_FRONT : null),
+  shelves: (_store, scope) => Promise.resolve(shelvesIn(scope)),
+  emulators: () => Promise.resolve([DELTA, DOLPHIN]),
+  categoryFront: (category) =>
+    Promise.resolve(category === 'games' ? GAMES_FRONT : category === 'utilities' ? UTILITIES_FRONT : null),
   categories: () => Promise.resolve(CATEGORIES),
   directory: () => Promise.resolve(DIRECTORY),
   canonicalApp: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? CANONICAL : null),
@@ -125,7 +157,8 @@ const FULL: HubRepository = {
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
   bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId]),
   topSources: () => Promise.resolve([STIX, FRINGE]),
-  stats: () => Promise.resolve(STATS)
+  stats: () => Promise.resolve(STATS),
+  health: () => Promise.resolve(HEALTH)
 }
 
 let current: HubRepository = FULL
@@ -147,6 +180,7 @@ export const EMPTY: Partial<HubRepository> = {
   today: () => Promise.resolve({ day: null, newAndUpdated: [], popular: [], topSources: [], news: [] }),
   instant: () => Promise.resolve(null),
   shelves: () => Promise.resolve([]),
+  emulators: () => Promise.resolve([]),
   categoryFront: () => Promise.resolve(null),
   categories: () => Promise.resolve([]),
   directory: () => Promise.resolve({ sources: [], total: 0 }),
@@ -157,5 +191,6 @@ export const EMPTY: Partial<HubRepository> = {
   lastIndexedAt: () => Promise.resolve(null),
   bundleIds: () => Promise.resolve([]),
   topSources: () => Promise.resolve([]),
-  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null })
+  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null }),
+  health: () => Promise.resolve({ checkedAt: null, total: 0, working: 0, failing: [] })
 }

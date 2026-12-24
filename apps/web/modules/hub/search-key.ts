@@ -16,6 +16,9 @@ export function searchPath(query: SearchQuery): string {
   if (query.category !== undefined) {
     params.set('category', query.category)
   }
+  if (query.except !== undefined) {
+    params.set('except', query.except)
+  }
   if (query.source !== undefined) {
     params.set('source', query.source)
   }

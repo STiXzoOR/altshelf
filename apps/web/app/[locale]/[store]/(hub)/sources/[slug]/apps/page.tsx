@@ -57,12 +57,12 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       appCount={store === 'all' ? source.appCount : listings.length}
       section='apps'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle title={nav('apps')} accessory={<StorePill known={storeOf(params.store)} />} />
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto max-w-(--measure) px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         <AppList
           label={nav('apps')}
           listings={listings}

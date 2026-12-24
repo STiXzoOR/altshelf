@@ -165,7 +165,7 @@ describe('hero', () => {
   it('gives the colour back after the shade has taken it, which leaves a white icon as it was', () => {
     // The filter is on the box around the shade and the veil: before them, black would dull whatever it had raised.
     const tinted = render(<Hero variant='app' title='Delta' tint='oklch(0.5 0.2 296)' art={ART} icon={<span />} />)
-    expect(tinted.container.querySelector('[data-slot="hero-field"]')).toHaveClass('saturate-275')
+    expect(tinted.container.querySelector('[data-slot="hero-field"]')).toHaveClass('saturate-325')
     expect(tinted.container.querySelector('[data-slot="hero-tint"]')).toHaveClass('bg-tint/50')
     tinted.unmount()
 

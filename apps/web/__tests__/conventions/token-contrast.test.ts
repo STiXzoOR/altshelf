@@ -387,6 +387,52 @@ describe('a card over white art', () => {
 })
 
 /**
+ * The same words on a card whose publisher chose a colour, which its picture lights (`hero-glow`). A dodge only ever
+ * brightens, and the brighter the picture the more, so a white one is the worst again.
+ */
+describe('a card lit by white art', () => {
+  const glow = blockIn(stripComments(css), '@utility hero-glow')
+  /** What the filter leaves of white: it is drawn towards the middle grey first, and darkened then. */
+  const drawn = Number(/contrast\(([\d.]+)\) brightness/.exec(glow)?.[1])
+  const light = (0.5 + drawn / 2) * Number(/brightness\(([\d.]+)\)/.exec(glow)?.[1])
+  const alpha = Number(/opacity:\s*([\d.]+)/.exec(glow)?.[1])
+
+  /** `color-dodge` as the compositing specification has it: the ground over what the light leaves. */
+  const lit = (tint: string): string => {
+    const parts = srgb(tint).map((part) => {
+      const ground = part / 255
+      return ground * (1 - alpha) + Math.min(1, ground / (1 - light)) * alpha
+    })
+    return `rgb(${parts.map((part) => Math.round(part * 255)).join(' ')})`
+  }
+  /** Every hue as light as a tint is allowed, and as vivid as sRGB holds it, and white itself. */
+  const TINTS = [
+    'oklch(1 0 0)',
+    ...Array.from({ length: 24 }, (_, index) => `oklch(0.9 0.3 ${index * 15})`),
+    ...Array.from({ length: 24 }, (_, index) => `oklch(0.7 0.1 ${index * 15})`)
+  ].map((colour) => tintPair(colour)?.tint ?? '')
+  const under = (tint: string, shade: number): string => flatten(`oklch(0 0 0 / ${shade})`, lit(tint))
+
+  const clear = blockIn(stripComments(css), '@utility material-clear')
+  const under50 = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''
+  const stops = (/--material-fill:\s*([^;]+);/.exec(clear)?.[1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+
+  it('keeps its eyebrow, its line, its labels and its pill at AA', () => {
+    expect(glow).toContain('mix-blend-mode: color-dodge;')
+    expect(stops).toHaveLength(2)
+    for (const tint of TINTS) {
+      // The shades are those of a card over white art, above.
+      expect(contrast('oklch(1 0 0 / 0.85)', under(tint, 0.2)), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('oklch(1 0 0 / 0.8)', under(tint, 0.34)), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('oklch(1 0 0)', 'oklch(1 0 0 / 0.12)', under(tint, 0.5)), tint).toBeGreaterThanOrEqual(4.5)
+      for (const stop of stops) {
+        expect(contrast('oklch(1 0 0)', stop, flatten(under50, under(tint, 0.5))), tint).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
+/**
  * A product header over the worst icon a publisher can send, a white one (the plan's amendment 35). The numbers are read
  * from the component, so a thinner shade fails here.
  */

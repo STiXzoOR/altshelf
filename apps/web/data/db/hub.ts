@@ -18,15 +18,19 @@ import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
 import { pickDaily, pickDailyApart } from '@/lib/daily'
+import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
+import { reasonOf } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
   type CategoryCount,
   type CategoryFront,
+  type CategoryScope,
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
+  type HealthReport,
   type HubNewsItem,
   type SearchQuery,
   type SearchResult,
@@ -50,11 +54,7 @@ import { scopeOf } from './store-scope.ts'
 const SHELF_SIZE = 15
 
 /** How many feature cards the featured shelf holds. */
-const FEATURED_SIZE = 12
-
-/** How many category shelves the home carries, and how many apps a category needs to earn one — a column of three. */
-const CATEGORY_SHELVES = 3
-const CATEGORY_SHELF_MIN = 3
+const FEATURED_SIZE = 6
 
 /** How many results one page of a search returns when the caller does not say. */
 // Twenty-four rather than fifty: a page of the Apps tab is a page of raw feed icons from hosts the optimiser
@@ -101,21 +101,27 @@ const withRowBlur = (listing: Listing, row: CatalogRow): Listing =>
     ? listing
     : { ...listing, app: { ...listing.app, labels: ['mature', ...listing.app.labels], sensitive: true } }
 
-export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
+/**
+ * The shelves of the whole catalogue, or of one side of it: Apps is everything but games, and Games only them.
+ *
+ * Then a shelf for each category with enough apps to fill one, the largest first. A page says how many of them it draws.
+ */
+export async function shelvesOf(store: StoreFilter, category?: CategoryScope): Promise<readonly Shelf[]> {
   const db = handle()
   const scope = scopeOf(store)
+  const now = await instantOf()
   const [featured, recent, popular, categories] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE, undefined, scope),
-    catalog.shelf(db, 'recent', SHELF_SIZE, scope),
-    catalog.shelf(db, 'popular', SHELF_SIZE, scope),
-    catalog.categories(db, scope)
+    catalog.featured(db, FEATURED_SIZE, category, scope, now),
+    catalog.shelf(db, category ?? 'recent', SHELF_SIZE, scope, now),
+    catalog.shelf(db, category === undefined ? 'popular' : { ...category, by: 'popular' }, SHELF_SIZE, scope, now),
+    // One category alone has none to divide into.
+    category !== undefined && 'only' in category ? [] : catalog.categories(db, scope, category)
   ])
 
-  // The largest categories, each with enough in it for a column of three; `categories` already answers largest
-  // first. Read after the counts rather than beside them, because the counts say which shelves exist at all.
-  const largest = categories.filter((entry) => entry.count >= CATEGORY_SHELF_MIN).slice(0, CATEGORY_SHELVES)
+  // Read after the counts rather than beside them, because the counts say which shelves exist at all.
+  const largest = categories.filter((entry) => entry.count >= CATEGORY_MINIMUM_APPS)
   const byCategory = await Promise.all(
-    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE, scope))
+    largest.map((entry) => catalog.shelf(db, { only: entry.category }, SHELF_SIZE, scope, now))
   )
 
   return [
@@ -130,7 +136,12 @@ export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
   ]
 }
 
-/** How many lockups each of a category page's shelves holds: four columns of three at 1440, as the front's. */
+/** The emulators in Games, for its shelf there and for the list behind it. */
+export async function emulatorsOf(store: StoreFilter, limit: number): Promise<readonly Listing[]> {
+  return (await catalog.emulators(handle(), limit, scopeOf(store), await instantOf())).map(toCatalogListing)
+}
+
+/** How many of a category's most carried apps its share image chooses from. */
 const CATEGORY_FRONT_SIZE = 12
 
 /** How many chart cards a category page's Top sources shelf holds. */
@@ -139,26 +150,28 @@ const CATEGORY_SOURCES = 10
 /**
  * One category's page, cached with the rest of the catalogue. `null` when the category has nothing in it at all,
  * which is what a wrong address looks like; a category with apps but no screenshots still has a page, without a
- * hero, and a category with nothing the reader's store can install has a page with empty shelves — the page says
+ * hero, and a category with nothing the reader's store can install has a page with an empty list — the page says
  * so, rather than answering a 404 to a preference (ADR 0043).
  */
 export async function categoryFrontOf(category: string, store: StoreFilter): Promise<CategoryFront | null> {
   const db = handle()
   const scope = scopeOf(store)
-  const [featured, recent, popular, top] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE, category, scope),
-    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE, scope),
-    catalog.shelf(db, { category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
+  const now = await instantOf()
+  const inIt: SearchFilters = { match: 'all', category }
+  const [total, featured, popular, top] = await Promise.all([
+    catalog.searchTotal(db, '', { ...inIt, ...(scope === undefined ? {} : { kinds: scope.kinds }) }),
+    catalog.featured(db, FEATURED_SIZE, { only: category }, scope, now),
+    catalog.shelf(db, { only: category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope, now),
     sources.top(db, CATEGORY_SOURCES, category, scope)
   ])
-  if (recent.length === 0 && (scope === undefined || (await catalog.shelf(db, { category }, 1)).length === 0)) {
+  if (total === 0 && (scope === undefined || (await catalog.searchTotal(db, '', inIt)) === 0)) {
     return null
   }
 
   return {
     category,
+    total,
     featured: featured.map(toCatalogListing),
-    recent: recent.map(toCatalogListing),
     popular: popular.map(toCatalogListing),
     sources: top.map(toSourceView)
   }
@@ -424,6 +437,32 @@ export async function lastIndexedAtOf(): Promise<string | null> {
   return (await sources.lastIndexedAt(handle()))?.toISOString() ?? null
 }
 
+const DAY_MS = 86_400_000
+
+/** The UTC day of an instant as a number. One that never was comes before them all. */
+const dayOf = (at: Date | null): number => (at === null ? 0 : Math.floor(at.getTime() / DAY_MS))
+
+/** The sources and how the last run found them. Those last read on one day stay in the slug's order. */
+export async function healthOf(): Promise<HealthReport> {
+  const rows = await sources.withLastReached(handle())
+  const asked = rows.flatMap((row) => (row.source.lastFetchedAt === null ? [] : [row.source.lastFetchedAt.getTime()]))
+  const failing = rows
+    // One that no run has asked yet has not failed to answer.
+    .filter((row) => row.source.status === 'error')
+    .toSorted((left, right) => dayOf(right.lastReachedAt) - dayOf(left.lastReachedAt))
+
+  return {
+    checkedAt: asked.length === 0 ? null : new Date(Math.max(...asked)).toISOString(),
+    total: rows.length,
+    working: rows.filter((row) => row.source.status === 'ok').length,
+    failing: failing.map((row) => ({
+      source: toSourceView(row.source),
+      since: row.lastReachedAt?.toISOString() ?? null,
+      reason: reasonOf(row.source.error)
+    }))
+  }
+}
+
 /**
  * A search.
  *
@@ -443,11 +482,13 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
 
   const filters: SearchFilters = {
     ...(query.category === undefined ? {} : { category: query.category }),
+    ...(query.except === undefined ? {} : { except: query.except }),
     ...(query.trust === undefined ? {} : { maxTrustRank: TRUST_RANK[query.trust] ?? 3 }),
     ...(query.store === undefined ? {} : { kinds: kindsFor(query.store) }),
     ...(source === undefined ? {} : { sourceId: source.id }),
     ...(query.flags === undefined || query.flags.length === 0 ? {} : { flags: query.flags }),
     ...(query.sort === undefined ? {} : { sort: query.sort }),
+    now: await instantOf(),
     limit,
     offset
   }
