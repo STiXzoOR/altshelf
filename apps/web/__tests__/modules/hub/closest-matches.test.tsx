@@ -3,7 +3,8 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { DELTA, DELTA_BETA } from '@altshelf/constants/test-support/catalog'
+import type { Listing } from '@altshelf/constants/catalog'
+import { CLIP, DELTA, DELTA_BETA } from '@altshelf/constants/test-support/catalog'
 import { toApiListing } from '@/lib/api/views'
 import { ClosestMatches, wordsOf } from '@/modules/hub/closest-matches'
 import { getQueryClient } from '@/modules/hub/query-client'
@@ -12,7 +13,7 @@ import { render } from '../../helpers/render'
 
 /** What the catalogue has that is closest to an address nobody has. */
 const asked = vi.fn<(address: URL) => void>()
-const answers = { listings: [DELTA, DELTA_BETA] }
+const answers: { listings: Listing[] } = { listings: [DELTA, DELTA_BETA] }
 
 const server = setupServer(
   http.get('*/api/v1/search', ({ request }) => {
@@ -45,13 +46,49 @@ describe('the words an address asks for', () => {
     ['/apps/com.example.x', 'com.example.x'],
     // Not an address that can be read, and no reason to fail.
     ['/apps/%E0%A4%A', '%E0%A4%A'],
+    // Our own words for a part of the site say nothing of what was looked for.
+    ['/apps/com.rileytestut.Delta/versions', 'Delta'],
+    ['/sources/gone-source/news', 'gone source'],
+    ['/news', ''],
+    // As an old site wrote its pages.
+    ['/apps/delta.html', 'delta'],
     ['/', '']
   ])('%s: %s', (pathname, words) => {
     expect(wordsOf(pathname)).toBe(words)
   })
 })
 
+describe('a long address', () => {
+  it('is cut to what a name can be, and not inside a letter', () => {
+    expect([...wordsOf(`/apps/${'é'.repeat(4000)}`)]).toHaveLength(60)
+    expect(wordsOf(`/${encodeURIComponent('😀'.repeat(100))}`)).toBe('😀'.repeat(60))
+  })
+})
+
 describe('ClosestMatches', () => {
+  it('asks once, for what the chosen store installs', async () => {
+    document.cookie = 'altshelf-store=pal; path=/'
+    render(<ClosestMatches label='Closest matches' />, { pathname: '/apps/delta' })
+    await screen.findByRole('region', { name: 'Closest matches' })
+
+    expect(asked).toHaveBeenCalledOnce()
+    expect(asked.mock.calls[0]?.[0].searchParams.get('store')).toBe('pal')
+    document.cookie = 'altshelf-store=; path=/; max-age=0'
+  })
+
+  it('never offers a mature app, and still offers two', async () => {
+    const mature: Listing = { ...CLIP, app: { ...CLIP.app, labels: ['mature'], sensitive: true } }
+    answers.listings = [mature, DELTA, DELTA_BETA]
+    render(<ClosestMatches label='Closest matches' />, { pathname: '/apps/delta' })
+    const matches = await screen.findByRole('region', { name: 'Closest matches' })
+
+    expect(
+      within(matches)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+    ).toEqual([`/apps/${DELTA.app.bundleId}`, `/apps/${DELTA_BETA.app.bundleId}`])
+  })
+
   it('shows two apps for the last part of the address, each with its Get and a link to its page', async () => {
     render(<ClosestMatches label='Closest matches' />, { pathname: '/apps/com.rileytestut.Delta' })
 
@@ -64,7 +101,6 @@ describe('ClosestMatches', () => {
     ])
     expect(within(matches).getAllByRole('button', { name: /^Get/ })).toHaveLength(2)
     expect(asked.mock.calls[0]?.[0].searchParams.get('q')).toBe('Delta')
-    expect(asked.mock.calls[0]?.[0].searchParams.get('limit')).toBe('2')
   })
 
   it('shows nothing when nothing is close, and says nothing about it', async () => {

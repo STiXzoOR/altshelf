@@ -19,7 +19,10 @@ export interface BackTarget {
  * of this site, and a browser without it follows the link too.
  */
 interface BackLinkProps extends BackTarget {
-  /** Say the label beside the arrow, for a page whose way back is not in a title or a bar. */
+  /**
+   * Say the label beside the arrow, for a page whose way back is not in a title or a bar. It then goes where it says,
+   * whatever page the reader came from.
+   */
   isNamed?: boolean
   className?: string | undefined
 }
@@ -42,7 +45,7 @@ export function BackLink(props: BackLinkProps) {
       data-slot='back-link'
       href={props.href}
       aria-label={props.isNamed === true ? undefined : props.label}
-      onClick={goBack}
+      onClick={props.isNamed === true ? undefined : goBack}
       className={props.className}
     >
       <Icon icon={ArrowLeft01Icon} size={22} strokeWidth={2.4} />

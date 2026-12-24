@@ -12,33 +12,42 @@ describe('the error boundaries', () => {
     ['the hub', HubError],
     ['a storefront', StorefrontError]
   ])('%s shows the mark and one sentence, which is the page’s heading', (_name, Boundary) => {
-    const view = render(<Boundary reset={vi.fn<() => void>()} />)
+    const view = render(<Boundary retry={vi.fn<() => void>()} />)
 
     expect(view.container.querySelector('[data-slot="logo-mark"]')).not.toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: /is not available$/ })).toBeInTheDocument()
     expect(view.container.querySelector('p')).toBeNull()
   })
 
-  it('lets a reader try the hub again, without saying why it failed', async () => {
-    const reset = vi.fn<() => void>()
-    render(<HubError reset={reset} />)
+  // `reset` draws the same failed answer again; only `retry` asks the server.
+  it.each([
+    ['the hub', HubError, 'This page is not available'],
+    ['a storefront', StorefrontError, 'This storefront is not available']
+  ])('%s asks the server again, without saying why it failed', async (_name, Boundary, title) => {
+    const retry = vi.fn<() => void>()
+    render(<Boundary retry={retry} />)
 
-    expect(screen.getByText('This page is not available')).toBeInTheDocument()
+    expect(screen.getByText(title)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(reset).toHaveBeenCalledOnce()
+    expect(retry).toHaveBeenCalledOnce()
   })
 
-  it('lets a reader try a storefront again, in the same words', async () => {
-    const reset = vi.fn<() => void>()
-    render(<StorefrontError reset={reset} />)
+  it.each([
+    ['the hub', HubError],
+    ['a storefront', StorefrontError]
+  ])('%s is the page’s main part, is read out when it comes, and leads home', (_name, Boundary) => {
+    render(<Boundary retry={vi.fn<() => void>()} />)
+    const main = screen.getByRole('main')
 
-    expect(screen.getByText('This storefront is not available')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(reset).toHaveBeenCalledOnce()
+    // "Skip to content" goes there.
+    expect(main).toHaveAttribute('id', 'main')
+    expect(main).toContainElement(screen.getByRole('alert'))
+    expect(screen.getByRole('alert')).toContainElement(screen.getByRole('heading', { level: 1 }))
+    expect(screen.getByRole('link', { name: 'Go to Today' })).toHaveAttribute('href', '/')
   })
 
   it('has no axe violations', async () => {
-    const view = render(<HubError reset={vi.fn<() => void>()} />)
+    const view = render(<HubError retry={vi.fn<() => void>()} />)
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])

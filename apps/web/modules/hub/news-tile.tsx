@@ -4,7 +4,7 @@ import { AppIcon } from '@/components/storefront/app-icon'
 import { NewsCard } from '@/components/storefront/news-card'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import type { NewsItem } from '@/data/types'
-import { storyHref, toNewsView } from '@/modules/hub/news-view'
+import { calmSource, storyHref, toNewsView } from '@/modules/hub/news-view'
 
 /** A shelf of them: most of a phone's width, so that the next one shows, two on an iPad and three on a desktop. */
 export const NEWS_COLUMNS = 'phone:[grid-auto-columns:min(78vw,320px)] tablet:shelf-cols-2 desktop:shelf-cols-3'
@@ -32,21 +32,22 @@ export function NewsTile(props: NewsTileProps) {
   const format = useFormatter()
   const view = toNewsView(format, props.item, { pinned: t('newsPinned'), now: props.own?.now ?? null })
   const isOwn = props.own !== undefined
-  // Its icons may be what the blur is there to hide, and a card has no room to ask for each.
-  const isSensitive = props.item.sensitive === true
+  const source = calmSource(props.source)
 
-  const icon = isSensitive ? undefined : props.listing === undefined ? (
-    <SourceIcon source={props.source} size='hero' />
-  ) : (
-    <AppIcon app={props.listing.app} size='hero' revealLabel={notices('reveal')} />
-  )
+  // A card has no room to ask for a mature app's icon, so its source's stands there.
+  const icon =
+    props.listing === undefined || props.item.sensitive === true ? (
+      <SourceIcon source={source} size='hero' />
+    ) : (
+      <AppIcon app={props.listing.app} size='hero' revealLabel={notices('reveal')} />
+    )
 
   return (
     <NewsCard
       item={view}
       href={storyHref(props.source.slug, props.item.id)}
       byline={isOwn ? view.dateLabel : props.source.name}
-      bylineIcon={isOwn || isSensitive ? undefined : <SourceIcon source={props.source} />}
+      bylineIcon={isOwn ? undefined : <SourceIcon source={source} />}
       icon={icon}
       revealLabel={notices('reveal')}
       {...(props.level === undefined ? {} : { level: props.level })}

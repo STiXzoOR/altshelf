@@ -11,7 +11,7 @@
  */
 import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
-import { type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
+import { isMatureSource, type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
 import type { LabelledNews } from '@altshelf/db/repository/news'
 import type { SourceDetailRow } from '@altshelf/db/repository/sources'
 import { archiveUrl } from '@altshelf/db/repository/versions'
@@ -176,7 +176,8 @@ export function toSourceView(row: SourceRow): SourceView {
     flags: row.flags,
     health: healthOf(row),
     appCount: row.appCount,
-    ...(row.website === null ? {} : { website: row.website })
+    ...(row.website === null ? {} : { website: row.website }),
+    ...(isMatureSource(row) ? { sensitive: true } : {})
   }
 }
 
@@ -190,7 +191,7 @@ export function toSourceDetail(row: SourceDetailRow): SourceDetail {
     featuredApps: row.featuredApps,
     feedUrl: row.url,
     hasPalApp: row.hasPalApp,
-    sensitive: row.feedNsfw || row.flags.includes('nsfw'),
+    sensitive: isMatureSource(row),
     ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() })
   }
 }

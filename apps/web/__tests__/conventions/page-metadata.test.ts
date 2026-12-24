@@ -194,7 +194,7 @@ describe('a page about something for adults', () => {
     const listing = { ...catalogStub.APP.listing, app: { ...catalogStub.APP.listing.app, sensitive: true } }
     stubHub({
       canonicalApp: () => Promise.resolve({ ...hubStub.CANONICAL, listing }),
-      story: () => Promise.resolve({ ...hubStub.NEWS[0]!, sensitive: true })
+      story: () => Promise.resolve(hubStub.storyFrom({ ...hubStub.NEWS[0]!, sensitive: true }))
     })
     stubCatalog({ source: () => Promise.resolve({ ...catalogStub.SOURCE, sensitive: true }) })
 

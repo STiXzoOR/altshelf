@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { JsonLd } from '@/components/json-ld'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
-import { storyHref } from '@/modules/hub/news-view'
+import { isSameStory, storyHref } from '@/modules/hub/news-view'
 import { Story } from '@/modules/hub/story'
 import { breadcrumbs } from '@/modules/seo/structured-data'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -31,7 +31,8 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/news/
   return pageMetadata({
     title: item.title,
     description: item.caption ?? t('featureEyebrow', { source: item.sourceName }),
-    canonical: storyHref(item.sourceSlug, item.id),
+    // Mirrors repeat a story, and it has one address: where the source News credits has it.
+    canonical: storyHref(item.original.slug, item.original.id),
     isMature: item.sensitive === true
   })
 }
@@ -47,7 +48,7 @@ export default async function StoryPage(props: PageProps<'/[locale]/[store]/news
   }
   const t = await getTranslations('hub')
   const [newest, now] = await Promise.all([hub().news(MORE + 1, store), hub().instant()])
-  const more = newest.filter((other) => other.id !== item.id || other.sourceSlug !== item.sourceSlug).slice(0, MORE)
+  const more = newest.filter((other) => !isSameStory(other, item)).slice(0, MORE)
 
   return (
     <HubChrome section='today'>

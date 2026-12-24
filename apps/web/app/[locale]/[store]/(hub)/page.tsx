@@ -21,7 +21,7 @@ import { categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { listHref } from '@/modules/hub/list-address'
 import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
-import { storyHref } from '@/modules/hub/news-view'
+import { isSameStory, storyHref } from '@/modules/hub/news-view'
 import { organization, webSite } from '@/modules/seo/structured-data'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -189,7 +189,7 @@ async function Front(props: FrontProps) {
     )
 
   // The story that leads the page is not said twice, under a mirror's name either.
-  const news = front.news.filter((item) => item.title !== feature?.item.title || item.date !== feature.item.date)
+  const news = front.news.filter((item) => feature === undefined || !isSameStory(item, feature.item))
 
   return (
     <>

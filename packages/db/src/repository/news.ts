@@ -1,5 +1,5 @@
 /** The seam a source's news is read through. */
-import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
@@ -32,6 +32,14 @@ export interface NewsWithSource extends LabelledNews {
 export interface NewsStory extends NewsWithSource {
   /** The catalogue's row of the app, where the store can install the recommended copy and not this source's. */
   recommended: CatalogRow | null
+  /** The catalogue's row of the app whatever the store, which says whether its icon is covered; `null` without one. */
+  known: CatalogRow | null
+}
+
+/** Which source's item a story is, of all that carry it. */
+export interface StoryOrigin {
+  sourceSlug: string
+  identifier: string
 }
 
 /** Both tables an item's row is judged by. The catalogue's row is the named app's, and most items have none. */
@@ -101,8 +109,36 @@ export const news = {
 
     return rows.map((row) => ({
       ...toNewsWithSource(row),
+      known: row.known,
       recommended: row.app === null && row.known !== null && isInScope(row.known.kinds, scope) ? row.known : null
     }))[0]
+  },
+
+  /**
+   * Where a story is first: at the source `recent` credits, of all that carry the same title on the same date. For every
+   * store, because a page has one address whatever store its reader has.
+   */
+  async original(db: Db, item: NewsWithSource): Promise<StoryOrigin> {
+    const own = { sourceSlug: item.sourceSlug, identifier: item.identifier }
+    if (item.title === null) {
+      return own
+    }
+
+    const [first] = await db
+      .select({ sourceSlug: sourcesTable.slug, identifier: newsTable.identifier })
+      .from(newsTable)
+      .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .where(
+        and(
+          eq(newsTable.title, item.title),
+          item.date === null ? isNull(newsTable.date) : eq(newsTable.date, item.date)
+        )
+      )
+      .orderBy(tierOrder, trustOrder, asc(sourcesTable.slug), asc(newsTable.identifier))
+      .limit(1)
+
+    // A source's own two items are never one.
+    return first === undefined || first.sourceSlug === own.sourceSlug ? own : first
   },
 
   /**

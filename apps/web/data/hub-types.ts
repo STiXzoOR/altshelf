@@ -117,10 +117,19 @@ export interface HubNewsItem extends NewsItem {
   listing?: Listing
 }
 
+/** What the address of one news item is made of. */
+export interface StoryAddress {
+  slug: string
+  /** The feed's own identifier. */
+  id: string
+}
+
 /** One news item for its own page. */
 export interface HubStory extends HubNewsItem {
   /** The slug of the item's own source, unless the app comes from the one the catalogue recommends. */
   getFrom?: string
+  /** Where the story is first: at the source News credits, of all that carry it. Its own source and id for most. */
+  original: StoryAddress
 }
 
 /**

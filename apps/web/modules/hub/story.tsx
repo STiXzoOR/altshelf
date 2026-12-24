@@ -13,7 +13,8 @@ import { Sensitive } from '@/components/storefront/sensitive'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import type { HubNewsItem, HubStory } from '@/data/hub-types'
 import { isOptimisableImage } from '@/lib/image-hosts'
-import { storyHref, toNewsView } from '@/modules/hub/news-view'
+import { tintStyle } from '@/lib/tint'
+import { calmSource, storyHref, toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { appTarget } from '@/modules/storefront/get-links'
 
@@ -22,37 +23,43 @@ function webPageOf(url: string | undefined): string | undefined {
   return url !== undefined && URL.canParse(url) && /^https?:$/.test(new URL(url).protocol) ? url : undefined
 }
 
-/** The picture's place before it has loaded: its real shape is not in the feed, and takes over when it is here. */
-const PICTURE = { width: 1200, height: 800 } as const
-
 interface PictureProps {
   src: string
+  tint: string | undefined
   isSensitive: boolean
   revealLabel: string
 }
 
+/**
+ * The whole picture, in room it has from the start, so the words under it never move.
+ *
+ * No feed says what shape a picture has and nothing measures it, so the room is that of the most common one, a square, up
+ * to a height that leaves the title and the words on a desktop's screen. What the picture leaves of it is the item's
+ * colour.
+ */
 function Picture(props: PictureProps) {
   const image = (
     <Image
       data-slot='story-image'
       src={props.src}
       alt=''
-      {...PICTURE}
+      fill
       sizes='(min-width: 940px) 860px, 92vw'
       priority
       unoptimized={!isOptimisableImage(props.src)}
-      className='h-auto w-full'
+      className='object-contain'
     />
   )
 
   return (
     <div
       data-slot='story-picture'
+      style={tintStyle(props.tint)}
       // A picture that failed leaves the words, and no empty frame.
-      className='overflow-hidden rounded-4xl bg-muted shadow-[0_4px_14px_oklch(0_0_0/0.07)] ring-1 ring-foreground/5 phone:rounded-3xl has-data-broken:hidden dark:shadow-[0_4px_14px_oklch(0_0_0/0.4)]'
+      className='relative aspect-square max-h-140 w-full overflow-hidden rounded-4xl bg-tint text-white shadow-[0_4px_14px_oklch(0_0_0/0.07)] ring-1 ring-foreground/5 phone:rounded-3xl has-data-broken:hidden dark:shadow-[0_4px_14px_oklch(0_0_0/0.4)] [&_[data-slot=sensitive-content]]:size-full'
     >
       {props.isSensitive ? (
-        <Sensitive revealLabel={props.revealLabel} labelled>
+        <Sensitive revealLabel={props.revealLabel} labelled className='absolute inset-0'>
           {image}
         </Sensitive>
       ) : (
@@ -88,7 +95,7 @@ function MoreRow(props: MoreProps) {
         </span>
       )}
       <span className='min-w-0'>
-        <span className='line-clamp-2 text-title-3 font-semibold break-words group-hover/row:underline'>
+        <span dir='auto' className='line-clamp-2 text-title-3 font-semibold break-words group-hover/row:underline'>
           {item.title}
         </span>
         <span className='block truncate text-callout text-muted-foreground'>{item.sourceName}</span>
@@ -98,8 +105,8 @@ function MoreRow(props: MoreProps) {
 }
 
 /**
- * One item of the news (redesign, approved 2026-12-23): the way back, the day, the title, who published it, its picture in
- * its own shape, its words, the app it is about with its Get, and more news.
+ * One item of the news (redesign, approved 2026-12-23): the way back, the day, the title, who published it, its
+ * whole picture, its words, the app it is about with its Get, and more news.
  *
  * Every word of it is the publisher's and is never translated. Where they linked a page of their own, the words end with
  * the way to it.
@@ -136,7 +143,10 @@ export function Story(props: StoryProps) {
               {view.dateLabel}
             </p>
           )}
-          <h1 className='max-w-full text-4xl/[1.1] font-bold tracking-tight text-balance break-words phone:text-large-title'>
+          <h1
+            dir='auto'
+            className='max-w-full text-4xl/[1.1] font-bold tracking-tight text-balance break-words phone:text-large-title'
+          >
             {item.title}
           </h1>
           <IntentLink
@@ -144,20 +154,25 @@ export function Story(props: StoryProps) {
             className='flex min-h-11 items-center gap-2.5 rounded-xs text-title-3 font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
           >
             <span className='size-8 shrink-0'>
-              <SourceIcon source={item.source} />
+              <SourceIcon source={calmSource(item.source)} />
             </span>
             {item.sourceName}
           </IntentLink>
         </header>
 
         {item.imageUrl === undefined ? null : (
-          <Picture src={item.imageUrl} isSensitive={item.sensitive === true} revealLabel={notices('reveal')} />
+          <Picture
+            src={item.imageUrl}
+            tint={item.tint}
+            isSensitive={item.sensitive === true}
+            revealLabel={notices('reveal')}
+          />
         )}
 
         {item.caption === undefined && page === undefined ? null : (
           <div className='grid max-w-[65ch] justify-items-start gap-3'>
             {item.caption === undefined ? null : (
-              <p data-slot='story-words' className='text-lg/relaxed break-words whitespace-pre-line'>
+              <p data-slot='story-words' dir='auto' className='text-lg/relaxed break-words whitespace-pre-line'>
                 {item.caption}
               </p>
             )}

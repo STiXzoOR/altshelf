@@ -1,10 +1,11 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import Story, { generateMetadata } from '@/app/[locale]/[store]/(hub)/news/[slug]/[id]/page'
-import type { HubNewsItem, HubRepository } from '@/data/hub-types'
+import type { HubRepository, HubStory } from '@/data/hub-types'
 import { expectNotFound } from '../helpers/catalog'
-import { NEWS, OTHER_NEWS, resetHub, stubHub } from '../helpers/hub.ts'
+import { NEWS, OTHER_NEWS, resetHub, storyFrom, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { render, renderPage } from '../helpers/render'
 
@@ -14,14 +15,14 @@ vi.mock('@/data/hub', async () => {
 })
 
 const PICTURE = 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png'
-const ITEM: HubNewsItem = { ...NEWS[0]!, imageUrl: PICTURE, url: 'https://example.invalid/news/delta' }
+const ITEM = storyFrom({ ...NEWS[0]!, imageUrl: PICTURE, url: 'https://example.invalid/news/delta' })
 
 const at = (slug = 'stix', id = 'delta-1-7', store = 'all') => ({
   params: Promise.resolve({ locale: 'en-GB', store, slug, id }),
   searchParams: Promise.resolve({})
 })
 
-const show = async (item: HubNewsItem) => {
+const show = async (item: HubStory) => {
   stubHub({ story: () => Promise.resolve(item) })
   return renderPage(await Story(at()))
 }
@@ -54,12 +55,22 @@ describe('one item of the news', () => {
   it('leads back to the news', async () => {
     const view = await show(ITEM)
 
-    expect(view.container.querySelector('[data-slot="back-link"]')).toHaveAttribute('href', '/news')
+    const back = view.container.querySelector('[data-slot="back-link"]')
+    expect(back).toHaveAttribute('href', '/news')
+
+    // It says News, so it goes there, whatever page the reader came from.
+    vi.stubGlobal('navigation', { canGoBack: true })
+    const goBack = vi.spyOn(globalThis.history, 'back').mockImplementation(() => undefined)
+    await userEvent.click(back!)
+    expect(goBack).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 
-  it('shows the picture in its own shape, and none where there is none', async () => {
+  it('shows the whole picture in room it has from the start, so the words never move, and none where there is none', async () => {
     const view = await show(ITEM)
-    expect(view.container.querySelector('[data-slot="story-image"]')).toHaveClass('h-auto', 'w-full')
+    const frame = view.container.querySelector('[data-slot="story-picture"]')
+    expect(frame).toHaveClass('aspect-square', 'max-h-140', 'bg-tint')
+    expect(frame?.querySelector('[data-slot="story-image"]')).toHaveClass('object-contain')
 
     const { imageUrl: _image, ...bare } = ITEM
     const without = await show(bare)
@@ -95,7 +106,7 @@ describe('one item of the news', () => {
   })
 
   it('has no such heading for an item that names no app', async () => {
-    await show(OTHER_NEWS)
+    await show(storyFrom(OTHER_NEWS))
 
     expect(screen.queryByRole('region', { name: 'In this story' })).toBeNull()
   })
@@ -113,6 +124,37 @@ describe('one item of the news', () => {
       '/news/fringe/c',
       '/news/fringe/d'
     ])
+  })
+
+  it('does not offer the same story from the source it was copied from', async () => {
+    const original = { ...ITEM, id: 'original', sourceSlug: 'fringe', sourceName: 'Fringe Repo' }
+    stubHub({ story: () => Promise.resolve(ITEM), news: () => Promise.resolve([original, OTHER_NEWS]) })
+    await renderPage(await Story(at()))
+    const more = within(screen.getByRole('region', { name: 'More news' })).getByRole('list')
+
+    expect(within(more).getAllByRole('link')).toHaveLength(1)
+    expect(within(more).queryByText(ITEM.title)).toBeNull()
+  })
+
+  it('lays the publisher’s words out in their own direction', async () => {
+    const view = await show(ITEM)
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('dir', 'auto')
+    expect(view.container.querySelector('[data-slot="story-words"]')).toHaveAttribute('dir', 'auto')
+  })
+
+  it('shows a mature source by its initial, never by its icon', async () => {
+    const icon = (view: Awaited<ReturnType<typeof show>>) =>
+      view.container.querySelector('main [data-slot="source-icon"] img')
+    expect(icon(await show(ITEM))).not.toBeNull()
+
+    expect(icon(await show({ ...ITEM, source: { ...ITEM.source, flags: ['nsfw'], sensitive: true } }))).toBeNull()
+  })
+
+  it('has the address of the source it is credited to, wherever it is read', async () => {
+    stubHub({ story: () => Promise.resolve({ ...ITEM, original: { slug: 'fringe', id: 'first/one' } }) })
+
+    expect((await generateMetadata(at())).alternates?.canonical).toBe('/news/fringe/first%2Fone')
   })
 
   it('leaves a mature picture out of those rows, which have no room to ask', async () => {
@@ -142,7 +184,7 @@ describe('one item of the news', () => {
   })
 
   it('describes itself for a link preview, at an address that can be read back', async () => {
-    stubHub({ story: () => Promise.resolve({ ...ITEM, id: 'v1/2 beta' }) })
+    stubHub({ story: () => Promise.resolve(storyFrom({ ...ITEM, id: 'v1/2 beta' })) })
     const metadata = await generateMetadata(at('stix', 'v1%2F2%20beta'))
 
     expect(metadata.title).toBe('Delta 1.7 adds Nintendo DS')

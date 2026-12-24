@@ -505,6 +505,39 @@ describe('one item of the news', () => {
     })
   })
 
+  it('covers the app’s icon where the catalogue’s copy is mature, though its own source is not', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedDecided(db, 'games')
+      await db.update(catalogTable).set({ labels: ['mature'] })
+      await seedNews(db, { identifier: 'one' })
+
+      const story = await storyOf(SLUG, 'one', 'all')
+
+      expect(story?.sensitive).toBe(true)
+      expect(story?.listing?.app.sensitive).toBe(true)
+      expect(story?.listing?.app.labels).toContain('mature')
+    })
+  })
+
+  it('has one address for a story that several carry: the one of the source News credits', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await db.update(sourcesTable).set({ trust: 'unverified', origins: ['altstore-pal-trusted'] })
+      await db
+        .insert(sourcesTable)
+        .values({ id: SECOND_ID, slug: 'a-mirror', url: `https://${SECOND_ID}/apps.json`, trust: 'unverified' })
+      await seedNews(db, { identifier: 'one', title: 'Out now' })
+      await db
+        .insert(newsTable)
+        .values((await db.select().from(newsTable)).map((row) => ({ ...row, sourceId: SECOND_ID, identifier: 'copy' })))
+
+      expect((await storyOf('a-mirror', 'copy', 'all'))?.original).toEqual({ slug: SLUG, id: 'one' })
+      expect((await storyOf(SLUG, 'one', 'all'))?.original).toEqual({ slug: SLUG, id: 'one' })
+    })
+  })
+
   it('gets the app from the recommended source where its own does not say how it installs', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
@@ -1077,6 +1110,71 @@ describe('today (redesign spec §7.6)', () => {
         expect(new Set(apps).size, `${day}`).toBe(apps.length)
         expect(new Set(slugs).size, `${day}`).toBe(3)
       }
+    })
+  })
+
+  it('keeps both cards full where sources feature the same apps, and shows each app once', async () => {
+    await withCatalogDb(async (db) => {
+      const shared = Array.from({ length: 5 }, (_, index) => `com.shared.${index}`)
+      // Only one of them can be in the spotlight, which so is the picks' own source on some days.
+      await givenThree(db, INDEXED, (index) => ({ featuredApps: shared, ...(index === 1 ? {} : { headerUrl: null }) }))
+      await db.delete(newsTable)
+      for (const sourceId of SOURCES) {
+        await db
+          .insert(appsTable)
+          .values(shared.map((bundleId) => ({ sourceId, bundleId, name: bundleId, kinds: ['ipa'] })))
+      }
+
+      for (const day of ['2026-10-18', '2026-10-19', '2026-10-20']) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('all')
+        const picked = front.picks?.listings.map((listing) => listing.app.bundleId) ?? []
+        const lit = front.spotlight?.featured.map((listing) => listing.app.bundleId) ?? []
+
+        expect(front.spotlight?.source.slug, day).toBe('bravo')
+        expect(front.picks?.source.slug, day).not.toBe('bravo')
+        expect([picked.length, lit.length].toSorted(), day).toEqual([3, 5])
+        expect(new Set([...picked, ...lit]).size, day).toBe(8)
+      }
+    })
+  })
+
+  it('goes on to the seventh app that is vouched for before any that is not', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED, (index) => (index < 2 ? { origins: ['altstore-pal-trusted'] } : {}))
+      await db.delete(newsTable)
+      await db.insert(catalogTable).values({
+        bundleId: 'com.alpha.old',
+        canonicalSourceId: 'alpha',
+        sourceIds: ['alpha'],
+        sourceCount: 1,
+        name: 'Old',
+        kinds: ['ipa'],
+        labels: [],
+        latestDate: new Date('2024-01-01T00:00:00.000Z')
+      })
+      await givenFeatured(db)
+
+      expect((await todayOf('all')).app?.app.bundleId).toBe('com.alpha.old')
+    })
+  })
+
+  it('offers six sources to start with', async () => {
+    await withCatalogDb(async (db) => {
+      for (let index = 0; index < 8; index += 1) {
+        const id = `source-${index}`
+        await db.insert(sourcesTable).values({
+          id,
+          slug: id,
+          name: id,
+          url: `https://${id}.example`,
+          trust: 'community',
+          status: 'ok',
+          appCount: 1
+        })
+      }
+
+      expect((await todayOf('all')).topSources).toHaveLength(6)
     })
   })
 

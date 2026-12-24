@@ -16,6 +16,7 @@ import type {
   HealthReport,
   HubNewsItem,
   HubRepository,
+  HubStory,
   SearchResult,
   Shelf,
   Stats,
@@ -98,6 +99,12 @@ export const NEWS: readonly HubNewsItem[] = [
 ]
 
 /** What a second source said, with no picture and about no app. */
+/** An item as its own page reads it: first at its own source, as most are. */
+export const storyFrom = (item: HubNewsItem): HubStory => ({
+  ...item,
+  original: { slug: item.sourceSlug, id: item.id }
+})
+
 export const OTHER_NEWS: HubNewsItem = {
   id: 'fringe-moves',
   title: 'Fringe Repo has moved',
@@ -170,8 +177,10 @@ const FULL: HubRepository = {
   canonicalApp: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? CANONICAL : null),
   versions: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? VERSIONS : []),
   news: () => Promise.resolve(NEWS),
-  story: (slug, id) =>
-    Promise.resolve([...NEWS, OTHER_NEWS].find((item) => item.sourceSlug === slug && item.id === id) ?? null),
+  story: (slug, id) => {
+    const item = [...NEWS, OTHER_NEWS].find((entry) => entry.sourceSlug === slug && entry.id === id)
+    return Promise.resolve(item === undefined ? null : storyFrom(item))
+  },
   search: () => Promise.resolve(RESULTS),
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
   appChanges: () => Promise.resolve([{ id: DELTA.app.bundleId, changed: '2026-09-01' }, { id: CLIP.app.bundleId }]),

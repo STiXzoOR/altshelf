@@ -44,6 +44,17 @@ describe('the hub news page', () => {
     expect(titles).toEqual(['Older', 'Newest'])
   })
 
+  it('shows a mature source by its initial, in the line and in place of a picture', async () => {
+    const source = { ...NEWS[0]!.source, flags: ['nsfw'] as const, sensitive: true as const }
+    const { imageUrl: _image, ...bare } = NEWS[0]!
+    stubHub({ news: () => Promise.resolve([{ ...bare, source, sensitive: true }]) })
+    const view = render(await News(params))
+
+    const icons = [...view.container.querySelectorAll('[data-slot="news-card"] [data-slot="source-icon"]')]
+    expect(icons).toHaveLength(2)
+    expect(icons.every((icon) => icon.textContent === 'S' && icon.querySelector('img') === null)).toBe(true)
+  })
+
   it('keeps every card inside its grid column, so a phone never scrolls sideways', async () => {
     // A clamped line's minimum width is the whole line, and a grid column sizes to its item's minimum: without
     // `min-w-0` on the cell the first card ran to 630 pixels on a 390-pixel phone.

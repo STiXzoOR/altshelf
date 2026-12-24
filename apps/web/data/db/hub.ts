@@ -14,9 +14,10 @@ import { catalogLabels } from '@altshelf/db/repository/listing-labels'
 import { news, type NewsWithSource } from '@altshelf/db/repository/news'
 import { isSameToReader } from '@altshelf/db/repository/source-name'
 import { sources } from '@altshelf/db/repository/sources'
-import { type FeatureCandidate, today } from '@altshelf/db/repository/today'
+import { type AppCandidate, type FeatureCandidate, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
 import { inTiers, inTurns } from '@altshelf/db/repository/vouched'
+import type { AppRow } from '@altshelf/db/schema/apps'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
 import type { SourceRow } from '@altshelf/db/schema/sources'
@@ -399,12 +400,19 @@ export async function storyOf(slug: string, id: string, store: StoreFilter): Pro
     return null
   }
 
+  const listing = row.recommended === null ? item.listing : toCatalogListing(row.recommended)
+  const original = await news.original(handle(), row)
+
   return {
     ...item,
     ...(item.listing === undefined ? {} : { getFrom: item.sourceSlug }),
-    ...(row.recommended === null ? {} : { listing: toCatalogListing(row.recommended) })
+    // The catalogue's copy may be mature where this source's says nothing of it, as on the app's own page.
+    ...(listing === undefined ? {} : { listing: row.known === null ? listing : withRowBlur(listing, row.known) }),
+    original: { slug: original.sourceSlug, id: original.identifier }
   }
 }
+
+const idsOf = (apps: readonly AppRow[] = []): string[] => apps.map((app) => app.bundleId)
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
 async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
@@ -421,47 +429,44 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
   const isFeatured = (candidate: OfSource): boolean =>
     feature !== undefined && isSameToReader(candidate.source, feature.source)
 
-  const lists = await today.picksCandidates(db, { scope, now, except: onFeature })
-  const inTurn = byTurn(lists.filter((candidate) => !isFeatured(candidate)))
-  const turn = firstOf(inTurn, (group) => pickDaily(group, day))
+  const turnsWithout = async (except: readonly string[]) =>
+    byTurn((await today.picksCandidates(db, { scope, now, except })).filter((candidate) => !isFeatured(candidate)))
+  // A store's own source takes turns with the others that are vouched for: alone it would have the card for good.
+  const turn = firstOf(await turnsWithout(onFeature), (group) => pickDaily(group, day))
 
   const isPicked = (candidate: OfSource): boolean => turn !== undefined && isSameToReader(candidate.source, turn.source)
-  const inPicks = new Set(turn?.apps.map((app) => app.bundleId))
-  // What the picks show leaves the spotlight, but not from the picks' own source: only one of the two cards is its.
-  const spotlights = (await today.spotlightCandidates(db, { scope, except: onFeature }))
-    .map((candidate) =>
-      isPicked(candidate)
-        ? candidate
-        : { ...candidate, featured: candidate.featured.filter((app) => !inPicks.has(app.bundleId)) }
-    )
-    .filter((candidate) => candidate.featured.length > 0)
-  const spotlight =
-    firstOf(byTurn(spotlights), (tier) =>
-      pickDailyApart(tier, day, (candidate) => isPicked(candidate) || isFeatured(candidate))
-    ) ??
-    // Better the feature's source again than no picks.
-    spotlights.find((candidate) => !isPicked(candidate)) ??
-    spotlights[0]
-  // Differs from the turn only when the turn's source is the one source the spotlight can show.
+  const every = await today.spotlightCandidates(db, { scope, except: onFeature })
+  // Without what the picks show, so the five that are left are chosen after.
+  const free = await today.spotlightCandidates(db, { scope, except: [...onFeature, ...idsOf(turn?.apps)] })
+  const freeOf = (candidate: OfSource) =>
+    isPicked(candidate) ? undefined : free.find((other) => other.source.id === candidate.source.id)
+  // The turn goes round every candidate, and not only the free ones, which change with the picks.
+  const lit = firstOf(byTurn(every), (group) =>
+    pickDailyApart(group, day, (candidate) => freeOf(candidate) === undefined || isFeatured(candidate))
+  )
+  // Better the feature's source again than no picks, and better other picks than no spotlight.
+  const spotlight = lit === undefined ? (free.find((candidate) => !isPicked(candidate)) ?? every[0]) : freeOf(lit)
   const picks =
     spotlight !== undefined && isPicked(spotlight)
-      ? firstOf(
-          inTurn.map((group) => group.filter((candidate) => candidate !== turn)),
-          (group) => pickDaily(group, day)
+      ? firstOf(await turnsWithout([...onFeature, ...idsOf(spotlight.featured)]), (group) =>
+          pickDaily(
+            group.filter((candidate) => !isPicked(candidate)),
+            day
+          )
         )
       : turn
 
-  const onCards = new Set([
-    ...onFeature,
-    ...[...(picks?.apps ?? []), ...(spotlight?.featured ?? [])].map((app) => app.bundleId)
-  ])
+  const onCards = new Set([...onFeature, ...idsOf(picks?.apps), ...idsOf(spotlight?.featured)])
+  const isTaken = (candidate: AppCandidate): boolean => onCards.has(candidate.row.bundleId)
   // The six stay the same while the other cards change by the day, so the turn goes round all of them.
-  const app = firstOf(byTurn(leading.filter((candidate) => !onFeature.includes(candidate.row.bundleId))), (tier) =>
-    pickDailyApart(
-      tier.slice(0, FEATURED_SIZE).toSorted((left, right) => inOrder(left.row.bundleId, right.row.bundleId)),
-      day,
-      (candidate) => onCards.has(candidate.row.bundleId)
-    )
+  const app = firstOf(
+    byTurn(leading.filter((candidate) => !onFeature.includes(candidate.row.bundleId))),
+    (group) =>
+      pickDailyApart(
+        group.slice(0, FEATURED_SIZE).toSorted((left, right) => inOrder(left.row.bundleId, right.row.bundleId)),
+        day,
+        isTaken
+      ) ?? group.find((candidate) => !isTaken(candidate))
   )
 
   const headerUrl = spotlight?.source.headerUrl ?? null

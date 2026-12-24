@@ -48,6 +48,13 @@ describe('news-card', () => {
     expect(slotIn(view.container, 'news-card-caption')).toHaveClass('line-clamp-2', 'text-muted-foreground')
   })
 
+  it('lays the publisher’s words out in their own direction', () => {
+    const view = render(<NewsCard item={WITH_PICTURE!} {...shared} />)
+
+    expect(slotIn(view.container, 'news-card-title')).toHaveAttribute('dir', 'auto')
+    expect(slotIn(view.container, 'news-card-caption')).toHaveAttribute('dir', 'auto')
+  })
+
   it('has no line for a caption or a byline that is not there', () => {
     const view = render(<NewsCard item={BARE!} {...shared} byline='' />)
 

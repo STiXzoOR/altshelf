@@ -9,7 +9,9 @@ import { HubChrome } from '@/modules/hub/chrome'
 import { SEARCH_HREF } from '@/modules/shell/tabs'
 
 /** Not in any other page's first load: Next has this page ready beside every page of the site. */
-const ClosestMatches = dynamic(() => import('@/modules/hub/closest-matches').then((module) => module.ClosestMatches))
+const ClosestMatches = dynamic(() => import('@/modules/hub/closest-matches').then((module) => module.ClosestMatches), {
+  ssr: false
+})
 
 /**
  * What every address nobody has answers with (redesign §5), in the site's own chrome with nothing lit in it.

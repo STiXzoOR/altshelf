@@ -63,7 +63,7 @@ export function NewsCard(props: NewsCardProps) {
       <div
         data-slot='news-card-media'
         style={tintStyle(item.tint)}
-        className='relative aspect-3/2 shrink-0 overflow-hidden bg-tint text-white [&_[data-slot=sensitive-reveal]]:z-1'
+        className='relative aspect-3/2 shrink-0 overflow-hidden bg-tint text-white [&_[data-slot=sensitive-content]]:size-full [&_[data-slot=sensitive-reveal]]:z-1'
       >
         {picture !== null && item.sensitive === true ? (
           <Sensitive revealLabel={props.revealLabel} className='absolute inset-0'>
@@ -92,7 +92,7 @@ export function NewsCard(props: NewsCardProps) {
             <span className='truncate'>{props.byline}</span>
           </p>
         )}
-        <Heading data-slot='news-card-title' className='line-clamp-2 text-title-3 font-semibold break-words'>
+        <Heading data-slot='news-card-title' dir='auto' className='line-clamp-2 text-title-3 font-semibold break-words'>
           <IntentLink
             data-slot='news-card-link'
             href={props.href}
@@ -102,7 +102,11 @@ export function NewsCard(props: NewsCardProps) {
           </IntentLink>
         </Heading>
         {item.caption === undefined ? null : (
-          <p data-slot='news-card-caption' className='line-clamp-2 text-callout break-words text-muted-foreground'>
+          <p
+            data-slot='news-card-caption'
+            dir='auto'
+            className='line-clamp-2 text-callout break-words text-muted-foreground'
+          >
             {item.caption}
           </p>
         )}
