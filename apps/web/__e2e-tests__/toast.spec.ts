@@ -9,6 +9,20 @@ const toastTop = (page: Page) =>
 const scrollTo = (page: Page, top: number) =>
   page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), top)
 
+/** An open popover, empty or not, is a flat strip behind the clock and the address bar in Safari on an iPhone. */
+test('the region the toasts stand in is off the screen until there is one, and what reads them out is there', async ({
+  page
+}) => {
+  await page.goto('/sources/stix')
+  const region = page.locator('[data-slot="toast-region"]')
+  await expect(region).toHaveCount(1)
+
+  expect(await region.evaluate((element) => getComputedStyle(element).display)).toBe('none')
+  const live = page.locator('[aria-live="polite"][data-ui-sdk-announcer]')
+  await expect(live).toHaveCount(1)
+  expect(await live.evaluate((element) => element.checkVisibility())).toBe(true)
+})
+
 test('a toast stands at the top of an app page, and under the product bar once that has come', async ({ page }) => {
   // No share sheet and a clipboard that says yes, so that Share copies and says so, on any browser.
   await page.addInitScript(() => {
@@ -39,4 +53,31 @@ test('a toast stands at the top of an app page, and under the product bar once t
     await scrollTo(page, 0)
     await expect.poll(() => toastTop(page)).toBe(12)
   }
+})
+
+test('the product bar takes no press and no focus until the header has left', async ({ page }) => {
+  await page.goto('/sources/stix')
+  test.skip(
+    !(await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))),
+    'The bar is always there where the scroll cannot bring it'
+  )
+  const bar = page.locator('[data-slot="product-bar"]')
+  await expect(bar).toBeHidden()
+
+  // The header's own way back lies under it.
+  const taker = await bar.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const under = document.elementFromPoint(box.left + 24, box.top + box.height / 2)
+    return element.contains(under) ? 'the bar' : 'the page'
+  })
+  expect(taker).toBe('the page')
+  expect(
+    await bar.getByRole('link', { includeHidden: true }).evaluate((link) => {
+      link.focus()
+      return document.activeElement === link
+    })
+  ).toBe(false)
+
+  await scrollTo(page, 600)
+  await expect(bar).toBeVisible()
 })

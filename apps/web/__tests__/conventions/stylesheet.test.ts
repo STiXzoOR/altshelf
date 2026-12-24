@@ -520,7 +520,7 @@ describe("the token vocabulary is shadcn's", () => {
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
     // (redesign §4.2). `hero-fill` and `hero-glow` are a card's own wash, without its publisher's colour and with it, and the four
     // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `product-bar` is the bar that
-    // arrives as a phone's header leaves, and `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
+    // arrives as a phone's header leaves, `product-bar-pane` its glass, which is what moves, `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
     // does.
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
@@ -554,6 +554,7 @@ describe("the token vocabulary is shadcn's", () => {
       'ambient-glow',
       'ambient-veil',
       'product-bar',
+      'product-bar-pane',
       'product-corner',
       'toast-corner'
     ])
@@ -763,20 +764,29 @@ describe('the page wash', () => {
 /** The phone's product bar (the plan's amendment 25): no script runs for it. */
 describe('the product bar', () => {
   const bar = flat(utilityBlock('product-bar'))
-  const frames = flat(blockAt('@keyframes product-bar'))
+  const pane = flat(utilityBlock('product-bar-pane'))
+  const shows = flat(blockAt('@keyframes product-bar'))
+  const slides = flat(blockAt('@keyframes product-bar-pane'))
 
   it('arrives as the page scrolls, by moving and never by fading, because it is glass', () => {
-    expect(bar).toContain('animation-timeline: scroll(root);')
-    expect(bar).toContain('animation-range: 250px 330px;')
-    expect(frames).toContain('visibility: hidden;')
-    expect(frames).toContain('translate: 0 var(--product-bar-from);')
-    expect(frames).not.toContain('opacity')
+    for (const part of [bar, pane]) {
+      expect(part).toContain('animation-timeline: scroll(root);')
+      expect(part).toContain('animation-range: 250px 330px;')
+    }
+    expect(slides).toContain('translate: 0 var(--product-bar-from);')
+    expect(shows + slides).not.toContain('opacity')
+  })
+
+  it('takes no press and no focus until then, because the whole of it is hidden and not its pane alone', () => {
+    expect(shows).toMatch(/^from \{ visibility: hidden; \} 1% \{ visibility: visible; \}/)
   })
 
   it('is simply there where the browser cannot tie it to the scroll, with the corner buttons under it', () => {
     // Everything that hides it is inside the condition.
     expect(bar).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{ animation:/)
+    expect(pane).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{ animation:/)
     expect(bar.slice(0, bar.indexOf('@supports'))).not.toMatch(/visibility|animation/)
+    expect(pane.slice(0, pane.indexOf('@supports'))).not.toMatch(/translate|animation/)
     expect(flat(utilityBlock('product-corner'))).toContain('@supports not (animation-timeline: scroll())')
   })
 
@@ -786,7 +796,7 @@ describe('the product bar', () => {
   })
 
   it('does not slide for a reader who asked for less motion', () => {
-    expect(bar).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ --product-bar-from: 0px; \}/)
+    expect(pane).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ --product-bar-from: 0px; \}/)
   })
 })
 

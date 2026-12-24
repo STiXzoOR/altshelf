@@ -17,7 +17,11 @@ function renderBar() {
     />,
     { device: 'phone' }
   )
-  return { view, bar: view.container.querySelector('[data-slot="product-bar"]') as HTMLElement }
+  return {
+    view,
+    bar: view.container.querySelector('[data-slot="product-bar"]') as HTMLElement,
+    pane: view.container.querySelector('[data-slot="product-bar-pane"]') as HTMLElement
+  }
 }
 
 describe('product-bar', () => {
@@ -33,8 +37,17 @@ describe('product-bar', () => {
   it('is thick glass, floating at the top of a phone and nowhere else', () => {
     const shown = renderBar()
 
-    expect(shown.bar).toHaveClass('material-glass-thick', 'rounded-full', 'fixed', 'inset-x-3', 'hidden', 'phone:flex')
-    expect(shown.bar).toHaveClass('product-bar')
+    expect(shown.bar).toHaveClass('product-bar', 'fixed', 'inset-x-3', 'hidden', 'phone:block')
+    expect(shown.pane).toHaveClass('material-glass-thick', 'rounded-full')
+  })
+
+  /** Safari on an iPhone paints a flat strip behind the clock beside a fixed element whose own animation moves it. */
+  it('moves the glass inside the fixed element, and never the fixed element', () => {
+    const shown = renderBar()
+
+    expect(shown.bar.children).toHaveLength(1)
+    expect(shown.pane).toHaveClass('product-bar-pane', 'size-full')
+    expect(shown.pane).not.toHaveClass('fixed')
   })
 
   it('puts no glass inside its glass', () => {

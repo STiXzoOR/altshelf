@@ -856,29 +856,47 @@ button:not(:disabled),
 
 /*
  * A phone's product bar (redesign, amended 2026-12-23): it slides in as the product's header leaves, by the page's own
- * scroll and with no script. It moves and never fades, because it is glass. Hidden, it holds no tab stop. A browser that
- * cannot tie an animation to the scroll shows it all the time.
+ * scroll and with no script. It moves and never fades, because it is glass. Hidden, it holds no tab stop and takes no
+ * press. A browser that cannot tie an animation to the scroll shows it all the time.
+ *
+ * What is fixed stays where it is and only its pane moves. Safari on an iPhone paints a flat strip behind the clock
+ * beside a fixed element whose own animation moves it, and the page no longer runs under it (2026-12-24).
  */
 @keyframes product-bar {
   from {
     visibility: hidden;
-    translate: 0 var(--product-bar-from);
   }
   1% {
     visibility: visible;
   }
   to {
     visibility: visible;
+  }
+}
+
+@keyframes product-bar-pane {
+  from {
+    translate: 0 var(--product-bar-from);
+  }
+  to {
     translate: 0 0;
   }
 }
 
 @utility product-bar {
-  --product-bar-from: calc(-100% - 24px);
   top: var(--product-bar-top);
   height: var(--product-bar-height);
   @supports (animation-timeline: scroll()) {
     animation: product-bar linear both;
+    animation-timeline: scroll(root);
+    animation-range: 250px 330px;
+  }
+}
+
+@utility product-bar-pane {
+  --product-bar-from: calc(-100% - 24px);
+  @supports (animation-timeline: scroll()) {
+    animation: product-bar-pane linear both;
     animation-timeline: scroll(root);
     animation-range: 250px 330px;
   }
