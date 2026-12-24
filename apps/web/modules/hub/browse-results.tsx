@@ -1,7 +1,7 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { createSearchParamsCache } from 'nuqs/server'
 import { hub } from '@/data/hub'
-import { toApiListing } from '@/lib/api/views'
+import { toSearchResponse } from '@/lib/api/views'
 import { AppsFront } from '@/modules/hub/apps-front'
 import { Browse } from '@/modules/hub/browse'
 import { getQueryClient } from '@/modules/hub/query-client'
@@ -44,15 +44,9 @@ export async function BrowseResults(props: BrowseResultsProps) {
   // The island reads an infinite query — the rest arrives page by page under a Show more — so the first page is
   // set in that shape: one page, fetched at offset 0.
   queryClient.setQueryData(searchKey(query), {
-    pages: [
-      {
-        // The same mapper the endpoint publishes through, so the first page in the cache and the pages the island
-        // fetches are one shape — including the line under the name, the sensitive flag and the screenshots.
-        results: result.listings.map(toApiListing),
-        total: result.total,
-        nextOffset: result.nextOffset
-      }
-    ],
+    // The same mapper the endpoint publishes through, so the first page in the cache and the pages the island fetches are
+    // one shape.
+    pages: [toSearchResponse(result)],
     pageParams: [0]
   })
 

@@ -14,6 +14,7 @@ import {
   guideCard,
   homeCard,
   newsCard,
+  searchCard,
   sourceAppCard,
   sourceAppsCard,
   sourceCard,
@@ -68,6 +69,7 @@ describe('the site’s own pages', () => {
     expect(await newsCard(LOCALE)).toMatchObject({ shape: 'page', title: 'News' })
     expect(await aboutCard(LOCALE)).toMatchObject({ shape: 'page', title: 'About AltShelf' })
     expect(await guideCard(LOCALE)).toMatchObject({ shape: 'page', title: 'How installing works' })
+    expect(await searchCard(LOCALE)).toMatchObject({ shape: 'page', title: 'Search' })
     expect(await statusCard(LOCALE)).toMatchObject({ shape: 'page', title: 'Source health' })
   })
 

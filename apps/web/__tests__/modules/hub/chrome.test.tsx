@@ -67,7 +67,7 @@ describe('the three chromes', () => {
         ['Apps', '/apps'],
         ['Games', '/games'],
         ['Sources', '/sources'],
-        ['Search', '/apps']
+        ['Search', '/search']
       ])
       expect(within(tabs).getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
     })
@@ -180,7 +180,28 @@ describe('the hub chrome’s sidebar', () => {
   it('searches the whole catalogue from the sidebar', () => {
     render(<HubChrome section='today'>x</HubChrome>)
 
-    expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
+    expect(screen.getByRole('search', { name: 'Search apps and sources' })).toHaveAttribute('action', '/apps')
+  })
+
+  it('suggests in it once it is used, the categories first: no request is needed for those', async () => {
+    const user = userEvent.setup()
+    const categories = [{ id: 'utilities', count: 40 }] as const
+    render(
+      <VisibleCategoriesProvider categories={categories}>
+        <HubChrome section='today'>x</HubChrome>
+      </VisibleCategoriesProvider>
+    )
+    const form = screen.getByRole('search', { name: 'Search apps and sources' })
+    await user.click(within(form).getByRole('searchbox'))
+    const field = await within(form).findByRole('combobox', { name: 'Search apps and sources' })
+
+    await user.type(field, 'uti')
+    const found = await screen.findByRole('group', { name: 'Categories' })
+    expect(within(found).getByRole('option', { name: 'Utilities' })).toHaveAttribute('href', '/categories/utilities')
+
+    await user.clear(field)
+    await user.type(field, 'gam')
+    expect(await screen.findByRole('option', { name: 'Games' })).toHaveAttribute('href', '/games')
   })
 
   it('offers the five stores and every store in the lockup’s menu', async () => {
@@ -261,7 +282,7 @@ describe('the hub chrome’s sidebar', () => {
     const panel = await screen.findByRole('dialog', { name: 'Sidebar' })
 
     expect(within(panel).getByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
-    expect(within(panel).getByRole('search', { name: 'Search apps' })).toBeInTheDocument()
+    expect(within(panel).getByRole('search', { name: 'Search apps and sources' })).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: /^Store:/ })).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: 'Settings' })).toBeInTheDocument()
   })

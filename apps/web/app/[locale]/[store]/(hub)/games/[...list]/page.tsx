@@ -62,7 +62,7 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle
-            title={t('games')}
+            title={t('allGames')}
             back={{ href: GAMES_HREF, label: words('back') }}
             accessory={<StorePill known={store} />}
           />

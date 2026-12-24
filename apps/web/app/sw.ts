@@ -12,7 +12,7 @@
  * A link shared to the installed app is posted to `/share`, and never gets there: the worker keeps it in `shared` until
  * the page has read it.
  *
- * Everything else goes to the network as if there were no worker: the API, the submit flow, everything that is not a
+ * Everything else goes to the network as if there were no worker: a search, the API, the submit flow, everything that is not a
  * GET, and every other origin. Serwist's own list of caches keeps some of each, so it is not used.
  *
  * The router's own requests are never kept. Each depends on the page it was asked from, and one can be a 200 with an

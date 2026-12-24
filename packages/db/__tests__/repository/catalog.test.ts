@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { apps } from '../../src/repository/apps.ts'
 import { catalog, type SearchSort } from '../../src/repository/catalog.ts'
+import { termsOf } from '../../src/repository/similar.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../../src/schema/catalog.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
@@ -542,6 +543,265 @@ describe('catalog.searchPage', () => {
       await given(db)
 
       expect(await catalog.searchPage(db, 'zzzzqqqq', {})).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('says the match is loose when no name holds what was typed', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.searchPage(db, 'delda', {})).isLoose).toBe(true)
+      // The start of a name is what a reader who is still typing has typed.
+      expect((await catalog.searchPage(db, 'delt', {})).isLoose).toBeUndefined()
+      expect((await catalog.searchPage(db, 'delta', {})).isLoose).toBeUndefined()
+      expect((await catalog.searchPage(db, '', {})).isLoose).toBeUndefined()
+    })
+  })
+
+  it('answers what the reader can use as loose, where the name they typed is in another store', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.deltas', 'Deltas')
+      await givenApp(db, 'a.example', 'com.delting', 'Delting')
+      await recomputeCatalog(db, ['com.deltas', 'com.delting'])
+      await db
+        .update(catalogTable)
+        .set({ kinds: ['pal'] })
+        .where(eq(catalogTable.bundleId, 'com.deltas'))
+      await db
+        .update(catalogTable)
+        .set({ kinds: ['ipa'] })
+        .where(eq(catalogTable.bundleId, 'com.delting'))
+
+      const page = await catalog.searchPage(db, 'eltas', { kinds: ['ipa'] })
+
+      expect(page.rows.map((row) => row.name)).toEqual(['Delting'])
+      expect(page.isLoose).toBe(true)
+    })
+  })
+
+  it('puts the closest of loose matches first, and still pages through them', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'trusted.example', 'official')
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'trusted.example', 'com.mine', 'Minerals')
+      await givenApp(db, 'a.example', 'com.minecraft', 'Minecraft Launcher')
+      await recomputeCatalog(db, ['com.mine', 'com.minecraft'])
+
+      const names = async (offset: number) =>
+        (await catalog.searchPage(db, 'minecrat', { limit: 1, offset })).rows.map((row) => row.name)
+
+      // By trust the other one leads.
+      expect(await names(0)).toEqual(['Minecraft Launcher'])
+      expect(await names(1)).toEqual(['Minerals'])
+      expect(await names(2)).toEqual([])
+    })
+  })
+
+  it('breaks the tie before it cuts, so the best of very many is not lost', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      const many = Array.from({ length: 250 }, (_unused, index) => ({
+        sourceId: 'a.example',
+        bundleId: `com.model${index}`,
+        name: `Model ${index}`
+      }))
+      await db.insert(appsTable).values([...many, { sourceId: 'a.example', bundleId: 'com.z', name: 'Delta' }])
+      await recomputeCatalog(db, [...many.map((app) => app.bundleId), 'com.z'])
+
+      const page = await catalog.searchPage(db, 'delda', { limit: 1 })
+
+      expect(page.rows.map((row) => row.name)).toEqual(['Delta'])
+    })
+  })
+
+  it('scores the first hundred characters of a very long query, and never says a name holds it all', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      const name = `Minecraft ${'launcher and tools for every world '.repeat(3)}`.slice(0, 100)
+      await givenApp(db, 'a.example', 'com.minecraft', name)
+      await recomputeCatalog(db, ['com.minecraft'])
+
+      const page = await catalog.searchPage(db, name + 'x'.repeat(5000), {})
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.minecraft'])
+      expect(page.isLoose).toBe(true)
+    })
+  })
+
+  it('breaks a tie by how a name begins, and then by its length', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'trusted.example', 'official')
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'trusted.example', 'com.model', 'Model Viewer')
+      await givenApp(db, 'trusted.example', 'com.rune', 'DeltaRune')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.model', 'com.rune', 'com.delta'])
+
+      const page = await catalog.searchPage(db, 'delda', { limit: 3 })
+
+      expect(page.rows.map((row) => row.name)).toEqual(['Delta', 'DeltaRune', 'Model Viewer'])
+    })
+  })
+})
+
+describe('a word still being typed', () => {
+  /** Each half-word has an app that holds it whole somewhere else, which used to be the only one found. */
+  async function given(db: TestDatabase) {
+    await givenSource(db, 'trusted.example', 'official')
+    await givenSource(db, 'a.example')
+    const listed = [
+      ['trusted.example', 'com.example.tv', 'Slim TV', 'Television for you'],
+      ['trusted.example', 'com.example.fleet', 'Fleet', 'A sp camera guide'],
+      ['trusted.example', 'com.example.nicetube', 'Nice YouTube', null],
+      ['trusted.example', 'com.example.player', 'Player', 'Plays YouTube and Spotify'],
+      ['a.example', 'com.google.ios.youtube', 'YouTube', null],
+      ['a.example', 'com.spotify.client', 'Spotify', null],
+      ['a.example', 'com.example.sidestore', 'SideStore + LiveContainer', null]
+    ] as const
+    await db
+      .insert(appsTable)
+      .values(listed.map(([sourceId, bundleId, name, subtitle]) => ({ sourceId, bundleId, name, subtitle })))
+    await recomputeCatalog(
+      db,
+      listed.map((app) => app[1])
+    )
+  }
+  const found = async (db: TestDatabase, query: string) => {
+    const page = await catalog.searchPage(db, query, {})
+    return { names: page.rows.map((row) => row.name), loose: page.isLoose === true }
+  }
+
+  it('finds names that begin with it, then names that hold it, then the lines about them', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await found(db, 'you')).toEqual({ names: ['YouTube', 'Nice YouTube', 'Player', 'Slim TV'], loose: false })
+      expect(await found(db, 'sp')).toEqual({ names: ['Spotify', 'Fleet', 'Player'], loose: false })
+    })
+  })
+
+  it('leads with what many sources carry, and a few more than another is not many', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      const carried = { 'com.spoke': 4, 'com.spotify': 32, 'com.youcut': 4, 'com.youtube': 1 }
+      await givenApp(db, 'a.example', 'com.spoke', 'Spoke')
+      await givenApp(db, 'a.example', 'com.spotify', 'Spotify')
+      await givenApp(db, 'a.example', 'com.youcut', 'YouCut Editor')
+      await givenApp(db, 'a.example', 'com.youtube', 'YouTube+')
+      await recomputeCatalog(db, Object.keys(carried))
+      for (const [bundleId, sourceCount] of Object.entries(carried)) {
+        await db.update(catalogTable).set({ sourceCount }).where(eq(catalogTable.bundleId, bundleId))
+      }
+
+      expect((await found(db, 'sp')).names).toEqual(['Spotify', 'Spoke'])
+      expect((await found(db, 'you')).names).toEqual(['YouTube+', 'YouCut Editor'])
+    })
+  })
+
+  it('takes only the last word for a beginning, in any order of the words', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await found(db, 'livecontainer side')).names).toEqual(['SideStore + LiveContainer'])
+      expect((await found(db, 'nice you')).names).toEqual(['Nice YouTube'])
+      // "live" is not a word of it, and not the last one typed.
+      expect(await catalog.search(db, 'live sidestore', { match: 'text' })).toEqual([])
+    })
+  })
+
+  it('looks for no beginning in a bundle id, where every "co" is a com', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await catalog.search(db, 'co', { match: 'text' })).toEqual([])
+      expect((await found(db, 'spotify')).names).toEqual(['Spotify', 'Player'])
+    })
+  })
+
+  it.each(['C++', 'c#', 'c)'])('takes %s for the one letter in it, because the index has no signs', async (query) => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.clip', 'Clip')
+      await givenApp(db, 'a.example', 'com.compiler', 'C++ Compiler')
+      await recomputeCatalog(db, ['com.clip', 'com.compiler'])
+
+      expect((await catalog.search(db, query, { match: 'text' })).map((row) => row.name)).toEqual(['C++ Compiler'])
+    })
+  })
+
+  it('takes one letter for a word and not for a beginning', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'a', { match: 'text' })).map((row) => row.name)).toEqual(['Fleet'])
+    })
+  })
+})
+
+/** Everything one key can type, and what a paste can bring beside it. */
+const CHARACTERS = [
+  ...Array.from({ length: 128 }, (_unused, code) => String.fromCharCode(code)),
+  ...['“', '”', '’', '–', '\uD800', '\uFEFF', '\u202E', '漫', '🎮', 'é', '%00']
+]
+
+describe('a pasted article', () => {
+  it('is a search of its first words, and not an error', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.searchPage(db, 'delta '.repeat(5000), {})).rows.map((row) => row.name)).toEqual(['Delta'])
+      expect(await catalog.searchPage(db, 'zzzz '.repeat(5000), {})).toEqual({ rows: [], total: 0 })
+      expect(termsOf('word '.repeat(5000))).toHaveLength(32)
+    })
+  })
+})
+
+describe('any character a reader can type', () => {
+  it('is safe in the index and in the typo pass, alone, doubled, and beside a word', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.delta'])
+
+      for (const typed of CHARACTERS) {
+        for (const query of [
+          typed,
+          typed + typed,
+          `${typed}delta`,
+          `delta${typed}`,
+          `delta ${typed}`,
+          `${typed} delta`
+        ]) {
+          const page = await catalog.searchPage(db, query, {})
+          await catalog.search(db, query, {})
+          expect(page.rows.length, JSON.stringify(query)).toBeLessThanOrEqual(1)
+        }
+      }
+    })
+  })
+
+  it.each(['"', '*', '\0', '"" **', ' \0 '])('finds nothing for %j, which holds no word', async (query) => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.star', 'The "Star" *')
+      await recomputeCatalog(db, ['com.star'])
+
+      expect(await catalog.searchPage(db, query, {})).toEqual({ rows: [], total: 0 })
+      expect(await catalog.search(db, query, {})).toEqual([])
+      expect(await catalog.searchTotal(db, query, {})).toBe(0)
+    })
+  })
+
+  it('finds the app behind a quote that was opened and not closed', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.searchPage(db, '"del', {})).rows.map((row) => row.name)).toEqual(['Delta'])
     })
   })
 })

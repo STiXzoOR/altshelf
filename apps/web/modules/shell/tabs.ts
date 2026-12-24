@@ -8,6 +8,9 @@ import type { AppList } from '@/modules/hub/list-address'
  */
 export type HubTab = 'today' | 'apps' | 'games' | 'sources'
 
+/** Beside the four, not one of them. Its results are at `/apps`, whose address they always had. */
+export const SEARCH_HREF = '/search'
+
 export const GAMES_HREF = '/games'
 /** Every game, as a list. `/games` is the page of shelves, so the list has its order in its address, whichever it is. */
 export const GAMES_LIST: AppList = { path: GAMES_HREF, isPlain: false }

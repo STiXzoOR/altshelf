@@ -1,9 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { picturesFrom, TAKEN } from '@/lib/install-screenshots'
-import { GAMES_HREF } from '@/modules/shell/tabs'
-
-/** Where a search begins. `/search` once that page is there; `manifest.test.ts` says when. */
-const SEARCH = '/apps'
+import { GAMES_HREF, SEARCH_HREF } from '@/modules/shell/tabs'
 
 const shortcut = (name: string, url: string, picture: string) => ({
   name,
@@ -45,7 +42,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ],
     shortcuts: [
-      shortcut('Search', SEARCH, 'search'),
+      shortcut('Search', SEARCH_HREF, 'search'),
       shortcut('Games', GAMES_HREF, 'games'),
       shortcut('Sources', '/sources', 'sources')
     ],

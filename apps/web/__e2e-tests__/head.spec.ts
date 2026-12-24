@@ -41,6 +41,7 @@ test('every icon the manifest lists is there', async ({ request }) => {
 const SHARED = [
   '/',
   '/apps',
+  '/search',
   '/apps/com.rileytestut.Delta',
   '/apps/com.rileytestut.Delta/versions',
   '/categories/utilities',

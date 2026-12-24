@@ -8,6 +8,7 @@ import { BrowseResults } from '@/modules/hub/browse-results'
 import { BrowseTitle, queryIn } from '@/modules/hub/browse-title'
 import { HubChrome } from '@/modules/hub/chrome'
 import { breadcrumbs } from '@/modules/seo/structured-data'
+import { titleText } from '@/modules/seo/text'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -20,12 +21,15 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps'
   const t = await getTranslations('hub')
   const query = queryIn(await props.searchParams)
 
-  return pageMetadata({
-    title: query === '' ? t('browseTitle') : t('resultsFor', { query }),
+  const page = await pageMetadata({
+    title: t('browseTitle'),
     description: t('browseLede'),
     canonical: '/apps',
     isLeftOut: query !== ''
   })
+
+  // The tab alone: a preview's picture is drawn from its title, and is not drawn for whatever is in an address.
+  return query === '' ? page : { ...page, title: titleText(t('resultsFor', { query })) }
 }
 
 /** What the shell shows while the results are on their way: the chips, then a lockup grid (§19.3). */
@@ -41,11 +45,13 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps'
 export default async function BrowsePage(props: PageProps<'/[locale]/[store]/apps'>) {
   const routeParams = await props.params
   setRequestLocale(routeParams.locale)
+  const search = await props.searchParams
   const t = await getTranslations('hub')
 
   return (
     <HubChrome
-      section='apps'
+      // The results are at this address, and Search is where a reader came from.
+      section={search['q'] === undefined || search['q'] === '' ? 'apps' : 'search'}
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           {/* "Results for “…”" over a search, as apps.apple.com names its search page. Awaited rather than

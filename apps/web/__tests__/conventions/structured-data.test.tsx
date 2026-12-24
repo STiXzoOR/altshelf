@@ -136,6 +136,7 @@ describe('the way to a page', () => {
       ]
     ],
     ['status', ['/', '/sources', '/status']],
+    ['search', ['/', '/search']],
     ['guide', ['/', '/guide']]
   ])('/%s', async (page, trail) => {
     const crumbs = (await thingsOn(page)).find((thing) => thing['@type'] === 'BreadcrumbList')

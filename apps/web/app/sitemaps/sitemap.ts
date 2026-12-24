@@ -5,7 +5,7 @@ import { OFFERED_LOCALES } from '@/i18n/offered'
 import { localePath } from '@/i18n/paths'
 import { siteUrl } from '@/lib/site'
 import { categoryHref, listedCategories } from '@/modules/hub/categories'
-import { EMULATORS_HREF, GAMES_HREF } from '@/modules/shell/tabs'
+import { EMULATORS_HREF, GAMES_HREF, SEARCH_HREF } from '@/modules/shell/tabs'
 
 /**
  * Every page worth finding, in as many files as it takes. `app/sitemap.xml/route.ts` is the index of them, and a
@@ -30,6 +30,7 @@ const OWN = [
   `${GAMES_HREF}/sources`,
   EMULATORS_HREF,
   '/sources',
+  SEARCH_HREF,
   '/news',
   '/guide',
   '/about',
