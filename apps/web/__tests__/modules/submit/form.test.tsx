@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -24,12 +24,14 @@ async function submitValid() {
 }
 
 beforeEach(() => {
+  sessionStorage.clear()
   stubMatchMediaAtWidth(1280)
   actionSpy.mockReset()
   givenAction({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' })
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   document.documentElement.classList.remove('dark')
 })
 
@@ -205,5 +207,100 @@ describe('the submit form after a link was shared to the app', () => {
 
     render(<SubmitForm action={actionSpy} />)
     expect(screen.getByLabelText('Source URL')).toHaveValue('')
+  })
+})
+
+describe('what the reader typed, when the form is opened again in the same tab', () => {
+  const fill = async () => {
+    await user.type(screen.getByLabelText('Source URL'), 'https://example.com/source.json')
+    await user.type(screen.getByLabelText('GitHub username'), 'octocat')
+    await user.click(screen.getByRole('radio', { name: 'I found it' }))
+    await user.type(screen.getByLabelText('Notes'), 'Kept current.')
+  }
+
+  it('is there again', async () => {
+    const first = render(<SubmitForm action={actionSpy} />)
+    await fill()
+    first.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('https://example.com/source.json')
+    expect(screen.getByLabelText('GitHub username')).toHaveValue('octocat')
+    expect(screen.getByRole('radio', { name: 'I found it' })).toBeChecked()
+    expect(screen.getByLabelText('Notes')).toHaveValue('Kept current.')
+  })
+
+  it('is forgotten once it was submitted, and not where that was refused', async () => {
+    givenAction({ ok: false, reason: 'unreachable' })
+    const refused = render(<SubmitForm action={actionSpy} />)
+    await fill()
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    await screen.findByRole('alert')
+    refused.unmount()
+
+    givenAction({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' })
+    const again = render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Notes')).toHaveValue('Kept current.')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    await screen.findByText('Thanks. A maintainer will review it.')
+    again.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+    expect(screen.getByLabelText('GitHub username')).toHaveValue('')
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+  })
+
+  it('is forgotten where the source is listed already, because nothing of it is left to send', async () => {
+    givenAction({ ok: false, reason: 'duplicate', slug: 'delta' })
+    const first = render(<SubmitForm action={actionSpy} />)
+    await fill()
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(document.querySelector('[data-slot="submit-duplicate"]')).toBeInTheDocument())
+    first.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+  })
+
+  it('gives way to an address from elsewhere, whose notes are still to be written', async () => {
+    const first = render(<SubmitForm action={actionSpy} />)
+    await fill()
+    first.unmount()
+
+    sessionStorage.setItem('altshelf-submit-url', 'https://example.com/other.json')
+    const offered = render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('https://example.com/other.json')
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+    expect(screen.getByRole('radio', { name: 'I found it' })).not.toBeChecked()
+    // Who the reader is has not changed.
+    expect(screen.getByLabelText('GitHub username')).toHaveValue('octocat')
+    offered.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+  })
+
+  it('opens empty where what is stored cannot be read', () => {
+    for (const stored of ['not json', 'null', '{"url":1,"notes":[],"relationship":"owner"}']) {
+      sessionStorage.setItem('altshelf-submit-form', stored)
+      const view = render(<SubmitForm action={actionSpy} />)
+      expect(screen.getByLabelText('Source URL')).toHaveValue('')
+      expect(screen.getByLabelText('Notes')).toHaveValue('')
+      view.unmount()
+    }
+  })
+
+  it('leaves the form as it is where storage is refused', async () => {
+    const refuse = () => {
+      throw new DOMException('refused', 'SecurityError')
+    }
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(refuse)
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+
+    expect(await screen.findByText('Thanks. A maintainer will review it.')).toBeInTheDocument()
   })
 })
