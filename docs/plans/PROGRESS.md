@@ -21,7 +21,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 54 | ✅ complete |
 | 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 15 | 🔨 in progress |
-| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 80 | 48 | 🔨 in progress |
+| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 80 | 49 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 16 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -65,7 +65,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4e | G — the furniture | 10 | 6 | 🔨 |
 | 4e | H — Get, from anywhere | 5 | 5 | ✅ |
 | 4e | I — the pages | 13 | 7 | 🔨 |
-| 4e | J — the PWA | 6 | 4 | 🔨 |
+| 4e | J — the PWA | 6 | 5 | 🔨 |
 | 4e | K — the review loop and the gate | 6 | 1 | 🔨 |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
@@ -118,7 +118,6 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | I | 54. not found, errors, and the news pages | 0/7 |
 | 4e | I | 54b. what a search engine reads | 4/5 |
 | 4e | I | 55. Phase I gate | 0/4 |
-| 4e | J | 58b. a new version arrives politely | 0/5 |
 | 4e | J | 59. Phase J gate, checked on a real iPhone | 0/5 |
 | 4e | K | 60. screenshot baselines for every page, device class and scheme | 0/8 |
 | 4e | K | 61. real devices | 0/3 |
@@ -165,4 +164,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**279 of 351 tasks settled** across 13 plan documents.
+**280 of 351 tasks settled** across 13 plan documents.

@@ -1,4 +1,4 @@
-import { assetKey, assetsOf, mayKeep } from './rules.ts'
+import { assetKey, assetsOf, deploymentOf, mayKeep } from './rules.ts'
 
 export const PAGES_CACHE = 'pages'
 export const ASSETS_CACHE = 'assets'
@@ -22,6 +22,7 @@ interface Answered extends Started {
 }
 
 interface Found extends Started {
+  request?: Request
   cachedResponse?: Response | undefined
 }
 
@@ -44,6 +45,8 @@ export class KeptPages {
   readonly #keepAsset: KeptPagesOptions['keepAsset']
   #switches = 0
   #dropped: Promise<unknown> = Promise.resolve()
+  /** Where a reader has just been shown a kept page, and of which deployment, until the page asks. */
+  readonly #shown = new Map<string, string>()
 
   constructor(options: KeptPagesOptions) {
     this.#keepAsset = options.keepAsset
@@ -62,10 +65,25 @@ export class KeptPages {
 
   /** Whether the page at an address can be shown without a network. */
   async has(address: string): Promise<boolean> {
-    await this.#dropped
-    const page = await caches.match(address, { cacheName: PAGES_CACHE, ignoreVary: true })
+    return (await this.find(address)) !== undefined
+  }
 
-    return page !== undefined && (await this.#isWhole(page))
+  /**
+   * The deployment of the page at an address, where that was just shown from here and not from the network. It answers
+   * once, to the page itself, which cannot tell: both are the same document to it, and Next takes the name out of it.
+   */
+  shownAt(address: string): string | undefined {
+    const deployment = this.#shown.get(address)
+    this.#shown.delete(address)
+
+    return deployment
+  }
+
+  /** The page kept for an address where it is of another deployment than the one a reader has. */
+  async newerThan(address: string, deployment: string): Promise<Response | undefined> {
+    const page = await this.find(address)
+
+    return page !== undefined && deploymentOf(await page.clone().text()) !== deployment ? page : undefined
   }
 
   readonly handlerWillStart = async (started: Started): Promise<void> => {
@@ -88,7 +106,21 @@ export class KeptPages {
   readonly cachedResponseWillBeUsed = async (found: Found): Promise<Response | null> => {
     const page = found.cachedResponse
 
-    return page !== undefined && this.#isCurrent(found) && (await this.#isWhole(page)) ? page : null
+    if (page === undefined || !this.#isCurrent(found) || !(await this.#isWhole(page))) {
+      return null
+    }
+    if (found.request?.destination === 'document') {
+      this.#shown.set(found.request.url, deploymentOf(await page.clone().text()))
+    }
+    return page
+  }
+
+  /** The page kept for an address, if it is whole. */
+  async find(address: string): Promise<Response | undefined> {
+    await this.#dropped
+    const page = await caches.match(address, { cacheName: PAGES_CACHE, ignoreVary: true })
+
+    return page !== undefined && (await this.#isWhole(page)) ? page : undefined
   }
 
   async #drop(address: string): Promise<void> {

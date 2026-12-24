@@ -3885,23 +3885,38 @@ Decided while building (2026-12-24):
 
 ### Task 58b: a new version arrives politely
 
-**Files.** `apps/web/app/sw.ts`, `apps/web/modules/shell/app-update.ts` (create), the toast of Task 35, the `pwa`
+**Files.** `apps/web/app/sw.ts`, `apps/web/modules/shell/app-update.tsx` (create), the toast of Task 35, the `pwa`
 messages in both catalogues; tests beside each, and `pwa.spec.ts`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - when a new service worker is waiting, a toast says "AltShelf has been updated" with "Reload". It never reloads by
     itself and never interrupts an open sheet;
   - a tab that ignores it keeps working, because its files stay available until the next deployment but one (the
     deployment's identity, ADR 0044);
   - a cached page is never older than its deployment once the network is back.
-- [ ] The kept page's half of coming back online, left here by Task 57's review (2026-12-24). The offline page reloads
+- [x] The kept page's half of coming back online, left here by Task 57's review (2026-12-24). The offline page reloads
       by itself on `online`, because there is nothing on it to lose. A kept page does not: "the banner goes, and the
       page under it, up to 30 days old, stays with nothing to say so". It is refreshed, or says that it is old.
-- [ ] A slow network, from the same review: "A slow network shows a kept page with nothing to say so. Where a page takes
+- [x] A slow network, from the same review: "A slow network shows a kept page with nothing to say so. Where a page takes
       four seconds, `navigator.onLine` is true, so there is no banner over a page up to 30 days old. The network's
       answer is kept for the next time." Decide it here, "for example by refreshing the page".
-- [ ] This replaces Task 57's `skipWaiting`.
-- [ ] Commit `feat(web): an installed app says when it has a new version`; `pnpm plan:status`.
+- [x] This replaces Task 57's `skipWaiting`.
+- [x] Commit `feat(web): an installed app says when it has a new version`; `pnpm plan:status`.
+
+**As built (2026-12-24).**
+
+- Both leftovers have one answer. The worker remembers that it showed a kept page, and the page asks it as it opens. If
+  so, the page is asked for again as soon as there is a network, and the two copies are compared by the deployment that
+  Next writes on each document. The same one is the same page, and nothing happens.
+- A newer one takes the page's place by itself where the reader has not scrolled, pressed or typed and nothing is open.
+  Otherwise a toast says "This page has been updated" with "Show". The reload is answered with the copy that has just
+  come, so a slow network is waited for once.
+- A new worker is named by the commit and not by the deployment, so the daily deployment installs none. The page knows
+  its own version (`ALTSHELF_REVISION`, which `next.config.ts` sets), and lets a worker of the same version in without a
+  word. Only a page of an older version says so.
+- "Reload" waits until the new worker has taken over and then tells every tab. A tab in which somebody is typing reloads
+  when they have finished.
+- An installed app is seldom opened anew, so it looks for a new version when it comes back, at most once an hour.
 
 Push notifications are not part of this. They need AltShelf to keep a record of each reader's device, and it keeps
 nothing about readers. That is the maintainer's decision, and it is on the main spec's §17 list.

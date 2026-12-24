@@ -74,3 +74,9 @@ export function addressOf(flight: string): string {
 
   return url.href
 }
+
+/**
+ * The deployment a document came from, which Next writes on its first element. A page changes with a deployment and at no
+ * other time (ADR 0044), so two copies that name the same one are the same page. A build without a name has none to say.
+ */
+export const deploymentOf = (html: string): string => /<html\b[^>]*\sdata-dpl-id="([^"]*)"/.exec(html)?.[1] ?? ''

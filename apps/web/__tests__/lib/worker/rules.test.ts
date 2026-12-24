@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressOf, assetKey, assetsOf, isAsset, isPage, mayKeep } from '@/lib/worker/rules'
+import { addressOf, assetKey, assetsOf, deploymentOf, isAsset, isPage, mayKeep } from '@/lib/worker/rules'
 
 const at = (path: string) => new URL(path, 'https://altshelf.app')
 
@@ -102,4 +102,16 @@ describe('the files a page cannot be shown without', () => {
 it('the page the router asks for is the address without its own mark', () => {
   expect(addressOf('https://altshelf.app/apps?q=delta&_rsc=1a2b3')).toBe('https://altshelf.app/apps?q=delta')
   expect(addressOf('https://altshelf.app/?_rsc=1a2b3')).toBe('https://altshelf.app/')
+})
+
+describe('the deployment of a page', () => {
+  it('is what the document says of itself, and not what is written in it', () => {
+    expect(
+      deploymentOf('<!DOCTYPE html><html lang="en-GB" data-dpl-id="run-1" class="a"><p data-dpl-id="run-2">')
+    ).toBe('run-1')
+  })
+
+  it('is nothing where the document says nothing', () => {
+    expect(deploymentOf('<html lang="en-GB"><p data-dpl-id="run-2">')).toBe('')
+  })
 })

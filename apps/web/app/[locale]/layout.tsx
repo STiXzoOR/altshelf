@@ -17,6 +17,7 @@ import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
 import { TAB_TITLE } from '@/lib/tab-title'
 import { QueryProvider } from '@/modules/hub/query-provider'
+import { AppUpdate } from '@/modules/shell/app-update'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
 import { StoreNews } from '@/modules/shell/store-news'
@@ -131,6 +132,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
                   <Get loadsWhenIdle>{props.children}</Get>
                 </SerwistProvider>
                 <StoreNews />
+                <AppUpdate revision={process.env.ALTSHELF_REVISION ?? ''} />
                 <DeferredImages />
                 <Toaster label={nav('notifications')} closeLabel={nav('close')} />
               </ThemeProvider>

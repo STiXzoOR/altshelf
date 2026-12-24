@@ -82,8 +82,8 @@ describe('the offline page', () => {
 })
 
 describe('the worker', () => {
-  it('takes over at once, until an update asks first', async () => {
-    expect(await worker()).toMatchObject({ skipWaiting: true, clientsClaim: true, navigationPreload: true })
+  it('waits to be let in, and then has every page that is open', async () => {
+    expect(await worker()).toMatchObject({ skipWaiting: false, clientsClaim: true, navigationPreload: true })
   })
 
   it('does not take Serwist’s own list of caches, which keeps the API and other origins’ files', () => {

@@ -1,7 +1,5 @@
 import { createSerwistRoute } from '@serwist/turbopack'
-import { spawnSync } from 'node:child_process'
 import { OFFLINE_PATHS } from '@/lib/offline-paths'
-import { revisionOf } from '@/lib/revision'
 
 /**
  * The service worker, at `/serwist/sw.js`.
@@ -14,13 +12,11 @@ import { revisionOf } from '@/lib/revision'
  * `registration.unregister()` and reloads its windows. Take `SerwistProvider` out of the layout in the same deployment,
  * or the next page registers it again. The provider's `disable` only stops new readers from getting one.
  */
-const revision = revisionOf(process.env, () => spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout)
-
 const worker = createSerwistRoute({
   swSrc: 'app/sw.ts',
   useNativeEsbuild: true,
   globPatterns: [],
-  additionalPrecacheEntries: OFFLINE_PATHS.map((url) => ({ url, revision }))
+  additionalPrecacheEntries: OFFLINE_PATHS.map((url) => ({ url, revision: process.env['ALTSHELF_REVISION'] ?? null }))
 })
 
 // Next reads these three from the source, so they are written out rather than taken from the route Serwist makes.

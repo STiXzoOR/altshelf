@@ -471,3 +471,140 @@ test('a source AltShelf does not have is offered for submission, and nothing abo
   // The post itself is the browser's to the worker, which answers it.
   expect(asked.filter((line) => line.includes('nobody-7431') && !line.includes('/share '))).toEqual([])
 })
+
+test.describe('a new deployment', () => {
+  let server: StallingServer
+
+  test.beforeEach(async ({ page, baseURL }) => {
+    server = await stallingServer(baseURL ?? '')
+    await page.goto(`${server.url}/about`)
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+    await page.goto(server.url + DELTA)
+    await kept(page, DELTA)
+  })
+
+  test.afterEach(async () => {
+    await server.close()
+  })
+
+  const deploymentOf = (page: Page) => page.evaluate(() => document.documentElement.dataset['deployed'])
+  const toast = (page: Page, words: string) => page.locator('[data-slot="toast"]').filter({ hasText: words })
+  const lookForUpdate = (page: Page) =>
+    page.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration())?.update()
+    })
+  /** A mark that a reload takes away. */
+  const mark = (page: Page) => page.evaluate(() => void document.body.setAttribute('data-seen', 'yes'))
+
+  test('says so in every tab that is open, waits for a sheet, and reloads them all when asked', async ({
+    page,
+    context
+  }) => {
+    const other = await context.newPage()
+    await other.goto(`${server.url}/about`)
+    await mark(page)
+    await mark(other)
+    await page.locator('main [data-slot="get-button"]:visible').first().click()
+    await expect(page.getByRole('dialog', { name: 'Get Delta' })).toBeVisible()
+
+    server.deploy('next')
+    await lookForUpdate(page)
+    await expect(toast(other, 'AltShelf has been updated')).toBeVisible()
+    await expect(toast(page, 'AltShelf has been updated')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(toast(page, 'AltShelf has been updated')).toBeVisible()
+    // Left alone it goes on as it was.
+    await page.waitForTimeout(1500)
+    await expect(page.locator('body')).toHaveAttribute('data-seen', 'yes')
+    await expect(other.locator('body')).toHaveAttribute('data-seen', 'yes')
+    await page.locator('main [data-slot="get-button"]:visible').first().click()
+    await expect(page.getByRole('dialog', { name: 'Get Delta' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await toast(page, 'AltShelf has been updated').getByRole('button', { name: 'Reload' }).click()
+
+    await expect(page.locator('body:not([data-seen])')).toBeVisible()
+    await expect(other.locator('body:not([data-seen])')).toBeVisible()
+    expect(await deploymentOf(page)).toBe('next')
+    expect(await deploymentOf(other)).toBe('next')
+    expect(
+      await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? 'nobody waits')
+    ).toBe('nobody waits')
+    await page.waitForTimeout(1500)
+    await expect(toast(page, 'AltShelf has been updated')).toHaveCount(0)
+  })
+
+  test('is not mentioned on a page that is already of it', async ({ page }) => {
+    server.deploy('next')
+    await page.goto(`${server.url}/about`)
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration()
+          return registration?.waiting === null && registration.installing === null
+        })
+      )
+      .toBe(true)
+    await mark(page)
+    await page.waitForTimeout(2000)
+
+    await expect(toast(page, 'AltShelf has been updated')).toHaveCount(0)
+    await expect(page.locator('body')).toHaveAttribute('data-seen', 'yes')
+  })
+
+  test('takes the place of a kept page by itself, once a slow answer has come and nothing was touched', async ({
+    page
+  }) => {
+    server.deploy('next')
+    server.stall(DELTA)
+    await page.goto(server.url + DELTA)
+    await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+    expect(await deploymentOf(page)).not.toBe('next')
+
+    server.resume()
+    await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+    await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+  })
+
+  test('is offered to a reader who has begun to read a kept page, and shown without another wait', async ({ page }) => {
+    server.deploy('next')
+    server.stall(DELTA)
+    await page.goto(server.url + DELTA)
+    await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+    await page.mouse.wheel(0, 300)
+    server.resume()
+
+    await expect(toast(page, 'This page has been updated')).toBeVisible()
+    expect(await deploymentOf(page)).not.toBe('next')
+    // The network is slow again, and the page that was offered is here.
+    server.stall(DELTA)
+    const started = Date.now()
+    await toast(page, 'This page has been updated').getByRole('button', { name: 'Show' }).click()
+    await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+    expect(Date.now() - started).toBeLessThan(2500)
+  })
+
+  test('takes the place of a page that was kept, when the network is back', async ({ page, context }) => {
+    server.deploy('next')
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByText('Showing what you saw last')).toBeVisible()
+    expect(await deploymentOf(page)).not.toBe('next')
+
+    await context.setOffline(false)
+    await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+  })
+
+  test('leaves a kept page alone that is still the same', async ({ page, context }) => {
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByText('Showing what you saw last')).toBeVisible()
+    await mark(page)
+    await context.setOffline(false)
+    await expect(page.getByText('Showing what you saw last')).toHaveCount(0)
+    await page.waitForTimeout(1500)
+
+    await expect(page.locator('body')).toHaveAttribute('data-seen', 'yes')
+    await expect(toast(page, 'This page has been updated')).toHaveCount(0)
+  })
+})

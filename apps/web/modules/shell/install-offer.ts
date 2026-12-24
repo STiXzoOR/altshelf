@@ -69,7 +69,7 @@ export function installPathOf(facts: InstallFacts): InstallPath {
   return facts.canInstall ? 'prompt' : facts.hasGuide ? 'instructions' : 'none'
 }
 
-export const INSTALL_OFFER_AFTER_VISITS = 2
+const INSTALL_OFFER_AFTER_VISITS = 2
 
 interface OfferFacts {
   visits: number

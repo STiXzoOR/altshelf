@@ -1,13 +1,29 @@
-import { createServer, request } from 'node:http'
+import { createServer, type IncomingMessage, request, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { text } from 'node:stream/consumers'
 
 export interface StallingServer {
   url: string
   /** From here on, no request for the page is answered, and none is refused. */
   stall: (pathname: string) => void
+  /** Answers what was left waiting, and everything after it. */
+  resume: () => void
+  /** From here on the site is another deployment, of another version of itself. */
+  deploy: (name: string) => void
   /** Every address that was asked for, in order. */
   asked: readonly string[]
   close: () => Promise<void>
+}
+
+/** The version of the site that is being tested, as its worker names it. */
+async function revisionOf(site: URL): Promise<string> {
+  const worker = await (await fetch(new URL('/serwist/sw.js', site))).text()
+  const revision = /revision:\s*"([^"]+)"|"revision":\s*"([^"]+)"/.exec(worker)
+  if (revision === null) {
+    throw new Error('the worker names no version')
+  }
+
+  return revision[1] ?? revision[2] ?? ''
 }
 
 /**
@@ -20,27 +36,60 @@ export async function stallingServer(site: string): Promise<StallingServer> {
   const target = new URL(site)
   const silent = new Set<string>()
   const asked: string[] = []
+  let waiting: (() => void)[] = []
+  let deployment: string | undefined
+  const revision = await revisionOf(target)
+
+  /** A document and the worker as the next deployment has them. The second mark is for a test: Next takes the first away. The scripts are the same files under another name. */
+  const asDeployed = (body: string, name: string): string =>
+    body
+      .replaceAll(revision, `${name}-version`)
+      .replaceAll(/([?&]dpl=)[\w-]+/g, `$1${name}`)
+      .replace(
+        /^(<!DOCTYPE html>)?<html([^>]*?)(?: data-dpl-id="[^"]*")?(?=[ >])/,
+        `$1<html$2 data-dpl-id="${name}" data-deployed="${name}"`
+      )
+
   const server = createServer((incoming, outgoing) => {
     asked.push(incoming.url ?? '/')
     if (silent.has(new URL(incoming.url ?? '/', site).pathname)) {
+      waiting.push(() => pass(incoming, outgoing))
       return
     }
+    pass(incoming, outgoing)
+  })
+
+  function pass(incoming: IncomingMessage, outgoing: ServerResponse): void {
+    const { 'if-none-match': _, 'if-modified-since': _since, ...unconditional } = incoming.headers
     const onward = request(
       {
         host: target.hostname,
         port: target.port,
         path: incoming.url,
         method: incoming.method,
-        headers: incoming.headers
+        // Not packed, so that it can be written over, and never "as you have it": that one is of the deployment before.
+        headers: { ...unconditional, 'accept-encoding': 'identity' }
       },
       (answer) => {
-        outgoing.writeHead(answer.statusCode ?? 502, answer.headers)
-        answer.pipe(outgoing)
+        const name = deployment
+        const isWritten =
+          /^text\/html/.test(answer.headers['content-type'] ?? '') ||
+          incoming.url?.startsWith('/serwist/sw.js') === true
+        if (name === undefined || !isWritten) {
+          outgoing.writeHead(answer.statusCode ?? 502, answer.headers)
+          answer.pipe(outgoing)
+          return
+        }
+        void text(answer).then((body) => {
+          const { 'content-length': _length, etag: _tag, ...headers } = answer.headers
+          outgoing.writeHead(answer.statusCode ?? 502, headers)
+          outgoing.end(asDeployed(body, name))
+        })
       }
     )
     onward.on('error', () => outgoing.destroy())
     incoming.pipe(onward)
-  })
+  }
   await new Promise<void>((resolve) => {
     server.listen(0, 'localhost', resolve)
   })
@@ -49,6 +98,17 @@ export async function stallingServer(site: string): Promise<StallingServer> {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     stall: (pathname) => {
       silent.add(pathname)
+    },
+    resume: () => {
+      silent.clear()
+      const answers = waiting
+      waiting = []
+      for (const answer of answers) {
+        answer()
+      }
+    },
+    deploy: (name) => {
+      deployment = name
     },
     asked,
     close: () =>

@@ -7,7 +7,7 @@ import { KeptPages, PAGES_CACHE } from '@/lib/worker/kept-pages'
  * The strategy around it is Serwist's, and `pwa.spec.ts` runs both in a browser. This holds the order of events that a
  * browser gives no way to force.
  */
-const HTML = '<script src="/_next/static/chunks/a.js?dpl=run-1"></script>'
+const HTML = '<html data-dpl-id="run-1"><script src="/_next/static/chunks/a.js?dpl=run-1"></script>'
 
 const page = (): Response => {
   const response = new Response(HTML, { headers: { 'content-type': 'text/html' } })
@@ -151,5 +151,52 @@ describe('a kept page', () => {
     pages.handlerWillStart({ state })
 
     expect(await pages.cacheWillUpdate({ response: new Response('', { status: 500 }), state })).toBeNull()
+  })
+})
+
+describe('a kept page that was shown', () => {
+  const HERE = 'https://altshelf.app/apps'
+  const shown = async (pages: KeptPages, destination: string) => {
+    const state = {}
+    pages.handlerWillStart({ state })
+    const request = new Request(HERE)
+    Object.defineProperty(request, 'destination', { value: destination })
+    await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state, request })
+  }
+
+  it('is known by its address, once', async () => {
+    const pages = kept()
+    await shown(pages, 'document')
+
+    expect(pages.shownAt('https://altshelf.app/')).toBeUndefined()
+    expect(pages.shownAt(HERE)).toBe('run-1')
+    expect(pages.shownAt(HERE)).toBeUndefined()
+  })
+
+  it('is not one that was only asked for by the page itself', async () => {
+    const pages = kept()
+    await shown(pages, '')
+
+    expect(pages.shownAt(HERE)).toBeUndefined()
+  })
+})
+
+describe('a kept page from another deployment', () => {
+  const HERE = 'https://altshelf.app/apps'
+  const keep = (html: string | undefined) => {
+    const stub = globalThis.caches as unknown as { match: (key: string) => Promise<Response | undefined> }
+    const files = stub.match
+    stub.match = async (key) => (key === HERE ? (html === undefined ? html : new Response(html)) : files(key))
+  }
+
+  it.each([
+    ['another', HTML.replaceAll('run-1', 'run-2'), true],
+    ['the same', HTML, false],
+    ['none, as nothing is kept', undefined, false],
+    ['another, but its scripts are not there', '<html data-dpl-id="run-2"><script src="/_next/static/b.js">', false]
+  ])('is newer where it is of %s', async (_, html, isNewer) => {
+    keep(html)
+
+    expect((await kept().newerThan(HERE, 'run-1')) !== undefined).toBe(isNewer)
   })
 })

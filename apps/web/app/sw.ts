@@ -18,6 +18,12 @@
  * The router's own requests are never kept. Each depends on the page it was asked from, and one can be a 200 with an
  * error in it (ADR 0048). Without an answer the router asks for the document instead, and that is what is kept.
  *
+ * A kept page can be of an older deployment, and the network can be there after all: it was slow, or it has come back. The
+ * page then asks to have itself renewed (`modules/shell/app-update.tsx`), and the copy that comes is shown at once by the
+ * reload that follows, without a second wait for the network.
+ *
+ * A new version of this worker waits until a page says that it may take over: every page open then is of the old one.
+ *
  * It reads no cookie and no storage, and sends nothing anywhere. The names of the caches carry no version, because every
  * version keeps the same things in them and a page is shown only when it is whole (`lib/worker/kept-pages.ts`).
  */
@@ -83,6 +89,38 @@ const pages = new NetworkFirst({
   plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })]
 })
 
+/** For a page that is on the screen already, which has no use for the copy it has. */
+const renewal = new NetworkFirst({
+  cacheName: PAGES_CACHE,
+  matchOptions: { ignoreVary: true },
+  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })]
+})
+
+/** The pages renewed under a reader, until the reload that shows them. */
+const renewed = new Set<string>()
+
+/** Has a page asked for again, and answers whether there is now one of another deployment than the reader's. */
+async function renew(address: string, deployment: string, event: ExtendableEvent): Promise<boolean> {
+  // The answer that was too slow can have come by now.
+  if ((await keptPages.newerThan(address, deployment)) === undefined) {
+    const request = new Request(address, { cache: 'no-cache' })
+    // Both: the answer, and the moment it is in the cache.
+    await Promise.allSettled(renewal.handleAll({ request, event }))
+  }
+  if ((await keptPages.newerThan(address, deployment)) === undefined) {
+    return false
+  }
+  renewed.add(address)
+  return true
+}
+
+const page: RouteHandlerCallback = async (options) => {
+  const address = options.request.url
+  const kept = renewed.delete(address) ? await keptPages.find(address) : undefined
+
+  return kept ?? pages.handle(options)
+}
+
 const artwork = new StaleWhileRevalidate({
   cacheName: 'artwork',
   plugins: [
@@ -125,12 +163,17 @@ const isKeptPage: RouteMatchCallback = (options) =>
   isPage(options.url) &&
   (options.request.destination === 'document' || options.event.type === 'message')
 
+const precached = self.__SW_MANIFEST ?? []
+
+/** Which version of the site this worker belongs to: the offline page is kept under it (`lib/revision.ts`). */
+const revision = precached.map((entry) => (typeof entry === 'string' ? undefined : entry.revision))[0]
+
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST ?? [],
+  precacheEntries: precached,
   // The offline page has to be whole, too.
   precacheOptions: { cleanupOutdatedCaches: true, plugins: [{ cacheDidUpdate: keptPages.cacheDidUpdate }] },
-  // Task 58b makes this `false`: Serwist then waits for the page to say `SKIP_WAITING`.
-  skipWaiting: true,
+  // Serwist then waits for a page to say `SKIP_WAITING`.
+  skipWaiting: false,
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
@@ -140,7 +183,7 @@ const serwist = new Serwist({
       handler: (options) => keepShared(options.request)
     },
     { matcher: isFlight, handler: flight },
-    { matcher: isKeptPage, handler: pages },
+    { matcher: isKeptPage, handler: page },
     // A document that is not kept still has the offline page to stand in for it.
     { matcher: (options) => options.sameOrigin && options.request.destination === 'document', handler: network },
     { matcher: (options) => options.sameOrigin && isAsset(options.url), handler: assets },
@@ -158,7 +201,19 @@ const serwist = new Serwist({
 serwist.addEventListeners()
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'FORGET_PAGES') {
-    event.waitUntil(keptPages.forget(event.data.page))
+  const message = event.data
+  const answer = (value: unknown) => event.ports[0]?.postMessage(value)
+  if (message?.type === 'FORGET_PAGES') {
+    event.waitUntil(keptPages.forget(message.page))
+  }
+  if (message?.type === 'REVISION') {
+    answer(revision)
+  }
+  if (message?.type === 'KEPT_FROM') {
+    answer(keptPages.shownAt(new URL(message.page, location.origin).href))
+  }
+  if (message?.type === 'RENEW') {
+    const address = new URL(message.page, location.origin).href
+    event.waitUntil(renew(address, message.deployment, event).then(answer))
   }
 })

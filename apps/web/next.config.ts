@@ -1,8 +1,10 @@
 import type { NextConfig } from 'next'
+import { spawnSync } from 'node:child_process'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { withSerwist } from '@serwist/turbopack'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
+import { revisionOf } from './lib/revision.ts'
 import { SHARE_FONT } from './lib/share-font.ts'
 import { EDGE_HEADERS, SITEMAP_REWRITE, STORE_ICON_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
@@ -18,6 +20,17 @@ import './env.ts'
 const deploymentId = process.env['ALTSHELF_DEPLOYMENT_ID']
 
 /**
+ * Which version of the site this build is, for the service worker and for the pages that compare themselves with it.
+ *
+ * In the environment, because Next reads this file in several processes and each has to have the same answer. Written into
+ * the build by `env` below, because a page can be rendered long after it, where there is no checkout to ask.
+ */
+const revision = (process.env['ALTSHELF_REVISION'] ??= revisionOf(
+  process.env,
+  () => spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout
+))
+
+/**
  * `remotePatterns` is an allowlist derived from the catalogue's own artwork, not `hostname: '**'`.
  *
  * The wildcard was there first and is a real exposure: `/_next/image` would resize any URL anybody handed it,
@@ -28,6 +41,7 @@ const deploymentId = process.env['ALTSHELF_DEPLOYMENT_ID']
  */
 const nextConfig: NextConfig = {
   ...(deploymentId === undefined ? {} : { deploymentId }),
+  env: { ALTSHELF_REVISION: revision },
   /**
    * The catalogue travels with the function that reads it (ADR 0044). Next traces what a module imports; the
    * snapshot is opened by path rather than imported, so it is named here or the deployment ships without it.
