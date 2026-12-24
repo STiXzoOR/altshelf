@@ -29,6 +29,15 @@ beforeEach(() => {
 afterEach(() => resetHub())
 
 describe('/guide', () => {
+  it('has the round way back above its title on a phone and an iPad, and none on a desktop', async () => {
+    render(await Guide(params), { device: 'phone' })
+    const back = screen.getByRole('link', { name: 'Back' })
+
+    expect(back.closest('[data-slot="page-title"]')).not.toBeNull()
+    expect(back).toHaveAttribute('href', '/')
+    expect(back).toHaveClass('size-11', 'desktop:hidden')
+  })
+
   it('is, in order: the mark, three steps, what a source is, who runs one, and the choice of a store', async () => {
     render(await Guide(params), { device: 'phone' })
     const main = within(screen.getByRole('main'))

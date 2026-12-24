@@ -52,6 +52,7 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
   const params = await props.params
   setRequestLocale(params.locale)
   const t = await getTranslations('guide')
+  const words = await getTranslations('app')
   const settings = await getTranslations('settings')
   const clients = await getTranslations('app')
   const source = await getTranslations('source')
@@ -82,7 +83,10 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
   }
 
   return (
-    <HubChrome section='guide' hero={<GuideTitle title={t('title')} lede={t('lede')} />}>
+    <HubChrome
+      section='guide'
+      hero={<GuideTitle title={t('title')} lede={t('lede')} back={{ href: '/', label: words('back') }} />}
+    >
       <div className={GUIDE_STACK}>
         <GuideOpening>{t('opening')}</GuideOpening>
 

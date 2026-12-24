@@ -40,6 +40,15 @@ beforeEach(() => {
 afterEach(() => resetHub())
 
 describe('/status', () => {
+  it('has the round way back above its title on a phone and an iPad, and none on a desktop', async () => {
+    render(await Status(params), { device: 'phone' })
+    const back = screen.getByRole('link', { name: 'Back' })
+
+    expect(back.closest('[data-slot="page-title"]')).not.toBeNull()
+    expect(back).toHaveAttribute('href', '/sources')
+    expect(back).toHaveClass('size-11', 'desktop:hidden')
+  })
+
   it('says when the sources were read as a moment that stays true, and as one a script can read', async () => {
     render(await Status(params))
     const time = screen.getByText('Checked 23 December 2026 at 20:45 UTC')

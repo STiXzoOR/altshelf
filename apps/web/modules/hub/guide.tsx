@@ -6,6 +6,7 @@ import { Card } from '@altshelf/ui/components/card'
 import { Icon } from '@altshelf/ui/components/icon'
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
+import type { BackTarget } from '@/components/storefront/back-link'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { SectionHeader } from '@/components/storefront/section-header'
@@ -31,12 +32,14 @@ export const GUIDE_MEASURE = 'max-w-215'
 interface GuideTitleProps {
   title: string
   lede: string
+  /** Where a reader goes back to on a phone and an iPad: the installed app has no browser to do it with. */
+  back: BackTarget
 }
 
 export function GuideTitle(props: GuideTitleProps) {
   return (
     <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
-      <PageTitle title={props.title} lede={props.lede} />
+      <PageTitle title={props.title} lede={props.lede} back={props.back} />
     </div>
   )
 }

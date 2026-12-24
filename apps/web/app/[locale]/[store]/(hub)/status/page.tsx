@@ -38,6 +38,7 @@ export default async function Status(props: PageProps<'/[locale]/[store]/status'
   const params = await props.params
   setRequestLocale(params.locale)
   const t = await getTranslations('status')
+  const words = await getTranslations('app')
   const format = await getFormatter()
   const health = await hub().health()
 
@@ -48,7 +49,10 @@ export default async function Status(props: PageProps<'/[locale]/[store]/status'
   }
 
   return (
-    <HubChrome section='sources' hero={<GuideTitle title={t('title')} lede={t('lede')} />}>
+    <HubChrome
+      section='sources'
+      hero={<GuideTitle title={t('title')} lede={t('lede')} back={{ href: '/sources', label: words('back') }} />}
+    >
       <div className={GUIDE_STACK}>
         <div className='flex flex-col gap-4'>
           <p className='text-callout text-muted-foreground'>
