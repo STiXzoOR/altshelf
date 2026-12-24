@@ -16,8 +16,12 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps'
   const routeParams = await props.params
   setRequestLocale(routeParams.locale)
   const t = await getTranslations('hub')
+  const raw = (await props.searchParams)['q']
+  const query = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? ''
+  const page = await pageMetadata({ title: t('browseTitle'), description: t('browseLede'), canonical: '/apps' })
 
-  return pageMetadata({ title: t('browseTitle'), description: t('browseLede'), canonical: '/apps' })
+  // The tab alone: a preview's picture is drawn from its title, and is not drawn for whatever is in an address.
+  return query === '' ? page : { ...page, title: t('resultsFor', { query }) }
 }
 
 /** What the shell shows while the results are on their way: the chips, then a lockup grid (§19.3). */

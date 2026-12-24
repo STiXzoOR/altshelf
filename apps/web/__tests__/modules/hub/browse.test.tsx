@@ -9,6 +9,7 @@ import type { SearchResponse } from '@/lib/api/search-schema'
 import { toApiListing } from '@/lib/api/views'
 import { Browse } from '@/modules/hub/browse'
 import { getQueryClient } from '@/modules/hub/query-client'
+import { ResultsTitle } from '@/modules/hub/results-title'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -57,6 +58,9 @@ function Correct(props: CorrectProps) {
 const show = (q: string, to = 'delta') =>
   render(
     <>
+      <h1>
+        <ResultsTitle query={q} />
+      </h1>
       <Browse store='all' />
       <Correct to={to} />
     </>,
@@ -117,6 +121,32 @@ describe('the results, after a failure', () => {
     expect(await screen.findByRole('link', { name: /Delta/ })).toBeInTheDocument()
   })
 
+  it('keeps the block and the focus while it tries again, with the button marked busy', async () => {
+    respond = () => new HttpResponse(null, { status: 429 })
+    show('delta')
+    const button = await screen.findByRole('button', { name: 'Try again' })
+    let asked = 0
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    respond = async () => {
+      asked++
+      await held
+      return HttpResponse.json(answer())
+    }
+    await userEvent.click(button)
+    await waitFor(() => expect(asked).toBe(1))
+
+    expect(screen.getByRole('button', { name: 'Try again' })).toBe(button)
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(button).toHaveFocus()
+    await userEvent.click(button)
+    expect(asked).toBe(1)
+
+    await act(async () => release())
+    expect(await screen.findByRole('link', { name: /Delta/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
   it('does not leave the last word’s apps under a word whose request failed', async () => {
     respond = (q) => (q === 'delta' ? HttpResponse.json(answer()) : HttpResponse.error())
     show('delta', 'deltaxyz')
@@ -135,5 +165,48 @@ describe('the results, after a failure', () => {
     expect(await screen.findByText('You’re offline')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(screen.queryByText(/Nothing for/)).toBeNull()
+  })
+})
+
+describe('the title, of the page and of the tab', () => {
+  const titled = async (title: string) => {
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title))
+    expect(document.title).toBe(`${title} · AltShelf`)
+  }
+
+  it('follows the words the results answer, and not the ones still asked about', async () => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    respond = async (q) => {
+      if (q === 'delta') {
+        await held
+      }
+      return HttpResponse.json(answer())
+    }
+    show('del')
+    await screen.findByRole('link', { name: /Delta/ })
+    await titled('Results for “del”')
+
+    await correct()
+    await waitFor(() => expect(busy()).toBe('true'))
+    await titled('Results for “del”')
+
+    await act(async () => release())
+    await titled('Results for “delta”')
+  })
+
+  it('names no words where the search was not answered', async () => {
+    respond = (q) => (q === 'delta' ? HttpResponse.json(answer()) : new HttpResponse(null, { status: 429 }))
+    show('delta', 'deltaxyz')
+    await titled('Results for “delta”')
+    await correct()
+
+    await screen.findByText('The search couldn’t be reached')
+    await titled('Search')
+  })
+
+  it('is the page’s own with nothing asked for', async () => {
+    show('')
+    await titled('Apps')
   })
 })

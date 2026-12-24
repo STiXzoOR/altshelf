@@ -9,6 +9,7 @@ import { Button } from '@altshelf/ui/components/button'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { useOnline } from '@/hooks/use-online'
 import { useStore } from '@/hooks/use-store'
+import { answeredWords } from '@/modules/hub/answered-words'
 import { fromApiListing, fromApiSource } from '@/modules/hub/api-listing'
 import { askSearch } from '@/modules/hub/ask-search'
 import { searchKey } from '@/modules/hub/search-key'
@@ -62,7 +63,15 @@ function Unreachable(props: UnreachableProps) {
         title={isOnline ? t('searchUnreachable') : offline('offlineTitle')}
         body={isOnline ? t('searchUnreachableBody') : t('searchOfflineBody')}
         action={
-          <Button variant='pill' size='pill' disabled={props.isPending} onClick={props.onRetry}>
+          <Button
+            variant='pill'
+            size='pill'
+            // Not `disabled`, which would put the focus on the page.
+            aria-busy={props.isPending}
+            aria-disabled={props.isPending}
+            className='aria-busy:opacity-60'
+            {...(props.isPending ? {} : { onClick: props.onRetry })}
+          >
             {t('retry')}
           </Button>
         }
@@ -109,15 +118,31 @@ export function Browse(props: BrowseProps) {
   const listings = pages.flatMap((page) => page.results).map(fromApiListing)
   const isAnswered = results.data !== undefined && !results.isPlaceholderData
   // Without a network the query waits for one, and would say nothing until it came.
-  const hasFailed = !isAnswered && (results.isError || results.fetchStatus === 'paused')
+  const isRefused = !isAnswered && (results.isError || results.fetchStatus === 'paused')
+  // Still so while it tries again, so the button that was pressed stays, and the focus with it.
+  const asked = JSON.stringify(searchKey(query))
+  const [refused, setRefused] = React.useState<string>()
+  if (isRefused && refused !== asked) {
+    setRefused(asked)
+  } else if (isAnswered && refused !== undefined) {
+    setRefused(undefined)
+  }
+  const hasFailed = isRefused || (!isAnswered && refused === asked)
 
   // What is on the page is the answer to these, and the words in the field may be newer. Set while it renders, so no paint
   // has a new word over an old answer.
-  const [answeredWords, setAnsweredWords] = React.useState(state.q)
-  if (isAnswered && answeredWords !== state.q) {
-    setAnsweredWords(state.q)
+  const [answeredFor, setAnsweredFor] = React.useState(state.q)
+  if (isAnswered && answeredFor !== state.q) {
+    setAnsweredFor(state.q)
   }
-  const words = answeredWords.trim()
+  const words = answeredFor.trim()
+
+  // The title is in another part of the page. Before the paint, so it is never the title of the results before.
+  const named = front ? '' : hasFailed ? null : words
+  React.useLayoutEffect(() => {
+    answeredWords.set(named)
+  }, [named])
+  React.useEffect(() => () => answeredWords.set(undefined), [])
 
   // A name that is only near is no result: the page says it found nothing, and offers the two closest.
   const isLoose = first?.loose === true
