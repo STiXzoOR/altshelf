@@ -11,6 +11,9 @@ import { BackLink, type BackTarget } from '@/components/storefront/back-link'
  * beside the header and never inside it, because the header clips. The controls on it are plain fills: no glass inside
  * glass.
  *
+ * It has no view-transition name, though it stays put as the bars do: a new page starts at its top, where this is hidden,
+ * and the browser would paint a named one's frost all the same.
+ *
  * Back changes its colours and nothing else by a transition: one on everything would hide it 150ms after the bar.
  */
 interface ProductBarProps {

@@ -31,8 +31,7 @@ const HAND_WRITTEN = new Set([
   'responsive-alert-dialog',
   'responsive-dialog',
   'responsive-popover-content',
-  'responsive-popover',
-  'view-transition'
+  'responsive-popover'
 ])
 
 const ANSI = /\[[0-9;]*m/g

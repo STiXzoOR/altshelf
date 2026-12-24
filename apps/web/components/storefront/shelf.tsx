@@ -17,7 +17,7 @@ import { cn } from '@altshelf/ui/lib/utils'
  * a `grid-auto-flow: column` grid whose columns are the column's width less the gaps, divided by how many fit, and
  * `rows` deep. At every width the strip runs to the edges of the screen, a desktop's sidebar being one, and rests in line
  * with the content, so the next card shows in the gutter (`bleed`): a shelf stands in a page's gutter, and in nothing that
- * clips. From `lg` two paddles — 28 × 64, rounded at 6, 6px in from the column, on glass — page it by the content's width
+ * clips. Where there is a mouse two paddles — 28 × 64, rounded at 6, 6px in from the column, on glass — page it by the content's width
  * and go away when there is nowhere to go. A caller that names no columns — the screenshot
  * strip, whose images have their own widths — keeps the plain flex strip.
  */
@@ -66,7 +66,7 @@ const STRIP =
  * is never animated on glass: the frost goes out while it fades.
  */
 const PADDLE =
-  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 scale-0 items-center justify-center rounded-sm text-muted-foreground material-glass transition-[scale,filter,color] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:scale-100 group-focus-within/shelf:not-disabled:scale-100 hover:brightness-95 focus-visible:scale-100 focus-visible:ring-2 focus-visible:ring-ring active:brightness-90 active:text-foreground disabled:cursor-default disabled:scale-0 motion-reduce:transition-none lg:flex'
+  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 scale-0 items-center justify-center rounded-sm text-muted-foreground material-glass transition-[scale,filter,color] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:scale-100 group-focus-within/shelf:not-disabled:scale-100 hover:brightness-95 focus-visible:scale-100 focus-visible:ring-2 focus-visible:ring-ring active:brightness-90 active:text-foreground disabled:cursor-default disabled:scale-0 motion-reduce:transition-none desktop:flex'
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 

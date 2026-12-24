@@ -13,7 +13,7 @@ import { render } from '../../helpers/render.tsx'
  * production build, so jsdom cannot show the difference between the two. `cache.spec.ts` counts the requests of a real
  * visit; this holds the one word that decides it. The link itself is the real one.
  */
-const told = vi.hoisted(() => new Map<unknown, unknown>())
+const told = vi.hoisted(() => new Map<unknown, { prefetch: unknown; transitionTypes: unknown }>())
 
 vi.mock('@/i18n/navigation', async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>()
@@ -21,7 +21,7 @@ vi.mock('@/i18n/navigation', async (importOriginal) => {
   return {
     ...actual,
     Link: (props: React.ComponentProps<typeof actual.Link>) => {
-      told.set(props.href, props.prefetch)
+      told.set(props.href, { prefetch: props.prefetch, transitionTypes: props.transitionTypes })
       return <actual.Link {...props} />
     }
   }
@@ -47,11 +47,39 @@ afterEach(() => {
   told.clear()
 })
 
+describe('which way the page it leads to comes from', () => {
+  it('is forward, for a page pushed onto this one', () => {
+    show(<IntentLink href='/apps'>Apps</IntentLink>)
+
+    expect(told.get('/apps')?.transitionTypes).toEqual(['push'])
+  })
+
+  it('is what its caller says', () => {
+    show(
+      <IntentLink href='/apps' transitionTypes={['back']}>
+        Apps
+      </IntentLink>
+    )
+
+    expect(told.get('/apps')?.transitionTypes).toEqual(['back'])
+  })
+
+  it('is neither, for one of a few links that show the same page another way', () => {
+    show(
+      <IntentLink href='/apps' keepsFocus>
+        Apps
+      </IntentLink>
+    )
+
+    expect(told.get('/apps')?.transitionTypes).toEqual([])
+  })
+})
+
 describe('a link that prefetches on intent', () => {
   it('does not prefetch when it scrolls into view', () => {
     show(<IntentLink href='/apps'>Apps</IntentLink>)
 
-    expect(told.get('/apps')).toBe(false)
+    expect(told.get('/apps')?.prefetch).toBe(false)
     expect(prefetch).not.toHaveBeenCalled()
   })
 

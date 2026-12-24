@@ -169,6 +169,30 @@ describe('tab-bar', () => {
     })
   }
 
+  it('the selection pill morphs between tabs', () => {
+    const view = render(<TabBar placement='bottom' tabs={TABS} search={SEARCH} label='Tabs' />)
+
+    expect(slot(view, 'tab-bar-selection')).toHaveClass(
+      '[view-transition-name:tab-selection]',
+      'motion-reduce:transition-none'
+    )
+  })
+
+  it('stays where it is while the page slides, by a name on each piece of its glass and none around them', () => {
+    // A name makes a group of what it is on, and glass inside a group frosts nothing.
+    const view = render(<TabBar placement='top' tabs={TABS} search={SEARCH} label='Tabs' />)
+
+    expect(slot(view, 'tab-bar-tabs')).toHaveClass(
+      'pushed:[view-transition-name:tab-bar]',
+      '[view-transition-class:bar]'
+    )
+    expect(slot(view, 'tab-bar-search')).toHaveClass(
+      'pushed:[view-transition-name:tab-search]',
+      '[view-transition-class:bar]'
+    )
+    expect(slot(view, 'tab-bar')?.className).not.toContain('view-transition')
+  })
+
   it('is server-rendered: no hooks', () => {
     const source = readFileSync(join(import.meta.dirname, '../../../components/storefront/tab-bar.tsx'), 'utf8')
 

@@ -53,6 +53,13 @@
   }
 }
 
+/* While a page slides in over another, or back off it: the last section of this file. */
+@custom-variant pushed {
+  &:where(:root:active-view-transition-type(push, back) *) {
+    @slot;
+  }
+}
+
 /* The registry's own reads `data-selected="true"`; UI SDK writes the attribute bare, as it does every other state. */
 @custom-variant data-selected {
   &:where([data-selected]:not([data-selected='false'])) {
@@ -965,5 +972,111 @@ button:not(:disabled),
         top: calc(var(--product-bar-top) + var(--product-bar-height) + var(--spacing) * 2);
       }
     }
+  }
+}
+
+/*
+ * From one page to the next (redesign §4.4, amended 2026-12-23). React starts the transition when the new page is ready
+ * to be drawn, so the old one is live until then. The browser moves pictures of the two, and these say how.
+ *
+ * On a phone and an iPad a pushed page glides in from 28px, over the one it came from, which stands still. It does not
+ * fade. A link back comes from the other side; the browser's own way back runs no transition at all, because an
+ * iPhone's swipe has already moved the page. Any other page, a tab's above all, is there at once while the selection
+ * moves to its new tab. A desktop cross-fades.
+ *
+ * What stays put meanwhile has a name of its own and the class `bar`, and has the name only while a page moves (`pushed:`):
+ * a pane drawn apart from a page that is simply there would frost nothing. The name goes on the piece of glass and never on what is
+ * around it: a name makes a group, and glass in a group frosts only that group. The browser keeps the frost of a named
+ * pane while it draws the picture, cut to a plain rectangle, so the corner is said again here. A
+ * new page's picture comes after everything the old page had, so the bars are lifted over it.
+ */
+@keyframes page-push {
+  from {
+    translate: 28px;
+  }
+}
+
+@keyframes page-back {
+  from {
+    translate: -28px;
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 210ms;
+}
+
+::view-transition-group(.bar) {
+  @apply rounded-full;
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-group(sidebar) {
+  @apply rounded-3xl;
+}
+
+::view-transition-group(tab-selection) {
+  z-index: 2;
+}
+
+::view-transition-old(.bar) {
+  display: none;
+}
+
+::view-transition-new(.bar) {
+  animation: none;
+}
+
+@media (not ((width >= 1000px) and (hover: hover) and (pointer: fine))) {
+  ::view-transition-old(*) {
+    display: none;
+  }
+
+  ::view-transition-new(*) {
+    animation: none;
+  }
+
+  ::view-transition-old(.page) {
+    display: block;
+    animation: none;
+  }
+
+  /* An icon with a name of its own is drawn apart from its page, so it is told to come with it. */
+  :root:active-view-transition-type(push)::view-transition-new(.page),
+  :root:active-view-transition-type(push)::view-transition-new(.app-icon):only-child {
+    animation: page-push 380ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  }
+
+  :root:active-view-transition-type(back)::view-transition-new(.page),
+  :root:active-view-transition-type(back)::view-transition-new(.app-icon):only-child {
+    animation: page-back 380ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  }
+}
+
+/* A sheet still on its way out is in the picture of the page, and the bars would be drawn over it. */
+:root:has([data-slot$='-overlay'])::view-transition-group(*),
+:root:has([data-slot$='-overlay'])::view-transition-new(*) {
+  animation: none !important;
+}
+
+:root:has([data-slot$='-overlay'])::view-transition-old(*) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  ::view-transition-old(*) {
+    display: none;
   }
 }

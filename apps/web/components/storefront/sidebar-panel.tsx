@@ -51,7 +51,7 @@ export function SidebarPanel(props: SidebarPanelProps) {
       <SheetTrigger
         data-slot='sidebar-panel-toggle'
         aria-label={props.toggleLabel}
-        className='flex size-12 items-center justify-center rounded-full text-foreground outline-none material-bar focus-visible:ring-3 focus-visible:ring-ring/30'
+        className='flex size-12 items-center justify-center rounded-full text-foreground outline-none [view-transition-class:bar] pushed:[view-transition-name:sidebar-toggle] material-bar focus-visible:ring-3 focus-visible:ring-ring/30'
       >
         <Icon icon={SidebarLeftIcon} strokeWidth={2} />
       </SheetTrigger>

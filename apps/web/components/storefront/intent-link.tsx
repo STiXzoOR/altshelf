@@ -16,6 +16,9 @@ let pressed: string | undefined
  * asks when a pointer, the focus or a finger reaches it, which is still a moment before the click. The tab bar and the
  * sidebar's own destinations keep `Link`: they are few, and the reader's next page is usually one of them.
  *
+ * The page it leads to is pushed onto this one, and slides in where a page does. A link back says `back`, and one that
+ * goes nowhere deeper gives no type at all.
+ *
  * Not for a link with a `locale`: `next-intl`'s prefetch would set the language cookie before the reader chose anything.
  */
 type IntentLinkProps = Omit<React.ComponentProps<typeof Link>, 'href' | 'locale' | 'prefetch'> & {
@@ -53,6 +56,7 @@ export function IntentLink({ keepsFocus = false, ...props }: IntentLinkProps) {
 
   return (
     <Link
+      transitionTypes={keepsFocus ? [] : ['push']}
       {...props}
       {...(keepsFocus ? { ref: linkRef } : {})}
       prefetch={false}

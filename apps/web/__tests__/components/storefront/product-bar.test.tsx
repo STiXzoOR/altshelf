@@ -37,6 +37,10 @@ describe('product-bar', () => {
     expect(shown.bar).toHaveClass('product-bar')
   })
 
+  it('has no name of its own between pages, because one would show the frost of a bar that is still hidden', () => {
+    expect(renderBar().bar.className).not.toContain('view-transition')
+  })
+
   it('is one element, so while it is hidden nothing of it is left to take a press', () => {
     const shown = renderBar()
 

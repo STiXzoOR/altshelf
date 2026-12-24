@@ -101,7 +101,12 @@ export function AppIcon(props: AppIconProps) {
     <span
       data-slot='app-icon'
       data-size={size}
-      style={props.morph === true ? { viewTransitionName: transitionName(app.bundleId) } : undefined}
+      style={
+        // Not a blurred one: the browser draws what has a name apart from what is around it, and the blur is around it.
+        props.morph === true && app.sensitive !== true
+          ? { viewTransitionName: transitionName(app.bundleId), viewTransitionClass: 'app-icon' }
+          : undefined
+      }
       className={cn('group/icon', appIconVariants({ size }), props.className)}
     >
       {/* The name is beside it, so a reader told "D Delta" has been told the same thing twice. */}

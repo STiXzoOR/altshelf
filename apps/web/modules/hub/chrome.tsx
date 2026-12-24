@@ -16,6 +16,7 @@ import { useSuggestions } from '@/modules/hub/use-suggestions'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
+import { PageTransition } from '@/modules/shell/page-transition'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
 import { type HubTab, hubTabs, SEARCH_HREF } from '@/modules/shell/tabs'
@@ -112,41 +113,43 @@ export function HubChrome(props: HubChromeProps) {
   }
 
   return (
-    <div data-slot='hub-chrome' className='relative isolate bg-background' style={props.tintStyle}>
-      <StorefrontSidebar {...sidebar}>
-        <div className='flex min-w-0 flex-1 flex-col'>
-          <TabBar
-            placement='top'
-            tabs={tabs}
-            search={search}
-            label={nav('tabs')}
-            sidebarToggle={
-              <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')} closeLabel={preferences('close')}>
-                <StorefrontSidebar {...sidebar} variant='panel' />
-              </SidebarPanel>
-            }
-            className='hidden tablet:flex'
-          />
+    <PageTransition>
+      <div data-slot='hub-chrome' className='relative isolate bg-background' style={props.tintStyle}>
+        <StorefrontSidebar {...sidebar}>
+          <div className='flex min-w-0 flex-1 flex-col'>
+            <TabBar
+              placement='top'
+              tabs={tabs}
+              search={search}
+              label={nav('tabs')}
+              sidebarToggle={
+                <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')} closeLabel={preferences('close')}>
+                  <StorefrontSidebar {...sidebar} variant='panel' />
+                </SidebarPanel>
+              }
+              className='hidden tablet:flex'
+            />
 
-          <main id='main' className={CONTENT_CLEARANCE}>
-            {props.hero}
-            {props.isOfflinePage === true ? null : <OfflineBanner message={nav('offlineBanner')} />}
-            {props.children}
-          </main>
+            <main id='main' className={CONTENT_CLEARANCE}>
+              {props.hero}
+              {props.isOfflinePage === true ? null : <OfflineBanner message={nav('offlineBanner')} />}
+              {props.children}
+            </main>
 
-          <Footer
-            note={t('footerNote')}
-            localesLabel={nav('footerLocales')}
-            locales={footerLocales}
-            linksLabel={nav('footerLinks')}
-            links={footerLinks}
-          />
+            <Footer
+              note={t('footerNote')}
+              localesLabel={nav('footerLocales')}
+              locales={footerLocales}
+              linksLabel={nav('footerLinks')}
+              links={footerLinks}
+            />
 
-          {/* Last in the document, so a reader reaches the page before the bar under it. */}
-          <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
-        </div>
-      </StorefrontSidebar>
-      <KeepPage isOfflinePage={props.isOfflinePage} />
-    </div>
+            {/* Last in the document, so a reader reaches the page before the bar under it. */}
+            <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
+          </div>
+        </StorefrontSidebar>
+        <KeepPage isOfflinePage={props.isOfflinePage} />
+      </div>
+    </PageTransition>
   )
 }

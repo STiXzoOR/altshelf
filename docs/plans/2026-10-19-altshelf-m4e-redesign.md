@@ -2585,7 +2585,18 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `apps/web/__tests__/components/storefront/tab-bar.test.tsx`;
   - `apps/web/__tests__/components/storefront/shelf.test.tsx`.
 
-- [ ] Failing tests:
+**As built (2026-12-24),** where the amended section or the browser asked for something else:
+
+- React leaves `root` out of a transition, so what slides is the page (`page-transition.tsx`), by the class `page`. It
+  comes from 28 px, over the page it came from, and never fades (amendment 27). Reduced motion shows it at once.
+- `IntentLink` says `push`, a link back says `back`. The browser's own way back runs nothing: React skips `popstate`,
+  and nothing tells an iPhone's swipe from its Back button before the page has moved.
+- The bars have their names only while a page slides, and on the glass itself. The product bar has none: hidden at the
+  top of a new page, it would still show its frost.
+- `press-through.tsx` hands on a press made during a slide, which the browser gives to nothing.
+- `packages/ui`'s `view-transition` wrapper asked React for a name it no longer has, and nothing used it. It is gone.
+
+- [x] Failing tests:
   - `stylesheet.test.ts`, `'pushed pages slide on phone and tablet and cross-fade with reduced motion'`. Under `phone:`
     and `tablet:`, `::view-transition-old(root)` and `::view-transition-new(root)` run a horizontal slide. Under
     `desktop:` and in `@media (prefers-reduced-motion: reduce)` they run a plain cross-fade.
@@ -2594,19 +2605,19 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
     (spec §4.2 rule 4 binds glass only).
   - `shelf.test.tsx`, `'shows paddles only where there is a mouse'`. The paddles' wrapper is `hidden desktop:flex`, so
     it has no `tablet:` or `phone:` display class, and an iPad never shows paddles (spec §4.1).
-- [ ] Run
+- [x] Run
       `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront/tab-bar.test.tsx __tests__/components/storefront/shelf.test.tsx`;
       they fail.
-- [ ] Implement:
+- [x] Implement:
   - the view-transition rules in `globals.css`, with the durations and curves of spec §20.7;
   - the selection's transition name in `TabBar`;
   - the paddles' device class in `Shelf`.
 
   Sheets and popovers already scale from their trigger without fading their glass (Task 35).
 
-- [ ] Run them and see them pass. Then check the phone and tablet push and the tab morph in Chromium with reduced motion
+- [x] Run them and see them pass. Then check the phone and tablet push and the tab morph in Chromium with reduced motion
       on and off.
-- [ ] `pnpm check`. Commit:
+- [x] `pnpm check`. Commit:
       `feat(web): pushed pages slide and the tab selection morphs, and only a mouse gets     paddles`. Then run
       `pnpm plan:status`.
 

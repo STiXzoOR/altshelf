@@ -14,6 +14,9 @@ import { Link } from '@/i18n/navigation'
  * and says it is current in its weight, because the key colour is short of AA as a word on glass; the glyph carries the
  * key colour.
  *
+ * While a page slides the bar holds still, and the fill moves from tab to tab, each by a view-transition name
+ * (`globals.css`). The names are on the glass and never around it, where they would put its frost out.
+ *
  * It places itself and nothing more. Which device it is on is the caller's to say, through `className`.
  */
 export interface TabLink {
@@ -81,7 +84,10 @@ export function TabBar(props: TabBarProps) {
 
       <ul
         data-slot='tab-bar-tabs'
-        className={cn('flex items-center rounded-full px-1 material-bar', CAPSULE[props.placement])}
+        className={cn(
+          'flex items-center rounded-full px-1 [view-transition-class:bar] pushed:[view-transition-name:tab-bar] material-bar',
+          CAPSULE[props.placement]
+        )}
       >
         {props.tabs.map((tab) => (
           <li key={tab.href} className={cn(isBottom && 'min-w-0 flex-1')}>
@@ -100,7 +106,7 @@ export function TabBar(props: TabBarProps) {
                 <span
                   data-slot='tab-bar-selection'
                   aria-hidden='true'
-                  className='absolute inset-0 -z-10 rounded-full bg-foreground/10'
+                  className='absolute inset-0 -z-10 rounded-full bg-foreground/10 [view-transition-name:tab-selection] motion-reduce:transition-none'
                 />
               ) : null}
               {isBottom ? (
@@ -123,7 +129,7 @@ export function TabBar(props: TabBarProps) {
         aria-current={props.search.current ? 'page' : undefined}
         data-slot='tab-bar-search'
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-full material-bar',
+          'flex shrink-0 items-center justify-center rounded-full [view-transition-class:bar] pushed:[view-transition-name:tab-search] material-bar',
           isBottom ? 'size-15.5' : 'size-12',
           props.search.current ? 'text-primary' : 'text-foreground',
           FOCUS

@@ -104,6 +104,12 @@ describe('the shell', () => {
     expect(rail).not.toHaveClass('border-e')
   })
 
+  it('stays where it is while the page changes', () => {
+    const view = renderSidebar()
+
+    expect(sidebar(view.container)).toHaveClass('pushed:[view-transition-name:sidebar]', '[view-transition-class:bar]')
+  })
+
   it('stands over the page, whose own controls are positioned too', () => {
     const view = renderSidebar()
 

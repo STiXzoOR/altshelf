@@ -661,10 +661,10 @@ destination's heading in 111 ms with no intermediate state, where `apps.apple.co
 391 ms behind seventeen skeletons the day before.
 
 Navigation: the tab bar and the sidebar's own destinations prefetch on sight; every other link prefetches when a
-pointer, a finger or the focus reaches it. React's `ViewTransition`, enabled through Next's
-`experimental.viewTransition` flag while it is experimental and reached through the `view-transition` wrapper in §8.2,
-wraps the icon and title on rows and the hero so list to detail animates where supported, with the document View
-Transitions API that today's Astro site uses as the fallback; `prefers-reduced-motion` turns it off, as in M8.
+pointer, a finger or the focus reaches it. React's `ViewTransition` is around every page (`page-transition`, amended
+2026-12-24): on a phone and an iPad a pushed page glides in over the one it came from while the bars stay, on a desktop
+the two cross-fade, and `prefers-reduced-motion` turns it off. The transition starts when the new page can be drawn, and
+the browser's own way back has none.
 
 ### 7.3 Client state contract
 
@@ -909,9 +909,6 @@ width; a dialog that wants one says so in its own `className` with `sm:max-w-*`,
 `Footer` adds `flex-col-reverse` on the drawer so buttons stack in the same order in both shells. `Close` routes through
 the shared context. `preventOutsideClose` lets a dirty form route every close through one confirmation. The sheet's
 motion is UI SDK's, a spring that follows the finger.
-
-`components/view-transition` delegates to React's `ViewTransition` when present and renders children through when it is
-not, so jsdom suites never see an invalid element type.
 
 Storefront components live in `apps/web/components/storefront/<name>` (ADR 0037), not in the package: they use
 `next/image`, `next/link` and server rendering, none of which a component inside `packages/ui` can reach. The Astro

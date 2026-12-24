@@ -344,15 +344,19 @@ Rules that hold:
 Motion is `transition-[color,background-color,opacity,transform,box-shadow] duration-200 ease-out` on anything that
 responds to a pointer, and nothing else moves on its own.
 
-| Interaction             | What happens                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| Press a row or a card   | `active:opacity-70`                                                             |
-| Press a button          | Luma's `active:translate-y-px`                                                  |
-| Press an editorial card | the card shrinks to 98.5 % over 300 ms                                          |
-| Hover a section title   | the chevron moves `translate-x-px`                                              |
-| Page a shelf            | `scroll-smooth`, one viewport per press of the arrow                            |
-| Open a sheet            | 400 ms on the iOS curve, from the bottom edge, with the scrim fading in         |
-| Open an app from a row  | the icon morphs into the hero's icon through a view transition, where supported |
+| Interaction                       | What happens                                                                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Press a row or a card             | `active:opacity-70`                                                                                                                                                  |
+| Press a button                    | Luma's `active:translate-y-px`                                                                                                                                       |
+| Press an editorial card           | the card shrinks to 98.5 % over 300 ms                                                                                                                               |
+| Hover a section title             | the chevron moves `translate-x-px`                                                                                                                                   |
+| Page a shelf                      | `scroll-smooth`, one viewport per press of the arrow                                                                                                                 |
+| Open a sheet                      | 400 ms on the iOS curve, from the bottom edge, with the scrim fading in                                                                                              |
+| Open a page on a phone or an iPad | it glides in from 28px over 380 ms on the iOS curve, over the page it came from; a link back comes from the other side, and the browser's own way back does not move |
+| Open a page on a desktop          | the two pages cross-fade in 210 ms                                                                                                                                   |
+| Choose a tab                      | the selection moves to it over 380 ms, and the page is there at once                                                                                                 |
+
+The bars do not move while a page does. Only the glass itself may have a view-transition name, never what is around it.
 
 Under `prefers-reduced-motion` every transition is `motion-reduce:transition-none`, the shelf pages without smoothing
 and the view transition is off. A transition that carries meaning has a non-animated equivalent, not just a shorter
