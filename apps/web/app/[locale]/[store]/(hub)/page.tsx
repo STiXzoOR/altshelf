@@ -25,6 +25,7 @@ import { CATEGORY_ITEMS, categoryHref, categoryKey } from '@/modules/hub/categor
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
 import { organization, webSite } from '@/modules/seo/structured-data'
+import { Install } from '@/modules/shell/install'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -310,6 +311,8 @@ async function Front(props: FrontProps) {
           </Shelf>
         </section>
       )}
+
+      <Install isOffered className='my-8' />
 
       {categories.length === 0 ? null : (
         <section className={BELOW_FOLD} aria-label={t('browseCategories')}>

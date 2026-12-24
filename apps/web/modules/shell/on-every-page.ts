@@ -6,6 +6,11 @@
  * later, had begun to use them too. Before adding to it, measure both: `pnpm size-limit`, which should fall, and the first
  * load of Today, which should not grow.
  */
+import { listenForInstallPrompt } from '@altshelf/ui/hooks/use-install-prompt'
 import '@altshelf/ui/components/icon'
+import '@/components/storefront/app-icon'
 import '@/components/storefront/back-link'
 import '@/components/storefront/intent-link'
+
+// Chromium says that it can install the site once, on whichever page a visit begins.
+listenForInstallPrompt()

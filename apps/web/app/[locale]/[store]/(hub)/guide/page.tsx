@@ -22,6 +22,7 @@ import {
   GuideTitle
 } from '@/modules/hub/guide'
 import { breadcrumbs } from '@/modules/seo/structured-data'
+import { Install } from '@/modules/shell/install'
 import { StoreChoice } from '@/modules/shell/store-choice'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_WORD_KEYS, storeOptions } from '@/modules/shell/store-options'
@@ -133,6 +134,8 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
             <StoreChoice tone='plain' known={storeOf(params.store)} />
           </div>
         </GuideSection>
+
+        <Install className={GUIDE_MEASURE} />
 
         <GuideSection title={t('missingHeading')} className={GUIDE_MEASURE}>
           <p>{t('missingBody')}</p>

@@ -18,8 +18,8 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { useOnline } from '@/hooks/use-online'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import { openLink } from '@/lib/open-link'
+import { sayFailed } from '@/lib/say-failed'
 import type { OpeningWords } from '@/lib/say-opening'
-import { loadToast } from '@/lib/toaster'
 import { whenHidden } from '@/lib/when-hidden'
 import { whenIdle } from '@/lib/when-idle'
 import type { GetTarget, ResolvedTarget } from '@/modules/storefront/get-links'
@@ -192,22 +192,11 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
   )
 }
 
-async function sayFailed(words: string): Promise<void> {
-  try {
-    const toasts = await loadToast()
-    toasts.toast(words, { id: 'get-failed', duration: FAILED_MS })
-  } catch {
-    // The toasts did not come either. The Get is as it was, to be pressed again.
-  }
-}
-
 /** Whether a store installs any of these kinds, which for every store means that some store does. */
 function isInstalledBy(kinds: readonly Kind[], store: StoreFilter): boolean {
   const stores = storesFor(kinds)
   return store === 'all' ? stores.length > 0 : stores.includes(store)
 }
-
-const FAILED_MS = 4000
 
 /** How long a Get turns where nothing opens. The toast stays. */
 const OPENING_MS = 4000

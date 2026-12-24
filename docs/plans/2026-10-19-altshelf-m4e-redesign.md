@@ -20,7 +20,7 @@ Store genre, keywords), and the feed's own `nsfw`. Get becomes one flow componen
 **Tech Stack:** what is here — Next 16 with Cache Components, React 19, Tailwind 4, shadcn Luma on UI SDK (ADR 0049),
 Hugeicons, `next-intl`, `node:sqlite` snapshot through Drizzle, vitest with Testing Library, axe and MSW, Storybook 10,
 Playwright (Chromium and WebKit), Takumi. New: `opentype.js` (a dev dependency, for the wordmark script), `uqr` (through
-`@hirael/qr-code`), `@blode/use-install-prompt`, `@serwist/turbopack`.
+`@hirael/qr-code`), `@serwist/turbopack`.
 
 **Spec:** `docs/specs/2026-10-19-redesign-design.md` is the contract; it amends
 `docs/specs/2026-09-02-altshelf-design.md` where its §9 says. Mockups: the Claude Design canvas linked from the spec;
@@ -3631,6 +3631,22 @@ Decided while building (2026-12-24):
 
 ### Task 56: Add to Home Screen
 
+**As built (2026-12-24).**
+
+- Which steps there are depends on the browser, so `installPathOf` takes `hasGuide` in place of `isIos`, and
+  `installGuideOf` reads the browser's name: an iPhone's Safari from 27 and on 26 (Share is in the menu beside the
+  address), an iPad's and Chrome's on both (Share is in the bar), and a Mac's Safari ("Add to Dock", from macOS 14).
+  Apple's User Guides for iOS and iPadOS 26 and 27, its article 104996 and Google's "Use web apps" say so. No other
+  browser on iOS documents a way, so none is offered there. The steps are four, not three: the share sheet folds "Add to
+  Home Screen" under "View More".
+- "Zum Home-Bildschirm" is what a German iPhone and Apple's iPad guide say. Apple's iPhone guide has "Zu Home-Bildschirm
+  hinzufügen", which is not on the screen (iOS 26.0's own strings).
+- A visit is thirty minutes away from Today and not a session: two tabs are one visit, and Safari keeps a tab for weeks.
+- `InstallRow` and `InstallOffer` are one component, `Install`, with `isOffered` on Today. It is loaded once the page is
+  idle, and the sheet when it is opened. The sheet shows the site's own icon in place of the bare mark.
+- It gives way to anything open, a Get on its way, a toast, a field in use and a page behind another app
+  (`modules/shell/quiet.ts`), and is then made on a later visit to Today. Opening it from the row counts as the offer.
+
 **Files.**
 
 - Create:
@@ -3660,12 +3676,11 @@ Decided while building (2026-12-24):
   - `InstallRow(props: { words: InstallWords })`, for Today and the guide.
   - `InstallOffer(props: { words: InstallWords })`, mounted once on Today.
 
-- [ ] Add the hook from the registry. `@blode` is in shadcn's registry index, and the item is `registry:lib` with no
-      dependencies: `pnpm ui:add https://blode.co/ui/r/use-install-prompt.json`. Move the file to
-      `packages/ui/src/hooks/use-install-prompt.ts` if the CLI places it under `lib/`; the exports map already serves
-      `./hooks/*`. Record the source in `docs/ui-drift` and leave the file otherwise untouched. It exports
+- [x] Write the hook, `packages/ui/src/hooks/use-install-prompt.ts`, on `beforeinstallprompt` and `appinstalled`, test
+      first. It is ours and not the outside registry's (2026-12-24). It exports `listenForInstallPrompt()`, which the
+      first page of a visit calls because the browser says it once, and
       `useInstallPrompt(): { canInstall: boolean; isInstalled: boolean; promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> }`.
-- [ ] Failing test, `install-offer.test.ts`:
+- [x] Failing test, `install-offer.test.ts`:
 
 ```ts
 describe('installPathOf', () => {
@@ -3689,30 +3704,30 @@ describe('shouldOfferInstall', () => {
 })
 ```
 
-- [ ] Run it and see it fail: `pnpm --filter @altshelf/web test __tests__/modules/shell/install-offer.test.ts`.
-- [ ] Write `apps/web/modules/shell/install-offer.ts` with the two pure functions and the constant.
-- [ ] Failing test, `install-sheet.test.tsx`:
+- [x] Run it and see it fail: `pnpm --filter @altshelf/web test __tests__/modules/shell/install-offer.test.ts`.
+- [x] Write `apps/web/modules/shell/install-offer.ts` with the two pure functions and the constant.
+- [x] Failing test, `install-sheet.test.tsx`:
   - With `path: 'instructions'`, it renders the mark, the title from `words.title`, and three ordered steps in this
     order: `words.stepShare`, `words.stepAdd`, `words.stepConfirm`.
   - With `path: 'prompt'`, it renders one primary button, `words.install`, which calls `promptInstall` once.
   - "Not now" closes it and sets the preference `install-offer` to `'shown'`.
   - axe reports no violations.
-- [ ] Run it and see it fail.
-- [ ] Implement `InstallSheet` on `ResponsiveDialog`. Detect platform once on the client (`isIos` from
+- [x] Run it and see it fail.
+- [x] Implement `InstallSheet` on `ResponsiveDialog`. Detect platform once on the client (`isIos` from
       `navigator.userAgent`/`maxTouchPoints`; `standalone` from `matchMedia('(display-mode: standalone)')` or
       `navigator.standalone`).
   - `InstallRow`: a quiet row ("Add AltShelf to your Home Screen") that opens the sheet, and renders nothing when the
     path is `'none'`.
   - `InstallOffer`: counts visits as distinct sessions (a `sessionStorage` marker that increments the `install-visits`
     preference once per session), opens the sheet once when `shouldOfferInstall` says so, then writes `'shown'`.
-- [ ] Run both tests and see them pass.
-- [ ] Add the `pwa` messages in `en-GB` and `de`: `title`, `lede`, `stepShare`, `stepAdd`, `stepConfirm`, `install`,
+- [x] Run both tests and see them pass.
+- [x] Add the `pwa` messages in `en-GB` and `de`: `title`, `lede`, `stepShare`, `stepAdd`, `stepConfirm`, `install`,
       `notNow`, `row`. The English copy: - title: "Put AltShelf on your Home Screen" - lede: "It opens like an app and
       keeps the pages you've seen for when you're offline." - steps: "Tap Share", "Choose Add to Home Screen", "Tap
       Add" - row: "Add AltShelf to your Home Screen"
-- [ ] Mount `InstallRow` on Today (after the News section) and in the guide, and `InstallOffer` once on Today. Add a
+- [x] Mount `InstallRow` on Today (after the News section) and in the guide, and `InstallOffer` once on Today. Add a
       story for the sheet in both paths and both schemes, with three viewports.
-- [ ] `pnpm check`, then commit: `feat(web): offer Add to Home Screen once, never on a first visit`. Run
+- [x] `pnpm check`, then commit: `feat(web): offer Add to Home Screen once, never on a first visit`. Run
       `pnpm plan:status`.
 
 ### Task 57: the service worker

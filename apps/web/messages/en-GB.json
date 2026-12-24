@@ -345,7 +345,20 @@
   "pwa": {
     "offlineTitle": "You’re offline",
     "offlineBody": "The pages you’ve opened are still here.",
-    "offlineToday": "Go to Today"
+    "offlineToday": "Go to Today",
+    "installTitle": "{place, select, dock {Put AltShelf in your Dock} computer {Install AltShelf} other {Put AltShelf on your Home Screen}}",
+    "installLede": "It opens like an app and keeps the pages you’ve seen for when you’re offline.",
+    "installRow": "{place, select, dock {Add AltShelf to your Dock} computer {Install AltShelf on this computer} other {Add AltShelf to your Home Screen}}",
+    "install": "Install",
+    "notNow": "Not now",
+    "stepMenu": "Tap Share. It may be in the menu beside the address.",
+    "stepShare": "Tap Share beside the address",
+    "stepMore": "Tap View More, or scroll down",
+    "stepAdd": "Choose Add to Home Screen",
+    "stepConfirm": "Tap Add",
+    "stepDockShare": "Click Share in the toolbar",
+    "stepDockAdd": "Choose Add to Dock",
+    "stepDockConfirm": "Click Add"
   },
   "guide": {
     "title": "How installing works",
