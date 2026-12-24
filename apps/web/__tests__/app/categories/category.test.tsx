@@ -151,7 +151,8 @@ describe('/categories/[category]', () => {
     givenApps(100)
     render(await CategoryPage(page()))
 
-    expect(screen.getByRole('status')).toHaveTextContent('100 apps')
+    // The chrome's offline banner is a status too, and is empty while there is a network.
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toEqual(['', '100 apps'])
   })
 
   it('has the sources that carry the most of it, under “Sources with Utilities”', async () => {
