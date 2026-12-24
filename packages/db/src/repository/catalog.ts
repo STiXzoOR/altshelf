@@ -107,8 +107,18 @@ export interface SearchFilters {
 const twin = alias(catalogTable, 'twin')
 type CatalogColumns = typeof catalogTable | typeof twin
 
-/** As a reader looks a name up, whatever its capitals. */
-const BY_NAME = sql`${catalogTable.name} collate nocase asc`
+/**
+ * What a feed can carry in front of a name without anybody seeing it: spaces, and the marks that say which way text runs or
+ * where a line may break.
+ */
+const INVISIBLE =
+  ' \t\u00A0\u00AD\u200B\u200C\u200D\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2060\u2066\u2067\u2068\u2069\uFEFF'
+
+/**
+ * As a reader looks a name up, whatever its capitals. SQLite folds ASCII alone, so a name that begins with an accented
+ * letter stands after Z; none does yet, and milestone 4e records it.
+ */
+const BY_NAME = sql`ltrim(${catalogTable.name}, ${INVISIBLE}) collate nocase asc`
 
 /** The condition a row meets inside the scope. An app no run has filed yet is in no category, so it is not excepted. */
 const inCategory = (category: CategoryScope | undefined, app: CatalogColumns = catalogTable): SQL | undefined => {

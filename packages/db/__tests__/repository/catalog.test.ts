@@ -1028,6 +1028,15 @@ describe('the order of a list without words', () => {
     })
   })
 
+  it('A–Z passes over the invisible marks a feed copied in front of a name', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.update(catalogTable).set({ name: '\u200E\uFEFF Aardvark' }).where(eq(catalogTable.bundleId, 'com.few'))
+
+      expect((await namesBy(db, 'name'))[0]).toContain('Aardvark')
+    })
+  })
+
   it('`recent` puts a version dated after the last run with the undated ones, at the end', async () => {
     await withTestDb(async (db) => {
       await given(db)

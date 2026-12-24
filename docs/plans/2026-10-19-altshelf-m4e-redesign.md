@@ -3139,6 +3139,10 @@ and gained `total`. A page past the end shows the last one. "Recently updated" p
 run with the undated ones, in search too, and A–Z ignores capitals. An only hero card is as wide as the page, with its
 words beside its pictures. The count is beside the sort, and on a phone a screen reader alone hears it.
 
+**Left open.** A–Z folds the capitals of ASCII letters alone, because that is what SQLite does, so "Écran" stands after
+"Zsign". No name in the catalogue began with an accented Latin letter on 2026-12-24. A folded sort column, written by
+the index run, is the fix when one does.
+
 ### Task 49: the sources directory and the source page
 
 **Files.**
