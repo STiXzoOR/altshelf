@@ -60,10 +60,23 @@ describe('the icon of a source', () => {
     expect(await iconWith({ name: 'Clip' }, apps)).toBe(icon(2))
   })
 
-  it('is the only app’s where no name says more, and nothing where there are two', async () => {
-    expect(await iconWith({ name: 'Someone' }, [{ name: 'Tool' }])).toBe(icon(0))
-    expect(await iconWith({ name: null }, [{ name: 'Tool' }])).toBe(icon(0))
-    expect(await iconWith({ name: 'Someone' }, [{ name: 'Tool' }, { name: 'Other' }])).toBeNull()
+  it.each([
+    ['Madari Repo', 'Madari Media'],
+    ['osulazer Source', 'osu!'],
+    ['StreamerApp Source', 'Streamer iOS'],
+    ['轻松签源', '轻松签-ESign']
+  ])('is the only app’s whose first word begins its own name: %s, %s', async (name, app) => {
+    expect(await iconWith({ name }, [{ name: app }])).toBe(icon(0))
+    expect(await iconWith({ name }, [{ name: app }, { name: 'Other' }])).toBeNull()
+  })
+
+  it.each([
+    ['Soar Gaming', 'Skythor Casino'],
+    ['Flyinghead', 'Flycast'],
+    ['Atlas', 'A Tool'],
+    [null, 'Tool']
+  ])('is not an only app’s under another name: %s, %s', async (name, app) => {
+    expect(await iconWith({ name }, [{ name: app }])).toBeNull()
   })
 
   it.each([{ flags: ['nsfw' as const] }, { feedNsfw: true }])(

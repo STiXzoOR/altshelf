@@ -20,6 +20,16 @@ const isNamesake = sql`(${appName} <> '' and substr(${sourceName}, 1, length(${a
   and not (${nextLetter} glob '[a-z0-9]' or coalesce(unicode(${nextLetter}), 0) between 192 and 8191
     or coalesce(unicode(${nextLetter}), 0) between 12352 and 64255))`
 
+/** An app's name with a space for each mark that ends a word. */
+const spacedName = ['-', '!', ':', '.', ',', '(', '+', '_'].reduce(
+  (name, mark) => sql`replace(${name}, ${mark}, ' ')`,
+  appName
+)
+const firstWord = sql`substr(${spacedName}, 1, instr(${spacedName} || ' ', ' ') - 1)`
+
+/** Whether an app's first word begins the source's name. Under three letters it says nothing. */
+const isAlike = sql`(length(${firstWord}) >= 3 and substr(${sourceName}, 1, length(${firstWord})) = ${firstWord})`
+
 const isOnlyApp = sql`(select count(*) from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id}) = 1`
 
 /**
@@ -37,7 +47,7 @@ const shownIcon = sql<string | null>`${sql`case
     where ${appsTable.sourceId} = ${sourcesTable.id}
       and trim(coalesce(${appsTable.iconUrl}, '')) <> ''
       and not ${isMatureApp}
-      and (${isNamesake} or ${isOnlyApp})
+      and (${isNamesake} or (${isAlike} and ${isOnlyApp}))
     order by length(${appName}) desc, ${appsTable.beta}, ${appsTable.bundleId}
     limit 1
   ) end`}`
