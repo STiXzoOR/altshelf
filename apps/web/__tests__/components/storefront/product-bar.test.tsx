@@ -17,11 +17,7 @@ function renderBar() {
     />,
     { device: 'phone' }
   )
-  return {
-    view,
-    bar: view.container.querySelector('[data-slot="product-bar"]') as HTMLElement,
-    pane: view.container.querySelector('[data-slot="product-bar-pane"]') as HTMLElement
-  }
+  return { view, bar: view.container.querySelector('[data-slot="product-bar"]') as HTMLElement }
 }
 
 describe('product-bar', () => {
@@ -37,24 +33,17 @@ describe('product-bar', () => {
   it('is thick glass, floating at the top of a phone and nowhere else', () => {
     const shown = renderBar()
 
-    expect(shown.bar).toHaveClass('product-bar', 'fixed', 'inset-x-3', 'hidden', 'phone:block')
-    expect(shown.pane).toHaveClass('material-glass-thick', 'rounded-full')
+    expect(shown.bar).toHaveClass('material-glass-thick', 'rounded-full', 'fixed', 'inset-x-3', 'hidden', 'phone:flex')
+    expect(shown.bar).toHaveClass('product-bar')
   })
 
-  /** Safari on an iPhone paints a flat strip behind the clock beside a fixed element whose own animation moves it. */
-  it('moves the glass inside the fixed element, and never the fixed element', () => {
+  it('is one element, so while it is hidden nothing of it is left to take a press', () => {
     const shown = renderBar()
 
-    expect(shown.bar.children).toHaveLength(1)
-    expect(shown.pane).toHaveClass('product-bar-pane', 'size-full')
-    expect(shown.pane).not.toHaveClass('fixed')
-  })
-
-  it('leaves a press to the page where its pane has not come yet', () => {
-    const shown = renderBar()
-
-    expect(shown.bar).toHaveClass('pointer-events-none')
-    expect(shown.pane).toHaveClass('pointer-events-auto')
+    expect(shown.view.container.querySelectorAll('[class*="product-bar"]')).toHaveLength(1)
+    expect(shown.bar.className).not.toMatch(/pointer-events-/)
+    // A transition on everything has `visibility` in it, and would keep the link there for a moment.
+    expect(within(shown.bar).getByRole('link', { name: 'Back' })).not.toHaveClass('transition-all')
   })
 
   it('puts no glass inside its glass', () => {

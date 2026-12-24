@@ -521,7 +521,7 @@ describe("the token vocabulary is shadcn's", () => {
     // (redesign §4.2). `hero-fill` and `hero-glow` are a card's own wash, without its publisher's colour and with it, and the four
     // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `page-edge` is the colour the
     // body has while a page is at its top, and `hero-edge` where a header starts from it. `product-bar` is the bar that
-    // arrives as a phone's header leaves, `product-bar-pane` its glass, which is what moves, `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
+    // arrives as a phone's header leaves, `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
     // does.
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
@@ -557,7 +557,6 @@ describe("the token vocabulary is shadcn's", () => {
       'page-edge',
       'hero-edge',
       'product-bar',
-      'product-bar-pane',
       'product-corner',
       'toast-corner'
     ])
@@ -776,39 +775,26 @@ describe('a header’s edge', () => {
 /** The phone's product bar (the plan's amendment 25): no script runs for it. */
 describe('the product bar', () => {
   const bar = flat(utilityBlock('product-bar'))
-  const pane = flat(utilityBlock('product-bar-pane'))
-  const shows = flat(blockAt('@keyframes product-bar'))
-  const slides = flat(blockAt('@keyframes product-bar-pane'))
+  const frames = flat(blockAt('@keyframes product-bar'))
 
-  it('arrives as the page scrolls, by moving and never by fading, because it is glass', () => {
-    for (const part of [bar, pane]) {
-      expect(part).toContain('animation-timeline: scroll(root);')
-      expect(part).toContain('animation-range: 250px 330px;')
-    }
-    expect(slides).toContain('translate: 0 var(--product-bar-from);')
-    expect(shows + slides).not.toContain('opacity')
-  })
-
-  it('takes no press and no focus until then, because the whole of it is hidden and not its pane alone', () => {
-    expect(shows).toMatch(/^from \{ visibility: hidden; \} 1% \{ visibility: visible; \}/)
+  it('fades in where it stands as the page scrolls, and takes no press and no focus until then', () => {
+    expect(bar).toContain('animation-timeline: scroll(root);')
+    expect(bar).toContain('animation-range: 250px 330px;')
+    expect(frames).toBe(
+      'from { visibility: hidden; opacity: 0; } 1% { visibility: visible; } to { visibility: visible; opacity: 1; }'
+    )
   })
 
   it('is simply there where the browser cannot tie it to the scroll, with the corner buttons under it', () => {
     // Everything that hides it is inside the condition.
     expect(bar).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{ animation:/)
-    expect(pane).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{ animation:/)
-    expect(bar.slice(0, bar.indexOf('@supports'))).not.toMatch(/visibility|animation/)
-    expect(pane.slice(0, pane.indexOf('@supports'))).not.toMatch(/translate|animation/)
+    expect(bar.slice(0, bar.indexOf('@supports'))).not.toMatch(/visibility|opacity|animation/)
     expect(flat(utilityBlock('product-corner'))).toContain('@supports not (animation-timeline: scroll())')
   })
 
   it('has a height that grows with the reader’s text, in one place for itself and for the banner under it', () => {
     expect(flat(declarations)).toContain('--product-bar-height: calc(var(--spacing) * 13);')
     expect(bar).toContain('top: var(--product-bar-top); height: var(--product-bar-height);')
-  })
-
-  it('does not slide for a reader who asked for less motion', () => {
-    expect(pane).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ --product-bar-from: 0px; \}/)
   })
 })
 

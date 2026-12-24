@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { globSync } from 'tinyglobby'
 import { describe, expect, it } from 'vitest'
 import { blockIn, stripComments } from './helpers/css'
 
 /**
  * On an iPhone the page runs under the clock and under Safari's address bar, which float over it. Safari gives that up
  * and paints a flat strip there when it finds the wrong thing at an edge of the screen: an open popover, even an empty
- * one, or a fixed element whose own animation moves it. Only real Safari shows it, on an iPhone or in the simulator:
+ * one, or a fixed element that an animation moves, itself or what is in it. Only real Safari shows it, on an iPhone or in the simulator:
  * Chromium and Playwright's WebKit draw neither the strip nor what it replaces. So this reads the stylesheet, and a
  * failure here means a flat strip there (measured 2026-12-24, Task 61a). The popover is `toast.test.tsx`'s.
  */
@@ -19,46 +18,13 @@ const moving = [...css.matchAll(/@keyframes ([\w-]+) \{/g)]
   .map((match) => match[1] ?? '')
   .filter((name) => /(?<![\w-])(translate|transform|scale|rotate)\s*:/.test(blockIn(css, `@keyframes ${name}`)))
 
-/** The rules of ours that run one of those, however the animation is written. */
-const movers = [...css.matchAll(/@utility ([\w-]+) \{/g)]
-  .map((match) => match[1] ?? '')
-  .filter((name) =>
-    [...blockIn(css, `@utility ${name}`).matchAll(/(?<![\w-])animation(?:-name)?:([^;]+);/g)].some((match) =>
-      (match[1] ?? '').split(/[\s,]+/).some((word) => moving.includes(word))
-    )
-  )
-
-/**
- * What may move, and the one file that may say so. A name is added only once its element has been looked at and is not
- * `fixed` itself. `product-bar.test.tsx` has the first one's.
- */
-const MAY_MOVE: Readonly<Record<string, string>> = {
-  'product-bar-pane': 'apps/web/components/storefront/product-bar.tsx'
-}
-
-const sources = globSync(['apps/web/{app,components,modules,lib}/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'], {
-  cwd: root
-})
-
 describe('the edges of an iPhone’s screen', () => {
-  it('has nothing that moves by an animation of ours but what has been looked at', () => {
-    expect(movers).toEqual(Object.keys(MAY_MOVE))
-    // An animation that moves is a utility's, where the line above sees it, and nobody else's.
-    const runs = [...css.matchAll(/(?<![\w-])animation(?:-name)?:([^;]+);/g)].flatMap((match) =>
-      (match[1] ?? '').split(/[\s,]+/).filter((word) => moving.includes(word))
-    )
-    expect(runs).toHaveLength(movers.length)
-  })
-
-  it('uses each of those in its one place', () => {
-    for (const name of new Set([...moving, ...movers])) {
-      const users = sources.filter((file) =>
-        new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(
-          readFileSync(join(root, file), 'utf8').replaceAll(/data-slot='[^']*'/g, '')
-        )
-      )
-      expect(users, name).toEqual([MAY_MOVE[name]])
-    }
+  /**
+   * None at all, so that it does not matter where or how a class is written. Whoever needs one has to look at its
+   * element in Safari first, and name it here if it is nowhere near a fixed element at an edge.
+   */
+  it('has no keyframes of ours that move anything', () => {
+    expect(moving).toEqual([])
   })
 
   /**

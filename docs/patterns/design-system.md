@@ -115,24 +115,26 @@ the simulator. Measured on 2026-12-24, on iOS 27.0:
 
 - An open popover does it, even an empty one. The toasts' region is one, so it is `display: none` until it holds a
   toast.
-- A `fixed` element whose own animation has a `translate` does it, even once it is at rest. The fixed element holds
-  still and an element inside it moves, as in `product-bar` and `product-bar-pane`.
+- A `fixed` element whose own animation has a `translate` does it, even once it is at rest. One that holds still while
+  its content slides does it on the way, and once did it at rest. So the product bar fades in where it stands.
 - Above a page at its top there is only the body's colour, and a colour on `html` is ignored. `PageTop` hands the
   header's or the wash's top colour to the body as `--page-top`, and `page-edge` turns it back to the ground as the
   header leaves. An iPad's Safari gives the same colour to its toolbar.
 
 ### GOOD
 
-```tsx
-<div className='product-bar fixed'>
-  <div className='product-bar-pane'>…</div>
-</div>
+```css
+@keyframes product-bar {
+  from {
+    opacity: 0;
+  }
+}
 ```
 
 ### BAD
 
 ```css
-/* On the fixed element itself: the page stops at the clock. */
+/* On the fixed element or on what is in it: the page stops at the clock. */
 @keyframes product-bar {
   from {
     translate: 0 -100%;

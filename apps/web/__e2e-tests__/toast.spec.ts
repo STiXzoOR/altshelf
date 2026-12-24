@@ -71,30 +71,19 @@ test('the product bar takes no press and no focus until the header has left', as
     return element.contains(under) ? 'the bar' : 'the page'
   })
   expect(taker).toBe('the page')
-  // Asked again until it is so: the link's own transition takes 150ms to hide it with the bar as the page loads.
-  await expect
-    .poll(() =>
-      bar.getByRole('link', { includeHidden: true }).evaluate((link) => {
-        link.blur()
-        link.focus()
-        return document.activeElement === link
-      })
-    )
-    .toBe(false)
-
-  // On its way: the bar's place is there and its pane is not yet, so a press there is still the page's.
-  await scrollTo(page, 270)
-  await expect(bar).toBeVisible()
-  const place = await bar.boundingBox()
-  const pane = await page.locator('[data-slot="product-bar-pane"]').boundingBox()
-  expect(pane!.y + pane!.height).toBeLessThan(place!.y + place!.height - 4)
   expect(
-    await bar.evaluate((element) => {
-      const box = element.getBoundingClientRect()
-      return element.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 2))
+    await bar.getByRole('link', { includeHidden: true }).evaluate((link) => {
+      link.focus()
+      return document.activeElement === link
     })
   ).toBe(false)
 
+  // Half way it has faded in by half, in its own place.
+  await scrollTo(page, 290)
+  await expect.poll(() => bar.evaluate((element) => getComputedStyle(element).opacity)).toBe('0.5')
+  const place = await bar.boundingBox()
+
   await scrollTo(page, 600)
-  await expect(bar).toBeVisible()
+  await expect.poll(() => bar.evaluate((element) => getComputedStyle(element).opacity)).toBe('1')
+  expect(await bar.boundingBox()).toEqual(place)
 })
