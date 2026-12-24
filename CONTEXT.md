@@ -168,6 +168,15 @@ with the day of the last index run: the **feature**, a news item about an app; t
 apps it puts first; and the **picks**, the apps a second source features. A card's **candidates** are everything its
 rule lets in, and mature content is never one.
 
+## Source health
+
+Whether the last index run could read a source. A source is **working** when it could and **failing** when it could not;
+one that no run has asked yet is neither. **Last read** is the newest fetch that was answered with a feed, whether or
+not the feed had changed, and not the newest attempt.
+
+A reader is told a failure as one of six reasons, in a sentence that says what was seen and blames nobody. The error the
+indexer stores is never shown.
+
 ## Kept page
 
 A page the service worker holds for when there is no network. All of them are of the reader's current store, because one

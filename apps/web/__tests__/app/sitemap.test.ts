@@ -23,12 +23,12 @@ describe('the sitemap', () => {
     expect(urls).toContain('https://altshelf.app/about')
   })
 
-  it('lists /guide, in every language', async () => {
-    const guide = (await sitemap()).find((entry) => entry.url === 'https://altshelf.app/guide')
+  it.each(['/guide', '/status'])('lists %s, in every language', async (path) => {
+    const page = (await sitemap()).find((entry) => entry.url === `https://altshelf.app${path}`)
 
-    expect(guide?.alternates?.languages).toEqual({
-      'en-GB': 'https://altshelf.app/guide',
-      de: 'https://altshelf.app/de/guide'
+    expect(page?.alternates?.languages).toEqual({
+      'en-GB': `https://altshelf.app${path}`,
+      de: `https://altshelf.app/de${path}`
     })
   })
 

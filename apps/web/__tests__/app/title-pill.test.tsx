@@ -6,6 +6,7 @@ import Category from '@/app/[locale]/[store]/(hub)/categories/[category]/page'
 import Guide from '@/app/[locale]/[store]/(hub)/guide/page'
 import News from '@/app/[locale]/[store]/(hub)/news/page'
 import Sources from '@/app/[locale]/[store]/(hub)/sources/page'
+import Status from '@/app/[locale]/[store]/(hub)/status/page'
 import { resetHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { renderPage } from '../helpers/render'
@@ -41,7 +42,8 @@ describe('the store pill in a page’s title', () => {
   it.each([
     ['News', () => News(page)],
     ['About', () => About(page)],
-    ['How installing works', () => Guide(page)]
+    ['How installing works', () => Guide(page)],
+    ['Source health', () => Status(page)]
   ])('is not on %s, which the approved design leaves without', async (_title, build) => {
     await renderPage(await build(), { device: 'phone' })
 

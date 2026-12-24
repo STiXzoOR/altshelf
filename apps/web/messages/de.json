@@ -221,7 +221,7 @@
     "offlineToday": "Zu Heute"
   },
   "guide": {
-    "title": "So funktioniert die Installation",
+    "title": "So wird installiert",
     "lede": "AltShelf findet die App. Eine andere App, die du auswählst, bringt sie auf dein iPhone oder iPad.",
     "opening": "Wähle sie einmal aus, und „Laden“ öffnet sie von da an.",
     "stepsHeading": "Drei Schritte",
@@ -247,6 +247,31 @@
     "storeHeading": "Wähle deinen Store",
     "storeBody": "Sag AltShelf, welchen du installiert hast. „Laden“ öffnet ihn, und du siehst nur, was er installieren kann. Du kannst ihn jederzeit ändern.",
     "missingHeading": "Eine App nicht gefunden?",
-    "missingBody": "Vielleicht ist ihre Quelle noch nicht auf AltShelf."
+    "missingBody": "Vielleicht ist ihre Quelle noch nicht auf AltShelf, oder sie konnte zuletzt nicht gelesen werden."
+  },
+  "status": {
+    "title": "Zustand der Quellen",
+    "lede": "AltShelf liest jede Quelle etwa einmal am Tag, und seltener, solange eine nicht gelesen werden kann. Das hat es beim letzten Versuch gefunden.",
+    "checked": "Geprüft am {when} UTC",
+    "neverChecked": "Noch wurde keine Quelle geprüft.",
+    "sources": "Quellen",
+    "sourcesSub": "auf AltShelf",
+    "working": "Erreichbar",
+    "workingSub": "konnten gelesen werden",
+    "failing": "Ohne Antwort",
+    "failingSub": "konnten nicht gelesen werden",
+    "failingBody": "Eine Quelle hier kann schon vor der nächsten Prüfung wieder da sein. Hat AltShelf sie früher gelesen, zeigt ihre Seite weiter, was damals darin stand.",
+    "allWorking": "Alle Quellen konnten gelesen werden.",
+    "source": "Quelle",
+    "happened": "Was passiert ist",
+    "lastRead": "Zuletzt gelesen",
+    "neverRead": "Noch nie gelesen",
+    "reasonSlow": "Die Quelle hat zu lange für eine Antwort gebraucht.",
+    "reasonGone": "Die Adresse der Quelle wurde nicht gefunden.",
+    "reasonRefused": "Diese Adresse liest AltShelf nicht.",
+    "reasonServer": "Der Server der Quelle hat einen Fehler gemeldet.",
+    "reasonUnreadable": "Was die Adresse gesendet hat, ist nicht als AltStore-Quelle lesbar.",
+    "reasonUnknown": "Die Quelle konnte nicht gelesen werden.",
+    "lastReadOn": "Zuletzt gelesen am {date}"
   }
 }

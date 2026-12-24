@@ -18,6 +18,7 @@ import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
 import { pickDaily, pickDailyApart } from '@/lib/daily'
+import { reasonOf } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
@@ -27,6 +28,7 @@ import {
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
+  type HealthReport,
   type HubNewsItem,
   type SearchQuery,
   type SearchResult,
@@ -422,6 +424,32 @@ export async function bundleIdsOf(limit: number): Promise<readonly string[]> {
  */
 export async function lastIndexedAtOf(): Promise<string | null> {
   return (await sources.lastIndexedAt(handle()))?.toISOString() ?? null
+}
+
+const DAY_MS = 86_400_000
+
+/** The UTC day of an instant as a number. One that never was comes before them all. */
+const dayOf = (at: Date | null): number => (at === null ? 0 : Math.floor(at.getTime() / DAY_MS))
+
+/** The sources and how the last run found them. Those last read on one day stay in the slug's order. */
+export async function healthOf(): Promise<HealthReport> {
+  const rows = await sources.withLastReached(handle())
+  const asked = rows.flatMap((row) => (row.source.lastFetchedAt === null ? [] : [row.source.lastFetchedAt.getTime()]))
+  const failing = rows
+    // One that no run has asked yet has not failed to answer.
+    .filter((row) => row.source.status === 'error')
+    .toSorted((left, right) => dayOf(right.lastReachedAt) - dayOf(left.lastReachedAt))
+
+  return {
+    checkedAt: asked.length === 0 ? null : new Date(Math.max(...asked)).toISOString(),
+    total: rows.length,
+    working: rows.filter((row) => row.source.status === 'ok').length,
+    failing: failing.map((row) => ({
+      source: toSourceView(row.source),
+      since: row.lastReachedAt?.toISOString() ?? null,
+      reason: reasonOf(row.source.error)
+    }))
+  }
 }
 
 /**

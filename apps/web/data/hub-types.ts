@@ -7,6 +7,7 @@
  * has no answer to any of these (ADR 0038).
  */
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type { HealthReason } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
@@ -38,6 +39,25 @@ export interface Stats {
   apps: number
   /** When a run last read any feed successfully, as an ISO instant; `null` before the first run. */
   lastIndexedAt: string | null
+}
+
+/** A source the last run could not read. */
+interface FailingSource {
+  source: SourceView
+  /** When it was last read, as an ISO instant; `null` for one that never was. */
+  since: string | null
+  reason: HealthReason
+}
+
+/** How the sources are doing. No stored error is in it, which would hold an address or a status code. */
+export interface HealthReport {
+  /** When a run last asked any source, as an ISO instant; `null` before the first run. */
+  checkedAt: string | null
+  /** Every listed source, one no run has asked yet included, which is in neither of the other two. */
+  total: number
+  working: number
+  /** The newest failure first, and the ones that were never read last. */
+  failing: readonly FailingSource[]
 }
 
 /** One category and how many apps are in it, for the chips the home page offers. */
@@ -161,4 +181,6 @@ export interface HubRepository {
   topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>
   /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */
   stats(): Promise<Stats>
+  /** Which sources could not be read, whatever store the reader has: it is about the sources and not their apps. */
+  health(): Promise<HealthReport>
 }

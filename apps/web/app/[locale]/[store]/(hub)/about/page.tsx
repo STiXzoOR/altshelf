@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { InformationCircleIcon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
+import { InformationCircleIcon, InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import { Badge } from '@altshelf/ui/components/badge'
 import { Card } from '@altshelf/ui/components/card'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
@@ -31,10 +31,10 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/about
 }
 
 /**
- * What AltShelf is, what the labels mean, and how to get something removed.
+ * What AltShelf is, what the labels mean, and how to get something removed, on the guide's layout (redesign §5).
  *
  * §9 fixes the contents: the policy, the trust levels, the flags, the takedown process and the contact address
- * from `SECURITY.md`. It is set in the guide's layout (redesign §5). `#api` is the anchor the API documentation links to; Phase F fills it from the response
+ * from `SECURITY.md`. `#api` is the anchor the API documentation links to, and its fields come from the response
  * schemas, so the documentation cannot describe a field the API does not return.
  */
 export default async function About(props: PageProps<'/[locale]/[store]/about'>) {
@@ -44,6 +44,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
   const t = await getTranslations('about')
   const hub = await getTranslations('hub')
   const guide = await getTranslations('guide')
+  const status = await getTranslations('status')
   const trustLabels: TrustLabels = {
     official: t('trustOfficial'),
     developer: t('trustDeveloper'),
@@ -60,6 +61,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
           <p>{t('hosting')}</p>
           <p className='text-muted-foreground'>{t('affiliation')}</p>
           <GuideLink href='/guide' icon={InformationCircleIcon} label={guide('title')} />
+          <GuideLink href='/status' icon={InternetAntenna02Icon} label={status('title')} />
         </GuideSection>
 
         <GuideSection title={t('trustHeading')} className={GUIDE_MEASURE}>

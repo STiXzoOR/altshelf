@@ -117,9 +117,26 @@ describe('/guide', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Store: PAL' })).toBeInTheDocument())
   })
 
+  it('has a way on for a reader whose app is not here: the sources that cannot be read, and the form', async () => {
+    render(await Guide(params), { device: 'phone' })
+    const section = within(screen.getByRole('region', { name: 'Can’t find an app?' }))
+
+    expect(section.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Source health', '/status'],
+      ['Submit a source', '/sources?submit=true']
+    ])
+  })
+
   it('reads no catalogue', async () => {
     const asked = vi.fn(() => Promise.reject(new Error('the guide asked for the catalogue')))
-    stubHub({ stats: asked, categories: asked, directory: asked, topSources: asked, lastIndexedAt: asked })
+    stubHub({
+      stats: asked,
+      categories: asked,
+      directory: asked,
+      topSources: asked,
+      lastIndexedAt: asked,
+      health: asked
+    })
     render(await Guide(params))
 
     expect(asked).not.toHaveBeenCalled()

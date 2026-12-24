@@ -337,6 +337,31 @@
     "storeHeading": "Choose your store",
     "storeBody": "Tell AltShelf which one you installed. Get opens it, and you see only what it can install. You can change it whenever you like.",
     "missingHeading": "Can’t find an app?",
-    "missingBody": "Its source may not be on AltShelf yet."
+    "missingBody": "Its source may not be on AltShelf yet, or AltShelf couldn’t read it the last time it tried."
+  },
+  "status": {
+    "title": "Source health",
+    "lede": "AltShelf reads every source about once a day, and less often while one can’t be read. This is what it found the last time it tried.",
+    "checked": "Checked {when} UTC",
+    "neverChecked": "No source has been checked yet.",
+    "sources": "Sources",
+    "sourcesSub": "on AltShelf",
+    "working": "Working",
+    "workingSub": "could be read",
+    "failing": "Not responding",
+    "failingSub": "couldn’t be read",
+    "failingBody": "A source here may be back before the next check. If AltShelf has read it before, its page still shows what it said then.",
+    "allWorking": "Every source could be read.",
+    "source": "Source",
+    "happened": "What happened",
+    "lastRead": "Last read",
+    "neverRead": "Not read yet",
+    "reasonSlow": "The source took too long to answer.",
+    "reasonGone": "The source’s address couldn’t be found.",
+    "reasonRefused": "The address isn’t one AltShelf will read.",
+    "reasonServer": "The source’s server answered with an error.",
+    "reasonUnreadable": "What the address sent doesn’t read as an AltStore source.",
+    "reasonUnknown": "The source couldn’t be read.",
+    "lastReadOn": "Last read {date}"
   }
 }

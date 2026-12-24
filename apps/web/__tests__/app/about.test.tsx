@@ -117,12 +117,13 @@ describe('/about on the guide’s layout', () => {
     expect(screen.getByRole('main').querySelectorAll('section')).toHaveLength(sections.length)
   })
 
-  it('opens with the mark, and leads to the guide', async () => {
+  it('opens with the mark, and leads to the guide and to the sources’ health', async () => {
     render(await About(params), { device: 'phone' })
     const main = screen.getByRole('main')
 
     expect(main.querySelector('[data-slot="logo-mark"]')).not.toBeNull()
     expect(within(main).getByRole('link', { name: 'How installing works' })).toHaveAttribute('href', '/guide')
+    expect(within(main).getByRole('link', { name: 'Source health' })).toHaveAttribute('href', '/status')
   })
 })
 

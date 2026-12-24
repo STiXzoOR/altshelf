@@ -14,6 +14,7 @@ import {
   categoriesOf,
   categoryFrontOf,
   directoryOf,
+  healthOf,
   lastIndexedAtOf,
   newsOf,
   searchOf,
@@ -47,6 +48,7 @@ export function hub(): HubRepository {
     instant: instantOf,
     bundleIds: bundleIdsOf,
     topSources: topSourcesOf,
-    stats: statsOf
+    stats: statsOf,
+    health: healthOf
   }
 }

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { today } from '@altshelf/db/repository/today'
 import { appsTable } from '@altshelf/db/schema/apps'
 import { catalogTable } from '@altshelf/db/schema/catalog'
+import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { newsTable } from '@altshelf/db/schema/news'
 import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
@@ -10,6 +11,7 @@ import {
   categoriesOf,
   categoryFrontOf,
   directoryOf,
+  healthOf,
   newsOf,
   searchOf,
   shelvesOf,
@@ -852,6 +854,81 @@ describe('today (redesign spec §7.6)', () => {
       expect(front).not.toHaveProperty('spotlight')
       expect(front).not.toHaveProperty('picks')
       expect(front.newAndUpdated).toEqual([])
+    })
+  })
+})
+
+describe('the health of the sources', () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 11, day, 6))
+
+  interface HealthSeed extends Pick<SourceInsert, 'blocked' | 'error' | 'lastFetchedAt' | 'name' | 'status'> {
+    slug: string
+  }
+
+  const seedHealth = async (
+    db: Parameters<Parameters<typeof withCatalogDb>[0]>[0],
+    source: HealthSeed,
+    log: readonly (readonly [day: number, status: string])[] = []
+  ) => {
+    const id = `${source.slug}.example`
+    await db.insert(sourcesTable).values({ id, url: `https://${id}/apps.json`, trust: 'community', ...source })
+    for (const [day, status] of log) {
+      await db.insert(fetchLogTable).values({ sourceId: id, at: at(day), status })
+    }
+  }
+
+  it('counts the listed sources and the working ones, and lists the rest with the newest failure first', async () => {
+    await withCatalogDb(async (db) => {
+      const tried = { status: 'error' as const, lastFetchedAt: at(23) }
+      await seedHealth(db, { slug: 'fine', status: 'ok', lastFetchedAt: at(23) }, [[23, 'ok']])
+      await seedHealth(db, { slug: 'nowhere', ...tried, error: 'http-error: 404 Not Found' }, [[23, 'http-error']])
+      await seedHealth(db, { slug: 'long-ago', ...tried, error: 'dns: ENOTFOUND' }, [
+        [2, 'ok'],
+        [23, 'dns']
+      ])
+      // Its feed has not changed since the first day, and it answered on the twentieth all the same.
+      await seedHealth(db, { slug: 'just-now', name: 'Just Now', ...tried, error: 'timeout: 15000 ms' }, [
+        [1, 'ok'],
+        [20, 'unchanged'],
+        [21, 'timeout'],
+        [23, 'timeout']
+      ])
+      await seedHealth(db, { slug: 'removed', blocked: true, ...tried, error: 'network: fetch failed' })
+
+      const report = await healthOf()
+
+      expect(report).toMatchObject({ checkedAt: at(23).toISOString(), total: 4, working: 1 })
+      expect(report.failing.map((entry) => [entry.source.slug, entry.since, entry.reason])).toEqual([
+        ['just-now', at(20).toISOString(), 'slow'],
+        ['long-ago', at(2).toISOString(), 'gone'],
+        ['nowhere', null, 'server']
+      ])
+      expect(report.failing[0]?.source.name).toBe('Just Now')
+      // What the indexer wrote down never leaves the seam.
+      expect(JSON.stringify(report)).not.toMatch(/404|ENOTFOUND|15000|apps\.json/)
+    })
+  })
+
+  it('puts the ones last read on the same day in the order of their addresses, because a day is all a reader is shown', async () => {
+    await withCatalogDb(async (db) => {
+      const tried = { status: 'error' as const, lastFetchedAt: at(23), error: 'timeout: 15000 ms' }
+      await seedHealth(db, { slug: 'beta', ...tried })
+      await seedHealth(db, { slug: 'alpha', ...tried })
+      await seedHealth(db, { slug: 'older', ...tried }, [[4, 'ok']])
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'beta.example', at: new Date(Date.UTC(2026, 11, 5, 9)), status: 'ok' },
+        { sourceId: 'alpha.example', at: new Date(Date.UTC(2026, 11, 5, 8)), status: 'ok' }
+      ])
+
+      expect((await healthOf()).failing.map((entry) => entry.source.slug)).toEqual(['alpha', 'beta', 'older'])
+    })
+  })
+
+  it('does not say of a source nobody has asked yet that it is not responding', async () => {
+    await withCatalogDb(async (db) => {
+      await seedHealth(db, { slug: 'new', status: 'never' })
+
+      expect(await healthOf()).toEqual({ checkedAt: null, total: 1, working: 0, failing: [] })
     })
   })
 })

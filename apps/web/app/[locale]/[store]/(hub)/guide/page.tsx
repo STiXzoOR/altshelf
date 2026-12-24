@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import { PlusSignCircleIcon } from '@hugeicons/core-free-icons'
+import { InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import type { StoreId } from '@altshelf/constants/catalog'
 import { Card } from '@altshelf/ui/components/card'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
@@ -56,6 +56,7 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
   const clients = await getTranslations('app')
   const source = await getTranslations('source')
   const about = await getTranslations('about')
+  const status = await getTranslations('status')
   const format = await getFormatter()
 
   const stores: Readonly<Record<StoreId, Omit<GuideStore, 'option'>>> = {
@@ -129,6 +130,7 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
 
         <GuideSection title={t('missingHeading')} className={GUIDE_MEASURE}>
           <p>{t('missingBody')}</p>
+          <GuideLink href='/status' icon={InternetAntenna02Icon} label={status('title')} />
           <GuideLink href='/sources?submit=true' icon={PlusSignCircleIcon} label={about('submitLink')} />
         </GuideSection>
       </div>

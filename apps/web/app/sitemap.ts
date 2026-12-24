@@ -41,7 +41,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/sources', 0.9),
     entry('/news', 0.7),
     entry('/guide', 0.7),
-    entry('/about', 0.5)
+    entry('/about', 0.5),
+    entry('/status', 0.4)
   ]
 
   try {

@@ -11,6 +11,7 @@ import type {
   CategoryCount,
   CategoryFront,
   DirectoryPage,
+  HealthReport,
   HubNewsItem,
   HubRepository,
   SearchResult,
@@ -109,6 +110,13 @@ const TODAY: TodayFront = {
   news: NEWS
 }
 
+const HEALTH: HealthReport = {
+  checkedAt: '2026-09-03T00:00:00.000Z',
+  total: 2,
+  working: 1,
+  failing: [{ source: FRINGE, since: '2026-09-01T00:00:00.000Z', reason: 'slow' }]
+}
+
 const FULL: HubRepository = {
   today: () => Promise.resolve(TODAY),
   instant: () => Promise.resolve(new Date('2026-09-03T00:00:00.000Z')),
@@ -123,7 +131,8 @@ const FULL: HubRepository = {
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
   bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId]),
   topSources: () => Promise.resolve([STIX, FRINGE]),
-  stats: () => Promise.resolve(STATS)
+  stats: () => Promise.resolve(STATS),
+  health: () => Promise.resolve(HEALTH)
 }
 
 let current: HubRepository = FULL
@@ -155,5 +164,6 @@ export const EMPTY: Partial<HubRepository> = {
   lastIndexedAt: () => Promise.resolve(null),
   bundleIds: () => Promise.resolve([]),
   topSources: () => Promise.resolve([]),
-  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null })
+  stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null }),
+  health: () => Promise.resolve({ checkedAt: null, total: 0, working: 0, failing: [] })
 }

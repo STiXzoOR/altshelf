@@ -3340,6 +3340,21 @@ has its line to the guide only where the title's pill opens it (amendment 39).
 
 ### Task 53: source health
 
+**As built (2026-12-24).** A page is kept until the next deployment, so it says "Checked 23 December 2026 at 20:45 UTC"
+where the tests below say "12 minutes ago". It names other people's sources in public, so three things differ from the
+text below, each because the text claimed more than was seen:
+
+- The third column is "Last read", with the date of the newest fetch that worked, or "Not read yet". Most of the failing
+  sources were never read, and none was watched on the day it stopped.
+- `gone` is "The source's address couldn't be found." and `unreadable` "What the address sent doesn't read as an
+  AltStore source.": the first does not know that the address is gone for good, nor the second that it was ever a
+  source.
+- A source no run has asked yet is counted in the total and is not listed as failing.
+
+`lastReachedAt` was Task 49's, which is not built. The repository has `sources.withLastReached`, one query for all of
+them. It counts `unchanged` as well as `ok`: a feed that has not changed was read. Task 49's own query has to do the
+same.
+
 **Files.**
 
 - Create:
@@ -3364,7 +3379,7 @@ has its line to the guide only where the title's pill opens it (amendment 39).
   - `reasonOf(error: string | null): HealthReason`, where
     `HealthReason = 'slow' | 'gone' | 'refused' | 'server' | 'unreadable' | 'unknown'`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `health-reasons.test.ts` maps each stored prefix:
     - `timeout:` → `slow`;
     - `dns:` → `gone`;
@@ -3376,18 +3391,18 @@ has its line to the guide only where the title's pill opens it (amendment 39).
     with `since` from `lastReachedAt`".
   - `status.test.tsx`: "Source health shows `Checked 12 minutes ago`, three tiles (Sources, Working, Not responding) and
     a table: source, Not responding since, What happened, in words, never the stored error". axe clean.
-- [ ] Run them and see them fail.
-- [ ] `health` reads `sources` (listed, not blocked) and `sources.lastReachedAt`. The page formats the check with
+- [x] Run them and see them fail.
+- [x] `health` reads `sources` (listed, not blocked) and `sources.lastReachedAt`. The page formats the check with
       `relativeTime` against the snapshot's read time, never `Date.now()`.
-- [ ] Messages: the `status` namespace, with one sentence per reason:
+- [x] Messages: the `status` namespace, with one sentence per reason:
   - `slow` "The source took too long to answer."
   - `gone` "The source's address no longer exists."
   - `refused` "The address isn't one AltShelf will read."
   - `server` "The source's server answered with an error."
   - `unreadable` "The source no longer reads as an AltStore source."
   - `unknown` "The source couldn't be read."
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a page that says which sources are not answering, in plain words`, then run
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a page that says which sources are not answering, in plain words`, then run
       `pnpm plan:status`.
 
 ### Task 54: not found, errors, and the news pages

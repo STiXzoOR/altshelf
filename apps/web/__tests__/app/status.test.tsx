@@ -1,0 +1,135 @@
+import { screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
+import Status from '@/app/[locale]/[store]/(hub)/status/page'
+import type { HealthReport } from '@/data/hub-types'
+import german from '@/messages/de.json' with { type: 'json' }
+import english from '@/messages/en-GB.json' with { type: 'json' }
+import { resetHub, stubHub } from '../helpers/hub.ts'
+import { stubMatchMediaAtWidth } from '../helpers/match-media'
+import { render } from '../helpers/render'
+
+vi.mock('@/data/hub', async () => {
+  const helpers = await import('../helpers/hub.ts')
+  return { hub: helpers.currentHub }
+})
+
+const params = { params: Promise.resolve({ locale: 'en-GB', store: 'all' }), searchParams: Promise.resolve({}) }
+
+const REPORT: HealthReport = {
+  checkedAt: '2026-12-23T20:45:13.000Z',
+  total: 1285,
+  working: 1174,
+  failing: [
+    { source: STIX, since: '2026-12-20T20:45:13.000Z', reason: 'gone' },
+    { source: FRINGE, since: null, reason: 'server' }
+  ]
+}
+
+const report = (overrides: Partial<HealthReport> = {}) =>
+  stubHub({ health: () => Promise.resolve({ ...REPORT, ...overrides }) })
+
+const figure = (label: string) =>
+  within(screen.getByRole('main')).getByText(label, { selector: 'dt' }).closest('[data-slot="health-figure"]')
+
+beforeEach(() => {
+  stubMatchMediaAtWidth(1280)
+  report()
+})
+afterEach(() => resetHub())
+
+describe('/status', () => {
+  it('says when the sources were read as a moment that stays true, and as one a script can read', async () => {
+    render(await Status(params))
+    const time = screen.getByText('Checked 23 December 2026 at 20:45 UTC')
+
+    expect(time.tagName).toBe('TIME')
+    expect(time).toHaveAttribute('datetime', '2026-12-23T20:45:13.000Z')
+    expect(screen.getByRole('main').textContent).not.toMatch(/\bago\b|today|yesterday/i)
+  })
+
+  it('has three figures: every source, the working ones and the ones not responding', async () => {
+    render(await Status(params))
+
+    expect(figure('Sources')).toHaveTextContent('1,285')
+    expect(figure('Working')).toHaveTextContent('1,174')
+    expect(figure('Not responding')).toHaveTextContent('2')
+  })
+
+  it('lists each source with what happened and when it was last read, and leads to its page', async () => {
+    render(await Status(params))
+    const table = within(screen.getByRole('table', { name: 'Not responding' }))
+    const rows = table.getAllByRole('row')
+
+    expect(
+      within(rows[0]!)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent)
+    ).toEqual(['Source', 'What happened', 'Last read'])
+    expect(rows).toHaveLength(3)
+    expect(within(rows[1]!).getByRole('link', { name: STIX.name })).toHaveAttribute('href', `/sources/${STIX.slug}`)
+    expect(within(rows[1]!).getByRole('rowheader')).toHaveTextContent(STIX.name)
+    expect(within(rows[1]!).getAllByRole('cell')[0]).toHaveTextContent('The source’s address couldn’t be found.')
+    expect(within(rows[1]!).getAllByRole('cell')[1]).toHaveTextContent('20 December 2026')
+    expect(within(rows[2]!).getAllByRole('cell')[0]).toHaveTextContent('The source’s server answered with an error.')
+    expect(within(rows[2]!).getAllByRole('cell')[1]).toHaveTextContent('Not read yet')
+  })
+
+  it('is a real table wherever it has columns, so it is read aloud as one', async () => {
+    render(await Status(params))
+    const table = screen.getByRole('table', { name: 'Not responding' })
+
+    for (const part of [table, ...table.querySelectorAll('tr, tbody, th, td')]) {
+      expect(part.className.split(/\s+/).filter((name) => /^(?:block|grid|flex)$/.test(name))).toEqual([])
+    }
+  })
+
+  it('names the date on a phone, where no head stands over it', async () => {
+    render(await Status(params), { device: 'phone' })
+
+    expect(screen.getByText('Last read 20 December 2026')).toHaveClass('md:hidden')
+    expect(screen.getByText('20 December 2026', { selector: 'time *' })).toHaveClass('max-md:hidden')
+  })
+
+  it('says so when every source could be read', async () => {
+    report({ failing: [], working: 1285 })
+    render(await Status(params))
+
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByText('Every source could be read.')).toBeInTheDocument()
+  })
+
+  it('claims nothing before anything has been checked', async () => {
+    report({ checkedAt: null, total: 0, working: 0, failing: [] })
+    render(await Status(params))
+
+    expect(screen.getByText('No source has been checked yet.')).toBeInTheDocument()
+    expect(screen.queryByText('Every source could be read.')).toBeNull()
+    expect(screen.queryByText(/^Checked/)).toBeNull()
+  })
+
+  it('is written in both languages, a sentence for each reason', () => {
+    expect(Object.keys(german.status).toSorted()).toEqual(Object.keys(english.status).toSorted())
+    for (const words of [english.status, german.status]) {
+      for (const sentence of [
+        words.reasonSlow,
+        words.reasonGone,
+        words.reasonRefused,
+        words.reasonServer,
+        words.reasonUnreadable,
+        words.reasonUnknown
+      ]) {
+        expect(sentence).toMatch(/^[A-Z].*[^.]\.$/)
+        expect(sentence).not.toMatch(/\d|https?|DNS|JSON|HTML/)
+      }
+    }
+  })
+
+  it.each(['phone', 'tablet', 'desktop'] as const)('has no axe violations on a %s', async (device) => {
+    const view = render(await Status(params), { device })
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})

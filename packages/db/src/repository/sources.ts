@@ -6,11 +6,12 @@
  * removed, and a page that queried the table directly would still render it. And a blocked source is never due —
  * fetching it would mean asking a publisher who requested removal for their feed on every tick.
  */
-import { and, asc, desc, eq, getTableColumns, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, max, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
 import type { Flag, Trust as TrustValue } from '../schema/enums.ts'
+import { fetchLogTable } from '../schema/fetch-log.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
@@ -93,6 +94,15 @@ const hasPalApp =
   sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.marketplaceId} is not null)`.mapWith(
     Boolean
   )
+
+/** A source, and when it last answered with something that could be read. */
+export interface ReachedSource {
+  source: SourceRow
+  lastReachedAt: Date | null
+}
+
+/** How the fetch log words a fetch that was answered with a feed. One that has not changed was read all the same. */
+const REACHED = ['ok', 'unchanged']
 
 /** An app as its feed names it: which one it is, and who the feed says made it. */
 export interface FlagReviewApp {
@@ -231,6 +241,20 @@ export const sources = {
       .limit(1)
 
     return rows[0]?.at ?? null
+  },
+
+  /**
+   * Every visible source with the newest fetch that worked, in the slug's order. `last_fetched_at` is the newest attempt,
+   * whatever came of it.
+   */
+  async withLastReached(db: Db): Promise<ReachedSource[]> {
+    return db
+      .select({ source: sourcesTable, lastReachedAt: max(fetchLogTable.at) })
+      .from(sourcesTable)
+      .leftJoin(fetchLogTable, and(eq(fetchLogTable.sourceId, sourcesTable.id), inArray(fetchLogTable.status, REACHED)))
+      .where(visible)
+      .groupBy(sourcesTable.id)
+      .orderBy(asc(sourcesTable.slug))
   },
 
   /** How many rows `directory` would list in total. A count is a different query from a page of rows. */

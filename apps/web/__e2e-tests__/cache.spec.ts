@@ -13,6 +13,7 @@ const KEPT_BY_PATH = [
   '/de',
   '/about',
   '/guide',
+  '/status',
   '/news',
   '/categories/games',
   '/sources/stix',

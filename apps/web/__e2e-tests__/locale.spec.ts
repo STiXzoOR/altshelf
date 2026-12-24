@@ -33,7 +33,7 @@ test('a missing key falls back to the default rather than showing the key', asyn
 
 test('the pages that explain are translated whole', async ({ page }) => {
   await page.goto('/de/guide')
-  await expect(page.getByRole('heading', { level: 1, name: 'So funktioniert die Installation' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'So wird installiert' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Wähle deinen Store' })).toBeVisible()
 
   await page.goto('/de/about')
