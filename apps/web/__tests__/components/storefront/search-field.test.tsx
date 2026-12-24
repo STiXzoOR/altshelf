@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { SearchField } from '@/components/storefront/search-field'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -23,6 +24,7 @@ const words = {
   unreachable: 'Unreachable',
   offline: 'Offline',
   retry: 'Try again',
+  labels: LABEL_WORDS,
   count: String
 }
 

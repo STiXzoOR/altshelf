@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Clock01Icon, RefreshIcon, WifiOff01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import type { AppView, Listing, SourceView } from '@altshelf/constants/catalog'
+import type { Label } from '@altshelf/constants/labels'
 import {
   Autocomplete,
   AutocompleteContent,
@@ -18,6 +19,7 @@ import { Icon } from '@altshelf/ui/components/icon'
 import { useAsyncOptions } from '@altshelf/ui/hooks/use-async-options'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { LabelBadges } from '@/components/storefront/lockup'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { useOnline } from '@/hooks/use-online'
 import { useRecentSearches } from '@/hooks/use-recent-searches'
@@ -51,6 +53,8 @@ export interface SuggestionWords {
   unreachable: string
   offline: string
   retry: string
+  /** What each label of an app is called, as in a result's row. */
+  labels: Readonly<Record<Label, string>>
   /** Read out when the typing pauses. */
   count: (count: number) => string
 }
@@ -87,6 +91,8 @@ interface SuggestionProps {
   href: string
   name: string
   detail?: string | undefined
+  /** Said with the name. Beside the name, or under it where the name leaves no room. */
+  labels?: React.ReactNode
   picture: React.ReactNode
 }
 
@@ -95,9 +101,12 @@ function Suggestion(props: SuggestionProps) {
     <AutocompleteItem value={props.id} label={props.name} render={<IntentLink href={props.href} />}>
       <span className='flex size-8.5 shrink-0 items-center justify-center'>{props.picture}</span>
       <span className='min-w-0 flex-1'>
-        <span data-slot='suggestion-name' className='block truncate font-semibold'>
-          {props.name}
-        </span>
+        <span className='flex flex-wrap items-center gap-x-1.5'>
+          <span data-slot='suggestion-name' className='max-w-full truncate font-semibold'>
+            {props.name}
+          </span>{' '}
+          {props.labels}
+        </span>{' '}
         {props.detail === undefined ? null : (
           <span className='block truncate text-xs text-foreground/75'>{props.detail}</span>
         )}
@@ -268,6 +277,7 @@ export function SearchSuggestions(props: SearchSuggestionsProps) {
                 href={`/apps/${encodeURIComponent(hit.app.bundleId)}`}
                 name={hit.app.name}
                 detail={hit.app.subtitle ?? hit.app.developer}
+                labels={<LabelBadges labels={hit.app.labels} labelWords={words.labels} className='mt-0' />}
                 picture={<AppIcon app={hit.app} size='card' className='size-full' />}
               />
             ))}

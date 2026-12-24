@@ -8,6 +8,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
+import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 
 /**
@@ -59,6 +60,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
           unreachable: 'The search couldn’t be reached',
           offline: 'You’re offline',
           retry: 'Try again',
+          labels: LABEL_WORDS,
           count: (count) => `${count} suggestions`
         },
         categories: [

@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
+import { DELTA, DELTA_BETA, LABEL_WORDS, STIX } from '@altshelf/constants/test-support/catalog'
 import { SearchField } from '@/components/storefront/search-field'
 import type { SearchResponse } from '@/lib/api/search-schema'
 import { toApiListing, toApiSource } from '@/lib/api/views'
@@ -65,6 +65,7 @@ const SUGGESTIONS = {
     unreachable: 'The search couldn’t be reached',
     offline: 'You’re offline',
     retry: 'Try again',
+    labels: LABEL_WORDS,
     count: (count: number) => `${count} suggestions`
   },
   categories: [
@@ -358,6 +359,19 @@ describe('search suggestions', () => {
 
     await waitFor(() => expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true'))
     expect(options('Top hits')).toHaveLength(1)
+  })
+
+  it('has the labels of a result’s row, so two apps of one name are two suggestions', async () => {
+    body = answer({ results: [toApiListing(DELTA), toApiListing(DELTA_BETA)], total: 2 })
+    render(field)
+    await type('delta')
+    const hits = within(await screen.findByRole('group', { name: 'Top hits' }))
+
+    expect(hits.getByRole('option', { name: /^Delta Beta/ })).toHaveAttribute(
+      'href',
+      '/apps/com.rileytestut.Delta.Beta'
+    )
+    expect(hits.getAllByRole('option')[0]).not.toHaveAccessibleName(/Beta/)
   })
 
   it('shows no picture of a mature app', async () => {
