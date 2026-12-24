@@ -1,6 +1,6 @@
 import { clampRgb, converter } from 'culori'
 import { describe, expect, it } from 'vitest'
-import { contrast, fitToSrgb, parseTint, readableTint, toOklchParts } from '../src/colors.ts'
+import { contrast, fitToSrgb, parseTint, readableTint, toOklchParts, toSrgbParts } from '../src/colors.ts'
 
 const OKLCH = /^oklch\([\d.]+ [\d.]+ [\d.]+\)$/
 
@@ -169,5 +169,23 @@ describe('fitToSrgb', () => {
   it('answers grey where the lightness leaves no room for a colour, and null for no colour', () => {
     expect(fitToSrgb('oklch(0 0.2 90)')).toBe('oklch(0 0 90)')
     expect(fitToSrgb('chartreuse-ish')).toBeNull()
+  })
+})
+
+describe('toSrgbParts', () => {
+  it('reads the three channels of a colour, from 0 to 1', () => {
+    expect(toSrgbParts('#ff8000')?.map((channel) => Math.round(channel * 255))).toEqual([255, 128, 0])
+    expect(toSrgbParts('oklch(1 0 0)')?.map((channel) => Math.round(channel * 255))).toEqual([255, 255, 255])
+  })
+
+  it('clips a colour sRGB cannot hold, as a screen does', () => {
+    for (const channel of toSrgbParts('oklch(0.6 0.35 30)')!) {
+      expect(channel).toBeGreaterThanOrEqual(0)
+      expect(channel).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('is null for what is not a colour', () => {
+    expect(toSrgbParts('chartreuse-ish')).toBeNull()
   })
 })
