@@ -23,6 +23,7 @@ import {
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { SearchField } from '@/components/storefront/search-field'
+import type { Suggestions } from '@/components/storefront/search-suggestions'
 import { StoreMenu, type StoreMenuOption } from '@/components/storefront/store-menu'
 import { Wordmark } from '@/components/storefront/wordmark'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -78,6 +79,8 @@ interface SidebarSearch {
   path: string
   /** Whether a search sent from here is one of the reader's recent ones. */
   remembers?: boolean | undefined
+  /** What it suggests as the reader types. Not on the results, which are the suggestions there. */
+  suggestions?: Suggestions | undefined
 }
 
 export interface SidebarGroupItems {
@@ -183,7 +186,7 @@ interface SearchFormProps {
 
 interface SidebarSearchFieldProps extends Pick<
   React.ComponentProps<typeof SearchField>,
-  'defaultValue' | 'onChange' | 'onSubmit'
+  'defaultValue' | 'suggestions' | 'onChange' | 'onSubmit'
 > {
   search: SidebarSearch
 }
@@ -249,7 +252,7 @@ function SearchForm(props: SearchFormProps) {
   const pathname = usePathname()
 
   if (pathname !== props.search.path) {
-    return <SidebarSearchField search={props.search} />
+    return <SidebarSearchField search={props.search} suggestions={props.search.suggestions} />
   }
 
   return (

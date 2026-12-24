@@ -12,6 +12,7 @@ import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
+import { useSuggestions } from '@/modules/hub/use-suggestions'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
@@ -104,7 +105,8 @@ export function HubChrome(props: HubChromeProps) {
       placeholder: nav('searchPlaceholder'),
       action: localePath(locale, '/apps'),
       path: '/apps',
-      remembers: true
+      remembers: true,
+      suggestions: useSuggestions()
     },
     categories
   }

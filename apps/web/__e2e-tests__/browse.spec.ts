@@ -29,7 +29,7 @@ async function search(page: Page, query: string): Promise<void> {
   await expect(page.locator('[data-slot="browse"]')).toBeVisible({ timeout: 15_000 })
 
   await expect(async () => {
-    await field.getByRole('searchbox', { name: 'Search apps' }).fill(query)
+    await field.locator('input[name="q"]').fill(query)
     await expect(page).toHaveURL(new RegExp(`\\?q=${query}`), { timeout: 3000 })
   }).toPass({ timeout: 20_000 })
 }
@@ -177,7 +177,7 @@ test('clearing the field brings the Apps page back with its shelves, from an add
   await expect(field).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
   await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
 
-  await field.getByRole('searchbox', { name: 'Search apps' }).fill('')
+  await field.locator('input[name="q"]').fill('')
 
   await expect(page).toHaveURL(/\/apps$/, { timeout: 15_000 })
   await expect(page.locator('[data-slot="apps-front"]')).toBeVisible({ timeout: 15_000 })
@@ -290,5 +290,93 @@ test.describe('on a phone', () => {
     await expect(main.getByRole('region', { name: 'Recent' })).toHaveCount(0)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
+  })
+})
+
+test('the sidebar suggests as the reader types, from the keyboard alone', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/v1/search')) {
+      asked.push(new URL(request.url()).searchParams.get('q') ?? '')
+    }
+  })
+  await page.goto('/sources')
+  const form = page.locator('[data-slot="sidebar-search"]')
+  await expect(form).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+  await form.locator('input').focus()
+  const field = form.getByRole('combobox', { name: 'Search apps' })
+  await expect(field).toBeFocused()
+  await page.keyboard.type('delta', { delay: 120 })
+
+  const hits = page.getByRole('group', { name: 'Top hits' })
+  await expect(hits.getByRole('option').first()).toContainText('Delta')
+  // One word at a normal speed. `delay` is a floor, so a slow machine may pause once.
+  expect(asked.length).toBeLessThanOrEqual(3)
+  expect(asked.at(-1)).toBe('delta')
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(field).toHaveValue('delta')
+  // The first opens it again, and the second goes into it.
+  await page.keyboard.press('ArrowDown')
+  await expect(hits.getByRole('option').first()).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(hits.getByRole('option').first()).toHaveAttribute('data-highlighted')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/apps\/[^?]+$/)
+})
+
+test('Enter with nothing chosen sends the words, and the field remembers them', async ({ page }) => {
+  await page.goto('/sources')
+  const form = page.locator('[data-slot="sidebar-search"]')
+  await expect(form).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+  await form.locator('input').focus()
+  await expect(form.getByRole('combobox')).toBeFocused()
+  await page.keyboard.type('delta')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/apps\?q=delta$/)
+
+  await page.goto('/sources')
+  await expect(form).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+  await form.locator('input').focus()
+  await expect(page.getByRole('group', { name: 'Recent' }).getByRole('option', { name: 'delta' })).toBeVisible()
+})
+
+test('no page has the suggestions before the field is used', async ({ page }) => {
+  const scripts: Promise<string>[] = []
+  page.on('response', (response) => {
+    if (new URL(response.url()).pathname.endsWith('.js')) {
+      scripts.push(response.text().catch(() => ''))
+    }
+  })
+  const loaded = async () => (await Promise.all(scripts)).some((script) => script.includes('aria-autocomplete'))
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  expect(scripts.length).toBeGreaterThan(10)
+  expect(await loaded()).toBe(false)
+
+  const form = page.locator('[data-slot="sidebar-search"]')
+  await form.locator('input').focus()
+  await expect(form.getByRole('combobox')).toBeFocused()
+  expect(await loaded()).toBe(true)
+})
+
+test.describe('the suggestions on an iPad', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true })
+
+  test('open over the panel its sidebar is in, and a tap follows one', async ({ page }) => {
+    await page.goto('/sources')
+    const panel = page.getByRole('dialog')
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Show sidebar' }).tap()
+      await expect(panel).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 20_000 })
+    await panel.getByRole('search').locator('input').tap()
+    const field = panel.getByRole('combobox', { name: 'Search apps' })
+    await expect(field).toBeFocused()
+    await field.pressSequentially('delta')
+    await page.getByRole('group', { name: 'Top hits' }).getByRole('option').first().tap()
+
+    await expect(page).toHaveURL(/\/apps\/[^?]+$/)
   })
 })

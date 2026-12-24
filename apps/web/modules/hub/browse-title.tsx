@@ -29,7 +29,7 @@ export async function BrowseTitle(props: BrowseTitleProps) {
         title={query === '' ? t('browseTitle') : t('resultsFor', { query })}
         accessory={<StorePill known={props.store} />}
       />
-      {query === '' ? null : await HubSearchField({ query })}
+      {query === '' ? null : <HubSearchField query={query} />}
     </>
   )
 }

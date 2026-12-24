@@ -95,7 +95,11 @@
     "foundCount": "{apps, plural, =0 {No apps} one {# app} other {# apps}}, {sources, plural, =0 {no sources} one {# source} other {# sources}}",
     "nothingFor": "Nothing for “{query}”",
     "nothingForBody": "No source we know lists it. Check the spelling, or try a category.",
-    "closestMatches": "Closest matches"
+    "closestMatches": "Closest matches",
+    "suggestionsLabel": "Suggestions",
+    "suggestionsCategory": "Categories",
+    "suggestionsTopHits": "Top hits",
+    "suggestionsCount": "{count, plural, one {# suggestion} other {# suggestions}}"
   },
   "source": {
     "ribbonTrust": "Trust",

@@ -34,7 +34,7 @@ export default async function SearchPage(props: PageProps<'/[locale]/[store]/sea
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle title={t('searchTitle')} accessory={<StorePill known={store} />} />
-          {await HubSearchField({})}
+          <HubSearchField />
         </div>
       }
     >

@@ -21,7 +21,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 54 | ✅ complete |
 | 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 15 | 🔨 in progress |
-| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 79 | 38 | 🔨 in progress |
+| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 79 | 39 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 16 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -62,7 +62,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
 | 4e | E — a category and labels for every app | 7 | 6 | 🔨 |
 | 4e | F — the chrome | 6 | 5 | 🔨 |
-| 4e | G — the furniture | 10 | 5 | 🔨 |
+| 4e | G — the furniture | 10 | 6 | 🔨 |
 | 4e | H — Get, from anywhere | 5 | 0 | ⬜ |
 | 4e | I — the pages | 13 | 7 | 🔨 |
 | 4e | J — the PWA | 6 | 1 | 🔨 |
@@ -109,7 +109,6 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | E | 24. Phase E gate | 2/5 |
 | 4e | F | 30. Phase F gate | 0/3 |
 | 4e | G | 31. `lockup` is the one app row, with labels | 6/7 |
-| 4e | G | 36. search suggests as you type | 0/5 |
 | 4e | G | 38. every glass element frosts what is really behind it | 0/4 |
 | 4e | G | 38a. motion, and the affordances that need a mouse | 0/5 |
 | 4e | G | 39. Phase G gate | 0/4 |
@@ -174,4 +173,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**269 of 350 tasks settled** across 13 plan documents.
+**270 of 350 tasks settled** across 13 plan documents.

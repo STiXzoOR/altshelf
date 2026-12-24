@@ -83,7 +83,11 @@
     "closestMatches": "Ähnliche Treffer",
     "searchEmptyTitle": "Nichts gefunden",
     "searchEmptyBody": "Versuche es mit weniger Wörtern oder einem anderen Filter.",
-    "submitLink": "Quelle einreichen"
+    "submitLink": "Quelle einreichen",
+    "suggestionsLabel": "Vorschläge",
+    "suggestionsCategory": "Kategorien",
+    "suggestionsTopHits": "Top-Treffer",
+    "suggestionsCount": "{count, plural, one {# Vorschlag} other {# Vorschläge}}"
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",

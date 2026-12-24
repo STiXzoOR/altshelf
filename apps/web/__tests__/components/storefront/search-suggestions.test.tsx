@@ -1,0 +1,307 @@
+import { renderToString } from 'react-dom/server'
+import { InternetAntenna02Icon, Wrench01Icon } from '@hugeicons/core-free-icons'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
+import { SearchField } from '@/components/storefront/search-field'
+import type { SearchResponse } from '@/lib/api/search-schema'
+import { toApiListing, toApiSource } from '@/lib/api/views'
+import { stubMatchMediaAtWidth } from '../../helpers/match-media'
+import { render } from '../../helpers/render'
+
+const push = vi.fn()
+
+vi.mock('@/i18n/navigation', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/i18n/navigation')>()
+  return { ...original, useRouter: () => ({ push, prefetch: vi.fn(), refresh: vi.fn() }) }
+})
+
+const answer = (over: Partial<SearchResponse> = {}): SearchResponse => ({
+  results: [toApiListing(DELTA)],
+  total: 1,
+  nextOffset: null,
+  loose: false,
+  sources: [toApiSource(STIX)],
+  sourcesTotal: 1,
+  ...over
+})
+
+const asked: string[] = []
+let body = answer()
+
+const server = setupServer(
+  http.get('/api/v1/search', (info) => {
+    asked.push(new URL(info.request.url).search)
+    return HttpResponse.json(body)
+  })
+)
+
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+beforeEach(() => {
+  stubMatchMediaAtWidth(1440)
+  asked.length = 0
+  body = answer()
+})
+afterEach(() => {
+  server.resetHandlers()
+  localStorage.clear()
+})
+afterAll(() => server.close())
+
+const SUGGESTIONS = {
+  words: {
+    label: 'Suggestions',
+    recent: 'Recent',
+    category: 'Categories',
+    topHits: 'Top hits',
+    sources: 'Sources',
+    closest: 'Closest matches',
+    nothing: (query: string) => `Nothing for “${query}”`,
+    count: (count: number) => `${count} suggestions`
+  },
+  categories: [
+    { href: '/categories/utilities', label: 'Utilities', icon: Wrench01Icon },
+    { href: '/games', label: 'Games & Emulators', icon: InternetAntenna02Icon }
+  ]
+}
+
+const field = (
+  <SearchField
+    label='Search apps'
+    placeholder='Search'
+    action='/apps'
+    surface='plain'
+    remembers
+    suggestions={SUGGESTIONS}
+  />
+)
+
+const plain = () => screen.getByRole('searchbox', { name: 'Search apps' })
+const loaded = () => screen.findByRole('combobox', { name: 'Search apps' })
+const remember = (...queries: string[]) => localStorage.setItem('recent-searches', JSON.stringify(queries.join('\n')))
+const options = (group: string) =>
+  within(screen.getByRole('group', { name: group }))
+    .getAllByRole('option')
+    .map((option) => [option.querySelector('[data-slot="suggestion-name"]')?.textContent, option.getAttribute('href')])
+
+async function type(words: string) {
+  const user = userEvent.setup()
+  await user.click(plain())
+  await user.type(await loaded(), words)
+  return user
+}
+
+describe('search suggestions', () => {
+  it('shows recent searches, matching categories and top hits from /api/v1/search', async () => {
+    remember('emulator', 'delta')
+    render(field)
+    await type('emu')
+
+    await screen.findByRole('group', { name: 'Top hits' })
+    expect(options('Recent')).toEqual([['emulator', '/apps?q=emulator']])
+    expect(options('Categories')).toEqual([['Games & Emulators', '/games']])
+    expect(options('Top hits')).toEqual([[DELTA.app.name, `/apps/${DELTA.app.bundleId}`]])
+    expect(options('Sources')).toEqual([[STIX.name, `/sources/${STIX.slug}`]])
+    expect(new URLSearchParams(asked.at(-1)).get('q')).toBe('emu')
+  })
+
+  it('opens on the recent searches before a word is typed, and asks nobody anything', async () => {
+    remember('emulator', 'delta')
+    render(field)
+    await userEvent.click(plain())
+
+    await screen.findByRole('group', { name: 'Recent' })
+    expect(options('Recent')).toEqual([
+      ['emulator', '/apps?q=emulator'],
+      ['delta', '/apps?q=delta']
+    ])
+    expect(asked).toEqual([])
+  })
+
+  it('opens nothing where there is nothing to show yet', async () => {
+    render(field)
+    await userEvent.click(plain())
+    await loaded()
+
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('Enter submits the GET form to the results page', async () => {
+    const sent = vi.fn((event: Event) => event.preventDefault())
+    render(field)
+    const form = screen.getByRole('search', { name: 'Search apps' })
+    form.addEventListener('submit', sent)
+    const user = await type('emu')
+    await screen.findByRole('group', { name: 'Top hits' })
+    await user.keyboard('{Enter}')
+
+    expect(sent).toHaveBeenCalledOnce()
+    expect(form).toHaveAttribute('action', '/apps')
+    expect(form).toHaveAttribute('method', 'get')
+    expect([...new FormData(form as HTMLFormElement)]).toEqual([['q', 'emu']])
+    expect(JSON.parse(localStorage.getItem('recent-searches')!)).toBe('emu')
+  })
+
+  it('follows the suggestion the arrows reach, keeps the words and sends no search', async () => {
+    const sent = vi.fn()
+    const followed = vi.fn((event: Event) => event.preventDefault())
+    render(field)
+    screen.getByRole('search').addEventListener('submit', sent)
+    const user = await type('del')
+    const hit = await screen.findByRole('option', { name: new RegExp(DELTA.app.name) })
+    hit.addEventListener('click', followed)
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(hit).toHaveAttribute('data-highlighted'))
+    await user.keyboard('{Enter}')
+
+    expect(followed).toHaveBeenCalledOnce()
+    expect(sent).not.toHaveBeenCalled()
+    expect(await loaded()).toHaveValue('del')
+  })
+
+  it('works as a plain form without JavaScript', () => {
+    const host = document.createElement('div')
+    host.innerHTML = renderToString(field)
+
+    const form = host.querySelector('form')!
+    expect(form).toHaveAttribute('method', 'get')
+    expect(form).toHaveAttribute('action', '/apps')
+    expect(form.querySelectorAll('input')).toHaveLength(1)
+    expect(form.querySelector('input')).toHaveAttribute('name', 'q')
+    expect(form.querySelector('[role="combobox"]')).toBeNull()
+  })
+
+  it('stays the plain form until the field is used', () => {
+    render(field)
+
+    expect(plain()).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it('loses nothing that was typed before it arrived: the words, the caret and the focus', async () => {
+    render(field)
+    const before = plain() as HTMLInputElement
+    act(() => before.focus())
+    fireEvent.change(before, { target: { value: 'delta' } })
+    before.setSelectionRange(2, 4)
+
+    const after = (await loaded()) as HTMLInputElement
+    expect(after).toHaveValue('delta')
+    expect(after).toHaveFocus()
+    expect([after.selectionStart, after.selectionEnd]).toEqual([2, 4])
+    expect(before).not.toBeInTheDocument()
+    // One field in the form, or the search would be sent twice.
+    expect(screen.getByRole('search').querySelectorAll('input')).toHaveLength(1)
+    // And it suggests for those words without another keystroke.
+    await screen.findByRole('group', { name: 'Top hits' })
+    expect(new URLSearchParams(asked.at(-1)).get('q')).toBe('delta')
+  })
+
+  it('waits for a word that is still being composed', async () => {
+    render(field)
+    const before = plain() as HTMLInputElement
+    fireEvent.compositionStart(before)
+    act(() => before.focus())
+    await act(() => vi.dynamicImportSettled())
+    expect(before).toBeInTheDocument()
+
+    fireEvent.change(before, { target: { value: '漫画' } })
+    fireEvent.compositionEnd(before)
+    expect(await loaded()).toHaveValue('漫画')
+  })
+
+  it('debounces its requests', async () => {
+    render(field)
+    await type('emul')
+    await screen.findByRole('group', { name: 'Top hits' })
+
+    expect(asked).toHaveLength(1)
+    expect(new URLSearchParams(asked[0]).get('q')).toBe('emul')
+  })
+
+  it('stops a request that a newer one replaces', async () => {
+    const aborted: string[] = []
+    server.use(
+      http.get('/api/v1/search', async (info) => {
+        const q = new URL(info.request.url).searchParams.get('q')!
+        asked.push(q)
+        if (q === 'de') {
+          info.request.signal.addEventListener('abort', () => aborted.push(q))
+          await new Promise(() => {})
+        }
+        return HttpResponse.json(body)
+      })
+    )
+    render(field)
+    const user = await type('de')
+    await waitFor(() => expect(asked).toEqual(['de']))
+    await user.type(await loaded(), 'lta')
+
+    await screen.findByRole('group', { name: 'Top hits' })
+    expect(asked).toEqual(['de', 'delta'])
+    expect(aborted).toEqual(['de'])
+  })
+
+  it('says that names which are only near are the closest', async () => {
+    body = answer({ loose: true, sources: [], sourcesTotal: 0 })
+    render(field)
+    await type('delda')
+
+    await screen.findByRole('group', { name: 'Closest matches' })
+    expect(options('Closest matches')).toEqual([[DELTA.app.name, `/apps/${DELTA.app.bundleId}`]])
+    expect(screen.queryByRole('group', { name: 'Top hits' })).toBeNull()
+  })
+
+  it('says so when there is nothing at all', async () => {
+    body = answer({ results: [], total: 0, sources: [], sourcesTotal: 0 })
+    render(field)
+    await type('zzz')
+
+    expect(await screen.findByText('Nothing for “zzz”')).toBeInTheDocument()
+  })
+
+  it('keeps quiet when the request fails', async () => {
+    server.use(http.get('/api/v1/search', () => HttpResponse.error()))
+    remember('zzz top')
+    render(field)
+    await type('zzz')
+
+    await screen.findByRole('group', { name: 'Recent' })
+    expect(screen.queryByText(/Nothing for/)).toBeNull()
+  })
+
+  it('shows no picture of a mature app', async () => {
+    const mature = { ...DELTA, app: { ...DELTA.app, iconUrl: 'https://example.com/mature.png', sensitive: true } }
+    body = answer({ results: [toApiListing(mature)] })
+    render(field)
+    await type('del')
+    const hit = await screen.findByRole('option', { name: new RegExp(DELTA.app.name) })
+
+    expect(hit.querySelector('img')).toBeNull()
+    expect(hit).toHaveTextContent('D')
+  })
+
+  it('asks for the reader’s store', async () => {
+    document.cookie = 'altshelf-store=pal'
+    render(field)
+    await type('del')
+    await screen.findByRole('group', { name: 'Top hits' })
+    document.cookie = 'altshelf-store=; max-age=0'
+
+    expect(new URLSearchParams(asked.at(-1)).get('store')).toBe('pal')
+  })
+
+  it('has no axe violations open', async () => {
+    remember('emulator')
+    render(<main>{field}</main>)
+    await type('emu')
+    await screen.findByRole('group', { name: 'Top hits' })
+    const results = await axe(document.body, { rules: { region: { enabled: false } } })
+
+    expect(results.violations).toEqual([])
+  })
+})

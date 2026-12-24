@@ -183,6 +183,27 @@ describe('the hub chrome’s sidebar', () => {
     expect(screen.getByRole('search', { name: 'Search apps' })).toHaveAttribute('action', '/apps')
   })
 
+  it('suggests in it once it is used, the categories first: no request is needed for those', async () => {
+    const user = userEvent.setup()
+    const categories = [{ id: 'utilities', count: 40 }] as const
+    render(
+      <VisibleCategoriesProvider categories={categories}>
+        <HubChrome section='today'>x</HubChrome>
+      </VisibleCategoriesProvider>
+    )
+    const form = screen.getByRole('search', { name: 'Search apps' })
+    await user.click(within(form).getByRole('searchbox'))
+    const field = await within(form).findByRole('combobox', { name: 'Search apps' })
+
+    await user.type(field, 'uti')
+    const found = await screen.findByRole('group', { name: 'Categories' })
+    expect(within(found).getByRole('option', { name: 'Utilities' })).toHaveAttribute('href', '/categories/utilities')
+
+    await user.clear(field)
+    await user.type(field, 'gam')
+    expect(await screen.findByRole('option', { name: 'Games' })).toHaveAttribute('href', '/games')
+  })
+
   it('offers the five stores and every store in the lockup’s menu', async () => {
     const user = userEvent.setup()
     render(<HubChrome section='today'>x</HubChrome>)

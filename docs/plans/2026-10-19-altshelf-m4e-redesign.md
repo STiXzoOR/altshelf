@@ -2482,7 +2482,7 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
     with shadcn `combobox`'s Luma classes and the popup on `material-glass` `rounded-3xl` in a portal.
   - `SearchSuggestions(props: { label: string; action: string; words: SuggestionWords })`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `autocomplete.test.tsx`: `'filters as the reader types and moves with the arrow keys'`;
     `'renders its popup in a portal'`; axe.
   - `search-suggestions.test.tsx`:
@@ -2491,11 +2491,23 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
     - `'Enter submits the GET form to the results page'`;
     - `'works as a plain form without JavaScript'`: the server render has a `form` with `method="get"` and the `action`;
     - `'debounces its requests'`: one request for "emul" typed quickly.
-- [ ] Run them; they fail.
-- [ ] Implement. Recents come from `usePreference('recent-searches', '')`, a JSON list of up to 5; the fetch goes
+- [x] Run them; they fail.
+- [x] Implement. Recents come from `usePreference('recent-searches', '')`, a JSON list of up to 5; the fetch goes
       through the existing TanStack Query provider.
-- [ ] The tests pass. Story: the panel open over the page beside the sidebar, at 1440, in both schemes.
-- [ ] `pnpm check`; commit `feat(web): search suggestions as you type, in glass`; `pnpm plan:status`.
+- [x] The tests pass. Story: the panel open over the page beside the sidebar, at 1440, in both schemes.
+- [x] `pnpm check`; commit `feat(web): search suggestions as you type, in glass`; `pnpm plan:status`.
+
+**Built, 2026-12-24.** On UI SDK's autocomplete, since Base UI is gone (ADR 0049); its popup part is
+`AutocompleteContent`. The axe check is in `search-suggestions.test.tsx`, because `packages/ui` has none. Where it
+differs:
+
+- The suggestions load when the field is first used and take the plain field's place, with its words, caret and focus.
+  The recent searches are Task 51's six. UI SDK's `useAsyncOptions` waits and cancels, and TanStack Query is not used
+  here.
+- Each suggestion is a link. Sources that match are suggested too, and names that are only near stand under "Closest
+  matches". A mature app has its initial and no picture.
+- A phone and an iPad have them on the Search tab and over the results. The field on a source's pages searches that
+  source and suggests nothing, and neither does the sidebar's on the results, which change as the reader types.
 
 ### Task 37: the offline banner
 

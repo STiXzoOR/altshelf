@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
 import { useStore } from '@/hooks/use-store'
-import type { SearchResponse } from '@/lib/api/search-schema'
 import { fromApiListing, fromApiSource } from '@/modules/hub/api-listing'
-import { searchKey, searchPath } from '@/modules/hub/search-key'
+import { askSearch } from '@/modules/hub/ask-search'
+import { searchKey } from '@/modules/hub/search-key'
 import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
 import { labelWordsOf } from '@/modules/shell/labels'
@@ -64,17 +64,7 @@ export function Browse(props: BrowseProps) {
     queryKey: searchKey(query),
     enabled: !front,
     initialPageParam: 0,
-    queryFn: async ({ pageParam }) => {
-      const response = await fetch(searchPath(pageParam > 0 ? { ...query, offset: pageParam } : query))
-      if (!response.ok) {
-        throw new Error(`search failed with ${response.status}`)
-      }
-      // Typed rather than parsed. The handler validates its own payload against `searchResponseSchema` before it
-      // serialises, so a second check here would prove nothing the server has not already proved — and it would
-      // put the whole of zod, ninety-seven kilobytes of it, into every visitor's browser.
-      const body: SearchResponse = await response.json()
-      return body
-    },
+    queryFn: ({ pageParam }) => askSearch(pageParam > 0 ? { ...query, offset: pageParam } : query),
     // The rest, page by page under a Show more: the endpoint says where the next page starts, or that there is none.
     getNextPageParam: (last) => last.nextOffset ?? undefined,
     // Without this every keystroke empties the list and the page jumps. §7.4.
