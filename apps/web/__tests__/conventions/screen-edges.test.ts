@@ -75,7 +75,8 @@ describe('the edges of an iPhone’s screen', () => {
     expect(body).toContain('animation: page-top linear both;')
     expect(body).toContain('animation-timeline: scroll(root);')
     // As the header leaves and not before: an iPad's toolbar is this colour, over the header, until then.
-    expect(body).toContain('animation-range: 250px 330px;')
+    // A page that ends sooner is on its ground by its end, which is the body's colour too.
+    expect(body).toContain('animation-range: min(250px, 75%) min(330px, 100%);')
     // Nothing else colours the body, and `html` stays bare, or the body's colour would not reach the screen's edges.
     expect(css.match(/(?<![\w-])background: var\(--background\);/g)).toHaveLength(1)
     expect(css).not.toMatch(/(^|\s)html \{[^}]*background/)

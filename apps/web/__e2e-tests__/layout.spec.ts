@@ -388,6 +388,25 @@ test.describe('above the page, on a phone', () => {
     })
   }
 
+  test('a page that ends before its header has left is on its ground by then', async ({ page }) => {
+    await page.goto('/sources/stix')
+    test.skip(
+      !(await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))),
+      'Without a scroll timeline the body stays on the ground'
+    )
+    // As tall a screen as leaves the page 150px to scroll.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight)
+    await page.setViewportSize({ width: 390, height: height - 150 })
+    const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+    expect(room).toBeGreaterThan(50)
+    expect(room).toBeLessThan(250)
+    expect(apart(await bodyColour(page), [245, 245, 247])).toBeGreaterThan(8)
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+
+    await expect.poll(async () => apart(await bodyColour(page), [245, 245, 247])).toBeLessThanOrEqual(1)
+  })
+
   test('the colour follows a reader from page to page, and stays with none of them', async ({ page }) => {
     await page.goto('/games')
     await expect(page.locator('style[data-slot="page-top"]')).toHaveCount(1)

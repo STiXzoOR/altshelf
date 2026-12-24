@@ -855,11 +855,15 @@ button:not(:disabled),
 }
 
 /*
- * The body, whose colour Safari on an iPhone paints wherever its bars float and no page lies under them: above a page at
- * its top, and past its end. An iPad's Safari gives it to its toolbar. So while the page is at its top the body is `--page-top`, the colour a header or a wash
- * starts from (`page-top.tsx`), and it turns to the page's ground again as a header leaves, with the product bar. A page that sets none is
- * on its ground throughout, and so is every page where the scroll cannot drive an animation. The chrome has a ground of
- * its own, so the body is never seen through a page. Safari takes no such colour from `html`.
+ * The body, whose colour Safari on an iPhone paints wherever its bars float and no page lies under them: above a page
+ * at its top, and past its end. An iPad's Safari gives it to its toolbar. So while the page is at its top the body is
+ * `--page-top`, the colour a header or a wash starts from (`page-top.tsx`), and it turns to the page's ground again
+ * as a header leaves, with the product bar, or by the end of a page that ends sooner.
+ *
+ * A page that sets none is on its ground throughout, and so is every page where the scroll cannot drive an animation.
+ * So is a page too short to scroll: its top and its end are on the screen at once, and the body is one colour for
+ * both. The chrome has a ground of its own, so the body is never seen through a page. Safari takes no such colour
+ * from `html`.
  */
 @keyframes page-top {
   from {
@@ -874,7 +878,7 @@ button:not(:disabled),
   @supports (animation-timeline: scroll()) {
     animation: page-top linear both;
     animation-timeline: scroll(root);
-    animation-range: 250px 330px;
+    animation-range: min(250px, 75%) min(330px, 100%);
   }
 }
 
