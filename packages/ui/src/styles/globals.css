@@ -778,8 +778,8 @@ button:not(:disabled),
 }
 
 /*
- * A card's own wash: its app's icon, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
- * darkened and laid over the publisher's colour at three fifths, so white words read on it whatever the picture. The
+ * A card's own wash where the publisher chose no colour: its app's icon, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
+ * darkened and laid over the key colour at three fifths, so white words read on it whatever the picture. The
  * pictures in front of it keep their own light. The opacity is never animated. It has a layer of its own, so that a strip
  * which scrolls moves the blur and does not make it again; a card off screen holds none.
  */
@@ -788,6 +788,21 @@ button:not(:disabled),
   transform: scale(1.2);
   will-change: transform;
   opacity: 0.6;
+}
+
+/*
+ * A card's own wash where the publisher chose a colour: the icon, blurred as above, lights that colour. Dodged, a colour
+ * keeps the channels it has, so its hue holds; a white icon makes it brighter and not paler, and a black one leaves it
+ * alone. The contrast comes down first, so a white icon gives little more light than a coloured one. Nothing saturates it,
+ * because that clips and turns the hue. It blends with the ground of its own group, so the
+ * element around it carries the colour.
+ */
+@utility hero-glow {
+  filter: blur(40px) contrast(0.6) brightness(0.38);
+  mix-blend-mode: color-dodge;
+  opacity: 0.9;
+  transform: scale(1.2);
+  will-change: transform;
 }
 
 /*
@@ -806,18 +821,26 @@ button:not(:disabled),
   }
 }
 
-/* Blurred until no shape of an icon is left, and faint enough that its white is a tint of the colour under it. */
+/* Without a publisher's colour: blurred until no shape of an icon is left, and faint over the key colour. */
 @utility ambient-art {
   filter: blur(100px) saturate(2);
   transform: scale(1.4);
   opacity: 0.2;
 }
 
+/* With one: the light `hero-glow` gives, so the page is the colour of its card. */
+@utility ambient-glow {
+  filter: blur(100px) contrast(0.6) brightness(0.38);
+  mix-blend-mode: color-dodge;
+  opacity: 0.9;
+  transform: scale(1.4);
+}
+
 /* One veil over the layers, which leaves the page's own colour by 80 % of the wash's height. */
 @utility ambient-veil {
-  --ambient-veil: oklch(0.9551 0 0 / 0.65);
+  --ambient-veil: oklch(0.97 0.002 286 / 0.62);
   &:is(.dark *) {
-    --ambient-veil: oklch(0 0 0 / 0.5);
+    --ambient-veil: oklch(0 0 0 / 0.45);
   }
   position: absolute;
   inset: 0;
