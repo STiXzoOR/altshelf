@@ -898,14 +898,13 @@ button:not(:disabled),
 
 @keyframes toast-corner {
   to {
-    top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+    top: calc(var(--product-bar-top) + var(--product-bar-height) + var(--spacing) * 2);
   }
 }
 
 /*
  * Where the toasts stand: at the top of the screen, and on an iPad under its bar. On a phone's product page they go under
- * the product bar as it arrives, on the same scroll. A page Next keeps for the way back is still in the document, hidden,
- * so its bar does not count.
+ * the product bar as it arrives, on the same scroll.
  */
 @utility toast-corner {
   top: max(var(--spacing) * 3, calc(env(safe-area-inset-top) + var(--spacing) * 2));
@@ -913,14 +912,14 @@ button:not(:disabled),
     top: calc(max(var(--spacing) * 5, env(safe-area-inset-top)) + var(--spacing) * 14);
   }
   @variant phone {
-    :root:has([data-slot='product-bar']:not([style*='display: none'] *, [style*='display: none'])) & {
+    :root:has([data-slot='product-bar']) & {
       @supports (animation-timeline: scroll()) {
         animation: toast-corner linear both;
         animation-timeline: scroll(root);
         animation-range: 250px 330px;
       }
       @supports not (animation-timeline: scroll()) {
-        top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+        top: calc(var(--product-bar-top) + var(--product-bar-height) + var(--spacing) * 2);
       }
     }
   }

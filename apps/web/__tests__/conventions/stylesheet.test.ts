@@ -789,7 +789,7 @@ describe('the product bar', () => {
 /** A toast and the product bar both stand at a phone's top, and the bar has the way back and Get on it. */
 describe('the toasts', () => {
   const corner = flat(utilityBlock('toast-corner'))
-  const under = 'top: calc(max(8px, env(safe-area-inset-top)) + 64px);'
+  const under = 'top: calc(var(--product-bar-top) + var(--product-bar-height) + var(--spacing) * 2);'
 
   it('go under the product bar as it arrives, on the same scroll, and stand at the top until then', () => {
     expect(corner).toContain('animation-timeline: scroll(root);')
@@ -801,8 +801,8 @@ describe('the toasts', () => {
     expect(corner).toContain(`@supports not (animation-timeline: scroll()) { ${under} }`)
   })
 
-  it('do so on a phone, and for a bar on the page that shows, not on one kept from before', () => {
-    expect(corner).toContain("@variant phone { :root:has([data-slot='product-bar']:not([style*='display: none'] *")
+  it('do so on a phone, and only where the page has the bar', () => {
+    expect(corner).toContain("@variant phone { :root:has([data-slot='product-bar']) & {")
   })
 })
 
