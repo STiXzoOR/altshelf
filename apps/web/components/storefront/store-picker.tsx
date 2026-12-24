@@ -20,14 +20,7 @@ import { StoreIcon } from '@/components/storefront/store-icon'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import type { StoreOption } from '@/modules/shell/store-options'
 
-/**
- * The store switcher where there is no sidebar to hold it (redesign §7.2): the menu's stores by their full names, as
- * a sheet, each with the one line on what Get does with it.
- *
- * It is a radio group, whose arrows move the check from store to store. Moving is not choosing: a choice asks the server
- * for the whole page again (ADR 0048), so it is made by a press, Space or Enter, and the sheet closes behind it. One
- * that was only moved to is forgotten.
- */
+/** The line under the stores, for a reader who has none of them. */
 export interface StorePickerHelp {
   /** What the line opens with: "New to this?" */
   lead: string
@@ -36,6 +29,14 @@ export interface StorePickerHelp {
   href: string
 }
 
+/**
+ * The store switcher where there is no sidebar to hold it (redesign §7.2): the menu's stores by their full names, as
+ * a sheet, each with the one line on what Get does with it.
+ *
+ * It is a radio group, whose arrows move the check from store to store. Moving is not choosing: a choice asks the server
+ * for the whole page again (ADR 0048), so it is made by a press, Space or Enter, and the sheet closes behind it. One
+ * that was only moved to is forgotten.
+ */
 interface StorePickerProps {
   /** What opens it: a `StorePickerButton`. */
   trigger: React.ReactElement
