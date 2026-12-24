@@ -1015,3 +1015,54 @@ describe('the order of a list without words', () => {
     })
   })
 })
+
+/** What may lead a page: the rules of `featured` beyond a screenshot and trust (CONTEXT.md — Featured). */
+describe('catalog.featured, and what may not lead', () => {
+  const SHOT = [{ url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+  const PAL = { kinds: ['pal'] }
+
+  type Given = Partial<typeof catalogTable.$inferInsert> & Pick<typeof catalogTable.$inferInsert, 'bundleId'>
+
+  const givenRow = async (db: TestDatabase, row: Given) =>
+    db.insert(catalogTable).values({
+      canonicalSourceId: 'store.example',
+      sourceIds: ['store.example'],
+      sourceCount: 1,
+      name: row.bundleId,
+      category: 'games',
+      screenshots: SHOT,
+      kinds: ['ipa'],
+      labels: [],
+      ...row
+    })
+
+  const givenPair = async (db: TestDatabase, finished: Partial<Given>) => {
+    await givenSource(db, 'store.example', 'official')
+    await db.insert(appsTable).values([
+      { sourceId: 'store.example', bundleId: 'com.delta', name: 'Delta', beta: false },
+      { sourceId: 'store.example', bundleId: 'com.delta.beta', name: 'Delta', beta: true }
+    ])
+    await givenRow(db, { bundleId: 'com.delta', name: 'Delta', ...finished })
+    await givenRow(db, { bundleId: 'com.delta.beta', name: 'Delta', kinds: ['ipa', 'pal'] })
+  }
+
+  const leading = async (db: TestDatabase, scope?: typeof PAL) =>
+    (await catalog.featured(db, 10, undefined, scope)).map((row) => row.bundleId)
+
+  it('keeps the beta where the reader’s store cannot install the finished app', async () => {
+    await withTestDb(async (db) => {
+      await givenPair(db, {})
+
+      expect(await leading(db)).toEqual(['com.delta'])
+      expect(await leading(db, PAL)).toEqual(['com.delta.beta'])
+    })
+  })
+
+  it('keeps the beta where the finished app has no screenshot to lead with', async () => {
+    await withTestDb(async (db) => {
+      await givenPair(db, { screenshots: null })
+
+      expect(await leading(db)).toEqual(['com.delta.beta'])
+    })
+  })
+})

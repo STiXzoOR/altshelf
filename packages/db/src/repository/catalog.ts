@@ -104,18 +104,20 @@ export interface SearchFilters {
 
 const NEWEST_FIRST = newestFirst()
 
+/** The catalogue under a second name, for an app's other version. */
+const twin = alias(catalogTable, 'twin')
+type CatalogColumns = typeof catalogTable | typeof twin
+
 /** As a reader looks a name up, whatever its capitals. */
 const BY_NAME = sql`${catalogTable.name} collate nocase asc`
 
 /** The condition a row meets inside the scope. An app no run has filed yet is in no category, so it is not excepted. */
-const inCategory = (category: CategoryScope | undefined): SQL | undefined => {
+const inCategory = (category: CategoryScope | undefined, app: CatalogColumns = catalogTable): SQL | undefined => {
   if (category === undefined) {
     return undefined
   }
 
-  return 'only' in category
-    ? eq(catalogTable.category, category.only)
-    : sql`${catalogTable.category} is not ${category.except}`
+  return 'only' in category ? eq(app.category, category.only) : sql`${app.category} is not ${category.except}`
 }
 
 /** By how many sources carry the app, then by the most trusted of them, then by date. */
@@ -129,16 +131,31 @@ const MOST_CARRIED = mostCarried(NEWEST_FIRST)
 const beta = alias(appsTable, 'beta')
 const finished = alias(appsTable, 'finished')
 
+/** Whether an app may lead this page for this store: a card needs a screenshot, and a reader something to install. */
+const mayLead = (
+  app: CatalogColumns,
+  category: CategoryScope | undefined,
+  scope: StoreScope | undefined
+): SQL | undefined =>
+  and(
+    sql`json_type(${app.screenshots}) = 'array' and json_array_length(${app.screenshots}) > 0`,
+    inCategory(category, app),
+    inScope(app.kinds, scope)
+  )
+
 /**
  * Whether the recommended copy is a beta that its own source lists beside the finished app, under the same name.
  *
- * AltStore's feed does: the two are one app to a reader, and a page that leads with both leads with it twice.
+ * AltStore's feed does: the two are one app to a reader, and a page that leads with both leads with it twice. Where the
+ * finished app may not lead, because the reader's store cannot install it or it has no screenshot, the beta may.
  */
-const isSecondOfTwo = sql`exists (
+const isSecondOfTwo = (category: CategoryScope | undefined, scope: StoreScope | undefined): SQL => sql`exists (
   select 1 from ${appsTable} as beta inner join ${appsTable} as finished
     on ${finished.sourceId} = ${beta.sourceId} and ${finished.name} = ${beta.name} and ${finished.beta} = 0
+    inner join ${catalogTable} as twin on ${twin.bundleId} = ${finished.bundleId}
   where ${beta.sourceId} = ${catalogTable.canonicalSourceId}
     and ${beta.bundleId} = ${catalogTable.bundleId} and ${beta.beta} = 1
+    and ${mayLead(twin, category, scope)}
 )`
 
 function searchConditions(query: string, filters: SearchFilters) {
@@ -268,7 +285,7 @@ export const catalog = {
    * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
    * source is what keeps a blocked source's app off the front page, which is the rule every read holds. A
    * page about one side of the catalogue names it; a reader's store narrows it to what it can install.
-   * A beta gives way to the finished app its source lists under the same name.
+   * A beta gives way to the finished app its source lists under the same name, where that one may lead.
    */
   async featured(db: Db, limit: number, category?: CategoryScope, scope?: StoreScope): Promise<CatalogRow[]> {
     const rows = await db
@@ -278,14 +295,7 @@ export const catalog = {
         sourcesTable,
         and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
       )
-      .where(
-        and(
-          sql`json_type(${catalogTable.screenshots}) = 'array' and json_array_length(${catalogTable.screenshots}) > 0`,
-          inCategory(category),
-          sql`not ${isSecondOfTwo}`,
-          inScope(catalogTable.kinds, scope)
-        )
-      )
+      .where(and(mayLead(catalogTable, category, scope), sql`not ${isSecondOfTwo(category, scope)}`))
       .orderBy(sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST, catalogTable.bundleId)
       .limit(limit)
 
