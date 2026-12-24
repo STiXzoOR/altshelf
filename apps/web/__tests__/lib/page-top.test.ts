@@ -63,12 +63,15 @@ describe('a header’s edge', () => {
 })
 
 describe('washTop', () => {
-  it('is the card’s colour under the veil: pale in light and dark in dark', () => {
-    const wash = washTop({ tint: '#00575a', hasArt: true })
+  /** What Chromium painted on 2026-12-24 with these rules, over a picture that is one middle grey. */
+  it.each([
+    { name: 'lit by its picture', tint: '#00575a', light: '#97bec0', dark: '#00383a' },
+    { name: 'the key colour under its picture', tint: undefined, light: '#9fc1c4', dark: '#0b3d3f' }
+  ])('is what a wash paints: $name', (wash) => {
+    const top = washTop({ tint: wash.tint, hasArt: true })
 
-    // What the page paints there, over an icon of the same colour.
-    expect(hex(wash.light)).toMatch(/^#[89ab]/)
-    expect(toSrgbParts(wash.dark)?.every((part) => part < 0.4)).toBe(true)
+    expect(apart(top.light, wash.light), top.light).toBeLessThanOrEqual(4)
+    expect(apart(top.dark, wash.dark), top.dark).toBeLessThanOrEqual(4)
   })
 
   it('is the key colour’s where the publisher chose none', () => {
