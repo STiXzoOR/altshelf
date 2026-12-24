@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { stubScreen } from '@altshelf/vitest-config/match-media'
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -24,30 +25,6 @@ import {
 const PHONE = 375
 const DESKTOP = 1024
 
-/**
- * Only width queries are answered. Everything else — `(pointer: coarse)`, `(prefers-reduced-motion: reduce)` —
- * reports false, because a stub built on `every()` over an empty clause list says yes to all of them and quietly
- * puts the primitives into touch mode, where Escape no longer closes anything.
- */
-function stubWidth(width: number) {
-  vi.stubGlobal('matchMedia', (query: string) => {
-    const clauses = [...query.matchAll(/\((min|max)-width:\s*([\d.]+)px\)/g)]
-
-    return {
-      matches:
-        clauses.length > 0 &&
-        clauses.every(([, bound, value]) => (bound === 'min' ? width >= Number(value) : width <= Number(value))),
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn()
-    }
-  })
-}
-
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -68,16 +45,23 @@ const open = () =>
 const source = readFileSync(join(import.meta.dirname, '../../src/components/responsive-dialog.tsx'), 'utf8')
 
 describe('the shell', () => {
-  it('is a drawer below 484px', () => {
-    stubWidth(PHONE)
+  it.each([
+    ['a phone', { width: 390, height: 844, hasTouch: true }],
+    ['a phone on its side', { width: 900, height: 400, hasTouch: true }],
+    ['a window no wider than a phone', { width: 600 }]
+  ])('is a drawer on a phone, by device class not width: %s', (_name, device) => {
+    stubScreen(device)
     open()
 
     expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument()
     expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeInTheDocument()
   })
 
-  it('is a centred dialog at 484px and above', () => {
-    stubWidth(DESKTOP)
+  it.each([
+    ['an iPad in portrait', { width: 768, height: 1024, hasTouch: true }],
+    ['a desktop', { width: DESKTOP }]
+  ])('is a centred dialog on %s', (_name, device) => {
+    stubScreen(device)
     open()
 
     expect(document.querySelector('[data-slot="dialog-content"]')).toBeInTheDocument()
@@ -90,7 +74,7 @@ describe('the way out', () => {
     ['drawer', PHONE],
     ['dialog', DESKTOP]
   ])('the %s has a Close in the caller’s words, 32px drawn and 44 to a finger', async (_shell, width) => {
-    stubWidth(width)
+    stubScreen({ width })
     const onOpenChange = vi.fn()
     render(
       <ResponsiveDialog open onOpenChange={onOpenChange}>
@@ -107,20 +91,20 @@ describe('the way out', () => {
   })
 
   it('a drawer says that a finger can move it, and a dialog does not', () => {
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     const drawer = open()
     const grabber = document.querySelector('[data-slot="drawer-grabber"]')
     expect(grabber).toHaveAttribute('aria-hidden', 'true')
     expect(grabber).toHaveClass('h-1.25', 'w-9', 'rounded-full')
     drawer.unmount()
 
-    stubWidth(DESKTOP)
+    stubScreen({ width: DESKTOP })
     open()
     expect(document.querySelector('[data-slot="drawer-grabber"]')).toBeNull()
   })
 
   it('a drawer’s header starts at the start and leaves the Close its room', () => {
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     open()
 
     expect(document.querySelector('[data-slot="drawer-header"]')).toHaveClass(
@@ -130,7 +114,7 @@ describe('the way out', () => {
   })
 
   it('a drawer with another over it keeps its contents, because the one over it may be the shorter', () => {
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     open()
 
     expect(document.querySelector('[data-slot="drawer-content"]')?.className).not.toMatch(/nested-open[^ ]*opacity-0/)
@@ -142,7 +126,7 @@ describe('labelling', () => {
     ['drawer', PHONE],
     ['dialog', DESKTOP]
   ])('the %s takes its accessible name from the wrapper Title', async (_shell, width) => {
-    stubWidth(width)
+    stubScreen({ width })
     open()
 
     expect(await screen.findByRole('dialog', { name: 'Version History' })).toBeInTheDocument()
@@ -152,7 +136,7 @@ describe('labelling', () => {
     ['drawer', PHONE],
     ['dialog', DESKTOP]
   ])('the %s takes its description from the wrapper Description', async (_shell, width) => {
-    stubWidth(width)
+    stubScreen({ width })
     open()
 
     expect(await screen.findByRole('dialog')).toHaveAccessibleDescription('Every build of this app.')
@@ -181,7 +165,7 @@ describe('useDialogContext', () => {
     )
 
   it('lets a child close without knowing its shell', async () => {
-    stubWidth(DESKTOP)
+    stubScreen({ width: DESKTOP })
     const onOpenChange = vi.fn()
     openWithCloser(onOpenChange)
 
@@ -191,7 +175,7 @@ describe('useDialogContext', () => {
   })
 
   it('reports which shell it is in', async () => {
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     openWithCloser(vi.fn())
 
     expect(await screen.findByRole('button', { name: 'Close the drawer' })).toBeInTheDocument()
@@ -219,7 +203,7 @@ describe('the nested-shell backdrop', () => {
     ['drawer', PHONE],
     ['dialog', DESKTOP]
   ])('draws no second backdrop over an open %s', async (shell, width) => {
-    stubWidth(width)
+    stubScreen({ width })
     render(<Nested />)
     await screen.findByRole('dialog', { name: 'Inner' })
 
@@ -237,7 +221,7 @@ describe('the nested-shell backdrop', () => {
     ['drawer', PHONE],
     ['dialog', DESKTOP]
   ])('forces its own backdrop when nothing above the %s is open', (shell, width) => {
-    stubWidth(width)
+    stubScreen({ width })
     open()
 
     const overlay = document.querySelector(`[data-slot="${shell}-overlay"]`)
@@ -245,8 +229,33 @@ describe('the nested-shell backdrop', () => {
     expect(overlay).not.toHaveClass('data-nested:hidden')
   })
 
+  it('hides the dialog under another, which may be the taller of the two', async () => {
+    stubScreen({ width: DESKTOP })
+    render(<Nested />)
+    await screen.findByRole('dialog', { name: 'Inner' })
+
+    const under = await waitFor(() => {
+      const element = document.querySelector('[data-slot="dialog-content"][data-nested-open]')
+      expect(element).not.toBeNull()
+      return element
+    })
+    // Clipped and not `invisible`, so that the focus can go back to the button in it the moment the other closes.
+    expect(under).toHaveClass('data-nested-open:[clip-path:inset(50%)]')
+    expect(under).toHaveTextContent('Outer')
+  })
+
+  it('dims the sheet under another with a layer over it, because a filter would put its glass out', async () => {
+    stubScreen({ width: PHONE })
+    render(<Nested />)
+    await screen.findByRole('dialog', { name: 'Inner' })
+
+    const sheet = document.querySelector('[data-slot="drawer-popup"]')
+    expect(sheet).toHaveClass('data-nested-open:after:bg-black/15')
+    expect(sheet?.className).not.toMatch(/brightness|opacity/)
+  })
+
   it('accumulates open across every enclosing responsive shell', async () => {
-    stubWidth(DESKTOP)
+    stubScreen({ width: DESKTOP })
     render(<Nested />)
 
     expect(await screen.findByRole('dialog', { name: 'Inner' })).toBeInTheDocument()
@@ -260,27 +269,22 @@ describe('what each shell adds', () => {
     expect(source).not.toMatch(/max-h-\[92dvh]/)
   })
 
-  it('the sheet is full-bleed with its top corners at 24 and square at the foot, as an iOS sheet is (2026-09-07)', () => {
-    stubWidth(PHONE)
-    render(
-      <ResponsiveDialog open>
-        <ResponsiveDialogContent closeLabel='Schließen'>
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Title</ResponsiveDialogTitle>
-          </ResponsiveDialogHeader>
-          <ResponsiveDialogBody>Body</ResponsiveDialogBody>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-    )
+  it('the sheet floats 8px in from every edge of the screen, at 38px corners', () => {
+    stubScreen({ width: PHONE })
+    open()
 
     const popup = document.querySelector('[data-slot="drawer-popup"]')
-    expect(popup).toHaveClass('[--drawer-inset:0px]', 'rounded-2xl', 'data-[side=bottom]:rounded-b-none')
+    expect(popup).toHaveClass('[--drawer-inset:--spacing(2)]', 'mx-(--drawer-inset)', 'rounded-5xl')
     expect(popup).toHaveAttribute('data-side', 'bottom')
-    expect(popup).not.toHaveClass('[--drawer-inset:--spacing(2)]')
+    expect(popup).not.toHaveClass('data-[side=bottom]:rounded-b-none')
+    // UI SDK leaves a margin under it out of its resting place, so the lift is a `transform`. It comes and goes with the
+    // sheet, or the last 8px of one that has left would still be on the screen.
+    expect(popup).toHaveClass('data-[side=bottom]:[--drawer-lift:calc(var(--drawer-inset)*-1)]')
+    expect(popup?.className).toContain('translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)')
   })
 
   it("the drawer's body pads itself 16 around, which the header and footer leave to it; the dialog's content already does", () => {
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     const phone = render(
       <ResponsiveDialog open>
         <ResponsiveDialogContent closeLabel='Schließen'>
@@ -292,7 +296,7 @@ describe('what each shell adds', () => {
     expect(document.querySelector('[data-slot="responsive-dialog-body"]')).toHaveClass('p-4')
     phone.unmount()
 
-    stubWidth(DESKTOP)
+    stubScreen({ width: DESKTOP })
     render(
       <ResponsiveDialog open>
         <ResponsiveDialogContent closeLabel='Schließen'>
@@ -314,7 +318,7 @@ describe('what each shell adds', () => {
   })
 
   it('the footer stacks in the same order in both shells', () => {
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     render(
       <ResponsiveDialog open>
         <ResponsiveDialogContent closeLabel='Schließen'>
@@ -333,7 +337,7 @@ describe('what each shell adds', () => {
   it('leaves the motion of the sheet to UI SDK, which follows the finger and settles on a spring', () => {
     // A transition on the surface would lag behind the `translate` UI SDK writes on every frame of a swipe, and one
     // on the backdrop behind its opacity. Neither has one, and the surface sets no `translate` of its own.
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     open()
 
     for (const slot of ['drawer-popup', 'drawer-overlay']) {
@@ -346,7 +350,7 @@ describe('what each shell adds', () => {
 
 describe('preventOutsideClose', () => {
   it('routes every close through one handler rather than letting the primitive dismiss', async () => {
-    stubWidth(DESKTOP)
+    stubScreen({ width: DESKTOP })
     const onOpenChange = vi.fn()
     render(
       <ResponsiveDialog open preventOutsideClose onOpenChange={onOpenChange}>
@@ -362,7 +366,7 @@ describe('preventOutsideClose', () => {
   })
 
   it('closes on Escape when it is not set', async () => {
-    stubWidth(DESKTOP)
+    stubScreen({ width: DESKTOP })
     const onOpenChange = vi.fn()
     render(
       <ResponsiveDialog open onOpenChange={onOpenChange}>
@@ -379,12 +383,12 @@ describe('preventOutsideClose', () => {
   })
 
   it('keeps the foot of a phone sheet out of the home indicator, whatever stands there', () => {
-    stubWidth(PHONE)
+    stubScreen({ width: PHONE })
     open()
 
-    // Each part at a sheet's foot pads itself by 16 at least, so the surface adds what the inset has over that.
+    // The sheet stands 8 up, and each part at its foot pads itself by 16 at least: this is what the inset has over both.
     expect(document.querySelector('[data-slot="drawer-popup"]')).toHaveClass(
-      'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*4))]'
+      'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*6))]'
     )
   })
 })

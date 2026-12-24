@@ -2374,6 +2374,12 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
 
 ### Task 35: overlays are glass in the top layer, and the toast arrives
 
+**As built (2026-12-24).** The toast is UI SDK's and not the registry's, which stands on Base UI (ADR 0049); its names
+are the registry's. `ResponsivePopoverContent` also takes `closeLabel`, because every sheet has a Close, and a popover
+whose anchor leaves the page closes. `use-device-class` replaces `use-mobile`. Sonner was gone already. The alert dialog
+is glass with the rest. For Task 40: the action sheet's rows are key-coloured words on glass and run to the sheet's edge
+on a phone on its side; both go with it.
+
 **Files.**
 
 - Create:
@@ -2406,10 +2412,10 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
     is a Base UI Popover except on a phone, where it is a Base UI Drawer with `snapPoints={[0.5, 1]}`.
   - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, as the registry ships them.
 
-- [ ] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
+- [x] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
       the store picker shows the picker behind it today. Phone sheets float at the approved 8 px, clear of the home
       indicator.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `device-class.test.ts`, `'states the same three conditions as the stylesheet's custom variants'`: it reads
     `globals.css` and asserts each `@custom-variant` body contains the exported query.
   - `responsive-popover.test.tsx`:
@@ -2430,16 +2436,16 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
       `--drawer-inset: --spacing(2)`.
     - `'dialogs take 32px corners and popovers and menus 28'`.
   - `share-button.test.tsx`, `'confirms a copy with a toast, not a hidden live region'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - The device-class module and hook, through `useSyncExternalStore` over `matchMedia`.
   - `ResponsivePopover`.
   - Swap the overlay surfaces' `bg-popover` for `material-glass`.
   - Move each surface's fade onto an inner `[data-slot=*-body]` wrapper; the surface keeps its zoom or slide.
   - `pnpm ui:add toast`: restyle it to a glass capsule (the fade on its inner wrapper) and mount the provider.
   - Remove `sonner`.
-- [ ] The tests pass. Run `pnpm ui:diff` and write the drift entries. `pnpm --filter @altshelf/ui test` passes.
-- [ ] `pnpm check`; commit `feat(ui): glass overlays in the top layer, the responsive popover and the toast`;
+- [x] The tests pass. Run `pnpm ui:diff` and write the drift entries. `pnpm --filter @altshelf/ui test` passes.
+- [x] `pnpm check`; commit `feat(ui): glass overlays in the top layer, the responsive popover and the toast`;
       `pnpm plan:status`.
 
 ### Task 36: search suggests as you type

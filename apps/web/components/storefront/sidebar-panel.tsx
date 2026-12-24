@@ -30,14 +30,12 @@ interface SidebarPanelProps {
 }
 
 /**
- * 300px wide, 12 from the screen's edges, and it comes from past them. It never fades, as the registry's sheet does: glass
- * under an opacity is a grey pane until it is whole.
+ * 300px wide, 12 from the screen's edges, and it comes from past them, its shadow included.
  */
 const PANEL = cn(
-  'rounded-3xl material-glass-thick duration-300 motion-reduce:transition-none',
-  'data-[side=left]:inset-y-3 data-[side=left]:left-3 data-[side=left]:h-auto data-[side=left]:w-75 data-[side=left]:border-e-[0.5px] data-[side=left]:sm:max-w-none',
-  'data-starting-style:opacity-100 data-ending-style:opacity-100',
-  'data-[side=left]:data-starting-style:-translate-x-85 data-[side=left]:data-ending-style:-translate-x-85 rtl:data-[side=left]:data-starting-style:-translate-x-85 rtl:data-[side=left]:data-ending-style:-translate-x-85'
+  'rounded-3xl duration-300',
+  'data-[side=left]:inset-y-3 data-[side=left]:left-3 data-[side=left]:h-auto data-[side=left]:w-75 data-[side=left]:sm:max-w-none',
+  'data-[side=left]:data-starting-style:-translate-x-85 data-[side=left]:data-ending-style:-translate-x-85'
 )
 
 export function SidebarPanel(props: SidebarPanelProps) {

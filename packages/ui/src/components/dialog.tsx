@@ -14,7 +14,12 @@ import {
 } from '@ui-sdk/react/dialog'
 import { Button } from '@altshelf/ui/components/button'
 import { useBody } from '@altshelf/ui/hooks/use-body'
-import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
+import {
+  OVERLAY_BODY_CLASSNAME,
+  OVERLAY_CLASSNAME,
+  OVERLAY_UNDER_CLASSNAME,
+  OVERLAY_ZOOM_CLASSNAME
+} from '@altshelf/ui/lib/overlay'
 import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
@@ -59,30 +64,30 @@ function DialogOverlay({
   )
 }
 
-/** A dialog's own Close: a circle of 32px that a finger finds at 44, with its word for a reader who listens. */
+/** The Close in a corner: a circle of 32px that a finger finds at 44. Its word is the caller's to give. */
+function CloseMark({ className, ...props }: React.ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant='ghost'
+      size='icon-sm'
+      className={cn(
+        "absolute top-4 end-4 rounded-full bg-muted text-muted-foreground after:absolute after:-inset-1.5 after:content-['']",
+        className
+      )}
+      {...props}
+    >
+      <HugeiconsIcon icon={Cancel01Icon} size={15} strokeWidth={2.6} />
+    </Button>
+  )
+}
+
+/** A dialog's own Close, with its word for a reader who listens. */
 function DialogCloseButton({
   label,
   className,
   ...props
 }: React.ComponentProps<typeof DialogClose> & { label: string }) {
-  return (
-    <DialogClose
-      aria-label={label}
-      render={
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          className={cn(
-            "absolute top-4 end-4 rounded-full bg-muted text-muted-foreground after:absolute after:-inset-1.5 after:content-['']",
-            className
-          )}
-        />
-      }
-      {...props}
-    >
-      <HugeiconsIcon icon={Cancel01Icon} size={15} strokeWidth={2.6} />
-    </DialogClose>
-  )
+  return <DialogClose aria-label={label} render={<CloseMark className={cn(className)} />} {...props} />
 }
 
 /** A Close and its word come together: the package knows no language to say it in. */
@@ -93,6 +98,7 @@ function DialogContent({
   children,
   showCloseButton = true,
   closeLabel,
+  surface = 'glass',
   overlayProps,
   render,
   'data-slot': slot = 'dialog-content',
@@ -101,6 +107,8 @@ function DialogContent({
   SlotProps &
   CloseProps & {
     children?: React.ReactNode
+    /** `none` for a dialog that is its content alone, such as a picture. */
+    surface?: 'glass' | 'none'
     /** Passed through to the backdrop, so a nested shell can force its own. See `responsive-dialog`. */
     overlayProps?: React.ComponentProps<typeof DialogOverlay> | undefined
   }) {
@@ -114,13 +122,21 @@ function DialogContent({
       <DialogContentPrimitive
         render={slotted('div', slot, render)}
         className={cn(
-          'fixed top-1/2 start-1/2 z-50 grid w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          'fixed top-1/2 start-1/2 z-50 flex max-h-[calc(100dvh-var(--spacing)*8)] w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-4xl p-6 text-sm text-popover-foreground outline-none sm:max-w-md',
+          surface === 'glass' && 'material-glass-thick',
+          OVERLAY_ZOOM_CLASSNAME,
+          OVERLAY_UNDER_CLASSNAME,
           className
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && closeLabel !== undefined && <DialogCloseButton label={closeLabel} />}
+        <div
+          data-slot='dialog-body'
+          className={cn('flex min-h-0 flex-1 flex-col gap-[inherit]', OVERLAY_BODY_CLASSNAME)}
+        >
+          {children}
+          {showCloseButton && closeLabel !== undefined && <DialogCloseButton label={closeLabel} />}
+        </div>
       </DialogContentPrimitive>
     </>
   )
@@ -174,6 +190,7 @@ function DialogDescription({
 }
 
 export {
+  CloseMark,
   Dialog,
   DialogClose,
   DialogCloseButton,

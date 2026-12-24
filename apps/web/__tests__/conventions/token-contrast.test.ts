@@ -273,7 +273,11 @@ describe('the materials', () => {
         { name: 'the search field’s placeholder', colour: shareOf(foreground, 0.75), ground: 0.06, floor: 4.5 },
         { name: 'a glyph in the key colour', colour: tokenOf(tokens, '--primary'), ground: 0, floor: 3 },
         { name: 'the current glyph on its selection', colour: tokenOf(tokens, '--primary'), ground: 0.1, floor: 3 },
-        { name: 'a quiet glyph', colour: tokenOf(tokens, '--muted-foreground'), ground: 0.1, floor: 3 }
+        { name: 'a quiet glyph', colour: tokenOf(tokens, '--muted-foreground'), ground: 0.1, floor: 3 },
+        // What a dialog says of itself, a sheet's headings and a menu's labels. A bar has none.
+        ...(material === 'material-glass-thick'
+          ? [{ name: 'a secondary word', colour: tokenOf(tokens, '--muted-foreground'), ground: 0, floor: 4.5 }]
+          : [])
       ]
 
       for (const part of PARTS) {

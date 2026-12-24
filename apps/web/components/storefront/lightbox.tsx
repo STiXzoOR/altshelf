@@ -32,10 +32,8 @@ export function Lightbox(props: LightboxProps) {
       <DialogContent
         data-slot='lightbox'
         showCloseButton={false}
-        className={cn(
-          'max-h-[92svh] w-auto max-w-[92vw] gap-0 border-0 bg-transparent p-0 shadow-none ring-0 sm:max-w-[92vw]',
-          props.className
-        )}
+        surface='none'
+        className={cn('max-h-[92svh] w-auto max-w-[92vw] gap-0 p-0 sm:max-w-[92vw]', props.className)}
         overlayProps={{ className: 'bg-black/85' }}
       >
         <DialogTitle className='sr-only'>{props.alt}</DialogTitle>

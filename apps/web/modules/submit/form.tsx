@@ -141,7 +141,7 @@ export function SubmitForm(props: SubmitFormProps) {
 
   if (outcome.kind === 'success') {
     return (
-      <div data-slot='submit-success' className='flex flex-col gap-3 rounded-2xl bg-muted p-6'>
+      <div data-slot='submit-success' className='flex flex-col gap-3 rounded-2xl bg-card p-6'>
         <h2 className='text-lg font-semibold'>{t('successTitle')}</h2>
         <p className='text-muted-foreground'>{t('successBody')}</p>
         <a href={outcome.url} className='self-start font-medium text-primary hover:underline'>
@@ -153,7 +153,7 @@ export function SubmitForm(props: SubmitFormProps) {
 
   if (outcome.kind === 'duplicate') {
     return (
-      <div data-slot='submit-duplicate' className='flex flex-col gap-3 rounded-2xl bg-muted p-6'>
+      <div data-slot='submit-duplicate' className='flex flex-col gap-3 rounded-2xl bg-card p-6'>
         <h2 className='text-lg font-semibold'>{t('duplicateTitle')}</h2>
         <IntentLink href={`/sources/${outcome.slug}`} className='self-start font-medium text-primary hover:underline'>
           {t('duplicateLink')}
@@ -173,10 +173,12 @@ export function SubmitForm(props: SubmitFormProps) {
       data-hydrated={hydrated ? '' : undefined}
       onSubmit={submit}
       noValidate
-      className='flex flex-col gap-6'
+      // Its errors are in the label colour: the dialog around it is glass, on which red is far short of AA as a word. The
+      // field's own edge is red.
+      className='flex flex-col gap-6 **:data-[slot=field]:text-foreground **:data-[slot=field-error]:text-foreground'
     >
       {outcome.refusal === undefined ? null : (
-        <p role='alert' className='rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive'>
+        <p role='alert' className='rounded-2xl bg-destructive/10 px-4 py-3 text-sm'>
           {t(REFUSAL_KEYS[outcome.refusal])}
         </p>
       )}

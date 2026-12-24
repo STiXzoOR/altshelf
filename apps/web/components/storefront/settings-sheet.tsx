@@ -153,16 +153,12 @@ export function SettingsSheet(props: SettingsSheetProps) {
   return (
     <ResponsiveDialog open={open} onOpenChange={setOpen}>
       <ResponsiveDialogTrigger render={props.trigger} />
-      {/* Its rows are taller than a phone on its side, where it is a dialog, so it ends inside the screen and scrolls. */}
-      <ResponsiveDialogContent
-        closeLabel={props.words.close}
-        className='sm:max-h-[calc(100dvh-var(--spacing)*8)] sm:grid-rows-[auto_minmax(0,1fr)]'
-      >
-        <ResponsiveDialogHeader className='ps-6.25 sm:ps-0'>
+      <ResponsiveDialogContent closeLabel={props.words.close}>
+        <ResponsiveDialogHeader className='phone:ps-6.25'>
           <ResponsiveDialogTitle>{props.words.title}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
         {/* As wide as a segmented control bleeds for its shadow, or that would scroll the sheet sideways. */}
-        <ResponsiveDialogBody className='flex flex-col gap-6 px-6.25 pb-6 sm:-mx-2.5 sm:px-2.5 sm:pb-0'>
+        <ResponsiveDialogBody className='flex flex-col gap-6 -mx-2.5 px-2.5 phone:mx-0 phone:px-6.25 phone:pb-6'>
           <SettingsGroup title={props.words.appearance}>
             <AppearanceControl label={props.words.appearance} options={props.appearance} />
           </SettingsGroup>

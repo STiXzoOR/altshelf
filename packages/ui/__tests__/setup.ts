@@ -9,6 +9,7 @@ Element.prototype.animate ??= function animate() {
   const animation = Object.assign(new EventTarget(), {
     cancel: () => undefined,
     finish: () => undefined,
+    pause: () => undefined,
     commitStyles: () => undefined,
     onfinish: null,
     playState: 'finished'

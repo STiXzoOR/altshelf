@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 /**
  * The dialogs, at both sizes.
  *
- * A responsive dialog presents in two ways — a drawer below `sm` and a dialog above it — so a sheet that
+ * A responsive dialog presents in two ways — a drawer on a phone and a dialog on anything else — so a sheet that
  * opens on a desktop says nothing about whether it opens on a phone. Escape is the assertion that matters: it is
  * the one a wrong `pointer: coarse` answer silently breaks.
  */
@@ -30,9 +30,16 @@ test('the install sheet opens and closes on a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Add this source' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
-  // 24, the App Store's largest radius: the theme's `rounded-4xl` is the pill and gave the sheet corners half its
-  // height (2026-09-07).
-  expect(await sheet.evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe('24px')
+  // An iPhone's sheet: 38 at every corner, and 8 of the page around it.
+  expect(await sheet.evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe('38px')
+  await expect
+    .poll(() =>
+      sheet.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return [box.left, window.innerWidth - box.right, window.innerHeight - box.bottom].map(Math.round)
+      })
+    )
+    .toEqual([8, 8, 8])
 
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
@@ -84,6 +91,36 @@ test.describe('on a phone with touch', () => {
 })
 
 /**
+ * An iPad, where both are dialogs in the middle of the screen and Settings is the shorter. The picker showed past its top
+ * and its foot, undimmed.
+ */
+test.describe('on an iPad', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true })
+
+  test('a dialog over another is the only one to be seen, and gives the focus back to it', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+    const picker = page.getByRole('dialog', { name: 'Get opens' })
+    const button = picker.getByRole('button', { name: 'Settings' })
+    await button.tap()
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await expect(settings).toBeVisible()
+
+    // Where the picker stands out from behind it, there is nothing of the picker to touch, and one scrim over the page.
+    const under = page.locator('[data-slot="dialog-content"][data-nested-open]')
+    await expect(under).toHaveCount(1)
+    expect(await under.evaluate((element) => getComputedStyle(element).clipPath)).toBe('inset(50%)')
+    await expect(page.locator('[data-slot="dialog-overlay"]:visible')).toHaveCount(1)
+
+    await settings.getByRole('button', { name: 'Close' }).tap()
+    await expect(settings).toBeHidden()
+    await expect(picker).toBeVisible()
+    expect(await picker.evaluate((element) => getComputedStyle(element).clipPath)).toBe('none')
+    await expect(button).toBeFocused()
+  })
+})
+
+/**
  * An iPhone SE under Safari's bars, where Settings is taller than the screen.
  *
  * The sheet's height limit was once a class that no rule stood behind: the sheet grew past the top of the screen with its
@@ -100,7 +137,7 @@ test.describe('on a phone shorter than its settings', () => {
     const title = sheet.getByRole('heading', { name: 'Settings', level: 2 })
     const first = sheet.getByRole('heading', { name: 'Appearance' })
     const last = sheet.getByRole('link', { name: 'GitHub' })
-    await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(553)
+    await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(545)
 
     const box = await sheet.boundingBox()
     expect(box!.y).toBeGreaterThanOrEqual(24)
@@ -160,7 +197,7 @@ test('a phone sheet closes when it is pulled down', async ({ page }) => {
   const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
   // It has to be at rest before it is taken hold of: a box read on its way up is where the title no longer is.
-  await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(800)
+  await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(792)
 
   const title = await sheet.getByRole('heading').boundingBox()
   const x = title!.x + title!.width / 2

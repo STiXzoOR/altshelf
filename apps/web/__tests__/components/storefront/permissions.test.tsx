@@ -63,6 +63,13 @@ describe('permissions', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('says its answer in the label colour, because the key colour falls short of AA as a word on glass', async () => {
+    render(<Permissions cards={CARDS} okLabel='OK' />)
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }))
+
+    expect(await screen.findByRole('button', { name: 'OK' })).not.toHaveClass('text-primary')
+  })
+
   it('renders a card with no items as its explanation alone', () => {
     render(
       <Permissions

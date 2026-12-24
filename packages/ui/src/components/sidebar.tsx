@@ -11,7 +11,7 @@ import { Separator } from '@altshelf/ui/components/separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@altshelf/ui/components/sheet'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@altshelf/ui/components/tooltip'
-import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
+import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import type { RenderableProps } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
@@ -58,7 +58,7 @@ function SidebarProvider({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
+  const isMobile = useDeviceClass() === 'phone'
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // The registry persists this to a `sidebar_state` cookie, and its RSC example reads that cookie in the layout.

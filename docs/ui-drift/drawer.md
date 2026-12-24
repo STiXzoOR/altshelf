@@ -23,5 +23,10 @@ rendered into the body (`hooks/use-body.ts`). What that changed:
 `DrawerContent` also accepts an `overlayProps` object and forwards it to the backdrop, for the same reason `dialog`
 does.
 
+The surface is thick glass (`material-glass-thick`), floating 8px inside the screen at `rounded-5xl`, as an iPhone's
+sheet does. UI SDK leaves a bottom margin out of the resting place, so the 8 under it is a `transform`, which grows with
+the sheet's own progress. A sheet under another is darkened by a layer over it, where the registry has a `brightness`
+filter: a filter would put the glass out.
+
 **Revert when:** the registry adopts a shared backdrop of its own, or exposes the backdrop for configuration. Until then
 this is a deliberate divergence, not a missed upgrade.

@@ -146,6 +146,25 @@ describe('the submit form', () => {
     expect(screen.getByLabelText('Source URL')).toHaveAccessibleDescription(/must be an HTTPS address/)
   })
 
+  it('writes no red word on the dialog’s glass, where red falls short of AA: the field’s own edge is red', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+    expect(document.querySelector('[data-slot="submit-form"]')).toHaveClass(
+      '**:data-[slot=field]:text-foreground',
+      '**:data-[slot=field-error]:text-foreground'
+    )
+    expect(screen.getByLabelText('Source URL')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('stands its outcome on a solid card, whose link is in the key colour', async () => {
+    render(<SubmitForm action={actionSpy} />)
+    await submitValid()
+    await screen.findByRole('link')
+
+    expect(document.querySelector('[data-slot="submit-success"]')).toHaveClass('bg-card')
+  })
+
   it('has no axe violations in either scheme', async () => {
     for (const scheme of ['light', 'dark'] as const) {
       document.documentElement.classList.toggle('dark', scheme === 'dark')

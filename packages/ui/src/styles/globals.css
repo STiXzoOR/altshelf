@@ -382,6 +382,11 @@
     scrollbar-gutter: stable;
   }
 
+  /* A popover that is a sheet on a phone: as blurred behind as `OVERLAY_CLASSNAME` leaves the page behind the others. */
+  [data-slot='popover-viewport']::backdrop {
+    @apply backdrop-blur-sm;
+  }
+
   html,
   body {
     overflow-x: clip;

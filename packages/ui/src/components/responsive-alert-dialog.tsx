@@ -28,7 +28,7 @@ import {
   type ResponsiveContentProps,
   useDialogContext
 } from '@altshelf/ui/components/responsive-dialog'
-import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
+import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
@@ -52,7 +52,7 @@ interface ResponsiveAlertDialogProps {
 }
 
 export function ResponsiveAlertDialog(props: ResponsiveAlertDialogProps) {
-  const isDrawer = useIsMobile()
+  const isDrawer = useDeviceClass() === 'phone'
 
   const onOpenChange: OnOpenChange = (open, details) => {
     if (details.reason === 'swipe') {
@@ -66,7 +66,7 @@ export function ResponsiveAlertDialog(props: ResponsiveAlertDialogProps) {
   return (
     <DialogStateProvider open={props.open} onOpenChange={props.onOpenChange} isDrawer={isDrawer}>
       <Dialog
-        // An open dialog keeps the shell it opened in, so crossing the breakpoint starts it again in the other.
+        // An open dialog keeps the shell it opened in, so becoming a phone, or no longer one, starts it again in the other.
         key={isDrawer ? 'drawer' : 'dialog'}
         presentation={isDrawer ? 'sheet' : 'dialog'}
         closeOnOutsidePress={false}

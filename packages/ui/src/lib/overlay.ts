@@ -14,3 +14,28 @@
  */
 export const OVERLAY_CLASSNAME =
   'fixed inset-0 z-50 bg-black/30 supports-backdrop-filter:backdrop-blur-sm data-nested:hidden'
+
+/**
+ * The same scrim for a popover that presents as a sheet. UI SDK gives it no backdrop part and dims the browser's own
+ * `::backdrop` with this. `globals.css` blurs it, because that pseudo-element is on an element no class reaches.
+ */
+export const SHEET_SCRIM_CLASSNAME = '[--sheet-backdrop:rgb(0_0_0/0.3)]'
+
+/**
+ * How a surface of glass comes and goes: it grows, and never fades. An opacity on it, or on anything around it, puts the
+ * frost out for as long as it runs (`globals.css`). It is a transition and not `animate-in`, whose keyframes write an
+ * opacity and a filter whether they are asked to or not.
+ */
+export const OVERLAY_ZOOM_CLASSNAME =
+  'transition-[scale] duration-100 data-ending-style:scale-95 data-starting-style:scale-95 motion-reduce:transition-none'
+
+/** What fades instead: everything on the glass, in one wrapper, which takes its gap from the surface around it. */
+export const OVERLAY_BODY_CLASSNAME =
+  'transition-opacity duration-100 in-data-ending-style:opacity-0 in-data-starting-style:opacity-0'
+
+/**
+ * A dialog with another open over it: gone from view, because it may be the larger of the two and both stand in the middle
+ * of the screen. The scrim under it still dims the page. It is clipped and not `invisible`, which would refuse the focus
+ * that comes back to it as the other closes.
+ */
+export const OVERLAY_UNDER_CLASSNAME = 'data-nested-open:[clip-path:inset(50%)]'

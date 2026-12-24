@@ -13,4 +13,9 @@ opened it. It keeps 5px from the screen's edge, as it did on Base UI, where UI S
 - UI SDK tells its ticked items apart by `value`. `DropdownMenuCheckboxItem` makes one up when it is given none.
 - An open submenu's trigger says `data-open`, where the registry also reads `data-popup-open`.
 
+- `DropdownMenuContent` and its submenu are thick glass (`material-glass-thick`), where the registry blurs a layer
+  behind a translucent fill. The fade is on a `dropdown-menu-body` wrapper and the surface only grows, for the reasons
+  in `popover.md`. A submenu shares its menu's surface instead of repeating it. UI SDK renders it inside its menu, and
+  the top layer keeps the menu's glass off it.
+
 **Revert when:** ADR 0049 is replaced, or the registry ships a UI SDK style of its own.

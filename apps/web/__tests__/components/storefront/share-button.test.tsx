@@ -1,13 +1,14 @@
-import { screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { toast, ToastProvider } from '@altshelf/ui/components/toast'
 import { ShareButton } from '@/components/storefront/share-button'
 import { render } from '../../helpers/render'
 
 /**
- * Share, on a hero (§19.6). The platform's sheet where it exists, the clipboard where it does not, and a word in a
- * live region so a reader who cannot see the toast knows the link went somewhere.
+ * Share, on a hero (§19.6). The platform's sheet where it exists, the clipboard where it does not, and a toast that says
+ * the link went somewhere, which UI SDK announces as well.
  */
 const share = vi.fn<(data: ShareData) => Promise<void>>()
 const writeText = vi.fn<(text: string) => Promise<void>>()
@@ -18,6 +19,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  act(() => toast.dismiss())
   vi.unstubAllGlobals()
 })
 
@@ -38,14 +40,40 @@ describe('share-button', () => {
     expect(share).toHaveBeenCalledWith({ title: 'Delta', url: props.url })
   })
 
-  it('copies the link and says so where there is not', async () => {
+  it('confirms a copy with a toast, not a hidden live region', async () => {
     vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } })
-    render(<ShareButton {...props} />)
+    render(
+      <>
+        <ShareButton {...props} />
+        <ToastProvider label='Notifications' closeLabel='Close' />
+      </>
+    )
 
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
     await userEvent.click(screen.getByRole('button', { name: 'Share' }))
 
     expect(writeText).toHaveBeenCalledWith(props.url)
-    expect(screen.getByRole('status')).toHaveTextContent('Link copied')
+    // One, however often it is pressed.
+    const region = await screen.findByRole('region', { name: 'Notifications' })
+    expect(within(region).getAllByText('Link copied')).toHaveLength(1)
+    expect(document.querySelector('[data-slot="share-button-status"]')).toBeNull()
+  })
+
+  it('says nothing of a copy the browser refused', async () => {
+    writeText.mockRejectedValue(new Error('denied'))
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } })
+    render(
+      <>
+        <ShareButton {...props} />
+        <ToastProvider label='Notifications' closeLabel='Close' />
+      </>
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+
+    expect(writeText).toHaveBeenCalled()
+    expect(document.querySelector('[data-slot="toast"]')).toBeNull()
   })
 
   it('keeps its accessible name while the word is hidden below lg', () => {

@@ -92,7 +92,12 @@ export function Permissions(props: PermissionsProps) {
             </DialogDescription>
           </div>
           <DialogClose
-            render={<Button variant='ghost' className='w-full rounded-none border-t border-border py-3 text-primary' />}
+            render={
+              <Button
+                variant='ghost'
+                className='w-full rounded-t-none rounded-b-4xl border-0 border-t border-border py-3'
+              />
+            }
           >
             {props.okLabel}
           </DialogClose>

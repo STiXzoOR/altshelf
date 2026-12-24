@@ -46,4 +46,12 @@ describe('one scrim', () => {
   it('an overlay opened inside another adds no second scrim', () => {
     expect(read('lib/overlay.ts')).toContain('data-nested:hidden')
   })
+
+  it('a popover that is a sheet, which has no backdrop part, dims and blurs the page as much', () => {
+    expect(read('components/responsive-popover.tsx')).toContain('SHEET_SCRIM_CLASSNAME')
+    expect(read('lib/overlay.ts')).toContain('[--sheet-backdrop:rgb(0_0_0/0.3)]')
+    expect(read('styles/globals.css')).toMatch(
+      /\[data-slot='popover-viewport'\]::backdrop \{\s*@apply backdrop-blur-sm;/
+    )
+  })
 })

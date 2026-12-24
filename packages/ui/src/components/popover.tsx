@@ -9,6 +9,7 @@ import {
   PopoverTrigger as PopoverTriggerPrimitive
 } from '@ui-sdk/react/popover'
 import { useBody } from '@altshelf/ui/hooks/use-body'
+import { OVERLAY_BODY_CLASSNAME, OVERLAY_ZOOM_CLASSNAME } from '@altshelf/ui/lib/overlay'
 import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
@@ -28,6 +29,7 @@ function PopoverTrigger({
 
 function PopoverContent({
   className,
+  children,
   align = 'center',
   alignOffset = 0,
   side = 'bottom',
@@ -37,7 +39,10 @@ function PopoverContent({
   render,
   'data-slot': slot = 'popover-content',
   ...props
-}: React.ComponentProps<typeof PopoverContentPrimitive> & SlotProps) {
+}: Omit<React.ComponentProps<typeof PopoverContentPrimitive>, 'children'> &
+  SlotProps & {
+    children?: React.ReactNode
+  }) {
   if (!useBody()) {
     return null
   }
@@ -51,11 +56,19 @@ function PopoverContent({
       collisionPadding={collisionPadding}
       render={slotted('div', slot, render)}
       className={cn(
-        'z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-3xl bg-popover p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-start-2 data-[side=inline-start]:slide-in-from-end-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+        'z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-3xl p-4 text-sm text-popover-foreground outline-hidden material-glass-thick',
+        OVERLAY_ZOOM_CLASSNAME,
         className
       )}
       {...props}
-    />
+    >
+      <div
+        data-slot='popover-body'
+        className={cn('flex min-h-0 flex-1 flex-col gap-[inherit]', OVERLAY_BODY_CLASSNAME)}
+      >
+        {children}
+      </div>
+    </PopoverContentPrimitive>
   )
 }
 
