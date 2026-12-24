@@ -2,8 +2,10 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import Story, { generateMetadata } from '@/app/[locale]/[store]/(hub)/news/[slug]/[id]/page'
 import type { HubRepository, HubStory } from '@/data/hub-types'
+import { tintPair } from '@/lib/tint'
 import { expectNotFound } from '../helpers/catalog'
 import { NEWS, OTHER_NEWS, resetHub, storyFrom, stubHub } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
@@ -164,7 +166,29 @@ describe('one item of the news', () => {
     await renderPage(await Story(at()))
     const rows = within(screen.getByRole('region', { name: 'More news' })).getAllByRole('listitem')
 
-    expect(rows.map((row) => row.querySelectorAll('img').length)).toEqual([0, 1])
+    const tiles = rows.map((row) => row.querySelector('[data-slot="story-row-tile"]'))
+    expect(tiles.map((tile) => tile?.querySelectorAll('[data-slot="story-row-image"]').length)).toEqual([0, 1])
+    expect(tiles[0]?.querySelector('[data-slot="source-icon"]')).not.toBeNull()
+  })
+
+  it('gives a row without a picture the tile its card has: the icon on the story’s colour', async () => {
+    const { imageUrl: _image, ...bare } = NEWS[0]!
+    const app = { ...bare, id: 'app', title: 'With an app', tint: 'oklch(0.5 0.2 20)', listing: DELTA }
+    const { listing: _listing, ...appless } = { ...app, id: 'source', title: 'Without one' }
+    stubHub({ story: () => Promise.resolve(ITEM), news: () => Promise.resolve([app, appless]) })
+    await renderPage(await Story(at()))
+    const rows = within(screen.getByRole('region', { name: 'More news' })).getAllByRole('listitem')
+    const tiles = rows.map((row) => row.querySelector<HTMLElement>('[data-slot="story-row-tile"]'))
+
+    expect(tiles.map((tile) => tile?.querySelector('[data-slot$="-icon"]')?.getAttribute('data-slot'))).toEqual([
+      'app-icon',
+      'source-icon'
+    ])
+    expect(tiles.every((tile) => tile?.classList.contains('bg-tint'))).toBe(true)
+    // The line is the list's and in its colour: on the link it was the words' black, bent at the link's corners.
+    expect(rows.every((row) => row.classList.contains('border-border'))).toBe(true)
+    expect(within(rows[0]!).getByRole('link').className).not.toContain('border-b')
+    expect(tiles[0]?.getAttribute('style')).toContain(tintPair('oklch(0.5 0.2 20)')?.tint)
   })
 
   it('reads the item the address names, under the path’s store', async () => {
@@ -189,6 +213,13 @@ describe('one item of the news', () => {
 
     const { date: _date, ...undated } = ITEM
     stubHub({ story: () => Promise.resolve(undated) })
+    expect((await generateMetadata(at())).openGraph).toMatchObject({ type: 'article' })
+    expect((await generateMetadata(at())).openGraph).not.toHaveProperty('publishedTime')
+  })
+
+  it('gives no day that is still to come, which a pinned story has', async () => {
+    stubHub({ story: () => Promise.resolve({ ...ITEM, date: '2050-01-01T00:00:00.000Z' }) })
+
     expect((await generateMetadata(at())).openGraph).toMatchObject({ type: 'article' })
     expect((await generateMetadata(at())).openGraph).not.toHaveProperty('publishedTime')
   })

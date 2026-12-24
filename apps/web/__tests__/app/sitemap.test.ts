@@ -61,11 +61,21 @@ describe('the first file of the sitemap', () => {
 
   it('lists every source, however many pages the directory has, with the day it last changed', async () => {
     const many = Array.from({ length: 60 }, (_, index) => ({ id: `source-${index}`, changed: '2026-08-20' }))
-    stubHub({ sourceChanges: () => Promise.resolve(many) })
+    stubHub({ sourceChanges: () => Promise.resolve(many), sourceNewsChanges: () => Promise.resolve([]) })
     const sources = (await file('pages')).filter((entry) => entry.url.startsWith(`${SITE}/sources/`))
 
     expect(sources).toHaveLength(60)
     expect(sources[59]).toEqual({ url: `${SITE}/sources/source-59`, lastModified: '2026-08-20' })
+  })
+
+  it('lists the news of each source that has some, with the day of its newest story', async () => {
+    stubHub({ sourceNewsChanges: () => Promise.resolve([{ id: 'stix', changed: '2026-08-20' }, { id: 'fringe' }]) })
+    const news = (await file('pages')).filter((entry) => /\/sources\/[^/]+\/news$/.test(entry.url))
+
+    expect(news).toEqual([
+      { url: `${SITE}/sources/stix/news`, lastModified: '2026-08-20' },
+      { url: `${SITE}/sources/fringe/news` }
+    ])
   })
 
   it('lists every story at the address its page gives as its own, with its day', async () => {

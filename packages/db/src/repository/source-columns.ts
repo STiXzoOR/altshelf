@@ -40,7 +40,7 @@ const isOnlyApp = sql`(select count(*) from ${appsTable} where ${appsTable.sourc
  */
 const shownIcon = sql<string | null>`${sql`case
   when trim(coalesce(${sourcesTable.iconUrl}, '')) <> '' then ${sourcesTable.iconUrl}
-  when ${isMature} then null
+  when ${isMature} or ${holds(sourcesTable.flags, 'tweaked')} then null
   else (
     select ${appsTable.iconUrl} from ${appsTable}
     left join ${catalogTable} on ${catalogTable.bundleId} = ${appsTable.bundleId}

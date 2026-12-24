@@ -16,8 +16,8 @@ whose filename is the source's slug, and the slug is the public path segment of 
 A source is shown by its own icon. One whose feed gives none is shown by its **own app's** icon: the app whose whole
 name begins the source's name, as SideStore does "SideStore Official", or else the only app it has, where that app's
 first word begins the source's name, as in "Madari Repo" and Madari Media. Under any other name an app would say
-something wrong about the source, which then keeps its initial. A mature app never lends its icon, and a mature source
-keeps its initial.
+something wrong about the source, which then keeps its initial. A mature app never lends its icon, and a source labelled
+mature or tweaked keeps its initial: a tweaked app is somebody else's product.
 
 A source is not a server we control and not a host of files: AltShelf stores a URL, a trust label and flags, and reads
 what the publisher chose to put there.

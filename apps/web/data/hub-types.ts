@@ -264,6 +264,8 @@ export interface HubRepository {
   sourceIds(): Promise<Readonly<Record<string, string>>>
   /** Every source that has apps, by its slug, and when its feed last changed. */
   sourceChanges(): Promise<readonly Change[]>
+  /** Every source that has news, by its slug, and the day of its newest story. */
+  sourceNewsChanges(): Promise<readonly Change[]>
   /** Every story once, at its one address, and its day. */
   storyChanges(): Promise<readonly StoryChange[]>
   /** The home page's top sources, in the directory's order (§19.7). */

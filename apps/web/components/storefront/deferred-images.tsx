@@ -15,7 +15,7 @@ import * as React from 'react'
  * show. Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and a
  * pseudo-element cover — the earlier answer — held in neither reliably (the fifth pass, 2026-09-06). The `error`
  * event does not bubble, so it is caught in the capture phase at the document; an image that failed before this
- * mounted is found on mount. An image the optimiser could not serve — a format it refuses, a file over its limit
+ * mounted is hidden by `broken-picture-script`, and found here on mount. An image the optimiser could not serve — a format it refuses, a file over its limit
  * — is retried once with the file as published, which is what an unoptimised host gets anyway.
  *
  * An icon that has come is marked `data-loaded`, and the initial behind it goes: a logo with see-through parts would
@@ -49,6 +49,8 @@ function fail(image: HTMLImageElement): void {
   const raw = published(image)
   if (raw !== undefined && image.dataset['retried'] === undefined) {
     image.dataset['retried'] = ''
+    // `broken-picture-script` has marked it already, and this try may do.
+    delete image.dataset['broken']
     // The optimiser's candidates would only fail again; the file as published is the one address left to try.
     image.removeAttribute('srcset')
     image.src = raw

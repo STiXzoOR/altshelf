@@ -12,6 +12,21 @@ export const NEWS_COLUMNS = 'phone:[grid-auto-columns:min(78vw,320px)] tablet:sh
 /** The grid of a page of news: one column on a phone, two on an iPad and three on a desktop. */
 export const NEWS_GRID = 'grid grid-cols-1 gap-5 tablet:grid-cols-2 desktop:grid-cols-3'
 
+type NewsIconProps = Pick<NewsTileProps, 'item' | 'source' | 'listing'>
+
+/**
+ * What stands on an item's colour where it has no picture: the icon of the app it names, or else its source's. It fills
+ * the box it is given. There is no room to ask for a mature app's icon, so its source's stands there.
+ */
+export function NewsIcon(props: NewsIconProps) {
+  return props.listing === undefined || props.item.sensitive === true ? (
+    <SourceIcon source={calmSource(props.source)} size='hero' />
+  ) : (
+    // The size is a page header's, which is larger than any box here.
+    <AppIcon app={props.listing.app} size='hero' className='size-full tablet:size-full desktop:size-full' />
+  )
+}
+
 /**
  * One item as a card, for every page that shows one: its words, the icon that stands in for a picture, and where it
  * leads. Among other sources' news the card names its source; on a source's own pages it says the day instead.
@@ -34,21 +49,13 @@ export function NewsTile(props: NewsTileProps) {
   const isOwn = props.own !== undefined
   const source = calmSource(props.source)
 
-  // A card has no room to ask for a mature app's icon, so its source's stands there.
-  const icon =
-    props.listing === undefined || props.item.sensitive === true ? (
-      <SourceIcon source={source} size='hero' />
-    ) : (
-      <AppIcon app={props.listing.app} size='hero' revealLabel={notices('reveal')} />
-    )
-
   return (
     <NewsCard
       item={view}
       href={storyHref(props.source.slug, props.item.id)}
       byline={isOwn ? view.dateLabel : props.source.name}
       bylineIcon={isOwn ? undefined : <SourceIcon source={source} />}
-      icon={icon}
+      icon={<NewsIcon item={props.item} source={props.source} listing={props.listing} />}
       revealLabel={notices('reveal')}
       {...(props.level === undefined ? {} : { level: props.level })}
     />
