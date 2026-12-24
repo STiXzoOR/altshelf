@@ -1423,8 +1423,8 @@ rows, ribbons and information carry no shadow. Bars and sheets keep the material
 Motion is `transition-[color,background-color,opacity,transform,box-shadow] duration-200 ease-out` on anything that
 responds to a pointer. Press is `active:opacity-70` on rows and cards; buttons keep Luma's `active:translate-y-px`. Art
 in a feature card darkens by `brightness-95` on hover, as the App Store's does. Shelves scroll `scroll-smooth`, the
-chevron on a section title moves `translate-x-px` on hover. `motion-reduce:transition-none` on every one of them, the
-tab bar never hides, and the view transition between an icon on a row and the icon in a hero is off.
+chevron on a section title moves `translate-x-px` on hover. `motion-reduce:transition-none` on every one of them, and
+the tab bar never hides. Its selection moves from tab to tab, except under reduced motion, and no icon does (§20.7).
 
 ### 19.5 Publisher colour, and the icon mask
 
