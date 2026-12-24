@@ -201,7 +201,7 @@ describe('the canonical app page as the product page', () => {
     expect(within(hero).getByRole('button', { name: 'Get Delta' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(hero.querySelector('[data-slot="hero-note"]')).toHaveTextContent('Opens in the installer you choose')
     expect(within(hero).getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
-    expect(within(hero).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/apps')
+    expect(within(hero).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/games')
   })
 
   it('keeps the dot with what comes before it, so no line of a phone’s header begins with one', async () => {
@@ -245,6 +245,22 @@ describe('the canonical app page as the product page', () => {
     expect(view.container.querySelector('[data-slot="hero-note"]')).toHaveTextContent('Needs AltStore PAL')
   })
 
+  it.each([
+    ['games', '/games', 'Games'],
+    ['utilities', '/apps', 'Apps']
+  ])('leads back, for a reader from elsewhere, where its breadcrumbs start: %s', async (category, href, name) => {
+    stubHub({ canonicalApp: () => Promise.resolve({ ...CANONICAL, category }) })
+    const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)), { device: 'phone' })
+    const data = [...view.container.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => script.textContent)
+      .join('')
+
+    // In the header, and in the bar that comes when it has gone.
+    const links = screen.getAllByRole('link', { name: 'Back' })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([href, href])
+    expect(data).toContain(`"name":"${name}","item":"https://altshelf.app${href}"`)
+  })
+
   it('has a bar for a phone once the header has gone, with the name and the same Get, outside the header', async () => {
     const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)), { device: 'phone' })
     const bar = view.container.querySelector('[data-slot="product-bar"]') as HTMLElement
@@ -253,7 +269,7 @@ describe('the canonical app page as the product page', () => {
     expect(bar.closest('[data-slot="hero"]')).toBeNull()
     expect(within(bar).getByText('Delta')).toBeInTheDocument()
     expect(within(bar).getByRole('button', { name: 'Get Delta' })).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(within(bar).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/apps')
+    expect(within(bar).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/games')
   })
 
   it('paints the publisher’s colour on the hero', async () => {

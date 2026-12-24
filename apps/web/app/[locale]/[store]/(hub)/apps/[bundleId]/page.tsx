@@ -19,7 +19,7 @@ import { breadcrumbs, softwareApplication } from '@/modules/seo/structured-data'
 import { appTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
-import { EMULATORS_HREF } from '@/modules/shell/tabs'
+import { appTab, EMULATORS_HREF, tabHref } from '@/modules/shell/tabs'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { getActions } from '@/modules/storefront/get-actions'
 import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
@@ -105,13 +105,13 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   const href = `/apps/${params.bundleId}`
   return (
     <HubChrome
-      section='apps'
+      section={appTab(app)}
       tintStyle={tintStyle(app.listing.app.tint)}
       hero={
         <AppHero
           listing={app.listing}
           source={recommended?.source}
-          backHref='/apps'
+          backHref={tabHref(appTab(app))}
           actions={get.actions}
           note={get.note}
           barAction={get.barAction}
