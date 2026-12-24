@@ -596,6 +596,89 @@ describe('catalog.searchPage', () => {
   })
 })
 
+describe('a word still being typed', () => {
+  /** Each half-word has an app that holds it whole somewhere else, which used to be the only one found. */
+  async function given(db: TestDatabase) {
+    await givenSource(db, 'trusted.example', 'official')
+    await givenSource(db, 'a.example')
+    const listed = [
+      ['trusted.example', 'com.example.tv', 'Slim TV', 'Television for you'],
+      ['trusted.example', 'com.example.fleet', 'Fleet', 'A sp camera guide'],
+      ['trusted.example', 'com.example.nicetube', 'Nice YouTube', null],
+      ['trusted.example', 'com.example.player', 'Player', 'Plays YouTube and Spotify'],
+      ['a.example', 'com.google.ios.youtube', 'YouTube', null],
+      ['a.example', 'com.spotify.client', 'Spotify', null],
+      ['a.example', 'com.example.sidestore', 'SideStore + LiveContainer', null]
+    ] as const
+    await db
+      .insert(appsTable)
+      .values(listed.map(([sourceId, bundleId, name, subtitle]) => ({ sourceId, bundleId, name, subtitle })))
+    await recomputeCatalog(
+      db,
+      listed.map((app) => app[1])
+    )
+  }
+  const found = async (db: TestDatabase, query: string) => {
+    const page = await catalog.searchPage(db, query, {})
+    return { names: page.rows.map((row) => row.name), loose: page.isLoose === true }
+  }
+
+  it('finds names that begin with it, then names that hold it, then the lines about them', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await found(db, 'you')).toEqual({ names: ['YouTube', 'Nice YouTube', 'Player', 'Slim TV'], loose: false })
+      expect(await found(db, 'sp')).toEqual({ names: ['Spotify', 'Fleet', 'Player'], loose: false })
+    })
+  })
+
+  it('leads with what many sources carry, and a few more than another is not many', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      const carried = { 'com.spoke': 4, 'com.spotify': 32, 'com.youcut': 4, 'com.youtube': 1 }
+      await givenApp(db, 'a.example', 'com.spoke', 'Spoke')
+      await givenApp(db, 'a.example', 'com.spotify', 'Spotify')
+      await givenApp(db, 'a.example', 'com.youcut', 'YouCut Editor')
+      await givenApp(db, 'a.example', 'com.youtube', 'YouTube+')
+      await recomputeCatalog(db, Object.keys(carried))
+      for (const [bundleId, sourceCount] of Object.entries(carried)) {
+        await db.update(catalogTable).set({ sourceCount }).where(eq(catalogTable.bundleId, bundleId))
+      }
+
+      expect((await found(db, 'sp')).names).toEqual(['Spotify', 'Spoke'])
+      expect((await found(db, 'you')).names).toEqual(['YouTube+', 'YouCut Editor'])
+    })
+  })
+
+  it('takes only the last word for a beginning, in any order of the words', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await found(db, 'livecontainer side')).names).toEqual(['SideStore + LiveContainer'])
+      expect((await found(db, 'nice you')).names).toEqual(['Nice YouTube'])
+      // "live" is not a word of it, and not the last one typed.
+      expect(await catalog.search(db, 'live sidestore', { match: 'text' })).toEqual([])
+    })
+  })
+
+  it('looks for no beginning in a bundle id, where every "co" is a com', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await catalog.search(db, 'co', { match: 'text' })).toEqual([])
+      expect((await found(db, 'spotify')).names).toEqual(['Spotify', 'Player'])
+    })
+  })
+
+  it('takes one letter for a word and not for a beginning', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.search(db, 'a', { match: 'text' })).map((row) => row.name)).toEqual(['Fleet'])
+    })
+  })
+})
+
 describe('catalog.bundleIds', () => {
   it('enumerates the catalogue for the sitemap, newest first', async () => {
     await withTestDb(async (db) => {

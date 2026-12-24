@@ -93,16 +93,38 @@ export async function similarNames(db: Db, query: string): Promise<Similar> {
 export const similarBundleIds = async (db: Db, query: string): Promise<string[]> =>
   (await similarNames(db, query)).bundleIds
 
-/** The FTS5 query for what a reader typed, with every term quoted so their punctuation is not syntax. */
-export function ftsQuery(query: string): string {
-  return query
+/** What a reader typed as words, without the characters that are syntax inside a quoted term. */
+const termsOf = (query: string): string[] =>
+  query
     .split(/\s+/u)
-    .map((word) => word.replace(/["*]/gu, '').trim())
+    .map((word) => word.replace(/["*]/gu, ''))
     .filter((word) => word !== '')
-    .map((word) => `"${word}"`)
+
+/** A beginning shorter than this is in half the catalogue, and is no help. */
+const SHORTEST_BEGINNING = 2
+
+/**
+ * The FTS5 query for what a reader typed, with every term quoted so their punctuation is not syntax.
+ *
+ * The last word may still be on its way, so it is a beginning as well: "you" finds YouTube. Not in a bundle id, where
+ * "co" would find every `com`.
+ */
+export function ftsQuery(query: string): string {
+  const terms = termsOf(query)
+
+  return terms
+    .map((word, index) =>
+      index === terms.length - 1 && word.length >= SHORTEST_BEGINNING
+        ? `("${word}" OR {name subtitle developer} : "${word}"*)`
+        : `"${word}"`
+    )
     .join(' AND ')
 }
 
 /** Rows the FTS5 index matched, as a condition on the catalogue's own rowid. */
 export const matches = (query: string) =>
   sql`${catalogTable}.rowid in (select rowid from catalog_fts where catalog_fts match ${ftsQuery(query)})`
+
+/** The same with every word in the name, which is what a reader looks for. */
+export const matchesByName = (query: string) =>
+  sql`${catalogTable}.rowid in (select rowid from catalog_fts where catalog_fts match ${`{name} : (${ftsQuery(query)})`})`

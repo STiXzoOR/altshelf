@@ -197,7 +197,10 @@ export const sources = {
     const name = sql`lower(coalesce(${sourcesTable.name}, ${sourcesTable.slug}))`
     const where = and(
       directoryWhere(options.kinds === undefined ? {} : { kinds: options.kinds }),
-      or(sql`instr(${name}, ${typed}) > 0`, sql`instr(lower(${sourcesTable.subtitle}), ${typed}) > 0`)
+      // Every word in either, in any order. A part of a word is enough: "store" finds AltStore, and "sti" STiX.
+      ...typed
+        .split(/\s+/u)
+        .map((word) => or(sql`instr(${name}, ${word}) > 0`, sql`instr(lower(${sourcesTable.subtitle}), ${word}) > 0`))
     )
     const [rows, counted] = await Promise.all([
       db
@@ -207,6 +210,7 @@ export const sources = {
         .orderBy(
           sql`${name} = ${typed} desc`,
           sql`instr(${name}, ${typed}) = 1 desc`,
+          sql`instr(' ' || ${name}, ${` ${typed}`}) > 0 desc`,
           sql`instr(${name}, ${typed}) > 0 desc`,
           ...(scope === undefined ? ranked : rankedBy(scopedCount(scope)))
         )

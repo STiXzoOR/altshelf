@@ -486,6 +486,34 @@ describe('sources.search', () => {
     })
   })
 
+  it('finds the words in any order, the last of them as a beginning', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await sources.search(db, 'apps sti', { limit: 10 })).rows.map((row) => row.slug)).toContain('stix-apps')
+      expect(await sources.search(db, 'apps zzz', { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('has a name with a word that begins so before one that holds it inside a word', async () => {
+    await withTestDb(async (db) => {
+      const named = { trust: 'community' } as const
+      await db.insert(sourcesTable).values([
+        { ...named, id: 'crisp', slug: 'crisp', url: 'https://crisp', name: 'Crisp Tools', appCount: 90 },
+        { ...named, id: 'line', slug: 'line', url: 'https://line', name: 'Other', subtitle: 'Spotify', appCount: 95 },
+        { ...named, id: 'mine', slug: 'mine', url: 'https://mine', name: 'My Spotify', appCount: 1 },
+        { ...named, id: 'first', slug: 'first', url: 'https://first', name: 'Spotted', appCount: 1 }
+      ])
+
+      expect((await sources.search(db, 'sp', { limit: 10 })).rows.map((row) => row.slug)).toEqual([
+        'first',
+        'mine',
+        'crisp',
+        'line'
+      ])
+    })
+  })
+
   it('counts every match, not the page, and takes a reader’s % for a character', async () => {
     await withTestDb(async (db) => {
       await given(db)

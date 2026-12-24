@@ -23,7 +23,7 @@ import { versionsTable } from '../schema/versions.ts'
 import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
-import { matches, similarBundleIds, similarNames } from './similar.ts'
+import { matches, matchesByName, similarBundleIds, similarNames } from './similar.ts'
 import { sources } from './sources.ts'
 import { archiveUrl } from './versions.ts'
 
@@ -108,6 +108,9 @@ export interface SearchFilters {
   /** Whether relevance is the order of `bundleIds`, the nearest name first. */
   byCloseness?: boolean
 }
+
+/** How many sources carry an app that most readers know. */
+const WIDELY_CARRIED = 10
 
 /** The catalogue under a second name, for an app's other version. */
 const twin = alias(catalogTable, 'twin')
@@ -242,7 +245,12 @@ function searchOrder(query: string, sort: SearchSort, match: SearchMatch, now?: 
     // typed is a character and not a wildcard.
     sql`(lower(${catalogTable.name}) = lower(${query})) desc`,
     sql`(substr(lower(${catalogTable.name}), 1, length(${query})) = lower(${query})) desc`,
+    // A name that holds the words before a line about the app that does.
+    sql`${matchesByName(query)} desc`,
     sql`${catalogTable.minTrustRank} asc`,
+    // Half a word begins many names, and "sp" is Spotify to most readers. A name in four sources says no more than
+    // one in three, so only many counts, and then the shorter name.
+    sql`(${catalogTable.sourceCount} >= ${WIDELY_CARRIED}) desc`,
     sql`length(${catalogTable.name}) asc`,
     sql`${catalogTable.bundleId}`
   ]
