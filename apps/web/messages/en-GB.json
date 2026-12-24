@@ -410,6 +410,7 @@
     "anyInstaller": "the installer you use",
     "download": "Download the app file",
     "downloadLine": "For AltServer or Sideloadly",
+    "unavailableOffline": "{action}, unavailable while offline",
     "misfit": "{name} can’t be installed with {store}. Pick another installer below.",
     "misfitOne": "{name} can’t be installed with {store}. It needs {only}."
   }

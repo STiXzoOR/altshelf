@@ -15,6 +15,7 @@ import { Spinner } from '@altshelf/ui/components/spinner'
 import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import type { DeviceClass } from '@altshelf/ui/lib/device-class'
 import { cn } from '@altshelf/ui/lib/utils'
+import { useOnline } from '@/hooks/use-online'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import { openLink } from '@/lib/open-link'
 import type { OpeningWords } from '@/lib/say-opening'
@@ -60,6 +61,8 @@ export interface GetEngine {
 export interface GetWords {
   /** A button's name: "Get Delta", "Add STiX Apps". */
   title: (target: GetTarget) => string
+  /** A button's name without a network: its own name, and why it does nothing. */
+  offline: (name: string) => string
   /** That the panel could not be loaded. */
   failed: string
   /** What is said while a store opens. */
@@ -70,6 +73,7 @@ interface GetFlow {
   controller: ReturnType<typeof createPopoverController<GetRequest>>
   store: StoreFilter
   device: DeviceClass
+  isOnline: boolean
   words: GetWords
   /** The engine, or null where it cannot come. */
   load: () => Promise<GetEngine | null>
@@ -102,6 +106,7 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
   const [controller] = React.useState(() => createPopoverController<GetRequest>())
   const [chosenStore] = useStore()
   const screen = useDeviceClass()
+  const isOnline = useOnline()
   const [engine, setEngine] = React.useState<GetEngine>()
   // While the panel is open the page's buttons stay as they are, whatever becomes of the store and the window: the one
   // that opened it would turn from a trigger into a plain button, and close it on the reader.
@@ -122,6 +127,13 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
 
   // Nor does one that was made for the store before this.
   React.useEffect(() => () => latest.current?.abort(), [chosenStore])
+
+  // Nor does one whose answer can no longer come.
+  React.useEffect(() => {
+    if (!isOnline) {
+      latest.current?.abort()
+    }
+  }, [isOnline])
 
   function startPress(): AbortController {
     latest.current?.abort()
@@ -156,7 +168,7 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
   }
 
   return (
-    <GetFlowContext.Provider value={{ controller, store, device, words, load, engine, open, startPress }}>
+    <GetFlowContext.Provider value={{ controller, store, device, isOnline, words, load, engine, open, startPress }}>
       {/* The page is inside it: a trigger that is not is a plain button until the popover finds it, and is then made
           again, which would lose the focus of a reader who was there first. */}
       <ResponsivePopover
@@ -208,6 +220,9 @@ const TONES = {
   /** The page's one action, on its header: larger than a row's. */
   header: { variant: 'glass', className: 'h-9 min-w-22 text-title-3 desktop:h-7' }
 } as const
+
+/** The word alone fades: an opacity on the pill would put out the frost of one that is glass. */
+const WORD = 'in-aria-disabled:opacity-50'
 
 interface GetButtonProps extends GetRequest {
   /** The word on it: "Get", or "Add" for a source. */
@@ -294,10 +309,14 @@ export function GetButton(props: GetButtonProps) {
     button.current?.click()
   }
 
+  const name = props.name ?? flow.words.title(props.target)
+  // Without a network it stays where the Tab key stops, so that a listener hears why it does nothing.
   const shared = {
     'data-slot': 'get-button',
-    'aria-label': props.name ?? flow.words.title(props.target),
-    onPointerDown: () => void prepare(),
+    'aria-label': flow.isOnline ? name : flow.words.offline(name),
+    disabled: !flow.isOnline,
+    focusableWhenDisabled: true,
+    onPointerDown: flow.isOnline ? () => void prepare() : undefined,
     className: cn('className' in tone ? tone.className : undefined, props.className)
   }
 
@@ -313,7 +332,7 @@ export function GetButton(props: GetButtonProps) {
         render={<Button ref={button} variant={tone.variant} size='pill' />}
         {...shared}
       >
-        {props.label}
+        <span className={WORD}>{props.label}</span>
       </ResponsivePopoverTrigger>
     )
   }
@@ -328,7 +347,7 @@ export function GetButton(props: GetButtonProps) {
       onClick={() => void goTo(chosen)}
     >
       {/* The word keeps its room, so the pill does not change its size. */}
-      <span className={isBusy ? 'invisible' : undefined}>{props.label}</span>
+      <span className={cn(WORD, isBusy && 'invisible')}>{props.label}</span>
       {/* The button says that it is busy, so this says nothing. */}
       {isBusy ? <Spinner aria-hidden='true' aria-label={undefined} role={undefined} className='absolute' /> : null}
     </Button>

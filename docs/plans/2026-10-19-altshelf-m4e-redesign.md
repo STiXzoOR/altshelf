@@ -3773,19 +3773,20 @@ describe('shouldOfferInstall', () => {
 
 - Consumes `useOnline(): boolean` and `OfflineBanner` (Task 37), and `GetButton` (Task 40).
 
-- [ ] Failing test in `get-flow.test.tsx`:
+- [x] Failing test in `get-flow.test.tsx`:
   - With `navigator.onLine` false (mock the `online` and `offline` events), `GetButton` renders with `disabled`.
   - Its accessible name is `words.getUnavailableOffline` with the app's name, for example "Get Delta, unavailable while
     offline".
   - A tap opens nothing.
   - An `online` event re-enables it.
-- [ ] Run it and see it fail.
-- [ ] Gate `GetButton` and the source Add on `useOnline()`; the banner is already mounted by Task 37. Add
-      `getUnavailableOffline` and `addUnavailableOffline` to both catalogues.
-- [ ] Run the test and see it pass.
-- [ ] Extend `pwa.spec.ts`: on the visited Delta page, `setOffline(true)` shows the banner's text, and the Get button is
+- [x] Run it and see it fail.
+- [x] Gate `GetButton` and the source Add on `useOnline()`; the banner is already mounted by Task 37. Add
+      `unavailableOffline` to both catalogues: one sentence around the button's own name, which also fits "Add this
+      source anyway".
+- [x] Run the test and see it pass.
+- [x] Extend `pwa.spec.ts`: on the visited Delta page, `setOffline(true)` shows the banner's text, and the Get button is
       disabled. `setOffline(false)` hides the banner and re-enables Get without a reload.
-- [ ] `pnpm check`, then commit: `feat(web): an offline banner, and Get waits for the network`. Run `pnpm plan:status`.
+- [x] `pnpm check`, then commit: `feat(web): an offline banner, and Get waits for the network`. Run `pnpm plan:status`.
 
 ### Task 58a: the manifest an installed app deserves
 

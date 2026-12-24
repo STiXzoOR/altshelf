@@ -298,6 +298,7 @@ describe('a row’s Get under every store', () => {
 describe('before the panel has come', () => {
   const words = {
     title: () => 'Get Delta',
+    offline: (name: string) => name,
     failed: 'Couldn’t load this. Check your connection.',
     opening: () => ({ title: '', question: '', help: '', home: '' })
   }
@@ -742,6 +743,113 @@ describe('a press that waits for its answer', () => {
 
     expect(openLink).not.toHaveBeenCalled()
     expect(isTurning(screen.getByRole('button', { name: 'Get Delta', hidden: true }))).toBe(false)
+  })
+})
+
+describe('without a connection', () => {
+  const OFFLINE = 'Get Delta, unavailable while offline'
+
+  const connect = (online: boolean) => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online)
+    act(() => {
+      window.dispatchEvent(new Event(online ? 'online' : 'offline'))
+    })
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each(['all', 'sidestore'])(
+    'says why in its name, stays in the tab order, and opens and asks nothing: %s',
+    async (store) => {
+      choose(store)
+      show()
+      const button = get()
+      connect(false)
+
+      expect(button).toHaveAccessibleName(OFFLINE)
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      expect(button).not.toHaveAttribute('disabled')
+      act(() => button.focus())
+      expect(button).toHaveFocus()
+      await userEvent.click(button)
+      await userEvent.keyboard('{Enter}')
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(openLink).not.toHaveBeenCalled()
+      expect(asked).toEqual([])
+    }
+  )
+
+  it('is itself again once the network is back, on the same button', async () => {
+    show()
+    const button = get()
+    connect(false)
+    connect(true)
+
+    expect(button).toHaveAccessibleName('Get Delta')
+    expect(button).not.toHaveAttribute('aria-disabled')
+    await userEvent.click(button)
+    await loaded(await sheet())
+  })
+
+  it('says it of an Add too, and of a button with a name of its own', () => {
+    show(
+      <>
+        <GetButton target={SOURCE_TARGET} label='Add' />
+        <GetButton target={SOURCE_TARGET} label='Add this source anyway' name='Add this source anyway' />
+      </>
+    )
+    connect(false)
+
+    expect(get('Add Quantum Source, unavailable while offline')).toBeInTheDocument()
+    expect(get('Add this source anyway, unavailable while offline')).toBeInTheDocument()
+  })
+
+  it('takes back a press that is waiting for its answer', async () => {
+    choose('sidestore')
+    let answer: () => void = () => undefined
+    server.use(
+      http.get('*/api/v1/apps/:bundleId', async () => {
+        await new Promise<void>((resolve) => {
+          answer = resolve
+        })
+        return HttpResponse.json({ app: APP })
+      })
+    )
+    show()
+    const button = get()
+    await userEvent.click(button)
+    await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'))
+    connect(false)
+    expect(button).not.toHaveAttribute('aria-busy', 'true')
+    connect(true)
+    await act(async () => {
+      answer()
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    })
+
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
+  it('leaves an open panel open, with what it knows', async () => {
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+    connect(false)
+
+    expect(dialog).toBeInTheDocument()
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(4)
+  })
+
+  it('has no axe violations', async () => {
+    const view = show()
+    connect(false)
+    const results = await axe(view.container)
+
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
 

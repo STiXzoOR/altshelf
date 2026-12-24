@@ -332,6 +332,7 @@
     "anyInstaller": "deinem Installer",
     "download": "App-Datei laden",
     "downloadLine": "Für AltServer oder Sideloadly",
+    "unavailableOffline": "{action}, offline nicht verfügbar",
     "misfit": "{name} lässt sich nicht mit {store} installieren. Wähle unten einen anderen Installer.",
     "misfitOne": "{name} lässt sich nicht mit {store} installieren. Dafür brauchst du {only}."
   }

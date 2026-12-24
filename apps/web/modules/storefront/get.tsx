@@ -31,6 +31,7 @@ export function Get(props: GetProps) {
       loadsWhenIdle={props.loadsWhenIdle === true}
       words={{
         title: (target) => t(target.kind === 'app' ? 'title' : 'addTitle', { name: target.name }),
+        offline: (action) => t('unavailableOffline', { action }),
         failed: t('failed'),
         opening: (id) => {
           const store = names(STORE_NAME_KEYS[id])

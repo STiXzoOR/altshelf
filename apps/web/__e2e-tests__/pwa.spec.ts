@@ -71,6 +71,33 @@ test('a page the reader opened is there without a network, and says so', async (
   await expect(page.getByText('Showing what you saw last')).toHaveCount(0)
 })
 
+test('a Get waits for the network, says why, and is itself again without a reload', async ({ page, context }) => {
+  await install(page)
+  await open(page, DELTA)
+  const get = page.locator('main [data-slot="get-button"]:visible').first()
+  await expect(get).toHaveAccessibleName('Get Delta')
+  await get.evaluate((button) => {
+    button.dataset['seen'] = 'yes'
+  })
+
+  await context.setOffline(true)
+  await expect(page.getByText('Showing what you saw last')).toBeVisible()
+  await expect(get).toHaveAccessibleName('Get Delta, unavailable while offline')
+  await expect(get).toBeDisabled()
+  await get.focus()
+  await expect(get).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await context.setOffline(false)
+  await expect(page.getByText('Showing what you saw last')).toHaveCount(0)
+  await expect(get).toBeEnabled()
+  // The same button: nothing was loaded again.
+  await expect(get).toHaveAttribute('data-seen', 'yes')
+  await get.click()
+  await expect(page.getByRole('dialog', { name: 'Get Delta' })).toBeVisible()
+})
+
 test('on a phone the banner stands under the bar an app’s page has once it is scrolled', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(DELTA)
