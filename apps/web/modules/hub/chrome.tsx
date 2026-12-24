@@ -141,7 +141,7 @@ export function HubChrome(props: HubChromeProps) {
           <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
         </div>
       </StorefrontSidebar>
-      <KeepPage />
+      <KeepPage isOfflinePage={props.isOfflinePage} />
     </div>
   )
 }

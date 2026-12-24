@@ -79,13 +79,19 @@ test('on a phone the banner stands under the bar an app’s page has once it is 
   await expect(banner).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 900))
   const bar = page.locator('[data-slot="product-bar"]')
-  await expect(bar).toBeInViewport({ ratio: 1 })
 
-  const barBox = await bar.boundingBox()
-  const bannerBox = await banner.boundingBox()
-  const gap = (bannerBox?.y ?? 0) - ((barBox?.y ?? 0) + (barBox?.height ?? 0))
-  expect(gap).toBeGreaterThanOrEqual(4)
-  expect(gap).toBeLessThanOrEqual(16)
+  // The reader's own text size is the root's, and an iPhone goes to about twice the usual one.
+  for (const size of ['16px', '23px', '32px']) {
+    await page.evaluate((fontSize) => {
+      document.documentElement.style.fontSize = fontSize
+    }, size)
+    await expect(bar).toBeInViewport({ ratio: 1 })
+    const barBox = await bar.boundingBox()
+    const bannerBox = await banner.boundingBox()
+    const gap = (bannerBox?.y ?? 0) - ((barBox?.y ?? 0) + (barBox?.height ?? 0))
+    expect(gap, size).toBeGreaterThanOrEqual(4)
+    expect(gap, size).toBeLessThanOrEqual(28)
+  }
 })
 
 test('a page the router brought is kept as a page, and is there after a reload and by a link', async ({
@@ -173,6 +179,18 @@ test('a store whose cookie is gone comes back, with the pages kept for it', asyn
   await open(page, '/sources/stix')
   await context.clearCookies({ name: 'altshelf-store' })
 
+  // Safari brings several tabs back at once. This one is asked for without the cookie, and runs after the other.
+  const second = await context.newPage()
+  const debug = await context.newCDPSession(second)
+  await debug.send('Debugger.enable')
+  const isHeld = new Promise<void>((resolve) => {
+    debug.once('Debugger.paused', () => resolve())
+  })
+  // With the debugger on, the document stops here, before any script of its own. Without it this is nothing.
+  await second.addInitScript('debugger')
+  await second.goto('/apps', { waitUntil: 'commit' })
+  await isHeld
+
   await page.goto('/')
 
   // Not a word of the page that came without the cookie is left, on the screen or in what is kept.
@@ -180,12 +198,44 @@ test('a store whose cookie is gone comes back, with the pages kept for it', asyn
   await expect(page.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
   const cookies = await context.cookies()
   expect(cookies.find((cookie) => cookie.name === 'altshelf-store')?.value).toBe('pal')
-  await expect.poll(async () => (await keptPages(page)).toSorted()).toEqual(['/', '/sources/stix'])
+
+  await debug.send('Debugger.resume')
+  await debug.detach()
+  await expect(second.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await expect(second.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+  await expect(second.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+  await expect.poll(async () => (await keptPages(page)).toSorted()).toEqual(['/', '/apps', '/sources/stix'])
 
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
   await expect(page.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+  await second.reload()
+  await expect(second.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+  await expect(second.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+})
+
+test('the offline page stands still for a reader with a store, where the browser takes itself to be online', async ({
+  page,
+  baseURL
+}) => {
+  const server = await stallingServer(baseURL ?? '')
+  await page.goto(`${server.url}/about`)
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await chooseStore(page, 'PAL')
+  await kept(page, '/about')
+  await server.close()
+  let opened = 0
+  page.on('domcontentloaded', () => {
+    opened += 1
+  })
+  await page.goto(server.url + DELTA)
+  await expect(offline(page)).toBeVisible()
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+
+  // Long enough for a page that asks for itself to have come round again.
+  await page.waitForTimeout(2000)
+  expect(opened).toBe(1)
 })
 
 test('a page reached by the pagination’s kind of link is kept, though only its query changed', async ({

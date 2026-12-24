@@ -49,33 +49,53 @@ const wasServedByWorker = (): boolean => 'serviceWorker' in navigator && navigat
 
 let isVisitBegun = false
 
+interface KeepPageProps {
+  /** The page that stands in for one that is not there. It is not that page, and is not kept as it. */
+  isOfflinePage?: boolean | undefined
+}
+
+interface FirstPage {
+  store: string | undefined
+  isOfflinePage: boolean
+}
+
 /**
  * What the first page of a visit finds out about the reader's store. Answers whether the page has to be asked for
  * again, because it came for another store.
+ *
+ * The page's own store is compared whatever the cookie and the record say. Of several tabs opened at once, the first to
+ * run settles both, and the others were asked for before it did. The offline page is every store's and is left alone:
+ * asked for again without an answer, it would come back as a new document and ask again, without end.
  */
-function beginVisit(pageStore: string | undefined): boolean {
+function beginVisit(first: FirstPage): boolean {
   isVisitBegun = true
   // The other tab has told the worker. This one has only its own list to drop.
   onStoreChosenElsewhere(() => addresses.clear())
 
-  const found = settleStore()
-  const isOtherStores =
-    found !== 'same' && navigator.onLine && pageStore !== undefined && pageStore !== storeFromCookies(document.cookie)
-
-  if (found === 'changed') {
+  const isChanged = settleStore() === 'changed'
+  if (isChanged) {
     forgetPages()
-  } else if (isOtherStores) {
-    // The rest are of the store that came back.
+  }
+  if (first.isOfflinePage) {
+    return false
+  }
+
+  const isOtherStores =
+    navigator.onLine && first.store !== undefined && first.store !== storeFromCookies(document.cookie)
+  if (isOtherStores && !isChanged) {
+    // Itself alone: the others are the reader's.
     tell({ type: 'FORGET_PAGES', page: addressNow() })
-  } else if (wasServedByWorker()) {
+  }
+  if (!isOtherStores && !isChanged && wasServedByWorker()) {
     addresses.add(addressNow())
   }
 
   return isOtherStores
 }
 
-function Keeper() {
+function Keeper(props: KeepPageProps) {
   const router = useRouter()
+  const isOfflinePage = props.isOfflinePage === true
   const pathname = usePathname()
   // The path's own store, which changes once the new store's page is here.
   const store = useParams<{ store?: string }>()?.store
@@ -89,14 +109,14 @@ function Keeper() {
     const isSearch = seen.current === place && page === null && window.location.search !== ''
     seen.current = place
 
-    if (!isVisitBegun && beginVisit(store)) {
+    if (!isVisitBegun && beginVisit({ store, isOfflinePage })) {
       router.refresh()
       return
     }
-    if (!isSearch) {
+    if (!isSearch && !isOfflinePage) {
       keepPage()
     }
-  }, [router, pathname, store, page])
+  }, [router, pathname, store, page, isOfflinePage])
 
   return null
 }
@@ -110,10 +130,10 @@ function Keeper() {
  * It reads the address, so it is under a boundary of its own: without one every page around it would be left out of the
  * markup the server sends.
  */
-export function KeepPage() {
+export function KeepPage(props: KeepPageProps) {
   return (
     <React.Suspense fallback={null}>
-      <Keeper />
+      <Keeper {...props} />
     </React.Suspense>
   )
 }

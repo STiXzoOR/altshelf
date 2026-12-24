@@ -33,16 +33,16 @@ const keep = (path: string) => ({
 const FORGET = { type: 'FORGET_PAGES' }
 
 /** One visit: the module anew, as a document that was just opened has it, and the router around it. */
-async function openAt(address: string, store = 'all') {
+async function openAt(address: string, store = 'all', isOfflinePage = false) {
   vi.resetModules()
   const keptPages = await import('@/modules/shell/kept-pages')
   let go: (address: string, store?: string) => void = () => {}
 
   function Site() {
-    const [place, setPlace] = React.useState({ address, store })
+    const [place, setPlace] = React.useState({ address, store, isFirst: true })
     go = (to, of) => {
       window.history.replaceState(null, '', to)
-      setPlace((now) => ({ address: to, store: of ?? now.store }))
+      setPlace((now) => ({ address: to, store: of ?? now.store, isFirst: false }))
     }
     const url = new URL(place.address, window.location.origin)
 
@@ -51,7 +51,10 @@ async function openAt(address: string, store = 'all') {
         <PathnameContext.Provider value={url.pathname}>
           <SearchParamsContext.Provider value={url.searchParams}>
             {/* The chrome belongs to its page, so each page mounts its own. */}
-            <keptPages.KeepPage key={url.pathname} />
+            <keptPages.KeepPage
+              key={url.pathname}
+              isOfflinePage={isOfflinePage && place.address === address && place.isFirst}
+            />
           </SearchParamsContext.Provider>
         </PathnameContext.Provider>
       </PathParamsContext.Provider>
@@ -204,6 +207,20 @@ describe('a visit that finds another store than the last one', () => {
     expect(told(controller)).toEqual([])
   })
 
+  it('asks again for a page of another store when another tab has already brought the store back', async () => {
+    // The cookie and the record agree by now. The page was asked for before they did.
+    document.cookie = `${KEY}=pal; path=/`
+    localStorage.setItem(KEY, 'pal')
+    const site = await openAt('/')
+
+    expect(told(controller)).toEqual([{ type: 'FORGET_PAGES', page: '/' }])
+    expect(refresh).toHaveBeenCalledOnce()
+
+    await site.go('/', 'pal')
+    expect(told(controller).slice(1)).toEqual([keep('/')])
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
   it('asks for nothing without a network', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     localStorage.setItem(KEY, 'pal')
@@ -220,5 +237,33 @@ describe('a visit that finds another store than the last one', () => {
 
     expect(refresh).not.toHaveBeenCalled()
     expect(told(controller).filter((message) => message.type === 'FORGET_PAGES')).toEqual([FORGET])
+  })
+})
+
+/** It is every store's, whoever reads it, and it stands at another page's address. */
+describe('the offline page', () => {
+  it('is not asked for again as another store’s: without an answer it would come back, and ask again', async () => {
+    document.cookie = `${KEY}=pal; path=/`
+    localStorage.setItem(KEY, 'pal')
+    await openAt('/apps/a', 'all', true)
+
+    expect(refresh).not.toHaveBeenCalled()
+    expect(told(controller)).toEqual([])
+  })
+
+  it('does not count as the page it stands in for, which is kept once it is really there', async () => {
+    const site = await openAt('/apps/a', 'all', true)
+    await site.go('/')
+    await site.go('/apps/a')
+
+    expect(told(controller)).toEqual([keep('/'), keep('/apps/a')])
+  })
+
+  it('still has the pages of another store dropped', async () => {
+    document.cookie = `${KEY}=classic; path=/`
+    localStorage.setItem(KEY, 'pal')
+    await openAt('/apps/a', 'all', true)
+
+    expect(told(controller)).toEqual([FORGET])
   })
 })
