@@ -45,6 +45,10 @@ describe('a feed whose keys are names that every object has', () => {
   it.each(INHERITED)('has no category, permission or privacy text for %s', (name) => {
     expect(normalizeCategory(name)).toBe('other')
     expect(describeEntitlement(name)).toMatchObject({ name, known: false })
-    expect(describePrivacyKey(name, 'Why.')).toMatchObject({ description: 'Why.', icon: 'SquareLock02Icon' })
+
+    const described = describePrivacyKey(name, 'Why.')
+    expect(described).toMatchObject({ description: 'Why.', icon: 'SquareLock02Icon' })
+    // Its own name, put into words: "toString" reads "to String".
+    expect(described.name.replaceAll(' ', '')).toBe(name)
   })
 })
