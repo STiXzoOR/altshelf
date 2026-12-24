@@ -118,10 +118,16 @@ export interface HubNewsItem extends NewsItem {
 }
 
 /** What the address of one news item is made of. */
-export interface StoryAddress {
+interface StoryAddress {
   slug: string
   /** The feed's own identifier. */
   id: string
+}
+
+/** A story as the sitemap names it. */
+export interface StoryChange extends StoryAddress {
+  /** Its day, `YYYY-MM-DD`, where it has one that is not still to come. */
+  changed?: string
 }
 
 /** One news item for its own page. */
@@ -244,6 +250,8 @@ export interface HubRepository {
   sourceIds(): Promise<Readonly<Record<string, string>>>
   /** Every source that has apps, by its slug, and when its feed last changed. */
   sourceChanges(): Promise<readonly Change[]>
+  /** Every story once, at its one address, and its day. */
+  storyChanges(): Promise<readonly StoryChange[]>
   /** The home page's top sources, in the directory's order (§19.7). */
   topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>
   /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */

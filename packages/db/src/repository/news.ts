@@ -1,5 +1,5 @@
 /** The seam a source's news is read through. */
-import { and, asc, eq, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
@@ -43,6 +43,11 @@ export interface StoryOrigin {
   identifier: string
 }
 
+/** A story where it is first, and the day its feed gives it. */
+export interface DatedStory extends StoryOrigin {
+  date: Date | null
+}
+
 export interface RecentOptions {
   /** Each source's newest item alone, for a shelf that a source with much to say would otherwise fill. */
   isOnePerSource?: boolean
@@ -83,6 +88,12 @@ const isNamedApp = (scope: StoreScope | undefined) =>
     eq(appsTable.sourceId, newsTable.sourceId),
     eq(appsTable.bundleId, newsTable.appBundleId),
     inScope(appsTable.kinds, scope)
+  )
+
+/** Which copy of a story this is, of all that carry its title on its date, in the order sources are asked. */
+const placeAmongCopies =
+  sql<number>`rank() over (partition by ${newsTable.title}, ${newsTable.date} order by ${tierOrder}, ${trustOrder}, ${sourcesTable.slug})`.as(
+    'place'
   )
 
 export const news = {
@@ -153,6 +164,27 @@ export const news = {
     return first === undefined || first.sourceSlug === own.sourceSlug ? own : first
   },
 
+  /** Every story once, where `original` says it is first: the sitemap's read. By source, then as the feed calls it. */
+  async originals(db: Db): Promise<DatedStory[]> {
+    const copies = db
+      .select({
+        sourceSlug: sourcesTable.slug,
+        identifier: newsTable.identifier,
+        date: newsTable.date,
+        place: placeAmongCopies
+      })
+      .from(newsTable)
+      .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .where(isNotNull(newsTable.title))
+      .as('copies')
+
+    return db
+      .select({ sourceSlug: copies.sourceSlug, identifier: copies.identifier, date: copies.date })
+      .from(copies)
+      .where(eq(copies.place, 1))
+      .orderBy(asc(copies.sourceSlug), asc(copies.identifier))
+  },
+
   /**
    * The catalogue's news, newest first, across every source.
    *
@@ -190,10 +222,7 @@ export const news = {
         sourceId: newsTable.sourceId,
         identifier: newsTable.identifier,
         date: newsTable.date,
-        place:
-          sql<number>`rank() over (partition by ${newsTable.title}, ${newsTable.date} order by ${tierOrder}, ${trustOrder}, ${sourcesTable.slug})`.as(
-            'place'
-          )
+        place: placeAmongCopies
       })
       .from(newsTable)
       .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))

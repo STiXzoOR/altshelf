@@ -183,6 +183,24 @@ describe('one item of the news', () => {
     expect(await generateMetadata(at('stix', 'nothing'))).toEqual({})
   })
 
+  it('is an article of its day, and only a day it has', async () => {
+    const dated = (await generateMetadata(at())).openGraph
+    expect(dated).toMatchObject({ type: 'article', publishedTime: ITEM.date })
+
+    const { date: _date, ...undated } = ITEM
+    stubHub({ story: () => Promise.resolve(undated) })
+    expect((await generateMetadata(at())).openGraph).toMatchObject({ type: 'article' })
+    expect((await generateMetadata(at())).openGraph).not.toHaveProperty('publishedTime')
+  })
+
+  it('leads down to the one address of a story that several carry', async () => {
+    const view = await show({ ...ITEM, original: { slug: 'fringe', id: 'first' } })
+    const data = view.container.querySelector('script[type="application/ld+json"]')?.textContent
+
+    expect(data).toContain('/news/fringe/first')
+    expect(data).not.toContain('/news/stix/')
+  })
+
   it('describes itself for a link preview, at an address that can be read back', async () => {
     stubHub({ story: () => Promise.resolve(storyFrom({ ...ITEM, id: 'v1/2 beta' })) })
     const metadata = await generateMetadata(at('stix', 'v1%2F2%20beta'))

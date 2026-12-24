@@ -43,6 +43,7 @@ import {
   type SearchResult,
   type Shelf,
   type Stats,
+  type StoryChange,
   type TodayFront
 } from '../hub-types.ts'
 import {
@@ -568,6 +569,12 @@ export async function sourceChangesOf(): Promise<readonly Change[]> {
 
   // The page of a source with no apps says only that, and a search engine takes it for one that is missing.
   return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
+}
+
+export async function storyChangesOf(): Promise<readonly StoryChange[]> {
+  const [rows, now] = await Promise.all([news.originals(handle()), instantOf()])
+
+  return rows.map((row) => ({ slug: row.sourceSlug, id: row.identifier, ...changedOn(row.date, now) }))
 }
 
 /**

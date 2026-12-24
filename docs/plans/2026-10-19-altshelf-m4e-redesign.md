@@ -3516,21 +3516,22 @@ changed was read. Task 49's own query has to do the same.
   - It shows two lockups with their Get, or nothing.
   - Its loading state is allowed, because a pathname is request-shaped (§3).
 
-- [ ] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
+- [x] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
       list and on its own page. It never was (found on 2026-12-23).
-- [ ] Failing tests:
+- [x] Failing tests:
   - `not-found.test.tsx`: "an unknown address shows the mark, `This page isn't on the shelf`, closest matches for its
     last segment, and Today and Search buttons". axe clean.
-  - `error.test.tsx`: "an error shows the mark, one plain sentence and Try again, which calls `reset`".
+  - `error.test.tsx`: "an error shows the mark, one plain sentence and Try again, which calls `retry` (it asks the
+    server; `reset` only draws the failed answer again)".
   - `news.test.tsx`: "`/news` is the See All template with news cards: back, large title, then cards newest first".
   - `sitemap.test.ts`: "the sitemap lists `/games`, `/guide` and `/status`".
-- [ ] Run them and see them fail.
-- [ ] `not-found.tsx` follows next-intl's documented not-found setup for a `[locale]` segment (the catch-all, plus
+- [x] Run them and see them fail.
+- [x] `not-found.tsx` follows next-intl's documented not-found setup for a `[locale]` segment (the catch-all, plus
       `setRequestLocale` where the docs call for it). It renders inside `HubChrome`.
-- [ ] Messages: `hub.notFoundTitle` "This page isn't on the shelf"; `hub.notFoundBody` "It may have moved, or the source
+- [x] Messages: `hub.notFoundTitle` "This page isn't on the shelf"; `hub.notFoundBody` "It may have moved, or the source
       that listed it took it down."; `hub.goSearch` "Search".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
 
 ### Task 54a: a share image for every page
 

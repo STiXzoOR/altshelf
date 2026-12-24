@@ -186,6 +186,7 @@ const FULL: HubRepository = {
   appChanges: () => Promise.resolve([{ id: DELTA.app.bundleId, changed: '2026-09-01' }, { id: CLIP.app.bundleId }]),
   sourceIds: () => Promise.resolve({ 'stix.example/apps.json': STIX.slug }),
   sourceChanges: () => Promise.resolve([{ id: STIX.slug, changed: '2026-09-02' }, { id: FRINGE.slug }]),
+  storyChanges: () => Promise.resolve([{ slug: STIX.slug, id: 'delta-1-7', changed: '2026-09-02' }]),
   topSources: () => Promise.resolve([STIX, FRINGE]),
   stats: () => Promise.resolve(STATS),
   health: () => Promise.resolve(HEALTH)

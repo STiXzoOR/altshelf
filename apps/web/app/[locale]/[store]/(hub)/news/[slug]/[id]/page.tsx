@@ -33,6 +33,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/news/
     description: item.caption ?? t('featureEyebrow', { source: item.sourceName }),
     // Mirrors repeat a story, and it has one address: where the source News credits has it.
     canonical: storyHref(item.original.slug, item.original.id),
+    article: { published: item.date },
     isMature: item.sensitive === true
   })
 }
@@ -57,7 +58,7 @@ export default async function StoryPage(props: PageProps<'/[locale]/[store]/news
         data={[
           breadcrumbs([
             { name: t('news'), path: '/news' },
-            { name: item.title, path: storyHref(item.sourceSlug, item.id) }
+            { name: item.title, path: storyHref(item.original.slug, item.original.id) }
           ])
         ]}
       />

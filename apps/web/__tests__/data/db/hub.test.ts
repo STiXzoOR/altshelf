@@ -20,6 +20,7 @@ import {
   sourceChangesOf,
   sourceIdsOf,
   statsOf,
+  storyChangesOf,
   storyOf,
   todayOf,
   topSourcesOf,
@@ -533,6 +534,7 @@ describe('one item of the news', () => {
         .insert(newsTable)
         .values((await db.select().from(newsTable)).map((row) => ({ ...row, sourceId: SECOND_ID, identifier: 'copy' })))
 
+      expect(await storyChangesOf()).toEqual([{ slug: SLUG, id: 'one', changed: expect.any(String) }])
       expect((await storyOf('a-mirror', 'copy', 'all'))?.original).toEqual({ slug: SLUG, id: 'one' })
       expect((await storyOf(SLUG, 'one', 'all'))?.original).toEqual({ slug: SLUG, id: 'one' })
     })
