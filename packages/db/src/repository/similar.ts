@@ -93,11 +93,14 @@ export async function similarNames(db: Db, query: string): Promise<Similar> {
 export const similarBundleIds = async (db: Db, query: string): Promise<string[]> =>
   (await similarNames(db, query)).bundleIds
 
-/** What a reader typed as words, without the characters that are syntax inside a quoted term. */
-const termsOf = (query: string): string[] =>
+/**
+ * What a reader typed as words, without the characters that are syntax inside a quoted term, and without a NUL, where
+ * SQLite takes a text to end. None is left of a lone quote, and FTS5 refuses an empty query: a caller asks for nothing.
+ */
+export const termsOf = (query: string): string[] =>
   query
     .split(/\s+/u)
-    .map((word) => word.replace(/["*]/gu, ''))
+    .map((word) => word.replace(/["*]/gu, '').replaceAll('\0', ''))
     .filter((word) => word !== '')
 
 /** A beginning shorter than this is in half the catalogue, and is no help. */

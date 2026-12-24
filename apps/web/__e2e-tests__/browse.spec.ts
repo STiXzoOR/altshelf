@@ -380,3 +380,12 @@ test.describe('the suggestions on an iPad', () => {
     await expect(page).toHaveURL(/\/apps\/[^?]+$/)
   })
 })
+
+test('a character that is syntax to the index is a search that finds nothing, and no error', async ({ request }) => {
+  for (const typed of ['%22', '*', '%00', '%22%22', '%22zzzzqqqq', '%27', '%25', '%5C', '(', 'NEAR(']) {
+    const answer = await request.get(`/api/v1/search?q=${typed}`)
+    expect(answer.status(), typed).toBe(200)
+    expect((await request.get(`/apps?q=${typed}`)).status(), typed).toBe(200)
+  }
+  expect(await (await request.get('/api/v1/search?q=%22')).json()).toMatchObject({ results: [], total: 0, sources: [] })
+})

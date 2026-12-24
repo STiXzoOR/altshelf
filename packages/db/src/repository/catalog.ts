@@ -23,7 +23,7 @@ import { versionsTable } from '../schema/versions.ts'
 import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
-import { matches, matchesByName, similarBundleIds, similarNames } from './similar.ts'
+import { matches, matchesByName, similarBundleIds, similarNames, termsOf } from './similar.ts'
 import { sources } from './sources.ts'
 import { archiveUrl } from './versions.ts'
 
@@ -439,7 +439,7 @@ export const catalog = {
   async search(db: Db, query: string, filters: SearchFilters): Promise<CatalogRow[]> {
     const trimmed = query.trim()
     const match = filters.match ?? 'both'
-    if (trimmed === '' && match !== 'all') {
+    if (termsOf(trimmed).length === 0 && match !== 'all') {
       return []
     }
 
@@ -480,6 +480,10 @@ export const catalog = {
       return { rows: total === 0 ? [] : await this.search(db, query, everything), total }
     }
 
+    if (termsOf(query).length === 0) {
+      return { rows: [], total: 0 }
+    }
+
     const textTotal = await this.searchTotal(db, query, { ...filters, match: 'text' })
     if (textTotal > 0) {
       return { rows: await this.search(db, query, { ...filters, match: 'text' }), total: textTotal }
@@ -511,7 +515,7 @@ export const catalog = {
    */
   async searchTotal(db: Db, query: string, filters: SearchFilters): Promise<number> {
     const trimmed = query.trim()
-    if (trimmed === '' && (filters.match ?? 'both') !== 'all') {
+    if (termsOf(trimmed).length === 0 && (filters.match ?? 'both') !== 'all') {
       return 0
     }
 

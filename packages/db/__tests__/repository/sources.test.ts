@@ -495,6 +495,20 @@ describe('sources.search', () => {
     })
   })
 
+  it.each(['"', '*', '\0', '"" **'])('finds nothing for %j, which holds no word', async (query) => {
+    await withTestDb(async (db) => {
+      await db.insert(sourcesTable).values({
+        id: 'star',
+        slug: 'star',
+        url: 'https://star',
+        trust: 'community',
+        name: 'The "Star" *'
+      })
+
+      expect(await sources.search(db, query, { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
   it('has a name with a word that begins so before one that holds it inside a word', async () => {
     await withTestDb(async (db) => {
       const named = { trust: 'community' } as const

@@ -15,6 +15,7 @@ import { fetchLogTable } from '../schema/fetch-log.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
+import { termsOf } from './similar.ts'
 
 const visible = eq(sourcesTable.blocked, false)
 
@@ -188,7 +189,8 @@ export const sources = {
    * then the directory's order. `instr` and not `like`, so a `%` is a character.
    */
   async search(db: Db, query: string, options: SourceSearchOptions): Promise<SourceSearchPage> {
-    const typed = query.trim().toLowerCase()
+    const words = termsOf(query.toLowerCase())
+    const typed = words.join(' ')
     if (typed === '') {
       return { rows: [], total: 0 }
     }
@@ -198,9 +200,9 @@ export const sources = {
     const where = and(
       directoryWhere(options.kinds === undefined ? {} : { kinds: options.kinds }),
       // Every word in either, in any order. A part of a word is enough: "store" finds AltStore, and "sti" STiX.
-      ...typed
-        .split(/\s+/u)
-        .map((word) => or(sql`instr(${name}, ${word}) > 0`, sql`instr(lower(${sourcesTable.subtitle}), ${word}) > 0`))
+      ...words.map((word) =>
+        or(sql`instr(${name}, ${word}) > 0`, sql`instr(lower(${sourcesTable.subtitle}), ${word}) > 0`)
+      )
     )
     const [rows, counted] = await Promise.all([
       db

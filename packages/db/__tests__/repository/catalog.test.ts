@@ -679,6 +679,59 @@ describe('a word still being typed', () => {
   })
 })
 
+/** Everything one key can type, and what a paste can bring beside it. */
+const CHARACTERS = [
+  ...Array.from({ length: 128 }, (_unused, code) => String.fromCharCode(code)),
+  ...['“', '”', '’', '–', '\uD800', '\uFEFF', '\u202E', '漫', '🎮', 'é', '%00']
+]
+
+describe('any character a reader can type', () => {
+  it('is safe in the index and in the typo pass, alone, doubled, and beside a word', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.delta'])
+
+      for (const typed of CHARACTERS) {
+        for (const query of [
+          typed,
+          typed + typed,
+          `${typed}delta`,
+          `delta${typed}`,
+          `delta ${typed}`,
+          `${typed} delta`
+        ]) {
+          const page = await catalog.searchPage(db, query, {})
+          await catalog.search(db, query, {})
+          expect(page.rows.length, JSON.stringify(query)).toBeLessThanOrEqual(1)
+        }
+      }
+    })
+  })
+
+  it.each(['"', '*', '\0', '"" **', ' \0 '])('finds nothing for %j, which holds no word', async (query) => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.star', 'The "Star" *')
+      await recomputeCatalog(db, ['com.star'])
+
+      expect(await catalog.searchPage(db, query, {})).toEqual({ rows: [], total: 0 })
+      expect(await catalog.search(db, query, {})).toEqual([])
+      expect(await catalog.searchTotal(db, query, {})).toBe(0)
+    })
+  })
+
+  it('finds the app behind a quote that was opened and not closed', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.searchPage(db, '"del', {})).rows.map((row) => row.name)).toEqual(['Delta'])
+    })
+  })
+})
+
 describe('catalog.bundleIds', () => {
   it('enumerates the catalogue for the sitemap, newest first', async () => {
     await withTestDb(async (db) => {
