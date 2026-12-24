@@ -48,7 +48,7 @@ const sourceIds = await import('@/app/api/source-ids/route')
 const health = await import('@/app/api/health/route')
 const qr = await import('@/app/api/qr/route')
 
-type Params = Record<'bundleId' | 'category' | 'locale' | 'slug' | 'store', string>
+type Params = Record<'bundleId' | 'category' | 'id' | 'locale' | 'slug' | 'store', string>
 type ImageModule = { default: (props: { params: Promise<Params> }) => Promise<Response> }
 
 /** Every share image there is, by its file, so that one added tomorrow is asked too. */
@@ -61,7 +61,8 @@ const subject = Promise.resolve({
   store: 'all',
   slug: 'stix',
   bundleId: 'com.rileytestut.Delta',
-  category: 'games'
+  category: 'games',
+  id: 'delta-1-7'
 })
 
 const request = (path: string): Request => new Request(`https://altshelf.app${path}`)
@@ -129,7 +130,8 @@ describe('every public API response and Open Graph image is cacheable until the 
         store: 'all',
         slug: 'nobody',
         bundleId: 'com.example.nobody',
-        category: 'nonsense'
+        category: 'nonsense',
+        id: 'nothing'
       }
 
       await expectNotFound(() => module.default({ params: Promise.resolve(nobody) }))
