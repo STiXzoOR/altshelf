@@ -341,7 +341,7 @@
   },
   "status": {
     "title": "Source health",
-    "lede": "AltShelf reads every source about once a day, and less often while one can’t be read. This is what it found the last time it tried.",
+    "lede": "AltShelf reads every source about once a day. This is what it found the last time it tried.",
     "checked": "Checked {when} UTC",
     "neverChecked": "No source has been checked yet.",
     "sources": "Sources",

@@ -251,7 +251,7 @@
   },
   "status": {
     "title": "Zustand der Quellen",
-    "lede": "AltShelf liest jede Quelle etwa einmal am Tag, und seltener, solange eine nicht gelesen werden kann. Das hat es beim letzten Versuch gefunden.",
+    "lede": "AltShelf liest jede Quelle etwa einmal am Tag. Hier steht, was beim letzten Versuch herauskam.",
     "checked": "Geprüft am {when} UTC",
     "neverChecked": "Noch wurde keine Quelle geprüft.",
     "sources": "Quellen",
