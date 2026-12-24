@@ -90,6 +90,7 @@ interface NothingProps extends CardWords {
   title: string
   body: string
   search?: SearchParts | undefined
+  pending: boolean | undefined
 }
 
 /** Nothing holds the words. What is closest, and the way to tell us of a source that has it. */
@@ -100,7 +101,10 @@ function Nothing(props: NothingProps) {
   }
 
   return (
-    <>
+    <div
+      data-slot='search-results-nothing'
+      className={cn('flex flex-col gap-6 transition-opacity', props.pending === true && 'opacity-60')}
+    >
       <EmptyState title={props.title} body={props.body} icon={Search01Icon} className='pb-2' />
       {search.closest.length === 0 ? null : (
         <section aria-label={search.words.closest}>
@@ -119,7 +123,7 @@ function Nothing(props: NothingProps) {
       >
         {search.words.submit}
       </IntentLink>
-    </>
+    </div>
   )
 }
 
@@ -178,7 +182,7 @@ export function SearchResults(props: SearchResultsProps) {
       )}
 
       {props.results.length > 0 || sources.length > 0 ? null : (
-        <Nothing title={props.emptyTitle} body={props.emptyBody} search={search} {...cards} />
+        <Nothing title={props.emptyTitle} body={props.emptyBody} search={search} pending={props.pending} {...cards} />
       )}
 
       {props.results.length === 0 || kind === 'sources' ? null : (

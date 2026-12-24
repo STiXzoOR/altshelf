@@ -87,7 +87,10 @@
     "suggestionsLabel": "Vorschläge",
     "suggestionsCategory": "Kategorien",
     "suggestionsTopHits": "Top-Treffer",
-    "suggestionsCount": "{count, plural, one {# Vorschlag} other {# Vorschläge}}"
+    "suggestionsCount": "{count, plural, one {# Vorschlag} other {# Vorschläge}}",
+    "searchUnreachable": "Die Suche war nicht erreichbar",
+    "searchUnreachableBody": "Unterwegs ist etwas schiefgegangen. Versuche es gleich noch einmal.",
+    "searchOfflineBody": "Eine Suche braucht ein Netz."
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",

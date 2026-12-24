@@ -99,7 +99,10 @@
     "suggestionsLabel": "Suggestions",
     "suggestionsCategory": "Categories",
     "suggestionsTopHits": "Top hits",
-    "suggestionsCount": "{count, plural, one {# suggestion} other {# suggestions}}"
+    "suggestionsCount": "{count, plural, one {# suggestion} other {# suggestions}}",
+    "searchUnreachable": "The search couldn’t be reached",
+    "searchUnreachableBody": "Something went wrong on the way. Try again in a moment.",
+    "searchOfflineBody": "A search needs a network."
   },
   "source": {
     "ribbonTrust": "Trust",

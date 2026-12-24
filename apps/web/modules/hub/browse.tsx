@@ -1,9 +1,13 @@
 'use client'
 
-import type * as React from 'react'
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { Search01Icon, WifiOff01Icon } from '@hugeicons/core-free-icons'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
+import { Button } from '@altshelf/ui/components/button'
+import { EmptyState } from '@/components/storefront/empty-state'
+import { useOnline } from '@/hooks/use-online'
 import { useStore } from '@/hooks/use-store'
 import { fromApiListing, fromApiSource } from '@/modules/hub/api-listing'
 import { askSearch } from '@/modules/hub/ask-search'
@@ -40,6 +44,33 @@ interface BrowseProps {
 /** How many of the nearest names a search that found nothing offers. */
 const CLOSEST = 2
 
+interface UnreachableProps {
+  isPending: boolean
+  onRetry: () => void
+}
+
+/** The search was not answered, which says nothing about the words. */
+function Unreachable(props: UnreachableProps) {
+  const t = useTranslations('hub')
+  const offline = useTranslations('pwa')
+  const isOnline = useOnline()
+
+  return (
+    <div role='status'>
+      <EmptyState
+        icon={isOnline ? Search01Icon : WifiOff01Icon}
+        title={isOnline ? t('searchUnreachable') : offline('offlineTitle')}
+        body={isOnline ? t('searchUnreachableBody') : t('searchOfflineBody')}
+        action={
+          <Button variant='pill' size='pill' disabled={props.isPending} onClick={props.onRetry}>
+            {t('retry')}
+          </Button>
+        }
+      />
+    </div>
+  )
+}
+
 export function Browse(props: BrowseProps) {
   // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
   // replaced entry leaves it going back to whatever page the reader arrived from.
@@ -68,13 +99,26 @@ export function Browse(props: BrowseProps) {
     // The rest, page by page under a Show more: the endpoint says where the next page starts, or that there is none.
     getNextPageParam: (last) => last.nextOffset ?? undefined,
     // Without this every keystroke empties the list and the page jumps. §7.4.
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    // Once, and not the usual three times: a reader is waiting, and the page has a button that asks again.
+    retry: 1
   })
 
   const pages = results.data?.pages ?? []
   const first = pages[0]
   const listings = pages.flatMap((page) => page.results).map(fromApiListing)
-  const words = state.q.trim()
+  const isAnswered = results.data !== undefined && !results.isPlaceholderData
+  // Without a network the query waits for one, and would say nothing until it came.
+  const hasFailed = !isAnswered && (results.isError || results.fetchStatus === 'paused')
+
+  // What is on the page is the answer to these, and the words in the field may be newer. Set while it renders, so no paint
+  // has a new word over an old answer.
+  const [answeredWords, setAnsweredWords] = React.useState(state.q)
+  if (isAnswered && answeredWords !== state.q) {
+    setAnsweredWords(state.q)
+  }
+  const words = answeredWords.trim()
+
   // A name that is only near is no result: the page says it found nothing, and offers the two closest.
   const isLoose = first?.loose === true
   const appsTotal = isLoose ? 0 : (first?.total ?? 0)
@@ -82,10 +126,12 @@ export function Browse(props: BrowseProps) {
   const sourcesTotal = first?.sourcesTotal ?? 0
 
   return (
-    <div data-slot='browse' className='flex flex-col gap-4'>
+    <div data-slot='browse' aria-busy={!front && results.isFetching} className='flex flex-col gap-4'>
       {showFront ? (
         props.front
-      ) : front ? null : (
+      ) : front ? null : hasFailed ? (
+        <Unreachable isPending={results.isFetching} onRetry={() => void results.refetch()} />
+      ) : results.data === undefined ? null : (
         <SearchResults
           results={isLoose ? [] : listings}
           countLabel={
