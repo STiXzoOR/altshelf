@@ -27,7 +27,7 @@ function PopoverTrigger({
   return <PopoverTriggerPrimitive render={slotted('button', slot, render)} {...props} />
 }
 
-function PopoverContent({
+function PopoverContent<Payload = unknown>({
   className,
   children,
   align = 'center',
@@ -39,16 +39,13 @@ function PopoverContent({
   render,
   'data-slot': slot = 'popover-content',
   ...props
-}: Omit<React.ComponentProps<typeof PopoverContentPrimitive>, 'children'> &
-  SlotProps & {
-    children?: React.ReactNode
-  }) {
+}: React.ComponentProps<typeof PopoverContentPrimitive<Payload>> & SlotProps) {
   if (!useBody()) {
     return null
   }
 
   return (
-    <PopoverContentPrimitive
+    <PopoverContentPrimitive<Payload>
       align={align}
       alignOffset={alignOffset}
       side={side}
@@ -62,12 +59,14 @@ function PopoverContent({
       )}
       {...props}
     >
-      <div
-        data-slot='popover-body'
-        className={cn('flex min-h-0 flex-1 flex-col gap-[inherit]', OVERLAY_BODY_CLASSNAME)}
-      >
-        {children}
-      </div>
+      {(state) => (
+        <div
+          data-slot='popover-body'
+          className={cn('flex min-h-0 flex-1 flex-col gap-[inherit]', OVERLAY_BODY_CLASSNAME)}
+        >
+          {typeof children === 'function' ? children(state) : children}
+        </div>
+      )}
     </PopoverContentPrimitive>
   )
 }

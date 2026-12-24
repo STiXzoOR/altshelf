@@ -30,3 +30,12 @@ it('renders on a server, which has no screen to ask', () => {
 
   expect(renderToString(<Shell />)).toBe('<p>tablet</p>')
 })
+
+it('knows a component that arrives after the page has hydrated its screen at once, so nothing opens in the wrong shell', () => {
+  stubScreen({ width: 390, height: 844, hasTouch: true })
+  const seen: string[] = []
+
+  renderHook(() => seen.push(useDeviceClass()))
+
+  expect(new Set(seen)).toEqual(new Set(['phone']))
+})

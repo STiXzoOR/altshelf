@@ -1,7 +1,11 @@
 'use client'
 
 import * as React from 'react'
-import { PopoverClose as PopoverClosePrimitive, PopoverContent as PopoverContentPrimitive } from '@ui-sdk/react/popover'
+import {
+  createPopoverController,
+  PopoverClose as PopoverClosePrimitive,
+  PopoverContent as PopoverContentPrimitive
+} from '@ui-sdk/react/popover'
 import { CloseMark } from '@altshelf/ui/components/dialog'
 import {
   Popover,
@@ -17,175 +21,145 @@ import { SHEET_BODY_CLASSNAME, SHEET_CLASSNAME, SHEET_GRABBER_CLASSNAME } from '
 import { slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
+export { createPopoverController }
+
 /**
  * One panel, two shells: a popover beside what opened it, and on a phone a sheet at its foot. Underneath it is one UI SDK
  * popover, told how to present itself, so the caller writes one tree and never branches.
  *
- * It need not have a trigger. A page with a hundred rows has one of these, opened by `open` and pointed at the row's own
- * button by `anchor`.
+ * A page with a hundred rows has one of these. Its rows are triggers that share a `controller`, each with a `payload`, and
+ * the content is written from the payload:
+ *
+ *     const [get] = useState(() => createPopoverController<GetTarget>())
+ *
+ *     <ResponsivePopoverTrigger controller={get} payload={target}>Get</ResponsivePopoverTrigger>
+ *
+ *     <ResponsivePopover controller={get}>
+ *       <ResponsivePopoverContent<GetTarget> closeLabel={closeLabel}>
+ *         {({ payload }) => <ResponsivePopoverTitle>…</ResponsivePopoverTitle>}
+ *       </ResponsivePopoverContent>
+ *     </ResponsivePopover>
+ *
+ * UI SDK then closes it when the same button is pressed again, moves it when another is, says on each button whether it
+ * is the open one, and keeps the payload to the end of the exit. What is left to the caller:
+ *
+ * - Give the content a `ResponsivePopoverTitle` in every state, loading and failed included: it is the dialog's name.
+ * - Open on the press and load inside. Opening from code after a request, with `controller.open({ anchor })`, has none of
+ *   the above: it opens beside a row that has gone, and calls the first button on the page the open one.
+ * - Where a press opens nothing, as a Get that goes straight to its store, render a plain button and no trigger.
  */
-interface PopoverState {
-  isSheet: boolean
-  close: () => void
-}
+const IsSheetContext = React.createContext(false)
 
-const PopoverStateContext = React.createContext<PopoverState | null>(null)
-
-function usePopoverState(): PopoverState {
-  const state = React.useContext(PopoverStateContext)
-
-  if (state === null) {
-    throw new Error('The parts of a ResponsivePopover must be used inside one.')
-  }
-
-  return state
-}
-
-interface ResponsivePopoverProps {
-  open?: boolean
+interface ResponsivePopoverProps extends Pick<React.ComponentProps<typeof Popover>, 'controller'> {
   onOpenChange?: (open: boolean) => void
   children: React.ReactNode
 }
 
 export function ResponsivePopover(props: ResponsivePopoverProps) {
-  const isSheet = useDeviceClass() === 'phone'
-  const [uncontrolled, setUncontrolled] = React.useState(false)
-
-  function onOpenChange(next: boolean): void {
-    setUncontrolled(next)
-    props.onOpenChange?.(next)
-  }
+  const { onOpenChange, ...options } = props
+  const isPhone = useDeviceClass() === 'phone'
+  // An open popover keeps the shell it opened in, to the end of its exit, whatever becomes of the screen meanwhile.
+  const [openedAsSheet, setOpenedAsSheet] = React.useState<boolean | null>(null)
+  const isSheet = openedAsSheet ?? isPhone
 
   return (
-    <PopoverStateContext.Provider value={{ isSheet, close: () => onOpenChange(false) }}>
+    <IsSheetContext.Provider value={isSheet}>
       <Popover
-        // An open popover keeps the shell it opened in, so a phone turned into something else starts it again.
-        key={isSheet ? 'sheet' : 'popover'}
+        {...options}
         presentation={isSheet ? 'sheet' : 'popover'}
-        open={props.open ?? uncontrolled}
-        onOpenChange={(next) => onOpenChange(next)}
-      >
-        {props.children}
-      </Popover>
-    </PopoverStateContext.Provider>
+        onOpenChange={(open) => {
+          if (open) {
+            setOpenedAsSheet(isSheet)
+          }
+          onOpenChange?.(open)
+        }}
+        onOpenChangeComplete={(open) => (open ? undefined : setOpenedAsSheet(null))}
+      />
+    </IsSheetContext.Provider>
   )
 }
 
-export function ResponsivePopoverTrigger(props: React.ComponentProps<typeof PopoverTrigger>) {
-  return <PopoverTrigger {...props} />
-}
-
 /**
- * Closes a popover whose anchor has left the page. UI SDK follows an anchor that moves and closes over one that is
- * hidden, but one that is gone from the document it leaves where it last saw it, pointing at nothing.
+ * A button that opens it, inside the popover or, with its `controller`, anywhere. When the one that opened it leaves the
+ * page the popover closes: UI SDK would point it at another trigger, and leave a sheet open over the next page.
  */
-function useAnchorGone(anchor: Element | null | undefined, onGone: () => void): void {
-  const gone = React.useEffectEvent(onGone)
+export function ResponsivePopoverTrigger(props: Omit<React.ComponentProps<typeof PopoverTrigger>, 'ref'>) {
+  const controller = props.controller
 
-  React.useEffect(() => {
-    if (anchor === null || anchor === undefined) {
-      return
-    }
-
-    const observer = new MutationObserver(() => {
-      if (!anchor.isConnected) {
-        observer.disconnect()
-        gone()
+  const closeOnLeave = React.useCallback(
+    (trigger: HTMLButtonElement) => () => {
+      if (trigger.getAttribute('aria-expanded') === 'true') {
+        controller?.close()
       }
-    })
-    observer.observe(anchor.ownerDocument, { childList: true, subtree: true })
-    return () => observer.disconnect()
-  }, [anchor])
+    },
+    [controller]
+  )
+
+  return <PopoverTrigger ref={closeOnLeave} {...props} />
 }
 
-interface ResponsivePopoverContentProps {
-  /** What it points at, where that is not its trigger. The focus goes back to it. A sheet points at nothing. */
-  anchor?: Element | null
-  side?: React.ComponentProps<typeof PopoverContent>['side']
-  align?: React.ComponentProps<typeof PopoverContent>['align']
+type ContentProps<Payload> = React.ComponentProps<typeof PopoverContent<Payload>>
+
+interface ResponsivePopoverContentProps<Payload> extends Pick<ContentProps<Payload>, 'side' | 'align' | 'children'> {
   /** The word of the sheet's Close. A popover has Escape and the page around it. */
   closeLabel: string
   className?: string
-  children: React.ReactNode
 }
 
-export function ResponsivePopoverContent(props: ResponsivePopoverContentProps) {
-  const state = usePopoverState()
-  // Safari gives a pressed button no focus, so where it returns to is said and not remembered.
-  const focus = props.anchor instanceof HTMLElement ? { finalFocus: props.anchor } : {}
-
-  if (state.isSheet) {
+export function ResponsivePopoverContent<Payload = unknown>(props: ResponsivePopoverContentProps<Payload>) {
+  if (React.useContext(IsSheetContext)) {
     return (
-      <PopoverSheet {...focus} closeLabel={props.closeLabel} className={props.className}>
+      <PopoverSheet<Payload> closeLabel={props.closeLabel} className={props.className}>
         {props.children}
       </PopoverSheet>
     )
   }
 
   return (
-    <AnchoredPopover
-      {...focus}
-      anchor={props.anchor}
+    <PopoverContent<Payload>
       {...(props.side === undefined ? {} : { side: props.side })}
       {...(props.align === undefined ? {} : { align: props.align })}
-      className={props.className}
+      className={cn('max-h-(--available-height)', props.className)}
     >
       {props.children}
-    </AnchoredPopover>
+    </PopoverContent>
   )
 }
 
-interface ShellProps extends Pick<React.ComponentProps<typeof PopoverContent>, 'side' | 'align' | 'finalFocus'> {
-  className: string | undefined
-  children: React.ReactNode
-}
-
-interface AnchoredPopoverProps extends ShellProps {
-  anchor: Element | null | undefined
-}
-
-function AnchoredPopover({ anchor, className, ...props }: AnchoredPopoverProps) {
-  useAnchorGone(anchor, usePopoverState().close)
-
-  return (
-    <PopoverContent
-      {...(anchor === null || anchor === undefined ? {} : { anchor })}
-      className={cn('max-h-(--available-height)', className)}
-      {...props}
-    />
-  )
-}
-
-interface PopoverSheetProps extends ShellProps {
+interface PopoverSheetProps<Payload> extends Pick<ContentProps<Payload>, 'children'> {
   closeLabel: string
+  className: string | undefined
 }
 
 /** The drawer's surface, whose classes it shares. UI SDK moves it, and dims the page behind it with the one scrim. */
-function PopoverSheet({ closeLabel, className, children, ...props }: PopoverSheetProps) {
+function PopoverSheet<Payload>(props: PopoverSheetProps<Payload>) {
   if (!useBody()) {
     return null
   }
 
   return (
-    <PopoverContentPrimitive
+    <PopoverContentPrimitive<Payload>
       render={<div data-slot='drawer-popup' />}
       data-side='bottom'
-      className={cn(SHEET_CLASSNAME, SHEET_SCRIM_CLASSNAME, className)}
+      className={cn(SHEET_CLASSNAME, SHEET_SCRIM_CLASSNAME, props.className)}
       style={{ '--drawer-content-max-height': 'round(down, 92dvh, 1px)' } as React.CSSProperties}
-      {...props}
     >
-      <div data-slot='drawer-grabber' aria-hidden='true' className={SHEET_GRABBER_CLASSNAME} />
-      <div data-slot='drawer-content' className={cn(SHEET_BODY_CLASSNAME, 'gap-4 p-4')}>
-        {children}
-      </div>
-      <PopoverClosePrimitive aria-label={closeLabel} render={<CloseMark />} />
+      {(state) => (
+        <>
+          <div data-slot='drawer-grabber' aria-hidden='true' className={SHEET_GRABBER_CLASSNAME} />
+          <div data-slot='drawer-content' className={cn(SHEET_BODY_CLASSNAME, 'gap-4 p-4')}>
+            {typeof props.children === 'function' ? props.children(state) : props.children}
+          </div>
+          <PopoverClosePrimitive aria-label={props.closeLabel} render={<CloseMark />} />
+        </>
+      )}
     </PopoverContentPrimitive>
   )
 }
 
 /** The accessible name, from UI SDK's own part: a plain heading in its place names nothing. */
 export function ResponsivePopoverTitle({ className, ...props }: React.ComponentProps<typeof PopoverTitle>) {
-  const isSheet = usePopoverState().isSheet
+  const isSheet = React.useContext(IsSheetContext)
 
   // A sheet's leaves the Close its corner.
   return <PopoverTitle className={cn(isSheet && 'pe-10', className)} {...props} />

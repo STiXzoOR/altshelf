@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import {
+  createPopoverController,
   ResponsivePopover,
   ResponsivePopoverBody,
   ResponsivePopoverClose,
@@ -42,42 +43,51 @@ const open = async () => {
 
 interface PageProps {
   onOpenChange?: (open: boolean) => void
+  /** Opens it from code as the page mounts, for the first row. */
+  isOpenedAtOnce?: boolean
 }
 
 /** One popover for a list of rows, as the Get flow has, whose rows can leave while it is open. */
 function Page(props: PageProps) {
-  const [anchor, setAnchor] = React.useState<Element | null>(null)
-  const [hasRow, setHasRow] = React.useState(true)
+  const [controller] = React.useState(() => createPopoverController<string>())
+  const [rows, setRows] = React.useState(['Alpha', 'Beta', 'Gamma'])
+  const isOpenedAtOnce = props.isOpenedAtOnce === true
+
+  React.useEffect(() => {
+    if (isOpenedAtOnce) {
+      void controller.open({ payload: 'Alpha' })
+    }
+  }, [controller, isOpenedAtOnce])
 
   return (
     <div>
-      {hasRow ? (
-        <button type='button' data-testid='row' onClick={(event) => setAnchor(event.currentTarget)}>
-          Row
-        </button>
-      ) : null}
-      <button type='button' data-testid='remove' onClick={() => setHasRow(false)}>
+      {rows.map((row) => (
+        <ResponsivePopoverTrigger key={row} controller={controller} payload={row}>
+          {row}
+        </ResponsivePopoverTrigger>
+      ))}
+      <button type='button' data-testid='remove' onClick={() => setRows(rows.filter((row) => row !== 'Beta'))}>
         Remove
       </button>
       <ResponsivePopover
-        open={anchor !== null}
-        onOpenChange={(next) => {
-          props.onOpenChange?.(next)
-          if (!next) {
-            setAnchor(null)
-          }
-        }}
+        controller={controller}
+        {...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange })}
       >
-        <ResponsivePopoverContent anchor={anchor} closeLabel='Schließen'>
-          {words}
+        <ResponsivePopoverContent<string> closeLabel='Schließen'>
+          {({ payload }) => (
+            <>
+              <ResponsivePopoverTitle>Get {payload}</ResponsivePopoverTitle>
+              <ResponsivePopoverClose>Done</ResponsivePopoverClose>
+            </>
+          )}
         </ResponsivePopoverContent>
       </ResponsivePopover>
     </div>
   )
 }
 
-const place = (element: Element, left: number, top: number) =>
-  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, 80, 30))
+const rowButton = (name: string) => screen.getByRole('button', { name, hidden: true })
+const later = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
 beforeEach(() => {
   stubScreen(DESKTOP)
@@ -156,46 +166,122 @@ describe('its shell', () => {
   })
 })
 
-describe('an anchor that is not its trigger', () => {
-  it('anchors to a given element when told to', async () => {
-    render(<Page />)
-    const measured = place(screen.getByTestId('row'), 200, 100)
-    await userEvent.click(screen.getByTestId('row'))
-    await screen.findByRole('dialog', { name: 'Choose a store' })
-
-    expect(measured).toHaveBeenCalled()
-  })
-
-  it('gives the focus back to it', async () => {
-    render(<Page />)
-    await userEvent.click(screen.getByTestId('row'))
-    await screen.findByRole('dialog')
-    await userEvent.keyboard('{Escape}')
-
-    await waitFor(() => expect(screen.getByTestId('row')).toHaveFocus())
-  })
-
-  it('closes once when it leaves the page, because a popover pointing at nothing is lost', async () => {
+describe('one popover for many triggers', () => {
+  it('closes when the button that opened it is pressed again', async () => {
     const onOpenChange = vi.fn()
     render(<Page onOpenChange={onOpenChange} />)
-    await userEvent.click(screen.getByTestId('row'))
-    await screen.findByRole('dialog')
+    await userEvent.click(rowButton('Beta'))
+    await screen.findByRole('dialog', { name: 'Get Beta' })
+
+    await userEvent.click(rowButton('Beta'))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await later()
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]])
+  })
+
+  it("is taken over by another row's button, without closing", async () => {
+    const onOpenChange = vi.fn()
+    render(<Page onOpenChange={onOpenChange} />)
+    await userEvent.click(rowButton('Alpha'))
+    await screen.findByRole('dialog', { name: 'Get Alpha' })
+
+    await userEvent.click(rowButton('Gamma'))
+
+    expect(await screen.findByRole('dialog', { name: 'Get Gamma' })).toBeInTheDocument()
+    await later()
+    expect(onOpenChange.mock.calls).toEqual([[true]])
+    expect(rowButton('Alpha')).toHaveAttribute('aria-expanded', 'false')
+    expect(rowButton('Gamma')).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(rowButton('Gamma')).toHaveFocus())
+  })
+
+  it.each([
+    ['a sheet', PHONE],
+    ['a popover', DESKTOP]
+  ])('as %s says which button opened it, takes the focus and gives it back', async (_name, device) => {
+    stubScreen(device)
+    render(<Page />)
+    for (const name of ['Alpha', 'Beta', 'Gamma']) {
+      expect(rowButton(name)).toHaveAttribute('aria-haspopup', 'dialog')
+      expect(rowButton(name)).toHaveAttribute('aria-expanded', 'false')
+    }
+
+    await userEvent.click(rowButton('Beta'))
+    const popup = await screen.findByRole('dialog', { name: 'Get Beta' })
+
+    await waitFor(() => expect(popup.contains(document.activeElement)).toBe(true))
+    expect(rowButton('Beta')).toHaveAttribute('aria-expanded', 'true')
+    expect(rowButton('Alpha')).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(rowButton('Beta')).toHaveFocus())
+  })
+
+  it.each([
+    ['a sheet', PHONE],
+    ['a popover', DESKTOP]
+  ])('as %s closes once when its row leaves the page', async (_name, device) => {
+    stubScreen(device)
+    const onOpenChange = vi.fn()
+    render(<Page onOpenChange={onOpenChange} />)
+    await userEvent.click(rowButton('Beta'))
+    await screen.findByRole('dialog', { name: 'Get Beta' })
 
     act(() => screen.getByTestId('remove').click())
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(onOpenChange.mock.calls).toEqual([[false]])
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]])
   })
 
-  it('stays as a sheet when it leaves the page, because a sheet points at nothing', async () => {
-    stubScreen(PHONE)
+  it('stays when another row leaves the page', async () => {
     render(<Page />)
-    await userEvent.click(screen.getByTestId('row'))
-    await screen.findByRole('dialog')
+    await userEvent.click(rowButton('Alpha'))
+    await screen.findByRole('dialog', { name: 'Get Alpha' })
 
     act(() => screen.getByTestId('remove').click())
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    await later()
 
-    expect(screen.getByRole('dialog', { name: 'Choose a store' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Get Alpha' })).toBeInTheDocument()
+  })
+
+  it('does not open for a row that is already gone', async () => {
+    render(<Page />)
+    const row = rowButton('Beta')
+    act(() => screen.getByTestId('remove').click())
+    act(() => row.click())
+    await later()
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it.each([
+    ['a sheet', PHONE, 'drawer-popup'],
+    ['a popover', DESKTOP, 'popover-content']
+  ])('opened as the page mounts it is %s that takes the focus', async (_name, device, slot) => {
+    stubScreen(device)
+    render(<Page isOpenedAtOnce />)
+    const popup = await screen.findByRole('dialog', { name: 'Get Alpha' })
+
+    expect(popup).toHaveAttribute('data-slot', slot)
+    await waitFor(() => expect(popup.contains(document.activeElement)).toBe(true))
+  })
+
+  it('keeps the shell it opened in, its focus included, when the screen changes', async () => {
+    const turnInto = stubScreen(PHONE)
+    render(<Page />)
+    await userEvent.click(rowButton('Beta'))
+    const popup = await screen.findByRole('dialog', { name: 'Get Beta' })
+    await waitFor(() => expect(popup.contains(document.activeElement)).toBe(true))
+
+    act(() => turnInto(DESKTOP))
+    await later()
+
+    expect(popup).toBeInTheDocument()
+    expect(popup).toHaveAttribute('data-slot', 'drawer-popup')
+    expect(popup.contains(document.activeElement)).toBe(true)
   })
 })

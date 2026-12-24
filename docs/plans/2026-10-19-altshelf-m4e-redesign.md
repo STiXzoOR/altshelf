@@ -2375,10 +2375,11 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
 ### Task 35: overlays are glass in the top layer, and the toast arrives
 
 **As built (2026-12-24).** The toast is UI SDK's and not the registry's, which stands on Base UI (ADR 0049); its names
-are the registry's. `ResponsivePopoverContent` also takes `closeLabel`, because every sheet has a Close, and a popover
-whose anchor leaves the page closes. `use-device-class` replaces `use-mobile`. Sonner was gone already. The alert dialog
-is glass with the rest. For Task 40: the action sheet's rows are key-coloured words on glass and run to the sheet's edge
-on a phone on its side; both go with it.
+are the registry's. `ResponsivePopoverContent` also takes `closeLabel`, because every sheet has a Close. It has no
+`anchor`: UI SDK's controller lets many triggers share one popover, and gives the toggle, the take-over, the focus and
+the ARIA that an anchor had to imitate. A popover closes when the row that opened it leaves the page. `use-device-class`
+replaces `use-mobile`. Sonner was gone already. The alert dialog is glass with the rest. For Task 40: the action sheet's
+rows are key-coloured words on glass and run to the sheet's edge on a phone on its side; both go with it.
 
 **Files.**
 
@@ -2406,10 +2407,12 @@ on a phone on its side; both go with it.
 - Produces:
   - `PHONE_QUERY`, `TABLET_QUERY` and `DESKTOP_QUERY` (the Task 2 strings without `@media`);
     `type DeviceClass = 'phone' | 'tablet' | 'desktop'`; `useDeviceClass(): DeviceClass`.
-  - `ResponsivePopover({ open?, onOpenChange?, children })`, with `ResponsivePopoverTrigger`,
-    `ResponsivePopoverContent({ anchor?: Element | null; side?; align?; className; children })`,
-    `ResponsivePopoverTitle`, `ResponsivePopoverDescription`, `ResponsivePopoverBody` and `ResponsivePopoverClose`. It
-    is a Base UI Popover except on a phone, where it is a Base UI Drawer with `snapPoints={[0.5, 1]}`.
+  - `createPopoverController<Payload>()`, once per page, in a `useState`;
+  - `ResponsivePopover({ controller?, onOpenChange?, children })`: UI SDK's popover, and on a phone its sheet;
+  - `ResponsivePopoverTrigger({ controller?, payload?, render?, …button props })`, anywhere on the page;
+  - `ResponsivePopoverContent<Payload>({ closeLabel, side?, align?, className?, children })`, whose `children` are a
+    tree or `(state: { payload?: Payload; … }) => ReactNode`;
+  - `ResponsivePopoverTitle`, `ResponsivePopoverDescription`, `ResponsivePopoverBody` and `ResponsivePopoverClose`.
   - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, as the registry ships them.
 
 - [x] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
@@ -2421,7 +2424,7 @@ on a phone on its side; both go with it.
   - `responsive-popover.test.tsx`:
     - `'is a drawer on a phone'`;
     - `'is a popover anchored to its trigger on a tablet and a desktop'`;
-    - `'anchors to a given element when told to'`;
+    - `'closes when the button that opened it is pressed again'`, and the rest of "one popover for many triggers";
     - `'renders into a portal, never inside its trigger's tree'`: the popup's `closest('[data-testid=host]')` is null;
     - `'has no axe violations'`.
   - `responsive-dialog.test.tsx`: `'is a drawer below 484px'` becomes
@@ -2629,7 +2632,11 @@ on a phone on its side; both go with it.
   - Task 29: the store one-liners that `StorePicker` takes as `lines`.
   - Task 16: `Carrier.downloadUrl` and `SourceDetail.hasPalApp`.
   - Task 31: `Lockup`'s `action` slot.
-  - Task 35: `ResponsivePopover` and `useDeviceClass`.
+  - Task 35: `ResponsivePopover` and `useDeviceClass`. Every Get that opens it is a `ResponsivePopoverTrigger` with the
+    provider's `controller` and the `GetTarget` as its `payload`. It opens on the press and loads inside, and has a
+    `ResponsivePopoverTitle` while it loads too. A Get that goes straight to its store is a plain button. So
+    `useGetFlow` hands out the controller, and the `open(target, anchor)` below falls away (2026-12-24): opened from
+    code beside an element, the popover knows no trigger, so it neither toggles nor marks the right row.
 - Produces, all from `get-flow.tsx`:
   - `GetFlowProvider(props: { words: GetWords; children: ReactNode })`.
   - `GetButton(props: { target: GetTarget; label: string; resolved?: ResolvedTarget; tone?: 'list' | 'clear' | 'tinted'; className?: string })`.
@@ -2676,7 +2683,7 @@ on a phone on its side; both go with it.
     `resolved` was given; the app and source pages pass `resolved`.
   - The device class decides what opens. On the desktop it is always the popover (Task 42). On a phone or tablet, a
     chosen store goes straight to `linkFor`, with `location.assign` and Task 41's Opening state; with every store, the
-    `ResponsivePopover` opens anchored to the pill.
+    `ResponsivePopover` opens from the pill, its trigger.
   - The sheet lists the installable stores as a radio group, each row its glyph, name and one-liner. Below are "Remember
     my choice" (shadcn `switch`), the tinted primary "Open in <store>" (an `<a href>` to the deep link, never routed)
     and "Copy link" (the AltShelf page address, `siteUrl(pagePath)`).

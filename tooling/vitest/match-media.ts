@@ -56,24 +56,38 @@ function matches(query: string, screen: Required<StubScreen>): boolean {
   return expression.trim() === '1'
 }
 
+const complete = (screen: StubScreen): Required<StubScreen> => ({ height: 900, hasTouch: false, ...screen })
+
 /**
  * A `matchMedia` for one screen, which jsdom ships none of.
  *
  * A stub that says yes to everything is a trap: `(pointer: coarse)` then matches on a desktop, and every primitive goes
  * into touch mode, which looks like a bug of the primitive's. So a feature it does not know is answered `false`, as a
  * browser with no preferences set would.
+ *
+ * It returns what turns the screen into another one, for a window that is resized or a phone on its side.
  */
-export function stubScreen(screen: StubScreen): void {
-  const whole = { height: 900, hasTouch: false, ...screen }
+export function stubScreen(screen: StubScreen): (next: StubScreen) => void {
+  const listeners = new Set<() => void>()
+  let whole = complete(screen)
 
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: matches(query, whole),
+    get matches() {
+      return matches(query, whole)
+    },
     media: query,
     onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
     dispatchEvent: vi.fn(),
     addListener: vi.fn(),
     removeListener: vi.fn()
   }))
+
+  return (next) => {
+    whole = complete(next)
+    for (const listener of listeners) {
+      listener()
+    }
+  }
 }

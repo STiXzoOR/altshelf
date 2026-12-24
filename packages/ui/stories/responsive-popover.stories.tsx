@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import { Button } from '@altshelf/ui/components/button'
 import {
+  createPopoverController,
   ResponsivePopover,
   ResponsivePopoverBody,
   ResponsivePopoverClose,
@@ -55,31 +56,28 @@ export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, pla
 
 const ROWS = Array.from({ length: 30 }, (_, index) => `App ${index + 1}`)
 
-/** One popover for a whole list, pointed at whichever row was pressed: how the Get flow serves a page. */
+/** One popover for a whole list, opened by whichever row was pressed: how the Get flow serves a page. */
 function List() {
+  const [controller] = React.useState(() => createPopoverController<string>())
   const [rows, setRows] = React.useState(ROWS)
-  const [row, setRow] = React.useState<string>()
-  const [anchor, setAnchor] = React.useState<Element | null>(null)
 
   return (
     <ColourfulPage>
       {rows.map((name) => (
-        <Button
-          key={name}
-          onClick={(event) => {
-            setRow(name)
-            setAnchor(event.currentTarget)
-          }}
-        >
+        <ResponsivePopoverTrigger key={name} controller={controller} payload={name} render={<Button />}>
           {name}
-        </Button>
+        </ResponsivePopoverTrigger>
       ))}
-      <ResponsivePopover open={anchor !== null} onOpenChange={(open) => (open ? undefined : setAnchor(null))}>
-        <ResponsivePopoverContent anchor={anchor} closeLabel='Close'>
-          <ResponsivePopoverTitle>{row}</ResponsivePopoverTitle>
-          <Button variant='secondary' onClick={() => setRows(rows.filter((name) => name !== row))}>
-            Take it away
-          </Button>
+      <ResponsivePopover controller={controller}>
+        <ResponsivePopoverContent<string> closeLabel='Close'>
+          {({ payload }) => (
+            <>
+              <ResponsivePopoverTitle>{payload}</ResponsivePopoverTitle>
+              <Button variant='secondary' onClick={() => setRows(rows.filter((name) => name !== payload))}>
+                Take it away
+              </Button>
+            </>
+          )}
         </ResponsivePopoverContent>
       </ResponsivePopover>
     </ColourfulPage>
@@ -105,6 +103,30 @@ export const AnchoredToARow: Story = {
 
     await userEvent.click(within(popup).getByRole('button', { name: 'Take it away' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }
+}
+
+/** The same button closes it, and another row's moves it there. */
+export const FromRowToRow: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  render: () => <List />,
+  play: async (context) => {
+    const canvas = within(context.canvasElement)
+    const first = canvas.getByRole('button', { name: 'App 1' })
+    const second = canvas.getByRole('button', { name: 'App 8' })
+
+    await userEvent.click(first)
+    await screen.findByRole('dialog', { name: 'App 1' })
+    await userEvent.click(second)
+    const popup = await screen.findByRole('dialog', { name: 'App 8' })
+    const gap = () => Math.round(popup.getBoundingClientRect().top - second.getBoundingClientRect().bottom)
+    await waitFor(() => expect(gap()).toBe(4))
+    await expect(second).toHaveAttribute('aria-expanded', 'true')
+    await expect(first).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(second)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await expect(second).toHaveFocus()
   }
 }
 
