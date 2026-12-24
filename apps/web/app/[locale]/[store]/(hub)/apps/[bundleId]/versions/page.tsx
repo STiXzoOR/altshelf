@@ -12,6 +12,7 @@ import { HubChrome } from '@/modules/hub/chrome'
 import { breadcrumbs } from '@/modules/seo/structured-data'
 import { appTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { appTab } from '@/modules/shell/tabs'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
 
@@ -67,7 +68,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
 
   return (
     <HubChrome
-      section='apps'
+      section={appTab(app)}
       hero={
         <div className={cn('mx-auto flex max-w-(--measure) flex-col gap-4', PAGE_TITLE_INSET)}>
           <PageTitle title={t('versionHistory')} back={{ href, label: back('back') }} />
