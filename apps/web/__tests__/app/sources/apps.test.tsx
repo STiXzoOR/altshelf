@@ -152,6 +152,18 @@ describe("a source's apps, searched in place", () => {
     expect(screen.getByRole('button', { name: 'Show every store' })).toBeInTheDocument()
   })
 
+  it('says nothing of them under a search, whose count is not the source’s', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    const unknown = { ...DELTA, kinds: [], app: { ...DELTA.app, bundleId: 'com.one', name: 'One' } }
+    stubCatalog({
+      listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa, unknown] : [ipa])
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')), { searchParams: 'q=delta' })
+
+    expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+    expect(screen.queryByText(/can’t tell which store installs/)).toBeNull()
+  })
+
   it('says that nothing is for the reader’s store, and not that nothing was published', async () => {
     const ipa = { ...DELTA, kinds: ['ipa'] as const }
     stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa] : []) })

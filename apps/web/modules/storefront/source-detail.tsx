@@ -11,6 +11,7 @@ import { GetButton } from '@/components/storefront/get-flow'
 import { HealthLine } from '@/components/storefront/health-line'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
+import { LeftOutLine, type LeftOutLineProps } from '@/components/storefront/left-out-line'
 import { LabelBadges } from '@/components/storefront/lockup'
 import { LockupList } from '@/components/storefront/lockup-list'
 import { ProductBar } from '@/components/storefront/product-bar'
@@ -26,6 +27,7 @@ import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
+import { SwitchNews } from '@/modules/shell/store-news'
 import { appTarget } from '@/modules/storefront/get-links'
 import { TRUST_KEYS } from '@/modules/storefront/trust-words'
 
@@ -72,7 +74,7 @@ interface SourceDetailViewProps {
   /** What is said over the apps, when none has a Get. */
   appsNote?: React.ReactNode
   /** What is said under them, when some were left out. */
-  leftOut?: React.ReactNode
+  leftOut?: LeftOutLineProps | undefined
   /** What a source with nothing in it shows in place of its shelves. */
   empty: React.ReactNode
   reportHref: string
@@ -251,7 +253,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
             />
           )}
 
-          <section aria-label={t('apps')}>
+          <section data-slot='source-apps' aria-label={t('apps')} tabIndex={-1} className='outline-none'>
             <SectionHeader
               title={t('apps')}
               level={2}
@@ -267,7 +269,10 @@ export function SourceDetailView(props: SourceDetailViewProps) {
               revealLabel={notices('reveal')}
               hrefFor={props.hrefFor}
             />
-            {props.leftOut}
+            {props.leftOut === undefined ? null : <LeftOutLine {...props.leftOut} />}
+            <SwitchNews
+              words={[t('appCount', { count: props.appCount }), props.leftOut?.line].filter(Boolean).join('. ')}
+            />
           </section>
         </>
       )}

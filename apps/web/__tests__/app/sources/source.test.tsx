@@ -1,10 +1,12 @@
-import { type RenderResult, screen, within } from '@testing-library/react'
+import { act, type RenderResult, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 import SourcePage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/page'
 import type { CatalogRepository } from '@/data/repository'
+import { rememberStore } from '@/modules/shell/store-memory'
+import { StoreNews } from '@/modules/shell/store-news'
 import { BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, SOURCE, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -591,6 +593,7 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
         page.apps.getByText('2 more are for other stores, and AltShelf can’t tell which store installs 1 other')
       ).toBeInTheDocument()
       expect(page.switches).toEqual(['Switch to AltStore PAL', 'Show every store'])
+      expect(page.apps.getByRole('button', { name: 'Show every store' })).toHaveTextContent('Every store')
     })
 
     it('still leads to the stores that work when the one app it shows is of no known kind', async () => {
@@ -606,6 +609,19 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
         'Switch to LiveContainer'
       ])
       expect(screen.getByRole('button', { name: 'Add STiX Apps' })).toBeInTheDocument()
+    })
+
+    it('is where the focus comes back to, and says what a switch brought', async () => {
+      const news = render(<StoreNews />)
+      act(() => rememberStore('sidestore'))
+      const page = await show([app('a', ['ipa']), app('b', [])], 'sidestore')
+
+      expect(screen.getByRole('region', { name: 'Apps' })).toHaveAttribute('data-slot', 'source-apps')
+      expect(screen.getByRole('region', { name: 'Apps' })).toHaveAttribute('tabindex', '-1')
+      expect(page.switches).toHaveLength(1)
+      expect(within(news.container).getByRole('status')).toHaveTextContent(
+        '1 app. AltShelf can’t tell which store installs 1 more'
+      )
     })
 
     it('leaves nothing out under every store', async () => {

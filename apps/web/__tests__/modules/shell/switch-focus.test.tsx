@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CARRIERS, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import { SidebarProvider } from '@altshelf/ui/components/sidebar'
 import { GetButton } from '@/components/storefront/get-flow'
+import { LeftOutLine, type LeftOutLineProps } from '@/components/storefront/left-out-line'
 import { NotForYourStore } from '@/components/storefront/not-for-your-store'
 import { SidebarSettingsRow } from '@/components/storefront/sidebar'
 import { StoreMenu } from '@/components/storefront/store-menu'
@@ -53,6 +54,10 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'checkVisibility')
 })
 
+interface AppsProps {
+  left?: LeftOutLineProps['stores']
+}
+
 describe('the focus after a store switch', () => {
   it('returns to the pill, which a phone makes twice as it learns its width', async () => {
     stubMatchMediaAtWidth(390)
@@ -64,6 +69,33 @@ describe('the focus after a store switch', () => {
     render(<Page />)
 
     await waitFor(() => expect(slot('store-picker-button')).toHaveFocus())
+  })
+
+  it('returns to the line under a list whose switch was pressed, or to the list once nothing is left out', async () => {
+    const user = userEvent.setup()
+    const every = { id: 'all', name: 'Every store', switchLabel: 'Show every store' } as const
+    const pal = { id: 'pal', name: 'AltStore PAL', switchLabel: 'Switch to AltStore PAL' } as const
+    function Apps(props: AppsProps) {
+      useReturnedFocus()
+      return (
+        <>
+          <GetButton target={appTarget(DELTA)} label='Get' />
+          <section data-slot='source-apps' aria-label='Apps' tabIndex={-1}>
+            {props.left === undefined ? null : <LeftOutLine line='2 more' stores={props.left} />}
+          </section>
+        </>
+      )
+    }
+    const first = render(<Apps left={[pal, every]} />)
+    await user.click(screen.getByRole('button', { name: 'Switch to AltStore PAL' }))
+    first.unmount()
+    const second = render(<Apps left={[every]} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Show every store' })).toHaveFocus())
+
+    await user.click(screen.getByRole('button', { name: 'Show every store' }))
+    second.unmount()
+    render(<Apps />)
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Apps' })).toHaveFocus())
   })
 
   it('returns to the button of the settings, where the picker was opened in them', async () => {

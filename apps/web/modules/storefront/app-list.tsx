@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import type { Listing } from '@altshelf/constants/catalog'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { LeftOutLine, type LeftOutLineProps } from '@/components/storefront/left-out-line'
 import { LockupList } from '@/components/storefront/lockup-list'
 import { Pagination } from '@/components/storefront/pagination'
 import { labelWordsOf } from '@/modules/shell/labels'
@@ -34,6 +35,8 @@ interface AppListProps {
   hrefBase: string
   /** The source whose copies these are. */
   sourceSlug: string
+  /** What the reader's store leaves out, said under the whole list and not under a search of it. */
+  leftOut?: LeftOutLineProps | undefined
   /** What is said when there are none. */
   empty: EmptyWords
 }
@@ -97,6 +100,8 @@ export function AppList(props: AppListProps) {
           revealLabel={notices('reveal')}
         />
       )}
+
+      {needle !== '' || props.leftOut === undefined ? null : <LeftOutLine {...props.leftOut} />}
 
       <Pagination
         label={hub('pages')}

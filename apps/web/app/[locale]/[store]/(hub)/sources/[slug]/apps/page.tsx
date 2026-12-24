@@ -9,11 +9,12 @@ import { queryIn } from '@/modules/hub/browse-title'
 import { breadcrumbs, collection } from '@/modules/seo/structured-data'
 import { appLinks, sourceTrail } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { SwitchNews } from '@/modules/shell/store-news'
 import { StorePill } from '@/modules/shell/store-pill'
 import { AppList } from '@/modules/storefront/app-list'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
-import { emptyWords, leftOutLine, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
+import { emptyWords, leftOutOf, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
 
 /** The address is the page's state, so it is rendered per query, and the edge keeps each (ADR 0048). */
 export const dynamic = 'force-dynamic'
@@ -55,6 +56,7 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
   const shelf = await shelfOf(source, store)
   const nav = await getTranslations('hub')
   const t = await getTranslations('source')
+  const leftOut = await leftOutOf(source, shelf, store)
   const href = `/sources/${source.slug}/apps`
 
   return (
@@ -75,14 +77,17 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
             <UnknownKindLine line={t('appsUnknownKind', { count: shelf.listings.length })} />
           </div>
         ) : null}
-        <AppList
-          label={nav('apps')}
-          listings={shelf.listings}
-          empty={await emptyWords(source, shelf, store)}
-          hrefBase={href}
-          sourceSlug={source.slug}
-        />
-        {await leftOutLine(source, shelf, store)}
+        <section data-slot='source-apps' aria-label={nav('apps')} tabIndex={-1} className='outline-none'>
+          <AppList
+            label={nav('apps')}
+            listings={shelf.listings}
+            leftOut={leftOut}
+            empty={await emptyWords(source, shelf, store)}
+            hrefBase={href}
+            sourceSlug={source.slug}
+          />
+        </section>
+        <SwitchNews words={[t('appCount', { count: shelf.count }), leftOut?.line].filter(Boolean).join('. ')} />
       </div>
       <JsonLd
         data={[

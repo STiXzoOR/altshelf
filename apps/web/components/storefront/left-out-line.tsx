@@ -9,7 +9,7 @@ import { type StoreFilter, useStore } from '@/hooks/use-store'
  * What stands under a source's apps when the reader's store leaves some out: how many are for other stores, how many
  * nobody can tell about, and a switch to where each shows. With the count over the list it is all the source has.
  */
-interface LeftOutLineProps {
+export interface LeftOutLineProps {
   /** "36 more are for other stores". */
   line: string
   /** One is named in full; more are their names alone, because the line says what they are. */
@@ -36,7 +36,7 @@ export function LeftOutLine(props: LeftOutLineProps) {
       {props.stores.map((store) => (
         <Button
           key={store.id}
-          data-slot='store-switch'
+          data-slot='left-out-switch'
           variant='pill'
           size='pill'
           aria-label={store.switchLabel}

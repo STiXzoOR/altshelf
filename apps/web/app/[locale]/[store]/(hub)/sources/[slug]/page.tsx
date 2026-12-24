@@ -22,7 +22,7 @@ import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail'
-import { emptyWords, isForOthers, leftOutLine, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
+import { emptyWords, isForOthers, leftOutOf, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -158,7 +158,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
         appsNote={
           shelf.isUnknown ? <UnknownKindLine line={t('appsUnknownKind', { count: listings.length })} /> : undefined
         }
-        leftOut={await leftOutLine(source, shelf, store)}
+        leftOut={await leftOutOf(source, shelf, store)}
         store={store}
         labels={labels}
         featured={featuredOf(source, listings)}

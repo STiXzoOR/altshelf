@@ -1,10 +1,9 @@
-import type * as React from 'react'
 import { getTranslations } from 'next-intl/server'
 import { HelpCircleIcon } from '@hugeicons/core-free-icons'
 import type { Listing, StoreId } from '@altshelf/constants/catalog'
 import { canAddSource, storesFor } from '@altshelf/constants/stores'
 import { Icon } from '@altshelf/ui/components/icon'
-import { LeftOutLine, type LeftOutSwitch } from '@/components/storefront/left-out-line'
+import type { LeftOutLineProps, LeftOutSwitch } from '@/components/storefront/left-out-line'
 import { repository } from '@/data/repository'
 import type { SourceDetail } from '@/data/types'
 import type { StoreFilter } from '@/modules/shell/preferences'
@@ -58,12 +57,12 @@ export async function shelfOf(source: SourceDetail, store: StoreFilter): Promise
   }
 }
 
-/** What stands under a list that is not all the source has: how much is for other stores, and how much nobody can tell. */
-export async function leftOutLine(
+/** What a store leaves out of a source: how much is for other stores, how much nobody can tell, and where each shows. */
+export async function leftOutOf(
   source: SourceDetail,
   shelf: SourceShelf,
   store: StoreFilter
-): Promise<React.ReactNode> {
+): Promise<LeftOutLineProps | undefined> {
   if (store === 'all' || shelf.count === 0 || shelf.count >= source.appCount) {
     return undefined
   }
@@ -78,7 +77,7 @@ export async function leftOutLine(
 
   const t = await getTranslations('source')
   const app = await getTranslations('app')
-  const panel = await getTranslations('hub')
+  const settings = await getTranslations('settings')
   const line =
     others > 0 && unknown > 0
       ? t('appsLeftBoth', { others, unknown })
@@ -91,15 +90,9 @@ export async function leftOutLine(
       const name = app(STORE_NAME_KEYS[id])
       return { id, name, switchLabel: app('switchTo', { store: name }) }
     })
+  const every: LeftOutSwitch = { id: 'all', name: settings('storeAll'), switchLabel: t('showEveryStore') }
 
-  return (
-    <LeftOutLine
-      line={line}
-      stores={
-        unknown > 0 ? [...stores, { id: 'all', name: panel('storeAll'), switchLabel: t('showEveryStore') }] : stores
-      }
-    />
-  )
+  return { line, stores: unknown > 0 ? [...stores, every] : stores }
 }
 
 export interface EmptyWords {

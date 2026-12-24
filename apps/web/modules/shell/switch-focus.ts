@@ -12,6 +12,12 @@ import * as React from 'react'
  */
 let remembered: { slot: string; name: string | null; pathname: string } | undefined
 
+/**
+ * Where the focus goes when what was pressed isn't on the page that comes. The switch that stood where Get could not is
+ * gone, and Get is there; the one under a list is gone once nothing is left out, and the list is there.
+ */
+const SUCCESSORS: Readonly<Record<string, string>> = { 'store-switch': 'get-button', 'left-out-switch': 'source-apps' }
+
 /** What opened the overlay an element is in, and what opened the one that is in, until one that stands on the page. */
 function openerOf(element: Element): Element | undefined {
   const overlay = element.closest('[role="dialog"], [role="menu"]')
@@ -50,10 +56,13 @@ function returnFocus(): void {
     return
   }
   // A sidebar is in the page on every device and drawn on one, so the first by that name may not be the reader's.
-  // The switch that stood where Get could not is gone from the page it brings, and Get is there.
-  const slot = place.slot === 'store-switch' ? 'get-button' : place.slot
-  const controls = document.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`)
-  const drawn = [...controls].filter((candidate) => candidate.checkVisibility())
+  const drawnOf = (slot: string) =>
+    [...document.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`)].filter((candidate) =>
+      candidate.checkVisibility()
+    )
+  const own = drawnOf(place.slot)
+  const successor = SUCCESSORS[place.slot]
+  const drawn = own.length > 0 || successor === undefined ? own : drawnOf(successor)
   // A list has a Get in every row. A switcher's name says the store, which has just changed, so its slot has to do.
   const control = drawn.find((candidate) => candidate.getAttribute('aria-label') === place.name) ?? drawn[0]
   // The reader may have read on while the page was on its way.
