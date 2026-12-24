@@ -129,6 +129,30 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
+  it('measures what is new against the last run, so a feed’s mistaken date leads no shelf', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { lastFetchedAt: new Date('2026-09-04T12:00:00.000Z') })
+      for (const [name, date] of [
+        ['Now', '2026-09-04'],
+        ['Mistaken', '2036-01-01']
+      ] as const) {
+        await db.insert(catalogTable).values({
+          bundleId: `com.${name}`,
+          canonicalSourceId: 'stix.example',
+          sourceIds: ['stix.example'],
+          sourceCount: 1,
+          name,
+          category: 'games',
+          latestDate: new Date(date)
+        })
+      }
+
+      const recent = (await shelvesOf('all')).find((shelf) => shelf.kind === 'recent')
+
+      expect(recent?.listings.map((listing) => listing.app.name)).toEqual(['Now'])
+    })
+  })
+
   it('answers the top sources as source views, in the directory’s order', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { appCount: 3 })

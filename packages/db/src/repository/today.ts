@@ -13,6 +13,7 @@ import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
+import { isDatedByNow } from './latest-date.ts'
 import { catalogLabels, isMatureSource, isUnread, type LabelledRow } from './listing-labels.ts'
 import { inScope, type StoreScope } from './scope.ts'
 import { trustOrder } from './sources.ts'
@@ -284,9 +285,6 @@ export const today = {
   /**
    * AltStore's "New & Updated": the newest versions in the catalogue, at most one per recommended source, so one feed
    * that updates everything in a night does not fill the shelf. Mature rows stay, because a shelf blurs them.
-   *
-   * A version dated more than a day after `now` is a mistake in the feed, and would lead the shelf until that date. The
-   * day is for feeds that give a date and no time, from a time zone ahead of the run's.
    */
   async newAndUpdated(db: Db, options: NewAndUpdatedOptions): Promise<CatalogRow[]> {
     const newest = db
@@ -303,11 +301,7 @@ export const today = {
         and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
       )
       .where(
-        and(
-          isNotNull(catalogTable.latestDate),
-          options.now === null ? undefined : lte(catalogTable.latestDate, new Date(options.now.getTime() + DAY)),
-          inScope(catalogTable.kinds, options.scope)
-        )
+        and(isNotNull(catalogTable.latestDate), isDatedByNow(options.now), inScope(catalogTable.kinds, options.scope))
       )
       .as('newest')
 

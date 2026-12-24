@@ -236,6 +236,32 @@ describe('catalog.shelf', () => {
     })
   })
 
+  it('leaves out of "recent" a version dated more than a day after the last run, which would lead it until then', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const dated = (bundleId: string, latestDate: Date) =>
+        db.update(catalogTable).set({ latestDate }).where(eq(catalogTable.bundleId, bundleId))
+      const run = new Date('2026-09-10T00:00:00.000Z')
+      const recent = async () => (await catalog.shelf(db, 'recent', 10, undefined, run)).map((row) => row.bundleId)
+      const games = async () =>
+        (await catalog.shelf(db, { category: 'games' }, 10, undefined, run)).map((row) => row.bundleId)
+
+      await dated('com.new', new Date('2036-01-01T00:00:00.000Z'))
+      expect(await recent()).toEqual(['com.old'])
+      expect(await games()).toEqual(['com.old'])
+      // What the most sources carry is not a question of dates.
+      expect(await catalog.shelf(db, 'popular', 10, undefined, run)).toHaveLength(2)
+
+      // A feed that gives a date and no time can be a day ahead of the run.
+      await dated('com.new', new Date('2026-09-11T00:00:00.000Z'))
+      expect(await recent()).toEqual(['com.new', 'com.old'])
+
+      // An app nobody dated is still in the catalogue, and still last.
+      await db.update(catalogTable).set({ latestDate: null }).where(eq(catalogTable.bundleId, 'com.new'))
+      expect(await recent()).toEqual(['com.old', 'com.new'])
+    })
+  })
+
   it('orders "popular" by how many sources carry the app, then by trust', async () => {
     await withTestDb(async (db) => {
       await given(db)

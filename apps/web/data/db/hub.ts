@@ -104,9 +104,10 @@ const withRowBlur = (listing: Listing, row: CatalogRow): Listing =>
 export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
   const db = handle()
   const scope = scopeOf(store)
+  const now = await instantOf()
   const [featured, recent, popular, categories] = await Promise.all([
     catalog.featured(db, FEATURED_SIZE, undefined, scope),
-    catalog.shelf(db, 'recent', SHELF_SIZE, scope),
+    catalog.shelf(db, 'recent', SHELF_SIZE, scope, now),
     catalog.shelf(db, 'popular', SHELF_SIZE, scope),
     catalog.categories(db, scope)
   ])
@@ -115,7 +116,7 @@ export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
   // first. Read after the counts rather than beside them, because the counts say which shelves exist at all.
   const largest = categories.filter((entry) => entry.count >= CATEGORY_SHELF_MIN).slice(0, CATEGORY_SHELVES)
   const byCategory = await Promise.all(
-    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE, scope))
+    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE, scope, now))
   )
 
   return [
@@ -147,7 +148,7 @@ export async function categoryFrontOf(category: string, store: StoreFilter): Pro
   const scope = scopeOf(store)
   const [featured, recent, popular, top] = await Promise.all([
     catalog.featured(db, FEATURED_SIZE, category, scope),
-    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE, scope),
+    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE, scope, await instantOf()),
     catalog.shelf(db, { category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
     sources.top(db, CATEGORY_SOURCES, category, scope)
   ])

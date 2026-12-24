@@ -19,6 +19,7 @@ import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { versionsTable } from '../schema/versions.ts'
+import { isDatedByNow } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, similarBundleIds } from './similar.ts'
@@ -196,8 +197,10 @@ export const catalog = {
    * puts nulls first in a descending order, which would fill the shelf with apps nobody has dated. `popular` has
    * no download figures to read, because no feed publishes any: how many sources carry an app is the only signal
    * the catalogue actually holds, and trust breaks the tie.
+   *
+   * `now` is when the catalogue was last indexed. A shelf by date leaves out what is dated after it.
    */
-  async shelf(db: Db, kind: ShelfKind, limit: number, scope?: StoreScope): Promise<CatalogRow[]> {
+  async shelf(db: Db, kind: ShelfKind, limit: number, scope?: StoreScope, now?: Date | null): Promise<CatalogRow[]> {
     const popular = kind === 'popular' || (typeof kind === 'object' && kind.by === 'popular')
     const order = popular
       ? [desc(catalogTable.sourceCount), sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST]
@@ -209,6 +212,7 @@ export const catalog = {
       .where(
         and(
           typeof kind === 'object' ? eq(catalogTable.category, kind.category) : undefined,
+          popular ? undefined : isDatedByNow(now),
           inScope(catalogTable.kinds, scope)
         )
       )
