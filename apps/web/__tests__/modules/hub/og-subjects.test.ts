@@ -9,6 +9,7 @@ import {
   appCard,
   appsCard,
   categoryCard,
+  guideCard,
   homeCard,
   newsCard,
   sourceAppCard,
@@ -59,9 +60,10 @@ describe('the site’s own pages', () => {
     })
   })
 
-  it('News and About are a title and a line', async () => {
+  it('News, About and the guide are a title and a line', async () => {
     expect(await newsCard(LOCALE)).toMatchObject({ shape: 'page', title: 'News' })
     expect(await aboutCard(LOCALE)).toMatchObject({ shape: 'page', title: 'About AltShelf' })
+    expect(await guideCard(LOCALE)).toMatchObject({ shape: 'page', title: 'How installing works' })
   })
 
   it('Apps is the most carried ones, and how many there are', async () => {
@@ -100,6 +102,7 @@ describe('the words of a card', () => {
       title: 'Über AltShelf',
       line: expect.stringMatching(/^AltShelf ist/)
     })
+    expect(await guideCard('de')).toMatchObject({ title: 'So funktioniert die Installation' })
     expect(await appsCard('de')).toMatchObject({ title: 'Apps', count: '3 Apps' })
     expect(await sourcesCard('de')).toMatchObject({ title: 'Quellen', count: '2 Quellen' })
     expect(await categoryCard('de', 'games')).toMatchObject({ title: 'Spiele', count: '2 Apps' })

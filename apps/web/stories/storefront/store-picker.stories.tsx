@@ -62,6 +62,12 @@ export const Open: Story = {
   }
 }
 
+/** As the pill opens it, with the way to the guide as its last line. */
+export const WithTheGuide: Story = {
+  args: { help: { lead: 'New to this?', label: 'How installing works', href: '/guide' } },
+  play: Open.play!
+}
+
 /** The settings' own row: a plain fill, because the sheet under it is where the glass is. */
 export const FromTheSettings: Story = {
   args: { trigger: <StorePickerButton label='Store' option={OPTIONS[0]!} tone='plain' /> }

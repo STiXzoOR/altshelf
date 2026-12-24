@@ -16,13 +16,18 @@ interface StorePillProps {
  * The store pill at the end of a page's title, on a phone and an iPad, which have no sidebar on screen to switch in.
  *
  * It is their one way to everything a reader sets (the plan's amendment 39): the sheet it opens has the stores, the
- * appearance, and a row for the rest.
+ * appearance, a row for the rest, and a line for a reader who has never installed an app this way.
  */
 export function StorePill(props: StorePillProps) {
   const t = useTranslations('settings')
+  const guide = useTranslations('guide')
 
   return (
-    <StoreChoice tone='glass' known={props.known}>
+    <StoreChoice
+      tone='glass'
+      known={props.known}
+      help={{ lead: t('guideLead'), label: guide('title'), href: '/guide' }}
+    >
       <SettingsGroup title={t('appearanceLabel')}>
         <AppearanceControl label={t('appearanceLabel')} options={useAppearanceOptions()} />
       </SettingsGroup>

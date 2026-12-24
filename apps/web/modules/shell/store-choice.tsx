@@ -2,7 +2,7 @@
 
 import type * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { StorePicker, StorePickerButton } from '@/components/storefront/store-picker'
+import { StorePicker, StorePickerButton, type StorePickerHelp } from '@/components/storefront/store-picker'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import { STORE_LINE_KEYS } from '@/modules/shell/store-options'
 import { useStoreOptions } from '@/modules/shell/use-store-options'
@@ -14,6 +14,8 @@ interface StoreChoiceProps {
   known?: StoreFilter | undefined
   /** What the picker has under the stores. */
   children?: React.ReactNode
+  /** The picker's last line. */
+  help?: StorePickerHelp | undefined
 }
 
 /** The store picker in the reader's words, behind a button that says which store is chosen. */
@@ -51,6 +53,7 @@ export function StoreChoice(props: StoreChoiceProps) {
         livecontainer: t(STORE_LINE_KEYS.livecontainer)
       }}
       note={t('storePickerNote')}
+      help={props.help}
     >
       {props.children}
     </StorePicker>

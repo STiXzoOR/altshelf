@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import About from '@/app/[locale]/[store]/(hub)/about/page'
 import Apps from '@/app/[locale]/[store]/(hub)/apps/page'
 import Category from '@/app/[locale]/[store]/(hub)/categories/[category]/page'
+import Guide from '@/app/[locale]/[store]/(hub)/guide/page'
 import News from '@/app/[locale]/[store]/(hub)/news/page'
 import Sources from '@/app/[locale]/[store]/(hub)/sources/page'
 import { resetHub } from '../helpers/hub.ts'
@@ -39,10 +40,12 @@ describe('the store pill in a page’s title', () => {
 
   it.each([
     ['News', () => News(page)],
-    ['About', () => About(page)]
+    ['About', () => About(page)],
+    ['How installing works', () => Guide(page)]
   ])('is not on %s, which the approved design leaves without', async (_title, build) => {
     await renderPage(await build(), { device: 'phone' })
 
-    expect(screen.queryByRole('button', { name: /^Store:/ })).toBeNull()
+    expect(document.querySelector('[data-slot="page-title"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="page-title-accessory"]')).toBeNull()
   })
 })

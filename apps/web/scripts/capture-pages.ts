@@ -25,6 +25,7 @@ const PAGES = [
   { slug: 'directory', path: '/sources' },
   { slug: 'news', path: '/news' },
   { slug: 'about', path: '/about' },
+  { slug: 'guide', path: '/guide' },
   { slug: 'submit', path: '/submit' },
   { slug: 'source', path: '/sources/stix' },
   { slug: 'source-apps', path: '/sources/stix/apps' },

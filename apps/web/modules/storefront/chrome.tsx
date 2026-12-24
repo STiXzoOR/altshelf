@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Layers01Icon, News01Icon, Store01Icon } from '@hugeicons/core-free-icons'
+import { InformationCircleIcon, Layers01Icon, News01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
 import { OfflineBanner } from '@/components/storefront/offline-banner'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
@@ -56,6 +56,7 @@ interface StorefrontChromeProps {
 export function StorefrontChrome(props: StorefrontChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
+  const guide = useTranslations('guide')
   const t = useTranslations('source')
   const locale = useLocale()
   const pathname = usePathname()
@@ -109,6 +110,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
       connective: preferences('storeConnective'),
       options: stores
     },
+    guide: { href: '/guide', label: guide('title'), icon: InformationCircleIcon },
     settings: <Settings trigger={<SidebarSettingsRow label={preferences('title')} />} />,
     search: {
       label: nav('searchLabel'),

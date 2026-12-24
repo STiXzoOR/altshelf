@@ -35,7 +35,14 @@ const entry = (path: string, priority: number): MetadataRoute.Sitemap[number] =>
 })
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const own = [entry('/', 1), entry('/apps', 0.9), entry('/sources', 0.9), entry('/news', 0.7), entry('/about', 0.5)]
+  const own = [
+    entry('/', 1),
+    entry('/apps', 0.9),
+    entry('/sources', 0.9),
+    entry('/news', 0.7),
+    entry('/guide', 0.7),
+    entry('/about', 0.5)
+  ]
 
   try {
     const catalogue = hub()

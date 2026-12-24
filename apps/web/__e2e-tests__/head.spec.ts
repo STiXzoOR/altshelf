@@ -51,6 +51,7 @@ const SHARED = [
   '/sources/stix/apps/com.rileytestut.Delta',
   '/sources/stix/apps/com.rileytestut.Delta/versions',
   '/news',
+  '/guide',
   '/about'
 ]
 

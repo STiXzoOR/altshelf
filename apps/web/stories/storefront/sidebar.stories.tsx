@@ -2,6 +2,7 @@ import {
   Camera01Icon,
   ClapperboardIcon,
   GameController03Icon,
+  InformationCircleIcon,
   InternetAntenna02Icon,
   Layers01Icon,
   News01Icon,
@@ -38,6 +39,7 @@ const meta: Meta<typeof StorefrontSidebar> = {
         { value: 'pal', label: 'AltStore PAL', icon: Store01Icon }
       ]
     },
+    guide: { href: '/guide', label: 'How installing works', icon: InformationCircleIcon },
     settings: <SidebarSettingsRow label='Settings' />,
     search: { label: 'Search apps', placeholder: 'Search', action: '/apps', path: '/apps' },
     categories: {

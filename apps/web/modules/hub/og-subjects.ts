@@ -101,6 +101,12 @@ export async function aboutCard(locale: string): Promise<OgCard> {
   return { shape: 'page', title: t('title'), line: t('lede') }
 }
 
+export async function guideCard(locale: string): Promise<OgCard> {
+  const t = await getTranslations({ locale, namespace: 'guide' })
+
+  return { shape: 'page', title: t('title'), line: t('lede') }
+}
+
 export async function appsCard(locale: string): Promise<OgCard> {
   const t = await getTranslations({ locale, namespace: 'hub' })
   const [shelves, stats] = await Promise.all([hub().shelves('all'), hub().stats()])

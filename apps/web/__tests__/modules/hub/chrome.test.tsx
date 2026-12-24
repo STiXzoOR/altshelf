@@ -121,6 +121,26 @@ describe('the hub chrome', () => {
     ).toEqual(['Today', 'Apps', 'Games', 'Sources'])
   })
 
+  it('leads to the guide from the sidebar’s foot, and lights that alone on the guide', () => {
+    const today = render(<HubChrome section='today'>x</HubChrome>)
+    const link = () => screen.getByRole('link', { name: 'How installing works' })
+    expect(link()).toHaveAttribute('href', '/guide')
+    expect(link()).not.toHaveAttribute('aria-current')
+    today.unmount()
+
+    const guide = render(<HubChrome section='guide'>x</HubChrome>)
+    expect([...guide.container.querySelectorAll('[aria-current="page"]')]).toEqual([link()])
+  })
+
+  it('has the way to the guide in the iPad’s panel too', async () => {
+    const user = userEvent.setup()
+    render(<HubChrome section='today'>x</HubChrome>, { device: 'tablet' })
+    await user.click(screen.getByRole('button', { name: 'Show sidebar' }))
+    const panel = await screen.findByRole('dialog')
+
+    expect(within(panel).getByRole('link', { name: 'How installing works' })).toHaveAttribute('href', '/guide')
+  })
+
   it('marks the current section for a screen reader', () => {
     render(<HubChrome section='sources'>x</HubChrome>)
     const sidebar = screen.getByRole('navigation', { name: 'Sections' })

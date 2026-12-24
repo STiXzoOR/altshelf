@@ -3292,6 +3292,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
 ### Task 52: How installing works, and About on its layout
 
+**As built (2026-12-24).** The pages live under `app/[locale]/[store]/`. The facts about the stores are the projects'
+own of that day: AltStore PAL is also in Brazil, and AltStore Classic needs a computer to set it up and, since 2.3, not
+afterwards. About is translated whole, so `locale.spec.ts` proves the fallback on the submit form instead. The picker
+has its line to the guide only where the title's pill opens it (amendment 39).
+
 **Files.**
 
 - Create:
@@ -3311,9 +3316,9 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - Consumes: Task 9's `LogoMark`; Task 29's `StorePicker`; Task 15's store names and one-liners.
 - Produces: the route `/guide`; `GuideSection(props: { title: string; children: ReactNode })`, which About also uses.
 
-- [ ] The sidebar's foot gets "How installing works" above Settings, on a desktop and in the iPad's panel, and the store
+- [x] The sidebar's foot gets "How installing works" above Settings, on a desktop and in the iPad's panel, and the store
       picker's last line links to it, as approved.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `guide.test.tsx`: "the guide is, in order:
     - the mark;
     - three steps: Pick the app that installs (the five stores, each with its one line), Add the source, Get the app;
@@ -3325,13 +3330,13 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
   - `about.test.tsx`: "About is set in `GuideSection`s".
   - `sitemap.test.ts`: "the sitemap lists `/guide`".
-- [ ] Run them and see them fail.
-- [ ] The guide is static: no catalogue read. Its copy is all in the `guide` namespace.
-- [ ] Messages: the `guide` namespace in en-GB, with the words above, the canvas's step copy, and one line per store
+- [x] Run them and see them fail.
+- [x] The guide is static: no catalogue read. Its copy is all in the `guide` namespace.
+- [x] Messages: the `guide` namespace in en-GB, with the words above, the canvas's step copy, and one line per store
       ("Adds the source, then installs" for AltStore and SideStore; "Installs with your own certificate" for Feather;
       "Runs apps inside itself, without app extensions" for LiveContainer); then de.
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): how installing works, for a reader who has never sideloaded`, then run `pnpm plan:status`.
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): how installing works, for a reader who has never sideloaded`, then run `pnpm plan:status`.
 
 ### Task 53: source health
 

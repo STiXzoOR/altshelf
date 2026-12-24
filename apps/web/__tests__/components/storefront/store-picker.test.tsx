@@ -13,7 +13,7 @@ const refresh = vi.fn<() => void>()
 
 vi.mock('@/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/i18n/navigation')>()),
-  useRouter: () => ({ refresh })
+  useRouter: () => ({ refresh, prefetch: () => {} })
 }))
 
 /** The store switcher as a phone has it (redesign §7.2): the same stores in the same words, each with its one line. */
@@ -40,7 +40,7 @@ const LINES = {
 
 const OPTIONS = storeOptions(WORDS)
 
-async function openPicker(more?: React.ReactNode) {
+async function openPicker(more?: React.ReactNode, help?: React.ComponentProps<typeof StorePicker>['help']) {
   const user = userEvent.setup()
   render(
     <StorePicker
@@ -51,6 +51,7 @@ async function openPicker(more?: React.ReactNode) {
       names={NAMES}
       lines={LINES}
       note='Choosing a store lists only what it can install.'
+      help={help}
     >
       {more}
     </StorePicker>
@@ -141,6 +142,28 @@ describe('store-picker', () => {
       within(opened.sheet).getByRole('radiogroup').compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
     await opened.user.click(within(opened.sheet).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('ends with a line that leads to the guide, and closes behind it', async () => {
+    const opened = await openPicker(<button type='button'>Settings</button>, {
+      lead: 'New to this?',
+      label: 'How installing works',
+      href: '/guide'
+    })
+    const sheet = within(opened.sheet)
+    const link = sheet.getByRole('link', { name: 'How installing works' })
+
+    expect(link).toHaveAttribute('href', '/guide')
+    expect(link).toHaveClass('min-h-11')
+    expect(link.parentElement).toHaveTextContent('New to this? How installing works')
+    expect(
+      sheet.getByRole('button', { name: 'Settings' }).compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+
+    // jsdom goes nowhere, and says so out loud.
+    link.addEventListener('click', (event) => event.preventDefault())
+    await opened.user.click(link)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 

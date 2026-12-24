@@ -80,6 +80,12 @@ describe('the storefront chrome, inside the hub', () => {
     expect(within(group).getByRole('link', { name: 'News' })).toHaveAttribute('href', '/sources/stix/news')
   })
 
+  it('leads to the guide from the sidebar’s foot', () => {
+    renderChrome()
+
+    expect(screen.getByRole('link', { name: 'How installing works' })).toHaveAttribute('href', '/guide')
+  })
+
   it('has no menu bar', () => {
     const view = renderChrome()
 

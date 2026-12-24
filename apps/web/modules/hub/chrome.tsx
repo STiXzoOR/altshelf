@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { InformationCircleIcon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
 import { OfflineBanner } from '@/components/storefront/offline-banner'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
@@ -34,9 +35,9 @@ import { REPOSITORY } from '@/modules/storefront/report'
  * against it, lies under everything in it, and so runs beneath the glass of the sidebar.
  */
 interface HubChromeProps {
-  /** Which of the four destinations the page is inside, or Search. Omitted on a page outside every one — About — where
+  /** Which of the four destinations the page is inside, or Search, or the guide at the sidebar's foot. Omitted on a page outside every one — About — where
    *  nothing is lit, as apps.apple.com lights nothing on a page that is not one of its sections. */
-  section?: HubTab | 'search'
+  section?: HubTab | 'search' | 'guide'
   /** Which category the page is, when it is one: its row in the sidebar's Categories is lit, and nothing else. */
   category?: string | undefined
   /** The large title block, above the fold. */
@@ -57,6 +58,7 @@ const isGames = (category: string): boolean => `/categories/${category}` === GAM
 export function HubChrome(props: HubChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
+  const guide = useTranslations('guide')
   const t = useTranslations('source')
   const locale = useLocale()
   const pathname = usePathname()
@@ -79,7 +81,7 @@ export function HubChrome(props: HubChromeProps) {
   const categories = useCategoryGroup(props.category)
 
   // The page's tab. A category belongs to Games or to Apps, and in the sidebar its own row says which it is.
-  const page = props.section === 'search' ? undefined : props.section
+  const page = props.section === 'search' || props.section === 'guide' ? undefined : props.section
   const tab = props.category === undefined ? page : isGames(props.category) ? 'games' : 'apps'
   const tabs = hubTabs(nav, tab)
   const items = hubTabs(nav, props.category === undefined || isGames(props.category) ? tab : undefined)
@@ -96,6 +98,7 @@ export function HubChrome(props: HubChromeProps) {
       connective: preferences('storeConnective'),
       options: stores
     },
+    guide: { href: '/guide', label: guide('title'), icon: InformationCircleIcon, current: props.section === 'guide' },
     settings: <Settings trigger={<SidebarSettingsRow label={preferences('title')} />} />,
     search: {
       label: nav('searchLabel'),

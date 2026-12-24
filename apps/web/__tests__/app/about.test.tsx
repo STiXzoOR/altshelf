@@ -97,6 +97,35 @@ describe('/about#api', () => {
   })
 })
 
+describe('/about on the guide’s layout', () => {
+  it('is set in the guide’s sections, each a region named by its heading', async () => {
+    const view = render(await About(params))
+    const sections = [...view.container.querySelectorAll('[data-slot="guide-section"]')]
+
+    expect(sections.map((section) => section.querySelector('h2')?.textContent)).toEqual([
+      'What AltShelf is',
+      'Trust',
+      'Content labels',
+      'Adding a source',
+      'Removing a source',
+      'Contact',
+      'The API'
+    ])
+    for (const section of sections) {
+      expect(screen.getByRole('region', { name: section.querySelector('h2')!.textContent })).toBe(section)
+    }
+    expect(screen.getByRole('main').querySelectorAll('section')).toHaveLength(sections.length)
+  })
+
+  it('opens with the mark, and leads to the guide', async () => {
+    render(await About(params), { device: 'phone' })
+    const main = screen.getByRole('main')
+
+    expect(main.querySelector('[data-slot="logo-mark"]')).not.toBeNull()
+    expect(within(main).getByRole('link', { name: 'How installing works' })).toHaveAttribute('href', '/guide')
+  })
+})
+
 describe('/about under the App Store layout', () => {
   it('opens with the page title and the lede', async () => {
     const view = render(await About(params))
