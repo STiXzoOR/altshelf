@@ -82,6 +82,19 @@ test('the product bar takes no press and no focus until the header has left', as
     )
     .toBe(false)
 
+  // On its way: the bar's place is there and its pane is not yet, so a press there is still the page's.
+  await scrollTo(page, 270)
+  await expect(bar).toBeVisible()
+  const place = await bar.boundingBox()
+  const pane = await page.locator('[data-slot="product-bar-pane"]').boundingBox()
+  expect(pane!.y + pane!.height).toBeLessThan(place!.y + place!.height - 4)
+  expect(
+    await bar.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      return element.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 2))
+    })
+  ).toBe(false)
+
   await scrollTo(page, 600)
   await expect(bar).toBeVisible()
 })

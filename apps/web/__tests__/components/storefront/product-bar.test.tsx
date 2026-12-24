@@ -50,6 +50,13 @@ describe('product-bar', () => {
     expect(shown.pane).not.toHaveClass('fixed')
   })
 
+  it('leaves a press to the page where its pane has not come yet', () => {
+    const shown = renderBar()
+
+    expect(shown.bar).toHaveClass('pointer-events-none')
+    expect(shown.pane).toHaveClass('pointer-events-auto')
+  })
+
   it('puts no glass inside its glass', () => {
     const shown = renderBar()
 
