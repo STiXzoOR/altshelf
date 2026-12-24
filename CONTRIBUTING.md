@@ -29,11 +29,12 @@ pnpm check       # the gate: lint, format and typecheck across every workspace
 The site checks four variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
 breaking the one page that needed it. They go in `apps/web/.env.local`, which is never committed.
 
-- The catalogue is a file, not a connection (ADR 0044). `GH_TOKEN=$(gh auth token) pnpm snapshot:pull` downloads the one
-  the indexer published and writes it to `ALTSHELF_SNAPSHOT`, which defaults to `apps/web/catalogue.db`;
-  `pnpm snapshot:build` makes your own from the feeds, and `--limit 20` keeps that to a minute. Nothing else is needed
-  to see the site with real data.
-- `ALTSHELF_SNAPSHOT` — where that file is, if you want it somewhere other than beside the app.
+- The catalogue is a file, not a connection (ADR 0044). Both commands below write it to `ALTSHELF_SNAPSHOT` and stop
+  without one, so first run `export ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db"` at the repository's root. Then
+  `GH_TOKEN=$(gh auth token) pnpm snapshot:pull` downloads the one the indexer published, or `pnpm snapshot:build` makes
+  your own from the feeds, and `--limit 20` keeps that to a minute. Nothing else is needed to see the site with real
+  data.
+- `ALTSHELF_SNAPSHOT` in `apps/web/.env.local` — where the site reads that file, if it is not `apps/web/catalogue.db`.
 - `GITHUB_APP_ID` — the submit form opens its pull request as a GitHub App. The App's settings page gives the id.
 - `GITHUB_APP_INSTALLATION_ID` — from that App's installation on the repository, the last part of the installation's
   settings address.

@@ -1,5 +1,8 @@
 /**
- * Every source AltShelf indexes.
+ * The first page of the sources, `DIRECTORY_PAGE_SIZE` of them, in the directory's order.
+ *
+ * It takes no parameter, so there is no second page here. A caller finds any other source by its name in
+ * `/api/v1/search`, or opens it at `/api/v1/sources/{slug}`.
  *
  * Read through the hub's directory seam rather than the table, so a blocked source cannot be listed by an
  * endpoint that forgot the rule (§7.8, `docs/patterns/data.md`).

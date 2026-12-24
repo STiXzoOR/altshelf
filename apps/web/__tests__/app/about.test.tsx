@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import About from '@/app/[locale]/[store]/(hub)/about/page'
+import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
 import { searchQuerySchema } from '@/lib/api/search-schema'
 import german from '@/messages/de.json'
 import english from '@/messages/en-GB.json'
@@ -92,6 +93,15 @@ describe('/about', () => {
 })
 
 describe('/about#api', () => {
+  it('says how many sources the list answers with, and how to find another', async () => {
+    render(await About(params))
+    const list = screen.getByText('/api/v1/sources').parentElement
+
+    expect(list).toHaveTextContent(`first ${String(DIRECTORY_PAGE_SIZE)} sources`)
+    expect(list).toHaveTextContent('/api/v1/search')
+    expect(list?.textContent).not.toMatch(/every source/i)
+  })
+
   it('documents every endpoint §7.8 publishes', async () => {
     render(await About(params))
 
