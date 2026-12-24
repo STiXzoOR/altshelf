@@ -166,12 +166,6 @@ const config: OxlintConfig = defineConfig({
     'typescript/no-misused-spread': 'warn',
     'typescript/no-unsafe-type-assertion': 'warn',
     // Warnings until what they find is fixed.
-    'no-control-regex': 'warn',
-    'no-useless-assignment': 'warn',
-    'react/button-has-type': 'warn',
-    'typescript/no-import-type-side-effects': 'warn',
-    'typescript/require-array-sort-compare': 'warn',
-    'typescript/unbound-method': 'warn',
     'unicorn/no-useless-spread': 'warn',
     'unicorn/prefer-at': 'warn',
     'unicorn/prefer-import-meta-properties': 'warn',
@@ -247,14 +241,14 @@ const config: OxlintConfig = defineConfig({
       }
     },
     {
-      // A warning until what it finds is fixed. The preset sets it for these files, and only an override answers that.
-      files: ['**/*.{ts,tsx,mts,cts}'],
-      rules: { 'typescript/no-floating-promises': 'warn' }
-    },
-    {
       // The preset lets a test use an untyped value, such as a mock's calls or a parsed file. These two are the rest of it.
       files: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**/*.{ts,tsx}'],
-      rules: { 'typescript/no-unsafe-call': 'off', 'typescript/no-unsafe-return': 'off' }
+      rules: {
+        'typescript/no-unsafe-call': 'off',
+        'typescript/no-unsafe-return': 'off',
+        // They sort names, some of which may be missing, and the default order is the one they mean.
+        'typescript/require-array-sort-compare': 'off'
+      }
     },
     {
       // Next reads the matcher as text while it builds, and does not know a tagged template.

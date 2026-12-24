@@ -15,7 +15,7 @@
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
+import { promisify, stripVTControlCharacters } from 'node:util'
 
 const run = promisify(execFile)
 
@@ -34,8 +34,6 @@ const HAND_WRITTEN = new Set([
   'responsive-popover'
 ])
 
-const ANSI = /\[[0-9;]*m/g
-
 /**
  * Recovers `path → content` from `shadcn add <name> --view`, which prints each file inside box drawing.
  *
@@ -47,7 +45,7 @@ export function parseView(stdout: string): Map<string, string> {
   let path: string | null = null
   let lines: string[] = []
 
-  for (const raw of stdout.replaceAll(ANSI, '').split('\n')) {
+  for (const raw of stripVTControlCharacters(stdout).split('\n')) {
     const header = /^├ (\S+\.tsx?) \(/.exec(raw)
     if (header?.[1]) {
       path = header[1]

@@ -236,7 +236,7 @@ export async function syncDesignMd(paths: SyncPaths): Promise<SyncResult> {
   const css = readFileSync(paths.cssPath, 'utf8')
   const changed: string[] = []
 
-  let existing = ''
+  let existing: string
   try {
     existing = readFileSync(paths.designMdPath, 'utf8')
   } catch {
