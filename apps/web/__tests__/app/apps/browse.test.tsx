@@ -159,7 +159,7 @@ describe('/apps', () => {
     render(await results())
 
     expect(await screen.findByRole('region', { name: 'Utilities' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Utilities See all' })).toHaveAttribute('href', '/categories/utilities')
+    expect(screen.getByRole('link', { name: 'See All, Utilities' })).toHaveAttribute('href', '/categories/utilities')
     expect(screen.queryByRole('region', { name: 'Other' })).toBeNull()
     // The three largest that have a name.
     expect(screen.getByRole('region', { name: 'Entertainment' })).toBeInTheDocument()

@@ -81,7 +81,7 @@ describe('the home page', () => {
     await renderPage(await Home(params))
 
     expect(await screen.findByRole('group', { name: 'Games' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/games')
+    expect(screen.getByRole('link', { name: 'See All, Games' })).toHaveAttribute('href', '/games')
   })
 
   it('shows the latest news with the source as a byline', async () => {

@@ -65,9 +65,9 @@ describe('/games', () => {
         .filter((element) => element.tagName === 'H2')
         .map((title) => title.textContent)
     ).toEqual(['Emulators', 'New and updated', 'Carried by the most sources'])
-    expect(screen.getByRole('link', { name: 'Emulators See all' })).toHaveAttribute('href', '/games/emulators')
-    expect(screen.getByRole('link', { name: 'New and updated See all' })).toHaveAttribute('href', '/games/recent')
-    expect(screen.getByRole('link', { name: 'Carried by the most sources See all' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'See All, Emulators' })).toHaveAttribute('href', '/games/emulators')
+    expect(screen.getByRole('link', { name: 'See All, New and updated' })).toHaveAttribute('href', '/games/recent')
+    expect(screen.getByRole('link', { name: 'See All, Carried by the most sources' })).toHaveAttribute(
       'href',
       '/games/sources'
     )

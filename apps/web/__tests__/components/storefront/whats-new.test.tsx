@@ -31,7 +31,7 @@ describe('whats-new', () => {
     render(<WhatsNew {...props} />)
 
     expect(screen.getByRole('heading', { level: 2, name: "What's New" })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: "What's New Version history" })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: "Version history, What's New" })).toHaveAttribute(
       'href',
       '/apps/delta/versions'
     )

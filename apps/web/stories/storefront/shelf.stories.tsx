@@ -36,7 +36,7 @@ export const Default: Story = {
 export const UnderASectionHeader: Story = {
   render: () => (
     <section>
-      <SectionHeader title='New and updated' href='/apps' linkLabel='See all' />
+      <SectionHeader title='New and updated' href='/apps' linkLabel='See All' />
       <Shelf label='New and updated'>
         {LISTINGS.map((listing) => (
           <div key={listing.app.bundleId} className='w-64 shrink-0 snap-start rounded-2xl bg-card p-4'>

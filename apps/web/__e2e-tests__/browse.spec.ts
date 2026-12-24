@@ -80,7 +80,7 @@ test('Games lists only games, and the old category address lands there', async (
   // Clip is a utility, and Apps has it.
   await expect(main.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
 
-  await main.getByRole('link', { name: /^Emulators/ }).click()
+  await main.getByRole('link', { name: 'See All, Emulators' }).click()
   await expect(page).toHaveURL(/\/games\/emulators$/)
   await expect(main.getByRole('list', { name: 'Emulators' }).getByRole('listitem')).toHaveCount(1)
 

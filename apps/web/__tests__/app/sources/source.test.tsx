@@ -310,7 +310,7 @@ describe('the source page as the product page', () => {
     const news = within(screen.getByRole('region', { name: 'News' }))
 
     expect(news.getByText('Delta 1.7 brings Nintendo DS support')).toBeInTheDocument()
-    expect(news.getByRole('link', { name: /See all/ })).toHaveAttribute('href', `/sources/${SLUG}/news`)
+    expect(news.getByRole('link', { name: /^See All/ })).toHaveAttribute('href', `/sources/${SLUG}/news`)
   })
 
   // The page is kept until the next deployment, so its clock is the index's (ADR 0048).
@@ -338,7 +338,7 @@ describe('the source page as the product page', () => {
     const apps = within(screen.getByRole('region', { name: 'Apps' }))
 
     expect(apps.getAllByRole('link', { name: /^App \d+/ })).toHaveLength(12)
-    expect(apps.getByRole('link', { name: /See all/ })).toHaveAttribute('href', `/sources/${SLUG}/apps`)
+    expect(apps.getByRole('link', { name: /^See All/ })).toHaveAttribute('href', `/sources/${SLUG}/apps`)
   })
 
   it("lists the feed, the website and what a reviewer decided under Information, as the product page's grid", async () => {
