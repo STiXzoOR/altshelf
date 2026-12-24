@@ -8,8 +8,8 @@ import { type VersionRow, versionsTable } from '../schema/versions.ts'
  * The address of a version's archive, or `null` when the version is not one: a PAL version's address is a directory
  * only AltStore PAL reads, and an address that says nothing is not worth offering as a file.
  *
- * Read off the address and not the `kind` column, which holds only what a feed declared, and third-party feeds
- * declare nothing.
+ * Read off the address as well as the `kind` column, which is filled only where the rest of the feed settled what the
+ * address leaves open (`settleKinds`).
  */
 export function archiveUrl(row: Pick<VersionRow, 'assetUrls' | 'downloadUrl' | 'kind'>): string | null {
   const kind = versionKind({ kind: row.kind, downloadURL: row.downloadUrl, assetURLs: row.assetUrls ?? undefined })
