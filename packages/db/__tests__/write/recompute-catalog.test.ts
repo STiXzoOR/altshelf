@@ -107,6 +107,46 @@ describe('recomputeCatalog', () => {
     })
   })
 
+  describe('with a copy dated in the future', () => {
+    const RUN = new Date('2026-12-23T20:45:00.000Z')
+    const app = { bundleId: 'com.x', name: 'X', kinds: ['ipa'] }
+
+    const given = async (db: TestDatabase, ahead: string, real?: string) => {
+      await givenSource(db, { id: 'ahead.example', appCount: 500 })
+      await givenSource(db, { id: 'real.example' })
+      await db.update(sourcesTable).set({ lastFetchedAt: RUN })
+      await givenApp(db, { ...app, sourceId: 'ahead.example', latestDate: ahead })
+      await givenApp(db, { ...app, sourceId: 'real.example', ...(real === undefined ? {} : { latestDate: real }) })
+      await recomputeCatalog(db, ['com.x'])
+      return row(db, 'com.x')
+    }
+
+    it('recommends the newest real one, and dates the app by it', async () => {
+      await withTestDb(async (db) => {
+        expect(await given(db, '2099-01-01', '2026-12-16')).toMatchObject({
+          canonicalSourceId: 'real.example',
+          latestDate: new Date('2026-12-16')
+        })
+      })
+    })
+
+    it('takes a date up to a day ahead for a time zone, as every list does', async () => {
+      await withTestDb(async (db) => {
+        expect((await given(db, '2026-12-24', '2026-12-16'))?.canonicalSourceId).toBe('ahead.example')
+      })
+    })
+
+    it('counts it as no date, and keeps it when there is no other', async () => {
+      await withTestDb(async (db) => {
+        // Neither has a date that counts, so the source with more apps is recommended.
+        expect(await given(db, '2099-01-01')).toMatchObject({
+          canonicalSourceId: 'ahead.example',
+          latestDate: new Date('2099-01-01')
+        })
+      })
+    })
+  })
+
   describe('with a source that stopped answering', () => {
     /** The run's own time, and nothing to do with today's date. */
     const RUN = new Date('2026-12-23T20:45:00.000Z')

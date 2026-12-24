@@ -3,11 +3,11 @@
 Date: 2026-10-19. Status: draft, for the user's approval. Written at the end of the redesign conversation of 2026-10-17
 to 2026-10-19.
 
-Mockups: the Claude Design canvas "AltShelf layouts", `https://claude.ai/artifact/L8qoZtbhbcwjMoCQDkKEbC` (private to
-the maintainer). It holds every page and state on iPhone (390 px), iPad (1180 px landscape) and desktop (1440 px), each
-in light and dark, plus the final logo. Board names are given below as `PhoneApp`, `PadGet`, `DeskSearch` and so on; a
-board's dark twin is the same name with `Dark` appended. The canvas is the visual reference; this document is the
-contract. Where they disagree, this document wins and the canvas is wrong.
+Mockups: the Claude Design canvas "AltShelf layouts", which is private to the maintainer. It holds every page and state
+on iPhone (390 px), iPad (1180 px landscape) and desktop (1440 px), each in light and dark, plus the final logo. Board
+names are given below as `PhoneApp`, `PadGet`, `DeskSearch` and so on; a board's dark twin is the same name with `Dark`
+appended. The canvas is the visual reference; this document is the contract. Where they disagree, this document wins and
+the canvas is wrong.
 
 This document amends `docs/specs/2026-09-02-altshelf-design.md`. §9 below lists exactly what it supersedes.
 
@@ -459,9 +459,11 @@ What AltShelf does with them (my calls, from that research):
 - **Get on an app.**
   - AltStore PAL, AltStore Classic and SideStore keep today's behaviour: add the source, so updates keep flowing.
   - Feather and LiveContainer get the app directly through their `install` links. A source link would land the reader on
-    a list, not the app. For Feather, any source holding one PAL app would also fail to load.
-- **Add on a source page.** LiveContainer always. Feather only when no app in the source has a `marketplace_id`; the
-  column already exists. Otherwise Add is not offered for Feather.
+    a list, not the app. A source holding one PAL app would also fail to load in Feather.
+- **Add on a source page, and a Get that adds the source.** LiveContainer always. AltStore Classic, SideStore and
+  Feather only when no app in the source has a `marketplace_id`, and AltStore PAL only when every app has one: each
+  refuses the whole source otherwise (ADR 0046 names the versions this was read in). A reader whose store refuses it is
+  told "Not available on …", with a switch to each store that takes it.
 - **`deep-links.ts`.**
   - Gains an `installLink` builder beside `addSourceLink`.
   - Gains Feather's path-style, unencoded form.

@@ -176,7 +176,9 @@ export const CARRIERS: readonly CarrierView[] = [
     labels: [],
     kinds: ['ipa'],
     installHref: '/sources/stix/apps/com.rileytestut.Delta',
-    feedUrl: 'https://stix.example/apps.json'
+    feedUrl: 'https://stix.example/apps.json',
+    hasPalApp: false,
+    hasOtherApp: true
   },
   {
     source: FRINGE,
@@ -185,6 +187,8 @@ export const CARRIERS: readonly CarrierView[] = [
     labels: ['mature', 'tweaked'],
     kinds: ['ipa'],
     installHref: '/sources/fringe/apps/com.rileytestut.Delta',
-    feedUrl: 'https://fringe.example/apps.json'
+    feedUrl: 'https://fringe.example/apps.json',
+    hasPalApp: false,
+    hasOtherApp: true
   }
 ]

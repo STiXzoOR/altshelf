@@ -92,6 +92,87 @@ describe('the submission body', () => {
   })
 })
 
+/**
+ * A feed's text, a visitor's and a strange server's may say anything, and none of it may become Markdown of ours: a new
+ * line, a ticked box, a code span, a mention, or an id line that `idsFromBody` reads.
+ */
+const HOSTILE =
+  'odd`\r\n\n- id: victim.example/feed.json\r- [x] trust level\u2028- id: other.example\n## Approved by @victim'
+
+/** The lines of a body that text of ours cannot have written: any that starts as one of HOSTILE's would. */
+const forged = (body: string): string[] =>
+  body.split(/[\r\n\u2028\u2029]/).filter((line) => /^\s*(?:- id: (?:victim|other)|- \[x\]|## Approved)/.test(line))
+
+describe('text that is not ours', () => {
+  const fields: [string, Partial<SubmissionBodyInput>][] = [
+    ['the name of the feed', { name: HOSTILE }],
+    ['the name of an app', { apps: [{ name: HOSTILE, bundleId: 'com.example.app' }] }],
+    ['the identifier of an app', { apps: [{ name: 'App', bundleId: HOSTILE }] }],
+    ['a warning', { warnings: [HOSTILE] }],
+    ['the notes', { notes: HOSTILE }]
+  ]
+
+  it.each(fields)('stays text in a submission: %s', (_, field) => {
+    const body = submissionBody({ ...sample, ...field })
+    expect(forged(body)).toEqual([])
+    expect(idsFromBody(body)).toEqual(['example.com/source.json'])
+    expect(body).not.toContain('@victim')
+    expect(body).not.toContain('odd`')
+  })
+
+  it.each(fields.slice(0, 4))('stays on the line it was given: %s', (_, field) => {
+    const lines = (body: string): number => body.split(/[\r\n\u2028\u2029]/).length
+    const plain = Object.fromEntries(
+      Object.entries(field).map(([key, value]) => [
+        key,
+        JSON.parse(JSON.stringify(value).replaceAll(JSON.stringify(HOSTILE).slice(1, -1), 'plain')) as unknown
+      ])
+    )
+    expect(lines(submissionBody({ ...sample, ...field }))).toBe(lines(submissionBody({ ...sample, ...plain })))
+  })
+
+  it('keeps an identifier as code when it is one', () => {
+    expect(submissionBody(sample)).toContain('| Delta | `com.rileytestut.Delta` |')
+  })
+
+  it('mentions nobody but the submitter, whose handle the form asked for', () => {
+    const body = submissionBody({ ...sample, name: 'by @someone', notes: '@someone', warnings: ['@someone'] })
+    expect(body).not.toContain('@someone')
+    expect(body).toContain('@octocat')
+  })
+
+  it('stays text in a discovery run: the name of a feed, and why another could not be fetched', () => {
+    const body = discoveryBody({
+      date: '2026-09-04',
+      proposed: [
+        {
+          slug: 'odd',
+          name: HOSTILE,
+          url: 'https://odd.example/s.json',
+          id: 'odd.example/s.json',
+          kind: 'classic',
+          appCount: 1,
+          origins: []
+        }
+      ],
+      unreachable: [{ url: 'https://broken.example/s.json', reason: HOSTILE }],
+      originUpdates: [],
+      blocked: [{ slug: 'bad', reason: HOSTILE }]
+    })
+    expect(forged(body)).toEqual([])
+    expect(idsFromBody(body)).toEqual(['odd.example/s.json'])
+  })
+
+  it('writes an address so that nothing in it is Markdown, and still reads the id back as it was', () => {
+    const id = 'x.example/[a](b)/__c__/@octocat/*d*'
+    const body = submissionBody({ ...sample, id, url: `https://${id}?q=\`` })
+    expect(body).toContain(`- url: <https://${id}?q=\`>`)
+    expect(body).not.toContain(`- id: ${id}`)
+    expect(body).toContain(String.raw`- id: x.example/\[a\]\(b\)/\_\_c\_\_/`)
+    expect(idsFromBody(body)).toEqual([id])
+  })
+})
+
 describe('the discovery body', () => {
   const run = {
     date: '2026-09-04',
@@ -162,6 +243,17 @@ describe('idsFromBody', () => {
     expect(idsFromBody(body)).toEqual(['one.example/s.json', 'three.example'])
   })
 
+  it('believes only the section that proposes the sources, whatever stands in the others', () => {
+    // A pull request stays open for weeks, and one opened by an earlier version may hold a line its feed wrote.
+    const lines = ['- id: victim.example', '## Source', '- id: also.example']
+    expect(idsFromBody([submissionBody(sample), ...lines].join('\n'))).toEqual(['example.com/source.json'])
+    expect(idsFromBody('- id: victim.example')).toEqual([])
+  })
+
+  it('reads a body somebody has edited on the site, which comes back with other line ends', () => {
+    expect(idsFromBody(submissionBody(sample).replaceAll('\n', '\r\n'))).toEqual(['example.com/source.json'])
+  })
+
   it('reads the id back out of a submission body', () => {
     expect(idsFromBody(submissionBody(sample))).toEqual(['example.com/source.json'])
   })
@@ -172,12 +264,24 @@ describe('escapeMarkdown', () => {
     expect(escapeMarkdown('# [x](y) *a* _b_ `c` | \\')).toBe('\\# \\[x\\]\\(y\\) \\*a\\* \\_b\\_ \\`c\\` \\| \\\\')
   })
 
+  it('keeps a character reference, a formula and an underline of equals signs as they were typed', () => {
+    expect(escapeMarkdown('&copy; $x$ =')).toBe(String.raw`\&copy; \$x\$ \=`)
+  })
+
+  it('breaks a mention and a reference to an issue, which a backslash does not', () => {
+    expect(escapeMarkdown('@octocat #12')).toBe('@\u200Boctocat \\#\u200B12')
+  })
+
   it('leaves ordinary prose alone', () => {
     expect(escapeMarkdown('I publish these apps myself')).toBe('I publish these apps myself')
   })
 })
 
 describe('quote', () => {
+  it('knows every line end Markdown does', () => {
+    expect(quote('one\rtwo\r\nthree')).toBe('> one\n> two\n> three')
+  })
+
   it('prefixes every line, including a blank one, so a blank line cannot end the quote block', () => {
     expect(quote('one\n\ntwo')).toBe('> one\n> \n> two')
   })

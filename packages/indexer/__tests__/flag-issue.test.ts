@@ -66,6 +66,13 @@ describe('the flag issue', () => {
     expect(body).toContain(String.raw`\| a cell \| \[a link\]\(https://x\.example\)`)
   })
 
+  it('keeps what a publisher wrote on its row, and mentions nobody', () => {
+    const body = flagIssueBody([{ slug: 'odd', flag: 'tweaked', evidence: 'com.a\n\n- [x] done by @octocat' }], now)
+
+    expect(body).toContain(String.raw`com\.a \- \[x\] done by @`)
+    expect(body).not.toContain('@octocat')
+  })
+
   it('closes when there is nothing left to suggest, and leaves the health issue alone', async () => {
     open.set('Sources failing for 7 days', 4)
     open.set('Flags to review', 5)

@@ -381,6 +381,28 @@ describe('catalog.carriers', () => {
     })
   })
 
+  it('puts a copy dated in the future after a real one, as the recommendation does', async () => {
+    await withTestDb(async (db) => {
+      const app = { bundleId: 'com.delta', name: 'Delta', kinds: ['ipa'] }
+      for (const [id, latestDate] of [
+        ['a-official.example', '2026-01-01'],
+        ['b-ahead.example', '2099-01-01'],
+        ['c-real.example', '2026-12-16']
+      ] as const) {
+        await givenSource(db, id, id === 'a-official.example' ? 'official' : 'community')
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate: new Date(latestDate) })
+      }
+      await db.update(sourcesTable).set({ lastFetchedAt: new Date('2026-12-23T20:45:00.000Z') })
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'a-official.example',
+        'c-real.example',
+        'b-ahead.example'
+      ])
+    })
+  })
+
   const givenVersion = async (db: TestDatabase, version: Omit<VersionInsert, 'bundleId'>) =>
     db.insert(versionsTable).values({ bundleId: 'com.delta', ...version })
 
@@ -410,6 +432,27 @@ describe('catalog.carriers', () => {
       })
 
       expect((await catalog.carriers(db, 'com.delta'))[0]?.downloadUrl).toBeNull()
+    })
+  })
+
+  it('says of each carrier’s source what else is in it, which can keep a store away from the app', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'mixed.example', 'official')
+      await givenSource(db, 'plain.example', 'community')
+      const app = { bundleId: 'com.example.app', name: 'Example', kinds: ['ipa'] }
+      const pal = { bundleId: 'com.example.pal', name: 'Pal', kinds: ['pal'], marketplaceId: '1234567890' }
+      await db.insert(appsTable).values([
+        { ...app, sourceId: 'mixed.example' },
+        { ...pal, sourceId: 'mixed.example' },
+        { ...app, sourceId: 'plain.example' }
+      ])
+      await recomputeCatalog(db, ['com.example.app'])
+
+      const rows = await catalog.carriers(db, 'com.example.app')
+      expect(rows.map((row) => [row.source.id, row.hasPalApp, row.hasOtherApp])).toEqual([
+        ['mixed.example', true, true],
+        ['plain.example', false, true]
+      ])
     })
   })
 

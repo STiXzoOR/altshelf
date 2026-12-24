@@ -457,7 +457,6 @@ describe("the token vocabulary is shadcn's", () => {
         'breakpoint-2xl',
         'breakpoint-3xl',
         'font-sans',
-        'font-wordmark',
         'radius-xs',
         'radius-sm',
         'radius-md',

@@ -104,6 +104,11 @@ function DialogContent({
         render={slotted('div', slot, render)}
         className={cn(
           'fixed top-1/2 start-1/2 z-50 flex max-h-[calc(100dvh-var(--spacing)*8)] w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-4xl p-6 text-sm text-popover-foreground outline-none sm:max-w-md',
+          // In the middle of what the on-screen keyboard leaves, which UI SDK measures: `dvh` does not know of a keyboard.
+          // While a reader has zoomed in it stands as without one, or it would have no room for a field, and would follow
+          // their panning so that its ends were never reached. The part on screen is narrower than the page only then.
+          'data-keyboard:[--dialog-zoomed:min(100dvh,calc(max(0px,100vw-var(--visual-viewport-width)-1px)*99))] data-keyboard:[--dialog-middle:calc(var(--visual-viewport-top)+var(--visual-viewport-height)/2)]',
+          'data-keyboard:top-[clamp(calc(var(--dialog-middle)-var(--dialog-zoomed)),50%,calc(var(--dialog-middle)+var(--dialog-zoomed)))] data-keyboard:max-h-[calc(min(100dvh,var(--visual-viewport-height)+var(--dialog-zoomed))-var(--spacing)*8)]',
           surface === 'glass' && 'material-glass-thick',
           OVERLAY_ZOOM_CLASSNAME,
           OVERLAY_UNDER_CLASSNAME,

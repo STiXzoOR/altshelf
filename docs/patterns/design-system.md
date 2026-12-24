@@ -79,7 +79,7 @@ from memory, because a wrong measurement that looks authoritative is worse than 
 
 ```tsx
 // The role, from DESIGN.md's Typography table. A reader looks it up; a reviewer compares it to the App Store.
-<h2 className='text-2xl font-bold lg:text-lg lg:leading-6'>{props.title}</h2>
+<h2 className='text-title-2 font-bold'>{props.title}</h2>
 ```
 
 ### BAD
@@ -141,4 +141,29 @@ the simulator. Measured on 2026-12-24, on iOS 27.0:
     translate: 0 -100%;
   }
 }
+```
+
+## The on-screen keyboard is UI SDK's to measure
+
+An iPhone's keyboard does not change `dvh`, and Safari knows neither `interactive-widget` nor `env(keyboard-inset-*)`.
+UI SDK follows `visualViewport` and writes `data-keyboard`, `--keyboard-inset` and `--visual-viewport-*` on a dialog,
+and on the viewport around a sheet. A surface that can hold a field takes its height from those. Seen on iOS 27.0,
+2026-12-24:
+
+- Safari floats its address and the keyboard's own bar between the end of the visual viewport and the keys, about 100px.
+- The arrows of that bar skip a field that is scrolled out of its box, in a plain page as well. A reader scrolls to it.
+- A field that takes the focus while its sheet still rises is scrolled to from the wrong place. Give the sheet
+  `initialFocus='content'` and move the focus in `onOpenChangeComplete`.
+
+### GOOD
+
+```tsx
+<div className='in-data-keyboard:max-h-(--visual-viewport-height)' />
+```
+
+### BAD
+
+```tsx
+// As tall with the keyboard up as without it.
+<div className='max-h-dvh' />
 ```

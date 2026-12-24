@@ -7,6 +7,7 @@ import {
   Store01Icon
 } from '@hugeicons/core-free-icons'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Wordmark } from '@altshelf/ui/brand/wordmark'
 import { StoreMenu } from '@/components/storefront/store-menu'
 
 /**
@@ -32,7 +33,7 @@ const meta: Meta<typeof StoreMenu> = {
   decorators: [
     (Story) => (
       <div className='flex items-baseline gap-1.5 p-6'>
-        <span className='font-wordmark text-lg font-bold tracking-tight'>AltShelf</span>
+        <Wordmark className='h-3.75' />
         <Story />
       </div>
     )
