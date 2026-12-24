@@ -108,6 +108,14 @@ describe('buildOutput', () => {
     expect((built['apps'] as { name: string }[]).map((app) => app.name)).toEqual(['Two'])
   })
 
+  it('keeps it all the same when its app has a marketplaceID', () => {
+    const folder = { ...pal, version: '3.0.0', downloadURL: 'https://e.com/b/3_0' }
+    const three = { bundleIdentifier: 'com.example.three', name: 'Three', marketplaceID: '42', versions: [folder] }
+    const built = buildOutput(tree({ apps: [...apps, appEntry('com.example.three', three)] }), 'pal')
+
+    expect((built['apps'] as { name: string }[]).map((app) => app.name)).toEqual(['Three', 'Two'])
+  })
+
   it('sorts apps by name, case-insensitively', () => {
     const unsorted = [
       appEntry('b', { bundleIdentifier: 'b', name: 'zebra', versions: [ipa] }),
@@ -180,6 +188,9 @@ describe('prependVersion', () => {
 
     expect(() => prependVersion(app, pal, { source: [app] })).toThrow(/already exists/)
     expect(prependVersion(app, pal, { source: [app, { versions: [ipa] }] })['versions']).toHaveLength(2)
+    expect(() => prependVersion({ ...app, marketplaceID: '42' }, pal, { source: [{ versions: [ipa] }] })).toThrow(
+      /already exists/
+    )
     expect(prependVersion(app, pal, { source: [app], force: true })['versions']).toEqual([pal])
   })
 

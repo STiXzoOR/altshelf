@@ -216,11 +216,16 @@ const versionsOf = (app: Record<string, unknown>): Record<string, unknown>[] =>
 export interface TreeApp {
   data: Record<string, unknown>
   versions: Record<string, unknown>[]
+  marketplaceID: unknown
 }
 
 /** Every app of a tree. A hand-written file may hold anything under `versions`, so only what is a version is kept. */
 export const appsOf = (tree: Tree): TreeApp[] =>
-  tree.apps.map((entry) => ({ data: entry.data, versions: versionsOf(entry.data) }))
+  tree.apps.map((entry) => ({
+    data: entry.data,
+    versions: versionsOf(entry.data),
+    marketplaceID: entry.data['marketplaceID']
+  }))
 
 /**
  * Puts a version at the front of an app's list.
@@ -250,7 +255,10 @@ export function prependVersion(
 
   const versions = versionsOf(app)
   // Settled only to compare: what is written back is what the file said.
-  const [settled] = settleKinds([{ versions: [version, ...versions] }, ...(options.source ?? [])])
+  const [settled] = settleKinds([
+    { marketplaceID: app['marketplaceID'], versions: [version, ...versions] },
+    ...(options.source ?? [])
+  ])
   const [added, ...existing] = (settled?.versions ?? []).map(identity)
   const duplicate = existing.indexOf(added ?? '')
 
