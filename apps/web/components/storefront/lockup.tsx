@@ -59,6 +59,7 @@ interface LabelBadgesProps {
   labels: readonly Label[]
   labelWords: Readonly<Record<Label, string>>
   tone?: 'plain' | 'on-colour' | undefined
+  className?: string | undefined
 }
 
 /** What there is to know about one copy before opening it. `labels` is already in the order it is said. */
@@ -68,7 +69,7 @@ export function LabelBadges(props: LabelBadgesProps) {
   }
 
   return (
-    <span data-slot='lockup-labels' className='mt-1 flex flex-wrap gap-1'>
+    <span data-slot='lockup-labels' className={cn('mt-1 flex flex-wrap gap-1', props.className)}>
       {props.labels.map((label) => (
         <Badge
           key={label}

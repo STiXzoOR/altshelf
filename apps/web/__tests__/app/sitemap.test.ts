@@ -26,7 +26,7 @@ describe('the sitemap', () => {
     expect(urls).toContain('https://altshelf.app/about')
   })
 
-  it.each(['/guide', '/status'])('lists %s, in every language', async (path) => {
+  it.each(['/guide', '/status', '/search'])('lists %s, in every language', async (path) => {
     const page = (await sitemap()).find((entry) => entry.url === `https://altshelf.app${path}`)
 
     expect(page?.alternates?.languages).toEqual({

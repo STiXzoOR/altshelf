@@ -11,12 +11,18 @@ const NEVER = ['/api/', '/_next/', '/_vercel/', '/serwist/']
 /** The submit flow: its address, and the directory with its dialog open. */
 const SUBMIT = new Set(['/submit', ...routing.locales.map((locale) => `/${locale}/submit`)])
 
-/** Whether an address of ours may be kept as a page. What answers it decides the rest. */
+/**
+ * Whether an address of ours may be kept as a page. What answers it decides the rest.
+ *
+ * Not a search: its words are in the address, and what a reader looked for is on their device only where they see it and
+ * can clear it.
+ */
 export function isPage(url: URL): boolean {
   return (
     !NEVER.some((prefix) => url.pathname.startsWith(prefix)) &&
     !SUBMIT.has(url.pathname) &&
-    !url.searchParams.has('submit')
+    !url.searchParams.has('submit') &&
+    !url.searchParams.has('q')
   )
 }
 

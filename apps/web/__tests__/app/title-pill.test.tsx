@@ -7,6 +7,7 @@ import Emulators from '@/app/[locale]/[store]/(hub)/games/emulators/page'
 import Games from '@/app/[locale]/[store]/(hub)/games/page'
 import Guide from '@/app/[locale]/[store]/(hub)/guide/page'
 import News from '@/app/[locale]/[store]/(hub)/news/page'
+import Search from '@/app/[locale]/[store]/(hub)/search/page'
 import Sources from '@/app/[locale]/[store]/(hub)/sources/page'
 import Status from '@/app/[locale]/[store]/(hub)/status/page'
 import { resetHub } from '../helpers/hub.ts'
@@ -33,7 +34,8 @@ describe('the store pill in a page’s title', () => {
     ['Games', () => Games(page)],
     ['Emulators', () => Emulators(page)],
     ['Utilities', () => Category(page)],
-    ['Sources', () => Sources(page)]
+    ['Sources', () => Sources(page)],
+    ['Search', () => Search(page)]
   ])('is on %s', async (title, build) => {
     await renderPage(await build(), { device: 'phone' })
     const pill = screen.getByRole('button', { name: 'Store: Every store' })

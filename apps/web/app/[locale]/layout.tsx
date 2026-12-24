@@ -14,6 +14,7 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/toaster'
 import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
+import { TAB_TITLE } from '@/lib/tab-title'
 import { QueryProvider } from '@/modules/hub/query-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
   // What completes a page's canonical link, its preview address and its share image. Next guesses this from Vercel's
   // variables when it is missing, and leaves the canonical relative, so a copy elsewhere would vouch for itself.
   metadataBase: new URL(siteUrl('/')),
-  title: { default: 'AltShelf', template: '%s · AltShelf' },
+  title: { default: 'AltShelf', template: TAB_TITLE },
   description: 'Every AltStore source, on one shelf.',
   // `default` keeps the clock readable in both schemes: `black-translucent` draws it white over a light page. Next writes
   // `capable` without the older `apple-` prefix, and iOS needs neither: the manifest's `standalone` says the same.

@@ -26,7 +26,8 @@ const TOP = 'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-
  * It is a server component with no state.
  */
 interface PageTitleProps {
-  title: string
+  /** Text, or what writes it. */
+  title: React.ReactNode
   /** One sentence under the title, in the caller's words. */
   lede?: string
   /** A control that belongs to the page: the submit link on the directory. */

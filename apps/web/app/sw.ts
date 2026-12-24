@@ -9,7 +9,7 @@
  * | `assets`   | scripts, styles and fonts, by name    | cache first: a name is its content        | 200, 30 days unused |
  * | `artwork`  | what `/_next/image` answers           | the kept one, and asks for the next time  | 150, 30 days unused |
  *
- * Everything else goes to the network as if there were no worker: the API, the submit flow, everything that is not a
+ * Everything else goes to the network as if there were no worker: a search, the API, the submit flow, everything that is not a
  * GET, and every other origin. Serwist's own list of caches keeps some of each, so it is not used.
  *
  * The router's own requests are never kept. Each depends on the page it was asked from, and one can be a 200 with an

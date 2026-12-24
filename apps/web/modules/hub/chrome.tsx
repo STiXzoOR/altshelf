@@ -12,12 +12,13 @@ import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
+import { useSuggestions } from '@/modules/hub/use-suggestions'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
-import { type HubTab, hubTabs } from '@/modules/shell/tabs'
+import { type HubTab, hubTabs, SEARCH_HREF } from '@/modules/shell/tabs'
 import { useStoreOptions } from '@/modules/shell/use-store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
 
@@ -85,8 +86,7 @@ export function HubChrome(props: HubChromeProps) {
   const page = props.section === 'search' || props.section === 'guide' ? undefined : props.section
   const tabs = hubTabs(nav, props.category === undefined ? page : 'apps')
   const items = hubTabs(nav, props.category === undefined ? page : undefined)
-  // The results are the Apps page until Search has one of its own.
-  const search = { href: '/apps', label: nav('searchPlaceholder'), current: props.section === 'search' }
+  const search = { href: SEARCH_HREF, label: nav('searchPlaceholder'), current: props.section === 'search' }
 
   const sidebar = {
     homeHref: '/',
@@ -101,10 +101,12 @@ export function HubChrome(props: HubChromeProps) {
     guide: { href: '/guide', label: guide('title'), icon: InformationCircleIcon, current: props.section === 'guide' },
     settings: <Settings trigger={<SidebarSettingsRow label={preferences('title')} />} />,
     search: {
-      label: nav('searchLabel'),
+      label: nav('searchFieldLabel'),
       placeholder: nav('searchPlaceholder'),
       action: localePath(locale, '/apps'),
-      path: '/apps'
+      path: '/apps',
+      remembers: true,
+      suggestions: useSuggestions()
     },
     categories
   }

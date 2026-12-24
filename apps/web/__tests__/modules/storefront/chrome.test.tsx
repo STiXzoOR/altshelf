@@ -40,6 +40,15 @@ describe('the storefront chrome, inside the hub', () => {
     expect(within(sidebar).getByRole('link', { name: 'Apps' })).toHaveAttribute('href', '/apps')
   })
 
+  it('suggests nothing from the whole catalogue in the field that searches this source', async () => {
+    renderChrome()
+    const form = screen.getByRole('search', { name: 'Search apps' })
+    await userEvent.click(within(form).getByRole('searchbox'))
+    await vi.dynamicImportSettled()
+
+    expect(within(form).queryByRole('combobox')).toBeNull()
+  })
+
   it('lists the source’s own sections as a group named for it, marking the one the reader is in', () => {
     const view = renderChrome('apps')
     const group = view.container.querySelector('[data-slot="sidebar-sections"]') as HTMLElement
@@ -66,7 +75,7 @@ describe('the storefront chrome, inside the hub', () => {
 
     expect(within(tabs).getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
     expect(within(tabs).getByRole('link', { name: 'Apps' })).not.toHaveAttribute('aria-current')
-    expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/apps')
+    expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search')
   })
 
   it('has the source’s own pages in the tablet’s panel', async () => {
