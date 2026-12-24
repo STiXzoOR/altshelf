@@ -86,6 +86,21 @@ describe('/status', () => {
     }
   })
 
+  it('says what each of its parts is, for a browser that forgets once a phone lays them out as lines', async () => {
+    render(await Status(params), { device: 'phone' })
+    const table = screen.getByRole('table', { name: 'Couldn’t be read' })
+    const roles = (selector: string) => [
+      ...new Set([...table.querySelectorAll(selector)].map((part) => part.getAttribute('role')))
+    ]
+
+    expect(table).toHaveAttribute('role', 'table')
+    expect(roles('thead, tbody')).toEqual(['rowgroup'])
+    expect(roles('tr')).toEqual(['row'])
+    expect(roles('thead th')).toEqual(['columnheader'])
+    expect(roles('tbody th')).toEqual(['rowheader'])
+    expect(roles('td')).toEqual(['cell'])
+  })
+
   it('names the date on a phone, where no head stands over it', async () => {
     render(await Status(params), { device: 'phone' })
 

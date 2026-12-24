@@ -64,7 +64,8 @@ interface HealthTableProps {
 
 /*
  * Three columns from an iPad on, and one on a phone, where a row is its three lines. Only the phone's takes the table
- * apart: some browsers stop reading out a table whose parts are laid out as anything else.
+ * apart, and an older Safari then no longer reads it out as a table (WebKit bug 257458). So each part says its own role,
+ * though it repeats what the element means.
  */
 const LINE = 'max-md:block md:border-b md:border-border md:px-5 md:py-3 md:group-last/row:border-b-0'
 const DETAIL = 'text-callout text-muted-foreground md:text-body'
@@ -72,12 +73,17 @@ const DETAIL = 'text-callout text-muted-foreground md:text-body'
 export function HealthTable(props: HealthTableProps) {
   return (
     <Card className={GUIDE_CARD}>
-      <table aria-label={props.label} className='w-full border-separate border-spacing-0 max-md:block md:table-fixed'>
-        <thead className='max-md:sr-only'>
-          <tr>
+      <table
+        role='table'
+        aria-label={props.label}
+        className='w-full border-separate border-spacing-0 max-md:block md:table-fixed'
+      >
+        <thead role='rowgroup' className='max-md:sr-only'>
+          <tr role='row'>
             {props.heads.map((head) => (
               <th
                 key={head}
+                role='columnheader'
                 scope='col'
                 className='border-b border-border px-5 py-3 text-start text-callout font-semibold text-muted-foreground last:w-1/4 nth-2:w-5/12'
               >
@@ -86,14 +92,15 @@ export function HealthTable(props: HealthTableProps) {
             ))}
           </tr>
         </thead>
-        <tbody className='max-md:block'>
+        <tbody role='rowgroup' className='max-md:block'>
           {props.rows.map((row) => (
             // The whole row is the link: its `::after` lies over the row, which is what `relative` is for.
             <tr
               key={row.href}
+              role='row'
               className='group/row relative hover:bg-muted max-md:block max-md:border-b max-md:border-border max-md:px-4 max-md:py-3 max-md:last:border-b-0'
             >
-              <th scope='row' className={cn(LINE, 'text-start text-title-3 font-semibold')}>
+              <th scope='row' role='rowheader' className={cn(LINE, 'text-start text-title-3 font-semibold')}>
                 <IntentLink
                   href={row.href}
                   className='block truncate outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30 focus-visible:after:ring-inset'
@@ -101,8 +108,10 @@ export function HealthTable(props: HealthTableProps) {
                   {row.name}
                 </IntentLink>
               </th>
-              <td className={cn(LINE, DETAIL)}>{row.reason}</td>
-              <td className={cn(LINE, DETAIL, 'tabular-nums')}>
+              <td role='cell' className={cn(LINE, DETAIL)}>
+                {row.reason}
+              </td>
+              <td role='cell' className={cn(LINE, DETAIL, 'tabular-nums')}>
                 {row.lastRead === null ? (
                   props.neverRead
                 ) : (
