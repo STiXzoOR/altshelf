@@ -312,6 +312,19 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
+  it('takes a carrier’s size of nothing for no size', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await db.update(appsTable).set({ size: 0 })
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      const app = await canonicalAppOf(BUNDLE_ID)
+      expect(app?.carriers).toHaveLength(1)
+      expect(app?.carriers[0]).not.toHaveProperty('size')
+    })
+  })
+
   it('reads a canonical app as the catalogue knows it, with every carrier', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)

@@ -73,7 +73,7 @@ describe('screenshots', () => {
 
   it.each([
     ['a tall one', PORTRAIT, `${DESKTOP_QUERY} 250px, 217px`],
-    ['a wide one', LANDSCAPE, `${DESKTOP_QUERY} 560px, (width >= 600px) 480px, 80vw`]
+    ['a wide one', LANDSCAPE, `${DESKTOP_QUERY} 560px, min(80vw, 480px)`]
   ])('asks for %s at the width it is drawn at', (_shape, shot, sizes) => {
     expect(imageOf(show([shot]))).toHaveAttribute('sizes', sizes)
   })
@@ -105,7 +105,17 @@ describe('screenshots', () => {
 
     await waitFor(() => expect(tileOf(view).style.aspectRatio).toBe('1600 / 900'))
     expect(tileOf(view)).toHaveClass('w-[min(80vw,480px)]')
-    expect(imageOf(view)).toHaveAttribute('sizes', `${DESKTOP_QUERY} 560px, (width >= 600px) 480px, 80vw`)
+    expect(imageOf(view)).toHaveAttribute('sizes', `${DESKTOP_QUERY} 560px, min(80vw, 480px)`)
+  })
+
+  it('asks for no other files when it takes another shape, or one the optimiser refused would be asked for again', async () => {
+    const view = show([UNMEASURED])
+    const before = imageOf(view).getAttribute('srcset')
+    expect(before).toMatch(/_next\/image/)
+    arrive(imageOf(view), 1600, 900)
+    await waitFor(() => expect(tileOf(view).style.aspectRatio).toBe('1600 / 900'))
+
+    expect(imageOf(view).getAttribute('srcset')).toBe(before)
   })
 
   it('takes those still to come for the shape of the first that came, so a shelf of wide ones is no taller than they are', async () => {

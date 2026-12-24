@@ -6,6 +6,7 @@ const PERMISSION_KEYS = {
   NFCReaderUsageDescription: 'nfc',
   NSAlarmKitUsageDescription: 'alarms',
   NSAppleMusicUsageDescription: 'music',
+  NSAudioCaptureUsageDescription: 'audioRecording',
   NSBluetoothAlwaysUsageDescription: 'bluetooth',
   NSBluetoothPeripheralUsageDescription: 'bluetooth',
   NSCalendarsFullAccessUsageDescription: 'calendars',
@@ -29,12 +30,16 @@ const PERMISSION_KEYS = {
   NSMotionUsageDescription: 'motion',
   NSNearbyInteractionAllowOnceUsageDescription: 'nearby',
   NSNearbyInteractionUsageDescription: 'nearby',
+  NSNotificationsUsageDescription: 'notifications',
   NSPhotoLibraryAddUsageDescription: 'photos',
   NSPhotoLibraryUsageDescription: 'photos',
   NSRemindersFullAccessUsageDescription: 'reminders',
   NSRemindersUsageDescription: 'reminders',
+  NSScreenCaptureUsageDescription: 'screenRecording',
   NSSiriUsageDescription: 'siri',
   NSSpeechRecognitionUsageDescription: 'speech',
+  NSUserNotificationUsageDescription: 'notifications',
+  NSUserNotificationsUsageDescription: 'notifications',
   NSUserTrackingUsageDescription: 'tracking'
 } as const satisfies Readonly<Record<string, string>>
 

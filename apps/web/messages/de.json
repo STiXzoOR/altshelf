@@ -378,6 +378,9 @@
     "reminders": "Erinnerungen",
     "siri": "Siri",
     "speech": "Spracherkennung",
-    "tracking": "Tracking"
+    "tracking": "Tracking",
+    "screenRecording": "Bildschirmaufnahme",
+    "audioRecording": "Audioaufnahme",
+    "notifications": "Mitteilungen"
   }
 }

@@ -436,6 +436,9 @@
     "reminders": "Reminders",
     "siri": "Siri",
     "speech": "Speech recognition",
-    "tracking": "Tracking"
+    "tracking": "Tracking",
+    "screenRecording": "Screen recording",
+    "audioRecording": "Audio recording",
+    "notifications": "Notifications"
   }
 }

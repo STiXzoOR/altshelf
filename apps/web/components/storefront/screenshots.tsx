@@ -57,9 +57,13 @@ const isWide = (shape: Shape): boolean => shape.width >= shape.height
 const byDevice = (left: Screenshot, right: Screenshot): number =>
   Number(left.device === 'ipad') - Number(right.device === 'ipad')
 
+/**
+ * `min()` rather than a query for a wide one on a phone. `next/image` reads a bare `vw` and offers other files for it, so a
+ * picture that turned out wide would be asked for again, and one that the optimiser had refused would fail for good.
+ */
 function sizesOf(shape: Shape): string {
   if (isWide(shape)) {
-    return `${DESKTOP_QUERY} ${WIDTH.desktop}px, (width >= 600px) ${WIDTH.touch}px, 80vw`
+    return `${DESKTOP_QUERY} ${WIDTH.desktop}px, min(80vw, ${WIDTH.touch}px)`
   }
   const widthAt = (tall: number): number => Math.ceil((tall * shape.width) / shape.height)
 
