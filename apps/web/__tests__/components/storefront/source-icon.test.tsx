@@ -38,6 +38,22 @@ describe('source-icon', () => {
     expect(image).not.toHaveClass('before:bg-muted', 'after:content-[attr(data-initial)]')
   })
 
+  it('takes the initial away once the picture is there, which may be see-through', () => {
+    const view = render(<SourceIcon source={STIX} />)
+
+    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('group/icon')
+    expect(view.container.querySelector('[data-slot="source-icon-fallback"]')).toHaveClass(
+      'group-has-[img[data-loaded]:not([data-broken])]/icon:invisible'
+    )
+  })
+
+  it('shows the initial of a mature source and asks for no picture, since nothing here lifts a blur', () => {
+    const view = render(<SourceIcon source={{ ...STIX, sensitive: true }} />)
+
+    expect(view.container.querySelector('img')).toBeNull()
+    expect(view.container.querySelector('[data-slot="source-icon-fallback"]')?.textContent).toBe('S')
+  })
+
   it('asks the optimiser for the size it is painted at: the chart card box for a tile, 194 for the hero', () => {
     const tile = render(<SourceIcon source={STIX} />)
     expect(tile.container.querySelector('[data-slot="source-icon-image"]')).toHaveAttribute('sizes', '96px')

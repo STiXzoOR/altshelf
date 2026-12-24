@@ -17,6 +17,9 @@ import * as React from 'react'
  * event does not bubble, so it is caught in the capture phase at the document; an image that failed before this
  * mounted is found on mount. An image the optimiser could not serve — a format it refuses, a file over its limit
  * — is retried once with the file as published, which is what an unoptimised host gets anyway.
+ *
+ * An icon that has come is marked `data-loaded`, and the initial behind it goes: a logo with see-through parts would
+ * show it.
  */
 const MARGIN = '160px'
 
@@ -54,6 +57,15 @@ function fail(image: HTMLImageElement): void {
   image.dataset['broken'] = ''
 }
 
+/** The icons, which have an initial behind them that a picture with see-through parts would show. */
+const ICON = '[data-slot="app-icon-image"], [data-slot="source-icon-image"]'
+
+function arrive(image: HTMLImageElement): void {
+  if (image.matches(ICON)) {
+    image.dataset['loaded'] = ''
+  }
+}
+
 /** Complete with nothing decoded, and an address it was given: the failure happened before anyone listened. */
 function failedAlready(image: HTMLImageElement): boolean {
   return image.complete && image.naturalWidth === 0 && image.getAttribute('src') !== null
@@ -66,10 +78,22 @@ export function DeferredImages() {
         fail(event.target)
       }
     }
+    const onLoad = (event: Event) => {
+      if (event.target instanceof HTMLImageElement) {
+        arrive(event.target)
+      }
+    }
+    const stopListening = () => {
+      document.removeEventListener('error', onError, true)
+      document.removeEventListener('load', onLoad, true)
+    }
     document.addEventListener('error', onError, true)
+    document.addEventListener('load', onLoad, true)
     for (const image of document.images) {
       if (failedAlready(image)) {
         fail(image)
+      } else if (image.complete && image.naturalWidth > 0) {
+        arrive(image)
       }
     }
 
@@ -77,9 +101,7 @@ export function DeferredImages() {
       for (const image of document.querySelectorAll<HTMLImageElement>(SELECTOR)) {
         reveal(image)
       }
-      return () => {
-        document.removeEventListener('error', onError, true)
-      }
+      return stopListening
     }
 
     const observer = new IntersectionObserver(
@@ -115,7 +137,7 @@ export function DeferredImages() {
     additions.observe(document.body, { childList: true, subtree: true })
 
     return () => {
-      document.removeEventListener('error', onError, true)
+      stopListening()
       additions.disconnect()
       observer.disconnect()
     }

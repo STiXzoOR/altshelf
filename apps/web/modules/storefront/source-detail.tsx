@@ -119,12 +119,7 @@ export function SourceHero(props: SourceHeroProps) {
 
   return (
     <>
-      <ProductBar
-        title={source.name}
-        back={back}
-        icon={source.sensitive ? undefined : <SourceIcon source={source} />}
-        action={props.barAction}
-      />
+      <ProductBar title={source.name} back={back} icon={<SourceIcon source={source} />} action={props.barAction} />
       <Hero
         variant='source'
         title={source.name}

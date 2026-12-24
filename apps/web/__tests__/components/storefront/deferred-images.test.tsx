@@ -54,6 +54,35 @@ describe('deferred-images', () => {
     expect(two).not.toHaveAttribute('src')
   })
 
+  it('marks an icon that has come, now or before it mounted, and nothing else', () => {
+    const icons = (
+      <>
+        <img data-slot='app-icon-image' src='https://icons.example.invalid/early.png' alt='early' />
+        <img data-slot='source-icon-image' src='https://icons.example.invalid/late.png' alt='late' />
+        <img src='https://icons.example.invalid/shot.png' alt='shot' />
+      </>
+    )
+    const view = render(<>{icons}</>)
+    const early = screen.getByAltText('early')
+    Object.defineProperty(early, 'complete', { value: true, configurable: true })
+    Object.defineProperty(early, 'naturalWidth', { value: 64, configurable: true })
+    view.rerender(
+      <>
+        {icons}
+        <DeferredImages />
+      </>
+    )
+
+    expect(screen.getByAltText('early')).toHaveAttribute('data-loaded')
+    expect(screen.getByAltText('late')).not.toHaveAttribute('data-loaded')
+    act(() => {
+      screen.getByAltText('late').dispatchEvent(new Event('load'))
+      screen.getByAltText('shot').dispatchEvent(new Event('load'))
+    })
+    expect(screen.getByAltText('late')).toHaveAttribute('data-loaded')
+    expect(screen.getByAltText('shot')).not.toHaveAttribute('data-loaded')
+  })
+
   it('renders nothing of its own', () => {
     const view = render(<DeferredImages />)
 
