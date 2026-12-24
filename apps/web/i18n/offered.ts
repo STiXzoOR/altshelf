@@ -5,10 +5,11 @@
  * and nothing announces it; the reader's own switch still leads there. The day a catalogue has every word, its pages have
  * addresses of their own and the sitemap names them, with nothing to change here.
  *
- * Only the server reads this: it holds every catalogue.
+ * Only the server reads this: it holds every catalogue. The build has compiled them, so they are modules by then and not
+ * the JSON that an import attribute would promise. A word that is missing is empty in either form.
  */
-import german from '../messages/de.json' with { type: 'json' }
-import english from '../messages/en-GB.json' with { type: 'json' }
+import german from '../messages/de.json'
+import english from '../messages/en-GB.json'
 import { type Locale, routing } from './routing.ts'
 
 type Catalogue = Readonly<Record<string, Readonly<Record<string, string>>>>
