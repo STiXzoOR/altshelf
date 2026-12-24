@@ -113,7 +113,7 @@ export function recordedComponents(): Set<string> {
  * oxfmt. The sort matters as much as the formatting — the registry ships its imports in authoring order and
  * `pnpm lint:fix` reorders ours, which on its own makes nearly every component look changed.
  *
- * The scratch directory lives inside the repository because oxlint resolves `.oxlintrc.json` from the file's own
+ * The scratch directory lives inside the repository because oxlint resolves `oxlint.config.ts` from the file's own
  * path, and a file in the system temp directory would be linted with default rules.
  */
 async function normalise(source: string, name: string, scratch: string): Promise<string> {

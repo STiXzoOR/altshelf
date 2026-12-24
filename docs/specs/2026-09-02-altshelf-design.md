@@ -305,9 +305,10 @@ considered decision recorded in §4.
 | Performance              | Lighthouse CI with `budgets.json`; size-limit on client bundles | CI                                                    |
 | Conventions              | tests under `apps/web/__tests__/conventions/` (§15)             | CI                                                    |
 
-**`.oxlintrc.json`** at the root, ported from the maintainer's next-apps monorepo so one rule set governs both projects:
-seventy-odd rules, three overrides — the Next.js rules scoped to source files, and end-to-end tests and stories exempt
-from `no-empty-pattern` and `rules-of-hooks` — and the AltShelf-specific additions below. The two `vitest` rules
+**`oxlint.config.ts`** at the root, over Cloudflare's preset since 2026-12-24 (`docs/patterns/code-style.md` §13). Our
+own rules were ported from the maintainer's next-apps monorepo so one rule set governs both projects: seventy-odd rules,
+three overrides — the Next.js rules scoped to source files, and end-to-end tests and stories exempt from
+`no-empty-pattern` and `rules-of-hooks` — and the AltShelf-specific additions below. The two `vitest` rules
 `valid-expect` and `require-to-throw-message` are off: they are jest-derived and do not know that vitest's `expect`
 takes a second message argument. The abridged shape:
 
@@ -396,7 +397,7 @@ to add a source, how to add a component, how to run the parser corpus, the `chec
 (Contributor Covenant 2.1), `SECURITY.md` (contact address, takedown process), `AGENTS.md` with `CLAUDE.md` symlinked to
 it, `CONTEXT.md` (domain vocabulary: source, feed, app, listing, version, kind, trust, flag, origin, canonical),
 `DESIGN.md` (§8.5; also records the preset code and links the drift ledger), `.editorconfig`, `.node-version`, `.npmrc`,
-`.oxlintrc.json`, `.oxfmtrc.jsonc`, `lefthook.yml`, `commitlint.config.mjs`, `renovate.json`, `turbo.json`,
+`oxlint.config.ts`, `.oxfmtrc.jsonc`, `lefthook.yml`, `commitlint.config.mjs`, `renovate.json`, `turbo.json`,
 `pnpm-workspace.yaml`, `knip.json`, `lighthouserc.json`, `budgets.json`, `.mcp.json` (next-devtools, shadcn and Vercel
 MCP servers for contributors using agents), `.vscode/settings.json` and `.vscode/extensions.json` (oxc, Tailwind,
 Playwright).

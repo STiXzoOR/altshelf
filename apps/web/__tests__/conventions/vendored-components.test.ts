@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import config from '../../../../oxlint.config.ts'
 
 /**
  * `packages/ui/src/components/` holds two kinds of file: components vendored from the shadcn registry, which
@@ -29,15 +30,8 @@ const HAND_WRITTEN = [
 
 const HOUSE_RULES = ['altshelf-style/no-inline-object-type', 'altshelf-style/no-object-destructuring']
 
-interface OxlintOverride {
-  files: string[]
-  rules?: Record<string, string>
-}
-
-const config = JSON.parse(readFileSync(join(root, '.oxlintrc.json'), 'utf8')) as { overrides: OxlintOverride[] }
-
 const overrideFor = (state: string) =>
-  config.overrides.find(
+  config.overrides?.find(
     (override) =>
       override.files.some((glob) => glob.startsWith('packages/ui/src/components/')) &&
       HOUSE_RULES.every((rule) => override.rules?.[rule] === state)
