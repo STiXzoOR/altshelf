@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/storefront/empty-state'
 import { LockupList } from '@/components/storefront/lockup-list'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
+import { EMULATORS_LIMIT } from '@/data/hub-types'
 import { HubChrome } from '@/modules/hub/chrome'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -28,7 +29,7 @@ export default async function EmulatorsPage(props: PageProps<'/[locale]/[store]/
   const params = await props.params
   setRequestLocale(params.locale)
   const store = storeOf(params.store)
-  const emulators = await hub().emulators(store)
+  const emulators = await hub().emulators(store, EMULATORS_LIMIT)
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const labels = await getTranslations('labels')

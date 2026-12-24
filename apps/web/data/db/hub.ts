@@ -109,9 +109,9 @@ export async function shelvesOf(store: StoreFilter, category?: CategoryScope): P
   const scope = scopeOf(store)
   const now = await instantOf()
   const [featured, recent, popular, categories] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE, category, scope),
+    catalog.featured(db, FEATURED_SIZE, category, scope, now),
     catalog.shelf(db, category ?? 'recent', SHELF_SIZE, scope, now),
-    catalog.shelf(db, category === undefined ? 'popular' : { ...category, by: 'popular' }, SHELF_SIZE, scope),
+    catalog.shelf(db, category === undefined ? 'popular' : { ...category, by: 'popular' }, SHELF_SIZE, scope, now),
     // One category alone has none to divide into.
     category !== undefined && 'only' in category ? [] : catalog.categories(db, scope, category)
   ])
@@ -134,9 +134,9 @@ export async function shelvesOf(store: StoreFilter, category?: CategoryScope): P
   ]
 }
 
-/** Every emulator in Games, for its shelf there and for the list behind it. */
-export async function emulatorsOf(store: StoreFilter): Promise<readonly Listing[]> {
-  return (await catalog.emulators(handle(), scopeOf(store))).map(toCatalogListing)
+/** The emulators in Games, for its shelf there and for the list behind it. */
+export async function emulatorsOf(store: StoreFilter, limit: number): Promise<readonly Listing[]> {
+  return (await catalog.emulators(handle(), limit, scopeOf(store), await instantOf())).map(toCatalogListing)
 }
 
 /** How many of a category's most carried apps its share image chooses from. */
@@ -154,11 +154,12 @@ const CATEGORY_SOURCES = 10
 export async function categoryFrontOf(category: string, store: StoreFilter): Promise<CategoryFront | null> {
   const db = handle()
   const scope = scopeOf(store)
+  const now = await instantOf()
   const inIt: SearchFilters = { match: 'all', category }
   const [total, featured, popular, top] = await Promise.all([
     catalog.searchTotal(db, '', { ...inIt, ...(scope === undefined ? {} : { kinds: scope.kinds }) }),
-    catalog.featured(db, FEATURED_SIZE, { only: category }, scope),
-    catalog.shelf(db, { only: category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
+    catalog.featured(db, FEATURED_SIZE, { only: category }, scope, now),
+    catalog.shelf(db, { only: category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope, now),
     sources.top(db, CATEGORY_SOURCES, category, scope)
   ])
   if (total === 0 && (scope === undefined || (await catalog.searchTotal(db, '', inIt)) === 0)) {

@@ -130,6 +130,9 @@ export interface SearchQuery {
 /** How many sources one page of the directory lists: the seam pages by it, and the page paginates by it. */
 export const DIRECTORY_PAGE_SIZE = 24
 
+/** How many emulators their page lists. It has no second page, and a rule that took every game for one stops here. */
+export const EMULATORS_LIMIT = 200
+
 /** What the directory page is asked for. */
 export interface DirectoryQuery {
   trust?: Trust
@@ -148,8 +151,8 @@ export interface HubRepository {
   today(store: StoreFilter): Promise<TodayFront>
   /** The whole catalogue's shelves, or one side's: Apps is everything but games, and Games only them. */
   shelves(store: StoreFilter, scope?: CategoryScope): Promise<readonly Shelf[]>
-  /** Every emulator in Games, the most carried first. */
-  emulators(store: StoreFilter): Promise<readonly Listing[]>
+  /** The emulators in Games, the most carried first. */
+  emulators(store: StoreFilter, limit: number): Promise<readonly Listing[]>
   categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
   categories(store: StoreFilter): Promise<readonly CategoryCount[]>
   directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>

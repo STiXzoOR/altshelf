@@ -118,7 +118,7 @@ describe('/games/emulators', () => {
     stubHub({ emulators })
     render(await EmulatorsPage(page('pal')))
 
-    expect(emulators).toHaveBeenCalledWith('pal')
+    expect(emulators).toHaveBeenCalledWith('pal', 200)
     expect(screen.getByText(/^No app in Emulators can be installed/)).toBeInTheDocument()
   })
 

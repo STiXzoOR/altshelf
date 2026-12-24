@@ -164,8 +164,9 @@ describe('the hub reads the catalogue', () => {
         kinds: ['ipa']
       })
 
-      expect((await emulatorsOf('all')).map((listing) => listing.app.name)).toEqual(['Emulator'])
-      expect(await emulatorsOf('pal')).toEqual([])
+      expect((await emulatorsOf('all', 5)).map((listing) => listing.app.name)).toEqual(['Emulator'])
+      expect(await emulatorsOf('pal', 5)).toEqual([])
+      expect(await emulatorsOf('all', 0)).toEqual([])
     })
   })
 
@@ -535,6 +536,28 @@ describe('the hub reads under a reader’s store (ADR 0043)', () => {
       expect(games?.total).toBe(1)
       expect(games?.popular.map((listing) => listing.app.name)).toEqual(['Delta'])
       expect(await categoryFrontOf('lifestyle', 'all')).toBeNull()
+    })
+  })
+
+  it('leads a page with nothing whose feed dates it in the future, while anything else may lead', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { lastFetchedAt: new Date('2026-09-04T12:00:00.000Z') })
+      for (const [name, date] of [
+        ['Mistaken', '2036-01-01'],
+        ['New', '2026-09-04']
+      ] as const) {
+        await db.insert(catalogTable).values({
+          bundleId: `com.${name}`,
+          canonicalSourceId: 'stix.example',
+          name,
+          category: 'utilities',
+          screenshots: [{ url: 'https://cdn.example.invalid/1.png', width: 100, height: 200 }],
+          latestDate: new Date(date)
+        })
+      }
+
+      expect((await categoryFrontOf('utilities', 'all'))?.featured[0]?.app.name).toBe('New')
+      expect((await shelvesOf('all'))[0]?.listings[0]?.app.name).toBe('New')
     })
   })
 

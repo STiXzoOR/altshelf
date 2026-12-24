@@ -14,7 +14,7 @@ import { getTranslations } from 'next-intl/server'
 import type { AppView, Listing, SourceView, Trust } from '@altshelf/constants/catalog'
 import { CATEGORIES } from '@altshelf/core/categories'
 import { hub } from '@/data/hub'
-import type { CategoryScope } from '@/data/hub-types'
+import { type CategoryScope, EMULATORS_LIMIT } from '@/data/hub-types'
 import { repository } from '@/data/repository'
 import { share } from '@/data/share'
 import type { SourceDetail } from '@/data/types'
@@ -136,7 +136,7 @@ export async function gamesCard(locale: string): Promise<OgCard> {
 
 export async function emulatorsCard(locale: string): Promise<OgCard> {
   const t = await getTranslations({ locale, namespace: 'hub' })
-  const emulators = await hub().emulators('all')
+  const emulators = await hub().emulators('all', EMULATORS_LIMIT)
 
   return {
     shape: 'list',

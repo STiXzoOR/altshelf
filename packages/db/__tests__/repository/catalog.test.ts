@@ -927,6 +927,31 @@ describe('the catalogue on either side of games', () => {
   })
 })
 
+describe('what the most sources carry, dated after the last run', () => {
+  it('breaks a tie as if it had no date, on the shelf and among the emulators', async () => {
+    await withTestDb(async (db) => {
+      for (const [bundleId, date] of [
+        ['com.a.mistaken', '2036-01-01'],
+        ['com.b.new', '2026-09-09']
+      ] as const) {
+        await db.insert(catalogTable).values({
+          bundleId,
+          canonicalSourceId: 'a.example',
+          name: bundleId,
+          category: 'games',
+          emulator: true,
+          latestDate: new Date(date)
+        })
+      }
+      const run = new Date('2026-09-10')
+      const wanted = ['com.b.new', 'com.a.mistaken']
+
+      expect((await catalog.shelf(db, 'popular', 10, undefined, run)).map((row) => row.bundleId)).toEqual(wanted)
+      expect((await catalog.emulators(db, 10, undefined, run)).map((row) => row.bundleId)).toEqual(wanted)
+    })
+  })
+})
+
 describe('catalog.emulators', () => {
   it('answers every game the run decided is an emulator, the most carried first, and only what the store installs', async () => {
     await withTestDb(async (db) => {
@@ -948,8 +973,9 @@ describe('catalog.emulators', () => {
       // A reviewer can call anything an emulator, and Games lists only games.
       await given('com.terminal', 20, 'developer', true)
 
-      expect((await catalog.emulators(db)).map((row) => row.bundleId)).toEqual(['com.many', 'com.pal', 'com.few'])
-      expect((await catalog.emulators(db, { kinds: ['ipa'] })).map((row) => row.bundleId)).toEqual([
+      expect((await catalog.emulators(db, 10)).map((row) => row.bundleId)).toEqual(['com.many', 'com.pal', 'com.few'])
+      expect((await catalog.emulators(db, 1)).map((row) => row.bundleId)).toEqual(['com.many'])
+      expect((await catalog.emulators(db, 10, { kinds: ['ipa'] })).map((row) => row.bundleId)).toEqual([
         'com.many',
         'com.few'
       ])
@@ -1063,6 +1089,17 @@ describe('catalog.featured, and what may not lead', () => {
       await givenPair(db, { screenshots: null })
 
       expect(await leading(db)).toEqual(['com.delta.beta'])
+    })
+  })
+
+  it('puts an app dated after the last run behind what is dated, because the date is a mistake', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'store.example', 'official')
+      await givenRow(db, { bundleId: 'com.mistaken', latestDate: new Date('2036-01-01') })
+      await givenRow(db, { bundleId: 'com.new', latestDate: new Date('2026-09-09') })
+
+      const rows = await catalog.featured(db, 10, undefined, undefined, new Date('2026-09-10'))
+      expect(rows.map((row) => row.bundleId)).toEqual(['com.new', 'com.mistaken'])
     })
   })
 })

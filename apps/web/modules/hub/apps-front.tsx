@@ -72,7 +72,7 @@ export async function AppsFront(props: AppsFrontProps) {
   const isWhole = only === undefined
   const [shelves, emulators, categories, topSources, news, now] = await Promise.all([
     catalogue.shelves(store, props.scope),
-    only === 'games' ? catalogue.emulators(store) : [],
+    only === 'games' ? catalogue.emulators(store, EMULATORS) : [],
     isWhole ? catalogue.categories(store) : [],
     isWhole ? catalogue.topSources(TOP_SOURCES, store) : [],
     isWhole ? catalogue.news(NEWS_ITEMS, store) : [],
@@ -181,7 +181,7 @@ export async function AppsFront(props: AppsFrontProps) {
       {emulators.length === 0 ? null : (
         <section aria-label={t('emulators')} className={BELOW_FOLD}>
           <SectionHeader title={t('emulators')} href={EMULATORS_HREF} linkLabel={t('seeAll')} level={2} />
-          <LockupColumns listings={emulators.slice(0, EMULATORS)} label={t('emulators')} {...columns} />
+          <LockupColumns listings={emulators} label={t('emulators')} {...columns} />
         </section>
       )}
 

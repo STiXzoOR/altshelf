@@ -102,8 +102,6 @@ export interface SearchFilters {
   bundleIds?: readonly string[]
 }
 
-const NEWEST_FIRST = newestFirst()
-
 /** The catalogue under a second name, for an app's other version. */
 const twin = alias(catalogTable, 'twin')
 type CatalogColumns = typeof catalogTable | typeof twin
@@ -126,7 +124,6 @@ const mostCarried = (newest: SQL): SQL[] => [
   sql`${catalogTable.minTrustRank} asc`,
   newest
 ]
-const MOST_CARRIED = mostCarried(NEWEST_FIRST)
 
 const beta = alias(appsTable, 'beta')
 const finished = alias(appsTable, 'finished')
@@ -247,11 +244,13 @@ export const catalog = {
    * no download figures to read, because no feed publishes any: how many sources carry an app is the only signal
    * the catalogue actually holds, and trust breaks the tie.
    *
-   * `now` is when the catalogue was last indexed. A shelf by date leaves out what is dated after it.
+   * `now` is when the catalogue was last indexed. A shelf by date leaves out what is dated after it, and any other takes
+   * such an app for one without a date.
    */
   async shelf(db: Db, kind: ShelfKind, limit: number, scope?: StoreScope, now?: Date | null): Promise<CatalogRow[]> {
     const popular = kind === 'popular' || (typeof kind === 'object' && kind.by === 'popular')
-    const order = popular ? MOST_CARRIED : [NEWEST_FIRST, catalogTable.bundleId]
+    const newest = newestFirst(now)
+    const order = popular ? mostCarried(newest) : [newest, catalogTable.bundleId]
 
     return db
       .select()
@@ -267,15 +266,16 @@ export const catalog = {
       .limit(limit)
   },
 
-  /** Every emulator among the games (CONTEXT.md — Emulator), the most carried first. */
-  async emulators(db: Db, scope?: StoreScope): Promise<CatalogRow[]> {
+  /** The emulators among the games (CONTEXT.md — Emulator), the most carried first. */
+  async emulators(db: Db, limit: number, scope?: StoreScope, now?: Date | null): Promise<CatalogRow[]> {
     return db
       .select()
       .from(catalogTable)
       .where(
         and(eq(catalogTable.emulator, true), eq(catalogTable.category, 'games'), inScope(catalogTable.kinds, scope))
       )
-      .orderBy(...MOST_CARRIED, catalogTable.bundleId)
+      .orderBy(...mostCarried(newestFirst(now)), catalogTable.bundleId)
+      .limit(limit)
   },
 
   /**
@@ -287,7 +287,13 @@ export const catalog = {
    * page about one side of the catalogue names it; a reader's store narrows it to what it can install.
    * A beta gives way to the finished app its source lists under the same name, where that one may lead.
    */
-  async featured(db: Db, limit: number, category?: CategoryScope, scope?: StoreScope): Promise<CatalogRow[]> {
+  async featured(
+    db: Db,
+    limit: number,
+    category?: CategoryScope,
+    scope?: StoreScope,
+    now?: Date | null
+  ): Promise<CatalogRow[]> {
     const rows = await db
       .select({ row: catalogTable })
       .from(catalogTable)
@@ -296,7 +302,7 @@ export const catalog = {
         and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
       )
       .where(and(mayLead(catalogTable, category, scope), sql`not ${isSecondOfTwo(category, scope)}`))
-      .orderBy(sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST, catalogTable.bundleId)
+      .orderBy(sql`${catalogTable.minTrustRank} asc`, newestFirst(now), catalogTable.bundleId)
       .limit(limit)
 
     return rows.map((entry) => entry.row)
@@ -332,7 +338,7 @@ export const catalog = {
     const rows = await db
       .select({ bundleId: catalogTable.bundleId })
       .from(catalogTable)
-      .orderBy(NEWEST_FIRST, catalogTable.bundleId)
+      .orderBy(newestFirst(), catalogTable.bundleId)
       .limit(limit)
 
     return rows.map((row) => row.bundleId)
