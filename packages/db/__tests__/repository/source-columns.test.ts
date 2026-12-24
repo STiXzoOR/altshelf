@@ -79,6 +79,14 @@ describe('the icon of a source', () => {
     expect(await iconWith({ name }, [{ name: app }])).toBeNull()
   })
 
+  it('is never an app’s where the source is labelled tweaked, whose apps are other people’s', async () => {
+    const tweaked = { name: 'Instagram Mods', flags: ['tweaked' as const] }
+
+    expect(await iconWith(tweaked, [{ name: 'Instagram' }])).toBeNull()
+    expect(await iconWith(tweaked, [{ name: 'Instagram' }, { name: 'Other' }])).toBeNull()
+    expect(await iconWith({ ...tweaked, iconUrl: 'https://own' }, [{ name: 'Instagram' }])).toBe('https://own')
+  })
+
   it.each([{ flags: ['nsfw' as const] }, { feedNsfw: true }])(
     'is never a mature source’s app’s: %o',
     async (mature) => {

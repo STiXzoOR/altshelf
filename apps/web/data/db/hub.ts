@@ -571,6 +571,12 @@ export async function sourceChangesOf(): Promise<readonly Change[]> {
   return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
 }
 
+export async function sourceNewsChangesOf(): Promise<readonly Change[]> {
+  const now = await instantOf()
+
+  return (await news.newestOfEach(handle(), now)).map((row) => ({ id: row.sourceSlug, ...changedOn(row.date, now) }))
+}
+
 export async function storyChangesOf(): Promise<readonly StoryChange[]> {
   const [rows, now] = await Promise.all([news.originals(handle()), instantOf()])
 

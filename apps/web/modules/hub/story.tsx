@@ -14,6 +14,7 @@ import { SourceIcon } from '@/components/storefront/source-icon'
 import type { HubNewsItem, HubStory } from '@/data/hub-types'
 import { isOptimisableImage } from '@/lib/image-hosts'
 import { tintStyle } from '@/lib/tint'
+import { NewsIcon } from '@/modules/hub/news-tile'
 import { calmSource, storyHref, toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { appTarget } from '@/modules/storefront/get-links'
@@ -47,6 +48,7 @@ function Picture(props: PictureProps) {
       sizes='(min-width: 940px) 860px, 92vw'
       priority
       unoptimized={!isOptimisableImage(props.src)}
+      suppressHydrationWarning
       className='object-contain'
     />
   )
@@ -73,27 +75,40 @@ interface MoreProps {
   item: HubNewsItem
 }
 
-/** Another item as a row. A mature picture is left out: 84 pixels are no room to ask for it. */
+/**
+ * Another item as a row, with its picture, or the tile that its card has without one. A mature picture is left out: 84
+ * pixels are no room to ask for it.
+ */
 function MoreRow(props: MoreProps) {
   const item = props.item
 
   return (
     <IntentLink
       href={storyHref(item.sourceSlug, item.id)}
-      className='group/row flex min-h-14 items-center gap-3.5 rounded-xs border-b-[0.5px] py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
+      className='group/row flex min-h-14 items-center gap-3.5 rounded-xs py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
     >
-      {item.imageUrl === undefined || item.sensitive === true ? null : (
-        <span className='relative h-14 w-21 shrink-0 overflow-hidden rounded-xl bg-muted'>
+      <span
+        data-slot='story-row-tile'
+        style={tintStyle(item.tint)}
+        className='relative grid h-14 w-21 shrink-0 place-items-center overflow-hidden rounded-xl bg-tint'
+      >
+        {item.imageUrl === undefined || item.sensitive === true ? (
+          <span className='size-9 [&_[data-slot$=-icon-fallback]]:text-base!'>
+            <NewsIcon item={item} source={item.source} listing={item.listing} />
+          </span>
+        ) : (
           <Image
+            data-slot='story-row-image'
             src={item.imageUrl}
             alt=''
             fill
             sizes='84px'
             unoptimized={!isOptimisableImage(item.imageUrl)}
+            suppressHydrationWarning
             className='object-cover data-broken:invisible'
           />
-        </span>
-      )}
+        )}
+      </span>
       <span className='min-w-0'>
         <span dir='auto' className='line-clamp-2 text-title-3 font-semibold break-words group-hover/row:underline'>
           {item.title}
@@ -209,7 +224,7 @@ export function Story(props: StoryProps) {
             <SectionHeader title={t('storyMore')} href='/news' linkLabel={t('seeAll')} level={2} />
             <ul aria-label={t('storyMore')}>
               {props.more.map((other) => (
-                <li key={`${other.sourceSlug}-${other.id}`}>
+                <li key={`${other.sourceSlug}-${other.id}`} className='border-b-[0.5px] border-border'>
                   <MoreRow item={other} />
                 </li>
               ))}

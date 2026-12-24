@@ -43,6 +43,12 @@ export interface StoryOrigin {
   identifier: string
 }
 
+/** A source with news, and the day of its newest; `null` where every item is pinned or undated. */
+export interface SourceNewest {
+  sourceSlug: string
+  date: Date | null
+}
+
 /** A story where it is first, and the day its feed gives it. */
 export interface DatedStory extends StoryOrigin {
   date: Date | null
@@ -162,6 +168,20 @@ export const news = {
 
     // A source's own two items are never one.
     return first === undefined || first.sourceSlug === own.sourceSlug ? own : first
+  },
+
+  /** Every source that has news, and when its newest item came out: the sitemap's read. A pinned one has no such day. */
+  async newestOfEach(db: Db, now: Date | null): Promise<SourceNewest[]> {
+    const published =
+      now === null ? newsTable.date : sql`case when ${lte(newsTable.date, now)} then ${newsTable.date} end`
+
+    return db
+      .select({ sourceSlug: sourcesTable.slug, date: sql<Date | null>`max(${published})`.mapWith(newsTable.date) })
+      .from(newsTable)
+      .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .where(isNotNull(newsTable.title))
+      .groupBy(sourcesTable.slug)
+      .orderBy(asc(sourcesTable.slug))
   },
 
   /** Every story once, where `original` says it is first: the sitemap's read. By source, then as the feed calls it. */

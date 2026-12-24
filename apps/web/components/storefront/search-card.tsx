@@ -68,6 +68,7 @@ export function SearchCard(props: SearchCardProps) {
                 fill
                 sizes={SHOT_SIZES}
                 unoptimized={!isOptimisableImage(shot.url)}
+                suppressHydrationWarning
                 className='object-cover'
               />
             </div>
