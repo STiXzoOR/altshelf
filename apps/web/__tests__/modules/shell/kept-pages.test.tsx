@@ -86,6 +86,7 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'serviceWorker')
   document.cookie = `${KEY}=; path=/; max-age=0`
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 describe('the page a reader is on', () => {
@@ -219,6 +220,36 @@ describe('a visit that finds another store than the last one', () => {
     await site.go('/', 'pal')
     expect(told(controller).slice(1)).toEqual([keep('/')])
     expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('asks again once, though the same page comes back as a new document', async () => {
+    document.cookie = `${KEY}=pal; path=/`
+    localStorage.setItem(KEY, 'pal')
+    await openAt('/')
+    await openAt('/')
+
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('may ask again another time, once a page of the right store has been there', async () => {
+    document.cookie = `${KEY}=pal; path=/`
+    localStorage.setItem(KEY, 'pal')
+    const site = await openAt('/')
+    // The refresh brings it into the same document.
+    await site.go('/', 'pal')
+    await openAt('/')
+
+    expect(refresh).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not ask where it could not tell that it had', async () => {
+    document.cookie = `${KEY}=pal; path=/`
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('refused', 'SecurityError')
+    })
+    await openAt('/')
+
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('asks for nothing without a network', async () => {

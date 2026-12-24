@@ -47,6 +47,33 @@ function keepPage(): void {
 
 const wasServedByWorker = (): boolean => 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null
 
+/** The address that was last asked for again, for as long as the tab has no page of the reader's store. */
+const ASKED_AGAIN = 'altshelf-asked-again'
+
+/**
+ * Whether a page may be asked for again: once. Without an answer the router opens the address as a new document, and
+ * only a note that outlives the document stops that one from asking too.
+ */
+function mayAskAgain(): boolean {
+  try {
+    if (sessionStorage.getItem(ASKED_AGAIN) === addressNow()) {
+      return false
+    }
+    sessionStorage.setItem(ASKED_AGAIN, addressNow())
+    return true
+  } catch {
+    return false
+  }
+}
+
+function forgetAsking(): void {
+  try {
+    sessionStorage.removeItem(ASKED_AGAIN)
+  } catch {
+    // Refused, so there is no note either.
+  }
+}
+
 let isVisitBegun = false
 
 interface KeepPageProps {
@@ -110,8 +137,13 @@ function Keeper(props: KeepPageProps) {
     seen.current = place
 
     if (!isVisitBegun && beginVisit({ store, isOfflinePage })) {
-      router.refresh()
+      if (mayAskAgain()) {
+        router.refresh()
+      }
       return
+    }
+    if (!isOfflinePage && store === storeFromCookies(document.cookie)) {
+      forgetAsking()
     }
     if (!isSearch && !isOfflinePage) {
       keepPage()

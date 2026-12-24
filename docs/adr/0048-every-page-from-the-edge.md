@@ -95,8 +95,9 @@ on a connection of its own, two requests per page after the one that filled the 
   When the two differ, the kept pages are dropped. Where several tabs open at once, each compares its own page's store
   with the cookie, and asks again if it is another. One limit is accepted: a page opened without the cookie and left
   before its script ran stays kept as every store's, and is shown without a network until it is opened again with one.
-  Dropping every kept page would prevent it, and would cost the reader all of them each time the cookie ends. Only the
-  page reads either; the service worker does not (amended 2026-12-24).
+  Dropping every kept page would prevent it, and would cost the reader all of them each time the cookie ends. Another is
+  accepted too: a page opened before the worker is installed, in a tab then left, is kept only once it is opened again.
+  Only the page reads either; the service worker does not (amended 2026-12-24).
 
 ## Consequences
 
