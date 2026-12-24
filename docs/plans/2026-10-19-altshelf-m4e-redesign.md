@@ -2636,6 +2636,8 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
   - `copyFor(store: StoreId, target: ResolvedTarget): GetCopy | null`, which picks the canonical copy first and then the
     first copy whose kinds the store installs.
 
+- [ ] If the sheet lists copies with their labels, their rows stand on a solid `bg-card` group: amber on bare glass
+      falls to 3.5:1 over dark art. The contrast test covers that ground.
 - [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
 - [ ] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two

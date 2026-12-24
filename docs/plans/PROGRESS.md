@@ -130,7 +130,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | G | 38. every glass element frosts what is really behind it | 0/4 |
 | 4e | G | 38a. motion, and the affordances that need a mouse | 0/5 |
 | 4e | G | 39. Phase G gate | 0/4 |
-| 4e | H | 40. one Get flow per page, from any lockup | 0/11 |
+| 4e | H | 40. one Get flow per page, from any lockup | 0/12 |
 | 4e | H | 41. Opening — the toast and the pill's spinner | 0/7 |
 | 4e | H | 42. the desktop popover — a QR code drawn on the server | 0/8 |
 | 4e | H | 43. not for your store | 0/6 |
