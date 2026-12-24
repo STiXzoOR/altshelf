@@ -3226,13 +3226,13 @@ of the sources in it are unverified. A card says "Featured by" only where the pu
   - `DirectoryQuery.query` and `isTiered`, and the address `/sources?trust=&q=&page=`.
   - `SourceRow`, whose Add is beside its link and never in it.
 
-- [ ] Failing tests, then the directory: how many sources there are, a search that is a form before the page is ready,
+- [x] Failing tests, then the directory: how many sources there are, a search that is a form before the page is ready,
       the five trust filters as a segmented control, the official ones in a group of their own, a row or a card for each
       with its own Add, a way to submit one that is not listed, and the health of them all.
-- [ ] Failing tests, then the source page: the header with whose source it is, Add and Copy link; the ribbon; its
+- [x] Failing tests, then the source page: the header with whose source it is, Add and Copy link; the ribbon; its
       labels; the health line; one featured card; nine apps; news; about; Information with who runs it; Report.
-- [ ] Run them and see them pass; the story; the end-to-end tests in both browsers; `pnpm check`.
-- [ ] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
+- [x] Run them and see them pass; the story; the end-to-end tests in both browsers; `pnpm check`.
+- [x] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
       `pnpm plan:status`.
 
 ### Task 50: the app page, and version history as a dialog or a pushed page
