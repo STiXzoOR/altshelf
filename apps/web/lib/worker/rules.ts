@@ -49,9 +49,14 @@ export function assetKey(address: string): string {
   return url.href
 }
 
-/** The scripts and styles a document names, which it cannot be shown without. */
+/**
+ * The scripts and styles a document names, which it cannot be shown without.
+ *
+ * As it names them, with the deployment. The browser has just loaded them under that address, so keeping them costs no
+ * download, and while two deployments are live the one that has the file is the one that is asked.
+ */
 export function assetsOf(html: string): string[] {
-  const named = html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="(\/_next\/static\/[^"?]+)/g)
+  const named = html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="(\/_next\/static\/[^"]+)/g)
 
   return [...new Set([...named].map((match) => match[1] ?? ''))]
 }

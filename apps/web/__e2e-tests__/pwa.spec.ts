@@ -214,6 +214,26 @@ test.describe('a network that does not answer', () => {
   })
 })
 
+test('a first visit downloads no script and no style twice, though the worker keeps them all', async ({
+  page,
+  baseURL
+}) => {
+  const server = await stallingServer(baseURL ?? '')
+  await page.goto(server.url)
+  await kept(page, '/')
+  // What the two offline pages name is kept with them.
+  await expect
+    .poll(() => page.evaluate(async () => (await (await caches.open('assets')).keys()).length))
+    .toBeGreaterThan(5)
+  await page.waitForLoadState('networkidle')
+
+  const files = server.asked.filter((address) => /^\/_next\/static\/.+\.(?:js|css)/.test(address))
+  const names = files.map((address) => address.replace(/\?.*/, ''))
+  expect(names.length).toBeGreaterThan(5)
+  expect(names.toSorted()).toEqual([...new Set(names)].toSorted())
+  await server.close()
+})
+
 test('a kept page whose scripts are gone gives way to the offline page, and never to a blank one', async ({
   page,
   context

@@ -77,8 +77,10 @@ describe('the files a page cannot be shown without', () => {
     <script src="https://elsewhere.example/_next/static/chunks/c.js"></script>
     </head><body><a href="/apps">Apps</a><script>self.__next_f.push([1,"/_next/static/chunks/lazy.js"])</script></body></html>`
 
-  it('are the scripts and the styles its document names, once each, whichever deployment it is of', () => {
-    expect(assetsOf(HTML)).toEqual(['/_next/static/chunks/a.css', '/_next/static/chunks/b.js'])
+  it('are the scripts and the styles its document names, once each and as it names them', () => {
+    // The browser has them under that address already. Without the deployment they would be downloaded again, or asked
+    // of a deployment that never had them.
+    expect(assetsOf(HTML)).toEqual(['/_next/static/chunks/a.css?dpl=run-1', '/_next/static/chunks/b.js?dpl=run-1'])
   })
 
   it('are kept under their name alone, which their content decides', () => {

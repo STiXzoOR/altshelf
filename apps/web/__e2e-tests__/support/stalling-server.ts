@@ -5,6 +5,8 @@ export interface StallingServer {
   url: string
   /** From here on, no request for the page is answered, and none is refused. */
   stall: (pathname: string) => void
+  /** Every address that was asked for, in order. */
+  asked: readonly string[]
   close: () => Promise<void>
 }
 
@@ -17,7 +19,9 @@ export interface StallingServer {
 export async function stallingServer(site: string): Promise<StallingServer> {
   const target = new URL(site)
   const silent = new Set<string>()
+  const asked: string[] = []
   const server = createServer((incoming, outgoing) => {
+    asked.push(incoming.url ?? '/')
     if (silent.has(new URL(incoming.url ?? '/', site).pathname)) {
       return
     }
@@ -46,6 +50,7 @@ export async function stallingServer(site: string): Promise<StallingServer> {
     stall: (pathname) => {
       silent.add(pathname)
     },
+    asked,
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve())

@@ -121,7 +121,7 @@ describe('a kept page', () => {
     })
 
     await expect(pages.cacheDidUpdate({ newResponse: page(), event: new Event('fetch') })).resolves.toBeUndefined()
-    expect(asked).toEqual(['/_next/static/chunks/a.js'])
+    expect(asked).toEqual(['/_next/static/chunks/a.js?dpl=run-1'])
   })
 
   it('is not kept when the answer is an error', async () => {
