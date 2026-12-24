@@ -114,11 +114,11 @@ async function renew(address: string, deployment: string, event: ExtendableEvent
   return true
 }
 
-const page: RouteHandlerCallback = async (options) => {
-  const address = options.request.url
-  const kept = renewed.delete(address) ? await keptPages.find(address) : undefined
+/** The reload that shows a renewed page. It has the copy that has just come, and no wait for the network. */
+const showRenewed: RouteHandlerCallback = async (options) => {
+  renewed.delete(options.request.url)
 
-  return kept ?? pages.handle(options)
+  return (await keptPages.find(options.request.url)) ?? pages.handle(options)
 }
 
 const artwork = new StaleWhileRevalidate({
@@ -183,7 +183,9 @@ const serwist = new Serwist({
       handler: (options) => keepShared(options.request)
     },
     { matcher: isFlight, handler: flight },
-    { matcher: isKeptPage, handler: page },
+    // A route of its own: Serwist gives the offline page only to a strategy that it is handed itself, as `pages` is below.
+    { matcher: (options) => isKeptPage(options) && renewed.has(options.request.url), handler: showRenewed },
+    { matcher: isKeptPage, handler: pages },
     // A document that is not kept still has the offline page to stand in for it.
     { matcher: (options) => options.sameOrigin && options.request.destination === 'document', handler: network },
     { matcher: (options) => options.sameOrigin && isAsset(options.url), handler: assets },
