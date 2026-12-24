@@ -76,6 +76,8 @@ interface MarkOptions {
 
 interface Marked {
   count: number
+  /** Glass on a pseudo-element. It cannot be emptied or asked what lies over it, so it fails: glass goes on an element. */
+  pseudo: string[]
   isHeld: boolean
 }
 
@@ -128,7 +130,18 @@ function markPanes(options: MarkOptions): Marked {
   for (const [index, element] of panes.entries()) {
     element.setAttribute(options.mark, String(index))
   }
-  return { count: panes.length, isHeld }
+  const pseudo = [...document.querySelectorAll<HTMLElement>('body, body *')].flatMap((element) =>
+    ['::before', '::after']
+      .filter((side) => {
+        const style = getComputedStyle(element, side)
+        return style.content !== 'none' && style.backdropFilter !== 'none' && element.checkVisibility()
+      })
+      .map((side) => {
+        const slot = element.getAttribute('data-slot')
+        return `${slot === null ? element.tagName.toLowerCase() : `[data-slot="${slot}"]`}${side}`
+      })
+  )
+  return { count: panes.length, pseudo, isHeld }
 }
 
 /**
@@ -198,13 +211,14 @@ function readPane(options: ReadOptions): Pane {
     const last = Math.max(2, Math.ceil(length / options.grid))
     return Array.from({ length: last + 1 }, (_, at) => at / last)
   }
+  // Never at half a pixel: at the last one the browser rounds up to a point off the screen, where nothing lies.
   const isOwn = (x: number, y: number) => element.contains(document.elementFromPoint(x, y))
   const across = sharesOf(box.width)
   const down = sharesOf(box.height)
   const isCovered =
     box.width < 1 ||
     box.height < 1 ||
-    !across.every((x) => down.every((y) => isOwn(left + 0.5 + x * (box.width - 1), top + 0.5 + y * (box.height - 1))))
+    !across.every((x) => down.every((y) => isOwn(left + x * (box.width - 1), top + y * (box.height - 1))))
   return isCovered ? { selector, box, isClipped, excused: 'covered' } : { selector, box, isClipped }
 }
 
@@ -235,7 +249,7 @@ function compare(plain: Buffer, filtered: Buffer, expected: (channel: number) =>
 export async function auditGlass(page: Page): Promise<readonly GlassFinding[]> {
   await page.evaluate(settle, { quiet: 400, limit: 10_000 })
   const marked = await page.evaluate(markPanes, { mark: MARK, style: STYLE, rules: RULES })
-  const findings: GlassFinding[] = []
+  const findings: GlassFinding[] = marked.pseudo.map((selector) => ({ selector, agreement: 0 }))
 
   for (let index = 0; index < marked.count; index += 1) {
     const pane = await page.evaluate(readPane, { mark: MARK, index, isHeld: marked.isHeld, grid: GRID })

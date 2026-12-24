@@ -24,6 +24,11 @@ interface GlassView {
   open?: (page: Page, screen: DeviceScreen) => Promise<void>
   /** Panes that must be among those measured, so that a view that opened nothing does not pass. */
   has: Partial<Record<DeviceClass, readonly string[]>>
+  /**
+   * Panes that may go unjudged, by slot: something lies over them, or they have a mask. Any other that does fails, since a
+   * link stretched over a pane covers it as well as a bar does. `any` is for what is under an open layer.
+   */
+  excuses?: readonly string[] | 'any'
 }
 
 const BARS = {
@@ -69,7 +74,9 @@ const VIEWS: readonly GlassView[] = [
       await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }))
       await expect(page.locator('[data-slot="product-bar"]')).toBeVisible()
     },
-    has: { phone: ['product-bar'] }
+    has: { phone: ['product-bar'] },
+    // The hero's own way back has gone up under the bar.
+    excuses: ['back-link']
   },
   {
     name: 'a shelf with its paddles',
@@ -105,7 +112,8 @@ const VIEWS: readonly GlassView[] = [
     on: ['tablet'],
     open: (page) =>
       openBy(page.getByRole('button', { name: 'Show sidebar' }), page.getByRole('dialog', { name: 'Sidebar' })),
-    has: { tablet: ['sidebar-panel'] }
+    has: { tablet: ['sidebar-panel'] },
+    excuses: 'any'
   },
   {
     name: 'the store menu',
@@ -115,7 +123,8 @@ const VIEWS: readonly GlassView[] = [
         ? openBy(page.locator('[data-slot="store-menu-trigger"]'), page.getByRole('menu'))
         : openStores(page))
     },
-    has: { phone: ['drawer-popup'], tablet: ['dialog-content'], desktop: ['store-menu'] }
+    has: { phone: ['drawer-popup'], tablet: ['dialog-content'], desktop: ['store-menu'] },
+    excuses: 'any'
   },
   {
     name: 'the settings',
@@ -132,7 +141,8 @@ const VIEWS: readonly GlassView[] = [
         )
       }
     },
-    has: { phone: ['drawer-popup'], tablet: ['dialog-content'], desktop: ['dialog-content'] }
+    has: { phone: ['drawer-popup'], tablet: ['dialog-content'], desktop: ['dialog-content'] },
+    excuses: 'any'
   },
   {
     name: 'the suggestions',
@@ -151,7 +161,8 @@ const VIEWS: readonly GlassView[] = [
       await field.pressSequentially('emu')
       await expect(page.getByRole('option').first()).toBeVisible()
     },
-    has: { tablet: ['autocomplete-content'], desktop: ['autocomplete-content'] }
+    has: { tablet: ['autocomplete-content'], desktop: ['autocomplete-content'] },
+    excuses: 'any'
   },
   {
     name: 'Get',
@@ -162,9 +173,20 @@ const VIEWS: readonly GlassView[] = [
         page.getByRole('dialog', { name: /^Get Delta/ })
       )
     },
-    has: { phone: ['drawer-popup'], tablet: ['popover-content'], desktop: ['popover-content'] }
+    has: { phone: ['drawer-popup'], tablet: ['popover-content'], desktop: ['popover-content'] },
+    excuses: 'any'
   }
 ]
+
+/** The slot a finding is about: its selector ends with the pane, and starts with what is around it. */
+const slotOf = (finding: GlassFinding) => finding.selector.split(' [data-slot=').at(-1) ?? finding.selector
+
+const unexpected = (findings: readonly GlassFinding[], excuses: GlassView['excuses'] = []) =>
+  excuses === 'any'
+    ? []
+    : findings.filter(
+        (finding) => finding.excused !== undefined && !excuses.some((slot) => slotOf(finding).includes(`"${slot}"`))
+      )
 
 const sharp = (findings: readonly GlassFinding[]) =>
   findings.filter((finding) => finding.excused === undefined && finding.agreement < FROSTED)
@@ -188,6 +210,7 @@ for (const screen of DEVICE_CLASSES.filter((device) => device.name === device.is
             expect(measured, `${slot} was measured`).toContainEqual(expect.stringContaining(`[data-slot="${slot}"]`))
           }
           expect(sharp(findings)).toEqual([])
+          expect(unexpected(findings, view.excuses), 'every pane left unjudged is one the view names').toEqual([])
         })
       }
     }
@@ -259,6 +282,34 @@ test.describe('the audit', () => {
       `${pane()}<div style="position:absolute;left:110px;top:95px;width:24px;height:24px;background:red"></div>`
     )
     expect(cornered?.excused).toBe('covered')
+  })
+
+  test('fails a pane that goes unjudged and that the view does not name', async ({ page }) => {
+    const findings = await measure(page, `${pane()}<a href="/" style="position:absolute;inset:0"></a>`)
+
+    expect(sharp(findings)).toEqual([])
+    expect(unexpected(findings)).toHaveLength(1)
+    expect(unexpected(findings, ['bar'])).toHaveLength(1)
+    expect(unexpected(findings, ['pane'])).toEqual([])
+    expect(unexpected(findings, 'any')).toEqual([])
+  })
+
+  for (const side of ['before', 'after'] as const) {
+    test(`fails glass on ${side === 'before' ? 'a' : 'an'} ::${side}, which it cannot measure`, async ({ page }) => {
+      const findings = await measure(
+        page,
+        `<style>[data-slot="card"]::${side} { content: ''; position: absolute; inset: 60px; backdrop-filter: blur(22px) }</style><div data-slot="card">Words</div>`
+      )
+
+      expect(findings).toEqual([{ selector: `[data-slot="card"]::${side}`, agreement: 0 }])
+    })
+  }
+
+  test('judges a pane that goes on past the edge of the screen', async ({ page }) => {
+    const [finding] = await measure(page, pane('right:auto;width:3000px'))
+
+    expect(finding?.excused).toBeUndefined()
+    expect(finding?.agreement).toBeGreaterThan(0.99)
   })
 
   test('leaves the page as it was', async ({ page }) => {
