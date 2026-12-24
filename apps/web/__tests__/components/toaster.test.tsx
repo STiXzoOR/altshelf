@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 /**
  * The toasts are UI SDK's largest single part and nobody needs them to read a page, so they stay out of the first load.
@@ -11,6 +11,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const WAIT = { timeout: 4000 }
 
 let idle: (() => void) | undefined
+
+// The first import compiles all of it, which on a busy machine is longer than a test is given. The ones after it are quick.
+beforeAll(async () => {
+  await import('@altshelf/ui/components/toast')
+}, 60_000)
 
 beforeEach(() => {
   // What has been loaded is remembered by the module, so each test has its own.
