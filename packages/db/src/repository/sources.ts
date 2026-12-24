@@ -6,7 +6,7 @@
  * removed, and a page that queried the table directly would still render it. And a blocked source is never due —
  * fetching it would mean asking a publisher who requested removal for their feed on every tick.
  */
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, max, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -248,12 +248,18 @@ export const sources = {
    * whatever came of it.
    */
   async withLastReached(db: Db): Promise<ReachedSource[]> {
+    // The log grows by a row for each source a day, so it is read from the newest until one worked, and no further.
+    const newest = db
+      .select({ at: fetchLogTable.at })
+      .from(fetchLogTable)
+      .where(and(eq(fetchLogTable.sourceId, sourcesTable.id), inArray(fetchLogTable.status, REACHED)))
+      .orderBy(desc(fetchLogTable.at))
+      .limit(1)
+
     return db
-      .select({ source: sourcesTable, lastReachedAt: max(fetchLogTable.at) })
+      .select({ source: sourcesTable, lastReachedAt: sql<Date | null>`(${newest})`.mapWith(fetchLogTable.at) })
       .from(sourcesTable)
-      .leftJoin(fetchLogTable, and(eq(fetchLogTable.sourceId, sourcesTable.id), inArray(fetchLogTable.status, REACHED)))
       .where(visible)
-      .groupBy(sourcesTable.id)
       .orderBy(asc(sourcesTable.slug))
   },
 

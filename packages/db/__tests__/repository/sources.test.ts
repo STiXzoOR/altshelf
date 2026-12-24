@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { DatabaseSync } from 'node:sqlite'
+import { describe, expect, it, vi } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { fetchLogTable } from '../../src/schema/fetch-log.ts'
@@ -435,6 +436,22 @@ describe('sources.withLastReached', () => {
       expect(rows.map((row) => [row.source.slug, row.lastReachedAt])).toEqual([
         ['alpha', null],
         ['beta', null]
+      ])
+    })
+  })
+  it('walks each source’s log from the newest fetch, by the index, without sorting it', async () => {
+    await withTestDb(async (db) => {
+      const prepare = vi.spyOn(DatabaseSync.prototype, 'prepare')
+      await sources.withLastReached(db)
+      const file = prepare.mock.contexts[0] as DatabaseSync
+      const query = prepare.mock.calls[0]![0]
+      prepare.mockRestore()
+      const plan = file.prepare(`explain query plan ${query}`).all()
+      const subquery = plan.find((step) => step['detail'] === 'CORRELATED SCALAR SUBQUERY 1')
+
+      // A sort of the log would be a second step under the subquery. The one the plan does have is of the sources.
+      expect(plan.filter((step) => step['parent'] === subquery?.['id']).map((step) => step['detail'])).toEqual([
+        'SEARCH fetch_log USING INDEX fetch_log_source_at_idx (source_id=?)'
       ])
     })
   })
