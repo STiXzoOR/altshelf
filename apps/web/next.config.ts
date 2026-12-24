@@ -60,6 +60,12 @@ const nextConfig: NextConfig = {
    */
   serverExternalPackages: ['@takumi-rs/core'],
   reactCompiler: true,
+  /**
+   * Half of Turbopack's own 20 KB. It copies what is smaller than this into every page that uses it, and `next/image` and
+   * several parts of ours are: loading the toasts late (2026-12-24) moved the pieces about and made the site's JavaScript
+   * 575 KB, and nine copies of `next/image` were in it. At 10 KB it is 517, for five more small requests on Today.
+   */
+  experimental: { turbopackChunking: { minChunkSize: 10_000 } },
   transpilePackages: ['@altshelf/ui', '@altshelf/constants'],
   images: {
     remotePatterns: IMAGE_PATTERNS.map((hostname) => ({

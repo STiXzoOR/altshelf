@@ -7,10 +7,10 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import { BotIdClient } from 'botid/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
-import { ToastProvider } from '@altshelf/ui/components/toast'
 import { cn } from '@altshelf/ui/lib/utils'
 import { DeferredImages } from '@/components/storefront/deferred-images'
 import { ThemeProvider } from '@/components/theme-provider'
+import { Toaster } from '@/components/toaster'
 import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
 import { QueryProvider } from '@/modules/hub/query-provider'
@@ -115,7 +115,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
               <ThemeProvider>
                 {props.children}
                 <DeferredImages />
-                <ToastProvider label={nav('notifications')} closeLabel={nav('close')} />
+                <Toaster label={nav('notifications')} closeLabel={nav('close')} />
               </ThemeProvider>
             </QueryProvider>
           </NuqsAdapter>

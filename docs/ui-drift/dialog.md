@@ -31,8 +31,8 @@ animation and the incoming one would appear undimmed.
 
 Its Close takes its word as `closeLabel`, because the registry's says "Close" in every language, and is a muted circle
 of 32px with a 44px target. `DialogCloseButton` is that button on its own, for a sheet that is not a `DialogContent`,
-and `CloseMark` its look, for the Close of a popover or a toast. The footer's own Close button went with its English
-word; nothing used it.
+and `CloseMark` (`components/close-mark.tsx`) its look, for the Close of a popover or a toast. The footer's own Close
+button went with its English word; nothing used it.
 
 **Revert when:** the registry adopts a shared backdrop of its own, or exposes the backdrop for configuration. Until then
 this is a deliberate divergence, not a missed upgrade.

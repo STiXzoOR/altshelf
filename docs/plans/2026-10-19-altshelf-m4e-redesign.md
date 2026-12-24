@@ -2413,7 +2413,9 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
   - `ResponsivePopoverContent<Payload>({ closeLabel, side?, align?, className?, children })`, whose `children` are a
     tree or `(state: { payload?: Payload; … }) => ReactNode`;
   - `ResponsivePopoverTitle`, `ResponsivePopoverDescription`, `ResponsivePopoverBody` and `ResponsivePopoverClose`.
-  - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, as the registry ships them.
+  - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, which the site reaches through
+    `loadToast()` in `apps/web/lib/toaster.ts` and `Toaster` in the root layout, once the page is idle or a press needs
+    one.
 
 - [x] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
       the store picker shows the picker behind it today. Phone sheets float at the approved 8 px, clear of the home
@@ -2712,8 +2714,9 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
 
 **Interfaces.**
 
-- Consumes: Task 35's toast. There is no manager and no `add`: it is `toast(title, options)`, which returns an id, and
-  `toast.dismiss(id)`.
+- Consumes: Task 35's toast, which is not in the first load: `const { toast } = await loadToast()` from
+  `apps/web/lib/toaster.ts`. There is no manager and no `add`: it is `toast(title, options)`, which returns an id, and
+  `toast.dismiss(id)`. Call `location.assign` without waiting for it, so that the store opens within the press.
 - Produces: `homeOf(store: StoreId): string` in `packages/constants/src/stores.ts`.
 
 - [ ] Failing tests:

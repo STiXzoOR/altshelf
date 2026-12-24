@@ -42,7 +42,7 @@ export function ShareButton(props: ShareButtonProps) {
       return
     }
     if (await clipboard.copy(props.url)) {
-      confirmCopy(props.copiedLabel)
+      await confirmCopy(props.copiedLabel)
     }
   }
 

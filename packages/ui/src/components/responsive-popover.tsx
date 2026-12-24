@@ -6,7 +6,7 @@ import {
   PopoverClose as PopoverClosePrimitive,
   PopoverContent as PopoverContentPrimitive
 } from '@ui-sdk/react/popover'
-import { CloseMark } from '@altshelf/ui/components/dialog'
+import { CloseMark } from '@altshelf/ui/components/close-mark'
 import {
   Popover,
   PopoverContent,

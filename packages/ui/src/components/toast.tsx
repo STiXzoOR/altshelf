@@ -10,7 +10,7 @@ import {
   ToastRegion,
   ToastTitle as ToastTitlePrimitive
 } from '@ui-sdk/react/toast'
-import { CloseMark } from '@altshelf/ui/components/dialog'
+import { CloseMark } from '@altshelf/ui/components/close-mark'
 import { useBody } from '@altshelf/ui/hooks/use-body'
 import { OVERLAY_BODY_CLASSNAME } from '@altshelf/ui/lib/overlay'
 import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'

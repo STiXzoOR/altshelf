@@ -33,7 +33,7 @@ export function SourceUrlChip(props: SourceUrlChipProps) {
 
   async function copy(): Promise<void> {
     if (await clipboard.copy(props.url)) {
-      confirmCopy(props.copiedLabel)
+      await confirmCopy(props.copiedLabel)
     }
   }
 

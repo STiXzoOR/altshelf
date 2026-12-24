@@ -54,7 +54,7 @@ export function ActionSheet(props: ActionSheetProps) {
       return
     }
     if (await clipboard.copy(action.copyValue)) {
-      confirmCopy(props.copiedLabel)
+      await confirmCopy(props.copiedLabel)
     }
   }
 

@@ -15,6 +15,6 @@ each part.
   wraps nothing.
 - The surface slides and never fades. `ToastContent` inside it fades, because glass under an opacity frosts nothing.
 - A toast that goes by itself has no Close. One with an action, or with `duration: Infinity`, has.
-- It stands under the clock, and on an iPad under the bar across the top.
+- It stands under the clock, on an iPad under the bar across the top, and under a phone's product bar while that shows.
 
 **Revert when:** the registry ships a UI SDK style of its own.
