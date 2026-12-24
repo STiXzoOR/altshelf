@@ -24,7 +24,7 @@ import type { StoreOption } from '@/modules/shell/store-options'
 export const GUIDE_CARD = 'gap-0 rounded-3xl py-0 text-body shadow-sm'
 
 /** The column of the pages' sections, under the title. */
-export const GUIDE_STACK = 'mx-auto flex max-w-7xl flex-col gap-8 px-(--gutter) pt-2 pb-8 desktop:gap-10'
+export const GUIDE_STACK = 'mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-2 pb-8 desktop:gap-10'
 
 /** What is read rather than looked at keeps to a line somebody can follow. */
 export const GUIDE_MEASURE = 'max-w-215'
@@ -38,7 +38,7 @@ interface GuideTitleProps {
 
 export function GuideTitle(props: GuideTitleProps) {
   return (
-    <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+    <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
       <PageTitle title={props.title} lede={props.lede} back={props.back} />
     </div>
   )
