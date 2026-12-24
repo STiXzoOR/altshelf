@@ -262,6 +262,7 @@
     "failingSub": "bei der letzten Prüfung",
     "failingBody": "Eine Quelle hier kann schon vor der nächsten Prüfung wieder da sein. Hat AltShelf sie früher gelesen, zeigt ihre Seite weiter, was damals darin stand.",
     "allWorking": "Alle Quellen konnten gelesen werden.",
+    "noneFailed": "Bei der letzten Prüfung ist keine Quelle ausgefallen.",
     "source": "Quelle",
     "happened": "Was passiert ist",
     "lastRead": "Zuletzt gelesen",

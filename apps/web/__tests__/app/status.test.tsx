@@ -101,6 +101,14 @@ describe('/status', () => {
     expect(screen.getByText('Every source could be read.')).toBeInTheDocument()
   })
 
+  it('does not say every source could be read when one was never asked', async () => {
+    report({ failing: [], working: 1284 })
+    render(await Status(params))
+
+    expect(screen.queryByText('Every source could be read.')).toBeNull()
+    expect(screen.getByText('No source failed at the last check.')).toBeInTheDocument()
+  })
+
   it('claims nothing before anything has been checked', async () => {
     report({ checkedAt: null, total: 0, working: 0, failing: [] })
     render(await Status(params))

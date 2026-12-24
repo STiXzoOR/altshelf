@@ -74,7 +74,8 @@ export default async function Status(props: PageProps<'/[locale]/[store]/status'
         {health.checkedAt === null ? null : (
           <GuideSection title={t('failing')}>
             {health.failing.length === 0 ? (
-              <p>{t('allWorking')}</p>
+              // A source no run has asked yet is not listed, and was not read either.
+              <p>{health.working === health.total ? t('allWorking') : t('noneFailed')}</p>
             ) : (
               <>
                 <p className={GUIDE_MEASURE}>{t('failingBody')}</p>
