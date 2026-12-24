@@ -3,12 +3,12 @@
 import * as React from 'react'
 
 let isBeingFilledIn = false
-let waiting: (() => void) | undefined
+let waiting: (() => void)[] = []
 
 /** Does this now, or once the form that somebody is filling in has gone: a page brought again would empty it. */
 export function whenNotTyping(work: () => void): void {
   if (isBeingFilledIn) {
-    waiting = work
+    waiting.push(work)
     return
   }
   work()
@@ -21,8 +21,10 @@ export function whenNotTyping(work: () => void): void {
 function letGo(): void {
   const work = waiting
   isBeingFilledIn = false
-  waiting = undefined
-  work?.()
+  waiting = []
+  for (const one of work) {
+    one()
+  }
 }
 
 /** For a form: from the first letter until it has gone, even where every letter has been taken out again. */

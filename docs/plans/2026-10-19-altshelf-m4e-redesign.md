@@ -3876,7 +3876,8 @@ Decided while building (2026-12-24):
   `description`, `background_color`, `categories`, `launch_handler`, `shortcuts`, `screenshots` and `share_target`
   (MDN's compatibility data, 2026-12-17). No browser reads `categories`; app stores that list web apps do.
 - Fifty-eight launch screens weigh 249 KB, and the links to them add 0.8 KB to a page once it is compressed. An iPhone
-  on its side has none.
+  on its side has none. iOS uses them only on a page that also has `apple-mobile-web-app-capable`, which Next does not
+  write (measured on iOS 27.0, 2026-12-24); `LaunchScreens` has it.
 - A shared link is posted to `/share`, where the service worker keeps it on the device. The page looks it up in the
   whole list of sources (`/api/source-ids`), so the server never learns which one it was. Without the worker the post
   reaches the server, which reads nothing of it and answers with the page, and that says there is no link; an installed
@@ -3922,10 +3923,12 @@ messages in both catalogues; tests beside each, and `pwa.spec.ts`.
 
 - `/share` is never kept, because it reads the shared link once. A tab that is on it waits to reload until it has gone
   on.
-- "Reload" without a network waits for one and says so. Every tab waits until nothing is open in it.
+- "Reload" without a network waits for one and says so. The tab in which it was pressed then goes at once. Every other
+  waits until nothing is open in it.
 - A version is spoken of once. Closed is closed until the next one, in that tab.
 - The worker knows a kept page by the tab it was given to and not by its address.
-- The store apps' icons and the site's own are kept from the worker's installation (`lib/shell-pictures.ts`).
+- The store apps' icons and the site's own are kept from the worker's installation (`lib/shell-pictures.ts`), which goes
+  on without one that cannot be had.
 - The notice stays at the top on a phone. UI SDK's region has one side for all its toasts, and their way in and the
   swipe that puts them away follow from it.
 

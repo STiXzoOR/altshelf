@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   countVisit,
+  hasWebAppSwitch,
   installGuideOf,
   installPathOf,
   markOffered,
@@ -48,6 +49,24 @@ describe('installGuideOf', () => {
     ]
   ])('knows the way in %s', (_, guide, userAgent, touchPoints) => {
     expect(installGuideOf({ userAgent, touchPoints })).toBe(guide)
+  })
+})
+
+describe('hasWebAppSwitch', () => {
+  const CHROME = (system: string) =>
+    `Mozilla/5.0 (${system} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.7499.38 Mobile/15E148 Safari/604.1`
+
+  it.each([
+    ['an iPhone on iOS 26', true, `${IOS} Version/26.2 Mobile/15E148 Safari/604.1`],
+    ['an iPhone before it', false, `${IOS} Version/18.6 Mobile/15E148 Safari/604.1`],
+    ['an iPad on iPadOS 27', true, `${MAC} Version/27.0 Safari/605.1.15`],
+    ['an iPad before iPadOS 26', false, `${MAC} Version/18.6 Safari/605.1.15`],
+    ['Chrome on iOS 26', true, CHROME('iPhone; CPU iPhone OS 26_1')],
+    ['Chrome on an iPad with iPadOS 27', true, CHROME('iPad; CPU OS 27_0')],
+    ['Chrome before it', false, CHROME('iPhone; CPU iPhone OS 18_6')],
+    ['Chrome that does not say', false, `${MAC} CriOS/143.0.7499.38 Safari/605.1.15`]
+  ])('knows %s', (_, hasSwitch, userAgent) => {
+    expect(hasWebAppSwitch(userAgent)).toBe(hasSwitch)
   })
 })
 

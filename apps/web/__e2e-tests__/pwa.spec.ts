@@ -124,6 +124,20 @@ test('the icons a page can need are there without a network, though none was dra
   await expect(page.locator('[data-slot="store-icon-image"]')).toHaveCount(0)
 })
 
+test('an icon that cannot be had does not keep the worker away', async ({ page, baseURL }) => {
+  const server = await stallingServer(baseURL ?? '')
+  server.refuse('/icons/stores/feather.webp')
+  await page.goto(`${server.url}/about`)
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+
+  const held = await page.evaluate(async () => {
+    const keys = await (await caches.open('shell')).keys()
+    return keys.map((request) => new URL(request.url).pathname)
+  })
+  expect(held.toSorted()).toEqual(KEPT_PICTURES.filter((path) => !path.includes('feather')).toSorted())
+  await server.close()
+})
+
 test('a link shared to the app is read by a page that is never kept', async ({ page }) => {
   await install(page)
   await shareTo(page, { text: 'https://nobody-7431.example/apps.json' })
@@ -575,6 +589,28 @@ test.describe('a new deployment', () => {
     await page.waitForTimeout(1500)
     await expect(toast(page, 'AltShelf has been updated')).toHaveCount(0)
   })
+
+  for (const from of ['the network', 'what was kept']) {
+    test(`loads the page once when it is asked for, on a page from ${from}`, async ({ page }) => {
+      if (from === 'what was kept') {
+        server.stall(DELTA)
+        await page.goto(server.url + DELTA)
+        await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+        await page.mouse.wheel(0, 300)
+      }
+      server.deploy('next')
+      await lookForUpdate(page)
+      await expect(toast(page, 'AltShelf has been updated')).toBeVisible()
+      server.resume()
+      const before = server.documents.length
+      await toast(page, 'AltShelf has been updated').getByRole('button', { name: 'Reload' }).click()
+      await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+      await page.waitForTimeout(3000)
+
+      // The worker's own requests are no document's: it can be renewing the page that was open.
+      expect(server.documents.slice(before)).toEqual([DELTA])
+    })
+  }
 
   test('is not mentioned on a page that is already of it', async ({ page }) => {
     server.deploy('next')

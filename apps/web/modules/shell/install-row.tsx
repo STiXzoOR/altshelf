@@ -9,6 +9,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { sayFailed } from '@/lib/say-failed'
 import {
   countVisit,
+  hasWebAppSwitch,
   type InstallGuide,
   installGuideOf,
   type InstallPath,
@@ -65,7 +66,13 @@ function useInstallPanel() {
 
   const element =
     panel === undefined ? null : (
-      <panel.Panel open={open} onOpenChange={setOpen} place={panel.way.place} guide={panel.way.guide} />
+      <panel.Panel
+        open={open}
+        onOpenChange={setOpen}
+        place={panel.way.place}
+        guide={panel.way.guide}
+        hasSwitch={hasWebAppSwitch(navigator.userAgent)}
+      />
     )
 
   return { element, show }

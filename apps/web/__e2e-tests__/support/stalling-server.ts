@@ -6,6 +6,10 @@ export interface StallingServer {
   url: string
   /** From here on, no request for the page is answered, and none is refused. */
   stall: (pathname: string) => void
+  /** Answers an address with an error from here on. */
+  refuse: (pathname: string) => void
+  /** The documents a browser asked for, each once for every time a reader's page was loaded. */
+  documents: string[]
   /** Answers what was left waiting, and everything after it. */
   resume: () => void
   /** From here on the site is another deployment, of another version of itself. */
@@ -36,6 +40,8 @@ export async function stallingServer(site: string): Promise<StallingServer> {
   const target = new URL(site)
   const silent = new Set<string>()
   const asked: string[] = []
+  const documents: string[] = []
+  const refused = new Set<string>()
   let waiting: (() => void)[] = []
   let deployment: string | undefined
   const revision = await revisionOf(target)
@@ -52,6 +58,13 @@ export async function stallingServer(site: string): Promise<StallingServer> {
 
   const server = createServer((incoming, outgoing) => {
     asked.push(incoming.url ?? '/')
+    if (incoming.headers['sec-fetch-dest'] === 'document') {
+      documents.push(incoming.url ?? '/')
+    }
+    if (refused.has(new URL(incoming.url ?? '/', site).pathname)) {
+      outgoing.writeHead(503).end()
+      return
+    }
     if (silent.has(new URL(incoming.url ?? '/', site).pathname)) {
       waiting.push(() => pass(incoming, outgoing))
       return
@@ -99,6 +112,10 @@ export async function stallingServer(site: string): Promise<StallingServer> {
     stall: (pathname) => {
       silent.add(pathname)
     },
+    refuse: (pathname) => {
+      refused.add(pathname)
+    },
+    documents,
     resume: () => {
       silent.clear()
       const answers = waiting

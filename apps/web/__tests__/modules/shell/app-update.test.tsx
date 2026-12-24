@@ -240,6 +240,21 @@ describe('a new version of the site', () => {
     expect(next.was('SKIP_WAITING')).toBe(1)
   })
 
+  it.each([
+    ['a press', async () => await userEvent.click(screen.getByRole('button', { name: 'Reload' }))],
+    ['F6 and Enter', async () => await userEvent.keyboard('{F6}{Tab}{Enter}')]
+  ])('reloads at once in the tab that asked, by %s from a field', async (_, press) => {
+    registration.waiting = new FakeWorker(NEXT)
+    await show(<input aria-label='Search' />)
+    await screen.findByRole('button', { name: 'Reload' })
+    await userEvent.click(screen.getByRole('textbox'))
+    await press()
+    // UI SDK gives the field its focus back, and a field in use is what the other tabs wait for.
+    await settle(100)
+
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
   it('reloads no tab without a network, whichever was pressed', async () => {
     await show()
     online(false)
@@ -451,23 +466,38 @@ describe('a kept page that was shown', () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
   })
 
-  it('is not held up by the site’s own notice, which was waiting for its turn', async () => {
+  it('says nothing more in a tab whose reload waits for a form', async () => {
+    let answer: (isNewer: boolean) => void = () => undefined
+    worker().isKept = true
+    worker().hasNewer = () =>
+      new Promise((resolve) => {
+        answer = resolve
+      })
+    const view = await show(<Form />)
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    await hear(NEXT)
+    answer(true)
+    // The form holds the reload back, and nothing holds the notice back, which would then be in the reload's way.
+    await settle(1500)
+    expect(reload).not.toHaveBeenCalled()
+    expect(screen.queryByText(PAGE_UPDATED, IN_TOAST)).toBeNull()
+
+    view.rerender(at('/'))
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
+  it('is shown at once when it is asked for, whatever is open', async () => {
     worker().isKept = true
     worker().hasNewer = () => {
       window.dispatchEvent(new Event('scroll'))
       return true
     }
-    const view = await show(<Form />)
-    expect(await screen.findByText(PAGE_UPDATED, IN_TOAST)).toBeInTheDocument()
-    arrives(NEXT).settle()
-    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
-    // The form holds the reload back, and nothing holds the other notice back.
-    await settle(1500)
-    expect(reload).not.toHaveBeenCalled()
-    expect(screen.queryByText(UPDATED, IN_TOAST)).toBeNull()
+    const view = await show()
+    const button = await screen.findByRole('button', { name: 'Show' })
+    view.rerender(at('/', <div role='dialog' />))
+    await userEvent.click(button)
 
-    view.rerender(at('/'))
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+    expect(reload).toHaveBeenCalledOnce()
   })
 
   it('is asked for again when the network is back', async () => {

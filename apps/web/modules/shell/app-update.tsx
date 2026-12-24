@@ -15,8 +15,9 @@ import { whenNotTyping } from '@/modules/shell/typing'
  * **The site.** A new service worker waits until a page lets it take over. A page that is of its version already lets it
  * at once, without a word. A page of the version before says "AltShelf has been updated", once for each version, and is
  * left alone until "Reload" is pressed: it goes on working, because its files stay for as long as its deployment does
- * (ADR 0044). That press reloads every tab that is behind, once the new worker has taken over and not before. Each tab
- * waits until nothing is open in it, and none reloads without a network, which could leave it with less than it has.
+ * (ADR 0044). That press reloads every tab that is behind, once the new worker has taken over and not before. The
+ * tab that was pressed goes at once and every other waits until nothing is open in it. None reloads without a network,
+ * which could leave it with less than it has.
  *
  * **The page.** The worker shows a kept page where the network is slow or gone, and that one can be a month old. It is
  * renewed as soon as the network answers. The page then takes the new one by itself where the reader has touched
@@ -85,7 +86,10 @@ async function say(notice: Notice, saying: Saying): Promise<void> {
   signal.addEventListener('abort', takeNoticeAway)
 }
 
-/** Reloads once the reader is in the middle of nothing: no sheet is open, and no form is being filled in. */
+/**
+ * Reloads a tab in which nobody asked for it, once the reader is in the middle of nothing: no sheet is open, no field is
+ * in use and no form is being filled in.
+ */
 function reloadWhenFree(isReady: () => boolean = () => true): void {
   isLeaving = true
   takeNoticeAway?.()
@@ -210,7 +214,9 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
       })
     }
     tabs?.postMessage(latest)
-    reloadWhenFree(isOnline)
+    // The network can have gone again meanwhile. Nothing else holds back the tab in which the reader asked for this.
+    await untilOnline(notice.later, signal)
+    reload()
   }
 
   async function consider(): Promise<void> {
@@ -294,7 +300,7 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
       return
     }
     // Without its toasts the page is behind by more than its words: files of its own are gone.
-    await say(notice, { onAction: () => reloadWhenFree(), signal }).catch(() => reloadWhenFree())
+    await say(notice, { onAction: reload, signal }).catch(() => reloadWhenFree())
   }
 
   window.addEventListener('online', () => void renew(), { signal })

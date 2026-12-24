@@ -25,7 +25,6 @@ interface Options {
   skipWaiting: boolean
   clientsClaim: boolean
   navigationPreload: boolean
-  precacheOptions: { ignoreURLParametersMatching: RegExp[] }
   fallbacks: { entries: Fallback[] }
 }
 
@@ -84,15 +83,13 @@ describe('the offline page', () => {
 })
 
 describe('the pictures every page draws', () => {
-  it('are kept from the start, under the deployment’s name or without it', async () => {
+  it('are kept from the start, and each of them is there', () => {
     const pictures = [...new Set(Object.values(STORE_PICTURES)), '/icons/icon-192.png']
 
     expect(KEPT_PICTURES.toSorted()).toEqual(pictures.toSorted())
     for (const picture of KEPT_PICTURES) {
       expect(existsSync(join(import.meta.dirname, '../../public', picture)), picture).toBe(true)
     }
-    const ignored = (await worker()).precacheOptions.ignoreURLParametersMatching
-    expect(ignored.some((pattern) => pattern.test('dpl'))).toBe(true)
   })
 })
 

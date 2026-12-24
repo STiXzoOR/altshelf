@@ -4,10 +4,11 @@
  *
  * | Cache      | Holds                                 | Strategy                                   | Bound               |
  * | ---------- | ------------------------------------- | ------------------------------------------ | ------------------- |
- * | precache   | the offline page, the shell's pictures | with the worker's installation             | one version         |
+ * | precache   | the offline page, in every language   | with the worker's installation             | one version         |
  * | `pages`    | documents, all of the reader's store  | network first, a kept one after 3 seconds  | 40, 30 days         |
  * | `assets`   | scripts, styles and fonts, by name    | cache first: a name is its content        | 200, 30 days unused |
  * | `artwork`  | what `/_next/image` answers           | the kept one, and asks for the next time  | 150, 30 days unused |
+ * | `shell`    | the store apps' icons and our own     | as `artwork`, and from the installation    | the list            |
  *
  * A link shared to the installed app is posted to `/share`, and never gets there: the worker keeps it in `shared` until
  * the page has read it.
@@ -41,6 +42,7 @@ import {
   StaleWhileRevalidate
 } from 'serwist'
 import { OFFLINE_PATHS, offlinePathFor } from '../lib/offline-paths.ts'
+import { KEPT_PICTURES } from '../lib/shell-pictures.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
 import { isAnsweredLate } from '../lib/worker/patience.ts'
 import { addressOf, assetKey, isAsset, isPage } from '../lib/worker/rules.ts'
@@ -131,6 +133,24 @@ const artwork = new StaleWhileRevalidate({
   ]
 })
 
+/**
+ * The pictures the site draws around every page. Not in the precache, where one that cannot be had stops the whole
+ * installation: without an icon there is a glyph, and without the worker nothing is there at all.
+ */
+const shell = new StaleWhileRevalidate({
+  cacheName: 'shell',
+  matchOptions: { ignoreVary: true },
+  // Next writes the deployment's name on a picture's address, and the picture is the same.
+  plugins: [{ cacheKeyWillBeUsed: async (param) => assetKey(param.request.url) }, onlyGood]
+})
+
+self.addEventListener('install', (event) => {
+  const kept = KEPT_PICTURES.flatMap((path) =>
+    shell.handleAll({ request: new Request(new URL(path, location.origin)), event })
+  )
+  event.waitUntil(Promise.allSettled(kept))
+})
+
 const network = new NetworkOnly()
 
 /** A navigation inside the site. A prefetch is left alone: nobody is waiting for it. */
@@ -173,8 +193,6 @@ const serwist = new Serwist({
   precacheEntries: precached,
   precacheOptions: {
     cleanupOutdatedCaches: true,
-    // Next writes the deployment's name on a picture's address, and the picture is the same.
-    ignoreURLParametersMatching: [/^dpl$/],
     // The offline page has to be whole, too.
     plugins: [{ cacheDidUpdate: keptPages.cacheDidUpdate }]
   },
@@ -195,7 +213,8 @@ const serwist = new Serwist({
     // A document that is not kept still has the offline page to stand in for it.
     { matcher: (options) => options.sameOrigin && options.request.destination === 'document', handler: network },
     { matcher: (options) => options.sameOrigin && isAsset(options.url), handler: assets },
-    { matcher: (options) => options.sameOrigin && options.url.pathname === '/_next/image', handler: artwork }
+    { matcher: (options) => options.sameOrigin && options.url.pathname === '/_next/image', handler: artwork },
+    { matcher: (options) => options.sameOrigin && KEPT_PICTURES.includes(options.url.pathname), handler: shell }
   ],
   fallbacks: {
     entries: OFFLINE_PATHS.map((url) => ({

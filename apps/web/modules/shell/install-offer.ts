@@ -54,6 +54,21 @@ export function installGuideOf(browser: Browser): InstallGuide | undefined {
   return isMac && version >= FIRST_DOCK_SAFARI ? 'dock' : undefined
 }
 
+const FIRST_SWITCH_VERSION = 26
+
+/**
+ * Whether the last step has the switch "Open as Web App", which came with iOS and iPadOS 26. Without it the reader gets a
+ * bookmark. Safari's own version says so, and Chrome's name has the system's. Where neither does, the switch is on by
+ * itself, and nothing is lost by not naming it.
+ */
+export function hasWebAppSwitch(userAgent: string): boolean {
+  const version = userAgent.includes(' CriOS/')
+    ? /\((?:iPhone|iPad|iPod)[^)]* OS (\d+)_/.exec(userAgent)?.[1]
+    : SAFARI.exec(userAgent)?.[1]
+
+  return Number(version ?? 0) >= FIRST_SWITCH_VERSION
+}
+
 interface InstallFacts {
   /** The browser has said that it can. */
   canInstall: boolean

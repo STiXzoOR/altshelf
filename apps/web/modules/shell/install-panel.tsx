@@ -21,6 +21,8 @@ export interface InstallPanelProps {
   onOpenChange: (open: boolean) => void
   place: InstallPlace
   guide: InstallGuide | undefined
+  /** The last step has the switch "Open as Web App". */
+  hasSwitch: boolean
 }
 
 /** The sheet in the reader's words and for the reader's browser. It is loaded when it is opened. */
@@ -48,8 +50,7 @@ export function InstallPanel(props: InstallPanelProps) {
       share,
       { icon: ArrowDown01Icon, label: t('stepMore') },
       { icon: PlusSignSquareIcon, label: t('stepAdd') },
-      // The switch for a web app came with iOS 26. Without it the reader gets a bookmark.
-      { icon: Tick02Icon, label: guide === 'toolbar' ? t('stepConfirm') : t('stepConfirmApp') }
+      { icon: Tick02Icon, label: props.hasSwitch ? t('stepConfirmApp') : t('stepConfirm') }
     ]
   }
 
