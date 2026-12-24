@@ -2553,7 +2553,17 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 - Produces: `auditGlass(page: Page): Promise<readonly GlassFinding[]>`, with
   `GlassFinding { selector: string; agreement: number; excused?: 'self-masked' | 'covered' }`.
 
-- [ ] Write the audit:
+**As built (2026-12-24),** where the measure asked for more than the steps below:
+
+- What lies over a pane is asked every 16 px and not at nine points, between which a small menu fits.
+- A pixel that is nearly its own opposite does not count, and a pane over middle grey is asked for black instead.
+- A pane inside an element with a `clip-path` fails without a picture: Chromium puts its frost out in most frames, not
+  in all.
+- What is in a pane goes by its opacity. Hidden, a field loses the focus and its suggestions close.
+- The spec tests the measure as well, on panes put out in each of these ways. An iPad is among the screens.
+- It found no fault in the pages of this date. An app's page and Sources are to be run again once `m4e/product` is in.
+
+- [x] Write the audit:
   - Mark every element whose computed `backdrop-filter` is not `none`.
   - For each element, hide its children, make its own ground, border and shadow transparent, and capture its inner box
     twice: once with `backdrop-filter: none` and once with `invert(1)`. The inner box is inset by
@@ -2561,15 +2571,15 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `agreement` is the share of pixels where the second capture equals 255 minus the first, per channel, within 28.
   - **Self-masked** means the element's own `mask-image` is not `none`. **Covered** means `elementFromPoint` at nine
     interior points does not always land inside it.
-- [ ] Write `glass.spec.ts`, Chromium only:
+- [x] Write `glass.spec.ts`, Chromium only:
       `test.skip(({ browserName }) => browserName !== 'chromium', 'WebKit does not paint backdrop-filter in screenshots')`.
   - It visits `/apps`, `/sources`, an app page, a source page and `/`.
   - It runs at 1440×900 (mouse) and at 390×844 (touch) in both schemes.
   - Overlays are opened: the store menu, the settings sheet, and the suggestions with "emu" typed.
   - It asserts every unexcused finding has `agreement >= 0.9`, naming the selector on failure.
-- [ ] Run `pnpm e2e glass.spec.ts`. Any failure is a layering bug: fix it in the component that owns it, by rule 1, 2 or
+- [x] Run `pnpm e2e glass.spec.ts`. Any failure is a layering bug: fix it in the component that owns it, by rule 1, 2 or
       3, until it passes. The spec says the audit caught every broken element in the canvas.
-- [ ] `pnpm check`; commit `test(web): every glass element frosts what is behind it`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `test(web): every glass element frosts what is behind it`; `pnpm plan:status`.
 
 ### Task 38a: motion, and the affordances that need a mouse
 
