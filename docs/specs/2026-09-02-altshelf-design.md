@@ -265,10 +265,10 @@ considered decision recorded in §4.
    `transpilePackages` in `next.config.ts` lists them. Published packages (`core`, `cli`) build with tsdown to ESM plus
    declarations at release time only.
 5. **`"type": "module"`, `"version": "0.0.0"`** for private packages; ESM only.
-6. **The same script block in every package**, verbatim: `typecheck` (`tsrs --pretty --noEmit`; in `web`,
-   `next typegen && tsrs --pretty --noEmit`) and `test`. Linting and formatting are root-level only: oxlint and oxfmt
-   each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the root
-   config is the only config.
+6. **The same script block in every package**, verbatim: `typecheck` (`tsrs --pretty --noEmit`; in `web` after
+   `typegen`, which writes the types of the pages) and `test`. Linting and formatting are root-level only: oxlint and
+   oxfmt each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the
+   root config is the only config.
 7. **Naming and imports.** Files kebab-case; hooks `use-<thing>.ts`; components one per file named after the export.
    Import order externals → workspace packages → `@/` → relative, enforced by `simple-import-sort`. Inside `apps/web`
    use `@/` for app-local imports, never relative ladders. Inside a package import other packages by their published
