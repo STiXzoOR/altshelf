@@ -2715,8 +2715,8 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 
 ### Task 41: Opening — the toast and the pill's spinner
 
-**Owed here (2026-12-24).** The guide's five store rows (`GuideStores` in `apps/web/modules/hub/guide.tsx`) lead nowhere
-yet. Once `homeOf` exists, link each row to its store's own address: step 1 sends the reader to the store's own page.
+**Paid (2026-12-24).** The guide's five store rows (`GuideStores` in `apps/web/modules/hub/guide.tsx`) each lead to
+`homeOf` their store: step 1 sends the reader to the store's own page.
 
 **Files.**
 

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { homeOf, STORE_IDS } from '@altshelf/constants/stores'
 import Guide from '@/app/[locale]/[store]/(hub)/guide/page'
 import german from '@/messages/de.json' with { type: 'json' }
 import english from '@/messages/en-GB.json' with { type: 'json' }
@@ -81,6 +82,16 @@ describe('/guide', () => {
       'Install it with AltStore Classic, SideStore or a computer.'
     ].entries()) {
       expect(stores[index]).toHaveTextContent(line)
+    }
+  })
+
+  it('leads from each store to the page it is had from', async () => {
+    render(await Guide(params), { device: 'phone' })
+    const stores = within(screen.getByRole('list', { name: 'Pick the app that installs' })).getAllByRole('link')
+
+    expect(stores.map((store) => store.getAttribute('href'))).toEqual(STORE_IDS.map(homeOf))
+    for (const store of stores) {
+      expect(store).toHaveAttribute('rel', 'noopener noreferrer')
     }
   })
 
