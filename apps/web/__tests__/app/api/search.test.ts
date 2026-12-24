@@ -66,6 +66,14 @@ describe('GET /api/v1/search', () => {
     expect(asked).toEqual([{ q: '', sort: 'recent', except: 'games' }])
   })
 
+  it.each(['game', 'Games', 'chartreuse', ''])(
+    'answers 400 for a category to leave out that is not one: “%s”',
+    async (except) => {
+      // Ignored, it would answer with every game, and the caller would believe they were left out.
+      expect((await route.GET(request(`/api/v1/search?sort=recent&except=${except}`))).status).toBe(400)
+    }
+  )
+
   it('takes Feather and LiveContainer as stores', () => {
     expect(searchQueryFrom(new URLSearchParams('store=feather')).success).toBe(true)
     expect(searchQueryFrom(new URLSearchParams('store=livecontainer')).success).toBe(true)

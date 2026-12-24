@@ -4,6 +4,9 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import About from '@/app/[locale]/[store]/(hub)/about/page'
+import { searchQuerySchema } from '@/lib/api/search-schema'
+import german from '@/messages/de.json'
+import english from '@/messages/en-GB.json'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { render } from '../helpers/render'
 
@@ -98,6 +101,14 @@ describe('/about#api', () => {
 })
 
 describe('/about under the App Store layout', () => {
+  it('names every parameter of the search in German too', () => {
+    const parameters = Object.keys(searchQuerySchema.shape)
+
+    for (const messages of [english, german]) {
+      expect(parameters.filter((name) => !new RegExp(`\\b${name}\\b`).test(messages.about.apiSearch))).toEqual([])
+    }
+  })
+
   it('opens with the page title and the lede', async () => {
     const view = render(await About(params))
     const title = view.container.querySelector<HTMLElement>('[data-slot="page-title"]')

@@ -55,6 +55,15 @@ describe('segmented-links', () => {
     expect(document.body).toHaveFocus()
   })
 
+  it('does not remember a press on the order already chosen, whose page does not change', () => {
+    const first = render(<SegmentedLinks {...props} />)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Recently updated' }))
+    first.unmount()
+    render(<SegmentedLinks {...props} />)
+    expect(document.body).toHaveFocus()
+  })
+
   it('leaves the focus alone when the choice opens in a tab of its own', () => {
     const first = render(<SegmentedLinks {...props} />)
 

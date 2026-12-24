@@ -59,7 +59,8 @@ export function IntentLink({ keepsFocus = false, ...props }: IntentLinkProps) {
       onClick={(event) => {
         props.onClick?.(event)
         const isForAnotherTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-        pressed = keepsFocus && !isForAnotherTab ? props.href : undefined
+        // The page the reader is on does not change, so nothing would come to forget the press.
+        pressed = keepsFocus && !isHere && !isForAnotherTab ? props.href : undefined
       }}
       onPointerEnter={(event) => {
         props.onPointerEnter?.(event)

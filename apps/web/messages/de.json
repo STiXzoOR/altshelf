@@ -189,7 +189,8 @@
   },
   "about": {
     "title": "Über AltShelf",
-    "lede": "AltShelf ist ein Verzeichnis von AltStore-Quellen anderer Anbieter. Es liest, was diese Quellen veröffentlichen, und zeigt es an einem Ort."
+    "lede": "AltShelf ist ein Verzeichnis von AltStore-Quellen anderer Anbieter. Es liest, was diese Quellen veröffentlichen, und zeigt es an einem Ort.",
+    "apiSearch": "Durchsucht den Katalog. Mögliche Parameter: q, store, category, except, source, flags, trust, sort, offset und limit."
   },
   "pwa": {
     "offlineTitle": "Du bist offline",
