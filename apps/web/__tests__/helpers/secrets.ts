@@ -1,5 +1,5 @@
 /**
- * Obviously-fake values for the five secrets `env.ts` refuses to boot without.
+ * Obviously-fake values for the three secrets `env.ts` refuses to boot without.
  *
  * `env.ts` validates the moment it is imported, and every project whose tests reach the data layer or a route
  * handler imports it transitively. Without this the suite would only run for someone holding a real GitHub App
@@ -11,7 +11,6 @@
  * how a test starts passing against something other than what the developer thought they were running.
  */
 export function stubSecrets(): void {
-  process.env.CRON_SECRET ??= 'test-cron-secret-'.padEnd(32, 'x')
   process.env.GITHUB_APP_ID ??= '1'
   process.env.GITHUB_APP_INSTALLATION_ID ??= '2'
   // Shaped like a key and not one: the schema checks the PEM header, and nothing in the suite signs anything.
