@@ -229,8 +229,16 @@ export function AppDetailView(props: AppDetailViewProps) {
       : [{ term: t('compatibility'), value: t('compatibilityValue', { version: latest.minOs }) }]),
     ...(stores.length === 0
       ? []
-      : [{ term: t('installsWith'), value: stores.map((store) => t(STORE_NAME_KEYS[store])).join(', ') }]),
-    ...(permissions.length === 0 ? [] : [{ term: t('mayAskFor'), value: permissions.join(', ') }])
+      : [
+          {
+            term: t('installsWith'),
+            value: format.list(
+              stores.map((store) => t(STORE_NAME_KEYS[store])),
+              'row'
+            )
+          }
+        ]),
+    ...(permissions.length === 0 ? [] : [{ term: t('mayAskFor'), value: format.list(permissions, 'row') }])
   ]
 
   // The app itself is never among the others: its own source lists it too. A beta comes after what is finished.

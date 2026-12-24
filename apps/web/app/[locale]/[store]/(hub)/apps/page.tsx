@@ -63,7 +63,7 @@ export default async function BrowsePage(props: PageProps<'/[locale]/[store]/app
       <div data-slot='browse-body' className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pb-6 lg:pb-8'>
         {await BrowseResults({ searchParams: props.searchParams, store: storeOf(routeParams.store) })}
       </div>
-      <JsonLd data={[breadcrumbs([{ name: t('browseTitle'), path: '/apps' }])]} />
+      <JsonLd data={[breadcrumbs(routeParams.locale, [{ name: t('browseTitle'), path: '/apps' }])]} />
     </HubChrome>
   )
 }

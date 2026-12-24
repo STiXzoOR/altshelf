@@ -1,8 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { hub } from '@/data/hub'
 import type { Change } from '@/data/hub-types'
-import { OFFERED_LOCALES } from '@/i18n/offered'
-import { localePath } from '@/i18n/paths'
+import { addressesOf } from '@/i18n/offered'
 import { siteUrl } from '@/lib/site'
 import { categoryHref, listedCategories } from '@/modules/hub/categories'
 import { storyHref } from '@/modules/hub/news-view'
@@ -39,18 +38,20 @@ const OWN = [
   '/status'
 ]
 
-/** An app has an address in every language there is a whole catalogue for. */
-const appsPerFile = (): number => Math.floor(FILE_LIMIT / OFFERED_LOCALES.length)
-
-const addressIn = (locale: string, path: string): string => siteUrl(localePath(locale, path === '/' ? '' : path) || '/')
-
+/**
+ * One entry for each address the page has. Where there are several, each names them all, itself included, or a search
+ * engine believes none of them. `x-default` is the address that sends a reader on to their own language.
+ */
 function entries(path: string, changed?: string): MetadataRoute.Sitemap {
-  const languages = Object.fromEntries(OFFERED_LOCALES.map((locale) => [locale, addressIn(locale, path)]))
+  const languages = Object.fromEntries(
+    Object.entries(addressesOf(path)).map(([locale, address]) => [locale, siteUrl(address)])
+  )
+  const addresses = Object.values(languages)
 
-  return OFFERED_LOCALES.map((locale) => ({
-    url: addressIn(locale, path),
+  return addresses.map((url) => ({
+    url,
     ...(changed === undefined ? {} : { lastModified: changed }),
-    ...(OFFERED_LOCALES.length === 1 ? {} : { alternates: { languages } })
+    ...(addresses.length === 1 ? {} : { alternates: { languages: { ...languages, 'x-default': siteUrl(path) } } })
   }))
 }
 
@@ -71,7 +72,7 @@ export async function generateSitemaps(): Promise<SitemapFile[]> {
     .stats()
     .then((stats) => stats.apps)
     .catch(() => 0)
-  const files = Math.ceil(apps / appsPerFile())
+  const files = Math.ceil(apps / FILE_LIMIT)
 
   return [{ id: PAGES }, ...Array.from({ length: files }, (_, index) => ({ id: `${APPS}${index + 1}` }))]
 }
@@ -103,8 +104,7 @@ export default async function sitemap(props: SitemapProps): Promise<MetadataRout
   if (id === PAGES) {
     return pages()
   }
-  const limit = appsPerFile()
   const part = Number(id.slice(APPS.length)) - 1
 
-  return entriesUnder('/apps', await hub().appChanges({ limit, offset: part * limit }))
+  return entriesUnder('/apps', await hub().appChanges({ limit: FILE_LIMIT, offset: part * FILE_LIMIT }))
 }

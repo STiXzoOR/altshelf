@@ -143,7 +143,7 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
           <GuideLink href='/sources?submit=true' icon={PlusSignCircleIcon} label={about('submitLink')} />
         </GuideSection>
       </div>
-      <JsonLd data={[breadcrumbs([{ name: t('title'), path: '/guide' }])]} />
+      <JsonLd data={[breadcrumbs(params.locale, [{ name: t('title'), path: '/guide' }])]} />
     </HubChrome>
   )
 }

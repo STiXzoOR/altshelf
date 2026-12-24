@@ -59,7 +59,7 @@ export default async function News(props: PageProps<'/[locale]/[store]/news'>) {
           </div>
         )}
       </div>
-      <JsonLd data={[breadcrumbs([{ name: t('newsTitle'), path: '/news' }])]} />
+      <JsonLd data={[breadcrumbs(params.locale, [{ name: t('newsTitle'), path: '/news' }])]} />
     </HubChrome>
   )
 }

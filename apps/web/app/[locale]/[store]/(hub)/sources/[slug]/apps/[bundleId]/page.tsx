@@ -151,7 +151,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
             labels: detail.listing.app.labels,
             now
           }),
-          breadcrumbs(await sourceAppTrail(source, detail.listing.app.name, href))
+          breadcrumbs(params.locale, await sourceAppTrail(source, detail.listing.app.name, href))
         ]}
       />
     </StorefrontChrome>

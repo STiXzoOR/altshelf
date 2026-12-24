@@ -23,5 +23,9 @@ export const FORMATS = {
     size: { style: 'unit', unit: 'megabyte', unitDisplay: 'short', maximumFractionDigits: 0 },
     sizeLarge: { style: 'unit', unit: 'gigabyte', unitDisplay: 'short', maximumFractionDigits: 1 },
     compact: { notation: 'compact' }
+  },
+  list: {
+    // Names in a table, which are no sentence. A language that wants an "and" before the last still gets it.
+    row: { type: 'unit', style: 'short' }
   }
 } satisfies Formats

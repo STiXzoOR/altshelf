@@ -504,6 +504,7 @@
     "copied": "Link copied",
     "footnote": "AltShelf never hosts apps. {name} comes straight from the {source} source.",
     "footnoteNamed": "AltShelf never hosts apps. {name} comes straight from {source}.",
+    "sourceWords": "source, repo",
     "sourceFootnote": "AltShelf never hosts apps. Everything in it comes straight from the source.",
     "opening": "Opening {store}…",
     "didntOpen": "Didn’t open?",

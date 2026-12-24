@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useParams, usePathname, useSearchParams } from 'next/navigation'
 import { useRouter } from '@/i18n/navigation'
+import { renewLanguage } from '@/modules/shell/language-memory'
 import { storeFromCookies } from '@/modules/shell/store-cookie'
 import { onStoreChosenElsewhere, settleStore } from '@/modules/shell/store-memory'
 import { whenNotTyping } from '@/modules/shell/typing'
@@ -97,6 +98,7 @@ interface FirstPage {
  */
 function beginVisit(first: FirstPage): boolean {
   isVisitBegun = true
+  renewLanguage()
 
   const isChanged = settleStore() === 'changed'
   if (isChanged) {

@@ -254,7 +254,15 @@ describe('the hub chrome’s sidebar', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Settings' })
 
     expect(within(sheet).getByRole('group', { name: 'Appearance' })).toBeInTheDocument()
-    expect(within(sheet).getByRole('link', { name: 'Deutsch' })).toHaveAttribute('href', '/de/sources')
+    const languages = within(within(sheet).getByRole('list', { name: 'Language' })).getAllByRole('link')
+    expect(languages.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['English (UK)', '/en-GB/sources'],
+      ['Deutsch', '/de/sources'],
+      ['Ελληνικά', '/el/sources'],
+      ['Español', '/es/sources'],
+      ['Français', '/fr/sources'],
+      ['Português (Brasil)', '/pt-BR/sources']
+    ])
     expect(within(sheet).getByRole('link', { name: 'About AltShelf' })).toHaveAttribute('href', '/about')
   })
 

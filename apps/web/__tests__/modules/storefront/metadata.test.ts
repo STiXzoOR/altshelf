@@ -1,14 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
-const request = vi.hoisted(() => ({ locale: 'en-GB', offered: ['en-GB'] }))
+const request = vi.hoisted(() => ({ locale: 'en-GB' }))
 
 vi.mock('next-intl/server', () => ({ getLocale: async () => request.locale }))
-vi.mock('@/i18n/offered', () => ({ isOffered: (locale: string) => request.offered.includes(locale) }))
 
 afterEach(() => {
   request.locale = 'en-GB'
-  request.offered = ['en-GB']
 })
 
 const NEWS = { title: 'News', description: 'What is new.', canonical: '/news' }
@@ -31,21 +29,25 @@ describe('what a page tells a link preview', () => {
 })
 
 describe('what a page tells a search engine', () => {
-  it('has one address, which is the English page’s while its own language is not whole', async () => {
-    request.locale = 'de'
+  it('has an address of its own in each language, where its words are ours', async () => {
+    request.locale = 'el'
 
-    expect((await pageMetadata(NEWS)).alternates).toEqual({ canonical: '/news' })
+    expect((await pageMetadata(NEWS)).alternates).toEqual({ canonical: '/el/news' })
+    expect((await pageMetadata({ ...NEWS, canonical: '/' })).alternates).toEqual({ canonical: '/el' })
+    expect((await pageMetadata(NEWS)).openGraph).toMatchObject({
+      url: '/el/news',
+      images: [{ url: '/el/news/opengraph-image' }]
+    })
   })
 
-  it('has an address of its own in a language that is', async () => {
-    request.locale = 'de'
-    request.offered = ['en-GB', 'de']
+  it('has the English address in every language, where its words are a publisher’s, and a picture in its own', async () => {
+    request.locale = 'pt-BR'
+    const app = { ...NEWS, canonical: '/apps/com.rileytestut.Delta' }
 
-    expect((await pageMetadata(NEWS)).alternates).toEqual({ canonical: '/de/news' })
-    expect((await pageMetadata({ ...NEWS, canonical: '/' })).alternates).toEqual({ canonical: '/de' })
-    expect((await pageMetadata(NEWS)).openGraph).toMatchObject({
-      url: '/de/news',
-      images: [{ url: '/de/news/opengraph-image' }]
+    expect((await pageMetadata(app)).alternates).toEqual({ canonical: '/apps/com.rileytestut.Delta' })
+    expect((await pageMetadata(app)).openGraph).toMatchObject({
+      url: '/apps/com.rileytestut.Delta',
+      images: [{ url: '/pt-BR/apps/com.rileytestut.Delta/opengraph-image' }]
     })
   })
 

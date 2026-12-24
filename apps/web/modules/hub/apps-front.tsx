@@ -1,4 +1,4 @@
-import { getFormatter, getTranslations } from 'next-intl/server'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
 import { JsonLd } from '@/components/json-ld'
 import { CategoryChip } from '@/components/storefront/category-chip'
@@ -76,6 +76,7 @@ export async function AppsFront(props: AppsFrontProps) {
     isWhole ? catalogue.topSources(TOP_SOURCES, store) : [],
     isWhole ? catalogue.news(NEWS_ITEMS, store) : []
   ])
+  const locale = await getLocale()
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const source = await getTranslations('source')
@@ -256,7 +257,7 @@ export async function AppsFront(props: AppsFrontProps) {
       )}
       <JsonLd
         data={[
-          collection({
+          collection(locale, {
             path: isWhole ? '/apps' : GAMES_HREF,
             name: isWhole ? t('browseTitle') : t('games'),
             description: isWhole ? t('browseLede') : t('gamesLede'),

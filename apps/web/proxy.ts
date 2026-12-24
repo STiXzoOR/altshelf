@@ -22,23 +22,31 @@ export default function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   /**
-   * The hidden prefix of the default locale, always; and a page without a prefix, for a reader who chose German or whose
-   * browser names it before English. Next reads this without running it, so the pattern is written out twice.
+   * The hidden prefix of the default locale, always; and a page without a prefix, for a reader who chose another language
+   * or whose browser names one of ours before English. A language is matched at the start of its tag, because `ca-es` is
+   * no Spanish. Next reads this without running it, so everything is written out, and `proxy.test.ts` compares it with
+   * the list in `i18n/routing.ts`.
    *
-   * The pattern is `UNPREFIXED` in `lib/store-routes.ts`, which says what it leaves out and why.
+   * The pattern of the pages is `UNPREFIXED` in `lib/store-routes.ts`, which says what it leaves out and why.
    */
   matcher: [
     '/en-GB',
     '/en-GB/(.*)',
     {
       source:
-        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
-      has: [{ type: 'cookie', key: 'NEXT_LOCALE', value: 'de' }]
+        '/((?!pt-BR(?:/|$)|fr(?:/|$)|es(?:/|$)|el(?:/|$)|de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+      has: [{ type: 'cookie', key: 'NEXT_LOCALE', value: '(?:de|el|es|fr|pt-BR)' }]
     },
     {
       source:
-        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
-      has: [{ type: 'header', key: 'accept-language', value: '(?:(?!\\ben\\b).)*\\bde\\b.*' }],
+        '/((?!pt-BR(?:/|$)|fr(?:/|$)|es(?:/|$)|el(?:/|$)|de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+      has: [
+        {
+          type: 'header',
+          key: 'accept-language',
+          value: '(?:(?!\\s*en\\b)[^,]*,)*\\s*(?:de|el|es|fr|pt)\\b.*'
+        }
+      ],
       missing: [{ type: 'cookie', key: 'NEXT_LOCALE' }]
     }
   ]

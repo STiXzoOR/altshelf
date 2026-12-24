@@ -181,16 +181,35 @@ test('an app is an app, with no rating anybody made up', async ({ request }) => 
   expect(app).not.toHaveProperty('aggregateRating')
 })
 
-test('a German page has the English address while German is not whole, and nothing announces it', async ({
+test('a page of our own words has an address in its language, and a publisher’s the English one', async ({
   request
 }) => {
-  const response = await request.get('/de/apps')
-  const html = await response.text()
+  for (const [path, lang, canonical] of [
+    ['/de/apps', 'de', '/de/apps'],
+    ['/el', 'el', '/el'],
+    ['/pt-BR/categories/utilities', 'pt-BR', '/pt-BR/categories/utilities'],
+    ['/fr/apps/com.rileytestut.Delta', 'fr', '/apps/com.rileytestut.Delta'],
+    ['/es/sources/stix', 'es', '/sources/stix'],
+    ['/el/news/stix/delta-1-7', 'el', '/news/stix/delta-1-7']
+  ] as const) {
+    const response = await request.get(path)
+    const html = await response.text()
 
-  expect(canonicalIn(html)).toBe(`${SITE}/apps`)
-  expect(html).toMatch(/<html[^>]* lang="de"/)
-  expect(html).not.toMatch(/<link[^>]* hreflang/i)
-  expect(response.headers()['link'] ?? '').not.toMatch(/hreflang/i)
+    expect(canonicalIn(html), path).toBe(`${SITE}${canonical}`)
+    expect(html, path).toContain(` lang="${lang}"`)
+    // The sitemap announces the languages, for the pages that have them.
+    expect(response.headers()['link'] ?? '', path).not.toMatch(/hreflang/i)
+  }
+})
+
+test('the sitemap names every language of our pages, and one address of a publisher’s', async ({ request }) => {
+  const xml = await (await request.get('/sitemap-pages.xml')).text()
+
+  for (const lang of ['en-GB', 'de', 'el', 'es', 'fr', 'pt-BR', 'x-default']) {
+    expect(xml).toContain(`hreflang="${lang}"`)
+  }
+  expect(xml).toContain(`<loc>${SITE}/el/guide</loc>`)
+  expect(xml).not.toMatch(/<loc>[^<]*\/(?:de|el|es|fr|pt-BR)\/(?:sources|news)\/[^<]/)
 })
 
 test('what nobody should find by searching says so, and gives no address', async ({ request }) => {

@@ -91,13 +91,13 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       </div>
       <JsonLd
         data={[
-          collection({
+          collection(params.locale, {
             path: href,
             name: t('metaAppsTitle', { name: source.name }),
             description: t('metaApps', { name: source.name }),
             items: appLinks(shelf.listings, href)
           }),
-          breadcrumbs([...(await sourceTrail(source)), { name: nav('apps'), path: href }])
+          breadcrumbs(params.locale, [...(await sourceTrail(source)), { name: nav('apps'), path: href }])
         ]}
       />
     </StorefrontChrome>

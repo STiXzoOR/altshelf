@@ -140,6 +140,31 @@ test.describe('on a 320px phone', () => {
   })
 })
 
+/** The words of the other languages, each on one line of its tab, and the title beside the store's pill. */
+test.describe('in the other languages, on a 320px phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+
+  for (const language of ['el', 'es', 'fr', 'pt-BR']) {
+    test(`the tab bar and the title fit in ${language}`, async ({ page }) => {
+      await page.goto(`/${language}`)
+      const words = await page.locator(`${PHONE_BAR} [data-slot="tab-bar-label"], main h1`).evaluateAll((elements) =>
+        elements.map((element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return {
+            word: element.textContent,
+            isInside: range.getBoundingClientRect().width <= (element.closest('a')?.clientWidth ?? element.clientWidth),
+            lines: Math.round(element.clientHeight / Number.parseFloat(getComputedStyle(element).lineHeight))
+          }
+        })
+      )
+
+      expect(words).toHaveLength(5)
+      expect(words.filter((word) => !word.isInside || word.lines !== 1)).toEqual([])
+    })
+  }
+})
+
 /** An iPhone's first accessibility size, in German on the narrowest phone: the bar has to be the one iOS would draw. */
 test.describe('with much larger text', () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })

@@ -28,6 +28,7 @@ import {
   storesOf
 } from '@/modules/storefront/get-links'
 import { targetQuery } from '@/modules/storefront/get-target'
+import { namesItself } from '@/modules/storefront/names-itself'
 
 /** What happens to an app in each. */
 const LINE_KEYS = {
@@ -44,9 +45,6 @@ const TRUST_KEYS = {
   community: 'trustCommunity',
   unverified: 'trustUnverified'
 } as const satisfies Readonly<Record<Trust, string>>
-
-/** Half of all sources call themselves one, and "the Quantum Source source" says it twice. */
-const NAMES_ITSELF = /source|repo|quelle/i
 
 interface PanelIconProps {
   resolved: ResolvedTarget
@@ -178,7 +176,7 @@ function useFacts(): Facts {
       if (resolved.kind === 'source' || copy === null) {
         return t('sourceFootnote')
       }
-      return t(NAMES_ITSELF.test(copy.sourceName) ? 'footnoteNamed' : 'footnote', {
+      return t(namesItself(copy.sourceName, t('sourceWords')) ? 'footnoteNamed' : 'footnote', {
         name: resolved.name,
         source: copy.sourceName
       })

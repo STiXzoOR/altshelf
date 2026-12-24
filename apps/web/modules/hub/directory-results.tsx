@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { ArrowRight01Icon, InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { createLoader, createSearchParamsCache } from 'nuqs/server'
@@ -125,6 +125,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
     props.store
   )
 
+  const locale = await getLocale()
   const t = await getTranslations('hub')
   const words = await getTranslations('source')
   const get = await getTranslations('get')
@@ -234,7 +235,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
 
       <JsonLd
         data={[
-          collection({
+          collection(locale, {
             path: directoryHref(EVERY_SOURCE, isNarrowed ? 1 : page),
             name: t('sourcesTitle'),
             description: t('sourcesLede'),

@@ -60,7 +60,7 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
       <div className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pt-2 pb-6 lg:pt-4 lg:pb-8'>
         {await DirectoryResults({ searchParams: props.searchParams, store, total, health })}
       </div>
-      <JsonLd data={[breadcrumbs([{ name: t('sourcesTitle'), path: '/sources' }])]} />
+      <JsonLd data={[breadcrumbs(params.locale, [{ name: t('sourcesTitle'), path: '/sources' }])]} />
       {/* Submitting a source (§10) is a dialog over this page, open when the address says `?submit=true`. */}
       <SubmitDialog action={submitSource} />
     </HubChrome>
