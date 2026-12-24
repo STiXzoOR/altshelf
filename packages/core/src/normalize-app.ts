@@ -410,6 +410,12 @@ export function normalizeApp(raw: unknown, context: NormalizeContext, path = '')
     }
   }
 
+  const trimmed = asString(bundleIdentifier?.trim())
+  if (trimmed !== undefined && trimmed !== bundleIdentifier) {
+    context.warnings.add('bundle-id-spaces', { path })
+  }
+  bundleIdentifier = trimmed
+
   const name = asString(raw['name'])
   if (bundleIdentifier === undefined || name === undefined) {
     context.warnings.add('unusable-app', { path })

@@ -330,6 +330,45 @@ describe('bundle-id-spelling', () => {
   })
 })
 
+describe('bundle-id-spaces', () => {
+  it.each([' com.example.app', 'com.example.app ', '  com.example.app\n', '\u00A0com.example.app'])(
+    'reads %j without what is around it, and says so',
+    (bundleIdentifier) => {
+      const ctx = context()
+      expect(normalizeApp({ bundleIdentifier, name: 'Example' }, ctx)?.bundleIdentifier).toBe('com.example.app')
+      expect(codes(ctx)).toContain('bundle-id-spaces')
+    }
+  )
+
+  it('leaves a space inside one, which is what the publisher called it', () => {
+    const ctx = context()
+    expect(normalizeApp({ bundleIdentifier: 'com.example.My App', name: 'Example' }, ctx)?.bundleIdentifier).toBe(
+      'com.example.My App'
+    )
+    expect(codes(ctx)).not.toContain('bundle-id-spaces')
+  })
+
+  it('makes one app of two whose ids differ by a space, and keeps the first', () => {
+    const ctx = context()
+    const apps = normalizeApps(
+      [
+        { bundleIdentifier: ' com.example.app', name: 'First' },
+        { bundleIdentifier: 'com.example.app', name: 'Second' },
+        { bundleIdentifier: 'com.example.app ', name: 'Third' }
+      ],
+      ctx
+    )
+    expect(apps.map((app) => [app.bundleIdentifier, app.name])).toEqual([['com.example.app', 'First']])
+    expect(codes(ctx)).toContain('duplicate-bundle')
+  })
+
+  it('drops an entry whose id is nothing but spaces', () => {
+    const ctx = context()
+    expect(normalizeApp({ bundleIdentifier: '  ', name: 'Example' }, ctx)).toBeUndefined()
+    expect(codes(ctx)).toContain('unusable-app')
+  })
+})
+
 describe('unusable-app', () => {
   it.each([[{ name: 'No identifier' }], [{ bundleIdentifier: 'com.example.app' }], ['not an object'], [null], [42]])(
     'drops %o and says so',
