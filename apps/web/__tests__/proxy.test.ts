@@ -1,5 +1,6 @@
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
+import { withBotId } from 'botid/next/config'
 import { describe, expect, it } from 'vitest'
 import { UNPREFIXED } from '../lib/store-routes.ts'
 import proxy, { config } from '../proxy.ts'
@@ -88,6 +89,21 @@ describe('the proxy matcher', () => {
   ])('never runs on %s', (pathname) => {
     // Feeds and the public API are data (§18.1). A feed that changed shape by locale would be a different feed.
     expect(runs(pathname, { headers: GERMAN })).toBe(false)
+  })
+})
+
+describe('the bot check’s own addresses', () => {
+  it('are never redirected: a question sent to another address is one nobody answers', async () => {
+    // Read from the package, so that a version with other addresses fails here and not on a German reader's submission.
+    const rewrites = await withBotId({}).rewrites?.()
+    const sources = (Array.isArray(rewrites) ? rewrites : []).map((rewrite) => rewrite.source)
+
+    expect(sources.length).toBeGreaterThan(1)
+    for (const source of sources) {
+      const address = source.replace(':path*', 'some/question')
+      expect(runs(address, { headers: GERMAN }), address).toBe(false)
+      expect(runs(address, { cookies: { NEXT_LOCALE: 'de' } }), address).toBe(false)
+    }
   })
 })
 

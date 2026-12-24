@@ -127,3 +127,26 @@ describe("the page an address means, under the reader's store", () => {
     expect(await pageFor(path, 'pal')).toBeUndefined()
   })
 })
+
+describe('what every answer says to the browser', () => {
+  it.each([
+    '/',
+    '/de/apps',
+    '/apps?q=delta',
+    '/sources/stix/apps/com.rileytestut.Delta',
+    '/submit',
+    '/apps/com.rileytestut.Delta/opengraph-image',
+    '/api/v1/sources',
+    '/manifest.webmanifest',
+    '/serwist/sw.js'
+  ])('nobody else may frame it, its type is its type, and another site learns the origin alone: %s', async (path) => {
+    const response = await unstable_getResponseFromNextConfig({
+      url: `https://altshelf.app${path}`,
+      nextConfig: await load()
+    })
+
+    expect(response.headers.get('content-security-policy')).toBe("frame-ancestors 'self'")
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+  })
+})
