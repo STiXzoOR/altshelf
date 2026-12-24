@@ -1,5 +1,5 @@
 /**
- * Everything one indexed source writes, in one transaction.
+ * Everything one indexed source writes.
  *
  * Two rules shape it. An unchanged content hash skips the whole body — a source that has not changed must not have
  * its `last_changed_at` moved, because that is what the storefront shows as "updated". And the write is a replace
@@ -11,6 +11,10 @@
  * duplicate bundle ids inside a single source, and production turned up a feed carrying two news items sharing one
  * identifier. Each collides with a composite primary key and would abort the write. First occurrence wins, which is
  * what the clients themselves do.
+ *
+ * It is not a transaction: a run writes several sources at once over one connection. So the hash and the validators,
+ * which say that a feed has been written, are taken away first and saved last. A write that stops halfway is then done
+ * again by the next run.
  *
  * A row with no hash but a date of its last change is one an upgrade has asked to read again (`snapshot/upgrade.ts`).
  * It is rewritten, and it keeps its date, because what changed is this project and not the source.
@@ -115,12 +119,12 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
     error: null,
     consecutiveFailures: 0,
     lastFetchedAt: facts.fetchedAt,
-    etag: facts.etag,
-    lastModified: facts.lastModified,
-    contentHash: facts.contentHash,
     bytes: facts.bytes,
     durationMs: facts.durationMs
   }
+
+  const written = { contentHash: facts.contentHash, etag: facts.etag, lastModified: facts.lastModified }
+  const unwritten = { contentHash: null, etag: null, lastModified: null }
 
   const body = changed
     ? {
@@ -136,9 +140,10 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
         feedNsfw: parsed.source.nsfw ?? false,
         appCount: firstByKey(parsed.apps, (candidate) => candidate.bundleIdentifier).length,
         localized: parsed.source.localized ?? null,
+        ...unwritten,
         ...(isReread ? {} : { lastChangedAt: facts.fetchedAt })
       }
-    : {}
+    : written
 
   await db
     .insert(sourcesTable)
@@ -219,6 +224,8 @@ export async function upsertSource(db: Db, facts: SourceFacts, parsed: ParseResu
       notify: item.notify ?? false
     })
   }
+
+  await db.update(sourcesTable).set(written).where(eq(sourcesTable.id, facts.id))
 
   return { changed: true, appCount: parsed.apps.length }
 }

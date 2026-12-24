@@ -14,9 +14,8 @@
  * everything the last fetch found: the page stays as it was until the new address has answered.
  *
  * A row whose entry has disappeared is deleted, and before the others are written, because an entry may take over what it
- * leaves. ADR 0001 makes the registry the only gate, so a source nothing
- * authorises must stop being served and stop being fetched; its apps, versions and news go with it through the
- * cascade.
+ * leaves. ADR 0001 makes the registry the only gate, so a source nothing authorises must stop being served and stop being
+ * fetched; its apps, versions and news go with it through the cascade.
  */
 import { eq, notInArray, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'

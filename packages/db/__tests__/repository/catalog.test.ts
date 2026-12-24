@@ -381,6 +381,28 @@ describe('catalog.carriers', () => {
     })
   })
 
+  it('puts a copy dated in the future after a real one, as the recommendation does', async () => {
+    await withTestDb(async (db) => {
+      const app = { bundleId: 'com.delta', name: 'Delta', kinds: ['ipa'] }
+      for (const [id, latestDate] of [
+        ['a-official.example', '2026-01-01'],
+        ['b-ahead.example', '2099-01-01'],
+        ['c-real.example', '2026-12-16']
+      ] as const) {
+        await givenSource(db, id, id === 'a-official.example' ? 'official' : 'community')
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate: new Date(latestDate) })
+      }
+      await db.update(sourcesTable).set({ lastFetchedAt: new Date('2026-12-23T20:45:00.000Z') })
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'a-official.example',
+        'c-real.example',
+        'b-ahead.example'
+      ])
+    })
+  })
+
   const givenVersion = async (db: TestDatabase, version: Omit<VersionInsert, 'bundleId'>) =>
     db.insert(versionsTable).values({ bundleId: 'com.delta', ...version })
 

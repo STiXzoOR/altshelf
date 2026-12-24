@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { appStoreFactsTable } from '@altshelf/db/schema/app-store-facts'
 import { appsTable } from '@altshelf/db/schema/apps'
 import { catalogTable } from '@altshelf/db/schema/catalog'
+import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { type TestDatabase, withTestDb } from '@altshelf/db/test'
 import { saveAppStoreFacts } from '@altshelf/db/write/app-store-facts'
@@ -186,6 +187,33 @@ describe('indexAll', () => {
       await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])).deps)
       const log = await db.all<[number]>(sql`select count(*) from fetch_log`)
       expect(log[0]?.[0]).toBe(1)
+    })
+  })
+
+  it('keeps ninety days of the log, and each source’s newest answer however old', async () => {
+    await withTestDb(async (db) => {
+      const dead: FetchOutcome = { status: 'error', reason: 'dns', message: 'ENOTFOUND', durationMs: 1 }
+      const test = await harness(db, [entry('silent'), entry('alive')], [dead, ok(feed('Alive', ['com.a']))])
+      const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000)
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'silent.example', at: daysAgo(200), status: 'ok' },
+        { sourceId: 'silent.example', at: daysAgo(150), status: 'unchanged' },
+        { sourceId: 'silent.example', at: daysAgo(120), status: 'dns' },
+        { sourceId: 'silent.example', at: daysAgo(89), status: 'dns' },
+        { sourceId: 'alive.example', at: daysAgo(91), status: 'ok' },
+        { sourceId: 'alive.example', at: daysAgo(90), status: 'ok' }
+      ])
+
+      await indexAll({ ...test.deps, concurrency: 1 })
+
+      const kept = await db.select().from(fetchLogTable).orderBy(fetchLogTable.sourceId, fetchLogTable.at)
+      expect(kept.map((row) => [row.sourceId, row.at, row.status])).toEqual([
+        ['alive.example', daysAgo(90), 'ok'],
+        ['alive.example', NOW, 'ok'],
+        ['silent.example', daysAgo(150), 'unchanged'],
+        ['silent.example', daysAgo(89), 'dns'],
+        ['silent.example', NOW, 'dns']
+      ])
     })
   })
 

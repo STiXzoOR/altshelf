@@ -23,7 +23,7 @@ import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { versionsTable } from '../schema/versions.ts'
 import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
-import { silentSources } from './reached.ts'
+import { lastRunAt, silentSources } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, matchesByName, similarBundleIds, similarNames, termsOf } from './similar.ts'
 import { sourceColumns } from './source-columns.ts'
@@ -443,10 +443,10 @@ export const catalog = {
       )
       .where(and(inArray(sourcesTable.id, entry.sourceIds), eq(sourcesTable.blocked, false)))
 
-    const silent = await silentSources(db)
+    const byRule = betterCarrier(await silentSources(db), await lastRunAt(db))
 
     return rows
-      .toSorted(betterCarrier(silent))
+      .toSorted(byRule)
       .map((row) => ({
         source: row.source,
         version: row.app.latestVersion,
