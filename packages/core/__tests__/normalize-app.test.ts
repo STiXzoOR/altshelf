@@ -192,6 +192,18 @@ describe('size-string', () => {
     expect(codes(ctx)).toContain('size-string')
   })
 
+  it.each([[100_000_000_000_000_000], ['100000000000000000'], [1e300], [Number.MAX_SAFE_INTEGER + 1]])(
+    'drops the size %s, which no number holds exactly',
+    (size) => {
+      expect(normalizeApp({ ...base, ...legacy, size }, context())?.versions[0]?.size).toBe(0)
+    }
+  )
+
+  it('keeps the largest size a number holds exactly', () => {
+    const size = Number.MAX_SAFE_INTEGER
+    expect(normalizeApp({ ...base, ...legacy, size }, context())?.versions[0]?.size).toBe(size)
+  })
+
   it('drops a size that is not a number at all, rather than guessing', () => {
     const ctx = context()
     const app = normalizeApp({ ...base, ...legacy, size: '12 MB' }, ctx)

@@ -21,14 +21,17 @@ const isObject = (value: unknown): value is Raw => typeof value === 'object' && 
 
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 
+/** A size no number holds exactly is dropped: it is no size, and the database cannot give it back. */
+const exactSize = (value: number): number | undefined => (Number.isSafeInteger(value) ? value : undefined)
+
 /** A size may arrive as a number or as a string of digits; anything else is dropped. */
 function normalizeSize(value: unknown, context: NormalizeContext, path: string): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) {
-    return Math.max(0, Math.trunc(value))
+    return exactSize(Math.max(0, Math.trunc(value)))
   }
   if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
     context.warnings.add('size-string', { path })
-    return Number.parseInt(value.trim(), 10)
+    return exactSize(Number.parseInt(value.trim(), 10))
   }
   return undefined
 }
