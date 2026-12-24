@@ -375,6 +375,30 @@ describe('search suggestions', () => {
     expect(hits.getAllByRole('option')[0]).not.toHaveAccessibleName(/Beta/)
   })
 
+  it('has a source’s name once, and the next one in its place', async () => {
+    const named = (slug: string, name: string) => ({ ...toApiSource(STIX), slug, name })
+    body = answer({
+      sources: [
+        named('q', 'Quantum'),
+        named('q2', 'quantum'),
+        named('d', 'Other'),
+        named('q3', 'Quantum'),
+        named('e', 'Third')
+      ],
+      sourcesTotal: 5
+    })
+    render(field)
+    await type('delta')
+    await screen.findByRole('group', { name: 'Sources' })
+
+    expect(options('Sources')).toEqual([
+      ['Quantum', '/sources/q'],
+      ['Other', '/sources/d'],
+      ['Third', '/sources/e']
+    ])
+    expect(screen.queryByRole('button', { name: /^(Get|Add) / })).toBeNull()
+  })
+
   it('shows no picture of a mature app', async () => {
     const mature = { ...DELTA, app: { ...DELTA.app, iconUrl: 'https://example.com/mature.png', sensitive: true } }
     body = answer({ results: [toApiListing(mature)] })

@@ -83,6 +83,12 @@ const picturable = (listing: Listing): AppView => {
   return sensitive === true ? app : listing.app
 }
 
+/** The first of each name: two rows alike are no choice. The results have them all, with what tells them apart. */
+const onePerName = (sources: readonly SourceView[]): readonly SourceView[] => {
+  const names = sources.map((source) => source.name.toLowerCase())
+  return sources.filter((_source, index) => names.indexOf(names[index] ?? '') === index)
+}
+
 const isIn = (text: string, words: string): boolean => text.toLowerCase().includes(words.toLowerCase())
 
 interface SuggestionProps {
@@ -160,7 +166,9 @@ export function SearchSuggestions(props: SearchSuggestionsProps) {
         ...body.results
           .slice(0, APPS)
           .map((result): Hit => ({ kind: 'app', app: picturable(fromApiListing(result)), isNear: body.loose })),
-        ...body.sources.slice(0, SOURCES).map((source): Hit => ({ kind: 'source', source: fromApiSource(source) }))
+        ...onePerName(body.sources.map(fromApiSource))
+          .slice(0, SOURCES)
+          .map((source): Hit => ({ kind: 'source', source }))
       ]
     },
     { debounce: DEBOUNCE_MS, minLength: 1, query: props.defaultValue, immediate: props.defaultValue.trim() !== '' }
