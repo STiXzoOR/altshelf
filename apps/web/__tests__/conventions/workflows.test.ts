@@ -208,7 +208,8 @@ describe('the snapshot (ADR 0044)', () => {
    * The two steps that touch the release, run as they are written against a `gh` that keeps its releases in a folder.
    *
    * What the published file holds of a source that is offline exists nowhere else, so what these steps do when something
-   * fails matters more than what they say.
+   * fails matters more than what they say. An empty asset stands for one whose upload broke: GitHub keeps its name, in
+   * the state `starter`.
    */
   describe('and the release, when something fails', () => {
     const GH = `#!/bin/bash
@@ -217,7 +218,13 @@ echo "$*" >> "$STORE.log"
 if [ "$2" = "$FAILS" ] || [ "$2 $4" = "$FAILS" ]; then echo 'HTTP 502' >&2; exit 1; fi
 case "$2" in
   list) ls "$STORE" ;;
-  view) [ -d "$STORE/$3" ] || { echo 'release not found' >&2; exit 1; }; ls "$STORE/$3" ;;
+  view)
+    [ -d "$STORE/$3" ] || { echo 'release not found' >&2; exit 1; }
+    for file in "$STORE/$3"/*; do
+      [ -e "$file" ] || continue
+      state=uploaded; [ -s "$file" ] || state=starter
+      echo "{\\"name\\":\\"$(basename "$file")\\",\\"state\\":\\"$state\\"}"
+    done | jq -s '{assets: .}' | jq -r "\${7:-.}" ;;
   create) mkdir "$STORE/$3" ;;
   download) cp "$STORE/$3/$5" "$7" ;;
   upload)
@@ -325,6 +332,27 @@ esac
       expect(next.asset('catalogue.db')).toBe('new')
       expect(next.held().every((assets) => assets.includes('catalogue-previous.db'))).toBe(true)
     })
+
+    it('starts from the previous one when a broken upload left only the name of the other', () => {
+      const release = given({ 'catalogue.db': '', 'catalogue-previous.db': 'old' })
+      expect(release.download()).toBe(0)
+      expect(release.working()).toBe('old')
+      expect(release.publish()).toBe(0)
+      expect(release.asset('catalogue.db')).toBe('new')
+      expect(release.asset('catalogue-previous.db')).toBe('old')
+    })
+  })
+
+  it('takes no asset for published before it is uploaded, wherever a workflow looks for one', () => {
+    const looks = workflowFiles().flatMap((file) =>
+      readFileSync(join(root, '.github/workflows', file), 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('--json assets'))
+    )
+    expect(looks).toHaveLength(2)
+    for (const look of looks) {
+      expect(look).toContain('.state == "uploaded"')
+    }
   })
 
   it('gives every job that reads the snapshot a file to read first', () => {

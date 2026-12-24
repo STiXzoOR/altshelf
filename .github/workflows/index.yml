@@ -51,8 +51,8 @@ jobs:
       # A run starts from an empty file, which it creates, only when GitHub says that there is no published one. Any other
       # failure ends the run: starting empty then would forget every source that is offline, and publish that.
       #
-      # An upload that failed can have left the release with the previous file alone. The run starts from that one, and
-      # leaves it where it is.
+      # An upload that failed can have left the release with the previous file alone, or with an empty asset under the
+      # other's name, which GitHub calls `starter`. The run starts from the previous one, and leaves it where it is.
       - name: Download the published snapshot
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,7 +60,7 @@ jobs:
           releases=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
           assets=
           if grep -qx snapshot <<< "$releases"; then
-            assets=$(gh release view snapshot --json assets --jq '.assets[].name')
+            assets=$(gh release view snapshot --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
           fi
 
           if grep -qx catalogue.db <<< "$assets"; then
@@ -98,7 +98,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          published=$(gh release view snapshot --json assets --jq '.assets[] | select(.name == "catalogue.db") | .digest')
+          published=$(gh release view snapshot --json assets --jq '.assets[] | select(.name == "catalogue.db" and .state == "uploaded") | .digest')
           written="sha256:$(sha256sum "$PUBLISHED" | cut -d ' ' -f 1)"
           if [ "$published" != "$written" ]; then
             echo "::error::the release's catalogue.db is '$published', but this run wrote $written"
