@@ -24,9 +24,11 @@ import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
+  type CatalogPart,
   type CategoryCount,
   type CategoryFront,
   type CategoryScope,
+  type Change,
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
@@ -239,6 +241,7 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     // the catalogue's own thin view is better than a 404 on an app that exists.
     return {
       listing: toCatalogListing(entry),
+      ...(entry.category === null ? {} : { category: entry.category }),
       localized: {},
       screenshots: [],
       flags: entry.flags,
@@ -250,6 +253,7 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
 
   return {
     listing: withRowBlur(detail.listing, entry),
+    ...(entry.category === null ? {} : { category: entry.category }),
     ...(detail.description === undefined ? {} : { description: detail.description }),
     ...(detail.tint === undefined ? {} : { tint: detail.tint }),
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
@@ -417,14 +421,20 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
   }
 }
 
-/**
- * Every bundle id the catalogue holds, for the sitemap.
- *
- * Tagged `catalog` like every other read across sources: a new app should appear in the sitemap on the run that
- * indexed it rather than an hour later.
- */
-export async function bundleIdsOf(limit: number): Promise<readonly string[]> {
-  return catalog.bundleIds(handle(), limit)
+/** A day, or nothing for one that is unknown or after the last run: a search engine stops believing a wrong date. */
+const changedOn = (at: Date | null, now: Date | null): Pick<Change, 'changed'> =>
+  at === null || (now !== null && at > now) ? {} : { changed: at.toISOString().slice(0, 10) }
+
+export async function appChangesOf(part: CatalogPart): Promise<readonly Change[]> {
+  const [rows, now] = await Promise.all([catalog.changes(handle(), part), instantOf()])
+
+  return rows.map((row) => ({ id: row.bundleId, ...changedOn(row.changedAt, now) }))
+}
+
+export async function sourceChangesOf(): Promise<readonly Change[]> {
+  const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
+
+  return rows.map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
 }
 
 /**

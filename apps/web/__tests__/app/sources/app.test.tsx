@@ -84,7 +84,8 @@ describe('an app page', () => {
 
   it('describes the app for a link preview', async () => {
     const metadata = await generateMetadata(params())
-    expect(metadata.title).toBe('Delta')
+    // The app's own page has its name alone.
+    expect(metadata.title).toBe('Delta from STiX Apps')
     expect(metadata.alternates?.canonical).toBe(`/sources/${SLUG}/apps/${BUNDLE_ID}`)
   })
 })

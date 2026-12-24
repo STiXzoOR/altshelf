@@ -74,6 +74,7 @@
     "sourcesCount": "{count, plural, one {# source} other {# sources}}",
     "pages": "Pages",
     "pageOf": "Page {page} of {total}",
+    "metaPage": "{title}, page {page}",
     "previous": "Previous",
     "next": "Next",
     "errorTitle": "This page is not available",
@@ -139,6 +140,11 @@
     "metaNews": "Announcements from {name}.",
     "metaVersions": "Every version of {app} {name} has published.",
     "metaVersionsTitle": "Version history — {app}",
+    "metaAppsTitle": "Apps from {name}",
+    "metaNewsTitle": "News from {name}",
+    "metaAppTitle": "{app} from {name}",
+    "metaApp": "{app}, as {name} publishes it.",
+    "metaSourceVersionsTitle": "Version history — {app} from {name}",
     "newsPinned": "Pinned"
   },
   "labels": {
@@ -165,6 +171,7 @@
     "categoryPhotoVideo": "Photo & Video",
     "categorySocial": "Social",
     "categoryUtilities": "Utilities",
+    "metaCategory": "Every app in {category}, across every source AltShelf indexes.",
     "screenshotIphone": "iPhone",
     "screenshotIpad": "iPad",
     "beta": "Beta",

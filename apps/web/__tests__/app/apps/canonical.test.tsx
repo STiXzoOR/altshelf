@@ -97,6 +97,10 @@ describe('the canonical app page', () => {
   it('shows no bundle identifier anywhere on screen', async () => {
     // Constraint 11. It is a URL segment and an API field; it is never text.
     const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+    // What a search engine reads is in a script, and names the page's address.
+    for (const script of view.container.querySelectorAll('script')) {
+      script.remove()
+    }
 
     expect(view.container.textContent).not.toContain(BUNDLE_ID)
   })

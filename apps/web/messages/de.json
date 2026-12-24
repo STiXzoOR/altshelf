@@ -29,6 +29,7 @@
     "next": "Weiter",
     "pages": "Seiten",
     "pageOf": "Seite {page} von {total}",
+    "metaPage": "{title}, Seite {page}",
     "trustFilter": "Vertrauen",
     "trustAll": "Alle",
     "categories": "Kategorien",
@@ -152,7 +153,12 @@
     "metaApps": "Alle Apps, die {name} veröffentlicht.",
     "metaNews": "Ankündigungen von {name}.",
     "metaVersions": "Alle Versionen von {app}, die {name} veröffentlicht hat.",
-    "metaVersionsTitle": "Versionsverlauf — {app}"
+    "metaVersionsTitle": "Versionsverlauf — {app}",
+    "metaAppsTitle": "Apps von {name}",
+    "metaNewsTitle": "Neuigkeiten von {name}",
+    "metaAppTitle": "{app} von {name}",
+    "metaApp": "{app}, wie {name} sie veröffentlicht.",
+    "metaSourceVersionsTitle": "Versionsverlauf — {app} von {name}"
   },
   "labels": {
     "mature": "Nur für Erwachsene",
@@ -188,7 +194,8 @@
     "categoryOther": "Sonstiges",
     "categoryPhotoVideo": "Foto und Video",
     "categorySocial": "Soziale Netze",
-    "categoryUtilities": "Dienstprogramme"
+    "categoryUtilities": "Dienstprogramme",
+    "metaCategory": "Alle Apps in {category} aus allen Quellen, die AltShelf indexiert."
   },
   "about": {
     "title": "Über AltShelf",

@@ -137,3 +137,76 @@ test('the place of an image in the tree is no address for it', async ({ request 
     expect((await request.get(address)).status(), address).toBe(404)
   }
 })
+
+/** What a page says of itself in schema.org's words, from the text, because a crawler may run no script. */
+function thingsIn(html: string): Record<string, unknown>[] {
+  const scripts = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+
+  return scripts.flatMap((script) => JSON.parse(script[1] ?? '')['@graph'])
+}
+
+const canonicalIn = (html: string): string | undefined => /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1]
+
+for (const path of SHARED) {
+  test(`${path} says what it is, and which address is its own`, async ({ request }) => {
+    const html = await (await request.get(path)).text()
+
+    expect(thingsIn(html).map((thing) => thing['@type'])).toContain(path === '/' ? 'WebSite' : 'BreadcrumbList')
+    expect(canonicalIn(html)).toBe(`${SITE}${path === '/' ? '' : path}`)
+    expect(html).not.toContain('<meta name="robots"')
+  })
+}
+
+test('an app is an app, with no rating anybody made up', async ({ request }) => {
+  const things = thingsIn(await (await request.get('/apps/com.rileytestut.Delta')).text())
+  const app = things.find((thing) => thing['@type'] === 'SoftwareApplication')
+
+  expect(app).toMatchObject({ name: 'Delta', url: `${SITE}/apps/com.rileytestut.Delta` })
+  expect(app).not.toHaveProperty('aggregateRating')
+})
+
+test('a German page has the English address while German is not whole, and nothing announces it', async ({
+  request
+}) => {
+  const response = await request.get('/de/apps')
+  const html = await response.text()
+
+  expect(canonicalIn(html)).toBe(`${SITE}/apps`)
+  expect(html).toMatch(/<html[^>]* lang="de"/)
+  expect(html).not.toMatch(/<link[^>]* hreflang/i)
+  expect(response.headers()['link'] ?? '').not.toMatch(/hreflang/i)
+})
+
+test('what nobody should find by searching says so, and gives no address', async ({ request }) => {
+  for (const path of [
+    '/apps?q=delta',
+    '/sources/stix/apps?q=delta',
+    '/offline',
+    '/apps/com.example.nobody',
+    '/no/where'
+  ]) {
+    const html = await (await request.get(path)).text()
+
+    expect(html, path).toMatch(/<meta name="robots" content="noindex/)
+    expect(canonicalIn(html), path).toBeUndefined()
+  }
+})
+
+test('the sitemap leads to every file of it, and the files to pages that are there', async ({ request }) => {
+  const index = await request.get('/sitemap.xml')
+  expect(index.headers()['content-type']).toMatch(/^application\/xml/)
+  const locations = (xml: string): string[] => [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1] ?? '')
+  const files = locations(await index.text())
+  expect(files.length).toBeGreaterThanOrEqual(2)
+
+  for (const file of files) {
+    const answer = await request.get(new URL(file).pathname)
+    const pages = locations(await answer.text())
+    expect(answer.status(), file).toBe(200)
+    expect(pages.length, file).toBeGreaterThan(0)
+    for (const page of pages.slice(0, 12)) {
+      const html = await (await request.get(new URL(page).pathname)).text()
+      expect(canonicalIn(html), page).toBe(page)
+    }
+  }
+})

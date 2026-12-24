@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { storesFor } from '@altshelf/constants/stores'
+import { JsonLd } from '@/components/json-ld'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { NoticeGate } from '@/components/storefront/notice-gate'
@@ -12,6 +13,8 @@ import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
+import { breadcrumbs, softwareApplication } from '@/modules/seo/structured-data'
+import { appTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
@@ -56,7 +59,8 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps/
   return pageMetadata({
     title: app.listing.app.name,
     description: app.listing.app.subtitle ?? app.description ?? t('carriedBy', { count: app.carriers.length }),
-    canonical: `/apps/${params.bundleId}`
+    canonical: `/apps/${encodeURIComponent(app.listing.app.bundleId)}`,
+    isMature: app.listing.app.sensitive
   })
 }
 
@@ -106,7 +110,10 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   // The recommended source is the canonical carrier, and its feed is what Get installs from. Every carrier is
   // listed under Available from with its own Get, because the same app from two sources is two downloads.
   const recommended = app.carriers.find((carrier) => carrier.canonical) ?? app.carriers[0]
-  const moreFrom = recommended === undefined ? [] : await repository().listings(recommended.source.slug, store)
+  const [moreFrom, now] = await Promise.all([
+    recommended === undefined ? [] : repository().listings(recommended.source.slug, store),
+    hub().instant()
+  ])
 
   // The publisher's own words, in the reader's language where the feed carries them, tagged with the language
   // they are actually in. §18.4.
@@ -223,6 +230,22 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
             : reportHref(recommended.source.slug, recommended.feedUrl)
         }
         reportLabel={t('report')}
+      />
+      <JsonLd
+        data={[
+          softwareApplication({
+            path: href,
+            name: app.listing.app.name,
+            description: described?.text ?? app.listing.app.subtitle,
+            iconUrl: app.listing.app.iconUrl,
+            category: app.category,
+            developer: app.listing.app.developer,
+            latest: app.latest,
+            labels: app.listing.app.labels,
+            now
+          }),
+          breadcrumbs(await appTrail(app, href))
+        ]}
       />
     </HubChrome>
   )

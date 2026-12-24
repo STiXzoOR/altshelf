@@ -63,6 +63,15 @@ export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((local
     : [...byStore(`/${locale}`, locale, ''), ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')])
 ])
 
+/**
+ * A file of the sitemap, at the root. One in a folder speaks only for the addresses under that folder, until somebody
+ * hands it in by hand (Google's "Build and submit a sitemap").
+ */
+export const SITEMAP_REWRITE: Rewrite = {
+  source: '/sitemap-:id([a-z0-9-]+).xml',
+  destination: '/sitemaps/sitemap/:id.xml'
+}
+
 /** The pages whose state is their query, which a path cannot describe. Next renders them for every request. */
 const QUERY_PAGES = ['/apps', '/sources', '/sources/:slug/apps']
 

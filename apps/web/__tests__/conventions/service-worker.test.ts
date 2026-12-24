@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import sitemap from '@/app/sitemap'
+import sitemap from '@/app/sitemaps/sitemap'
 import { routing } from '@/i18n/routing'
 import { OFFLINE_PATHS } from '@/lib/offline-paths'
 import nextConfig from '../../next.config.ts'
@@ -75,7 +75,9 @@ describe('the offline page', () => {
   })
 
   it('is no page to find: the sitemap leaves it out', async () => {
-    expect((await sitemap()).filter((entry) => entry.url.includes('offline'))).toEqual([])
+    expect((await sitemap({ id: Promise.resolve('pages') })).filter((entry) => entry.url.includes('offline'))).toEqual(
+      []
+    )
   })
 })
 

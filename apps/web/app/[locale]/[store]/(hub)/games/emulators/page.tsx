@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { LockupList } from '@/components/storefront/lockup-list'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { EMULATORS_LIMIT } from '@/data/hub-types'
 import { HubChrome } from '@/modules/hub/chrome'
+import { breadcrumbs, collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
@@ -62,6 +65,20 @@ export default async function EmulatorsPage(props: PageProps<'/[locale]/[store]/
           />
         )}
       </div>
+      <JsonLd
+        data={[
+          collection({
+            path: EMULATORS_HREF,
+            name: t('emulators'),
+            description: t('emulatorsLede'),
+            items: appLinks(emulators)
+          }),
+          breadcrumbs([
+            { name: t('games'), path: GAMES_HREF },
+            { name: t('emulators'), path: EMULATORS_HREF }
+          ])
+        ]}
+      />
     </HubChrome>
   )
 }

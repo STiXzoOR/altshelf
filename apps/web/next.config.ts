@@ -4,7 +4,7 @@ import { withSerwist } from '@serwist/turbopack'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 import { SHARE_FONT } from './lib/share-font.ts'
-import { EDGE_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
+import { EDGE_HEADERS, SITEMAP_REWRITE, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
 import './env.ts'
@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
    * The store in the path (ADR 0048). After the files, so BotID's own rewrites, which `withBotId` puts before them, are
    * asked first.
    */
-  rewrites: async () => ({ beforeFiles: [], afterFiles: [...STORE_REWRITES], fallback: [] }),
+  rewrites: async () => ({ beforeFiles: [], afterFiles: [SITEMAP_REWRITE, ...STORE_REWRITES], fallback: [] }),
   /**
    * The Open Graph renderer is a native binary, and a bundler has nothing to do with one.
    *

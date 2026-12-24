@@ -34,6 +34,18 @@ export interface Stats {
   lastIndexedAt: Date | null
 }
 
+/** Some of the catalogue's rows: how many, and after how many. */
+export interface CatalogPart {
+  limit: number
+  offset: number
+}
+
+/** An app, and the date its feed gives its newest version. */
+export interface AppChange {
+  bundleId: string
+  changedAt: Date | null
+}
+
 /** One category alone, or every app but one category's: Games is a page of its own, and Apps is the rest. */
 export type CategoryScope = { only: string } | { except: string }
 
@@ -352,19 +364,17 @@ export const catalog = {
   },
 
   /**
-   * Every bundle id in the catalogue, for the sitemap.
+   * A part of the catalogue as the sitemap lists it: every app by its id, and when its newest version came out.
    *
-   * One indexed column and a cap, because a sitemap is the one place that is *meant* to enumerate the catalogue —
-   * §7.2's ban on enumerating is about the build, and this runs on a request that is cached for an hour.
+   * By id, so that an update moves no app from one file of the sitemap to another.
    */
-  async bundleIds(db: Db, limit: number): Promise<string[]> {
-    const rows = await db
-      .select({ bundleId: catalogTable.bundleId })
+  async changes(db: Db, part: CatalogPart): Promise<AppChange[]> {
+    return db
+      .select({ bundleId: catalogTable.bundleId, changedAt: catalogTable.latestDate })
       .from(catalogTable)
-      .orderBy(newestFirst(), catalogTable.bundleId)
-      .limit(limit)
-
-    return rows.map((row) => row.bundleId)
+      .orderBy(catalogTable.bundleId)
+      .limit(part.limit)
+      .offset(part.offset)
   },
 
   /**

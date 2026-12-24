@@ -123,7 +123,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | I | 50. the app page, and version history as a dialog or a pushed page | 0/9 |
 | 4e | I | 51. the Search tab, and an empty search that helps | 0/7 |
 | 4e | I | 54. not found, errors, and the news pages | 0/7 |
-| 4e | I | 54b. what a search engine reads | 0/5 |
+| 4e | I | 54b. what a search engine reads | 4/5 |
 | 4e | I | 55. Phase I gate | 0/4 |
 | 4e | J | 56. Add to Home Screen | 0/11 |
 | 4e | J | 58. the offline state | 0/6 |

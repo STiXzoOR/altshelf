@@ -3546,10 +3546,10 @@ Task 10.
 `softwareApplication(app)`, `collection(list)` and `breadcrumbs(trail)`. `JsonLd({ data })` writes one
 `<script type="application/ld+json">` with `<` escaped, because names and descriptions are publishers' text.
 
-- [ ] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
+- [x] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
       lists 54 apps whose ids differ from the real one by a leading or trailing space, so each has a page and an address
       of its own. A failing test in `packages/core` first, and a changeset. The first copy wins, as for any duplicate.
-- [ ] Failing tests:
+- [x] Failing tests:
   - Today carries `WebSite` with its `SearchAction` on `/search?q=`, and `Organization` with the icon;
   - an app page carries `SoftwareApplication`: name, description, image, `operatingSystem`, `applicationCategory`,
     `softwareVersion`, `datePublished`, `author`, `offers` at price 0 and its canonical address. It carries **no rating
@@ -3565,9 +3565,23 @@ Task 10.
   - a locale is offered to search engines only when its catalogue is complete. German translates the navigation alone,
     so its pages keep the English page as their canonical and nothing announces them as a German version. The `Link`
     header next-intl sends follows the same rule.
-- [ ] Implement, against Google's and schema.org's current documentation, not from memory.
+- [x] Implement, against Google's and schema.org's current documentation, not from memory.
 - [ ] Run the preview's pages through the schema.org validator and Lighthouse's SEO audits. Record the results here.
-- [ ] Commit `feat(web): structured data, a complete sitemap, and a rule for every page's metadata`; `pnpm plan:status`.
+      Owed: there is no preview yet. Every type and property was checked against schema.org's published vocabulary on
+      2026-12-24, over one page of each kind, with nothing wrong.
+- [x] Commit `feat(web): structured data, a complete sitemap, and a rule for every page's metadata`; `pnpm plan:status`.
+
+Decided while building (2026-12-24):
+
+- `SearchAction` points at `/apps?q=`, where results are. Google stopped drawing a search field for it in November 2024;
+  it does no harm, and other readers of the vocabulary use it.
+- An app never gets Google's own kind of result for software, which asks for a rating. AltShelf has none.
+- Mature apps and sources stay in search engines and in the sitemap, with `<meta name="rating" content="adult">` on each
+  of their pages, which is what Google's SafeSearch guidance asks for. Their icons are left out of the structured data.
+- A page in a language whose catalogue is not whole has the English page's address. `i18n/offered.ts` compares the
+  catalogues, so German is announced on the day it is whole.
+- `/sitemap.xml` is an index. Its files are at the root (`/sitemap-pages.xml`, `/sitemap-apps-1.xml`), because one in a
+  folder speaks only for that folder. A page added without a line in `app/sitemaps/sitemap.ts` fails `sitemap.test.ts`.
 
 ### Task 55: Phase I gate
 

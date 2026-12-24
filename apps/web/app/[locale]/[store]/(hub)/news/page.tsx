@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { IntentLink } from '@/components/storefront/intent-link'
@@ -12,6 +13,7 @@ import { SourceIcon } from '@/components/storefront/source-icon'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
+import { breadcrumbs } from '@/modules/seo/structured-data'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -127,6 +129,7 @@ export default async function News(props: PageProps<'/[locale]/[store]/news'>) {
       <div className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         {await Items({ store: storeOf(params.store) })}
       </div>
+      <JsonLd data={[breadcrumbs([{ name: t('newsTitle'), path: '/news' }])]} />
     </HubChrome>
   )
 }

@@ -3,6 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import type { StoreId } from '@altshelf/constants/catalog'
 import { Card } from '@altshelf/ui/components/card'
+import { JsonLd } from '@/components/json-ld'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 import { HubChrome } from '@/modules/hub/chrome'
 import {
@@ -19,6 +20,7 @@ import {
   GuideTerm,
   GuideTitle
 } from '@/modules/hub/guide'
+import { breadcrumbs } from '@/modules/seo/structured-data'
 import { StoreChoice } from '@/modules/shell/store-choice'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_WORD_KEYS, storeOptions } from '@/modules/shell/store-options'
@@ -137,6 +139,7 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
           <GuideLink href='/sources?submit=true' icon={PlusSignCircleIcon} label={about('submitLink')} />
         </GuideSection>
       </div>
+      <JsonLd data={[breadcrumbs([{ name: t('title'), path: '/guide' }])]} />
     </HubChrome>
   )
 }

@@ -3,11 +3,17 @@ import { PageTitle } from '@/components/storefront/page-title'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { StorePill } from '@/modules/shell/store-pill'
 
+type Query = Record<string, string | string[] | undefined>
+
 interface BrowseTitleProps {
   /** The reader's store, from the page's path (ADR 0048). */
   store: StoreFilter
-  searchParams: Promise<Record<string, string | string[] | undefined>>
+  searchParams: Promise<Query>
 }
+
+/** The words an address searches for, or an empty string for one that searches for nothing. */
+export const queryIn = (searchParams: Query): string =>
+  (Array.isArray(searchParams['q']) ? searchParams['q'][0] : searchParams['q'])?.trim() ?? ''
 
 /**
  * The Apps page's title: "Apps" with nothing asked for, and "Results for “…”" over a search, as `apps.apple.com`
@@ -19,8 +25,7 @@ interface BrowseTitleProps {
  */
 export async function BrowseTitle(props: BrowseTitleProps) {
   const t = await getTranslations('hub')
-  const raw = (await props.searchParams).q
-  const query = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? ''
+  const query = queryIn(await props.searchParams)
 
   return (
     <PageTitle
