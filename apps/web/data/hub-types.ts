@@ -164,6 +164,10 @@ export const EMULATORS_LIMIT = 200
 /** What the directory page is asked for. */
 export interface DirectoryQuery {
   trust?: Trust
+  /** What a reader typed: every word is in the name or the line of what it finds. */
+  query?: string
+  /** The official ones first, on whichever page. */
+  isOfficialFirst?: boolean
   /** One-based, because it comes from a URL a visitor can read. */
   page: number
 }

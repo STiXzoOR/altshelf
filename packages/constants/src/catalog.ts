@@ -82,10 +82,14 @@ export type Health = 'healthy' | 'degraded' | 'unreachable'
 export interface SourceView {
   slug: string
   name: string
+  /** The publisher's own line. */
+  subtitle?: string
   iconUrl?: string
   iconHealthy?: boolean
   trust: Trust
   flags: readonly Flag[]
+  /** A reviewer or the feed itself calls everything in it mature. */
+  sensitive?: boolean
   health: Health
   appCount: number
   website?: string

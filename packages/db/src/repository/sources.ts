@@ -27,13 +27,17 @@ export type Trust = TrustValue
  */
 export interface DirectoryOptions {
   trust?: Trust
+  /** Words that a source's name or line has to hold, in any order. */
+  query?: string
   kinds?: readonly string[]
+  /** The official ones before the rest, for a directory that groups them. */
+  isOfficialFirst?: boolean
   limit: number
   offset: number
 }
 
 /** The same narrowing, without the page. */
-export type DirectoryFilter = Omit<DirectoryOptions, 'limit' | 'offset'>
+export type DirectoryFilter = Omit<DirectoryOptions, 'isOfficialFirst' | 'limit' | 'offset'>
 
 /**
  * How many of a source's listings a store can install: the count `app_count` would be if the feed held only them.
@@ -45,12 +49,18 @@ const scopedCount = (scope: StoreScope) =>
 const scopeOf = (filter: DirectoryFilter): StoreScope | undefined =>
   filter.kinds === undefined ? undefined : { kinds: filter.kinds }
 
+/** A name or a line holds it. `instr` and not `like`, so a `%` is a character. */
+const holds = (word: string): SQL =>
+  sql`instr(lower(coalesce(${sourcesTable.name}, ${sourcesTable.slug}) || ' ' || coalesce(${sourcesTable.subtitle}, '')), ${word}) > 0`
+
 const directoryWhere = (filter: DirectoryFilter) => {
   const scope = scopeOf(filter)
+  const words = (filter.query ?? '').toLowerCase().split(/\s+/).filter(Boolean)
   return and(
     visible,
     filter.trust === undefined ? undefined : eq(sourcesTable.trust, filter.trust),
-    scope === undefined ? undefined : sql`${scopedCount(scope)} > 0`
+    scope === undefined ? undefined : sql`${scopedCount(scope)} > 0`,
+    ...words.map(holds)
   )
 }
 
@@ -80,6 +90,7 @@ const rankedBy = (count: SQL | typeof sourcesTable.appCount) => [
   asc(sourcesTable.slug)
 ]
 const ranked = rankedBy(sourcesTable.appCount)
+const officialFirst = sql`case ${sourcesTable.trust} when 'official' then 0 else 1 end`
 
 /** A source's columns with its count replaced by what the store can install, so a page reads one shape. */
 const scopedColumns = (scope: StoreScope) => ({ ...getTableColumns(sourcesTable), appCount: scopedCount(scope) })
@@ -152,12 +163,13 @@ export const sources = {
    */
   async directory(db: Db, options: DirectoryOptions): Promise<SourceRow[]> {
     const scope = scopeOf(options)
+    const lead = options.isOfficialFirst === true ? [officialFirst] : []
     if (scope === undefined) {
       return db
         .select()
         .from(sourcesTable)
         .where(directoryWhere(options))
-        .orderBy(...ranked)
+        .orderBy(...lead, ...ranked)
         .limit(options.limit)
         .offset(options.offset)
     }
@@ -166,7 +178,7 @@ export const sources = {
       .select(scopedColumns(scope))
       .from(sourcesTable)
       .where(directoryWhere(options))
-      .orderBy(...rankedBy(scopedCount(scope)))
+      .orderBy(...lead, ...rankedBy(scopedCount(scope)))
       .limit(options.limit)
       .offset(options.offset)
   },

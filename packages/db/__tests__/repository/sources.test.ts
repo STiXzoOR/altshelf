@@ -10,6 +10,9 @@ import { type TestDatabase, withTestDb } from '../../src/test.ts'
 interface SeedOptions {
   id: string
   slug?: string
+  name?: string
+  subtitle?: string
+  appCount?: number
   blocked?: boolean
   nextFetchAt?: Date | null
   trust?: 'official' | 'developer' | 'community' | 'unverified'
@@ -20,6 +23,9 @@ const seed = async (db: TestDatabase, options: SeedOptions) =>
     id: options.id,
     slug: options.slug ?? options.id.replace(/[^a-z0-9]+/g, '-'),
     url: `https://${options.id}`,
+    name: options.name ?? null,
+    subtitle: options.subtitle ?? null,
+    appCount: options.appCount ?? 0,
     trust: options.trust ?? 'unverified',
     blocked: options.blocked ?? false,
     nextFetchAt: options.nextFetchAt ?? null
@@ -171,6 +177,47 @@ describe('sources.directory', () => {
         'charlie',
         'delta'
       ])
+    })
+  })
+})
+
+describe('finding a source in the directory', () => {
+  const given = async (db: TestDatabase) => {
+    await seed(db, { id: 'a.example', slug: 'alpha', name: 'AltStore', trust: 'official', appCount: 1 })
+    await seed(db, { id: 'b.example', slug: 'bravo', name: 'Big Repo', subtitle: '100% emulators', appCount: 90 })
+    await seed(db, { id: 'c.example', slug: 'charlie', name: 'Another Store', appCount: 20 })
+  }
+  const find = async (db: TestDatabase, options: Partial<Parameters<typeof sources.directory>[1]>) =>
+    (await sources.directory(db, { limit: 10, offset: 0, ...options })).map((row) => row.slug)
+
+  it('puts the official ones before the rest when asked to, on whichever page', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await find(db, {})).toEqual(['bravo', 'charlie', 'alpha'])
+      expect(await find(db, { isOfficialFirst: true })).toEqual(['alpha', 'bravo', 'charlie'])
+      expect(await find(db, { isOfficialFirst: true, limit: 1, offset: 1 })).toEqual(['bravo'])
+    })
+  })
+
+  it('finds every word of a query in the name or the line, whatever its case, and counts the same', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await find(db, { query: 'STORE' })).toEqual(['charlie', 'alpha'])
+      expect(await find(db, { query: ' big  emulators ' })).toEqual(['bravo'])
+      expect(await find(db, { query: 'big store' })).toEqual([])
+      expect(await sources.directoryTotal(db, { query: 'store' })).toBe(2)
+    })
+  })
+
+  it('takes a sign for a character and not for a pattern', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await find(db, { query: '100%' })).toEqual(['bravo'])
+      expect(await find(db, { query: '%' })).toEqual(['bravo'])
+      expect(await find(db, { query: '_' })).toEqual([])
     })
   })
 })

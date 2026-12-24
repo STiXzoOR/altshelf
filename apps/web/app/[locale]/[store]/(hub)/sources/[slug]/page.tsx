@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Listing } from '@altshelf/constants/catalog'
+import type { Flag, Listing } from '@altshelf/constants/catalog'
+import { type Label, labelsOf } from '@altshelf/constants/labels'
 import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
 import { NoticeGate } from '@/components/storefront/notice-gate'
 import { repository } from '@/data/repository'
+import type { SourceDetail } from '@/data/types'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
+import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { getActions } from '@/modules/storefront/get-actions'
@@ -20,23 +23,24 @@ import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
 
-/** How many Today cards a source's Featured shelf holds when the publisher chose none. */
-const FEATURED_FALLBACK = 6
+/** The label a reviewer's flag is said as. */
+const LABEL_OF: Readonly<Record<Flag, Label>> = { nsfw: 'mature', tweaked: 'tweaked', jailbreak: 'jailbreak' }
 
 /**
- * What the Featured shelf holds: the publisher's `featuredApps` in their order, else the first listings that have
- * artwork to fill a card with. A card with no screenshot is the icon on the tint, which is a fallback rather than
- * a feature, so the fallback shelf takes only apps with screenshots and shows nothing when none has any.
+ * The app on the card across the page: the first the publisher features, else the first with screenshots to fill a card
+ * that is not mature. One that nothing here can install leads nowhere, so it is never the one. None is picked for a source
+ * that no longer answers, because its pictures have mostly gone with it.
  */
-function featuredOf(featuredApps: readonly string[], listings: readonly Listing[]): readonly Listing[] {
-  const chosen = featuredApps
-    .map((bundleId) => listings.find((listing) => listing.app.bundleId === bundleId))
-    .filter((listing) => listing !== undefined)
-  if (chosen.length > 0) {
-    return chosen
+function featuredOf(source: SourceDetail, listings: readonly Listing[]): Listing | undefined {
+  const installable = listings.filter((listing) => listing.kinds.length > 0)
+  const chosen = source.featuredApps.flatMap(
+    (bundleId) => installable.find((listing) => listing.app.bundleId === bundleId) ?? []
+  )
+  if (chosen[0] !== undefined || source.health !== 'healthy') {
+    return chosen[0]
   }
 
-  return listings.filter((listing) => (listing.app.screenshots?.length ?? 0) > 0).slice(0, FEATURED_FALLBACK)
+  return installable.find((listing) => listing.app.sensitive !== true && (listing.app.screenshots?.length ?? 0) > 0)
 }
 
 /**
@@ -62,10 +66,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
   })
 }
 
-/**
- * The source's front as the product page (§20.9): the tinted hero, then the body at the product page's rhythm — the notices, the ribbon, Featured, the description, News, Apps, Information, the
- * report link. A source with nothing in it shows the hero and one empty state.
- */
+/** The source's front: the header, then the body. A source with nothing in it shows the header and one empty state. */
 export default async function SourcePage(props: PageProps<'/[locale]/[store]/sources/[slug]'>) {
   const params = await props.params
   // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
@@ -92,21 +93,23 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   const panel = await getTranslations('get')
   const format = await getFormatter()
 
-  /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
-  const flagKeys: Record<string, string> = {
-    nsfw: 'flagNsfw',
-    tweaked: 'flagTweaked',
-    jailbreak: 'flagJailbreak'
-  }
-  // One sentence for everything the ribbon's Trust and Content badges need explaining (§9, 2026-09-07).
-  const labels = format.list(source.flags.map((flag) => words(flagKeys[flag] ?? flag)))
+  // What everything in it is labelled, for the badges and for the one sentence that explains them (§9).
+  const labels = labelsOf({
+    flags: source.flags,
+    feedNsfw: source.sensitive,
+    beta: false,
+    kinds: [],
+    patreon: false
+  })
+  const labelWords = labelWordsOf(await getTranslations('labels'))
+  const flagged = format.list(source.flags.map((flag) => labelWords[LABEL_OF[flag]]))
   const sentence =
     source.trust === 'unverified' && source.flags.length > 0
-      ? words('summaryBoth', { labels })
+      ? words('summaryBoth', { labels: flagged })
       : source.trust === 'unverified'
         ? words('summaryUnverified')
         : source.flags.length > 0
-          ? words('summaryFlagged', { labels })
+          ? words('summaryFlagged', { labels: flagged })
           : undefined
 
   const home = `/sources/${source.slug}`
@@ -127,7 +130,6 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
         <SourceHero
           source={source}
           listings={listings}
-          appCount={appCount}
           actions={add.actions}
           note={add.note}
           barAction={add.barAction}
@@ -140,7 +142,8 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
         listings={listings}
         appCount={appCount}
         store={store}
-        featured={featuredOf(source.featuredApps, listings)}
+        labels={labels}
+        featured={featuredOf(source, listings)}
         news={news}
         now={now}
         hrefFor={hrefFor}

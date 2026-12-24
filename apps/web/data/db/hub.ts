@@ -206,11 +206,13 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
   const scope = scopeOf(store)
   const filter = {
     ...(query.trust === undefined ? {} : { trust: query.trust }),
+    ...(query.query === undefined ? {} : { query: query.query }),
     ...(scope === undefined ? {} : { kinds: scope.kinds })
   }
   const [rows, total] = await Promise.all([
     sources.directory(db, {
       ...filter,
+      isOfficialFirst: query.isOfficialFirst === true,
       limit: DIRECTORY_PAGE_SIZE,
       offset: Math.max(0, query.page - 1) * DIRECTORY_PAGE_SIZE
     }),

@@ -189,9 +189,11 @@ test('the source page opens as the product page, and shelves its sections in ord
   await expect(hero.getByRole('heading', { level: 1, name: 'STiX Apps' })).toBeVisible()
   await expect(hero.getByRole('button', { name: 'Add STiX Apps' })).toBeVisible()
   await expect(page.locator('[data-slot="ribbon"]').first()).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Featured' })).toBeVisible()
+  const card = page.locator('[data-slot="editorial-card"]')
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText('STiX Apps')
 
-  const wanted = ['News', 'Apps', 'Information']
+  const wanted = ['Apps', 'News', 'Information']
   expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
 })
 
@@ -217,20 +219,29 @@ test('on a phone a source’s app page keeps the tab bar, with Sources lit', asy
 test('the directory filters by trust through the address and pages beyond its end gracefully', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/sources')
-  await expect(page.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'STiX Apps', exact: true })).toBeVisible()
 
   const filter = page.getByRole('group', { name: 'Trust' })
   await filter.getByRole('button', { name: 'Developer' }).click()
   await expect(page).toHaveURL(/trust=developer/)
-  await expect(page.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'STiX Apps', exact: true })).toBeVisible()
 
   await filter.getByRole('button', { name: 'Unverified' }).click()
   await expect(page).toHaveURL(/trust=unverified/)
-  await expect(page.getByText('No sources yet')).toBeVisible()
+  await expect(page.getByText('No sources here')).toBeVisible()
+
+  // Leaving the filter, a source is found by its words, and one nobody has leads to submitting it.
+  await page.getByRole('link', { name: 'See every source' }).click()
+  await expect(page).toHaveURL(/\/sources$/)
+  await page.getByRole('searchbox', { name: 'Search sources' }).fill('stix')
+  await expect(page).toHaveURL(/q=stix/)
+  await expect(page.getByRole('link', { name: 'STiX Apps', exact: true })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search sources' }).fill('nobody has this')
+  await expect(page.getByText('No source by that name')).toBeVisible()
 
   // One page of sources shows no pagination, and an address past the end shows the empty state, not an error.
   await page.goto('/sources')
   await expect(page.getByRole('navigation', { name: 'Pages' })).toHaveCount(0)
   await page.goto('/sources?page=2')
-  await expect(page.getByText('No sources yet')).toBeVisible()
+  await expect(page.getByText('No sources here')).toBeVisible()
 })

@@ -1,0 +1,51 @@
+import { screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { axe } from 'vitest-axe'
+import { FRINGE, LABEL_WORDS, STIX } from '@altshelf/constants/test-support/catalog'
+import { SourceRow } from '@/components/storefront/source-row'
+import { render } from '../../helpers/render'
+
+const props = {
+  source: STIX,
+  href: '/sources/stix',
+  appCountLabel: '42 apps',
+  trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
+  healthLabels: { healthy: 'Online', degraded: 'Having trouble', unreachable: 'Offline' },
+  labelWords: LABEL_WORDS
+}
+
+describe('source-row', () => {
+  it('is one link, named by the source, that covers the row', () => {
+    render(<SourceRow {...props} />)
+    const link = screen.getByRole('link', { name: 'STiX Apps' })
+
+    expect(link).toHaveAttribute('href', '/sources/stix')
+    expect(link).toHaveClass('after:absolute', 'after:inset-0')
+  })
+
+  it('has its Add over the link and not in it', () => {
+    render(<SourceRow {...props} action={<button type='button'>Add</button>} />)
+    const add = screen.getByRole('button', { name: 'Add' })
+
+    expect(add.closest('a')).toBeNull()
+    expect(add.closest('[data-slot="source-row-action"]')).toHaveClass('relative', 'z-1')
+  })
+
+  it('labels a source that calls itself mature, though no reviewer has', () => {
+    render(<SourceRow {...props} source={{ ...STIX, sensitive: true }} />)
+
+    expect(screen.getByText('Mature')).toBeInTheDocument()
+  })
+
+  it('has a hairline as a row, and none as a card', () => {
+    const view = render(<SourceRow {...props} rule isCard />)
+
+    expect(view.container.querySelector('[data-slot="source-row"]')).toHaveClass('before:hidden', 'phone:before:block')
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(<SourceRow {...props} source={FRINGE} isCard action={<button type='button'>Add</button>} />)
+
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
+  })
+})

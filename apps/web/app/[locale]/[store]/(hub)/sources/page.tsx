@@ -1,13 +1,9 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { PlusSignIcon } from '@hugeicons/core-free-icons'
-import { buttonVariants } from '@altshelf/ui/components/button'
-import { Icon } from '@altshelf/ui/components/icon'
-import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { submitSource } from '@/actions/submit-source'
-import { IntentLink } from '@/components/storefront/intent-link'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
+import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { DirectoryResults } from '@/modules/hub/directory-results'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -26,19 +22,12 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
   return pageMetadata({ title: t('sourcesTitle'), description: t('sourcesLede'), canonical: '/sources' })
 }
 
-/** What the shell shows while the directory is on its way: the filter, the count, then a grid of cards (§19.3). */
-
-/**
- * The directory, as Top Charts (§19.7).
- *
- * The title, the lede and the Submit link are the static shell; the filter and the cards read the address and
- * awaited by the page, so a visitor arriving on `?trust=developer&page=2` still
- * sees that page in the HTML.
- */
+/** The directory (redesign §5). What narrows it and the page of it are the address, which its results read. */
 export default async function Directory(props: PageProps<'/[locale]/[store]/sources'>) {
   const params = await props.params
   setRequestLocale(params.locale)
   const t = await getTranslations('hub')
+  const health = await hub().health()
 
   return (
     <HubChrome
@@ -48,20 +37,11 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
           <PageTitle
             title={t('sourcesTitle')}
             accessory={<StorePill known={storeOf(params.store)} />}
-            trailing={
-              // The page's one action, as a secondary pill beside the title: a plus, as iOS puts on a list that
-              // can be added to. The directory repeats it as a row at its foot for the reader who scrolled looking.
-              // The address opens the dialog mounted below (2026-09-07), so the directory stays behind the form.
-              <IntentLink href='/sources?submit=true' className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-                <Icon icon={PlusSignIcon} size={16} strokeWidth={2.5} data-icon='inline-start' />
-                {t('submitLink')}
-              </IntentLink>
-            }
+            {...(health.total === 0 ? {} : { lede: t('sourcesLine', { count: health.total }) })}
           />
         </div>
       }
     >
-      {/* The control row 8 under the title box below lg and 16 from it, as the charts dump pads its section. */}
       <div className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pt-2 pb-6 lg:pt-4 lg:pb-8'>
         {await DirectoryResults({ searchParams: props.searchParams, store: storeOf(params.store) })}
       </div>

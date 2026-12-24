@@ -11,7 +11,7 @@
  */
 import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
-import { type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
+import { isMatureSource, type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
 import type { SourceDetailRow } from '@altshelf/db/repository/sources'
 import { archiveUrl } from '@altshelf/db/repository/versions'
 import type { AppRow } from '@altshelf/db/schema/apps'
@@ -26,7 +26,6 @@ import { failuresCovering } from '@altshelf/indexer/health'
  * `SourceView` is what a card in a directory shows; this is what the page itself shows.
  */
 export interface SourceDetail extends SourceView {
-  subtitle?: string
   description?: string
   headerUrl?: string
   /** Canonical oklch, as the parser produced it, so it drops into a custom property unchanged. */
@@ -179,9 +178,11 @@ export function toSourceView(row: SourceRow): SourceView {
     // A source no run has reached has no name of its own yet. Its slug is permanent and readable, which is more
     // than an empty heading offers.
     name: row.name ?? row.slug,
+    ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
     ...(row.iconUrl === null ? {} : { iconUrl: row.iconUrl }),
     trust: row.trust,
     flags: row.flags,
+    ...(isMatureSource(row) ? { sensitive: true } : {}),
     health: healthOf(row),
     appCount: row.appCount,
     ...(row.website === null ? {} : { website: row.website })
@@ -191,14 +192,13 @@ export function toSourceView(row: SourceRow): SourceView {
 export function toSourceDetail(row: SourceDetailRow, lastReachedAt?: string): SourceDetail {
   return {
     ...toSourceView(row),
-    ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
     ...(row.description === null ? {} : { description: row.description }),
     ...(row.headerUrl === null ? {} : { headerUrl: row.headerUrl }),
     ...(row.tint === null ? {} : { tint: row.tint }),
     featuredApps: row.featuredApps,
     feedUrl: row.url,
     hasPalApp: row.hasPalApp,
-    sensitive: row.feedNsfw || row.flags.includes('nsfw'),
+    sensitive: isMatureSource(row),
     ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() }),
     ...(lastReachedAt === undefined ? {} : { lastReachedAt })
   }

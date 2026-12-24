@@ -114,7 +114,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | G | 38a. motion, and the affordances that need a mouse | 0/5 |
 | 4e | G | 39. Phase G gate | 0/4 |
 | 4e | I | 46. the Today page | 0/10 |
-| 4e | I | 49. the sources directory and the source page | 0/6 |
+| 4e | I | 49. the sources directory and the source page | 0/4 |
 | 4e | I | 51. the Search tab, and an empty search that helps | 0/7 |
 | 4e | I | 54. not found, errors, and the news pages | 0/7 |
 | 4e | I | 54b. what a search engine reads | 0/5 |

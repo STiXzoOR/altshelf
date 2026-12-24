@@ -26,8 +26,6 @@ vi.mock('@/lib/open-link', () => ({ openLink: vi.fn<(href: string) => void>() })
 
 const LOCALE = 'en-GB'
 
-const TRUST_WORDS = { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' }
-
 const params = (slug = SLUG, store = 'all') => ({
   params: Promise.resolve({ locale: LOCALE, store, slug }),
   searchParams: Promise.resolve({})
@@ -47,26 +45,9 @@ describe('the source storefront', () => {
     expect(screen.getByRole('heading', { level: 1, name: SOURCE.name })).toBeInTheDocument()
   })
 
-  it('shows what a reviewer decided about the publisher', async () => {
-    render(await SourcePage(params()))
-
-    // Trust and health are the two things a visitor cannot learn from the feed itself, so they lead: in the hero's
-    // meta line, and again under Information.
-    expect(screen.getAllByText('Developer').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Online').length).toBeGreaterThan(0)
-  })
-
   it('offers the feed address for a client that wants it typed in', async () => {
     render(await SourcePage(params()))
     expect(screen.getByText(SOURCE.feedUrl)).toBeInTheDocument()
-  })
-
-  it("spaces its sections by the App Store's 30px from sm, and 48 after the hero", async () => {
-    const view = render(await SourcePage(params()))
-
-    const stack = view.container.querySelector('[data-slot="source-detail"]')
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-(--gutter)')
-    expect(stack).not.toHaveClass('lg:gap-10', 'px-4')
   })
 
   it('shows the apps the source carries', async () => {
@@ -123,21 +104,19 @@ describe('the source page as the product page', () => {
     return within(hero)
   }
 
-  it("opens as the App Store's product page: the tinted hero with its icon at hero size, the name at the header role, the subtitle, the meta line, Add and the link to copy on the tint", async () => {
+  it('opens with the product header: the name, its line, who runs it, Add with what it does, and the link to copy', async () => {
     const view = render(await SourcePage(params()), { device: 'phone' })
     const hero = heroOf(view)
 
     expect(view.container.querySelector('[data-slot="hero"]')).toHaveAttribute('data-variant', 'source')
-    expect(hero.getByRole('heading', { level: 1, name: SOURCE.name })).toHaveClass('text-header')
-    expect(hero.getByText('Apps by STiX')).toHaveClass('text-body')
-    // "Developer · Online · 42 apps", as the product page's "Free · AltStore PAL · Carried by 3 sources".
-    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('Developer · Online · 42 apps')
-    expect(
-      view.container.querySelector('[data-slot="hero"] [data-slot="source-icon"][data-size="hero"]')
-    ).not.toBeNull()
+    expect(hero.getByRole('heading', { level: 1, name: SOURCE.name })).toBeInTheDocument()
+    expect(hero.getByText('Apps by STiX')).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="hero-meta"]')?.textContent).toBe('Developer source')
     expect(hero.getByRole('button', { name: 'Add STiX Apps' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(view.container.querySelector('[data-slot="hero-note"]')).toHaveTextContent(
+      'Adds it to the installer you choose'
+    )
     expect(hero.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
-    expect(view.container.querySelector('[data-slot="source-title"]')).toBeNull()
     // The way back is the directory, and the bar a phone gets once the header has gone offers the same Add.
     expect(hero.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources')
     const bar = within(view.container.querySelector('[data-slot="product-bar"]') as HTMLElement)
@@ -148,53 +127,44 @@ describe('the source page as the product page', () => {
     expect(chrome.style.getPropertyValue('--tint')).not.toBe('')
   })
 
-  it("stacks its body at the product page's rhythm: the ribbon 13 under the hero and outside it, the featured strip 13 under the ribbon, 30 between sections", async () => {
+  it('marks an official source', async () => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust: 'official' }) })
     const view = render(await SourcePage(params()))
-    const stack = view.container.querySelector('[data-slot="source-detail"]')
+    const meta = view.container.querySelector<HTMLElement>('[data-slot="hero-meta"]')!
 
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-(--gutter)', 'pt-3', 'pb-6', 'lg:pb-8')
-    expect(view.container.querySelector('[data-slot="hero"] [data-slot="ribbon"]')).toBeNull()
-    // The ribbon and the line under it share the box, so the strip keeps its 16 whether the line shows or not.
-    expect(ribbonOf(view).parentElement).toHaveClass('pt-3.75', 'pb-4', 'gap-4')
-    expect(screen.getByRole('region', { name: 'Featured' })).toHaveClass('sm:-mt-4.25')
-    // The product page's order: the strip, the description, what is new, the rest, Information, the report link.
-    // A featured card's name is a heading at the sections' level, as News and Apps are.
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      'Classic games, one app',
-      'News',
-      'Apps',
-      'Information'
+    expect(meta).toHaveTextContent('Official source')
+    expect(meta.querySelector('[data-slot="official-mark"]')).not.toBeNull()
+  })
+
+  const factsOf = (view: RenderResult) =>
+    [...ribbonOf(view).querySelectorAll('[data-slot="ribbon-item"]')].map((item) =>
+      [...item.children].map((part) => part.textContent)
+    )
+
+  it('says how much it carries, who runs it, its news, when it was read and what opens it, each with a line under it', async () => {
+    const view = render(await SourcePage(params()))
+
+    expect(factsOf(view)).toEqual([
+      ['Apps', '42', 'on the shelf'],
+      ['Trust', '', 'Developer'],
+      ['News', '2', 'posts'],
+      ['Updated', '3 Sept', '2026'],
+      ['Opens in', 'AltStore Classic', 'or 4 others']
     ])
   })
 
-  it("shows the publisher's featured apps as Today cards where the product page's screenshots sit, and no carousel", async () => {
-    const view = render(await SourcePage(params()))
-    const featured = screen.getByRole('region', { name: 'Featured' })
+  it('says where a source for AltStore PAL alone opens, and names the reader’s store when one is chosen', async () => {
+    stubCatalog({ listings: () => Promise.resolve([{ ...CLIP, kinds: ['pal'] }]) })
+    const first = render(await SourcePage(params()))
+    expect(factsOf(first).at(-1)).toEqual(['Opens in', 'AltStore PAL', 'in the EU, Japan and Brazil'])
+    first.unmount()
 
-    expect(featured.querySelectorAll('[data-slot="editorial-card"]')).toHaveLength(1)
-    expect(view.container.querySelector('[data-slot="hero-carousel"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="ambient"]')).toBeNull()
+    stubCatalog({ listings: () => Promise.resolve([DELTA]) })
+    const second = render(await SourcePage(params(SLUG, 'sidestore')))
+    expect(factsOf(second).at(-1)).toEqual(['Opens in', 'SideStore'])
   })
 
-  it('counts what the source carries in the ribbon, leaving out anything at zero', async () => {
-    const view = render(await SourcePage(params()))
-    const ribbon = ribbonOf(view)
-    const labels = within(ribbon)
-      .getAllByRole('term')
-      .map((term) => term.textContent)
-
-    // Trust leads, as age does on the product page (spec §9, 2026-09-07); Content only when a reviewer flagged it.
-    expect(labels).toEqual(['Trust', 'Apps', 'PAL', 'Sideload', 'News', 'Updated'])
-    const facts = [...ribbon.querySelectorAll('[data-slot="ribbon-item"]')].map(
-      (item) => `${item.querySelector('dt')?.textContent} ${item.querySelector('dd')?.textContent}`
-    )
-    expect(facts).toContain(`Trust ${TRUST_WORDS[SOURCE.trust]}`)
-    expect(facts).toContain('Apps 42')
-    expect(facts).toContain('News 2')
-    expect(facts).toContain('Updated 3 Sept')
-  })
-
-  it('drops the news and the update from the ribbon when there are none', async () => {
+  it('leaves out the news and the date where there are none', async () => {
     stubCatalog({
       source: () => {
         const { lastIndexedAt: _unreached, ...never } = SOURCE
@@ -203,11 +173,41 @@ describe('the source page as the product page', () => {
       news: () => Promise.resolve([])
     })
     const view = render(await SourcePage(params()))
-    const labels = within(ribbonOf(view))
-      .getAllByRole('term')
-      .map((term) => term.textContent)
 
-    expect(labels).toEqual(['Trust', 'Apps', 'PAL', 'Sideload'])
+    expect(factsOf(view).map((fact) => fact[0])).toEqual(['Apps', 'Trust', 'Opens in'])
+  })
+
+  it('follows the ribbon with the featured card, the apps, the news, about and the information', async () => {
+    const view = render(await SourcePage(params()))
+
+    expect(view.container.querySelector('[data-slot="hero"] [data-slot="ribbon"]')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Classic games, one app',
+      'Apps',
+      'News',
+      'About',
+      'Information'
+    ])
+  })
+
+  it('features one app across the page, in the source’s name', async () => {
+    const view = render(await SourcePage(params()))
+    const cards = view.container.querySelectorAll<HTMLElement>('[data-slot="editorial-card"]')
+
+    expect(cards).toHaveLength(1)
+    expect(cards[0]).toHaveTextContent('Featured by STiX Apps')
+    expect(within(cards[0]!).getByRole('button', { name: 'Get Delta' })).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="hero-carousel"]')).toBeNull()
+  })
+
+  it('says since when it could not be read, under the ribbon', async () => {
+    stubCatalog({
+      source: () => Promise.resolve({ ...SOURCE, health: 'unreachable', lastReachedAt: '2026-10-03T00:00:00.000Z' })
+    })
+    const view = render(await SourcePage(params()))
+    const line = screen.getByText('AltShelf couldn’t read this source since 3 October 2026. Showing what it last said.')
+
+    expect(ribbonOf(view).compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('paints nothing from the icon of a source that calls itself nsfw, though no reviewer has flagged it', async () => {
@@ -218,15 +218,12 @@ describe('the source page as the product page', () => {
     expect(view.container.querySelector('[data-slot="hero-art"]')).toBeNull()
   })
 
-  it("shows what a reviewer flagged as Content in the ribbon, the words joined by ·, at the product page's badge geometry", async () => {
+  it('labels what a reviewer flagged, on a line of its own under the ribbon', async () => {
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust: 'unverified', flags: ['nsfw', 'tweaked'] }) })
     const view = render(await SourcePage(params()))
-    const ribbon = ribbonOf(view)
-    const facts = [...ribbon.querySelectorAll('[data-slot="ribbon-item"]')].map(
-      (item) => `${item.querySelector('dt')?.textContent} ${item.querySelector('dd')?.textContent}`
-    )
+    const labels = view.container.querySelector('[data-slot="source-facts"] > [data-slot="lockup-labels"]')
 
-    expect(facts.slice(0, 2)).toEqual(['Trust Unverified', 'Content Sensitive · Tweaked'])
+    expect([...labels!.children].map((label) => label.textContent)).toEqual(['Mature', 'Tweaked build'])
   })
 
   it('explains the trust and the labels in one line under the ribbon, dismissed with Got it (2026-09-07)', async () => {
@@ -235,7 +232,7 @@ describe('the source page as the product page', () => {
     const view = render(await SourcePage(params()))
 
     const line = await screen.findByText(
-      'Nobody has reviewed who publishes this source, and a reviewer labelled it Sensitive and Tweaked.'
+      'Nobody has reviewed who publishes this source, and a reviewer labelled it Mature and Tweaked build.'
     )
     const gate = line.closest('[data-slot="notice-gate"]') as HTMLElement
     expect(view.container.querySelectorAll('[data-slot="notice-gate"]')).toHaveLength(1)
@@ -252,7 +249,7 @@ describe('the source page as the product page', () => {
 
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, flags: ['jailbreak'] }) })
     render(await SourcePage(params()))
-    expect(await screen.findByText('A reviewer labelled this source Jailbreak.')).toBeInTheDocument()
+    expect(await screen.findByText('A reviewer labelled this source Needs a jailbreak.')).toBeInTheDocument()
   })
 
   it('shows no line for a reviewed, unflagged source', async () => {
@@ -270,43 +267,54 @@ describe('the source page as the product page', () => {
     expect(screen.queryByRole('group', { name: 'Store' })).toBeNull()
   })
 
-  it('features what the publisher chose, in their order', async () => {
-    render(await SourcePage(params()))
-    const featured = within(screen.getByRole('region', { name: 'Featured' }))
+  it('features the first the publisher chose that there is a Get for', async () => {
+    const { kinds: _kinds, ...rest } = DELTA
+    const nowhere = { ...rest, kinds: [], app: { ...DELTA.app, bundleId: 'org.example.deb', name: 'Tweak' } }
+    stubCatalog({
+      source: () => Promise.resolve({ ...SOURCE, featuredApps: ['org.example.deb', BUNDLE_ID] }),
+      listings: () => Promise.resolve([nowhere, DELTA, CLIP])
+    })
+    const view = render(await SourcePage(params()))
+    const card = view.container.querySelector<HTMLElement>('[data-slot="editorial-card"]')!
 
-    expect(featured.getByRole('link', { name: /Delta/ })).toHaveAttribute(
+    expect(within(card).getByRole('link')).toHaveAttribute(
       'href',
       `/sources/${SLUG}/apps/${encodeURIComponent(BUNDLE_ID)}`
     )
-    expect(featured.queryByRole('link', { name: /Clip/ })).not.toBeInTheDocument()
   })
 
-  it('features the apps with screenshots when the publisher chose none', async () => {
-    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, featuredApps: [] }) })
-    render(await SourcePage(params()))
-    const featured = within(screen.getByRole('region', { name: 'Featured' }))
+  it('features the first app with screenshots when the publisher chose none, and nothing when nothing has any', async () => {
+    const none = { ...SOURCE, featuredApps: [] }
+    stubCatalog({ source: () => Promise.resolve(none), listings: () => Promise.resolve([CLIP, DELTA]) })
+    const first = render(await SourcePage(params()))
+    const card = first.container.querySelector('[data-slot="editorial-card"]')
+    expect(card).toHaveTextContent('Delta')
+    // Nobody featured it, so nothing says that somebody did.
+    expect(card).toHaveTextContent('From STiX Apps')
+    expect(card).not.toHaveTextContent('Featured by')
+    first.unmount()
 
-    expect(featured.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
-    expect(featured.queryByRole('link', { name: /Clip/ })).not.toBeInTheDocument()
+    stubCatalog({ source: () => Promise.resolve(none), listings: () => Promise.resolve([CLIP, DOLPHIN]) })
+    const second = render(await SourcePage(params()))
+    expect(second.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
   })
 
-  it('features nothing when nothing has artwork', async () => {
+  it('chooses none for a source that no longer answers, whose pictures have mostly gone with it', async () => {
     stubCatalog({
-      source: () => Promise.resolve({ ...SOURCE, featuredApps: [] }),
-      listings: () => Promise.resolve([CLIP, DOLPHIN])
+      source: () => Promise.resolve({ ...SOURCE, featuredApps: [], health: 'unreachable' }),
+      listings: () => Promise.resolve([DELTA])
     })
-    render(await SourcePage(params()))
+    const view = render(await SourcePage(params()))
 
-    expect(screen.queryByRole('region', { name: 'Featured' })).not.toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
   })
 
-  it('describes the publisher in their own words, clamped as the product page clamps its description', async () => {
-    const view = render(await SourcePage(params()))
-    const description = view.container.querySelector('[data-slot="source-description"]')
+  it('describes the publisher in their own words, folded', async () => {
+    render(await SourcePage(params()))
+    const about = screen.getByRole('region', { name: 'About' })
 
-    expect(description?.textContent).toMatch(/A small source of emulators/)
-    expect(description).toHaveClass('lg:w-2/3')
-    expect(screen.queryByRole('region', { name: 'About' })).not.toBeInTheDocument()
+    expect(about.textContent).toMatch(/A small source of emulators/)
+    expect(about.querySelector('[data-slot="text-body"]')).toHaveClass('line-clamp-5')
   })
 
   it('shelves the news when the source has any', async () => {
@@ -332,32 +340,51 @@ describe('the source page as the product page', () => {
     expect(screen.queryByRole('region', { name: 'News' })).not.toBeInTheDocument()
   })
 
-  it('lists the first twelve apps as lockups, with the way to all of them', async () => {
+  it('lists the first nine apps as rows, with the way to all of them when there are more', async () => {
     const many = Array.from({ length: 15 }, (_, index) => ({
       ...DELTA,
       app: { ...DELTA.app, bundleId: `com.example.app${index}`, name: `App ${index}` }
     }))
     stubCatalog({ listings: () => Promise.resolve(many) })
-    render(await SourcePage(params()))
+    const first = render(await SourcePage(params()))
     const apps = within(screen.getByRole('region', { name: 'Apps' }))
-
-    expect(apps.getAllByRole('link', { name: /^App \d+/ })).toHaveLength(12)
+    expect(apps.getAllByRole('link', { name: /^App \d+/ })).toHaveLength(9)
     expect(apps.getByRole('link', { name: /^See All/ })).toHaveAttribute('href', `/sources/${SLUG}/apps`)
+    first.unmount()
+
+    stubCatalog({ listings: () => Promise.resolve([DELTA]) })
+    render(await SourcePage(params()))
+    expect(within(screen.getByRole('region', { name: 'Apps' })).queryByRole('link', { name: /^See All/ })).toBeNull()
   })
 
-  it("lists the feed, the website and what a reviewer decided under Information, as the product page's grid", async () => {
+  it('says who runs it in the words of its trust level, and when it was last read', async () => {
     render(await SourcePage(params()))
     const information = within(screen.getByRole('region', { name: 'Information' }))
-    const terms = information.getAllByRole('term').map((term) => term.textContent)
+    const said = information
+      .getAllByRole('term')
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent])
 
-    expect(terms).toEqual(['Website', 'Trust', 'Status', 'Updated', 'Apps'])
+    expect(said).toEqual([
+      ['Run by', 'The apps’ own developer'],
+      ['Apps', '42'],
+      ['Last read', '3 September 2026'],
+      ['Website', 'example.invalid']
+    ])
     expect(information.getByRole('link', { name: /example\.invalid/ })).toHaveAttribute('href', SOURCE.website)
-    expect(information.getByText('Developer')).toBeInTheDocument()
-    expect(information.getByText('Online')).toBeInTheDocument()
-    expect(information.getByText('42 apps')).toBeInTheDocument()
-    // The feed address, with its copy control, leads the section: the one line a client needs typed in.
+    // The feed address, with its copy control: the one line a client needs typed in.
     expect(information.getByText(SOURCE.feedUrl)).toBeInTheDocument()
     expect(information.getByRole('button', { name: /Copy the feed address/ })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['official', 'AltStore or SideStore themselves'],
+    ['community', 'Someone who collects apps by many developers'],
+    ['unverified', 'Not reviewed yet']
+  ] as const)('claims nothing more of an %s source than its reviewer did', async (trust, words) => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, trust }) })
+    render(await SourcePage(params()))
+
+    expect(within(screen.getByRole('region', { name: 'Information' })).getByText(words)).toBeInTheDocument()
   })
 
   it('ends with the report link', async () => {
@@ -388,23 +415,15 @@ describe('the source page as the product page', () => {
 })
 
 describe('the source storefront under a reader’s store (ADR 0043)', () => {
-  it('reads the listings for the path’s store and counts them, in the hero, the ribbon and the sidebar', async () => {
+  it('reads the listings for the path’s store, and counts them in the ribbon and the sidebar', async () => {
     const listings = vi.fn<CatalogRepository['listings']>(() => Promise.resolve([DELTA, CLIP, DOLPHIN]))
     stubCatalog({ listings })
-
     const view = render(await SourcePage(params(SLUG, 'pal')))
 
     expect(listings).toHaveBeenCalledWith(SLUG, 'pal')
     // The feed says 42; under a store the count is what the store can install, and the three are what it answered.
-    expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('3 apps')
-    const terms = within(view.container.querySelector('[data-slot="ribbon"]') as HTMLElement)
-      .getAllByRole('term')
-      .map((term) => term.textContent)
-    expect(terms).toContain('Apps')
-    expect(terms).not.toContain('PAL')
-    expect(terms).not.toContain('Sideload')
-    // The hero's meta line is one string; the sidebar's badge on the source's Apps row is the count alone.
-    expect(screen.getByText('3 apps')).toBeInTheDocument()
+    const apps = view.container.querySelector('[data-slot="ribbon-item"]')
+    expect([...apps!.children].map((part) => part.textContent)).toEqual(['Apps', '3', 'on the shelf'])
   })
 
   it.each([

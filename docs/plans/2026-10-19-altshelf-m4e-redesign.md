@@ -3185,46 +3185,36 @@ the index run, is the fix when one does.
 
 ### Task 49: the sources directory and the source page
 
+**Amended on 2026-12-24.** Built after Task 50, which made the parts both pages share: `HealthLine`, `lastReachedAt`,
+`CopyLinkButton` and the ribbon. The directory's second group is "More sources" and not "Community", because nearly all
+of the sources in it are unverified. A card says "Featured by" only where the publisher chose the app.
+
 **Files.**
 
-- Create: `apps/web/components/storefront/health-line.tsx` and its story.
+- Create: `apps/web/components/storefront/source-row.tsx` and its story.
 - Modify:
-  - `packages/db/src/repository/sources.ts` (`lastReachedAt`)
-  - `apps/web/data/types.ts` (`SourceDetail.lastReachedAt`)
-  - `apps/web/data/repository.ts` or the source reader it uses
-  - `apps/web/modules/hub/directory-results.tsx` and `apps/web/modules/hub/directory-filter.tsx`
+  - `packages/db/src/repository/sources.ts` (`directory` finds by words and can put the official ones first)
+  - `packages/constants/src/catalog.ts` (`SourceView.subtitle` and `sensitive`)
+  - `apps/web/data/db/hub.ts`, `apps/web/data/types.ts`
+  - `apps/web/modules/hub/directory-params.ts`, `directory-filter.tsx` and `directory-results.tsx`
   - `apps/web/modules/storefront/source-detail.tsx`
-  - `apps/web/app/[locale]/(hub)/sources/page.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/page.tsx`
-  - the `source` messages
-- Test:
-  - `packages/db/__tests__/repository/sources.test.ts`
-  - `apps/web/__tests__/components/storefront/health-line.test.tsx`
-  - `apps/web/__tests__/app/sources/directory.test.tsx` and `apps/web/__tests__/app/sources/source.test.tsx`
+  - `apps/web/app/[locale]/[store]/(hub)/sources/page.tsx` and `sources/[slug]/page.tsx`
+- Test: `packages/db/__tests__/repository/sources.test.ts`, `apps/web/__tests__/app/sources/directory.test.tsx` and
+  `source.test.tsx`, `apps/web/__tests__/components/storefront/source-row.test.tsx`, and
+  `apps/web/__e2e-tests__/storefront.spec.ts`
 
 **Interfaces.**
 
 - Produces:
-  - `sources.lastReachedAt(db: Db, sourceId: string): Promise<Date | null>`, the newest `fetch_log.at` with
-    `status = 'ok'`.
-  - `HealthLine(props: { health: Health; sinceLabel: string | null })`, which renders nothing when `healthy`.
+  - `DirectoryQuery.query` and `isOfficialFirst`, and the address `/sources?trust=&q=&page=`.
+  - `SourceRow`, whose Add is beside its link and never in it.
 
-- [ ] Failing tests:
-  - `sources.test.ts`: "`lastReachedAt` is the newest successful fetch, not the newest attempt".
-  - `health-line.test.tsx`: "a degraded or unreachable source says
-    `This source hasn't responded since 3 October. Showing what it last said.`; a healthy one says nothing".
-  - `directory.test.tsx`: "the trust filter keeps today's five options (All, Official, Developer, Community, Unverified)
-    as a segmented control, and every row's Add is a Get flow button"; "Submit a source ends the list".
-  - `source.test.tsx`: "the source page is the recipe C + D header with Add and Share in clear glass, the ribbon, the
-    featured card, the apps as lockups, betas, news, about and Report; the health line under the ribbon when the source
-    is not healthy". axe clean.
-- [ ] Run them and see them fail.
-- [ ] `lastReachedAt` is one query on `fetch_log`. `SourceDetail` gains `lastReachedAt?: string`, formatted on the page
-      with `getFormatter().dateTime(…, { day: 'numeric', month: 'long' })`.
-  - `DirectoryFilter` renders `segmented` with the existing `TRUST_FILTERS`.
-  - The source hero is Task 34's recipe C over the source icon, with `fourCornerGradient` of its apps' tints at 60 %,
-    and no z-index wrapper.
-- [ ] Messages: `source.notResponding` "This source hasn't responded since {date}. Showing what it last said."
-- [ ] Run them and see them pass; the story; `pnpm check`.
+- [ ] Failing tests, then the directory: how many sources there are, a search that is a form before the page is ready,
+      the five trust filters as a segmented control, the official ones in a group of their own, a row or a card for each
+      with its own Add, a way to submit one that is not listed, and the health of them all.
+- [ ] Failing tests, then the source page: the header with whose source it is, Add and Copy link; the ribbon; its
+      labels; the health line; one featured card; nine apps; news; about; Information with who runs it; Report.
+- [ ] Run them and see them pass; the story; the end-to-end tests in both browsers; `pnpm check`.
 - [ ] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
       `pnpm plan:status`.
 

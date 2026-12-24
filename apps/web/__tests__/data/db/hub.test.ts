@@ -304,6 +304,18 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
+  it('finds a source by its words, and gives its line and whether it is mature', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { feedNsfw: true })
+      await seedSecondSource(db)
+
+      const page = await directoryOf({ page: 1, query: 'by stix', isOfficialFirst: true }, 'all')
+
+      expect(page.total).toBe(1)
+      expect(page.sources[0]).toMatchObject({ slug: SLUG, subtitle: 'Apps by STiX', sensitive: true })
+    })
+  })
+
   it('never lists a blocked source in the directory', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { blocked: true })
