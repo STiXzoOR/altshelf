@@ -70,7 +70,7 @@ const TABLED_APPS = 10
  * — GitHub drops the backslashes when it renders — and means the caller never has to know where the text is going.
  */
 export function escapeMarkdown(text: string): string {
-  return text.replace(/[\\`*_{}[\]()#+\-.!|<>~]/g, (character) => `\\${character}`)
+  return text.replaceAll(/[\\`*_{}[\]()#+\-.!|<>~]/g, (character) => `\\${character}`)
 }
 
 /**

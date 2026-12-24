@@ -31,7 +31,7 @@ interface AppSpec {
 const givenSource = async (db: TestDatabase, spec: SourceSpec) =>
   db.insert(sourcesTable).values({
     id: spec.id,
-    slug: spec.id.replace(/\./g, '-'),
+    slug: spec.id.replaceAll('.', '-'),
     url: `https://${spec.id}`,
     trust: spec.trust ?? 'unverified',
     flags: spec.flags ?? [],

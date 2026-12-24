@@ -105,7 +105,7 @@ const WORDS = 32
 export const termsOf = (query: string): string[] =>
   query
     .split(/\s+/u)
-    .map((word) => word.replace(/["*]/gu, '').replaceAll('\0', ''))
+    .map((word) => word.replaceAll(/["*]/gu, '').replaceAll('\0', ''))
     .filter((word) => word !== '')
     .slice(0, WORDS)
 

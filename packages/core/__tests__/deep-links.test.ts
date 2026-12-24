@@ -75,7 +75,7 @@ describe('an address that says something to Feather itself', () => {
     'https://cdn.example/source/http://evil.example/r.ipa',
     'https://cdn.example/Source/HTTPS://evil.example/r.ipa',
     // An address is read before it is written, and these are read as the first kind.
-    'https://cdn.example\\source\\https:\\\\evil.example/r.ipa',
+    String.raw`https://cdn.example\source\https:\\evil.example/r.ipa`,
     'https://cdn.example/sou\nrce/https://evil.example/r.ipa'
   ])('is not given to it, as an app or as a source: %s', (url) => {
     expect(acceptsUrl('feather', url)).toBe(false)

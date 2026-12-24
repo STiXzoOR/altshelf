@@ -23,7 +23,8 @@ export const LEFT_OUT: Record<string, string> = {
   'typescript/no-non-null-assertion':
     'An index just checked is still possibly undefined to the compiler, and `!` says so.',
   'unicorn/consistent-function-scoping': 'A helper stays beside the one test or function that uses it.',
-  'unicorn/numeric-separators-style': 'Splits a byte pattern such as `0xfeff` in the middle.'
+  'unicorn/numeric-separators-style': 'Splits a byte pattern such as `0xfeff` in the middle.',
+  'unicorn/text-encoding-identifier-case': 'Rewrites `utf-8` where it is the word of GitHub, whose API knows no other.'
 }
 
 const config: OxlintConfig = defineConfig({
@@ -165,15 +166,6 @@ const config: OxlintConfig = defineConfig({
     'react/set-state-in-effect': 'warn',
     'typescript/no-misused-spread': 'warn',
     'typescript/no-unsafe-type-assertion': 'warn',
-    // Warnings until what they find is fixed.
-    'unicorn/no-useless-spread': 'warn',
-    'unicorn/prefer-at': 'warn',
-    'unicorn/prefer-import-meta-properties': 'warn',
-    'unicorn/prefer-set-has': 'warn',
-    'unicorn/prefer-string-raw': 'warn',
-    'unicorn/prefer-string-replace-all': 'warn',
-    'unicorn/prefer-structured-clone': 'warn',
-    'unicorn/text-encoding-identifier-case': 'warn',
     ...Object.fromEntries(Object.keys(LEFT_OUT).map((rule) => [rule, 'off' as const]))
   },
   overrides: [

@@ -27,7 +27,7 @@ export function normalizeSourceId(url: string): string {
 
   const path = parsed.pathname
     .toLowerCase()
-    .replace(/\/{2,}/g, '/')
+    .replaceAll(/\/{2,}/g, '/')
     .replace(/\/$/, '')
 
   return `${host}${port}${path}`
@@ -42,8 +42,8 @@ export function normalizeSourceId(url: string): string {
 export function slugify(name: string): string {
   return name
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replaceAll(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
 }

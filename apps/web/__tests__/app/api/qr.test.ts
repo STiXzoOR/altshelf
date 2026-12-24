@@ -33,7 +33,7 @@ describe('/api/qr', () => {
     'https://evil.example',
     '//evil.example/apps/x',
     '@evil.example/apps/x',
-    '/\\evil.example/apps/x',
+    String.raw`/\evil.example/apps/x`,
     '/apps/x?next=https://evil.example',
     '/apps/x#y',
     '/apps/../submit',

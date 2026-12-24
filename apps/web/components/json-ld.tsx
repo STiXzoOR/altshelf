@@ -10,7 +10,10 @@ interface JsonLdProps {
  * end the element or begin another.
  */
 export function JsonLd(props: JsonLdProps) {
-  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': props.data }).replaceAll('<', '\\u003c')
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': props.data }).replaceAll(
+    '<',
+    String.raw`\u003c`
+  )
 
   return <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: json }} />
 }
