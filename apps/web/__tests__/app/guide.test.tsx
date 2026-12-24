@@ -65,14 +65,22 @@ describe('/guide', () => {
       'LiveContainer'
     ])
     for (const [index, line] of [
-      'Adds the source, then installs.',
-      'Adds the source, then installs.',
-      'Adds the source, then installs.',
+      'For the EU, Japan and Brazil, without a computer.',
+      'You usually need a computer to set it up.',
+      'You need a computer to set it up, and not after that.',
       'Installs with your own certificate',
-      'Runs apps inside itself, without app extensions.'
+      'Install it with AltStore Classic, SideStore or a computer.'
     ].entries()) {
       expect(stores[index]).toHaveTextContent(line)
     }
+  })
+
+  it('speaks for AltShelf alone when it says who can’t install, and sends the reader to the store’s own words', async () => {
+    render(await Guide(params), { device: 'phone' })
+
+    expect(screen.getByText(/^AltShelf can’t put an app on your iPhone itself\./)).toHaveTextContent(
+      'Set up the one you want first; its own website says how.'
+    )
   })
 
   it('tells a Classic reader to update, because an older one does not answer Get', async () => {
