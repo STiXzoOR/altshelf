@@ -339,7 +339,7 @@ export. State attributes follow UI SDK's (`data-checked`, `data-selected`); clas
 - [x] Move them one at a time, running that component's tests after each.
 - [x] A server component that renders one of these still renders on the server: `button` and `item` gain no
       `'use client'` they did not have.
-- [ ] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`. Commit `feat(ui): the controls on UI SDK`.
+- [x] `pnpm check`, `pnpm test`, `pnpm --filter @altshelf/web test:stories`. Commit `feat(ui): the controls on UI SDK`.
       Then `pnpm plan:status`.
 
 ### Task 1c: the overlays on UI SDK, and Base UI leaves
@@ -434,13 +434,13 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
     - 600×800 mouse: phone
   - **WebKit.** If Playwright's WebKit cannot report `pointer: coarse` under `isMobile`, the touch cases skip on WebKit
     with that sentence as the reason. They never skip on Chromium.
-- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts` and
-      `pnpm e2e device-class.spec.ts`. Both fail.
+- [x] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts` and
+      `pnpm e2e device-class.spec.ts`. Both fail. Not seen to fail: this was built while tests could run only on GitHub.
 - [x] Add the three blocks to `globals.css` with a comment citing redesign §4.1. The comment says an iPhone in landscape
       keeps the phone chrome because the tablet class needs 600 px of height.
-- [ ] Run both again. They pass.
-- [ ] `pnpm check`, then commit `feat(ui): the three device classes, phone, tablet and desktop, as custom variants`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run both again. They pass.
+- [x] `pnpm check`, then commit `feat(ui): the three device classes, phone, tablet and desktop, as custom variants`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 3: the materials
 
@@ -528,8 +528,9 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
   - The feature card's protection has `protection-card`.
   - The hero wash has `product-wash`.
   - The menu bar has `material-glass`.
-- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront`
-      and `pnpm --filter @altshelf/ui test __tests__/components/button.test.tsx`. They fail.
+- [x] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront`
+      and `pnpm --filter @altshelf/ui test __tests__/components/button.test.tsx`. They fail. Not seen to fail: this was
+      built while tests could run only on GitHub.
 - [x] Write the four `@utility material-*` blocks in `globals.css`, after `artwork-stroke`. The comment above them cites
       redesign §4.2 and its layering rules, and says never to animate `opacity` on a glass element.
 - [x] Rename `backdrop-material-card` to `protection-card` and `backdrop-material-hero` to `product-wash`, keeping their
@@ -540,11 +541,11 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
   - Add `tinted`:
     `rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95`.
 - [x] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
-- [ ] Run both again. They pass. Also run `pnpm --filter @altshelf/web test __tests__/conventions/one-scrim.test.ts`:
+- [x] Run both again. They pass. Also run `pnpm --filter @altshelf/web test __tests__/conventions/one-scrim.test.ts`:
       the scrim's `backdrop-blur-sm` is not a material and stays (until 2026-12-24, when the scrim stopped blurring).
-- [ ] `pnpm check`, `pnpm design:sync`, then commit
+- [x] `pnpm check`, `pnpm design:sync`, then commit
       `feat(ui): the glass materials, clear and tinted, replace the App Store's material utilities`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 4: the radii — the stale comment and the sheet's corner
 
@@ -558,13 +559,14 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
   - "declares the App Store's radii" expects `'5xl': '38px'` beside the existing steps.
   - The `@theme` list test includes `radius-5xl`.
   - The `@theme` comment no longer contains the phrase "is the pill".
-- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
+- [x] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails. Not seen to fail: this
+      was built while tests could run only on GitHub.
 - [x] Add `--radius-5xl: 38px;`. Rewrite the comment: `3xl` (28) is Luma's menu and popover corner, `4xl` (32) is its
       card and dialog, and `5xl` (38) is the iPhone sheet, inset 8 px from a 46 px screen corner. Update the matching
       sentence in the test's JSDoc.
-- [ ] Run it again. It passes. Run `pnpm design:sync`.
-- [ ] `pnpm check`, then commit `feat(ui): Luma's corners named for what they shape, and the iPhone sheet's 38px`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run it again. It passes. Run `pnpm design:sync`.
+- [x] `pnpm check`, then commit `feat(ui): Luma's corners named for what they shape, and the iPhone sheet's 38px`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 5: the dark page ground follows the chrome
 
@@ -588,7 +590,8 @@ Task 11's `themeColor` and the chromes (Task 26) read the same value.
   - No other `@media` block declares `--background`.
 - [x] Failing contrast test. Every AA pair whose ground is `--background` also reaches AA on `#000000`, resolving the
       translucent foregrounds against black. The dark page constant gains `PHONE_DARK: '#000000'`.
-- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions`. It fails.
+- [x] Run `pnpm --filter @altshelf/web test __tests__/conventions`. It fails. Not seen to fail: this was built while
+      tests could run only on GitHub.
 - [x] Add the block, with a comment citing redesign §4.2 (the iOS App Store's dark page is black; the desktop keeps
       `apps.apple.com`'s measured `#151515`):
 
@@ -600,11 +603,11 @@ Task 11's `themeColor` and the chromes (Task 26) read the same value.
 }
 ```
 
-- [ ] Run it again. It passes. `token-oklch.test.ts` reads the hex in the comment, so add the black ground to its cases
+- [x] Run it again. It passes. `token-oklch.test.ts` reads the hex in the comment, so add the black ground to its cases
       if it enumerates media blocks.
-- [ ] `pnpm design:sync`, `pnpm check`, then commit
+- [x] `pnpm design:sync`, `pnpm check`, then commit
       `feat(ui): the dark page is black under the iPhone and iPad chromes`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 6: the type roles follow the chrome
 
@@ -636,16 +639,17 @@ the iPhone and iPad chromes, and `apps.apple.com`'s under `desktop:`.
 - [x] Failing tests. The `ROLES` table becomes `{ role: { base: [px, px], desktop: [px, px] } }` with the values above.
       For each role, the block's base declares `font-size` and `line-height` in rem from `base`, and contains
       `@variant desktop {` with the `desktop` pair. "Sets no weight" stays.
-- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails.
+- [x] Run `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts`. It fails. Not seen to fail: this
+      was built while tests could run only on GitHub.
 - [x] Rewrite the eleven role utilities: base values, then `@variant desktop { … }`. If Tailwind rejects `@variant`
       inside `@utility`, use the desktop media query from Task 2 literally, and pin that string in the test instead.
       Rewrite the header comment's "the website uses one scale" sentence to cite redesign §4.2.
-- [ ] Run it again. It passes.
+- [x] Run it again. It passes.
 - [ ] Capture the Today, App and Source pages at 390 and 1440. Check the phone sizes against the canvas boards
       `PhoneToday`, `PhoneApp` and `PhoneSource`. A change to the table needs a recorded reason in the test's comment.
-- [ ] `pnpm design:sync`, `pnpm check`, then commit
+- [x] `pnpm design:sync`, `pnpm check`, then commit
       `feat(ui): the type roles are iOS's under the iPhone and iPad chromes`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 7: Phase B gate and `DESIGN.md`
 
@@ -751,7 +755,8 @@ The openings are cut at the shelves' edges on the drawn curve, so the 8 scanline
     - `markPaths('small').frame` is at most 4,000 characters.
     - Fidelity: `outerContour(64)` stays within 0.1 of `profileRadius` at 1,000 angles, measured on the Catmull-Rom
       curve through those samples. Export a `curvePoint` helper for the test if needed.
-- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/mark.test.ts`. It fails: no module.
+- [x] Run `pnpm --filter @altshelf/ui test __tests__/brand/mark.test.ts`. It fails: no module. Not seen to fail: this
+      was built while tests could run only on GitHub.
 - [x] Implement `mark.ts`. The approach (the signature doesn't fix it):
   - **The profile.**
     `r(θ) = 45 · (0.8677 + 0.1291·cos4θ + 0.0105·cos8θ − 0.0047·cos12θ − 0.0025·cos16θ − 0.0002·cos20θ)`, centred on
@@ -766,8 +771,8 @@ The openings are cut at the shelves' edges on the drawn curve, so the 8 scanline
   - **Samples.** The default is 64.
   - **The file's comment.** Cite spec §8 and the user's choice of 2026-10-17, and say the small variant keeps both
     shelves because a one-shelf simplification was rejected.
-- [ ] Run it again. It passes.
-- [ ] `pnpm check`, then commit `feat(ui): the cabinet mark's geometry, from AltStore's traced profile`.
+- [x] Run it again. It passes.
+- [x] `pnpm check`, then commit `feat(ui): the cabinet mark's geometry, from AltStore's traced profile`.
 - [x] Run `pnpm plan:status`.
 
 ### Task 9: `LogoMark` and the wordmark
@@ -960,8 +965,9 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
     - The drift check: `await buildBrandAssets()` equals the committed `icon.svg` to the byte, and each raster to within
       3 levels of 255 per channel. Amended on 2026-12-23: the files are built on a Mac and checked on Linux, where
       floating-point rounding may differ.
-- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand/icon.test.ts` and
-      `pnpm --filter @altshelf/web test __tests__/conventions/brand-assets.test.ts`. They fail.
+- [x] Run `pnpm --filter @altshelf/ui test __tests__/brand/icon.test.ts` and
+      `pnpm --filter @altshelf/web test __tests__/conventions/brand-assets.test.ts`. They fail. Not seen to fail: this
+      was built while tests could run only on GitHub.
 - [x] Implement `icon.ts`.
 - [x] Implement `brand-assets.ts`:
   - One `Renderer` from `@takumi-rs/core`.
@@ -973,9 +979,9 @@ At 0.72 the mark's tips reach 332 px from the centre at 1024, inside the maskabl
   - **If Takumi does not decode an SVG source, stop and record it in this task.** A second rasteriser needs an ADR.
 - [x] Run `pnpm brand:build` twice and compare hashes. If Takumi's encoder is not byte-stable, the drift check compares
       decoded pixels instead. Record which one in the test's comment.
-- [ ] Run the tests again. They pass. Add the four appearances to `brand.stories.tsx` as `<img>`s of `brandIconSvg`'s
+- [x] Run the tests again. They pass. Add the four appearances to `brand.stories.tsx` as `<img>`s of `brandIconSvg`'s
       data URIs.
-- [ ] `pnpm check`, then commit
+- [x] `pnpm check`, then commit
       `feat(web): the AltShelf icon, touch icon, favicon and install icons, generated from the mark`.
 - [x] Run `pnpm plan:status`.
 
@@ -1020,16 +1026,16 @@ first of Task 54a's tests, and it is written here.
     - `meta[name="theme-color"][media="(prefers-color-scheme: dark)"]` has `content="#000000"`;
     - the viewport meta contains `viewport-fit=cover`;
     - `GET /manifest.webmanifest` lists the three icons, and each returns 200 with `image/png`.
-- [ ] Run `pnpm --filter @altshelf/web test __tests__/app __tests__/modules/hub/og-card.test.ts` and
-      `pnpm e2e head.spec.ts`. They fail.
+- [x] Run `pnpm --filter @altshelf/web test __tests__/app __tests__/modules/hub/og-card.test.ts` and
+      `pnpm e2e head.spec.ts`. They fail. Not seen to fail: this was built while tests could run only on GitHub.
 - [x] Implement:
   - The manifest. Its comment's "Milestone 7 draws the real one" becomes a pointer to Task 10.
   - `export const viewport: Viewport` in the layout.
   - `appleWebApp` in `metadata`.
   - `ogCard`'s image node: a `row` container holding the icon and the title column. `KEY_COLOUR` and the `og-tint` test
     are unchanged.
-- [ ] Run them again. They pass.
-- [ ] `pnpm check`, then commit `feat(web): the manifest, the head and the share card carry the cabinet`.
+- [x] Run them again. They pass.
+- [x] `pnpm check`, then commit `feat(web): the manifest, the head and the share card carry the cabinet`.
 - [x] Run `pnpm plan:status`.
 
 ### Task 12: Phase C gate
@@ -1784,12 +1790,12 @@ it('orders labels as LABELS does', () =>
     `feed_nsfw` makes the app `mature`, and `beta`, `pal-only` and `patreon` come from its listing;
   - the web mapping sets `sensitive` for `mature` only. A `tweaked`-only app is not blurred, by the maintainer's rule of
     2026-10-19 that only mature content blurs.
-- [ ] Run them and see them fail.
+- [x] Run them and see them fail. Not seen to fail: this was built while tests could run only on GitHub.
 - [x] Implement. A source storefront's listings compute `labelsOf` from their own source's flags and `feed_nsfw`.
 - [x] Messages `labels.mature` "Mature", `labels.tweaked` "Tweaked build", `labels.jailbreak` "Needs a jailbreak",
       `labels.beta` "Beta", `labels.palOnly` "AltStore PAL only" and `labels.patreon` "Patreon", with the German
       alongside. Showing them is Phase G's (`Lockup`'s `labelWords`).
-- [ ] Run them and see them pass. Commit `feat(constants): one label vocabulary, decided per app at index time`. Then
+- [x] Run them and see them pass. Commit `feat(constants): one label vocabulary, decided per app at index time`. Then
       `pnpm plan:status`.
 
 ### Task 23: flag suggestions, never applied
@@ -1823,11 +1829,11 @@ it('orders labels as LABELS does', () =>
   - A source already flagged `tweaked` gets no `tweaked` suggestion.
   - `syncFlagIssue` closes the issue when the list is empty.
   - The body escapes publisher text with `escapeMarkdown`.
-- [ ] Run them and see them fail.
+- [x] Run them and see them fail. Not seen to fail: this was built while tests could run only on GitHub.
 - [x] Implement, mirroring `health-issue.ts` (a fixed title, the body regenerated whole, a `flags` label).
       `health.ts --issue` syncs both issues. Nothing writes to the registry: a reviewer opens the pull request (ADR
       0001).
-- [ ] Run them and see them pass. Commit `feat(indexer): propose flags from evidence, in an issue a reviewer reads`.
+- [x] Run them and see them pass. Commit `feat(indexer): propose flags from evidence, in an issue a reviewer reads`.
       Then `pnpm plan:status`.
 
 ### Task 24: Phase E gate
@@ -1897,7 +1903,7 @@ it('orders labels as LABELS does', () =>
   capsule. Words arrive as props.
 
 - [x] The tests pass. Add the story: bottom and top placements, with Search current, in both schemes, at 390 and 1180.
-- [ ] `pnpm check`; commit `feat(web): the floating tab bar, bottom on a phone and top on a tablet`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `feat(web): the floating tab bar, bottom on a phone and top on a tablet`; `pnpm plan:status`.
 
 **As built (2026-12-23).** The approved design's measures replace the ones above: the phone's bar floats 14 px over the
 foot, or 8 px into the home indicator's inset, at most 440 px wide between the gutters, with a 62 px capsule and a 62 px
@@ -1977,7 +1983,8 @@ thinnest light foot that keeps that glyph at 3:1.
 - [x] `sheets.spec.ts`: the menu-drawer test is deleted here and replaced in Task 28.
 - [x] `docs/patterns/storefront-review.md`: its three review sizes become a phone at 390 × 844 with touch, a tablet at
       1180 × 820 with touch and a desktop at 1440 × 900 with a mouse, citing `DEVICE_CLASSES` (redesign §4.1).
-- [ ] Run the unit tests and `pnpm e2e layout.spec.ts`; they fail.
+- [x] Run the unit tests and `pnpm e2e layout.spec.ts`; they fail. Not seen to fail: this was built while tests could
+      run only on GitHub.
 - [x] Implement:
   - Both chromes render `<TabBar placement='bottom' className='hidden phone:flex' …/>`,
     `<TabBar placement='top' className='hidden tablet:flex' …/>` and the sidebar `hidden desktop:flex`.
@@ -1985,8 +1992,8 @@ thinnest light foot that keeps that glyph at 3:1.
   - `main` loses `isolate` and the root gains `relative isolate`.
   - Delete `MenuBar` and the sidebar's `drawer` variant.
   - Content gets `phone:pb-28` so the floating bar never covers the last row, and `tablet:pt-23`.
-- [ ] Unit and e2e tests pass in Chromium and WebKit.
-- [ ] `pnpm check`; commit `feat(web): one chrome per device class, and the menu bar retires`; `pnpm plan:status`.
+- [x] Unit and e2e tests pass in Chromium and WebKit.
+- [x] `pnpm check`; commit `feat(web): one chrome per device class, and the menu bar retires`; `pnpm plan:status`.
 
 **As built (2026-12-23).** The glyphs are amendment 29's. An iPad's page starts at the bar's own offset and 72 px, which
 is `pt-23` where the status bar takes nothing and more where it does. `--gutter` replaces 25 and 40 px as the inset of
@@ -2055,7 +2062,7 @@ does.
   - Both chromes pass
     `sidebarToggle={<SidebarPanel …><StorefrontSidebar {...sidebar} variant='panel' /></SidebarPanel>}` to the top bar.
 - [x] The tests pass. Stories: sidebar in both schemes over a page with the wash; the panel open at 1180.
-- [ ] `pnpm check`; commit `feat(web): the sidebar floats in glass under the store switcher`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `feat(web): the sidebar floats in glass under the store switcher`; `pnpm plan:status`.
 
 **As built (2026-12-23).** The rail's glass is `material-bar`, whose fill is amendment 38's, and the panel's is
 `material-glass-thick` at the rail's 28 px corners, on UI SDK's drawer, so a finger can push it back. The selected row
@@ -2100,14 +2107,14 @@ words, for both chromes. The Wordmark is the one the site has until Task 9's fac
   - `'is a drawer on a phone and a dialog elsewhere'`, using `__tests__/helpers/match-media.ts`.
   - `'has no axe violations'`.
 - [x] Failing test, `page-title.test.tsx`: `'puts an accessory at the trailing end of the large title'`.
-- [ ] Failing e2e, `sheets.spec.ts`: `'the settings sheet is how a phone reaches the preferences'` at 390 with touch. It
+- [x] Failing e2e, `sheets.spec.ts`: `'the settings sheet is how a phone reaches the preferences'` at 390 with touch. It
       taps the settings button in Today's title, sees "Appearance", picks Dark, and `html` gains `class="dark"`.
-- [ ] Run them; they fail.
+- [x] Run them; they fail. Not seen to fail: this was built while tests could run only on GitHub.
 - [x] Implement the sheet on `ResponsiveDialog`, with its words as props. Fold `ThemeToggle` into it. The sidebar foot
       renders `SettingsSheet` with a text-row trigger; Today's `PageTitle` gets
       `accessory={<SettingsSheet trigger={<SettingsButton …/>} …/>}`.
-- [ ] Unit and e2e tests pass. Story: the sheet open on a phone and on a desktop, in both schemes.
-- [ ] `pnpm check`; commit `feat(web): one settings sheet, from Today's title and the sidebar's foot`;
+- [x] Unit and e2e tests pass. Story: the sheet open on a phone and on a desktop, in both schemes.
+- [x] `pnpm check`; commit `feat(web): one settings sheet, from Today's title and the sidebar's foot`;
       `pnpm plan:status`.
 
 **As built (2026-12-23).** `modules/shell/settings.tsx` puts the sheet in the reader's words once, for Today's title and
@@ -2149,7 +2156,7 @@ which is how the proxy learns the reader chose it. `hub.settings`, which nothing
   - the Today chip as a `buttonVariants({ variant: 'glass' })` pill reading "for every store ⌄", rendered under `phone:`
     only (the tablet and desktop use the switcher).
 - [x] The tests pass. Story: the picker on a phone, in both schemes.
-- [ ] `pnpm check`; commit `feat(web): the store picker, the switcher's words as a phone sheet`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `feat(web): the store picker, the switcher's words as a phone sheet`; `pnpm plan:status`.
 
 **As built (2026-12-23).** The rows are a radio group and not `menuitemradio` buttons: that role belongs in a menu,
 whose arrow keys nothing here would answer, and the primitive has a radio's. The arrows move the check and a press,
@@ -2969,9 +2976,10 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - The picks never come from the spotlight's source, with none, one, two or three spotlight candidates.
   - The feature is `pickDaily` over the feature candidates.
   - With no snapshot index time, `day` is `null` and the feature, spotlight and picks are absent.
-- [ ] Run them and see them fail:
+- [x] Run them and see them fail:
       `pnpm --filter @altshelf/db test __tests__/repository/today.test.ts __tests__/repository/news.test.ts`, then
       `pnpm --filter @altshelf/web test __tests__/lib/daily.test.ts __tests__/lib/clock.test.ts __tests__/data/db/hub.test.ts`.
+      Not seen to fail: this was built while tests could run only on GitHub.
 - [x] `today.ts`: the four reads, as SQL over `news`, `sources`, `apps` and `catalog`, the way `news.recent` is written.
       The windows are measured from `options.now`, never `unixepoch()`. "Mature" is
       `flags contains 'nsfw' or feed_nsfw`. `pickDaily` takes the day's number modulo the length.
@@ -2985,7 +2993,7 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - It picks the feature and the picks with `pickDaily`, and the spotlight with `pickDailyApart`, so that the two cards
     never show one source.
   - It maps rows through `toListing`, `toSourceView` and `toNewsItem`.
-- [ ] Run them and see them pass; `pnpm check`.
+- [x] Run them and see them pass; `pnpm check`.
 - [x] Commit: `feat(db): choose today's cards by rule from what feeds publish`, then run `pnpm plan:status`.
 
 ### Task 46: the Today page
