@@ -11,6 +11,7 @@ import '@altshelf/ui/components/icon'
 import '@/components/storefront/app-icon'
 import '@/components/storefront/back-link'
 import '@/components/storefront/intent-link'
+import '@/modules/hub/use-suggestions'
 
 // Chromium says that it can install the site once, on whichever page a visit begins.
 listenForInstallPrompt()
