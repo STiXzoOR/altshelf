@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -79,6 +80,21 @@ describe('the catalogues', () => {
 
   it.each(routing.locales)('%s is whole, and every message takes what its page gives it', (locale) => {
     expect(problemsIn(read(routing.defaultLocale), read(locale), locale)).toEqual([])
+  })
+
+  /**
+   * A sentence that is translated and then changes in English says something else in five languages, and nothing above
+   * sees it. This names it. Translate it anew, and then write the marks again with `vitest run catalogues -u`.
+   */
+  it('are made from the English there is now', async () => {
+    const catalogue: Record<string, Record<string, string>> = read(routing.defaultLocale)
+    const marks = Object.entries(catalogue).flatMap(([namespace, words]) =>
+      Object.entries(words).map(
+        ([key, message]) => `${namespace}.${key} ${createHash('sha256').update(message).digest('hex').slice(0, 8)}`
+      )
+    )
+
+    await expect(`${marks.join('\n')}\n`).toMatchFileSnapshot('./translated-from.txt')
   })
 
   // `get.sourceWords` is a list of words and no sentence: what a source may call itself. It is not the English list

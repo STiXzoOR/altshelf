@@ -14,7 +14,9 @@ direction — and the caller ships the words.
 2. Write it in every other catalogue, in the same pull request. `catalogues.test.ts` fails until each language has it.
 3. Give a sentence its values by name, and let the language put them where it wants. Never build one out of two
    messages, and never put a word of ours beside a value in code: the order is the translator's.
-4. Whatever is counted is a `plural`, with `one` and `other` in English. Another language writes the forms it has.
+4. The same holds for a sentence that changes. `catalogues.test.ts` names each whose English has moved on; once it is
+   translated anew, `vitest run catalogues -u` writes its mark again.
+5. Whatever is counted is a `plural`, with `one` and `other` in English. Another language writes the forms it has.
 
 `get.sourceWords` is no sentence. It lists what a publisher may call a source in the name of one, in the reader's
 language and in English, parted by commas, so that "Quantum Source" is not called "the Quantum Source source".
