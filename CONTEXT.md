@@ -13,6 +13,10 @@ A publisher of apps in the AltStore format. A source is identified by a normalis
 publisher reached through two spellings of one address is one source. In the registry a source is a single JSON file
 whose filename is the source's slug, and the slug is the public path segment of its page.
 
+A source is shown by its own icon. One whose feed gives none is shown by its **own app's** icon: the app whose whole
+name begins the source's name, as SideStore does "SideStore Official", or else the only app it has. A mature app never
+lends its icon, and a mature source keeps its initial.
+
 A source is not a server we control and not a host of files: AltShelf stores a URL, a trust label and flags, and reads
 what the publisher chose to put there.
 

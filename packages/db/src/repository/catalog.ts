@@ -24,6 +24,7 @@ import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, matchesByName, similarBundleIds, similarNames, termsOf } from './similar.ts'
+import { sourceColumns } from './source-columns.ts'
 import { sources } from './sources.ts'
 import { archiveUrl } from './versions.ts'
 
@@ -425,7 +426,7 @@ export const catalog = {
     }
 
     const rows = await db
-      .select({ source: sourcesTable, app: appsTable, newest: versionsTable })
+      .select({ source: sourceColumns, app: appsTable, newest: versionsTable })
       .from(sourcesTable)
       .innerJoin(appsTable, and(eq(appsTable.sourceId, sourcesTable.id), eq(appsTable.bundleId, bundleId)))
       // Position 0 is the newest: the writer numbers a feed's versions in the feed's own order.

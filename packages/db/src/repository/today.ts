@@ -17,6 +17,7 @@ import { decidedCategory } from './decided-category.ts'
 import { datedByNow, isDatedByNow, newestFirst } from './latest-date.ts'
 import { catalogLabels, isMatureSource, isUnread, type LabelledRow } from './listing-labels.ts'
 import { inScope, type StoreScope } from './scope.ts'
+import { sourceColumns } from './source-columns.ts'
 import { firstOfEach, onePerName } from './source-name.ts'
 import { trustOrder } from './sources.ts'
 import { tierOrder } from './vouched.ts'
@@ -233,7 +234,7 @@ export const today = {
     const rows = await db
       .select({
         item: newsTable,
-        source: sourcesTable,
+        source: sourceColumns,
         app: appsTable,
         category: decidedCategory,
         row: catalogTable,
@@ -280,7 +281,7 @@ export const today = {
    */
   async appCandidates(db: Db, options: FeatureOptions): Promise<AppCandidate[]> {
     const rows = await db
-      .select({ row: catalogTable, source: sourcesTable })
+      .select({ row: catalogTable, source: sourceColumns })
       .from(catalogTable)
       .innerJoin(
         sourcesTable,
@@ -304,7 +305,7 @@ export const today = {
    */
   async spotlightCandidates(db: Db, options: CardOptions): Promise<SpotlightCandidate[]> {
     const rows = await db
-      .select()
+      .select(sourceColumns)
       .from(sourcesTable)
       .where(
         and(
@@ -332,7 +333,7 @@ export const today = {
    */
   async picksCandidates(db: Db, options: PicksOptions): Promise<PicksCandidate[]> {
     const rows = await db
-      .select()
+      .select(sourceColumns)
       .from(sourcesTable)
       .where(and(eq(sourcesTable.blocked, false), isAnswering))
       .orderBy(asc(sourcesTable.slug))

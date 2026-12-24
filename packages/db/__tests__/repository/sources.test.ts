@@ -539,10 +539,10 @@ describe('sources.withLastReached', () => {
       const query = prepare.mock.calls[0]![0]
       prepare.mockRestore()
       const plan = file.prepare(`explain query plan ${query}`).all()
-      const subquery = plan.find((step) => step['detail'] === 'CORRELATED SCALAR SUBQUERY 1')
+      const log = plan.find((step) => String(step['detail']).includes('fetch_log'))
 
       // A sort of the log would be a second step under the subquery. The one the plan does have is of the sources.
-      expect(plan.filter((step) => step['parent'] === subquery?.['id']).map((step) => step['detail'])).toEqual([
+      expect(plan.filter((step) => step['parent'] === log?.['parent']).map((step) => step['detail'])).toEqual([
         'SEARCH fetch_log USING INDEX fetch_log_source_at_idx (source_id=?)'
       ])
     })

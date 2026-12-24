@@ -6,7 +6,7 @@
  * removed, and a page that queried the table directly would still render it. And a blocked source is never due —
  * fetching it would mean asking a publisher who requested removal for their feed on every tick.
  */
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -17,6 +17,7 @@ import { decidedCategory } from './decided-category.ts'
 import { isMatureSource } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { termsOf } from './similar.ts'
+import { sourceColumns } from './source-columns.ts'
 import { firstOfEach, readAs } from './source-name.ts'
 import { inTiers } from './vouched.ts'
 
@@ -98,7 +99,7 @@ const rankedBy = (count: SQL | typeof sourcesTable.appCount) => [
 const ranked = rankedBy(sourcesTable.appCount)
 
 /** A source's columns with its count replaced by what the store can install, so a page reads one shape. */
-const scopedColumns = (scope: StoreScope) => ({ ...getTableColumns(sourcesTable), appCount: scopedCount(scope) })
+const scopedColumns = (scope: StoreScope) => ({ ...sourceColumns, appCount: scopedCount(scope) })
 
 /** One source by its slug, with what only its own page asks. */
 export interface SourceDetailRow extends SourceRow {
@@ -155,7 +156,7 @@ function offered(rows: readonly SourceRow[], limit: number): SourceRow[] {
 export const sources = {
   async bySlug(db: Db, slug: string): Promise<SourceDetailRow | undefined> {
     const rows = await db
-      .select({ ...getTableColumns(sourcesTable), hasPalApp })
+      .select({ ...sourceColumns, hasPalApp })
       .from(sourcesTable)
       .where(and(eq(sourcesTable.slug, slug), visible))
       .limit(1)
@@ -164,7 +165,7 @@ export const sources = {
 
   async byId(db: Db, id: string): Promise<SourceRow | undefined> {
     const rows = await db
-      .select()
+      .select(sourceColumns)
       .from(sourcesTable)
       .where(and(eq(sourcesTable.id, id), visible))
       .limit(1)
@@ -172,7 +173,7 @@ export const sources = {
   },
 
   async all(db: Db): Promise<SourceRow[]> {
-    return db.select().from(sourcesTable).where(visible).orderBy(asc(sourcesTable.slug))
+    return db.select(sourceColumns).from(sourcesTable).where(visible).orderBy(asc(sourcesTable.slug))
   },
 
   /**
@@ -185,7 +186,7 @@ export const sources = {
     const scope = scopeOf(options)
     if (scope === undefined) {
       return db
-        .select()
+        .select(sourceColumns)
         .from(sourcesTable)
         .where(directoryWhere(options))
         .orderBy(...ranked)
@@ -224,7 +225,7 @@ export const sources = {
     )
     const [rows, counted] = await Promise.all([
       db
-        .select(scope === undefined ? getTableColumns(sourcesTable) : scopedColumns(scope))
+        .select(scope === undefined ? sourceColumns : scopedColumns(scope))
         .from(sourcesTable)
         .where(where)
         .orderBy(
@@ -254,7 +255,7 @@ export const sources = {
     if (scope === undefined) {
       if (category === undefined) {
         const listed = await db
-          .select()
+          .select(sourceColumns)
           .from(sourcesTable)
           .where(and(visible, sql`${sourcesTable.appCount} > 0`))
           .orderBy(...ranked)
@@ -263,7 +264,7 @@ export const sources = {
       }
 
       const rows = await db
-        .select({ row: sourcesTable })
+        .select({ row: sourceColumns })
         .from(sourcesTable)
         .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
         .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
@@ -331,7 +332,7 @@ export const sources = {
       .limit(1)
 
     return db
-      .select({ source: sourcesTable, lastReachedAt: sql<Date | null>`(${newest})`.mapWith(fetchLogTable.at) })
+      .select({ source: sourceColumns, lastReachedAt: sql<Date | null>`(${newest})`.mapWith(fetchLogTable.at) })
       .from(sourcesTable)
       .where(visible)
       .orderBy(asc(sourcesTable.slug))

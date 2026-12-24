@@ -8,6 +8,7 @@ import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
 import { catalogLabels, isMatureSource } from './listing-labels.ts'
 import { inScope, isInScope, overlaps, type StoreScope } from './scope.ts'
+import { sourceColumns } from './source-columns.ts'
 import { trustOrder } from './sources.ts'
 import { tierOrder } from './vouched.ts'
 
@@ -68,7 +69,13 @@ const toNewsWithSource = (row: JoinedRow): NewsWithSource => ({
   app: row.app === null ? null : { ...row.app, category: row.category }
 })
 
-const JOINED = { item: newsTable, source: sourcesTable, app: appsTable, category: decidedCategory, known: catalogTable }
+const JOINED = {
+  item: newsTable,
+  source: sourceColumns,
+  app: appsTable,
+  category: decidedCategory,
+  known: catalogTable
+}
 
 /** The app an item names, as the same source lists it, where the reader's store can install it. */
 const isNamedApp = (scope: StoreScope | undefined) =>
@@ -87,7 +94,7 @@ export const news = {
    */
   async forSource(db: Db, sourceId: string): Promise<LabelledNews[]> {
     const rows = await db
-      .select({ item: newsTable, source: sourcesTable, known: catalogTable })
+      .select({ item: newsTable, source: sourceColumns, known: catalogTable })
       .from(newsTable)
       .innerJoin(sourcesTable, eq(sourcesTable.id, newsTable.sourceId))
       .leftJoin(catalogTable, eq(catalogTable.bundleId, newsTable.appBundleId))
