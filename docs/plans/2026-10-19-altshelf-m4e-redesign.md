@@ -2508,15 +2508,19 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
 - Produces: `useOnline(): boolean`, `true` on the server and when `navigator.onLine`; and
   `OfflineBanner(props: { message: string })`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `use-online.test.tsx`, `'follows the offline and online events'`.
   - `offline-banner.test.tsx`, `'says so in a status region while offline, and renders nothing online'`, with
     `role="status"`; and `'has no axe violations'`.
-- [ ] Run them; they fail.
-- [ ] Implement `useOnline` through `useSyncExternalStore`, and the banner on `alert` with `WifiDisconnected01Icon` and
+- [x] Run them; they fail.
+- [x] Implement `useOnline` through `useSyncExternalStore`, and the banner on `alert` with `WifiDisconnected01Icon` and
       a glass capsule.
-- [ ] The tests pass. Add the story.
-- [ ] `pnpm check`; commit `feat(web): an offline banner over the page the reader last saw`; `pnpm plan:status`.
+- [x] The tests pass. Add the story.
+- [x] `pnpm check`; commit `feat(web): an offline banner over the page the reader last saw`; `pnpm plan:status`.
+
+**Built, 2026-12-24.** The glyph is amendment 29's `WifiOff01Icon`. The status region is always in the page and empty
+online, because a screen reader announces what arrives in a region and not a region that arrives. The capsule has its
+own room under the title and then stays in sight, under every bar. `alert.tsx` is the registry's own.
 
 ### Task 38: every glass element frosts what is really behind it
 
@@ -3644,39 +3648,58 @@ describe('shouldOfferInstall', () => {
   - the fallback page at `/offline` (and `/de/offline`);
   - `OFFLINE_PATHS: readonly string[]`, exported from `app/serwist/[path]/route.ts`, so the test can read it.
 
-- [ ] Failing conventions test, `service-worker.test.ts`:
+- [x] Failing conventions test, `service-worker.test.ts`:
   - `OFFLINE_PATHS` holds `/offline` for the default locale and `/<locale>/offline` for every other locale in
     `routing.locales`.
   - `app/sw.ts` registers a fallback whose matcher accepts `request.destination === 'document'` and serves `/offline`.
   - The sitemap does not list `/offline`.
-- [ ] Extend `proxy.test.ts`: `/serwist/sw.js` does **not** match `config.matcher`, and `/offline` does.
-- [ ] Run them and see them fail.
-- [ ] Add the catalog entries and the dependencies. In `next.config.ts`, use
+- [x] Extend `proxy.test.ts`: `/serwist/sw.js` does **not** match `config.matcher`, and `/offline` does.
+- [x] Run them and see them fail.
+- [x] Add the catalog entries and the dependencies. In `next.config.ts`, use
       `export default withBotId(withNextIntl(withSerwist(nextConfig)))`.
-- [ ] Write the worker and its route:
+- [x] Write the worker and its route:
   - `app/serwist/[path]/route.ts` follows Serwist's Turbopack route with
     `createSerwistRoute({ swSrc: 'app/sw.ts', useNativeEsbuild: true, additionalPrecacheEntries: OFFLINE_PATHS.map((url) => ({ url, revision })) })`.
     `revision` is `process.env.VERCEL_GIT_COMMIT_SHA`, falling back to `git rev-parse HEAD`.
   - `app/sw.ts` creates `Serwist` with `precacheEntries: self.__SW_MANIFEST`, `skipWaiting`, `clientsClaim`,
     `navigationPreload`, `runtimeCaching: defaultCache` (from `@serwist/turbopack/worker`), and the document fallback to
     `/offline`.
-- [ ] Write `/offline`: the mark (`LogoMark`, Task 9), "You're offline", "The pages you've opened are still here.", and
+- [x] Write `/offline`: the mark (`LogoMark`, Task 9), "You're offline", "The pages you've opened are still here.", and
       a link to Today. `metadata.robots` is `{ index: false }`. Words go in the `pwa` namespace (`offlineTitle`,
       `offlineBody`, `offlineToday`) in both catalogues.
-- [ ] Register the worker in `app/[locale]/layout.tsx`: wrap `{props.children}` in
+- [x] Register the worker in `app/[locale]/layout.tsx`: wrap `{props.children}` in
       `<SerwistProvider swUrl='/serwist/sw.js' disable={process.env.NODE_ENV !== 'production'} reloadOnOnline={false}>`.
       `cacheOnNavigation` keeps its default (on), which caches each client-side navigation's page. `reloadOnOnline` is
       off because the banner (Task 58) owns coming back online.
-- [ ] Set `use: { serviceWorkers: 'block' }` in `playwright.config.ts`, so every existing spec stays deterministic.
-- [ ] Write `pwa.spec.ts`, which uses `test.use({ serviceWorkers: 'allow' })` and runs in Chromium only:
+- [x] Set `use: { serviceWorkers: 'block' }` in `playwright.config.ts`, so every existing spec stays deterministic.
+- [x] Write `pwa.spec.ts`, which uses `test.use({ serviceWorkers: 'allow' })` and runs in Chromium only:
   - After loading `/`, `navigator.serviceWorker.controller` is set (reload once), and the registration's scope is the
     origin plus `/`.
   - Visit `/apps/com.rileytestut.Delta`, then `context.setOffline(true)`. Reloading it renders its heading "Delta".
   - Opening `/sources/stix/news`, which was never visited, renders the offline page's heading.
-- [ ] Run `pnpm --filter @altshelf/web test __tests__/conventions/service-worker.test.ts __tests__/proxy.test.ts`, then
+- [x] Run `pnpm --filter @altshelf/web test __tests__/conventions/service-worker.test.ts __tests__/proxy.test.ts`, then
       `pnpm --filter @altshelf/web build && pnpm e2e pwa.spec.ts`, and see them pass.
-- [ ] `pnpm check`, then commit: `feat(web): a service worker keeps what a reader has seen, with an offline page`. Run
+- [x] `pnpm check`, then commit: `feat(web): a service worker keeps what a reader has seen, with an offline page`. Run
       `pnpm plan:status`.
+
+**Built, 2026-12-24.** Where the code differs from the steps above, and why:
+
+- **Not `defaultCache`.** It keeps `/api/`, other origins' files and the router's requests, and it sees a document only
+  by a header that a navigation does not send. `app/sw.ts` lists its own caches, with their bounds.
+- **One store at a time.** The address is the same for every store, and the worker reads no cookie. `useStore` tells the
+  worker of a switch before it asks for the page. The worker drops every kept page, and does not keep an answer to a
+  request from before the switch.
+- **The router's requests are not kept.** Each depends on the page it came from and can carry an error in a 200. Without
+  an answer the router opens the document, which is kept. After three seconds of silence it is told to, if the page is
+  there.
+- **A kept page is whole or not shown.** It is kept with the scripts and styles it names, under their names without the
+  deployment's, and the offline page stands in for one that lacks any.
+- **`cacheOnNavigation` is off.** It asks for a page at every change of the address, so once per letter of a search, and
+  it misses the first page of a first visit. `KeepPage` asks once for each page and each store.
+- **`OFFLINE_PATHS`** is in `lib/offline-paths.ts`, because the worker needs it too and cannot import the route.
+- **The revision is the commit**, never the deployment: a daily deployment with the same commit installs no new worker.
+- `static-params.test.ts` names the worker's route as the second that may enumerate its parameters, its own two files.
+- Task 58b changes one line, `skipWaiting`, in `app/sw.ts`.
 
 ### Task 58: the offline state
 
@@ -3741,6 +3764,12 @@ messages in both catalogues; tests beside each, and `pwa.spec.ts`.
   - a tab that ignores it keeps working, because its files stay available until the next deployment but one (the
     deployment's identity, ADR 0044);
   - a cached page is never older than its deployment once the network is back.
+- [ ] The kept page's half of coming back online, left here by Task 57's review (2026-12-24). The offline page reloads
+      by itself on `online`, because there is nothing on it to lose. A kept page does not: "the banner goes, and the
+      page under it, up to 30 days old, stays with nothing to say so". It is refreshed, or says that it is old.
+- [ ] A slow network, from the same review: "A slow network shows a kept page with nothing to say so. Where a page takes
+      four seconds, `navigator.onLine` is true, so there is no banner over a page up to 30 days old. The network's
+      answer is kept for the next time." Decide it here, "for example by refreshing the page".
 - [ ] This replaces Task 57's `skipWaiting`.
 - [ ] Commit `feat(web): an installed app says when it has a new version`; `pnpm plan:status`.
 

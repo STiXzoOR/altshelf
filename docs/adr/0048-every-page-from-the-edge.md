@@ -89,6 +89,15 @@ on a connection of its own, two requests per page after the one that filled the 
 - Pages, API responses and share images are cached at the edge until the next deployment.
 - Lists and cards prefetch when a pointer or a finger heads for a link. The tab bar and the sidebar prefetch on sight.
 - Production is built outside Vercel since 2026-12-23 (ADR 0044's amendment).
+- The store's cookie is written by a script, and Safari ends such a cookie after seven days. So the browser's storage
+  records the store as well, and each visit begins by writing the cookie again for its full year. When it is gone, the
+  record brings it back and the page is asked for again, so the first page of that visit is every store's for a moment.
+  When the two differ, the kept pages are dropped. Where several tabs open at once, each compares its own page's store
+  with the cookie, and asks again if it is another. One limit is accepted: a page opened without the cookie and left
+  before its script ran stays kept as every store's, and is shown without a network until it is opened again with one.
+  Dropping every kept page would prevent it, and would cost the reader all of them each time the cookie ends. Another is
+  accepted too: a page opened before the worker is installed, in a tab then left, is kept only once it is opened again.
+  Only the page reads either; the service worker does not (amended 2026-12-24).
 
 ## Consequences
 

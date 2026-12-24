@@ -28,6 +28,7 @@
     "@altshelf/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
+    "@serwist/turbopack": "catalog:",
     "@t3-oss/env-nextjs": "catalog:",
     "@takumi-rs/core": "catalog:",
     "@takumi-rs/helpers": "catalog:",
@@ -36,6 +37,7 @@
     "@vercel/firewall": "catalog:",
     "@vercel/speed-insights": "catalog:",
     "botid": "catalog:",
+    "esbuild": "catalog:",
     "next": "catalog:",
     "next-intl": "catalog:",
     "next-themes": "catalog:",
@@ -43,6 +45,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
+    "serwist": "catalog:",
     "usehooks-ts": "catalog:",
     "zod": "catalog:"
   },

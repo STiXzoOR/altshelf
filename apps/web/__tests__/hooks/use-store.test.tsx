@@ -17,6 +17,10 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
   useRouter: () => ({ refresh })
 }))
 
+const forgetPages = vi.fn()
+
+vi.mock('@/modules/shell/kept-pages', () => ({ forgetPages: () => forgetPages(document.cookie) }))
+
 const clearCookie = () => {
   document.cookie = 'altshelf-store=; path=/; max-age=0'
 }
@@ -24,6 +28,7 @@ const clearCookie = () => {
 afterEach(() => {
   clearCookie()
   refresh.mockClear()
+  forgetPages.mockClear()
 })
 
 describe('useStore', () => {
@@ -59,5 +64,15 @@ describe('useStore', () => {
     expect(document.cookie).toContain('altshelf-store=sidestore')
     expect(hook.result.current[0]).toBe('sidestore')
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('has the pages kept for offline forgotten, after the cookie is written and before the page is asked for', () => {
+    const hook = renderHook(() => useStore())
+    act(() => {
+      hook.result.current[1]('pal')
+    })
+
+    expect(forgetPages).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('altshelf-store=pal'))
+    expect(forgetPages.mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0] ?? 0)
   })
 })

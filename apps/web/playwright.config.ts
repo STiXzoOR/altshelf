@@ -24,7 +24,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { outputFolder: '../../test-artifacts/web', open: 'never' }]],
   outputDir: '../../test-results/web',
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  // No service worker, so a page is always the server's answer. `pwa.spec.ts` turns it on for itself.
+  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', serviceWorkers: 'block' },
   // The suite renders real storefronts, so the server it starts needs a catalogue: `ALTSHELF_SNAPSHOT` names the
   // snapshot file and `pnpm --filter @altshelf/db db:seed-e2e` writes it (ADR 0044). `e2e.yml` does both.
   webServer: {

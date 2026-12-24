@@ -8,6 +8,9 @@ import { expect, type Page, test } from '@playwright/test'
  */
 const WIDTHS = [320, 768, 1280]
 
+/** The region that counts the results, and not the chrome's, which speaks when the network is lost. */
+const count = (page: Page) => page.locator('main').getByRole('status').filter({ hasText: /app/ })
+
 /**
  * Types into the field and waits for the island to have taken it.
  *
@@ -116,7 +119,7 @@ test("the Apps tab is the App Store's Apps page with no query at all, and a list
 
   await page.goto('/apps?sort=recent')
   await expect(page.locator('[data-slot="search-results-list"]')).toBeVisible()
-  await expect(page.getByRole('status')).toContainText(/app/)
+  await expect(count(page)).toContainText(/app/)
 })
 
 test("a search is apps.apple.com's search page: the title names the query, the results are cards, and no count shows", async ({
@@ -128,8 +131,8 @@ test("a search is apps.apple.com's search page: the title names the query, the r
   await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
   await expect(page.locator('[data-slot="lockup"]:not([data-slot="search-card"] *)')).toHaveCount(0)
   // The count is for a screen reader alone: visually hidden, not gone.
-  await expect(page.getByRole('status')).toHaveClass(/sr-only/)
-  await expect(page.getByRole('status')).toContainText(/app/)
+  await expect(count(page)).toHaveClass(/sr-only/)
+  await expect(count(page)).toContainText(/app/)
   // Three apps are the whole answer: nothing more to show.
   await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0)
 })

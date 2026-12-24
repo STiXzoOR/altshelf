@@ -245,6 +245,12 @@
   }
 }
 
+/* A phone's product bar, for itself and for what stands under it. Its height grows with the reader's text. */
+:root {
+  --product-bar-top: max(8px, env(safe-area-inset-top));
+  --product-bar-height: calc(var(--spacing) * 13);
+}
+
 /**
  * iOS Dynamic Type, in one declaration.
  *
@@ -870,7 +876,8 @@ button:not(:disabled),
 
 @utility product-bar {
   --product-bar-from: calc(-100% - 24px);
-  top: max(8px, env(safe-area-inset-top));
+  top: var(--product-bar-top);
+  height: var(--product-bar-height);
   @supports (animation-timeline: scroll()) {
     animation: product-bar linear both;
     animation-timeline: scroll(root);

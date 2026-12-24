@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Layers01Icon, News01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
+import { OfflineBanner } from '@/components/storefront/offline-banner'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 import { TabBar } from '@/components/storefront/tab-bar'
@@ -13,6 +14,7 @@ import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
+import { KeepPage } from '@/modules/shell/kept-pages'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
 import { hubTabs } from '@/modules/shell/tabs'
@@ -136,6 +138,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
 
           <main id='main' className={CONTENT_CLEARANCE}>
             {props.hero}
+            <OfflineBanner message={nav('offlineBanner')} />
             {props.children}
           </main>
 
@@ -151,6 +154,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
           <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
         </div>
       </StorefrontSidebar>
+      <KeepPage />
     </div>
   )
 }
