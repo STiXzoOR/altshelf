@@ -4,6 +4,12 @@ import * as React from 'react'
 import { Link, useRouter } from '@/i18n/navigation'
 
 /**
+ * Where the last link that keeps the focus led. The page it leads to draws the link anew, so this outlives the link that
+ * was pressed.
+ */
+let pressed: string | undefined
+
+/**
  * A link to a page the reader may never open: every card, row and tile.
  *
  * `Link` prefetches what scrolls into view, and one look at Today asked for seventy pages to open one of them. This one
@@ -12,12 +18,31 @@ import { Link, useRouter } from '@/i18n/navigation'
  *
  * Not for a link with a `locale`: `next-intl`'s prefetch would set the language cookie before the reader chose anything.
  */
-type IntentLinkProps = Omit<React.ComponentProps<typeof Link>, 'href' | 'locale' | 'prefetch'> & { href: string }
+type IntentLinkProps = Omit<React.ComponentProps<typeof Link>, 'href' | 'locale' | 'prefetch'> & {
+  href: string
+  /**
+   * For one of a few links that every page they lead to shows again, as a list's orders are: the new page's copy takes
+   * the focus back, where a reader on a keyboard would be sent to the top by every choice.
+   */
+  keepsFocus?: boolean
+}
 
-export function IntentLink(props: IntentLinkProps) {
+export function IntentLink({ keepsFocus = false, ...props }: IntentLinkProps) {
+  const linkRef = React.useRef<HTMLAnchorElement>(null)
+  const isHere = keepsFocus && props['aria-current'] === 'page'
   const router = useRouter()
   /** Where it last prefetched. A pointer that enters also focuses and touches, and each says the same thing. */
   const prefetched = React.useRef<string>(null)
+
+  React.useEffect(() => {
+    if (!isHere) {
+      return
+    }
+    if (pressed === props.href) {
+      linkRef.current?.focus({ preventScroll: true })
+    }
+    pressed = undefined
+  }, [isHere, props.href])
 
   const prefetch = () => {
     if (prefetched.current !== props.href) {
@@ -29,7 +54,13 @@ export function IntentLink(props: IntentLinkProps) {
   return (
     <Link
       {...props}
+      {...(keepsFocus ? { ref: linkRef } : {})}
       prefetch={false}
+      onClick={(event) => {
+        props.onClick?.(event)
+        const isForAnotherTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        pressed = keepsFocus && !isForAnotherTab ? props.href : undefined
+      }}
       onPointerEnter={(event) => {
         props.onPointerEnter?.(event)
         prefetch()

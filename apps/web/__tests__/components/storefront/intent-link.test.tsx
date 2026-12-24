@@ -1,3 +1,4 @@
+import * as React from 'react'
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { fireEvent, screen } from '@testing-library/react'
@@ -106,5 +107,16 @@ describe('a link that prefetches on intent', () => {
     expect(onPointerEnter).toHaveBeenCalledTimes(1)
     expect(onFocus).toHaveBeenCalledTimes(1)
     expect(onTouchStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('hands its anchor to whoever draws a control as a link', () => {
+    const ref = React.createRef<HTMLAnchorElement>()
+    show(
+      <IntentLink href='/apps' ref={ref}>
+        Apps
+      </IntentLink>
+    )
+
+    expect(ref.current).toBe(screen.getByRole('link', { name: 'Apps' }))
   })
 })
