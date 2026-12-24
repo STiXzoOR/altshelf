@@ -69,6 +69,18 @@ describe("the page an address means, under the reader's store", () => {
     )
   })
 
+  // A share image is seen by people who chose no store, and one picture for a page is one entry in the edge's cache.
+  it.each([
+    ['/opengraph-image', '/en-GB/all/opengraph-image'],
+    ['/apps/opengraph-image', '/en-GB/all/apps/opengraph-image'],
+    ['/apps/com.rileytestut.Delta/opengraph-image', '/en-GB/all/apps/com.rileytestut.Delta/opengraph-image'],
+    ['/de/opengraph-image', '/de/all/opengraph-image'],
+    ['/de/sources/stix/news/opengraph-image', '/de/all/sources/stix/news/opengraph-image']
+  ])('is every store for the share image at %s, whatever the cookie says', async (path, internal) => {
+    expect(await pageFor(path)).toBe(internal)
+    expect(await pageFor(path, 'pal')).toBe(internal)
+  })
+
   it('keeps the query', async () => {
     expect(await pageFor('/apps?q=delta', 'pal')).toBe('/en-GB/pal/apps?q=delta')
   })
@@ -76,6 +88,8 @@ describe("the page an address means, under the reader's store", () => {
   it('gives a store typed into the address no page: it is read as the start of one that does not exist', async () => {
     expect(await pageFor('/pal/apps')).toBe('/en-GB/all/pal/apps')
     expect(await pageFor('/de/pal/apps')).toBe('/de/all/pal/apps')
+    expect(await pageFor('/pal/opengraph-image')).toBe('/en-GB/all/pal/opengraph-image')
+    expect(await pageFor('/de/all/opengraph-image')).toBe('/de/all/all/opengraph-image')
   })
 
   it.each([
@@ -84,9 +98,7 @@ describe("the page an address means, under the reader's store", () => {
     '/design.md',
     '/brand.css',
     '/favicon.ico',
-    '/_next/static/chunk.js',
-    '/en-GB/all/apps/com.rileytestut.Delta/opengraph-image-1b4ryn',
-    '/de/all/opengraph-image-1b4ryn'
+    '/_next/static/chunk.js'
   ])('leaves %s as it is', async (path) => {
     expect(await pageFor(path, 'pal')).toBeUndefined()
   })

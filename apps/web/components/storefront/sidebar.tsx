@@ -26,6 +26,7 @@ import { IntentLink } from '@/components/storefront/intent-link'
 import { StoreMenu, type StoreMenuOption } from '@/components/storefront/store-menu'
 import { Wordmark } from '@/components/storefront/wordmark'
 import { Link, usePathname } from '@/i18n/navigation'
+import type { SegmentedOption } from '@/modules/shell/options'
 
 /**
  * `apps.apple.com`'s navigation in a floating pane of glass, in the macOS Tahoe manner (redesign §7.1).

@@ -2209,7 +2209,7 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
     `apps/web/modules/shell/labels.ts`. It reads Task 22's messages: `labels.mature`, `tweaked`, `jailbreak`, `beta`,
     `palOnly` and `patreon`.
 
-- [ ] Failing tests, `lockup.test.tsx`. Port `app-row.test.tsx`'s behaviours under the new names (the row is the link;
+- [x] Failing tests, `lockup.test.tsx`. Port `app-row.test.tsx`'s behaviours under the new names (the row is the link;
       no link without `href`; the name and subtitle; the developer fallback; `heading`; `data-name`, `data-category` and
       `data-kinds`; long-word breaking; rank; axe), then add:
   - `'renders the action beside the link, never inside it'`, which pins nested-interactive: `action` is a sibling of the
@@ -2220,18 +2220,18 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
     sets only for `'mature'`.
   - `'draws the icon at 64, 56 or 48 with the 22.5 % squircle'`: the icon's radius class is `rounded-icon`.
   - `'on colour, its words are white and its labels translucent white'`.
-- [ ] Failing test, `badge.test.tsx`, `'has a trust and a label variant on the token pair, at caption weight 600'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Failing test, `badge.test.tsx`, `'has a trust and a label variant on the token pair, at caption weight 600'`.
+- [x] Run them; they fail.
+- [x] Implement:
   - `Lockup` on `Item`. When `action` is given, the root is a `div` holding the `Item render=<Link>` and the action side
     by side.
   - The badge variants.
   - Migrate the seven importers, the search-card row and the available-from rows, passing `pill={label}` where they
     showed "View" and the per-copy pill where they showed Get.
   - Delete `AppRow`.
-- [ ] The tests pass. Story: every size and tone, with and without labels, with and without an action.
+- [x] The tests pass. Story: every size and tone, with and without labels, with and without an action.
 - [ ] `pnpm ui:diff`, and record the badge drift.
-- [ ] `pnpm check`; commit `feat(web): one lockup for every app row, with its labels`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `feat(web): one lockup for every app row, with its labels`; `pnpm plan:status`.
 
 ### Task 32: `editorial-card` merges the hero card and the Today card
 
@@ -2256,15 +2256,17 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
     `EditorialCardProps { variant: 'expanded' | 'today'; listing: Listing; eyebrow: string; title?: string; blurb?: string; image?: string; tint?: React.CSSProperties; href: string; action?: React.ReactNode; pill?: string; labelWords: Readonly<Record<Label, string>>; level?: 2 | 3 | 4; revealLabel?: string; priority?: boolean; stretch?: boolean; className?: string }`.
   - `image` and `title`/`blurb` let Task 46's feature card show a news item's image and words over its app.
 
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
-- [ ] Failing tests. Port the behaviours of `hero-card.test.tsx` and `feature-card.test.tsx` into
+- [x] Failing tests. Port the behaviours of `hero-card.test.tsx` and `feature-card.test.tsx` into
       `editorial-card.test.tsx` under `describe('expanded')` and `describe('today')`, then add:
   - `'is a Luma card: 32px corners from tablet, 28 on a phone, the card ring and shadow'`: `rounded-4xl` and
     `phone:rounded-3xl`.
   - `'keeps the words' protection layer (recipe B) as a masked blur that is the only backdrop filter in the card'`. In
     the protection layer: `backdrop-blur-[40px]` and a `mask-image`. The chin's pill and action carry no
-    `material-glass`. This is spec §4.2 rule 2.
+    `material-glass`. This is spec §4.2 rule 2. (2026-12-23: the approved card has no such layer. Its pictures stand
+    above its words on a wash that is already blurred, so the words' protection is a shade from the foot to 62 % black,
+    and the test holds that nothing in the card but the clear pill has a backdrop filter.)
   - `'is one stretched link, with the action laid over it as a sibling'`: `a::after` covers the card (`after:inset-0`);
     the action sits outside the `a` with `relative`, and no `z-` class wraps the protection layer. This is rule 3.
   - `'blurs its art only for mature listings'`.
@@ -2272,11 +2274,11 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
     `img` is gone from the tree, the card keeps its `tint` style, and the title and the lockup are still present. The
     art takes an `onError` that swaps to the `Fill`; Task 46's spotlight header image does the same.
   - `news-card.test.tsx`, `'shows its app as a lockup'`.
-- [ ] Run them; they fail.
-- [ ] Implement `EditorialCard`, keeping each variant's anatomy and art handling (`Art` and `Fill`) from the two
+- [x] Run them; they fail.
+- [x] Implement `EditorialCard`, keeping each variant's anatomy and art handling (`Art` and `Fill`) from the two
       sources. Migrate the three importers; delete the two components.
-- [ ] The tests pass. Stories: both variants with art, tint-only, and mature, in both schemes.
-- [ ] `pnpm check`; commit `feat(web): one editorial card for the hero and Today`; `pnpm plan:status`.
+- [x] The tests pass. Stories: both variants with art, tint-only, and mature, in both schemes.
+- [x] `pnpm check`; commit `feat(web): one editorial card for the hero and Today`; `pnpm plan:status`.
 
 ### Task 33: the controls are glass: segmented, chips and search
 
@@ -2292,21 +2294,23 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
 - Test: `apps/web/__tests__/components/storefront/segmented.test.tsx`,
   `apps/web/__tests__/components/storefront/category-chip.test.tsx`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `segmented.test.tsx`, `'is a glass track with a raised thumb'`: the track carries `material-glass` and
     `rounded-full`; the selected segment carries `material-thumb` (Task 3) and no other `material-*`.
   - `'has no rows variant'`: the variant keys equal `['default']`.
   - `category-chip.test.tsx`, `'is a Base UI toggle with aria-pressed, a glass pill, and tinted glass when pressed'`:
     `data-pressed` toggles `material-tinted` against `material-glass`.
   - `'renders a link-shaped chip as a badge link'` (unchanged).
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - Port the shape onto `Toggle`.
   - Page search fields are a `material-glass rounded-full h-10` `InputGroup`. The sidebar's stays a fill (Task 27).
+    (2026-12-23: no page has a search field today. The one on the site is the sidebar's, so there was none to change;
+    Tasks 49 and 51 bring theirs in this shape.)
   - Delete `rows`.
   - Move `SegmentedOption`.
-- [ ] The tests pass. Stories updated.
-- [ ] `pnpm check`; commit `feat(web): segmented controls, chips and search fields in glass`; `pnpm plan:status`.
+- [x] The tests pass. Stories updated.
+- [x] `pnpm check`; commit `feat(web): segmented controls, chips and search fields in glass`; `pnpm plan:status`.
 
 ### Task 34: ambient colour — one wash island, the product header, the four-corner gradient
 
@@ -2335,9 +2339,9 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
     merged island.
   - `fourCornerGradient(colours: readonly string[]): string | undefined`.
 
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `four-corner.test.ts`, `'sorts the colours darkest first onto bottom-left, top-right, bottom-right and top-left'`:
     given four oklch strings, the result is exactly
     `radial-gradient(circle at 3% -50%, C4 20%, transparent 70%), radial-gradient(circle at -50% 120%, C1 40%, transparent 80%), radial-gradient(circle at 140% -50%, C2 60%, transparent 80%), radial-gradient(circle at 62% 100%, C3 50%, transparent 100%), C1`,
@@ -2347,7 +2351,8 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
   - `'drops near-black and greys (chroma < 0.02) as Apple does'`.
   - `ambient.test.tsx`, `'lays the wash in the chrome root behind everything and the strip follows its page'`: the wash
     box is `absolute inset-x-0 top-0 -z-10`, and its nearest positioned ancestor in a rendered `HubChrome` is the chrome
-    root, so it runs under the sidebar.
+    root, so it runs under the sidebar. (2026-12-23: Task 26 makes the root positioned and `main` not. 2026-12-24: the
+    branches have met, and the test renders the real `HubChrome`.)
   - `'renders no layer for a card whose artwork must not be painted'`.
   - `hero.test.tsx`,
     `'is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a gradient to 80 % black'`.
@@ -2356,15 +2361,15 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
     `[data-slot=hero-content]` and its ancestors inside the hero carry no `z-` class.
   - `'is 286px tall from desktop and starts at the top of the screen on phone and tablet'`.
   - `category-tile.test.tsx`, `'paints recipe D from its apps' colours'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - `Ambient` merges `HeroStrip` and `AmbientBackground`; the box measures against the chrome root (Task 26).
   - Rework `Hero` to recipe C. Its glass actions use `buttonVariants({ variant: 'glass' })`, which Task 3 points at
     `material-clear`.
   - `fourCornerGradient` uses `@altshelf/core/colors`.
-- [ ] The tests pass. Stories: the wash on Apps behind the floating sidebar, and an app and a source header, in both
+- [x] The tests pass. Stories: the wash on Apps behind the floating sidebar, and an app and a source header, in both
       schemes.
-- [ ] `pnpm check`; commit `feat(web): the ambient wash, the product header and the four-corner gradient`;
+- [x] `pnpm check`; commit `feat(web): the ambient wash, the product header and the four-corner gradient`;
       `pnpm plan:status`.
 
 ### Task 35: overlays are glass in the top layer, and the toast arrives
@@ -2635,6 +2640,8 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `copyFor(store: StoreId, target: ResolvedTarget): GetCopy | null`, which picks the canonical copy first and then the
     first copy whose kinds the store installs.
 
+- [ ] If the sheet lists copies with their labels, their rows stand on a solid `bg-card` group: amber on bare glass
+      falls to 3.5:1 over dark art. The contrast test covers that ground.
 - [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
 - [ ] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two
@@ -3062,6 +3069,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `AppsFront(props: { scope: CategoryScope })`.
   - The route `/games`.
 
+- [ ] (2026-12-24, seen on the joined site.) As approved, Apps' chips stand below the hero on a phone and an iPad and
+      are not drawn on a desktop, where the sidebar lists the categories.
+- [ ] (2026-12-24.) The hero never shows one app twice: AltStore's source carries `AltStore` and its beta under the same
+      name. `catalog.featured` leaves a beta out when its canonical source also carries an app of the same name that is
+      not a beta; a beta with no such app stays. A failing test in `catalog.test.ts` first.
 - [ ] Failing tests:
   - `catalog.test.ts`: "`{ except: 'games' }` leaves games out of the featured shelf, the recent shelf and the category
     counts"; "`{ only: 'games' }` keeps only games".
@@ -3194,6 +3206,8 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 - Produces: `VersionsOverlay(props: { title: string; closeLabel: string; children: ReactNode })`, a client component
   that closes with `router.back()`.
 
+- [ ] A failing test, then the fix: a landscape screenshot is asked for at the width it is drawn at. `screenshots.tsx`
+      asks for 256 px whatever the shape, so wide ones are soft on every screen.
 - [ ] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
       until the reader reveals them. They never were (found on 2026-12-23; spec §7.8 blurs "icon, screenshots and
       artwork").
@@ -3431,7 +3445,7 @@ Home, app and source pages have one today. Every other page is shared without a 
 one line). All are 1200 × 630, carry the mark and "AltShelf", and sit on the publisher's colour or the ink ground of
 Task 10.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - the title, the subtitle and the site name are each on a line of their own. Today they run together, because the card
     never sets `display: 'flex'`;
   - each shape puts its words and pictures on the card, white words on a ground that reaches AA against them;
@@ -3442,9 +3456,9 @@ Task 10.
     page cannot be shared blank;
   - `head.spec.ts`: on each page type `og:image`, its `alt`, width and height, `og:title`, `og:description`, `og:url`,
     `og:site_name` and `twitter:card=summary_large_image` are there, and the image answers 200 as a PNG under 300 KB.
-- [ ] Implement. The images are cached at the edge by Task 16d's rule.
-- [ ] Look at one card of each shape at full size, and at the 300 px width a chat shows it at.
-- [ ] Commit `feat(web): every page has a share image of its own`; `pnpm plan:status`.
+- [x] Implement. The images are cached at the edge by Task 16d's rule.
+- [x] Look at one card of each shape at full size, and at the 300 px width a chat shows it at.
+- [x] Commit `feat(web): every page has a share image of its own`; `pnpm plan:status`.
 
 ### Task 54b: what a search engine reads
 
@@ -3460,6 +3474,9 @@ Task 10.
 `softwareApplication(app)`, `collection(list)` and `breadcrumbs(trail)`. `JsonLd({ data })` writes one
 `<script type="application/ld+json">` with `<` escaped, because names and descriptions are publishers' text.
 
+- [ ] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
+      lists 54 apps whose ids differ from the real one by a leading or trailing space, so each has a page and an address
+      of its own. A failing test in `packages/core` first, and a changeset. The first copy wins, as for any duplicate.
 - [ ] Failing tests:
   - Today carries `WebSite` with its `SearchAction` on `/search?q=`, and `Organization` with the icon;
   - an app page carries `SoftwareApplication`: name, description, image, `operatingSystem`, `applicationCategory`,

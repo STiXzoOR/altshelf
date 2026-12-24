@@ -235,7 +235,7 @@ describe('what the stylesheet must not contain', () => {
       '3xl': '28px',
       '4xl': '32px',
       '5xl': '38px',
-      icon: '23%'
+      icon: '22.37%'
     })
   })
 
@@ -246,6 +246,13 @@ describe('what the stylesheet must not contain', () => {
     for (const step of ['`3xl`', '`4xl`', '`5xl`']) {
       expect(theme).toContain(step)
     }
+  })
+
+  it('draws the icon as a superellipse where the browser has one, and as the plain corner where it has not', () => {
+    const block = flat(blockAt('@supports (corner-shape: superellipse(2.32))'))
+
+    expect(block).toContain(':root { --radius-icon: 50%; }')
+    expect(block).toContain('.rounded-icon { corner-shape: superellipse(2.32); }')
   })
 
   it('derives no radius from --radius any more', () => {
@@ -383,10 +390,11 @@ describe("the token vocabulary is shadcn's", () => {
    * is the second (ADR 0042): `apps.apple.com` paints its footer a step off the page, and no shadcn name is that.
    * The ribbon's figures are the third (ADR 0042, measured 2026-09-05): the product page's ribbon sets its values
    * in `--systemGray3` from the opposite scheme, #48484a on the light page and #c7c7cc on the dark — a step stronger
-   * than the secondary label, a step quieter than the primary, and no shadcn name is either. A fifth name here is a
-   * decision with a record behind it, not an addition.
+   * than the secondary label, a step quieter than the primary, and no shadcn name is either. The warning pair is the
+   * fourth (ADR 0036, amended 2026-12-24): shadcn names what destroys and nothing that only warns. A fifth name here is
+   * a decision with a record behind it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'chip']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'warning', 'warning-tint']
 
   /**
    * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
@@ -397,32 +405,15 @@ describe("the token vocabulary is shadcn's", () => {
   /** A number: what a rem is multiplied by, so a root of 17px paints what a root of 16 does. */
   const SCALE = ['rem-scale']
 
-  it("declares the chip's ground, opaque in both schemes, as apps.apple.com measured on 2026-09-07", () => {
-    // White, and #363638 dark. It is not a shadcn name, and the dark card, white at a tenth until 2026-12-23, is what
-    // made the chips unreadable over the wash.
-    const light = tokensOf(css, 'light')
-    const dark = tokensOf(css, 'dark')
-    expect(tokenOf(light, '--chip')).toBe('oklch(1 0 0)')
-    expect(tokenOf(dark, '--chip')).toBe('oklch(0.3336 0.0035 286.21)')
-    expect(declarations).toContain('--color-chip: var(--chip);')
+  it('has no ground for an opaque phone bar or an opaque chip, which went with the menu bar and the old chips', () => {
+    expect(declarations).not.toMatch(/--(color-)?(bar|chip)\b/)
   })
 
-  it('has no ground for an opaque phone bar, which went with the menu bar', () => {
-    expect(declarations).not.toMatch(/--(color-)?bar\b/)
-  })
-
-  it("paints the hero card's fill and a fifth of black in its gradient's corner (2026-09-07)", () => {
-    // `hero-fill`: the screenshot blurred and saturated to cover the card, at 1.2 so the blur's edges never show.
-    expect(declarations).toMatch(
-      /@utility hero-fill \{\s*filter: blur\(40px\) saturate\(1\.3\);\s*transform: scale\(1\.2\);/
+  it("paints a card's wash as its own picture blurred, and dark enough for white words whatever the picture", () => {
+    // At 1.2 so the blur's edges never show. `token-contrast.test.ts` works out what is left for the words.
+    expect(flat(utilityBlock('hero-fill'))).toBe(
+      'filter: blur(40px) saturate(3) brightness(0.6); transform: scale(1.2); will-change: transform; opacity: 0.6;'
     )
-    // The words' corner: the tint's quarter over black at .65 fading across the card, so white on the black-quarter
-    // pill reaches AA on white art.
-    const gradient = declarations.slice(
-      declarations.indexOf('@utility hero-gradient'),
-      declarations.indexOf('@utility hero-fill')
-    )
-    expect(gradient).toContain('rgb(0 0 0 / 0.65) 0, transparent 100%')
   })
 
   it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room and the rem’s scale', () => {
@@ -507,14 +498,13 @@ describe("the token vocabulary is shadcn's", () => {
   it('declares the utilities §20 names and no other', () => {
     // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows, the 15px bleed
     // that keeps a card's shadow out of the clip and the mask that fades the strip's edges — and the Today row,
-    // two cards with the first stretched beside a 400px one at 534px from `xl` (§20.6). `bleed` and `flood` take a
+    // two cards with the first stretched beside a 400px one at 400px from `xl` (§20.6). `bleed` and `flood` take a
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
-    // (redesign §4.2). The card's protection layer is the frost behind a Today card's words (§20.6), and the product
-    // wash is an app's artwork turned into its own colours (§20.9). The hero gradient is the expanded-media card's
-    // masked blur under its words, and the four ambient rules are the wash behind the Apps and grouping pages' top
-    // (§20.6).
+    // (redesign §4.2). `hero-fill` is a card's own wash, and the four
+    // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `product-bar` is the bar that
+    // arrives as a phone's header leaves, and `product-corner` where that header's round buttons stand.
     expect([...declarations.matchAll(/@utility ([\w*-]+)/g)].map((match) => match[1])).toEqual([
       'shelf-gap-*',
       'shelf-cols-*',
@@ -542,14 +532,13 @@ describe("the token vocabulary is shadcn's", () => {
       'material-clear',
       'material-tinted',
       'material-thumb',
-      'protection-card',
-      'product-wash',
-      'hero-gradient',
       'hero-fill',
       'ambient-layer',
       'ambient-art',
       'ambient-veil',
-      'ambient-overlay'
+      'ambient-overlay',
+      'product-bar',
+      'product-corner'
     ])
   })
 })
@@ -722,12 +711,65 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
     expect(declarations).not.toContain('-webkit-backdrop-filter')
   })
 
-  it('keeps the two frosts that are not glass, under names that say what they do', () => {
-    expect(flat(utilityBlock('protection-card'))).toBe(
-      'backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);'
-    )
-    expect(flat(utilityBlock('product-wash'))).toBe('backdrop-filter: blur(100px) saturate(1.5);')
-    expect(declarations).not.toContain('backdrop-material')
+  it('has no frost that is not glass', () => {
+    const outside = declarations.replaceAll(/@utility material-[\w-]+ \{[\s\S]*?\n\}/g, '')
+
+    expect(outside).not.toContain('backdrop-filter')
+  })
+})
+
+/** The page wash, recipe A (redesign §4.3), as numbers a component cannot show. */
+describe('the page wash', () => {
+  it('blurs a layer 24 and saturates it 1.3 at 1.2, and shows one at a time without fading it', () => {
+    const layer = flat(utilityBlock('ambient-layer'))
+
+    expect(layer).toContain('filter: blur(24px) saturate(1.3);')
+    expect(layer).toContain('transform: scale(1.2);')
+    expect(layer).toContain('visibility: hidden;')
+    // A blurred layer is never animated by its opacity.
+    for (const name of ['ambient-layer', 'ambient-art', 'ambient-veil', 'ambient-overlay']) {
+      expect(utilityBlock(name), name).not.toMatch(/transition|animation/)
+    }
+  })
+
+  it('lays the desaturated copy at 30 % in overlay', () => {
+    const overlay = flat(utilityBlock('ambient-overlay'))
+
+    expect(overlay).toContain('mix-blend-mode: overlay;')
+    expect(overlay).toContain('opacity: 0.3;')
+  })
+
+  it('veils it at 65 % light and 50 % dark, and has gone into the page by 80 % of its height', () => {
+    const veil = flat(utilityBlock('ambient-veil'))
+
+    expect(veil).toContain('--ambient-veil: oklch(0.9551 0 0 / 0.65);')
+    expect(veil).toContain('--ambient-veil: oklch(0 0 0 / 0.5);')
+    expect(veil).toContain('linear-gradient(180deg, transparent 30%, var(--background) 80%)')
+  })
+})
+
+/** The phone's product bar (the plan's amendment 25): no script runs for it. */
+describe('the product bar', () => {
+  const bar = flat(utilityBlock('product-bar'))
+  const frames = flat(blockAt('@keyframes product-bar'))
+
+  it('arrives as the page scrolls, by moving and never by fading, because it is glass', () => {
+    expect(bar).toContain('animation-timeline: scroll(root);')
+    expect(bar).toContain('animation-range: 250px 330px;')
+    expect(frames).toContain('visibility: hidden;')
+    expect(frames).toContain('translate: 0 var(--product-bar-from);')
+    expect(frames).not.toContain('opacity')
+  })
+
+  it('is simply there where the browser cannot tie it to the scroll, with the corner buttons under it', () => {
+    // Everything that hides it is inside the condition.
+    expect(bar).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{ animation:/)
+    expect(bar.slice(0, bar.indexOf('@supports'))).not.toMatch(/visibility|animation/)
+    expect(flat(utilityBlock('product-corner'))).toContain('@supports not (animation-timeline: scroll())')
+  })
+
+  it('does not slide for a reader who asked for less motion', () => {
+    expect(bar).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ --product-bar-from: 0px; \}/)
   })
 })
 

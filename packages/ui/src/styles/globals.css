@@ -75,12 +75,10 @@
   /* ---------- ground and text: apps.apple.com's --pageBg and --systemPrimary family ---------- */
   --background: oklch(0.9707 0.0027 286.35); /* #f5f5f7 — the page */
   --foreground: oklch(0 0 0 / 0.88); /* rgba(0, 0, 0, 0.88) — the primary label */
-  --card: oklch(1 0 0); /* #ffffff — a chart card, a chip, the search field */
+  --card: oklch(1 0 0); /* #ffffff — a chart card, the search field */
   --card-foreground: oklch(0 0 0 / 0.88);
   --popover: oklch(0.985 0.002 286); /* #fafafb — menus and sheets */
   --popover-foreground: oklch(0 0 0 / 0.88);
-  /* The category chip: an opaque ground of apps.apple.com's own, measured live on 2026-09-07. */
-  --chip: oklch(1 0 0); /* #ffffff — the chip over the wash */
   --muted: oklch(0 0 0 / 0.06); /* rgba(0, 0, 0, 0.06) — a quiet fill */
   --muted-foreground: oklch(0 0 0 / 0.6); /* rgba(0, 0, 0, 0.6) — the secondary label; 5.60 on the page */
 
@@ -98,6 +96,9 @@
   --primary-foreground: oklch(1 0 0); /* #ffffff */
   --ring: oklch(0.48 0.0855 198.88); /* #006c70 — the focus outline is the key colour */
   --destructive: oklch(0.6542 0.2321 28.66); /* #ff3b30 — --systemRed */
+  /* What warns and destroys nothing: a label's amber words, and the tint they lie on (ADR 0036, amended 2026-12-24). */
+  --warning: oklch(0.52 0.13 55);
+  --warning-tint: oklch(0.75 0.16 75 / 0.16);
 
   /* ---------- lines ---------- */
   --border: oklch(0 0 0 / 0.12); /* rgba(0, 0, 0, 0.12) — the hairline */
@@ -121,8 +122,8 @@
   --ribbon-foreground: oklch(0.4024 0.0033 286.25); /* #48484a — --systemGray3-onDark */
 
   /* ---------- publisher colour, ADR 0040 ---------- */
-  /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero, a
-     feature card without artwork, a news card — as an inline style from `tintPair`, which chooses a foreground that
+  /* The one pair a publisher's colour flows through. A page sets both on the element that paints them — a hero,
+     an editorial card, a news card — as an inline style from `tintPair`, which chooses a foreground that
      reaches AA. The defaults are the key colour pair, so a page with no tint is AltShelf's own. */
   --tint: oklch(0.48 0.0855 198.88); /* #006c70 */
   --tint-foreground: oklch(1 0 0); /* #ffffff */
@@ -146,7 +147,6 @@
   --card-foreground: oklch(1 0 0 / 0.92);
   --popover: oklch(0.235 0 0); /* #1e1e1e — menus and sheets */
   --popover-foreground: oklch(1 0 0 / 0.92);
-  --chip: oklch(0.3336 0.0035 286.21); /* #363638 — the chip over the wash, dark */
   --muted: oklch(1 0 0 / 0.1); /* rgba(255, 255, 255, 0.1) */
   --muted-foreground: oklch(1 0 0 / 0.64); /* rgba(255, 255, 255, 0.64) — 7.95 on the page */
 
@@ -161,6 +161,8 @@
   --primary-foreground: oklch(0.16 0.02 180); /* #04100e */
   --ring: oklch(0.7579 0.082 172.68); /* #77c2ab */
   --destructive: oklch(0.6633 0.2236 28.29); /* #ff453a — --systemRed, dark */
+  --warning: oklch(0.82 0.14 75);
+  --warning-tint: oklch(0.8 0.15 75 / 0.16);
 
   --border: oklch(1 0 0 / 0.13); /* rgba(255, 255, 255, 0.13) */
   --input: oklch(1 0 0 / 0.15); /* rgba(255, 255, 255, 0.15) */
@@ -296,9 +298,9 @@
   --radius-4xl: 32px;
   --radius-5xl: 38px;
 
-  /* The icon mask apps.apple.com applies to an app icon: a ratio of the element, so `rounded-icon` is the corner
-     of every icon at every size (ADR 0040). */
-  --radius-icon: 23%;
+  /* The corner of an iOS icon: a ratio of the element, so `rounded-icon` is the corner of every icon at every size
+     (ADR 0040). Where the browser draws a superellipse it is one, below. */
+  --radius-icon: 22.37%;
 
   /* The App Store's two shadows — --shadow-small under every card and lockup artwork, --shadow-medium under the
      hero — the same in both schemes. */
@@ -345,7 +347,6 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-  --color-chip: var(--chip);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -355,6 +356,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -438,6 +441,20 @@ button:not(:disabled),
 }
 
 /**
+ * The icon as iOS draws it: a superellipse, whose curve has no point where it starts. A browser without `corner-shape`
+ * keeps the plain 22.37 % corner. The radius is half the side here, because the shape is what rounds it.
+ */
+@supports (corner-shape: superellipse(2.32)) {
+  :root {
+    --radius-icon: 50%;
+  }
+
+  .rounded-icon {
+    corner-shape: superellipse(2.32);
+  }
+}
+
+/**
  * A shelf's columns (spec §19.3, §20.6). apps.apple.com shows whole cards across its column — five chart cards,
  * three lockup columns — and never a fraction of one, so a column is the column's width less the gaps, divided by
  * how many fit. A ratio fits a part of one more: `shelf-cols-11/10` is the phone's lockup shelf, one column and
@@ -494,15 +511,15 @@ button:not(:disabled),
 
 /**
  * `.today-card-row` (§20.6): one column of Today cards, and from `xl` a row of two — the first stretched beside a
- * card at the App Store's default 400 × 534 — 16px apart. `today-row-end` puts the fixed card first instead, so
- * rows alternate as the App Store's do.
+ * card 400 square, 16px apart. `today-row-end` puts the fixed card first instead, so rows alternate as the App Store's
+ * do.
  */
 @utility today-row {
   display: grid;
   gap: calc(var(--spacing) * 4);
   @media (width >= theme(--breakpoint-xl)) {
     grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 100);
-    grid-auto-rows: calc(var(--spacing) * 133.5);
+    grid-auto-rows: calc(var(--spacing) * 100);
   }
 }
 
@@ -769,117 +786,100 @@ button:not(:disabled),
   }
 }
 
-/* `.today-card .protection-layer`: the frost behind a Today card's words and chin, over the artwork's foot. */
-@utility protection-card {
-  backdrop-filter: blur(34px) brightness(0.95) saturate(1.6) contrast(1.1);
-}
-
-/* The product header's `.blur`: the artwork behind an app's lockup washed into its own colours (§20.9). */
-@utility product-wash {
-  backdrop-filter: blur(100px) saturate(1.5);
-}
-
 /*
- * The expanded-media card's `.gradient` (§20.6), read from apps.apple.com on 2026-09-06: a 40px backdrop blur
- * painted with the artwork's colour at a quarter from the words' corner, under `saturate(1.5) brightness(.9)`, and
- * masked to that corner — an ellipse at the bottom-left and a 51° fade — so it protects the words and nothing else.
- * Below `lg` the words are centred at the foot, and the gradient rises straight from it.
- */
-@utility hero-gradient {
-  --hero-rotation: 0deg;
-  backdrop-filter: blur(40px);
-  /* The tint's quarter over black at .65 fading across the whole card (2026-09-07): with the screenshot filling
-     the card the lockup sits on arbitrary art, and this under the black-quarter pill is what holds AA on white. */
-  background:
-    linear-gradient(var(--hero-rotation), oklch(from var(--tint) l c h / 0.25) 0, transparent 50%),
-    linear-gradient(var(--hero-rotation), rgb(0 0 0 / 0.65) 0, transparent 100%);
-  filter: saturate(1.5) brightness(0.9);
-  mask-image: linear-gradient(var(--hero-rotation), #000 28%, transparent 56%);
-  @media (width >= theme(--breakpoint-lg)) {
-    --hero-rotation: 55deg;
-    mask-image:
-      radial-gradient(ellipse 127% 130% at 5% 100%, #000 18%, #000 24%, rgb(0 0 0 / 0.66) 32%, transparent 40%),
-      linear-gradient(51deg, #000, transparent 55%);
-  }
-}
-
-/*
- * The ambient background behind the Apps and grouping pages' top (§20.6), read from apps.apple.com on 2026-09-06.
- * `.container.loaded`: the artwork — a 400px thumbnail — under the veil and the page ground, blurred 20 and saturated
- * 1.3, at 16:9 of the column scaled 1.2, at opacity 0 until it is the current card, which brings its background from
- * 120 % to 100 % over .66s. Apple paints all of it as one `background-image`; here the artwork is an image under a
- * veil element, so Apple's `background-size` is the picture's own scale. Its `--veil` is hsl(0 0% 94% / .65) on the
- * light page and black at .5 on the dark; `--pageBg` is the page ground.
- */
-/*
- * The expanded-media card's own wash (2026-09-07): Apple's editorial art covers its card, and a feed's portrait
- * screenshot left 78 % of ours flat tint at 1440. Under the sharp picture the same screenshot — or the icon, when
- * there is none, as the product icon glows — blurred and saturated to cover the card, at 1.2 so the blur's edges
- * never show, over the tint that paints while it loads.
+ * A card's own wash: its app's icon, blurred and saturated to cover the card, at 1.2 so the blur's edges never show. It is
+ * darkened and laid over the publisher's colour at three fifths, so white words read on it whatever the picture. The
+ * pictures in front of it keep their own light. The opacity is never animated. It has a layer of its own, so that a strip
+ * which scrolls moves the blur and does not make it again; a card off screen holds none.
  */
 @utility hero-fill {
-  filter: blur(40px) saturate(1.3);
+  filter: blur(40px) saturate(3) brightness(0.6);
   transform: scale(1.2);
+  will-change: transform;
+  opacity: 0.6;
 }
 
+/*
+ * The page wash behind the top of Apps, Games and a category (redesign §4.3, recipe A). A layer is one card's artwork
+ * with a desaturated copy of itself over it, blurred 24 and saturated 1.3, at 1.2 so the blur's edges never show. One
+ * layer shows at a time, and none of it moves: an animated opacity over a blurred layer repaints the blur every frame.
+ */
 @utility ambient-layer {
-  --ambient-speed: 0.66s;
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 900px;
+  inset: 0;
+  isolation: isolate;
   overflow: hidden;
-  filter: blur(20px) saturate(1.3);
+  filter: blur(24px) saturate(1.3);
   transform: scale(1.2);
-  opacity: 0;
-  transition: opacity calc(var(--ambient-speed) * 2) ease-out;
+  visibility: hidden;
   &[data-active] {
-    opacity: 1;
-    transition: opacity calc(var(--ambient-speed) / 2) ease-in;
+    visibility: visible;
   }
 }
 
-/* The artwork, covering the layer at 120 % until its card is current. */
 @utility ambient-art {
   object-fit: cover;
-  transform: scale(1.2);
-  transition: transform var(--ambient-speed) ease-in;
-  [data-active] > & {
-    transform: scale(1);
-  }
 }
 
-/* The veil over the artwork, and the page ground the wash fades into by 80 % of its height. */
+/* One veil over the layers, which leaves the page's own colour by 80 % of the wash's height. */
 @utility ambient-veil {
-  --ambient-veil: hsl(0 0% 94% / 0.65);
+  --ambient-veil: oklch(0.9551 0 0 / 0.65);
   &:is(.dark *) {
-    --ambient-veil: rgb(0 0 0 / 0.5);
+    --ambient-veil: oklch(0 0 0 / 0.5);
   }
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(180deg, transparent 50%, var(--background) 80%),
-    linear-gradient(0deg, var(--ambient-veil) 0, var(--ambient-veil) 80%);
+    linear-gradient(180deg, transparent 30%, var(--background) 80%),
+    linear-gradient(var(--ambient-veil), var(--ambient-veil));
 }
 
-/*
- * `.overlay` inside the layer: the same artwork at 250 % from the far corner, brightened 1.3 and desaturated, blended
- * `overlay` at .3 once its layer is current. Apple drifts it over sixty seconds and pauses the drift on a static
- * page, which is the state every dump showed; the drift is left out.
- */
+/* The same artwork at 250 % from the far corner, which gives the wash its light and shade. */
 @utility ambient-overlay {
   position: absolute;
   inset: 0;
-  z-index: 2;
   overflow: hidden;
   filter: brightness(1.3) saturate(0);
   mix-blend-mode: overlay;
-  opacity: 0;
-  transition: opacity var(--ambient-speed) ease-in;
-  [data-active] > & {
-    opacity: 0.3;
-    transition: opacity calc(var(--ambient-speed) * 2) ease-in calc(var(--ambient-speed) * 2);
+  opacity: 0.3;
+}
+
+/*
+ * A phone's product bar (redesign, amended 2026-12-23): it slides in as the product's header leaves, by the page's own
+ * scroll and with no script. It moves and never fades, because it is glass. Hidden, it holds no tab stop. A browser that
+ * cannot tie an animation to the scroll shows it all the time.
+ */
+@keyframes product-bar {
+  from {
+    visibility: hidden;
+    translate: 0 var(--product-bar-from);
+  }
+  1% {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    translate: 0 0;
+  }
+}
+
+@utility product-bar {
+  --product-bar-from: calc(-100% - 24px);
+  top: max(8px, env(safe-area-inset-top));
+  @supports (animation-timeline: scroll()) {
+    animation: product-bar linear both;
+    animation-timeline: scroll(root);
+    animation-range: 250px 330px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    --product-bar-from: 0px;
+  }
+}
+
+/* Where a header's round buttons stand on a phone: under the clock, and under the product bar where that never leaves. */
+@utility product-corner {
+  top: max(14px, env(safe-area-inset-top));
+  @supports not (animation-timeline: scroll()) {
+    top: calc(max(8px, env(safe-area-inset-top)) + 64px);
   }
 }

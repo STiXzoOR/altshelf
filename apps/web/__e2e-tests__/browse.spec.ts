@@ -129,7 +129,7 @@ test("a search is apps.apple.com's search page: the title names the query, the r
 
   await expect(page.getByRole('heading', { level: 1, name: 'Results for “delta”' })).toBeVisible()
   await expect(page.locator('[data-slot="search-card"]').first()).toBeVisible()
-  await expect(page.locator('[data-slot="app-row"]')).toHaveCount(0)
+  await expect(page.locator('[data-slot="lockup"]:not([data-slot="search-card"] *)')).toHaveCount(0)
   // The count is for a screen reader alone: visually hidden, not gone.
   await expect(count(page)).toHaveClass(/sr-only/)
   await expect(count(page)).toContainText(/app/)

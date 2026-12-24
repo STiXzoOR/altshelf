@@ -3,15 +3,16 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { Lockup } from '@/components/storefront/lockup'
 import { NewsCard } from '@/components/storefront/news-card'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
+import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -50,7 +51,7 @@ async function Items(props: ItemsProps) {
   const [items, now] = await Promise.all([catalogue.news(PAGE_SIZE, props.store), catalogue.instant()])
   const t = await getTranslations('hub')
   const words = await getTranslations('source')
-  const app = await getTranslations('app')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const format = await getFormatter()
 
@@ -75,11 +76,11 @@ async function Items(props: ItemsProps) {
             }
             app={
               item.listing === undefined ? undefined : (
-                <AppRow
-                  compact
+                <Lockup
+                  size={48}
                   listing={item.listing}
-                  label={t('view')}
-                  betaLabel={app('beta')}
+                  pill={t('view')}
+                  labelWords={labelWordsOf(labels)}
                   href={`/apps/${encodeURIComponent(item.listing.app.bundleId)}`}
                   revealLabel={notices('reveal')}
                 />

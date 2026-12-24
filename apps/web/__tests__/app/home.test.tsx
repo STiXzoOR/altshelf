@@ -39,12 +39,12 @@ describe('the home page', () => {
     const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
     expect(row).toHaveClass('today-row')
-    const cards = row.querySelectorAll('[data-slot="feature-card"]')
+    const cards = row.querySelectorAll('[data-slot="editorial-card"]')
     expect(cards.length).toBeGreaterThan(0)
     expect(cards.length).toBeLessThanOrEqual(2)
-    expect(cards[0]).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
-    expect(cards[0]).toHaveClass('xl:h-full')
-    expect(view.container.querySelector('[data-slot="today-row"] [data-slot="feature-card-row"]')).not.toBeNull()
+    expect(cards[0]?.querySelector('a')).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+    expect(cards[0]).toHaveClass('grid', 'h-100')
+    expect(view.container.querySelector('[data-slot="today-row"] [data-slot="lockup"]')).not.toBeNull()
   })
 
   it("spaces its sections by the App Store's 30px from sm, and 48 after the Today row", async () => {
@@ -63,10 +63,10 @@ describe('the home page', () => {
 
     const recent = await screen.findByRole('group', { name: 'New and updated' })
     expect(recent.querySelector('[data-slot="lockup-column"]')).not.toBeNull()
-    expect(recent.querySelector('[data-slot="app-row-rank"]')).toBeNull()
+    expect(recent.querySelector('[data-slot="lockup-rank"]')).toBeNull()
 
     const popular = screen.getByRole('group', { name: 'Carried by the most sources' })
-    expect(popular.querySelector('[data-slot="app-row-rank"]')).toHaveTextContent('1')
+    expect(popular.querySelector('[data-slot="lockup-rank"]')).toHaveTextContent('1')
   })
 
   it('shows the top sources as chart cards into their pages', async () => {
@@ -112,6 +112,9 @@ describe('the home page', () => {
     expect(games).toHaveAttribute('href', '/categories/games')
     expect(games).toHaveAttribute('data-slot', 'category-tile')
     expect(main.querySelector('[data-slot="category-tiles"]')).not.toBeNull()
+    // Painted from the apps the page already has in that category.
+    expect(games.querySelector('[data-slot="category-tile-ground"]')).not.toBeNull()
+    expect(games.querySelector('[data-slot="app-icon"]')).not.toBeNull()
   })
 
   it('says Featured on a card whose app has no category worth a tab, rather than Other', async () => {
@@ -122,8 +125,8 @@ describe('the home page', () => {
     await screen.findByRole('main')
     const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
-    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).toHaveTextContent('Featured')
-    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).not.toHaveTextContent('Other')
+    expect(row.querySelector('[data-slot="editorial-card-eyebrow"]')).toHaveTextContent('Featured')
+    expect(row.querySelector('[data-slot="editorial-card-eyebrow"]')).not.toHaveTextContent('Other')
   })
 
   it('counts the catalogue in a numbers strip, with how fresh it is', async () => {

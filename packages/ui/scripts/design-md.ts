@@ -45,6 +45,8 @@ const COLOR_TOKENS = [
   'accent',
   'accent-foreground',
   'destructive',
+  'warning',
+  'warning-tint',
   'border',
   'input',
   'ring',

@@ -126,7 +126,7 @@ test("the home is the App Store's Today: a row of cards first, then at least thr
   const row = page.locator('[data-slot="today-row"]').first()
 
   await expect(row).toBeVisible()
-  await expect(row.locator('[data-slot="feature-card"]').first()).toBeVisible()
+  await expect(row.locator('[data-slot="editorial-card"]').first()).toBeVisible()
 
   const headings = await page.getByRole('heading', { level: 2 }).allTextContents()
   expect(headings.length).toBeGreaterThanOrEqual(4)
@@ -150,7 +150,9 @@ test('a pre-release listing says so on its row', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/sources/stix/apps')
 
-  await expect(page.locator('[data-slot="app-row-badge"]').first()).toHaveText('Beta')
+  // Another app on the shelf has a label of its own, so this looks at the pre-release one's row.
+  const row = page.locator('[data-slot="lockup"]').filter({ hasText: 'Delta Beta' })
+  await expect(row.locator('[data-slot="lockup-label"]')).toHaveText(['Beta'])
 })
 
 test('on a phone a source’s app page keeps the tab bar, with Sources lit', async ({ page }) => {

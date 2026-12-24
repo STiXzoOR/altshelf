@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import BrowsePage from '@/app/[locale]/[store]/(hub)/apps/page'
 import { BrowseResults } from '@/modules/hub/browse-results'
 import { SearchResults } from '@/modules/hub/search-results'
@@ -138,7 +139,15 @@ describe('the results list', () => {
   it('announces the result count politely', () => {
     // §7.11: a filter that changes a list silently is a filter a screen-reader user cannot use.
     render(
-      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+      <SearchResults
+        results={TWO}
+        countLabel='2 apps'
+        getLabel='Get'
+        emptyTitle='x'
+        emptyBody='y'
+        labelWords={LABEL_WORDS}
+        revealLabel='Show'
+      />
     )
 
     expect(screen.getByRole('status')).toHaveTextContent('2 apps')
@@ -147,7 +156,15 @@ describe('the results list', () => {
   it('keeps the previous page visible while the next query is in flight', () => {
     // keepPreviousData, §7.4. Without it every keystroke empties the list and the page jumps.
     const view = render(
-      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+      <SearchResults
+        results={TWO}
+        countLabel='2 apps'
+        getLabel='Get'
+        emptyTitle='x'
+        emptyBody='y'
+        labelWords={LABEL_WORDS}
+        revealLabel='Show'
+      />
     )
     view.rerender(
       <SearchResults
@@ -156,6 +173,7 @@ describe('the results list', () => {
         getLabel='Get'
         emptyTitle='x'
         emptyBody='y'
+        labelWords={LABEL_WORDS}
         revealLabel='Show'
         pending
       />
@@ -175,7 +193,15 @@ describe('the results list', () => {
 
   it('has no axe violations', async () => {
     const view = render(
-      <SearchResults results={TWO} countLabel='2 apps' getLabel='Get' emptyTitle='x' emptyBody='y' revealLabel='Show' />
+      <SearchResults
+        results={TWO}
+        countLabel='2 apps'
+        getLabel='Get'
+        emptyTitle='x'
+        emptyBody='y'
+        labelWords={LABEL_WORDS}
+        revealLabel='Show'
+      />
     )
     const results = await axe(view.container)
 
@@ -196,8 +222,7 @@ describe('an empty query', () => {
     const view = render(await results(), { searchParams: '' })
 
     const featured = await screen.findByRole('group', { name: 'Featured' })
-    expect(featured.querySelector('[data-slot="hero-card"]')).toHaveClass('rounded-none', 'sm:rounded-xl')
-    expect(featured.querySelector('[data-slot="hero-card-ground"]')).toHaveClass('lg:aspect-[1100/540]')
+    expect(featured.querySelector('[data-slot="editorial-card"]')).toHaveAttribute('data-variant', 'expanded')
     // The ambient background sits behind the page's top, outside the strip; the old glow is gone.
     expect(view.container.querySelector('[data-slot="ambient"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="shelf"] [data-slot="ambient"]')).toBeNull()
@@ -222,9 +247,9 @@ describe('an empty query', () => {
     expect(stack).not.toHaveClass('lg:gap-10')
     // The Apps and grouping dumps both put the next shelf's title 45 under the card: 15 here and the 30 between.
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-3.75')
-    // The carousel's strip is the App Store's: full-bleed on a phone with 10 between cards, 20 from lg.
+    // The strip keeps the gutter on a phone, as every other does, with 16 between cards.
     const strip = view.container.querySelector('[data-slot="hero-carousel"] [data-slot="shelf-list"]')
-    expect(strip).toHaveClass('px-0', 'sm:px-6.25', 'shelf-gap-2.5', 'lg:shelf-gap-5')
+    expect(strip).toHaveClass('px-6.25', 'shelf-gap-4')
   })
 
   it('shows the list instead the moment the reader asks for a sort, a category or a word', async () => {
@@ -260,8 +285,9 @@ describe('the App Store anatomy', () => {
 
     expect(view.container.querySelector('[data-slot="search-results-list"]')).toHaveClass('lg:grid-cols-3')
     expect(view.container.querySelector('[data-slot="search-card"]')).not.toBeNull()
-    expect(view.container.querySelector('[data-slot="app-row"]')).toBeNull()
-    expect(view.container.querySelector('[data-slot="search-card-action"]')).toHaveTextContent('View')
+    expect(view.container.querySelector('[data-slot="search-card"] [data-slot="lockup-action"]')).toHaveTextContent(
+      'View'
+    )
   })
 
   it("carries a listing's screenshots from the server's first page into its card", async () => {
@@ -342,19 +368,9 @@ describe('the chips row and the shadows in it', () => {
     const view = render(await results(), { searchParams: '' })
     const row = await screen.findByRole('group', { name: 'Browse by category' })
 
-    // 15px above and below for the small shadow at every width; under the gutter below lg, and the strip's 15px
-    // bleed from lg, as every other strip on the page.
-    expect(row).toHaveClass(
-      'overflow-x-auto',
-      '-my-3.75',
-      'py-3.75',
-      '-mx-6.25',
-      'px-6.25',
-      'lg:-mx-3.75',
-      'lg:px-3.75'
-    )
-    expect(row).not.toHaveClass('lg:mx-0', 'lg:px-0')
-    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('shadow-sm')
+    // Glass casts its shadow 10px down with a blur of 30; the row runs under the gutter on a phone.
+    expect(row).toHaveClass('overflow-x-auto', '-mt-5', 'pt-5', '-mb-10', 'pb-10', '-mx-6.25', 'px-6.25', 'gap-2')
+    expect(view.container.querySelector('[data-slot="category-chip"]')).toHaveClass('material-glass')
   })
 })
 

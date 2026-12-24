@@ -33,6 +33,24 @@ describe('badge', () => {
     expect(screen.getByText('Official')).toHaveAttribute('data-slot', 'trust-badge')
   })
 
+  it('has a trust, a label and a warning variant on the token pair, at eleven pixels bold', () => {
+    render(
+      <>
+        <Badge variant='trust'>Official</Badge>
+        <Badge variant='label'>Beta</Badge>
+        <Badge variant='warning'>Mature</Badge>
+      </>
+    )
+
+    for (const word of ['Official', 'Beta', 'Mature']) {
+      expect(screen.getByText(word)).toHaveClass('text-subhead', 'font-bold', 'rounded-full')
+      expect(screen.getByText(word)).not.toHaveClass('text-xs', 'font-medium')
+    }
+    expect(screen.getByText('Official')).toHaveClass('bg-primary/12', 'text-primary', 'dark:bg-primary/17')
+    expect(screen.getByText('Beta')).toHaveClass('bg-muted', 'text-muted-foreground')
+    expect(screen.getByText('Mature')).toHaveClass('bg-warning-tint', 'text-warning')
+  })
+
   it('renders on the server', () => {
     expect(renderToStaticMarkup(<Badge>New</Badge>)).toContain('data-slot="badge"')
   })

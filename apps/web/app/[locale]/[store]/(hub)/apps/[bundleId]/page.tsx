@@ -12,6 +12,7 @@ import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
+import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
@@ -78,6 +79,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
 
   const t = await getTranslations('app')
   const words = await getTranslations('source')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const preferences = await getTranslations('settings')
   // The reader's store (ADR 0048): Get is that store's own link, or the note where the store cannot install the app.
@@ -118,6 +120,17 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
 
   const href = `/apps/${params.bundleId}`
   const installTitle = words('installApp', { name: app.listing.app.name })
+  /** What Get hands over, on the header and on the bar a phone has once the header has gone. */
+  const get =
+    recommended === undefined
+      ? null
+      : {
+          feedUrl: recommended.feedUrl,
+          downloadUrl: recommended.downloadUrl,
+          label: words('get'),
+          title: installTitle,
+          store
+        }
 
   return (
     <HubChrome
@@ -126,30 +139,18 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
       hero={
         <AppHero
           listing={app.listing}
-          screenshots={app.screenshots}
           meta={meta}
-          actions={
-            <>
-              {recommended === undefined ? null : installable ? (
-                <InstallActions
-                  feedUrl={recommended.feedUrl}
-                  downloadUrl={recommended.downloadUrl}
-                  label={words('get')}
-                  title={installTitle}
-                  tone='tint'
-                  store={store}
-                />
-              ) : (
-                unavailable
-              )}
-              <ShareButton
-                tone='tint'
-                url={siteUrl(href)}
-                title={app.listing.app.name}
-                label={t('share')}
-                copiedLabel={t('copiedLink')}
-              />
-            </>
+          backHref='/apps'
+          actions={get === null ? null : installable ? <InstallActions {...get} tone='tint' /> : unavailable}
+          barAction={get === null || !installable ? undefined : <InstallActions {...get} />}
+          share={
+            <ShareButton
+              tone='tint'
+              url={siteUrl(href)}
+              title={app.listing.app.name}
+              label={t('share')}
+              copiedLabel={t('copiedLink')}
+            />
           }
         />
       }
@@ -191,6 +192,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
             installLabel={words('get')}
             canonicalLabel={t('recommended')}
             healthLabels={healthLabels}
+            labelWords={labelWordsOf(labels)}
             installFor={(carrier) =>
               installable ? (
                 <InstallActions
@@ -198,7 +200,6 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
                   downloadUrl={carrier.downloadUrl}
                   label={words('get')}
                   title={installTitle}
-                  size='sm'
                   store={store}
                 />
               ) : (

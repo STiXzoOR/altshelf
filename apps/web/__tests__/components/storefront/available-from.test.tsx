@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { CARRIERS } from '@altshelf/constants/test-support/catalog'
+import { CARRIERS, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -21,6 +21,7 @@ function renderList() {
       installLabel='Get'
       canonicalLabel='Recommended'
       healthLabels={LABELS}
+      labelWords={LABEL_WORDS}
     />
   )
 }
@@ -47,6 +48,28 @@ describe('available-from', () => {
 
     expect(links).toHaveLength(CARRIERS.length)
     expect(links[0]).toHaveAttribute('href', CARRIERS[0]?.installHref)
+  })
+
+  it("labels each source's own copy, and not the app's", () => {
+    const view = render(
+      <AvailableFrom
+        carriers={CARRIERS.map((carrier, index) => ({
+          ...carrier,
+          labels: index === 0 ? [] : (['tweaked', 'patreon'] as const)
+        }))}
+        heading='Available from'
+        installLabel='Get'
+        canonicalLabel='Recommended'
+        healthLabels={LABELS}
+        labelWords={LABEL_WORDS}
+      />
+    )
+    const rows = view.container.querySelectorAll('[data-slot="available-from-row"]')
+
+    expect(rows[0]?.querySelector('[data-slot="lockup-labels"]')).toBeNull()
+    expect(
+      [...(rows[1]?.querySelectorAll('[data-slot="lockup-label"]') ?? [])].map((label) => label.textContent)
+    ).toEqual(['Tweaked build', 'Patreon'])
   })
 
   it('names the section for a reader', () => {
@@ -78,6 +101,7 @@ describe('available-from', () => {
           installLabel='Get'
           canonicalLabel='Recommended'
           healthLabels={LABELS}
+          labelWords={LABEL_WORDS}
           installFor={(carrier) => <button type='button'>{`Get from ${carrier.source.name}`}</button>}
         />
       )
@@ -87,15 +111,16 @@ describe('available-from', () => {
       expect(screen.queryByRole('link', { name: /^Get/ })).toBeNull()
     })
 
-    it('shows the round mark at the row’s size, the version and the health', () => {
+    it('is dressed as the lockup is: the 48px mark, the hairline, the version and the health', () => {
       const view = renderList()
       const row = view.container.querySelector('[data-slot="available-from-row"]')
 
-      expect(row?.querySelector('[data-slot="item-media"]')).toHaveClass('size-10')
+      expect(row?.querySelector('[data-slot="item-media"]')).toHaveClass('size-12')
       // Flat, with a hairline, as the iOS App Store lists rows; the grouped card was AltStore's.
       expect(row).not.toHaveClass('bg-card')
       // `border-0` before `border-b`: the primitive draws a border on every side, and colouring it would box the row.
-      expect(row).toHaveClass('rounded-none', 'border-0', 'border-b')
+      expect(row).toHaveClass('rounded-none', 'border-0', 'border-b-[0.5px]')
+      expect(row?.querySelector('[data-slot="available-from-name"]')).toHaveClass('text-title-3', 'font-semibold')
       expect(row).toHaveTextContent('1.7.1')
       expect(row?.querySelector('[data-slot="health-dot"]')).not.toBeNull()
     })

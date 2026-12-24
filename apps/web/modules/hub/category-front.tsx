@@ -8,6 +8,7 @@ import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import type { CategoryFront } from '@/data/hub-types'
+import { labelWordsOf } from '@/modules/shell/labels'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -21,7 +22,7 @@ const CHART_GAP = 'shelf-gap-5 lg:shelf-gap-6'
 
 /**
  * `apps.apple.com`'s grouping page (spec §20.8), read from its DOM on 2026-09-06: the hero carousel of the
- * category's featured apps under the ambient background, then one lockup shelf after another, each with a title
+ * category's featured apps over the page wash, then one lockup shelf after another, each with a title
  * and a way to all of it, and the chart cards at the foot. AltShelf's shelves are the catalogue's own: what is new
  * in the category, what the most sources carry in it, and the sources that carry the most of it.
  *
@@ -37,6 +38,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const source = await getTranslations('source')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const front = props.front
 
@@ -59,7 +61,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
 
   const columns = {
     getLabel: t('view'),
-    betaLabel: words('beta'),
+    labelWords: labelWordsOf(labels),
     revealLabel: notices('reveal'),
     hrefFor
   }
@@ -73,6 +75,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
           label={t('shelfFeatured')}
           eyebrowFor={() => props.title}
           hrefFor={hrefFor}
+          labelWords={labelWordsOf(labels)}
           actionLabel={t('view')}
           revealLabel={notices('reveal')}
           // 45 under the card to the first shelf's title, as the grouping dump has: 15 here and the 30 between sections.

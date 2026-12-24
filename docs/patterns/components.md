@@ -73,16 +73,16 @@ regressions find parts. It is also how the shadcn components in `packages/ui/src
 ### GOOD
 
 ```tsx
-<div data-slot='app-row' className={cn('flex items-center gap-3', className)}>
-  <img data-slot='app-row-icon' />
+<div data-slot='lockup' className={cn('flex items-center gap-3', className)}>
+  <img data-slot='lockup-icon' />
 </div>
 ```
 
 ### BAD
 
 ```tsx
-<div className='app-row'>
-  <img className='app-row__icon' />
+<div className='lockup'>
+  <img className='lockup__icon' />
 </div>
 ```
 

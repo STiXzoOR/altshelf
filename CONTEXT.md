@@ -135,9 +135,15 @@ source.
 
 A publisher's colour, as the feed's `tintColor` on a source, an app or a news item, canonicalised to `oklch()` by the
 parser and stored as it was published. On screen it flows through one token pair, `--tint` and `--tint-foreground`, set
-per page on the element that paints it — a hero, a feature card without artwork, a news card — with a foreground chosen
-to reach AA. It is never painted as a literal and never applied to text, and it is not the key colour: the Get pill is
-AltShelf's teal on every page whatever the publisher chose.
+per page on the element that paints it — a hero, an editorial card, a news card — with a foreground chosen to reach AA.
+It is never painted as a literal and never applied to text, and it is not the key colour: the Get pill is AltShelf's
+teal on every page whatever the publisher chose.
+
+## Share image
+
+The picture a link to a page shows in a chat or a feed, drawn from the catalogue when it is first asked for. What it
+draws is a **share card**, in one of four shapes: an app, a source, a list or a page. It leaves AltShelf, where nobody
+can lift a blur, so artwork that is mature, or from a feed not read since an upgrade, is never on one.
 
 ## Featured
 

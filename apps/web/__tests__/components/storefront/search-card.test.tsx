@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { SearchCard } from '@/components/storefront/search-card'
 import { render } from '../../helpers/render'
 
@@ -11,7 +11,7 @@ import { render } from '../../helpers/render'
  * end, and under that row up to three of the phone's screenshots in thirds at 8 apart.
  */
 const card = (listing = DELTA) =>
-  render(<SearchCard listing={listing} href='/apps/x' label='View' revealLabel='Show' />)
+  render(<SearchCard listing={listing} href='/apps/x' label='View' labelWords={LABEL_WORDS} revealLabel='Show' />)
 
 const phoneOnly = {
   ...DELTA,
@@ -31,15 +31,15 @@ describe('a search card', () => {
     )
   })
 
-  it('leads with the 48px icon, the name at headline bold, the line under it, and the View pill at the end', () => {
+  it('leads with the 48px lockup every page uses, and the View pill at its end', () => {
     const view = card()
 
     expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
-    expect(screen.getByText('Delta')).toHaveClass('text-headline', 'font-bold')
-    expect(screen.getByText('Classic games, one app')).toHaveClass('text-body', 'text-muted-foreground')
-    const pill = view.container.querySelector('[data-slot="search-card-action"]')
+    expect(screen.getByText('Delta')).toHaveAttribute('data-slot', 'lockup-name')
+    expect(screen.getByText('Classic games, one app')).toHaveAttribute('data-slot', 'lockup-subtitle')
+    const pill = view.container.querySelector('[data-slot="lockup-action"]')
     expect(pill).toHaveTextContent('View')
-    expect(pill).toHaveClass('h-8')
+    expect(pill).toHaveClass('h-7.5', 'text-body')
     expect(pill?.tagName).toBe('SPAN')
   })
 
@@ -87,6 +87,23 @@ describe('a search card', () => {
 
     const sensitive = card({ ...phoneOnly, app: { ...phoneOnly.app, sensitive: true } })
     expect(sensitive.container.querySelector('[data-slot="search-card-shots"]')).toBeNull()
+  })
+
+  it('shows what there is to know about the app under its name', () => {
+    card(CLIP)
+
+    expect(screen.getByText('AltStore PAL only')).toHaveAttribute('data-slot', 'lockup-label')
+  })
+
+  it("is pressable all over through the row's one link, with nothing pressable inside it", () => {
+    const view = card({ ...phoneOnly, app: { ...phoneOnly.app, sensitive: true } })
+
+    // The link's own box is the card's, and what lifts the blur stands over it rather than in it.
+    expect(screen.getByRole('link')).toHaveClass('after:absolute', 'after:inset-0')
+    expect(view.container.querySelector('[data-slot="search-card"]')).toHaveClass('relative')
+    expect(view.container.querySelector('[data-slot="lockup"]')).toHaveClass('static')
+    expect(screen.getByRole('button', { name: 'Show' })).toBeInTheDocument()
+    expect(view.container.querySelector('a button')).toBeNull()
   })
 
   it('has no axe violations', async () => {

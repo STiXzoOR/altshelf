@@ -64,7 +64,8 @@ export function ActionSheet(props: ActionSheetProps) {
           <ResponsiveDialogTitle>{props.title}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
 
-        <ResponsiveDialogBody className='flex flex-col gap-4 sm:flex-row-reverse sm:items-start'>
+        {/* The body scrolls, so it is wider than its rows by what their focus ring needs. */}
+        <ResponsiveDialogBody className='flex flex-col gap-4 sm:-mx-2.5 sm:-my-1 sm:flex-row-reverse sm:items-start sm:px-2.5 sm:py-1'>
           {props.aside === undefined ? null : (
             <div data-slot='action-sheet-aside' className='hidden sm:block'>
               {props.aside}

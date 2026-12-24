@@ -14,17 +14,32 @@ type Rewrite = Extract<Awaited<ReturnType<NonNullable<NextConfig['rewrites']>>>,
 
 const PREFIXES = routing.locales.toReversed().map((locale) => `${locale}(?:/|$)`)
 
+/** The last word of a share image's address, which is otherwise its page's (`modules/hub/og-address.ts`). */
+const SHARE_IMAGE = '(?:.*/)?opengraph-image'
+
 /**
  * A page without a locale in front: everything except the other prefixes, the API, the published feeds, the two design
- * files, Next's own assets and a real file.
+ * files, Next's own assets, a share image and a real file.
  *
  * "A real file" is a path *ending* in an asset extension, not any path with a dot in it. A bundle id is reverse-DNS, so
  * `/sources/stix/apps/com.rileytestut.Delta` is full of dots, and leaving it out makes every app page a 404.
  */
-export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
+export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|${SHARE_IMAGE}$|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
 
-/** Next writes a share image's address from the page's own path, so it arrives with the locale and the store in it. */
-const UNDER_A_LOCALE = '(?!.*opengraph-image-).+'
+const UNDER_A_LOCALE = `(?!${SHARE_IMAGE}$).+`
+
+/**
+ * A page's share image, which is every store's whatever the cookie says: whoever receives a link has chosen none. The
+ * store is no part of its address either, so one with a store typed into it leads to a page that does not exist.
+ */
+function shareImages(locale: string): Rewrite {
+  const isDefault = locale === routing.defaultLocale
+
+  return {
+    source: isDefault ? `/:path((?!${PREFIXES.join('|')})${SHARE_IMAGE})` : `/${locale}/:path(${SHARE_IMAGE})`,
+    destination: `/${locale}/all/:path`
+  }
+}
 
 /**
  * The rewrites of one address: one per store the cookie can name, and every store for any other value or none. Each names
@@ -41,11 +56,12 @@ function byStore(source: string, locale: string, rest: string): Rewrite[] {
   ]
 }
 
-export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((locale) =>
-  locale === routing.defaultLocale
+export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((locale) => [
+  shareImages(locale),
+  ...(locale === routing.defaultLocale
     ? [...byStore('/', locale, ''), ...byStore(`/:path(${UNPREFIXED})`, locale, '/:path')]
-    : [...byStore(`/${locale}`, locale, ''), ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')]
-)
+    : [...byStore(`/${locale}`, locale, ''), ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')])
+])
 
 /** The pages whose state is their query, which a path cannot describe. Next renders them for every request. */
 const QUERY_PAGES = ['/apps', '/sources', '/sources/:slug/apps']

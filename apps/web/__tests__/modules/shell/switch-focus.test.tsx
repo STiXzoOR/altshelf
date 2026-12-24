@@ -100,6 +100,20 @@ describe('the focus after a store switch', () => {
     await waitFor(() => expect(slot('store-menu-trigger')).toHaveFocus())
   })
 
+  it('scrolls nothing: a reader who has read on meanwhile is not pulled back up', async () => {
+    const user = userEvent.setup()
+    const page = render(<Page />)
+    await user.click(slot('store-menu-trigger')!)
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Classic' }))
+    page.unmount()
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    render(<Page />)
+
+    await waitFor(() => expect(slot('store-menu-trigger')).toHaveFocus())
+    expect(focus).toHaveBeenCalledWith(expect.objectContaining({ preventScroll: true }))
+    focus.mockRestore()
+  })
+
   it('is for that one page: not a later one, and not another address', async () => {
     const user = userEvent.setup()
     const choose = async (store: string) => {

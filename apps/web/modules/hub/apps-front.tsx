@@ -13,6 +13,7 @@ import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
+import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
@@ -38,7 +39,7 @@ interface AppsFrontProps {
 
 /**
  * `apps.apple.com`'s Apps page (spec §20.8), which is what `/apps` shows until the reader asks for something: the
- * hero carousel of the featured apps under the ambient glow, "New and updated" as a three-row lockup shelf, the
+ * hero carousel of the featured apps over the page wash, "New and updated" as a three-row lockup shelf, the
  * top sources as chart cards, one lockup shelf per large category, and the latest news as event cards.
  *
  * A server component, read once per request under the catalogue's cache tags, and handed to the browse island as
@@ -56,6 +57,7 @@ export async function AppsFront(props: AppsFrontProps) {
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const source = await getTranslations('source')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const format = await getFormatter()
 
@@ -94,7 +96,7 @@ export async function AppsFront(props: AppsFrontProps) {
 
   const columns = {
     getLabel: t('view'),
-    betaLabel: words('beta'),
+    labelWords: labelWordsOf(labels),
     revealLabel: notices('reveal'),
     hrefFor
   }
@@ -108,6 +110,7 @@ export async function AppsFront(props: AppsFrontProps) {
           label={t('shelfFeatured')}
           eyebrowFor={eyebrowFor}
           hrefFor={hrefFor}
+          labelWords={labelWordsOf(labels)}
           actionLabel={t('view')}
           revealLabel={notices('reveal')}
           // 45 under the card to the next shelf's title, as the Apps and grouping dumps both have: 15 here and the 30

@@ -6,6 +6,7 @@ import type { StoreId } from '@altshelf/constants/catalog'
 import { canAddSource, clientFor, getModeFor, STORE_IDS } from '@altshelf/constants/stores'
 import { addSourceLink, installLink } from '@altshelf/core/deep-links'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
+import { cn } from '@altshelf/ui/lib/utils'
 import { ActionSheet, type SheetAction } from '@/components/storefront/action-sheet'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
@@ -34,10 +35,8 @@ interface InstallActionsProps {
   title: string
   /** The reader's store, which decides whether this is one link or the sheet. */
   store: StoreFilter
-  /** `tint` on a hero's tinted ground, where the key colour would vanish; the default elsewhere. */
-  /** `tint` on a publisher's hero, `filled` beside a page title, the tinted pill anywhere else. */
+  /** `tint` for clear glass on a header, `filled` beside a page title, the tinted pill anywhere else. */
   tone?: 'tint' | 'filled' | undefined
-  size?: 'sm' | undefined
 }
 
 /** Each client's row in the sheet, in the `source` namespace's words. */
@@ -78,8 +77,9 @@ function linkFor(store: StoreId, props: InstallActionsProps): string | undefined
 export function InstallActions(props: InstallActionsProps) {
   const [open, setOpen] = React.useState(false)
   const t = useTranslations('source')
-  const variant = props.tone === 'tint' ? 'tint' : props.tone === 'filled' ? 'filled' : 'pill'
-  const size = props.size ?? 'pill'
+  const variant = props.tone === 'tint' ? 'glass' : props.tone === 'filled' ? 'filled' : 'pill'
+  // A header's Get is the page's one action, and is drawn larger than a row's.
+  const className = props.tone === 'tint' ? 'h-9 min-w-22 text-title-3 desktop:h-9' : undefined
 
   if (props.store !== 'all') {
     const href = linkFor(props.store, props)
@@ -88,7 +88,7 @@ export function InstallActions(props: InstallActionsProps) {
     }
     // A plain anchor on purpose: a custom scheme must not go through the app's own router.
     return (
-      <a data-slot='install-link' href={href} className={buttonVariants({ variant, size })}>
+      <a data-slot='install-link' href={href} className={cn(buttonVariants({ variant, size: 'pill' }), className)}>
         {props.label}
       </a>
     )
@@ -104,7 +104,13 @@ export function InstallActions(props: InstallActionsProps) {
 
   return (
     <>
-      <Button variant={variant} size={size} onClick={() => setOpen(true)} aria-haspopup='dialog'>
+      <Button
+        variant={variant}
+        size='pill'
+        className={cn(className)}
+        onClick={() => setOpen(true)}
+        aria-haspopup='dialog'
+      >
         {props.label}
       </Button>
       <ActionSheet

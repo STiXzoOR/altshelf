@@ -29,15 +29,15 @@ export const config = {
    */
   matcher: [
     '/en-GB',
-    '/en-GB/((?!.*opengraph-image-).*)',
+    '/en-GB/(.*)',
     {
       source:
-        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
       has: [{ type: 'cookie', key: 'NEXT_LOCALE', value: 'de' }]
     },
     {
       source:
-        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+        '/((?!de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
       has: [{ type: 'header', key: 'accept-language', value: '(?:(?!\\ben\\b).)*\\bde\\b.*' }],
       missing: [{ type: 'cookie', key: 'NEXT_LOCALE' }]
     }

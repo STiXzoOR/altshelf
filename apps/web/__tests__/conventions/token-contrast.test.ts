@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { tintPair } from '@/lib/tint'
 import {
   alphaOf,
   blockIn,
@@ -64,9 +65,6 @@ const AA_PAIRS = [
   ['--muted-foreground', '--footer'],
   ['--ribbon-foreground', '--background'],
   ['--primary', '--card'],
-  // The chip (2026-09-07): its words on its opaque ground, and its glyph in the key colour.
-  ['--foreground', '--chip'],
-  ['--primary', '--chip'],
   // The publisher-colour pair at its default, which is what a hero with no tint paints (ADR 0040). A page that sets
   // a real tint chooses the foreground through `tintPair`, which is held to the same line in its own test.
   ['--tint-foreground', '--tint']
@@ -137,23 +135,52 @@ describe('the dark scheme under the iPhone and iPad chromes', () => {
   }
 })
 
+describe('a label that warns', () => {
+  const phone = tokensInMedia(css, 'not ((width >= 1000px) and (hover: hover) and (pointer: fine))', 'dark')
+  const SCHEMES = {
+    light: tokensOf(css, 'light'),
+    dark: tokensOf(css, 'dark'),
+    'dark, on a phone': { ...tokensOf(css, 'dark'), ...phone }
+  }
+
+  for (const [scheme, tokens] of Object.entries(SCHEMES)) {
+    for (const under of ['--background', '--card']) {
+      it(`--warning on --warning-tint over ${under}, ${scheme}`, () => {
+        const ground = tokenOf(tokens, under)
+        expect(
+          contrast(tokenOf(tokens, '--warning'), tokenOf(tokens, '--warning-tint'), ground)
+        ).toBeGreaterThanOrEqual(4.5)
+      })
+    }
+  }
+})
+
 describe('the tinted pill', () => {
-  // The App Store's pill is the key colour as words on 6 % of itself, 10 % under the pointer, and the alphas ×1.33
-  // in dark (§20.6). AltStore's web teal reached 4.48 on that tint over the App Store's page ground, so the light
-  // key colour sits one step darker in lightness than the site's own; the eye does not tell them apart, and the
-  // pill reaches AA at rest and under the pointer in both schemes.
-  const ALPHAS = { light: [0.06, 0.1], dark: [0.08, 0.133] } as const
+  // The key colour as words on 12 % of itself, 16 under the pointer, and 17 and 21 in dark: as strong as approved, and
+  // no stronger under the pointer than AA allows on either ground a row lies on.
+  const button = readFileSync(join(root, 'packages/ui/src/components/button.tsx'), 'utf8')
+  const pill = /^ *pill: '(.*bg-primary.*)',$/m.exec(button)?.[1] ?? ''
+  const alphaOf = (pattern: RegExp): number => Number(pattern.exec(pill)?.[1]) / 100
+  const ALPHAS = {
+    light: [alphaOf(/ bg-primary\/(\d+)/), alphaOf(/ hover:bg-primary\/(\d+)/)],
+    dark: [alphaOf(/dark:bg-primary\/(\d+)/), alphaOf(/dark:hover:bg-primary\/(\d+)/)]
+  }
+
+  it('is as strong as approved', () => {
+    expect(ALPHAS).toEqual({ light: [0.12, 0.16], dark: [0.17, 0.21] })
+  })
 
   for (const scheme of ['light', 'dark'] as const) {
     for (const alpha of ALPHAS[scheme]) {
-      it(`--primary on ${alpha} of itself over --background, ${scheme}`, () => {
-        const tokens = tokensOf(css, scheme)
-        const primary = tokenOf(tokens, '--primary')
-        const tint = primary.replace(/\)\s*$/, ` / ${alpha})`)
-        const ground = tokenOf(tokens, '--background')
+      for (const under of ['--background', '--card']) {
+        it(`--primary on ${alpha} of itself over ${under}, ${scheme}`, () => {
+          const tokens = tokensOf(css, scheme)
+          const primary = tokenOf(tokens, '--primary')
+          const tint = primary.replace(/\)\s*$/, ` / ${alpha})`)
 
-        expect(contrast(primary, tint, ground)).toBeGreaterThanOrEqual(4.5)
-      })
+          expect(contrast(primary, tint, tokenOf(tokens, under))).toBeGreaterThanOrEqual(4.5)
+        })
+      }
     }
   }
 })
@@ -278,6 +305,194 @@ describe('the materials', () => {
 })
 
 /**
+ * White words on a card's own wash, over the worst picture a publisher can send: a white one (the plan's amendment 35).
+ * The wash darkens it, the publisher's colour shows through, and the shade rises from the card's foot to 62 % black.
+ */
+describe('a card over white art', () => {
+  const fill = blockIn(stripComments(css), '@utility hero-fill')
+  const numberIn = (pattern: RegExp): number => Number(pattern.exec(fill)?.[1])
+  const grey = Math.round(numberIn(/brightness\(([\d.]+)\)/) * 255)
+  const alpha = numberIn(/opacity:\s*([\d.]+)/)
+
+  /** The grounds a card stands on: the stylesheet's own, which nothing darkens, and the lightest each hue is allowed. */
+  const TINTS = [
+    tokenOf(tokensOf(css, 'light'), '--tint'),
+    ...['oklch(0.48 0.0855 198.88)', 'oklch(1 0 0)', 'oklch(0.9 0.17 95)', 'oklch(0.7 0.2 40)'].map(
+      (colour) => tintPair(colour)?.tint ?? ''
+    )
+  ]
+
+  const card = readFileSync(join(root, 'apps/web/components/storefront/editorial-card.tsx'), 'utf8')
+  const wordsOf = (slot: string): string =>
+    `oklch(1 0 0 / ${Number(new RegExp(`slot='${slot}'[^>]*text-white/(\\d+)`).exec(card)?.[1]) / 100})`
+
+  const underWords = (tint: string, shade: number): string => {
+    const wash = flatten(`rgb(${grey} ${grey} ${grey} / ${alpha})`, tint)
+    return flatten(`oklch(0 0 0 / ${shade})`, wash)
+  }
+
+  it('its eyebrow reaches AA where the shade is thinnest, and its line where it starts', () => {
+    // A fifth of black is what is left of the shade behind the eyebrow, at the top of the words.
+    for (const tint of TINTS) {
+      expect(contrast(wordsOf('editorial-card-eyebrow'), underWords(tint, 0.2)), tint).toBeGreaterThanOrEqual(4.5)
+      // The line is under the headline, in the lower three fifths, where the shade is a third at least.
+      expect(contrast(wordsOf('editorial-card-blurb'), underWords(tint, 0.34)), tint).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it("a wide card's shade starts from nothing beside the picture, and is whole where the words start", () => {
+    const shade = /slot='editorial-card-shade'[^>]*className='([^']*)'/.exec(card)?.[1] ?? ''
+    const mask = /mask-\[linear-gradient\(90deg,transparent_(\d+)%,black_(\d+)%\)\]/.exec(shade)
+    const columns = /grid-cols-\[([\d.]+)fr_1fr\]/.exec(card)
+    const picture = Number(columns?.[1])
+    const [from, to] = [Number(mask?.[1]), Number(mask?.[2])]
+
+    expect(to).toBeLessThanOrEqual((100 * picture) / (picture + 1))
+    // Over a quarter of the card at least, or the fade is an edge again.
+    expect(to - from).toBeGreaterThanOrEqual(25)
+
+    // The same shade as every other card's, over a whole Today card: what is left of it at a height, 0 at the foot.
+    const stops =
+      /bg-\[linear-gradient\(0deg,oklch\(0_0_0\/([\d.]+)\),oklch\(0_0_0\/([\d.]+)\)_(\d+)%,transparent\)\]/.exec(shade)
+    const [foot, middle, at] = [Number(stops?.[1]), Number(stops?.[2]), Number(stops?.[3]) / 100]
+    const left = (height: number): number =>
+      height < at ? foot + ((middle - foot) * height) / at : (middle * (1 - height)) / (1 - at)
+
+    // The tallest words, two lines of each and a row of labels, reach 280 of the card's 400, and their line 180.
+    for (const tint of TINTS) {
+      expect(contrast(wordsOf('editorial-card-eyebrow'), underWords(tint, left(0.7))), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(wordsOf('editorial-card-blurb'), underWords(tint, left(0.45))), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('oklch(1 0 0)', underWords(tint, left(0.25))), tint).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it("its lockup's labels and its clear pill reach AA at the foot", () => {
+    const clear = blockIn(stripComments(css), '@utility material-clear')
+    const shade = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''
+    const stops = (/--material-fill:\s*([^;]+);/.exec(clear)?.[1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+
+    expect(stops).toHaveLength(2)
+    for (const tint of TINTS) {
+      const foot = underWords(tint, 0.5)
+      expect(contrast('oklch(1 0 0)', 'oklch(1 0 0 / 0.12)', foot), tint).toBeGreaterThanOrEqual(4.5)
+      for (const stop of stops) {
+        expect(contrast('oklch(1 0 0)', stop, flatten(shade, foot)), tint).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
+/**
+ * A product header over the worst icon a publisher can send, a white one (the plan's amendment 35). The numbers are read
+ * from the component, so a thinner shade fails here.
+ */
+describe('a header over white art', () => {
+  const header = readFileSync(join(root, 'apps/web/components/storefront/hero.tsx'), 'utf8')
+  const shadeOf = (pattern: RegExp): number => Number(pattern.exec(header)?.[1]) / 100
+  const veil = shadeOf(/bg-black\/(\d+)/)
+  const top = shadeOf(/from-black\/(\d+)/)
+  const foot = shadeOf(/to-black\/(\d+)/)
+
+  /** The ground at a height, 0 at the top and 1 at the foot: every layer `hero.test.tsx` says lies under the words. */
+  const groundAt = (height: number): string =>
+    flatten(`oklch(0 0 0 / ${top + (foot - top) * height})`, flatten(`oklch(0 0 0 / ${veil})`, '#ffffff'))
+
+  const clear = blockIn(stripComments(css), '@utility material-clear')
+  const under = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''
+  const stops = (/--material-fill:\s*([^;]+);/.exec(clear)?.[1] ?? '').match(/oklch\([^)]*\)/g) ?? []
+
+  it('starts its shade at 40 % and ends it at 72', () => {
+    expect([top, foot]).toEqual([0.4, 0.72])
+  })
+
+  it('a white glyph on a round button reaches 3:1 at the very top', () => {
+    expect(stops).toHaveLength(2)
+    for (const stop of stops) {
+      expect(contrast('oklch(1 0 0)', stop, flatten(under, groundAt(0))), stop).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('the name and the quieter lines under it reach AA from a third of the way down, where a desktop starts them', () => {
+    expect(contrast('oklch(1 0 0)', groundAt(1 / 3))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast('oklch(1 0 0 / 0.8)', groundAt(1 / 3))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  /**
+   * What `saturate()` does to a colour, by the matrix the filter names. It is on the whole field, so it comes after the
+   * veil and the shade, and leaves a grey exactly where they put it.
+   */
+  const saturated = (colour: string, amount: number): string => {
+    const parts = srgb(colour).map((part) => part / 255)
+    const luma = 0.213 * (parts[0] ?? 0) + 0.715 * (parts[1] ?? 0) + 0.072 * (parts[2] ?? 0)
+    const raised = parts.map((part) => Math.round(Math.min(1, Math.max(0, luma + amount * (part - luma))) * 255))
+    return `rgb(${raised.join(' ')})`
+  }
+  /** The two strengths, with a publisher's colour and without one. */
+  const strengths = [...header.matchAll(/saturate-(\d+)/g)].map((match) => Number(match[1]) / 100)
+  const share = shadeOf(/bg-tint\/(\d+)/)
+  const HUES = Array.from({ length: 24 }, (_, index) => index * 15)
+  /** Where the lowest header starts its name, and the quieter lines under it. */
+  const NAME = 0.26
+  const QUIET = 0.41
+
+  it('a white icon is left as the shade puts it, however much colour is given back', () => {
+    for (const amount of strengths) {
+      expect(contrast('oklch(1 0 0)', saturated(groundAt(1 / 3), amount))).toBeCloseTo(
+        contrast('oklch(1 0 0)', groundAt(1 / 3)),
+        1
+      )
+    }
+  })
+
+  it('an icon of any hue, vivid or pale, keeps the words at AA, whether or not its publisher gave a colour', () => {
+    const withTint = Math.max(...strengths)
+    const without = Math.min(...strengths)
+    const over = (height: number, colour: string): string =>
+      flatten(`oklch(0 0 0 / ${top + (foot - top) * height})`, flatten(`oklch(0 0 0 / ${veil})`, colour))
+
+    expect(strengths).toHaveLength(2)
+    expect(share).toBeGreaterThan(0)
+    for (const hue of HUES) {
+      const tint = srgb(tintPair(`oklch(0.65 0.2 ${hue})`)?.tint ?? '')
+      for (const lightness of [0.55, 0.7, 0.85]) {
+        const icon = srgb(`oklch(${lightness} 0.25 ${hue})`)
+        const mixed = icon.map((part, index) => Math.round(part * (1 - share) + (tint[index] ?? 0) * share))
+        for (const [ground, amount] of [
+          [`rgb(${mixed.join(' ')})`, withTint],
+          [`rgb(${icon.join(' ')})`, without]
+        ] as const) {
+          const name = `${ground} at hue ${hue}`
+          expect(contrast('oklch(1 0 0)', saturated(over(NAME, ground), amount)), name).toBeGreaterThanOrEqual(4.5)
+          expect(contrast('oklch(1 0 0 / 0.8)', saturated(over(QUIET, ground), amount)), name).toBeGreaterThanOrEqual(
+            4.5
+          )
+        }
+      }
+    }
+  })
+
+  it('the words on Get reach AA from half way down', () => {
+    for (const stop of stops) {
+      expect(contrast('oklch(1 0 0)', stop, flatten(under, groundAt(0.5))), stop).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
+
+/** The page's title on the wash, over the worst artwork for each scheme: black in light, white in dark. */
+describe('a page title on the wash', () => {
+  const veil = blockIn(stripComments(css), '@utility ambient-veil')
+  const veils = [...veil.matchAll(/--ambient-veil:\s*([^;]+);/g)].map((match) => match[1] ?? '')
+
+  for (const [index, scheme] of (['light', 'dark'] as const).entries()) {
+    it(`reaches 3:1 where the wash is strongest, ${scheme}`, () => {
+      const ground = flatten(veils[index] ?? '', scheme === 'light' ? '#000000' : '#ffffff')
+
+      expect(contrast(tokenOf(tokensOf(css, scheme), '--foreground'), ground)).toBeGreaterThanOrEqual(3)
+    })
+  }
+})
+
+/**
  * A surface that has to be seen against what it lies on. The dark card is opaque since 2026-12-23, so it no longer lifts
  * whatever is under it, and a control that is not on the page itself needs a fill that does.
  */
@@ -293,16 +508,37 @@ describe('a control stands out from what is behind it', () => {
     { name: 'dark on a phone and a tablet', scheme: 'dark', page: PHONE_DARK }
   ] as const
 
+  /** Both ends of the glass a segmented control's track is, over the page. */
+  const tracks = (scheme: 'light' | 'dark', page: string): string[] => {
+    const glass = blockIn(stripComments(css), '@utility material-glass')
+    const trackFills = [...glass.matchAll(/--material-fill:\s*([^;]+);/g)].map((match) => match[1] ?? '')
+    return ((trackFills[scheme === 'light' ? 0 : 1] ?? '').match(/oklch\([^)]*\)/g) ?? []).map((stop) =>
+      flatten(stop, page)
+    )
+  }
+
   for (const ground of GROUNDS) {
     const tokens = tokensOf(css, ground.scheme)
 
-    it(`the chosen segment on its track, with its word at AA, ${ground.name}`, () => {
-      const track = flatten(tokenOf(tokens, '--secondary'), ground.page)
+    it(`the chosen segment's word on its thumb reaches AA, and the others' on the track, ${ground.name}`, () => {
+      const word = tokenOf(tokens, '--foreground')
 
       expect(stops(ground.scheme)).toHaveLength(2)
+      expect(tracks(ground.scheme, ground.page)).toHaveLength(2)
+      for (const under of [...stops(ground.scheme), ...tracks(ground.scheme, ground.page)]) {
+        expect(contrast(word, under), under).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+
+  // In light the approved thumb is white on glass that is nearly white: its depth and its word's weight tell it apart
+  // there (`segmented.test.tsx`), and its fill does in dark.
+  for (const ground of GROUNDS.filter((each) => each.scheme === 'dark')) {
+    it(`the chosen segment stands out from its glass track, ${ground.name}`, () => {
       for (const stop of stops(ground.scheme)) {
-        expect(contrast(stop, track), stop).toBeGreaterThanOrEqual(1.2)
-        expect(contrast(tokenOf(tokens, '--foreground'), stop), stop).toBeGreaterThanOrEqual(4.5)
+        for (const track of tracks(ground.scheme, ground.page)) {
+          expect(contrast(stop, track), `${stop} on ${track}`).toBeGreaterThanOrEqual(1.2)
+        }
       }
     })
   }

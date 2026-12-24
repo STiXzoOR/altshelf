@@ -41,7 +41,7 @@ describe('/categories/[category]', () => {
       'href',
       `/apps/${encodeURIComponent(DELTA.app.bundleId)}`
     )
-    expect(view.container.querySelector('[data-slot="hero-card"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="editorial-card"]')).not.toBeNull()
     expect(view.container.querySelector('[data-slot="ambient"]')).not.toBeNull()
   })
 
@@ -62,16 +62,14 @@ describe('/categories/[category]', () => {
     expect(sources.getByText('1')).toBeInTheDocument()
   })
 
-  it("keeps the phone's title over the hero, as apps.apple.com overlays it, and above it from sm", async () => {
+  it('sets its title on the page above the card, at every width', async () => {
     const view = render(await CategoryPage(page()))
     const title = view.container.querySelector('[data-slot="category-title"]')
 
-    // `.default-page-container.with-overlaid-title h1.overlaid.on-dark-background`: absolute at 25 / 25 in white
-    // .92 over the card on a phone; the ordinary title box from sm.
-    expect(title).toHaveClass('absolute', 'inset-x-0', 'z-10', 'sm:static')
-    // Measured against the chrome, whose top is the screen's own: the clock is there.
-    expect(title).toHaveClass('top-[env(safe-area-inset-top)]')
-    expect(title?.querySelector('h1')).toHaveClass('text-white/92', 'sm:text-foreground')
+    // The card keeps the gutter on a phone, so nothing is left for a title to lie over.
+    expect(title).not.toHaveClass('absolute')
+    expect(title?.querySelector('h1')).toHaveClass('text-large-title')
+    expect(title?.querySelector('h1')).not.toHaveClass('text-white/92')
   })
 
   it('shows no hero at all when nothing in the category has a screenshot', async () => {
@@ -112,13 +110,12 @@ describe('/categories/[category]', () => {
 })
 
 describe('the category page’s wash (2026-09-07)', () => {
-  it('measures its ambient background against the chrome, so the wash runs to both edges, under the sidebar too', async () => {
+  it('positions nothing around its wash, which measures against the chrome', async () => {
     const view = render(await CategoryPage(page()))
 
     // The Apps page's wash is 2088 × 1080 at 2000 wide, apps.apple.com's to the pixel; the category page's was
     // clipped to the centred column with hard edges because its body was positioned.
     expect(view.container.querySelector('[data-slot="category-body"]')).not.toHaveClass('relative')
-    expect(view.container.querySelector('[data-slot="category-title"]')).toHaveClass('absolute')
   })
 })
 
@@ -142,6 +139,6 @@ describe('/categories/[category] under a reader’s store (ADR 0043)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
     expect(screen.queryByRole('region', { name: 'New and updated' })).toBeNull()
-    expect(view.container.querySelector('[data-slot="hero-card"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
   })
 })

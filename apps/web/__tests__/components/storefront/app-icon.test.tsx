@@ -115,7 +115,7 @@ describe('app-icon', () => {
   })
 
   it('wears the iOS mask at every size', () => {
-    for (const size of ['row', 'card', 'hero', 'tile', 'chart'] as const) {
+    for (const size of ['row', 'list', 'card', 'hero', 'tile', 'chart'] as const) {
       const view = render(<AppIcon app={DELTA.app} size={size} />)
 
       expect(iconIn(view.container), size).toHaveClass('rounded-icon')
@@ -136,10 +136,15 @@ describe('app-icon', () => {
 
   it('renders the hero and tile sizes §19.3 measures', () => {
     const hero = render(<AppIcon app={DELTA.app} size='hero' />)
-    // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
-    expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48.5')
+    // 128 on a phone, 160 on a tablet, 194 on a desktop.
+    expect(iconIn(hero.container)).toHaveClass('size-32', 'tablet:size-40', 'desktop:size-48.5')
     expect(iconIn(hero.container)).not.toHaveClass('lg:size-48')
     hero.unmount()
+
+    const list = render(<AppIcon app={DELTA.app} size='list' />)
+    expect(iconIn(list.container)).toHaveClass('size-14')
+    expect(list.container.querySelector('img')).toHaveAttribute('sizes', '56px')
+    list.unmount()
 
     const tile = render(<AppIcon app={DELTA.app} size='tile' />)
     expect(iconIn(tile.container)).toHaveClass('size-16')

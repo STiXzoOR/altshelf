@@ -15,9 +15,9 @@ add the token, then use it. A scale with one exception per component is a lookup
 
 The exception is colour. Token values are measured, because the brand is the one thing a framework default cannot
 supply. A publisher's colour is the second half of that exception: it reaches a page through the `--tint` and
-`--tint-foreground` pair, set as an inline `style` by `tintPair` on a hero, a feature card without artwork or a news
-card, and through nothing else (ADR 0040). A row, a chip, a link or a run of text painted in a publisher's colour is a
-defect; a hero painted in the key colour when the feed carried a tint is one too.
+`--tint-foreground` pair, set as an inline `style` by `tintPair` on a hero, an editorial card or a news card, and
+through nothing else (ADR 0040). A row, a chip, a link or a run of text painted in a publisher's colour is a defect; a
+hero painted in the key colour when the feed carried a tint is one too.
 
 ## What the Astro site is still for
 

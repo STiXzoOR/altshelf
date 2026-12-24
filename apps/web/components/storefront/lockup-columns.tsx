@@ -1,5 +1,6 @@
 import type { Listing } from '@altshelf/constants/catalog'
-import { AppRow } from '@/components/storefront/app-row'
+import type { Label } from '@altshelf/constants/labels'
+import { Lockup } from '@/components/storefront/lockup'
 import { Shelf } from '@/components/storefront/shelf'
 
 /**
@@ -7,8 +8,8 @@ import { Shelf } from '@/components/storefront/shelf'
  *
  * It is a `shelf` whose children are columns rather than cards, and the column is the unit a reader pages by: a
  * phone shows one with the edge of the next, a tablet two, a desktop three and a wide one four, which is what
- * apps.apple.com fits at 1440. The rows inside are ordinary `app-row`s, so the store switch, the blur and the Get
- * pill behave exactly as they do in a grid, and a ranked shelf numbers them in reading order across the columns —
+ * apps.apple.com fits at 1440. The rows inside are ordinary lockups, a hairline between them and none under the last,
+ * and a ranked shelf numbers them in reading order across the columns —
  * one, two, three down the first column, four down the second.
  */
 interface LockupColumnsProps {
@@ -21,8 +22,8 @@ interface LockupColumnsProps {
   hrefFor: (bundleId: string) => string
   /** Number the rows across the columns, as Top Charts does. */
   ranked?: boolean | undefined
-  /** The word for a pre-release build. */
-  betaLabel?: string | undefined
+  /** What each label is called, for every row. */
+  labelWords: Readonly<Record<Label, string>>
   /** What lifts the blur on artwork from a flagged source. */
   revealLabel?: string | undefined
   className?: string | undefined
@@ -49,21 +50,18 @@ export function LockupColumns(props: LockupColumnsProps) {
   return (
     <Shelf label={props.label} columns={COLUMNS} className={props.className}>
       {columnsOf(props.listings).map((column, columnIndex) => (
-        <div
-          key={column[0]?.app.bundleId ?? columnIndex}
-          data-slot='lockup-column'
-          // apps.apple.com's lockup grid runs at 24px between rows; the phone's grouped cards sit closer.
-          className='grid grid-rows-3 gap-y-2 lg:gap-y-6'
-        >
+        <div key={column[0]?.app.bundleId ?? columnIndex} data-slot='lockup-column' className='grid grid-rows-3'>
           {column.map((listing, rowIndex) => (
-            <AppRow
+            <Lockup
               key={listing.app.bundleId}
               listing={listing}
-              label={props.getLabel}
+              size={56}
+              pill={props.getLabel}
               href={props.hrefFor(listing.app.bundleId)}
               rank={props.ranked === true ? columnIndex * ROWS_PER_COLUMN + rowIndex + 1 : undefined}
-              betaLabel={props.betaLabel}
-              {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
+              rule={rowIndex < column.length - 1}
+              labelWords={props.labelWords}
+              revealLabel={props.revealLabel}
             />
           ))}
         </div>

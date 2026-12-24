@@ -1,15 +1,14 @@
 import type { Listing } from '@altshelf/constants/catalog'
-import { HeroCard } from '@/components/storefront/hero-card'
-import { HeroStrip } from '@/components/storefront/hero-strip'
+import type { Label } from '@altshelf/constants/labels'
+import { Ambient } from '@/components/storefront/ambient'
+import { EditorialCard } from '@/components/storefront/editorial-card'
+import { washArt } from '@/lib/wash-art'
 
 /**
- * `apps.apple.com`'s lead on its Apps and grouping pages (spec §20.6): the expanded-media cards as a one-column
- * shelf paged by its dots, and the ambient background behind the page's top — one layer per card, the current
- * card's showing — which `ambient-background` explains.
+ * The lead of Apps and of a category: the featured apps as editorial cards in a paged strip, over the page wash.
  *
- * The section is deliberately not positioned: the background measures itself against the chrome's `main`, so it
- * lands at the column's top and runs the page's height rather than being clipped to this section, which is where
- * the grey slab under a source's Featured card came from.
+ * The section is deliberately not positioned. The wash measures against the chrome's root, and a positioned section
+ * would clip it to itself.
  */
 interface HeroCarouselProps {
   listings: readonly Listing[]
@@ -20,6 +19,8 @@ interface HeroCarouselProps {
   hrefFor: (bundleId: string) => string
   /** The pill's words. */
   actionLabel: string
+  /** What each label is called, in the reader's words. */
+  labelWords: Readonly<Record<Label, string>>
   /** What lifts the blur on artwork from a flagged source. */
   revealLabel?: string | undefined
   /** The heading level each card's title sits at in the page's outline. */
@@ -27,38 +28,26 @@ interface HeroCarouselProps {
   className?: string | undefined
 }
 
-/**
- * The picture a card's layer is painted from: its first screenshot, else its icon — the same picture the card
- * shows. Nothing for artwork from a flagged source: §9 blurs it wherever it appears, and the overlay layer is not
- * blurred.
- */
-function ambientArt(listing: Listing): string | undefined {
-  const app = listing.app
-  if (app.sensitive === true) {
-    return undefined
-  }
-
-  return app.screenshots?.[0]?.url ?? (app.iconUrl === '' ? undefined : app.iconUrl)
-}
-
 export function HeroCarousel(props: HeroCarouselProps) {
   return (
     <section data-slot='hero-carousel' aria-label={props.label} className={props.className}>
-      <HeroStrip artworks={props.listings.map(ambientArt)} label={props.label}>
+      <Ambient artworks={props.listings.map((listing) => washArt(listing.app))} label={props.label}>
         {props.listings.map((listing, index) => (
           <div key={listing.app.bundleId}>
-            <HeroCard
+            <EditorialCard
+              variant='expanded'
               listing={listing}
               priority={index === 0}
               level={props.level ?? 2}
               eyebrow={props.eyebrowFor(listing)}
-              actionLabel={props.actionLabel}
+              pill={props.actionLabel}
+              labelWords={props.labelWords}
               href={props.hrefFor(listing.app.bundleId)}
               revealLabel={props.revealLabel}
             />
           </div>
         ))}
-      </HeroStrip>
+      </Ambient>
     </section>
   )
 }

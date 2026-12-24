@@ -136,6 +136,31 @@ test.describe('the focus after a store switch', () => {
   })
 })
 
+for (const way of ['mouse', 'finger'] as const) {
+  test.describe(`a store chosen with a ${way}`, () => {
+    test.use(way === 'finger' ? { hasTouch: true, viewport: { width: 390, height: 844 } } : {})
+
+    test('leaves no focus ring behind on the next page', async ({ page }) => {
+      if (way === 'finger') {
+        await page.setViewportSize({ width: 390, height: 844 })
+      }
+      await page.goto('/sources/stix/apps')
+      if (way === 'mouse') {
+        await chooseStore(page, 'Classic')
+      } else {
+        await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).tap()
+        await page.getByRole('dialog', { name: 'Get opens' }).getByText('AltStore Classic', { exact: true }).tap()
+      }
+      await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      // The focus is given back in the new page's first frame.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
+      await expect(page.locator(':focus-visible')).toHaveCount(0)
+    })
+  })
+}
+
 test('the store choice survives a reload, because it is a cookie', async ({ page }) => {
   await page.goto('/sources/stix/apps')
   await chooseStore(page, 'Classic')
@@ -249,16 +274,20 @@ test('a button carries the styles the preset gives it', async ({ page }) => {
     return {
       radius: computed.borderRadius,
       select: property('user-select'),
-      clip: property('background-clip'),
-      background: computed.backgroundColor
+      colour: computed.color,
+      ground: computed.backgroundImage,
+      frost: property('backdrop-filter')
     }
   })
 
   // Luma's base: a 26px round on a control 36px tall, which is why the registry's own button is the Get pill.
   expect(Number.parseFloat(style.radius)).toBeGreaterThan(20)
   expect(style.select).toBe('none')
-  expect(style.clip).toBe('padding-box')
-  expect(style.background).not.toBe('rgba(0, 0, 0, 0)')
+  // A header's Get is clear glass, and its ground is the material's: a fill in a gradient, the frost behind it, and
+  // white words. The material paints to its own edge, so the preset's `background-clip` says nothing about it.
+  expect(style.ground).toContain('gradient')
+  expect(style.frost).toContain('blur')
+  expect(style.colour).toMatch(/^(rgb\(255, 255, 255\)|oklch\(1 0 0\))$/)
 })
 
 test('nothing moves under a press: the App Store darkens the ground and translates nothing', async ({ page }) => {

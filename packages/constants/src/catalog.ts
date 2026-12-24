@@ -44,7 +44,7 @@ export interface AppView {
   beta?: boolean
   /**
    * The publisher's colour for this app, as canonical oklch. Painted only through the `--tint` pair, on a hero and
-   * on a feature card without artwork (ADR 0040); never on a row.
+   * on an editorial card (ADR 0040); never on a row.
    */
   tint?: string
   /** What to tell a reader about this copy, in the order to say it: the recommended copy's on the hub (ADR 0047). */

@@ -48,7 +48,8 @@ function returnFocus(): void {
   // A sidebar is in the page on every device and drawn on one, so the first by that name may not be the reader's.
   const controls = document.querySelectorAll<HTMLElement>(`[data-slot="${place.slot}"]`)
   const control = [...controls].find((candidate) => candidate.checkVisibility())
-  control?.focus()
+  // The reader may have read on while the page was on its way.
+  control?.focus({ preventScroll: true })
 }
 
 /**

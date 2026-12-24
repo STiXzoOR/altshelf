@@ -1,27 +1,26 @@
 import type * as React from 'react'
 import Image from 'next/image'
 import { Badge } from '@altshelf/ui/components/badge'
-import { cn, cva } from '@altshelf/ui/lib/utils'
-import { Sensitive } from '@/components/storefront/sensitive'
+import { buttonVariants } from '@altshelf/ui/components/button'
+import { cn } from '@altshelf/ui/lib/utils'
+import { BackLink, type BackTarget } from '@/components/storefront/back-link'
+import { fourCornerGradient } from '@/lib/four-corner'
 import { isOptimisableImage } from '@/lib/image-hosts'
-import { tintStyle } from '@/lib/tint'
+import { tintPair, tintStyle } from '@/lib/tint'
+import { UNDER_CLEARANCE } from '@/modules/shell/clearance'
 
 /**
- * `apps.apple.com`'s product header (spec §20.9): a source's or an app's own colour as the ground, its artwork
- * washed over it by `product-wash` and shaded to the foot, the icon at 194px, the name as the page heading at
- * the header role, the subtitle, a meta line, the actions and, on a source, the fact ribbon.
+ * The product header (redesign §4.3, recipe C): an app's or a source's icon blurred into a field of its own colours,
+ * shaded so white words read on any of them, with the icon in front. Nothing blurred lies around the words: a glow
+ * behind the icon would reach over the name.
  *
- * The band is 286px from `lg` with the lockup centred in it, 46px above and below, the icon 26px from the words,
- * all inset by the 40px gutter. The colour arrives through the `--tint` pair set as an inline style by `tintStyle`
- * (ADR 0040) — never a literal — and the artwork is `next/image` under a layer of `blur(100px) saturate(1.5)`, so
- * whatever a publisher shipped becomes a wash of its own colours rather than a picture competing with the words;
- * the gradient from a fifth of the way down to 60 % black at the foot is the App Store's own shade. Nothing on the
- * tint is dimmed with opacity, where the App Store sets its subtitle at 60 %: the pair guarantees AA for solid
- * white only (§19.5), so the quieter lines are quieter by size and weight.
+ * It fills the top of the screen: under the clock on a phone, under the floating bar on an iPad, and under the floating
+ * sidebar on a desktop, where its words keep clear of it.
  *
- * The icon is the caller's: an `app-icon` at `hero` size, morphing from the row it was opened from, or a
- * `source-icon`. The hero does not know which; the `variant` only decides the tile's corner and where the ribbon
- * goes. Artwork from a flagged source sits inside `Sensitive`, as every artwork does (§9).
+ * The layers come first in the document and the content after them, and nothing around the content has a `z-index`, an
+ * opacity or a filter. Any of those would be the root the clear-glass buttons frost, and they would frost nothing.
+ *
+ * Mature artwork paints nothing here. The icon in front carries its own blur and the control that lifts it.
  */
 interface HeroProps {
   variant: 'app' | 'source'
@@ -32,142 +31,143 @@ interface HeroProps {
   meta?: React.ReactNode
   /** A word beside the name — `Beta` — in the caller's words. */
   badge?: string | undefined
-  /** The publisher's colour, as canonical oklch. Without it the key colour is the hero, which is AltShelf's own. */
+  /** The publisher's colour, as canonical oklch: the ground until the field has loaded, and where there is none. */
   tint?: string | undefined
-  /** The artwork behind everything: a source's header image, an app's first screenshot, else its icon. */
+  /** The icon's address, for the field. */
   art?: string | undefined
-  /** The artwork is from a flagged source, and stays blurred until the reader lifts it. */
+  /** A source's apps' colours, laid over the field from its corners. */
+  colours?: readonly string[] | undefined
+  /** The artwork is mature, and is not painted. */
   sensitive?: boolean | undefined
-  /** What the control that lifts the blur is called. Required with `sensitive` — §18. */
-  revealLabel?: string | undefined
-  /** The icon tile: an `app-icon` at `hero` size or a `source-icon`. */
+  /** The icon tile: an `app-icon` or a `source-icon`, at `hero` size. */
   icon: React.ReactNode
-  /** The Get or Add control, Share, and whatever else belongs on the hero. */
+  /** The Get or Add control. */
   actions?: React.ReactNode
-  /** A source's fact ribbon, carried inside the hero. */
-  ribbon?: React.ReactNode
+  /** Share: in the corner of a phone, at the far end of the row elsewhere. */
+  share?: React.ReactNode
+  /** The way back, in a phone's other corner. An iPad and a desktop have the chrome's bar for it. */
+  back?: BackTarget | undefined
   className?: string | undefined
 }
 
-/** The sizes the hero paints its art at. It is a background, so the viewport is the size. */
-const ART_SIZES = '(min-width: 1000px) 1280px, 100vw'
+/** A field blurred by 50 holds no more detail than a thumbnail. */
+const ART_SIZES = '128px'
 
-/**
- * The tile under the icon. An app's icon has its own edge and a shadow, as apps.apple.com draws it, and no ring; a
- * source's round mark sits on the tint with no edge of its own, so the ring is what separates it from the ground.
- */
-const tileVariants = cva('relative shrink-0 shadow-lg', {
-  variants: {
-    variant: {
-      app: 'rounded-icon',
-      // The same 128 and 194 an app's icon has, so the two pages measure the same at every width.
-      source: 'size-32 rounded-full ring-2 ring-white/30 lg:size-48.5'
-    }
-  }
-})
+/** To the screen's left edge under the sidebar, with what is on it kept to the measure. */
+const EDGE_TO_EDGE = '-ms-(--dock) ps-[calc(var(--dock)+var(--spare))] pe-(--spare)'
 
 export function Hero(props: HeroProps) {
-  const art =
-    props.art === undefined ? null : (
-      <div data-slot='hero-art' aria-hidden='true' className='absolute inset-0'>
-        <Image
-          data-slot='hero-art-image'
-          src={props.art}
-          alt=''
-          fill
-          sizes={ART_SIZES}
-          // The hero is the top of every product page, and its art the page's largest paint: never lazy.
-          priority
-          unoptimized={!isOptimisableImage(props.art)}
-          // At 80 % so the publisher's colour shows through a dark icon; the wash does the rest.
-          className='object-cover opacity-80'
-        />
-        {/* `.blur`: the wash that turns the artwork into its own colours. */}
-        <div data-slot='hero-wash' className='absolute inset-0 product-wash' />
-      </div>
-    )
+  const art = props.sensitive === true ? undefined : props.art
+  // Each darkened until white reads on it, as on a category's tile: a source's words lie on these.
+  const corners = fourCornerGradient((props.colours ?? []).flatMap((colour) => tintPair(colour)?.tint ?? []))
+  const hasTint = tintPair(props.tint) !== undefined
 
   return (
     <header
       data-slot='hero'
       data-variant={props.variant}
       style={tintStyle(props.tint)}
-      // From `lg` the band is the App Store's 286px and the words sit in its vertical middle.
       className={cn(
-        'relative isolate overflow-hidden bg-tint text-tint-foreground sm:min-h-52 lg:flex lg:min-h-71.5 lg:flex-col lg:justify-center',
+        'relative isolate overflow-hidden bg-tint text-white',
+        UNDER_CLEARANCE,
+        EDGE_TO_EDGE,
         props.className
       )}
     >
-      {/* The two layers under the words: the artwork with its wash, then the shade that keeps white legible. */}
-      {art === null ? null : props.sensitive === true ? (
-        <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} labelled className='absolute inset-0'>
-          {art}
-        </Sensitive>
-      ) : (
-        art
-      )}
-      {art === null ? null : (
-        <>
-          {/* A veil over the wash: a light icon washes light, and on AltStore's own page the title scored 2.7 and
-              Share 2.7 on it (2026-09-07); the shade below only reaches the foot. */}
-          <div data-slot='hero-veil' aria-hidden='true' className='absolute inset-0 bg-black/35' />
-          <div
-            data-slot='hero-shade'
-            aria-hidden='true'
-            className='absolute inset-0 bg-linear-to-b from-transparent from-20% to-black/60'
+      {/* The filter is outside the shade, so it gives back the colour that black takes from the icon. A grey has none
+          to give back: a white icon stays exactly as dark as the shade and the veil leave it. */}
+      <div
+        data-slot='hero-field'
+        aria-hidden='true'
+        className={cn(
+          'pointer-events-none absolute inset-0 overflow-hidden [content-visibility:auto]',
+          hasTint ? 'saturate-275' : 'saturate-200'
+        )}
+      >
+        {art === undefined ? null : (
+          <Image
+            data-slot='hero-art'
+            src={art}
+            alt=''
+            fill
+            sizes={ART_SIZES}
+            priority
+            unoptimized={!isOptimisableImage(art)}
+            // As on `app-icon`: a retry before hydration is an address React did not render.
+            suppressHydrationWarning
+            className='scale-120 object-fill blur-[50px] data-broken:invisible'
           />
-        </>
-      )}
+        )}
+        {art === undefined || !hasTint ? null : <div data-slot='hero-tint' className='absolute inset-0 bg-tint/50' />}
+        {corners === undefined ? null : (
+          <div data-slot='hero-corners' style={{ background: corners }} className='absolute inset-0 opacity-60' />
+        )}
+        {/* The veil is for a field that may be white; the publisher's own colour already carries white words. */}
+        {art === undefined ? null : <div data-slot='hero-veil' className='absolute inset-0 bg-black/25' />}
+        <div data-slot='hero-shade' className='absolute inset-0 bg-linear-to-b from-black/40 to-black/72' />
+      </div>
 
       <div
         data-slot='hero-content'
-        className='relative flex flex-wrap items-center gap-x-4 gap-y-5 px-4 pt-14 pb-6 sm:gap-x-6 sm:p-6 lg:gap-x-6.5 lg:px-10 lg:py-11.5'
+        className='relative flex min-h-100 flex-col items-center justify-end gap-4 px-(--gutter) pt-20 pb-6 text-center tablet:min-h-85 tablet:flex-row tablet:items-end tablet:justify-start tablet:gap-7 tablet:pt-28 tablet:pb-9 tablet:text-start desktop:min-h-71.5 desktop:flex-row desktop:items-center desktop:justify-start desktop:gap-9 desktop:py-10 desktop:text-start'
       >
-        <div data-slot='hero-icon' className={tileVariants({ variant: props.variant })}>
+        {props.back === undefined ? null : (
+          <BackLink
+            {...props.back}
+            className={cn(
+              buttonVariants({ variant: 'glass', size: 'icon' }),
+              'absolute start-4 hidden size-11 product-corner phone:inline-flex'
+            )}
+          />
+        )}
+        <div
+          data-slot='hero-icon'
+          className='relative shrink-0 rounded-icon shadow-[0_0_0_1.5px_oklch(1_0_0/0.14),0_16px_50px_oklch(0_0_0/0.35)]'
+        >
           {props.icon}
         </div>
 
-        <div data-slot='hero-words' className='flex min-w-0 flex-1 flex-col'>
-          <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
-            {/* `letter-spacing: -0.68px` at 34 on apps.apple.com's product header: two hundredths of an em. */}
+        <div
+          data-slot='hero-words'
+          className='flex max-w-full min-w-0 flex-col items-center gap-1 tablet:flex-1 tablet:items-start desktop:flex-1 desktop:items-start'
+        >
+          <div className='flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 tablet:justify-start desktop:justify-start'>
             <h1 data-slot='hero-title' className='text-header font-bold tracking-[-0.02em] text-balance'>
               {props.title}
             </h1>
             {props.badge === undefined ? null : (
-              <Badge
-                data-slot='hero-badge'
-                variant='outline'
-                className='border-tint-foreground/40 text-tint-foreground uppercase'
-              >
+              <Badge data-slot='hero-badge' variant='outline' className='border-white/40 text-white uppercase'>
                 {props.badge}
               </Badge>
             )}
           </div>
           {props.subtitle === undefined ? null : (
-            <p data-slot='hero-subtitle' className='mt-1 text-title-2 font-bold text-white/60'>
+            <p data-slot='hero-subtitle' className='max-w-[46ch] text-body text-white/80'>
               {props.subtitle}
             </p>
           )}
           {props.meta === undefined ? null : (
-            <div data-slot='hero-meta' className='mt-2 flex flex-wrap items-center gap-2 text-body text-white/60'>
+            <div
+              data-slot='hero-meta'
+              className='flex flex-wrap items-center justify-center gap-2 text-callout text-white/80 tablet:justify-start desktop:justify-start'
+            >
               {props.meta}
             </div>
           )}
-          {props.actions === undefined ? null : (
-            <div data-slot='hero-actions' className='mt-3 flex flex-wrap items-center gap-2.5 lg:mt-4'>
+          {props.actions === undefined && props.share === undefined ? null : (
+            <div
+              data-slot='hero-actions'
+              className='mt-3 flex w-full items-center justify-center gap-3 tablet:justify-start desktop:justify-start'
+            >
               {props.actions}
+              {props.share === undefined ? null : (
+                <div data-slot='hero-share' className='ms-auto phone:absolute phone:end-4 phone:product-corner'>
+                  {props.share}
+                </div>
+              )}
             </div>
           )}
         </div>
-
-        {/* A source's ribbon wraps onto its own row under the icon and the words, at every width. */}
-        {props.ribbon === undefined ? null : (
-          <div data-slot='hero-ribbon' className='basis-full'>
-            {/* The width cap sits inside: on the flex item it would shrink the basis and let the row fit beside
-                the words, which is exactly the squeeze this row exists to avoid. */}
-            <div className='lg:max-w-2xl'>{props.ribbon}</div>
-          </div>
-        )}
       </div>
     </header>
   )

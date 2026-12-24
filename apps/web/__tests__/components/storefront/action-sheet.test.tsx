@@ -55,6 +55,13 @@ describe('action-sheet', () => {
     expect(body).toContainElement(screen.getByRole('link', { name: 'Install with AltStore PAL' }))
   })
 
+  it('leaves its rows the room for their focus ring in the dialog, whose body scrolls and would clip it', () => {
+    renderSheet()
+    const body = screen.getByRole('button', { name: 'Copy source URL' }).closest('[data-slot="responsive-dialog-body"]')
+
+    expect(body).toHaveClass('sm:-mx-2.5', 'sm:px-2.5', 'sm:-my-1', 'sm:py-1')
+  })
+
   it('renders an action with a destination as a link and one without as a button', () => {
     renderSheet()
 

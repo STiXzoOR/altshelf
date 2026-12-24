@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
-import { AppRow } from '@/components/storefront/app-row'
+import { Lockup } from '@/components/storefront/lockup'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
+import { labelWordsOf } from '@/modules/shell/labels'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
@@ -55,6 +56,7 @@ export default async function VersionsPage(
   const versions = await catalog.versions(source.slug, bundleId)
   const t = await getTranslations('source')
   const words = await getTranslations('app')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
@@ -67,10 +69,11 @@ export default async function VersionsPage(
       hero={
         <div className={cn('mx-auto flex max-w-7xl flex-col gap-4', PAGE_TITLE_INSET)}>
           <PageTitle title={t('versionHistory')} />
-          <AppRow
+          <Lockup
+            size={64}
             listing={detail.listing}
-            label={words('view')}
-            betaLabel={words('beta')}
+            pill={words('view')}
+            labelWords={labelWordsOf(labels)}
             href={href}
             revealLabel={notices('reveal')}
             className='lg:max-w-md'

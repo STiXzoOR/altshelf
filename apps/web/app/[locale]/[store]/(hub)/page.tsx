@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Flag, Listing } from '@altshelf/constants/catalog'
+import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { CategoryTile } from '@/components/storefront/category-tile'
+import { EditorialCard } from '@/components/storefront/editorial-card'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { FeatureCard } from '@/components/storefront/feature-card'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
@@ -22,15 +22,26 @@ import { hub } from '@/data/hub'
 import { CATEGORY_ITEMS, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
+import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
+import { sharePreview } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
 
 /** The title and the description are the site's own, from the root layout. */
-export const metadata: Metadata = { alternates: { canonical: '/' } }
+export async function generateMetadata(props: PageProps<'/[locale]/[store]'>): Promise<Metadata> {
+  const params = await props.params
+  setRequestLocale(params.locale)
+  const t = await getTranslations('hub')
+
+  return {
+    alternates: { canonical: '/' },
+    ...(await sharePreview({ title: 'AltShelf', description: t('ogSubtitle'), canonical: '/' }))
+  }
+}
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -90,6 +101,7 @@ async function Front(props: FrontProps) {
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const source = await getTranslations('source')
+  const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const format = await getFormatter()
 
@@ -98,6 +110,15 @@ async function Front(props: FrontProps) {
   const featured = listingsOf('featured')
   const recent = listingsOf('recent')
   const popular = listingsOf('popular')
+  /** The apps the page already holds in a category, each once, which are what its tile is painted from. */
+  const appsIn = (category: string): readonly AppView[] => [
+    ...new Map(
+      shelves
+        .flatMap((shelf) => shelf.listings)
+        .filter((listing) => listing.app.category === category)
+        .map((listing) => [listing.app.bundleId, listing.app])
+    ).values()
+  ]
   const byCategory = shelves.flatMap((shelf) =>
     shelf.kind === 'category' && shelf.listings.length > 0
       ? [{ category: shelf.category, listings: shelf.listings }]
@@ -140,13 +161,15 @@ async function Front(props: FrontProps) {
     return (
       <div data-slot='today-row' className='today-row sm:pb-4.5'>
         {rowProps.listings.map((listing, index) => (
-          <FeatureCard
+          <EditorialCard
             key={listing.app.bundleId}
+            variant='today'
             listing={listing}
             level={rowProps.level}
             stretch={index === 0}
             eyebrow={eyebrowFor(listing)}
-            actionLabel={t('view')}
+            pill={t('view')}
+            labelWords={labelWordsOf(labels)}
             href={hrefFor(listing.app.bundleId)}
             revealLabel={notices('reveal')}
           />
@@ -157,7 +180,7 @@ async function Front(props: FrontProps) {
 
   const columns = {
     getLabel: t('view'),
-    betaLabel: words('beta'),
+    labelWords: labelWordsOf(labels),
     revealLabel: notices('reveal'),
     hrefFor
   }
@@ -281,7 +304,7 @@ async function Front(props: FrontProps) {
       {categories.length === 0 ? null : (
         <section className={BELOW_FOLD} aria-label={t('browseCategories')}>
           <SectionHeader title={t('browseCategories')} level={2} />
-          {/* The App Store's category tiles, five across on a desktop, for the categories the catalogue holds. */}
+          {/* A tile per category the catalogue holds. */}
           <div
             data-slot='category-tiles'
             className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 xl:grid-cols-5'
@@ -292,6 +315,7 @@ async function Front(props: FrontProps) {
                 label={words(categoryKey(item.id))}
                 href={`/categories/${item.id}`}
                 icon={item.icon}
+                apps={appsIn(item.id)}
                 tint={item.tint}
               />
             ))}

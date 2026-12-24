@@ -2,9 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CATEGORIES } from '@altshelf/core/categories'
-import { cn } from '@altshelf/ui/lib/utils'
 import { EmptyState } from '@/components/storefront/empty-state'
-import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
+import { PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { categoryKey } from '@/modules/hub/categories'
 import { CategoryFrontView } from '@/modules/hub/category-front'
@@ -38,11 +37,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/categ
 }
 
 /**
- * One category, as `apps.apple.com`'s grouping page (§20.8): the name as the title, the category's featured apps
- * as the hero carousel under the ambient background, then the shelves.
- *
- * On a phone the title is overlaid on the hero, as `with-overlaid-title` places it — absolute at 25 / 12 in white
- * over the card's top; from `sm` it is the ordinary title box above the strip, with the card 13 under it.
+ * One category: its name as the title, its featured apps as the hero carousel over the page wash, then the shelves.
  */
 export default async function CategoryPage(props: PageProps<'/[locale]/[store]/categories/[category]'>) {
   const params = await props.params
@@ -68,39 +63,15 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
       await CategoryFrontView({ front, title })
     )
 
-  // The title lies over the hero only where there is one to lie over; a category with nothing to feature keeps
-  // the ordinary title box at every width.
-  const overlaid = front.featured.length > 0
-
   return (
     <HubChrome category={category}>
-      {/* Not positioned: the overlaid title and the ambient background both measure against the chrome, so the
-          wash runs to both edges and under the sidebar, and is not the centred column with hard edges on a wide
-          screen (2026-09-07). */}
+      {/* Not positioned: the wash measures against the chrome's root, and a positioned body would clip it to the centred
+          column. */}
       <div data-slot='category-body' className='mx-auto max-w-7xl px-(--gutter) pb-6 lg:pb-8'>
-        <div
-          data-slot='category-title'
-          className={cn(
-            overlaid &&
-              cn(
-                'absolute inset-x-0 top-[env(safe-area-inset-top)] z-10 sm:static',
-                PAGE_TITLE_INSET,
-                'sm:px-0 lg:px-0'
-              )
-          )}
-        >
-          <PageTitle
-            title={title}
-            accessory={<StorePill known={storeOf(params.store)} />}
-            // Over the artwork, white .92 with the App Store's plus-lighter blend, as its overlaid title is.
-            headingClassName={
-              overlaid ? 'text-white/92 mix-blend-plus-lighter sm:text-foreground sm:mix-blend-normal' : undefined
-            }
-          />
+        <div data-slot='category-title'>
+          <PageTitle title={title} accessory={<StorePill known={storeOf(params.store)} />} />
         </div>
-        {/* The hero card 13 under the title box from sm, as the grouping page's is; on a phone the strip starts at
-            the top, under the overlaid title. */}
-        <div className={overlaid ? 'sm:pt-3.25' : 'pt-3.25'}>{view}</div>
+        <div className='pt-3.25'>{view}</div>
       </div>
     </HubChrome>
   )

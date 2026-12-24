@@ -82,6 +82,17 @@ describe('settings-sheet', () => {
     ).toEqual(['Appearance', 'Language', 'Store', 'Sensitive content', 'Notices', 'About'])
   })
 
+  it('has no glass on its glass: every segmented control in it has a solid track', async () => {
+    const opened = await openSheet()
+    const tracks = opened.sheet.querySelectorAll('[data-slot="segmented"]')
+
+    expect(tracks).toHaveLength(2)
+    for (const track of tracks) {
+      expect(track).toHaveClass('bg-secondary')
+      expect(track).not.toHaveClass('material-glass')
+    }
+  })
+
   it('switches the theme through next-themes', async () => {
     const opened = await openSheet()
     const appearance = within(opened.sheet).getByRole('group', { name: 'Appearance' })

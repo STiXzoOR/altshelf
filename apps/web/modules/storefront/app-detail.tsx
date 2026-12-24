@@ -5,10 +5,11 @@ import type { Listing, Screenshot, StoreId } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
 import { collapseEntitlements, describePrivacyKey } from '@altshelf/core/permissions'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { AppRow } from '@/components/storefront/app-row'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
+import { Lockup } from '@/components/storefront/lockup'
 import { type PermissionCard, Permissions } from '@/components/storefront/permissions'
+import { ProductBar } from '@/components/storefront/product-bar'
 import { ReportLink } from '@/components/storefront/report-link'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { Screenshots } from '@/components/storefront/screenshots'
@@ -18,6 +19,7 @@ import { WhatsNew } from '@/components/storefront/whats-new'
 import type { VersionView } from '@/data/types'
 import { formatSize } from '@/i18n/size'
 import { categoryKey } from '@/modules/hub/categories'
+import { labelWordsOf } from '@/modules/shell/labels'
 
 /**
  * The product page (§19.7), in two halves: the hero, which the chrome renders first inside `main`, and the body under it — the ribbon, the screenshots, the description, What's
@@ -43,12 +45,15 @@ interface MoreFrom {
 
 interface AppHeroProps {
   listing: Listing
-  /** The first screenshot is the artwork behind the hero; without one, the icon is. */
-  screenshots: readonly Screenshot[]
   /** The line under the subtitle: "Free · AltStore PAL · SideStore · Carried by 3 sources". */
   meta: string
-  /** Get and Share, built by the page that knows which source Get installs from. */
+  /** Get on the header, or why there is none, built by the page that knows which source it installs from. */
   actions: React.ReactNode
+  /** The same Get for the bar a phone has once the header has gone. */
+  barAction?: React.ReactNode
+  share: React.ReactNode
+  /** The page above this one. */
+  backHref: string
 }
 
 interface AppDetailViewProps {
@@ -90,27 +95,38 @@ export function AppHero(props: AppHeroProps) {
   const t = useTranslations('app')
   const notices = useTranslations('notices')
   const app = props.listing.app
+  const back = { href: props.backHref, label: t('back') }
 
   return (
-    <Hero
-      variant='app'
-      title={app.name}
-      subtitle={app.subtitle}
-      meta={props.meta}
-      badge={app.beta === true ? t('beta') : undefined}
-      tint={app.tint}
-      art={props.screenshots[0]?.url ?? app.iconUrl}
-      sensitive={app.sensitive}
-      revealLabel={notices('reveal')}
-      icon={<AppIcon app={app} size='hero' morph revealLabel={notices('reveal')} />}
-      actions={props.actions}
-    />
+    <>
+      <ProductBar
+        title={app.name}
+        back={back}
+        icon={app.sensitive === true ? undefined : <AppIcon app={app} size='card' className='size-8' />}
+        action={props.barAction}
+      />
+      <Hero
+        variant='app'
+        title={app.name}
+        subtitle={app.subtitle}
+        meta={props.meta}
+        badge={app.beta === true ? t('beta') : undefined}
+        tint={app.tint}
+        art={app.iconHealthy === false || app.iconUrl === '' ? undefined : app.iconUrl}
+        sensitive={app.sensitive}
+        icon={<AppIcon app={app} size='hero' morph revealLabel={notices('reveal')} />}
+        actions={props.actions}
+        share={props.share}
+        back={back}
+      />
+    </>
   )
 }
 
 export function AppDetailView(props: AppDetailViewProps) {
   const t = useTranslations('app')
   const storefront = useTranslations('source')
+  const labelWords = labelWordsOf(useTranslations('labels'))
   const notices = useTranslations('notices')
   const source = useTranslations('source')
   const format = useFormatter()
@@ -285,13 +301,15 @@ export function AppDetailView(props: AppDetailViewProps) {
       {moreFrom === undefined || moreFrom.listings.length === 0 ? null : (
         <section data-slot='more-from' aria-label={moreFrom.title}>
           <SectionHeader title={moreFrom.title} level={2} />
-          <div className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6'>
+          <div className='grid sm:grid-cols-2 sm:gap-x-7 lg:grid-cols-3'>
             {moreFrom.listings.map((entry) => (
-              <AppRow
+              <Lockup
                 key={entry.app.bundleId}
                 listing={entry}
-                label={t('view')}
-                betaLabel={t('beta')}
+                size={56}
+                rule
+                pill={t('view')}
+                labelWords={labelWords}
                 href={moreFrom.hrefFor(entry.app.bundleId)}
                 revealLabel={notices('reveal')}
               />

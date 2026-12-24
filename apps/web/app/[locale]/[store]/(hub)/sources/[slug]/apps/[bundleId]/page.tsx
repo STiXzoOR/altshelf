@@ -82,6 +82,15 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
   const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(CLIENT_KEYS[store]))].join(' · ')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
+  /** What Get hands over, on the header and on the bar a phone has once the header has gone. */
+  const get = {
+    feedUrl: source.feedUrl,
+    downloadUrl: detail.latest?.downloadUrl,
+    label: words('get'),
+    title: words('installApp', { name: detail.listing.app.name }),
+    store
+  }
+
   return (
     <StorefrontChrome
       slug={source.slug}
@@ -92,32 +101,26 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
       hero={
         <AppHero
           listing={detail.listing}
-          screenshots={detail.screenshots}
           meta={meta}
+          backHref={`/sources/${source.slug}`}
           actions={
-            <>
-              {installable ? (
-                <InstallActions
-                  feedUrl={source.feedUrl}
-                  downloadUrl={detail.latest?.downloadUrl}
-                  label={words('get')}
-                  title={words('installApp', { name: detail.listing.app.name })}
-                  tone='tint'
-                  store={store}
-                />
-              ) : (
-                <span data-slot='unavailable' className='text-body'>
-                  {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
-                </span>
-              )}
-              <ShareButton
-                tone='tint'
-                url={siteUrl(href)}
-                title={detail.listing.app.name}
-                label={t('share')}
-                copiedLabel={t('copiedLink')}
-              />
-            </>
+            installable ? (
+              <InstallActions {...get} tone='tint' />
+            ) : (
+              <span data-slot='unavailable' className='text-body'>
+                {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
+              </span>
+            )
+          }
+          barAction={installable ? <InstallActions {...get} /> : undefined}
+          share={
+            <ShareButton
+              tone='tint'
+              url={siteUrl(href)}
+              title={detail.listing.app.name}
+              label={t('share')}
+              copiedLabel={t('copiedLink')}
+            />
           }
         />
       }

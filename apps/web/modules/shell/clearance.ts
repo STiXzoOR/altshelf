@@ -7,3 +7,7 @@
  */
 export const CONTENT_CLEARANCE =
   'flex-1 phone:pt-[env(safe-area-inset-top)] phone:pb-[calc(min(var(--spacing),4px)*28)] tablet:pt-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*18)]'
+
+/** The same room taken back, for what lies behind the clock and the bar: a product's header. */
+export const UNDER_CLEARANCE =
+  'phone:-mt-[env(safe-area-inset-top)] tablet:-mt-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*18)]'

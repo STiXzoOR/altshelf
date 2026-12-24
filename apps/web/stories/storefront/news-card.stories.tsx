@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { DELTA, NEWS } from '@altshelf/constants/test-support/catalog'
-import { AppRow } from '@/components/storefront/app-row'
+import { DELTA, LABEL_WORDS, NEWS } from '@altshelf/constants/test-support/catalog'
+import { Lockup } from '@/components/storefront/lockup'
 import { NewsCard } from '@/components/storefront/news-card'
 
 /**
@@ -32,7 +32,9 @@ export const TextOnly: Story = { args: { item: NEWS[1]! } }
 
 /** The item names an app, so the page hands its row in and it sits beneath the card. */
 export const WithTheApp: Story = {
-  args: { app: <AppRow listing={DELTA} label='Get' href='/apps/com.rileytestut.Delta' /> }
+  args: {
+    app: <Lockup listing={DELTA} size={48} pill='View' labelWords={LABEL_WORDS} href='/apps/com.rileytestut.Delta' />
+  }
 }
 
 /** The news pages' grid (§19.3): one column on a phone, two on a tablet, three on a desktop. */

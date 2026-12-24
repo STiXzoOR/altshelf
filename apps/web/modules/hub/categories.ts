@@ -50,6 +50,9 @@ const ICONS: Record<Category, IconSvgElement> = {
   utilities: Wrench01Icon
 }
 
+/** The glyph for a category the catalogue stored, with Other's for one this build has no glyph for. */
+export const categoryIcon = (category: string): IconSvgElement => ICONS[category as Category] ?? ICONS.other
+
 /**
  * The colour of each category's tile on the home, as canonical oklch through the tint pair (ADR 0040): the App
  * Store paints its category tiles in a colour each, and these are the hues its tiles use for the nearest category
@@ -70,9 +73,6 @@ const TINTS: Record<Category, string | undefined> = {
 
 /** How many apps a category needs for a row in the sidebar: a shelf's worth. */
 export const CATEGORY_MINIMUM_APPS = 6
-
-/** The glyph for a category the catalogue stored, with Other's for one this build has no glyph for. */
-export const categoryIcon = (category: string): IconSvgElement => ICONS[category as Category] ?? ICONS.other
 
 /** English names for a story, which has no locale. A page uses the `app` namespace through `categoryKey`. */
 export const CATEGORY_LABELS: Record<Category, string> = {

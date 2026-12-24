@@ -41,14 +41,23 @@ export const Default: Story = {
   }
 }
 
-/** The sidebar's list form of the same choice, from the same component. */
-export const Rows: Story = {
+/** Icons before the words, and more segments than a phone has room for: the control scrolls to the screen's edge. */
+export const WithIcons: Story = {
   render: () => {
     const [value, setValue] = React.useState<'all' | 'pal' | 'classic'>('all')
 
+    return <Segmented label='Store' value={value} onValueChange={setValue} options={STORES} />
+  }
+}
+
+/** In a sheet or a dialog, which is glass already: a solid track, and no bleed past the panel's padding. */
+export const OnAPanel: Story = {
+  render: () => {
+    const [value, setValue] = React.useState<'system' | 'light' | 'dark'>('system')
+
     return (
-      <div className='max-w-52'>
-        <Segmented label='Store' value={value} onValueChange={setValue} options={STORES} variant='rows' />
+      <div className='max-w-xs rounded-4xl bg-popover p-5'>
+        <Segmented label='Appearance' value={value} onValueChange={setValue} options={APPEARANCE} surface='panel' />
       </div>
     )
   }

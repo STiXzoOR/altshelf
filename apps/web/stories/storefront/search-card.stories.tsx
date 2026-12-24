@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { CLIP, DELTA, LISTINGS } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, LABEL_WORDS, LISTINGS } from '@altshelf/constants/test-support/catalog'
 import { SearchCard } from '@/components/storefront/search-card'
 
 /**
@@ -10,7 +10,7 @@ const meta: Meta<typeof SearchCard> = {
   title: 'Storefront/Search card',
   component: SearchCard,
   parameters: { layout: 'padded' },
-  args: { listing: DELTA, label: 'View', revealLabel: 'Show', href: '/apps/delta' }
+  args: { listing: DELTA, label: 'View', labelWords: LABEL_WORDS, revealLabel: 'Show', href: '/apps/delta' }
 }
 
 export default meta
@@ -40,6 +40,7 @@ export const InAGrid: Story = {
           <SearchCard
             listing={listing}
             label='View'
+            labelWords={LABEL_WORDS}
             revealLabel='Show'
             href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
           />

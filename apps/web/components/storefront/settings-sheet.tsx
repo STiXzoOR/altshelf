@@ -15,9 +15,10 @@ import {
 } from '@altshelf/ui/components/responsive-dialog'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
-import { Segmented, type SegmentedOption } from '@/components/storefront/segmented'
+import { Segmented } from '@/components/storefront/segmented'
 import { usePreference } from '@/hooks/use-preference'
 import { Link } from '@/i18n/navigation'
+import type { SegmentedOption } from '@/modules/shell/options'
 import type { SensitiveMode } from '@/modules/shell/preferences'
 
 /**
@@ -109,6 +110,7 @@ export function AppearanceControl(props: AppearanceControlProps) {
       value={props.options.find((option) => option.value === theme.theme)?.value ?? 'system'}
       onValueChange={(value) => theme.setTheme(value)}
       options={props.options}
+      surface='panel'
     />
   )
 }
@@ -129,6 +131,7 @@ function SensitiveControl(props: Pick<SettingsSheetProps, 'words'>) {
         { value: 'blur', label: props.words.sensitiveBlur },
         { value: 'show', label: props.words.sensitiveShow }
       ]}
+      surface='panel'
     />
   )
 }

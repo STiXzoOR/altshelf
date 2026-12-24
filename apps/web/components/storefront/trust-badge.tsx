@@ -10,12 +10,12 @@ import { Badge } from '@altshelf/ui/components/badge'
  * An unknown level renders nothing rather than an empty badge, because an empty badge is a visual claim that
  * something was checked.
  */
-/** Which of the registry's own badge variants carries each level. */
+/** The two a publisher's own work or the maintainers stand behind are in the key colour; the other two are quiet. */
 const VARIANT = {
-  official: 'default',
-  developer: 'secondary',
-  community: 'outline',
-  unverified: 'ghost'
+  official: 'trust',
+  developer: 'trust',
+  community: 'label',
+  unverified: 'label'
 } as const
 
 export interface TrustLabels {

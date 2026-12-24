@@ -38,11 +38,11 @@ describe("a source's apps", () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
   })
 
-  it("keeps 20px between lockups from lg, as the App Store's room does", async () => {
+  it('keeps 28px between the columns of lockups, and no gap between rows the hairlines already part', async () => {
     const view = render(await AppsPage(params()))
 
-    expect(view.container.querySelector('[data-slot="app-list"]')).toHaveClass('lg:gap-x-5')
-    expect(view.container.querySelector('[data-slot="app-list"]')).not.toHaveClass('lg:gap-x-10')
+    expect(view.container.querySelector('[data-slot="app-list"]')).toHaveClass('sm:gap-x-7')
+    expect(view.container.querySelector('[data-slot="app-list"]')).not.toHaveClass('gap-2', 'lg:gap-y-6')
   })
 
   it('lists every app the source carries', async () => {

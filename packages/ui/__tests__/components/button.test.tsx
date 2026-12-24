@@ -18,33 +18,43 @@ import { Button, buttonVariants } from '@altshelf/ui/components/button'
 const classes = (options: Parameters<typeof buttonVariants>[0]): string[] => buttonVariants(options).split(/\s+/)
 
 describe('the pill', () => {
-  it('is the key colour as words on six per cent of itself, ten under the pointer, seven pressed', () => {
+  it('is the key colour as words on 12 % of itself, 16 under the pointer, 14 pressed', () => {
     const pill = classes({ variant: 'pill', size: 'pill' })
 
     for (const expected of [
       'rounded-full',
       'text-primary',
       'font-bold',
-      'bg-primary/6',
-      'hover:bg-primary/10',
-      'active:bg-primary/7'
+      'bg-primary/12',
+      'hover:bg-primary/16',
+      'active:bg-primary/14'
     ]) {
       expect(pill).toContain(expected)
     }
   })
 
-  it('multiplies the alphas by a third in dark, as apps.apple.com does', () => {
+  it('is stronger in dark, where the mint reads lighter: 17, 21 and 19 %', () => {
     const pill = classes({ variant: 'pill', size: 'pill' })
 
-    for (const expected of ['dark:bg-primary/8', 'dark:hover:bg-primary/13', 'dark:active:bg-primary/9']) {
+    for (const expected of ['dark:bg-primary/17', 'dark:hover:bg-primary/21', 'dark:active:bg-primary/19']) {
       expect(pill).toContain(expected)
     }
   })
 
-  it("is 32px tall at 7 × 16 with the App Store's 13px bold from sm, and iOS's 28px with 15px below", () => {
+  it('is 30px tall, 28 on a desktop, never narrower than 72, with its word at 15px on every device', () => {
     const pill = classes({ variant: 'pill', size: 'pill' })
 
-    for (const expected of ['h-8', 'px-4', 'text-headline']) {
+    for (const expected of ['h-7.5', 'desktop:h-7', 'min-w-18', 'px-4', 'text-body']) {
+      expect(pill).toContain(expected)
+    }
+    // `text-headline` is 13 on a desktop.
+    expect(pill).not.toContain('text-headline')
+  })
+
+  it('answers a finger 8px beyond what is drawn, which is 44 at least', () => {
+    const pill = classes({ variant: 'pill', size: 'pill' })
+
+    for (const expected of ['relative', 'after:absolute', 'after:-inset-2']) {
       expect(pill).toContain(expected)
     }
   })
@@ -64,17 +74,13 @@ describe('the pill', () => {
     }
   })
 
-  it('has a small size for the chart card', () => {
-    const small = classes({ variant: 'pill', size: 'pill-sm' })
-
-    // The charts dump, 2026-09-06: 11 / 14 bold at 7 × 16, 28 tall.
-    for (const expected of ['h-7', 'px-4', 'text-subhead', 'font-bold']) {
-      expect(small).toContain(expected)
-    }
+  it('comes in one size, and there is no smaller one', () => {
+    // @ts-expect-error — the size is gone
+    expect(buttonVariants({ size: 'pill-sm' })).not.toContain('text-subhead')
   })
 })
 
-describe('the other three App Store pills', () => {
+describe('the other pills', () => {
   it('filled is the key colour under white, three per cent darker under the pointer, six pressed', () => {
     const filled = classes({ variant: 'filled', size: 'pill' })
 
@@ -121,19 +127,11 @@ describe('the other three App Store pills', () => {
       expect(tinted).toContain(expected)
     }
   })
-
-  it('dark is black at a quarter, for light artwork', () => {
-    const dark = classes({ variant: 'dark', size: 'pill' })
-
-    for (const expected of ['rounded-full', 'bg-black/25', 'text-white', 'hover:bg-black/33', 'active:bg-black/25']) {
-      expect(dark).toContain(expected)
-    }
-  })
 })
 
 describe('what no button does any more', () => {
   it('translates nothing on press — the App Store presses are a darker ground', () => {
-    for (const variant of ['default', 'outline', 'pill', 'filled', 'glass', 'tinted', 'dark'] as const) {
+    for (const variant of ['default', 'outline', 'pill', 'filled', 'glass', 'tinted'] as const) {
       expect(buttonVariants({ variant })).not.toContain('translate-y-px')
     }
   })
@@ -141,6 +139,13 @@ describe('what no button does any more', () => {
   it('has no tint outline: nothing draws it', () => {
     // @ts-expect-error — the variant is gone
     expect(buttonVariants({ variant: 'tint-outline' })).not.toContain('border-tint-foreground/40')
+  })
+
+  it('has no pill for a bare tint or for light artwork: clear glass is the one control on a publisher’s colour', () => {
+    // @ts-expect-error — the variant is gone
+    expect(buttonVariants({ variant: 'tint' })).not.toContain('bg-tint-foreground')
+    // @ts-expect-error — the variant is gone
+    expect(buttonVariants({ variant: 'dark' })).not.toContain('bg-black/25')
   })
 })
 

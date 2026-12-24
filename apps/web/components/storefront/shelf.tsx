@@ -41,20 +41,17 @@ interface ShelfProps {
   previousLabel?: string
   nextLabel?: string
   /**
-   * `apps.apple.com`'s `pagination-dots` at the card's foot, one per child, from `xl`. The current dot follows the
-   * scroll, and pressing one scrolls to that card. Drawn only for more than one child.
+   * One dot per child on a pill of glass under the strip. The current dot follows the scroll, and pressing one scrolls
+   * to that card. Drawn only for more than one child, and seen only where the strip scrolls.
    */
   dots?: boolean | undefined
   /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
   pagesLabel?: string
   pageLabel?: (page: number) => string
   /**
-   * `gutter`, the default: the strip runs under the gutter and its cards start at it. `hero`: the App Store's
-   * hero carousel, full-bleed on a phone; from `sm` its list is padded by the gutter like every other strip — the
-   * tablet's card is 524 wide at 285 in the grouping dump, the 554 at 270 being the item's 15px shadow bleed.
+   * Told which card the strip has come to rest on, so something outside it can follow. Not told of the cards it passes:
+   * what follows may be a blur, and one for each would be painted while the strip moves.
    */
-  inset?: 'gutter' | 'hero' | undefined
-  /** Told which card the strip is on whenever that changes, so something outside the strip can follow it. */
   onPageChange?: ((index: number) => void) | undefined
   className?: string | undefined
 }
@@ -80,11 +77,21 @@ const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as cons
 /** `--grid-column-gap-*`: 10px between columns below `lg` and 20 from it (the Apps dump at 390, 834 and 1440). */
 const GAP = 'shelf-gap-2.5 lg:shelf-gap-5'
 
-/** `.pagination-dots__list`: at most seven 20px dots in view, the list 160 wide and scrolled to keep the current one in. */
+/** At most seven dots in view, 24px apart, the list scrolled to keep the current one in. */
 const DOTS_IN_VIEW = 7
-const DOT = 20
+const DOT = 24
+
+/** How long without a scroll is a rest. `scrollend` is not in every Safari we support. */
+const REST = 100
 
 const defaultPageLabel = (page: number): string => `Page ${page}`
+
+/** How far one card is from the next, or the strip's own width where nothing has been laid out. */
+function stepOf(list: HTMLElement): number {
+  const [first, second] = list.children
+  const apart = first instanceof HTMLElement && second instanceof HTMLElement ? second.offsetLeft - first.offsetLeft : 0
+  return Math.max(1, apart > 0 ? apart : list.clientWidth)
+}
 
 export function Shelf(props: ShelfProps) {
   const listRef = React.useRef<HTMLDivElement>(null)
@@ -92,10 +99,11 @@ export function Shelf(props: ShelfProps) {
   const [current, setCurrent] = React.useState(0)
   const [edges, setEdges] = React.useState({ start: true, end: true })
   const count = React.Children.count(props.children)
+  const [scrolls, setScrolls] = React.useState(true)
   const dots = props.dots === true && count > 1
   const dotsRef = React.useRef<HTMLDivElement>(null)
-  // Which dot the 160px window starts on: the current dot kept in the middle where it can be, as the App Store's
-  // list scrolls, so the dots at the window's edges are the ones that shrink.
+  // Which dot the window starts on: the current dot kept in the middle where it can be, as the App Store's list
+  // scrolls, so the dots at the window's edges are the ones that shrink.
   const window = Math.max(0, Math.min(current - Math.floor(DOTS_IN_VIEW / 2), count - DOTS_IN_VIEW))
 
   // Assigned rather than `scrollTo`, which jsdom lacks; the list's `scroll-smooth` makes the assignment glide.
@@ -105,11 +113,11 @@ export function Shelf(props: ShelfProps) {
     }
   }, [window])
 
-  /** The disc's scale: .45, and .3 at the window's edge when more dots lie beyond it, as iOS's page control. */
+  /** A dot is smaller at the window's edge when more lie beyond it, as in iOS's page control. */
   const scaleOf = (index: number): string => {
     const beyondStart = window > 0 && index === window
     const beyondEnd = window + DOTS_IN_VIEW < count && index === window + DOTS_IN_VIEW - 1
-    return beyondStart || beyondEnd ? 'scale-30' : 'scale-45'
+    return beyondStart || beyondEnd ? 'scale-60' : 'scale-100'
   }
 
   function page(direction: 1 | -1): void {
@@ -125,7 +133,7 @@ export function Shelf(props: ShelfProps) {
     if (list === null) {
       return
     }
-    list.scrollTo({ left: index * list.clientWidth, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+    list.scrollTo({ left: index * stepOf(list), behavior: prefersReducedMotion ? 'auto' : 'smooth' })
   }
 
   // The current dot and the paddles' states are read off the scroll rather than kept beside it: a swipe, a
@@ -138,14 +146,27 @@ export function Shelf(props: ShelfProps) {
       return
     }
     let reported: number | undefined
-    const follow = () => {
-      const width = Math.max(1, list.clientWidth)
-      const index = Math.round(list.scrollLeft / width)
-      setCurrent(index)
-      setEdges({ start: list.scrollLeft <= 0, end: list.scrollLeft + list.clientWidth >= list.scrollWidth - 1 })
+    let rest: ReturnType<typeof setTimeout> | undefined
+    const report = (index: number) => {
       if (index !== reported) {
         reported = index
         onPageChange?.(index)
+      }
+    }
+    const follow = () => {
+      const overflows = list.scrollWidth > list.clientWidth
+      const end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1
+      // With two cards in view the last is reached before it is first in the strip.
+      const index = overflows && end ? count - 1 : Math.round(list.scrollLeft / stepOf(list))
+      setCurrent(index)
+      // A strip that has not been laid out measures nothing, and is taken to scroll.
+      setScrolls(overflows || list.clientWidth === 0)
+      setEdges({ start: list.scrollLeft <= 0, end })
+      clearTimeout(rest)
+      if (reported === undefined) {
+        report(index)
+      } else {
+        rest = setTimeout(() => report(index), REST)
       }
     }
     follow()
@@ -153,6 +174,7 @@ export function Shelf(props: ShelfProps) {
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(follow)
     observer?.observe(list)
     return () => {
+      clearTimeout(rest)
       list.removeEventListener('scroll', follow)
       observer?.disconnect()
     }
@@ -184,7 +206,6 @@ export function Shelf(props: ShelfProps) {
         aria-label={props.label}
         className={cn(
           STRIP,
-          props.inset === 'hero' && 'px-0 scroll-px-0 sm:px-6.25 sm:scroll-px-6.25',
           props.columns === undefined
             ? 'flex gap-3 lg:gap-5'
             : cn('grid grid-flow-col gap-y-6 *:min-w-0', props.gap ?? GAP, ROWS[props.rows ?? 1], props.columns)
@@ -197,14 +218,17 @@ export function Shelf(props: ShelfProps) {
           data-slot='shelf-dots'
           role='group'
           aria-label={props.pagesLabel ?? 'Pages'}
-          // `.pagination-dots.on-dark-background`: from `xl` only, on clear glass, 3 × 6, centred with its foot 13px
-          // above the card's (the grouping dump: 26 tall at 501 in a card of 540).
-          className='absolute bottom-3.25 left-1/2 z-10 hidden -translate-x-1/2 rounded-full px-1.5 py-0.75 material-clear xl:flex'
+          // With every card in view there is nothing to page to. Its row stays, or what is under it would jump.
+          className={cn(
+            'mx-auto mt-3 flex h-7 w-fit items-center rounded-full px-1.5 material-glass',
+            !scrolls && 'invisible'
+          )}
         >
           <div
             ref={dotsRef}
             data-slot='shelf-dots-list'
-            className='no-scrollbar flex max-w-40 overflow-hidden scroll-smooth motion-reduce:scroll-auto'
+            // It clips the dots beyond its window, so its padding holds what a finger needs around the ones in it.
+            className='no-scrollbar -my-2.5 flex max-w-43 overflow-hidden scroll-smooth py-2.5 motion-reduce:scroll-auto'
           >
             {Array.from({ length: count }, (_, index) => (
               <button
@@ -214,16 +238,17 @@ export function Shelf(props: ShelfProps) {
                 aria-label={(props.pageLabel ?? defaultPageLabel)(index + 1)}
                 aria-current={index === current ? 'true' : undefined}
                 onClick={() => pageTo(index)}
-                // `.pagination-dots__dot`: a 20px target whose 20px disc is scaled to 0.45 — the App Store's 9px dot
-                // with the finger's target around it.
-                className='group/dot grid size-5 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/60'
+                className='group/dot relative grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1 outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring'
               >
                 <span
                   aria-hidden='true'
                   className={cn(
-                    'size-5 rounded-full transition-[transform,background-color] duration-100 motion-reduce:transition-none',
+                    // Its width and its colour change at once: moving either lays out and paints the glass every frame.
+                    'h-1.75 rounded-full transition-[scale] duration-300 motion-reduce:transition-none',
                     scaleOf(index),
-                    index === current ? 'bg-white' : 'bg-white/30 group-hover/dot:bg-white/40'
+                    index === current
+                      ? 'w-4.5 bg-foreground'
+                      : 'w-1.75 bg-muted-foreground group-hover/dot:bg-foreground'
                   )}
                 />
               </button>

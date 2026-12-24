@@ -1,4 +1,5 @@
 import type { Listing } from '@altshelf/constants/catalog'
+import type { Label } from '@altshelf/constants/labels'
 import { Button } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { EmptyState } from '@/components/storefront/empty-state'
@@ -11,6 +12,8 @@ interface SearchResultsProps {
   getLabel: string
   emptyTitle: string
   emptyBody: string
+  /** What each label is called, for every card. */
+  labelWords: Readonly<Record<Label, string>>
   revealLabel: string
   pending?: boolean
   /** The way to the rest, when the first page was not the whole answer. */
@@ -48,6 +51,7 @@ export function SearchResults(props: SearchResultsProps) {
                 listing={listing}
                 label={props.getLabel}
                 href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
+                labelWords={props.labelWords}
                 revealLabel={props.revealLabel}
               />
             </li>

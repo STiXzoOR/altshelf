@@ -108,5 +108,9 @@ on a connection of its own, two requests per page after the one that filled the 
 - The proxy no longer sees every request, so three things it did are gone: the `Link` header that announced each page's
   other language (the sitemap still does), the cookie that remembered a language from a link that was only followed, and
   the header that told a page its locale. Every page and every `generateMetadata` calls `setRequestLocale`.
-- A share image's address carries the internal path, with the store in it. A crawler has no cookie, so it is always
-  `all`. A canonical link never carries it.
+- A share image's address is its page's with `opengraph-image` after it, in the page's language, and the store is
+  nowhere in it (amended 2026-12-23). Next would write the place of the file in the tree, so every page names its image
+  itself and a rewrite maps the address to `all`, whatever the cookie says. The files stand outside `(hub)`, because
+  inside a route group Next adds a hash to the address.
+- A share card drawn without an icon that did not come is kept for 60 seconds, and a whole one until the next
+  deployment.
