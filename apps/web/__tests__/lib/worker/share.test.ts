@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { takeShared } from '@/lib/shared'
+import { forgetShared, readShared } from '@/lib/shared'
 import { keepShared } from '@/lib/worker/share'
 import { stubCaches } from '../../helpers/caches'
 
@@ -17,21 +17,22 @@ describe('a link shared to the installed app', () => {
 
     expect(answer.status).toBe(303)
     expect(answer.headers.get('location')).toBe('/share')
-    expect(await takeShared()).toEqual({ title: 'A source', text: 'https://example.com/apps.json' })
+    expect(await readShared()).toEqual({ title: 'A source', text: 'https://example.com/apps.json' })
   })
 
-  it('is read once', async () => {
+  it('is there until it is forgotten', async () => {
     await keepShared(post({ url: 'https://example.com/apps.json' }))
-    await takeShared()
+    expect(await readShared()).toEqual({ url: 'https://example.com/apps.json' })
+    await forgetShared()
 
-    expect(await takeShared()).toBeUndefined()
+    expect(await readShared()).toBeUndefined()
   })
 
   it('takes the place of the one before it', async () => {
     await keepShared(post({ url: 'https://example.com/one.json' }))
     await keepShared(post({ url: 'https://example.com/two.json' }))
 
-    expect(await takeShared()).toEqual({ url: 'https://example.com/two.json' })
+    expect(await readShared()).toEqual({ url: 'https://example.com/two.json' })
   })
 
   it('opens the page all the same when nothing can be read or kept', async () => {

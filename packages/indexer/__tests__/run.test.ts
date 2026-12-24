@@ -382,7 +382,6 @@ describe('indexAll and what it recomputes', () => {
     })
   })
 
-  // A dropped app is in no feed any more, so "every bundle id any source carries" does not name it.
   // An earlier release kept the spaces, so its snapshot has an app and an address for each spelling.
   it('makes one app of the spellings an older snapshot holds, and leaves none of their addresses', async () => {
     await withTestDb(async (db) => {
@@ -405,6 +404,7 @@ describe('indexAll and what it recomputes', () => {
     })
   })
 
+  // A dropped app is in no feed any more, so "every bundle id any source carries" does not name it.
   it('still removes an app its feed dropped when it recomputes the whole catalogue', async () => {
     await withTestDb(async (db) => {
       await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a', 'com.b']))])).deps)

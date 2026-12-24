@@ -29,6 +29,8 @@ const PAGES = [
   '/sources/stix/apps/com.rileytestut.Delta',
   '/sources/stix/apps/com.rileytestut.Delta/versions',
   '/apps/org.dolphin-emu.dolphinios',
+  '/apps/in.umango.xml',
+  '/sources/stix/apps/in.umango.xml',
   '/offline'
 ]
 

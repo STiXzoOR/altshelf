@@ -1096,6 +1096,15 @@ describe('what the sitemap reads', () => {
     })
   })
 
+  it('leaves out a source with no apps, whose page has nothing to find, and still knows it when it is shared', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { appCount: 0 })
+
+      expect(await sourceChangesOf()).toEqual([])
+      expect(Object.values(await sourceIdsOf())).toEqual([SLUG])
+    })
+  })
+
   it('leaves a blocked source out', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { blocked: true })

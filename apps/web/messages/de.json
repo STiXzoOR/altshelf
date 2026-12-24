@@ -10,6 +10,8 @@
     "games": "Spiele",
     "emulators": "Emulatoren",
     "gamesLede": "Alle Spiele aus allen Quellen, die AltShelf indexiert.",
+    "allGames": "Alle Spiele",
+    "allGamesLede": "Alle Spiele in einer Liste, nach Anzahl der Quellen, nach Datum oder nach Name.",
     "emulatorsLede": "Alle Emulatoren aus allen Quellen, die AltShelf indexiert.",
     "sources": "Quellen",
     "news": "Neuigkeiten",

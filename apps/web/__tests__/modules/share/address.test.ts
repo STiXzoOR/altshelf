@@ -36,6 +36,18 @@ describe('the address in what was shared', () => {
   })
 })
 
+describe('a very long text', () => {
+  it('is read as quickly as any, and an address of no sensible length is none', () => {
+    const start = performance.now()
+
+    expect(sharedAddress({ text: `https://example.com/${'.'.repeat(50_000)}a` })).toBeUndefined()
+    expect(sharedAddress({ text: `${'.'.repeat(50_000)} https://example.com/apps.json` })?.href).toBe(
+      'https://example.com/apps.json'
+    )
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+})
+
 describe('where a shared address leads', () => {
   const SOURCES = { 'example.com/apps.json': 'example' }
   const lead = (address: string) => sharedSource(new URL(address), SOURCES)

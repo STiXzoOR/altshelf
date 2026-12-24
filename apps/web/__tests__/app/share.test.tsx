@@ -62,6 +62,28 @@ describe('/share', () => {
     expect(asked).toEqual([])
   })
 
+  it.each([
+    ['https://altshelf.app/de/apps/com.rileytestut.Delta', '/apps/com.rileytestut.Delta'],
+    ['https://altshelf.app/de/sources?page=2', '/sources?page=2'],
+    ['https://altshelf.app/de', '/'],
+    ['https://altshelf.app/en-GB/games', '/games'],
+    // Only a whole segment is a language.
+    ['https://altshelf.app/design/apps', '/design/apps'],
+    ['https://altshelf.app/de//example.com/apps', '/example.com/apps']
+  ])('leaves the language of %s to the router, which adds the reader’s own', async (url, path) => {
+    await share({ url })
+    await open()
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(path))
+  })
+
+  it('does not send a reader round in a circle for its own address, in any language', async () => {
+    await share({ url: 'https://altshelf.app/de/share' })
+    await open()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'No link to open' })).toBeInTheDocument()
+  })
+
   it('never leaves the site for an address that only looks like a page of it', async () => {
     await share({ url: 'https://altshelf.app//example.com/apps' })
     await open()
@@ -94,6 +116,20 @@ describe('/share', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Couldn’t check this link' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Submit a source' })).toBeNull()
+  })
+
+  it('still has the link after it could not look, so a reload tries again', async () => {
+    server.use(http.get('*/api/source-ids', () => HttpResponse.error()))
+    await share({ url: 'https://example.com/apps.json' })
+    const first = await open()
+    await screen.findByRole('heading', { level: 1, name: 'Couldn’t check this link' })
+    first.unmount()
+    server.resetHandlers()
+
+    await open()
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/sources/example'))
+    await waitFor(async () => expect(await (await caches.open(SHARED_CACHE)).match(SHARED_KEY)).toBeUndefined())
   })
 
   it('is not for a search engine', async () => {

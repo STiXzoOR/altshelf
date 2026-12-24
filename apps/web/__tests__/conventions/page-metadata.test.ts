@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { join } from 'node:path'
 import { globSync } from 'tinyglobby'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { NOTHING, resetCatalog, stubCatalog } from '../helpers/catalog.ts'
 import { EMPTY, resetHub, stubHub } from '../helpers/hub.ts'
 
@@ -64,8 +64,11 @@ const titleOf = (metadata: Metadata): string =>
     : String(metadata.title ?? '')
 
 const found = pages.filter((page) => !REDIRECTS.includes(page) && !HIDDEN.includes(page))
-/** The list in Games is the whole of what its page shows a part of, under the same name and with the same address. */
-const NAMED_ALIKE = ['games/[...list]']
+
+/** Every page at once and before any test is timed: on a cold machine that alone is longer than a test may take. */
+beforeAll(async () => {
+  await Promise.all(Object.values(modules).map((load) => load()))
+}, 120_000)
 
 afterEach(() => {
   resetHub()
@@ -88,9 +91,7 @@ describe('every page a search engine may find', () => {
   })
 
   it('has a title no other page has', async () => {
-    const titles = await Promise.all(
-      found.filter((page) => !NAMED_ALIKE.includes(page)).map(async (page) => titleOf(await metadataOf(page)))
-    )
+    const titles = await Promise.all(found.map(async (page) => titleOf(await metadataOf(page))))
 
     expect(titles.toSorted()).toEqual([...new Set(titles)].toSorted())
   })
@@ -129,12 +130,13 @@ describe('the further pages of a list', () => {
     ['categories/[category]/[[...list]]', { list: ['recent'] }, {}, '/categories/utilities', 'Utilities'],
     [
       'categories/[category]/[[...list]]',
-      { list: ['recent', '2'] },
+      { list: ['sources', '2'] },
       {},
-      '/categories/utilities/recent/2',
+      '/categories/utilities/sources/2',
       'Utilities, page 2'
     ],
-    ['games/[...list]', { list: ['name', '3'] }, {}, '/games/name/3', 'Games, page 3'],
+    ['games/[...list]', { list: ['name'] }, {}, '/games/sources', 'All games'],
+    ['games/[...list]', { list: ['sources', '3'] }, {}, '/games/sources/3', 'All games, page 3'],
     ['sources', {}, { page: '2' }, '/sources?page=2', 'Sources, page 2'],
     // The same sources again, in part.
     ['sources', {}, { page: '2', trust: 'official' }, '/sources', 'Sources']
@@ -146,6 +148,24 @@ describe('the further pages of a list', () => {
     expect(metadata.alternates?.canonical).toBe(canonical)
     expect(titleOf(metadata)).toBe(title)
   })
+
+  it.each([
+    ['categories/[category]/[[...list]]', 'recent'],
+    ['categories/[category]/[[...list]]', 'name'],
+    ['games/[...list]', 'recent'],
+    ['games/[...list]', 'name']
+  ])(
+    '/%s says that page 2 by %s is not for a search engine: it is the same apps in another order',
+    async (page, order) => {
+      const long = { listings: [], total: 500, nextOffset: null }
+      stubHub({ search: () => Promise.resolve(long) })
+      const metadata = await metadataOf(page, { list: [order, '2'] })
+
+      expect(metadata.robots).toEqual({ index: false, follow: true })
+      expect(metadata.alternates).toBeUndefined()
+      expect(await metadataOf(page, { list: [order] })).not.toHaveProperty('robots')
+    }
+  )
 
   it('has no address for a page of the directory past its end', async () => {
     stubHub({ directory: () => Promise.resolve({ sources: [], total: 30 }) })

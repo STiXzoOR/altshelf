@@ -3557,7 +3557,7 @@ Task 10.
 - [x] Failing tests:
   - Today carries `WebSite` with its `SearchAction` on `/search?q=`, and `Organization` with the icon;
   - an app page carries `SoftwareApplication`: name, description, image, `operatingSystem`, `applicationCategory`,
-    `softwareVersion`, `datePublished`, `author`, `offers` at price 0 and its canonical address. It carries **no rating
+    `softwareVersion`, `dateModified`, `author`, `offers` at price 0 and its canonical address. It carries **no rating
     and no review**: AltShelf has none, and never invents one. An app that needs a Patreon pledge has no `offers`;
   - a source, a category, Games, Apps and a source's apps carry `CollectionPage` with an `ItemList`; everything below
     the root carries `BreadcrumbList`;
@@ -3587,6 +3587,9 @@ Decided while building (2026-12-24):
   catalogues, so German is announced on the day it is whole.
 - `/sitemap.xml` is an index. Its files are at the root (`/sitemap-pages.xml`, `/sitemap-apps-1.xml`), because one in a
   folder speaks only for that folder. A page added without a line in `app/sitemaps/sitemap.ts` fails `sitemap.test.ts`.
+- `dateModified` and not `datePublished`: the date is the newest version's, and no feed says when an app first came out.
+- From page 2 a list in any order but its main one is `noindex`: it is the same apps again. A source with no apps is not
+  in the sitemap.
 
 ### Task 55: Phase I gate
 
@@ -3812,8 +3815,8 @@ describe('shouldOfferInstall', () => {
   `apps/web/__e2e-tests__/pwa.spec.ts`.
 
 - [x] Failing tests:
-  - the manifest has a fixed `id` and `scope`, `lang`, `dir`, `categories`, `display_override`, and `launch_handler`
-    that reuses the open window;
+  - the manifest has a fixed `id` and `scope`, `lang`, `dir`, `categories`, and `launch_handler` that reuses the open
+    window;
   - `shortcuts` for Search, Games and Sources, each with its icon;
   - `screenshots`, four narrow and three wide, each with a label, of the built site's own pages: this is what the
     install dialog on Android and desktop Chrome shows;
@@ -3831,15 +3834,15 @@ Decided while building (2026-12-24):
   (`pnpm --filter @altshelf/web capture:install`) and their tests are there, and the manifest announces only pictures
   that exist. Taking them is a step of Task 62a.
 - iOS reads `id`, the names, `start_url`, `scope`, `display`, `icons` and `theme_color`. It ignores `lang`, `dir`,
-  `description`, `background_color`, `categories`, `display_override`, `launch_handler`, `shortcuts`, `screenshots` and
-  `share_target` (MDN's compatibility data, 2026-12-17). No browser reads `categories`; app stores that list web apps
-  do.
+  `description`, `background_color`, `categories`, `launch_handler`, `shortcuts`, `screenshots` and `share_target`
+  (MDN's compatibility data, 2026-12-17). No browser reads `categories`; app stores that list web apps do.
 - Fifty-eight launch screens weigh 249 KB, and the links to them add 0.8 KB to a page once it is compressed. An iPhone
   on its side has none.
 - A shared link is posted to `/share`, where the service worker keeps it on the device. The page looks it up in the
   whole list of sources (`/api/source-ids`), so the server never learns which one it was. Without the worker the post
   reaches the server, which reads nothing of it and answers with the page, and that says there is no link; an installed
   app has the worker.
+- No `display_override`: it would name `standalone` and the fallback `standalone` already has.
 
 ### Task 58b: a new version arrives politely
 

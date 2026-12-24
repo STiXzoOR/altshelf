@@ -202,7 +202,7 @@ export interface HubRepository {
   appChanges(part: CatalogPart): Promise<readonly Change[]>
   /** Every source's slug by the identity of its feed's address (`@altshelf/core/source-id`). */
   sourceIds(): Promise<Readonly<Record<string, string>>>
-  /** Every source by its slug, and when its feed last changed. */
+  /** Every source that has apps, by its slug, and when its feed last changed. */
   sourceChanges(): Promise<readonly Change[]>
   /** The home page's top sources, in the directory's order (§19.7). */
   topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>

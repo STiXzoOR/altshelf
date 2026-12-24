@@ -31,7 +31,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
     description: t('metaApps', { name: source.name }),
     canonical: `/sources/${source.slug}/apps`,
     isMature: source.sensitive,
-    isResults: queryIn(await props.searchParams) !== ''
+    isLeftOut: queryIn(await props.searchParams) !== ''
   })
 }
 

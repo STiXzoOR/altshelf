@@ -29,9 +29,12 @@ describe('the web app manifest', () => {
       scope: '/',
       lang: 'en-GB',
       dir: 'ltr',
-      categories: ['utilities', 'entertainment', 'games'],
-      display_override: ['standalone', 'minimal-ui']
+      categories: ['utilities', 'entertainment', 'games']
     })
+  })
+
+  it('names no second way to stand, because `standalone` falls back to the same one by itself', () => {
+    expect(manifest()).not.toHaveProperty('display_override')
   })
 
   it('opens a link in the window that is already there', () => {

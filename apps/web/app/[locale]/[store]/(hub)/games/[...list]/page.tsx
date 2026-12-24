@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/storefront/empty-state'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { permanentRedirect } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
-import { canonicalOf, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
+import { canonicalOf, isReordered, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
 import { sortedApps, SortedList } from '@/modules/hub/sorted-list'
 import { breadcrumbs, collection } from '@/modules/seo/structured-data'
 import { appLinks } from '@/modules/seo/trails'
@@ -29,10 +29,11 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/games
   const t = await getTranslations('hub')
 
   return pageMetadata({
-    title: place.page === 1 ? t('games') : t('metaPage', { title: t('games'), page: place.page }),
-    description: t('gamesLede'),
+    title: place.page === 1 ? t('allGames') : t('metaPage', { title: t('allGames'), page: place.page }),
+    description: t('allGamesLede'),
     canonical: canonicalOf(GAMES_LIST, place),
-    picture: GAMES_HREF
+    picture: GAMES_HREF,
+    isLeftOut: isReordered(place)
   })
 }
 
@@ -79,11 +80,14 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
         data={[
           collection({
             path: canonicalOf(GAMES_LIST, place),
-            name: t('games'),
-            description: t('gamesLede'),
+            name: t('allGames'),
+            description: t('allGamesLede'),
             items: appLinks(apps.listings)
           }),
-          breadcrumbs([{ name: t('games'), path: GAMES_HREF }])
+          breadcrumbs([
+            { name: t('games'), path: GAMES_HREF },
+            { name: t('allGames'), path: canonicalOf(GAMES_LIST, { order: 'sources', page: 1 }) }
+          ])
         ]}
       />
     </HubChrome>

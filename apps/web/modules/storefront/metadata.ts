@@ -23,8 +23,11 @@ interface PageMetadata {
   picture?: string | undefined
   /** What the page is about is labelled mature. */
   isMature?: boolean | undefined
-  /** The page holds the results of a search, of which there are as many as there are words. */
-  isResults?: boolean | undefined
+  /**
+   * Not for a search engine: the results of a search, of which there are as many as there are words, and the further pages
+   * of a list in another order, which are the same apps again.
+   */
+  isLeftOut?: boolean | undefined
 }
 
 /**
@@ -71,7 +74,7 @@ export async function pageMetadata(page: PageMetadata): Promise<Metadata> {
   return {
     title: titleText(page.title),
     description: descriptionText(page.description),
-    ...(page.isResults === true
+    ...(page.isLeftOut === true
       ? { robots: { index: false, follow: true } }
       : { alternates: { canonical: addressOf(await getLocale(), page.canonical) } }),
     ...(page.isMature === true ? { other: { rating: 'adult' } } : {}),

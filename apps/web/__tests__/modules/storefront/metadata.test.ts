@@ -69,8 +69,8 @@ describe('what a page tells a search engine', () => {
     expect(await pageMetadata({ ...NEWS, isMature: false })).not.toHaveProperty('other')
   })
 
-  it('keeps the results of a search out, with no address to stand for them', async () => {
-    const metadata = await pageMetadata({ ...NEWS, isResults: true })
+  it('keeps out what a search engine should not file, with no address to stand for them', async () => {
+    const metadata = await pageMetadata({ ...NEWS, isLeftOut: true })
 
     expect(metadata.robots).toEqual({ index: false, follow: true })
     expect(metadata).not.toHaveProperty('alternates')

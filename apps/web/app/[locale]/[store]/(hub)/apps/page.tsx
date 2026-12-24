@@ -24,7 +24,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps'
     title: query === '' ? t('browseTitle') : t('resultsFor', { query }),
     description: t('browseLede'),
     canonical: '/apps',
-    isResults: query !== ''
+    isLeftOut: query !== ''
   })
 }
 

@@ -36,7 +36,6 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    display_override: ['standalone', 'minimal-ui'],
     launch_handler: { client_mode: ['navigate-existing', 'auto'] },
     background_color: '#f5f5f7',
     theme_color: '#f5f5f7',
@@ -51,7 +50,8 @@ export default function manifest(): MetadataRoute.Manifest {
       shortcut('Sources', '/sources', 'sources')
     ],
     ...(pictures.length === 0 ? {} : { screenshots: pictures }),
-    // In the body and not in the address, so the service worker is the only one to see it (`lib/worker/share.ts`).
+    // In the body and not in the address, which would be logged and counted. The service worker answers it on the device
+    // (`lib/worker/share.ts`); without one it reaches our server, which reads none of it.
     share_target: {
       action: '/share',
       method: 'POST',
