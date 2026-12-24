@@ -140,6 +140,27 @@ test('a store chosen in one tab is the other tab’s as well', async ({ page, co
   await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('SideStore')
 })
 
+test('a store chosen in another tab leaves a form as it was filled in', async ({ page, context }) => {
+  await page.goto('/submit')
+  await page.locator('form[data-slot="submit-form"][data-hydrated]').waitFor()
+  const address = page.getByLabel('Source URL')
+  await address.fill('https://apps.example/half-writ')
+  const other = await context.newPage()
+  await other.setViewportSize({ width: 1280, height: 900 })
+  await other.goto('/')
+  await chooseStore(other, 'SideStore')
+
+  // It says the store at once, and has asked for nothing.
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('SideStore')
+  await page.waitForTimeout(1000)
+  await expect(address).toHaveValue('https://apps.example/half-writ')
+
+  // The page behind it is the new store's once the form has gone.
+  const brought = page.waitForResponse((response) => response.request().headers()['rsc'] === '1')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await brought
+})
+
 /** The switch brings the page again with every control made anew, and a reader at a keyboard stays where they were. */
 test.describe('the focus after a store switch', () => {
   test.skip(({ browserName }) => browserName === 'webkit', 'Safari leaves buttons out of the Tab order')

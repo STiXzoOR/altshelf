@@ -99,6 +99,31 @@ describe('not for your store', () => {
     expect(region).toBeEmptyDOMElement()
   })
 
+  it('leaves nothing behind for the next page', () => {
+    const view = render(
+      <>
+        <StoreNews />
+        <NotForYourStore key='before' line='Not available on SideStore' stores={[PAL]} />
+      </>
+    )
+    act(() => rememberStore('feather'))
+    view.rerender(
+      <>
+        <StoreNews />
+        <NotForYourStore key='after' line='Not available on Feather' stores={[PAL]} />
+      </>
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Not available on Feather')
+
+    view.rerender(
+      <>
+        <StoreNews />
+        <p>Another page</p>
+      </>
+    )
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
   it('is not read out on another page, long after a switch', () => {
     const view = render(<StoreNews />)
     act(() => rememberStore('feather'))

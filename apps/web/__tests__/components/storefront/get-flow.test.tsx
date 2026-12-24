@@ -685,6 +685,55 @@ describe('a press that waits for its answer', () => {
     expect(openLink).not.toHaveBeenCalled()
   })
 
+  it('is taken back by a panel that opens on another app', async () => {
+    // Its row says that SideStore takes it. Its copy says otherwise, so once pressed it opens the panel by itself.
+    const refused: ResolvedApp = { ...RESOLVED, name: 'Other', copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'] }] }
+    show(
+      <>
+        <GetButton target={appTarget(DELTA)} label='Get' />
+        <GetButton target={other} resolved={refused} label='Get' />
+      </>
+    )
+    await userEvent.click(get('Get Other'))
+    await userEvent.click(within(await sheet('Get Other')).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await userEvent.click(get())
+    await asks()
+    await userEvent.click(get('Get Other'))
+    await sheet('Get Other')
+    await answers()
+
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
+  it('gives up on an answer after ten seconds, once, and can be pressed again', async () => {
+    const limit = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+    show()
+    await userEvent.click(get())
+    await asks()
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(10_000)
+    act(() => limit.abort(new DOMException('too long', 'TimeoutError')))
+
+    const dialog = await sheet()
+    await within(dialog).findByRole('button', { name: 'Try again' })
+    // A reader has waited long enough: neither the press nor the panel asks a second time by itself.
+    expect(timeout).toHaveBeenCalledOnce()
+    expect(isTurning(screen.getByRole('button', { name: 'Get Delta', hidden: true }))).toBe(false)
+    expect(openLink).not.toHaveBeenCalled()
+
+    timeout.mockRestore()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    answer.clear()
+    await userEvent.click(get())
+    await asks()
+    await answers()
+    // As after any failed request: the pill asks again, and the panel has what it found.
+    await loaded(await sheet())
+  })
+
   it('stops turning where the answer does not come, and opens the panel to try again', async () => {
     server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.error()))
     show()

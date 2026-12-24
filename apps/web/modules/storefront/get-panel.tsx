@@ -113,7 +113,12 @@ interface InsideProps extends GetPanelProps {
 function Inside(props: InsideProps) {
   const t = useTranslations('get')
   const target = props.request.target
-  const query = useQuery({ ...targetQuery(target), enabled: props.request.resolved === undefined })
+  const query = useQuery({
+    ...targetQuery(target),
+    enabled: props.request.resolved === undefined,
+    // A press that failed has opened this to say so. It asks again when the reader does.
+    retryOnMount: false
+  })
   const resolved = props.request.resolved ?? query.data
   const isDesktop = props.device === 'desktop'
   const title = t(target.kind === 'source' ? 'addTitle' : isDesktop ? 'scanTitle' : 'title', { name: target.name })

@@ -37,5 +37,8 @@ export function useStoreNews(words: string): void {
       say(words)
     }
     switchedAt = undefined
+
+    // Its page has gone. The next one's words, where it has some, come after this.
+    return () => say('')
   }, [words])
 }

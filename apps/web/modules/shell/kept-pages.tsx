@@ -5,6 +5,7 @@ import { useParams, usePathname, useSearchParams } from 'next/navigation'
 import { useRouter } from '@/i18n/navigation'
 import { storeFromCookies } from '@/modules/shell/store-cookie'
 import { onStoreChosenElsewhere, settleStore } from '@/modules/shell/store-memory'
+import { whenNotTyping } from '@/modules/shell/typing'
 
 /**
  * What a page tells the service worker (`app/sw.ts`) about the pages it keeps.
@@ -133,10 +134,12 @@ function Keeper(props: KeepPageProps) {
       onStoreChosenElsewhere(() => {
         // The other tab has told the worker. This one has only its own list to drop.
         addresses.clear()
-        // Without an answer the router would open the address as a new document, and lose the page the reader has.
-        if (navigator.onLine && !isOfflinePage) {
-          router.refresh()
-        }
+        whenNotTyping(() => {
+          // Without an answer the router would open the address as a new document, and lose the page the reader has.
+          if (navigator.onLine && !isOfflinePage) {
+            router.refresh()
+          }
+        })
       }),
     [router, isOfflinePage]
   )
