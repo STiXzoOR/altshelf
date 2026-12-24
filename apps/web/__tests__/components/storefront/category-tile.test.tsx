@@ -53,7 +53,7 @@ describe('category-tile', () => {
 
     expect(shown.view.container.querySelector('[data-slot="category-tile-ground"]')).toBeNull()
     expect(shown.tile).toHaveClass('bg-tint')
-    expect(shown.tile.style.getPropertyValue('--tint')).toMatch(/^oklch\([\d.]+ 0\.17 255\)$/)
+    expect(shown.tile.style.getPropertyValue('--tint')).toBe('oklch(0.4216 0.1388 255)')
   })
 
   it('shows two of its apps in the corner, and its glyph when it has none to show', () => {

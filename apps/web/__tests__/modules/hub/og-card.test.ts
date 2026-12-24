@@ -2,7 +2,7 @@
 import { type MeasuredNode, Renderer } from '@takumi-rs/core'
 import type { Node } from '@takumi-rs/helpers'
 import { describe, expect, it } from 'vitest'
-import { contrast } from '@altshelf/core/colors'
+import { contrast, fitToSrgb, toOklchParts } from '@altshelf/core/colors'
 import { brandIconSvg } from '@altshelf/ui/brand/icon'
 import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
 import { tintPair } from '@/lib/tint'
@@ -95,6 +95,16 @@ describe('the ground', () => {
 
     expect(coloursOf(groundOf({ ...APP, tint }))[0]).toBe(tintPair(tint)?.tint)
   })
+
+  it.each(['oklch(0.5498 0.2718 297.43)', 'oklch(0.8479 0.1736 86.06)'])(
+    'keeps the hue of %s from its head to its foot',
+    (tint) => {
+      for (const colour of coloursOf(groundOf({ ...APP, tint }))) {
+        expect(fitToSrgb(colour), colour).toBe(colour)
+        expect(toOklchParts(colour)?.h).toBe(toOklchParts(tint)?.h)
+      }
+    }
+  )
 
   it('is the ink for a colour the feed made up', () => {
     expect(groundOf({ ...APP, tint: 'chartreuse-ish' })).toBe(groundOf(APP))

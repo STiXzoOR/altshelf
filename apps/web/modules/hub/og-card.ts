@@ -7,7 +7,7 @@
  * renderer itself, past every rule the site has about whom it asks.
  */
 import { container, image, type Node, text } from '@takumi-rs/helpers'
-import { toOklchParts } from '@altshelf/core/colors'
+import { fitToSrgb, toOklchParts } from '@altshelf/core/colors'
 import { brandIconSvg } from '@altshelf/ui/brand/icon'
 import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
 import { tintPair } from '@/lib/tint'
@@ -118,9 +118,11 @@ function groundOf(tint: string | undefined): string {
   const ink = BRAND_PALETTE.default
   const head = tintPair(tint)?.tint
   const parts = head === undefined ? null : toOklchParts(head)
-  return head === undefined || parts === null
+  // A darker colour holds less chroma, so the foot is fitted again or its hue turns.
+  const foot = parts === null ? null : fitToSrgb(`oklch(${Number((parts.l * FOOT).toFixed(4))} ${parts.c} ${parts.h})`)
+  return head === undefined || foot === null
     ? `linear-gradient(165deg, ${ink.groundTop.oklch}, ${ink.groundBottom.oklch})`
-    : `linear-gradient(165deg, ${head}, oklch(${Number((parts.l * FOOT).toFixed(4))} ${parts.c} ${parts.h}))`
+    : `linear-gradient(165deg, ${head}, ${foot})`
 }
 
 /** The title of a card: the name, or what the site says where it cannot be drawn. */

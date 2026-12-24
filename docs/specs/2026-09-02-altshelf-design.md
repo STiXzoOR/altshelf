@@ -1440,10 +1440,10 @@ colour pair, mapped in `@theme inline` as `--color-tint` and `--color-tint-foreg
 `text-tint-foreground` are ordinary utilities. A page that knows a publisher's colour sets both on the element that
 paints it, as an inline `style`, from `apps/web/lib/tint.ts`: `tintPair(tint)` takes the canonical oklch string the
 parser stored and returns the ground and a foreground that reaches AA on it. The foreground is white, as the App Store's
-hero text is; where white does not reach 4.5:1 the tint is moved along L only, towards black, until it does. Hue and
-chroma are the publisher's. Either white or black reaches AA on any colour, so a rule that tried black second would
-never darken anything and a pale tint would get a dark-text hero. The helper uses `@altshelf/core/colors`'s `parseTint`,
-`contrast` and `toOklchParts` and nothing new, so `@altshelf/core` is unchanged and needs no changeset.
+hero text is; where white does not reach 4.5:1 the tint is moved along L, towards black, until it does. The hue is the
+publisher's, and so is as much of the chroma as sRGB holds at that lightness (`fitToSrgb`, amended 2026-12-24). Either
+white or black reaches AA on any colour, so a rule that tried black second would never darken anything and a pale tint
+would get a dark-text hero. The colour maths is `@altshelf/core/colors`'s.
 
 **Never dimmed.** Text on the tint is solid `text-tint-foreground`, never an opacity or an alpha: the pair guarantees AA
 for solid white only, and browsers composite in gamma space, so white at 80 % over a ground that just passes lands near

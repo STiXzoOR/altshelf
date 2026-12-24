@@ -146,16 +146,16 @@ Rules that hold:
   and are enumerated there with their reasons; `prefers-contrast: more` lifts the secondary label further.
 - **A publisher's colour flows through `--tint` and `--tint-foreground` and nothing else.** The parser stores a feed's
   `tintColor` as canonical oklch; a page calls `tintPair` from `apps/web/lib/tint.ts`, which answers the ground and a
-  foreground that reaches AA on it — white, over the tint darkened along L alone until white reads on it — and sets both
-  as an inline `style` on the one element that paints them. That element is a hero, an editorial card, or a news card.
-  Rows, chips, links and text stay on the theme; the pill is the key colour as words on a tint of itself on every page,
-  whatever the publisher chose. The published defaults above are the key colour pair, which is what a page with no
-  publisher colour shows. Text on the tint is solid, never dimmed with opacity: the pair guarantees AA for solid white
-  only, and white at 80 % over a ground that just passes composites to about 3:1. The quieter lines are quieter by size
-  and weight. A product header and an editorial card are the exception, because both lay a shade over the tint: their
-  quieter lines are white at 80 %, a card's eyebrow at 85, and their controls clear glass. A control on a bare tint is
-  an outline in the foreground; never glass, which sits at 3:1 there, and never the key colour, which vanishes on a
-  ground that is the key colour.
+  foreground that reaches AA on it — white, over the tint darkened at its own hue until white reads on it, with no more
+  chroma than sRGB holds there — and sets both as an inline `style` on the one element that paints them. That element is
+  a hero, an editorial card, or a news card. Rows, chips, links and text stay on the theme; the pill is the key colour
+  as words on a tint of itself on every page, whatever the publisher chose. The published defaults above are the key
+  colour pair, which is what a page with no publisher colour shows. Text on the tint is solid, never dimmed with
+  opacity: the pair guarantees AA for solid white only, and white at 80 % over a ground that just passes composites to
+  about 3:1. The quieter lines are quieter by size and weight. A product header and an editorial card are the exception,
+  because both lay a shade over the tint: their quieter lines are white at 80 %, a card's eyebrow at 85, and their
+  controls clear glass. A control on a bare tint is an outline in the foreground; never glass, which sits at 3:1 there,
+  and never the key colour, which vanishes on a ground that is the key colour.
 - Over artwork whose colour nobody can predict — a screenshot, an icon blurred into a header — the words are white on a
   shade to black, and the pill is clear glass: `text-white`, `to-black/72`, `material-clear`. That is the one place a
   fixed colour is right, because the ground under it is not ours. Clear glass carries 35 % of black inside its own
