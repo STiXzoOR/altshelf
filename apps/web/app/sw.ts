@@ -151,6 +151,17 @@ self.addEventListener('install', (event) => {
   event.waitUntil(Promise.allSettled(kept))
 })
 
+/** Drops the pictures that only an older version of the site drew: a new one has a new name, and nothing else would. */
+async function dropOldPictures(): Promise<void> {
+  const cache = await caches.open('shell')
+  const old = (await cache.keys()).filter((request) => !KEPT_PICTURES.includes(new URL(request.url).pathname))
+  await Promise.all(old.map((request) => cache.delete(request, { ignoreVary: true })))
+}
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(dropOldPictures())
+})
+
 const network = new NetworkOnly()
 
 /** A navigation inside the site. A prefetch is left alone: nobody is waiting for it. */

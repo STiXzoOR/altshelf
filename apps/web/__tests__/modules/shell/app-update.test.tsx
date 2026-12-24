@@ -255,6 +255,25 @@ describe('a new version of the site', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['a form that was begun', <Form key='form' />],
+    ['a sheet that was opened', <div key='sheet' role='dialog' />]
+  ])('is no longer that press once it had to wait for the network: %s meanwhile holds it back', async (_, begun) => {
+    registration.waiting = new FakeWorker(NEXT)
+    const view = await show()
+    const button = await screen.findByRole('button', { name: 'Reload' })
+    online(false)
+    await userEvent.click(button)
+    expect(await screen.findByText(LATER, IN_TOAST)).toBeInTheDocument()
+    view.rerender(at('/', begun))
+    online(true)
+    await settle(800)
+    expect(reload).not.toHaveBeenCalled()
+
+    view.rerender(at('/'))
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
   it('reloads no tab without a network, whichever was pressed', async () => {
     await show()
     online(false)
@@ -462,7 +481,7 @@ describe('a kept page that was shown', () => {
 
     expect(await screen.findByText(PAGE_UPDATED, IN_TOAST)).toBeInTheDocument()
     expect(reload).not.toHaveBeenCalled()
-    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Reload' }))
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
   })
 
@@ -493,7 +512,7 @@ describe('a kept page that was shown', () => {
       return true
     }
     const view = await show()
-    const button = await screen.findByRole('button', { name: 'Show' })
+    const button = await screen.findByRole('button', { name: 'Reload' })
     view.rerender(at('/', <div role='dialog' />))
     await userEvent.click(button)
 

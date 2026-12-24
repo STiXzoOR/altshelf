@@ -3916,7 +3916,7 @@ messages in both catalogues; tests beside each, and `pwa.spec.ts`.
   so, the page is asked for again as soon as there is a network, and the two copies are compared by the deployment that
   Next writes on each document. The same one is the same page, and nothing happens.
 - A newer one takes the page's place by itself where the reader has not scrolled, pressed or typed and nothing is open.
-  Otherwise a toast says "This page has been updated" with "Show". The reload is answered with the copy that has just
+  Otherwise a toast says "This page has been updated" with "Reload". The reload is answered with the copy that has just
   come, so a slow network is waited for once.
 - A new worker is named by the commit and not by the deployment, so the daily deployment installs none. The page knows
   its own version (`ALTSHELF_REVISION`, which `next.config.ts` sets), and lets a worker of the same version in without a
@@ -3929,8 +3929,8 @@ messages in both catalogues; tests beside each, and `pwa.spec.ts`.
 
 - `/share` is never kept, because it reads the shared link once. A tab that is on it waits to reload until it has gone
   on.
-- "Reload" without a network waits for one and says so. The tab in which it was pressed then goes at once. Every other
-  waits until nothing is open in it.
+- "Reload" without a network waits for one and says so. A press that had no need to wait goes at once. Every other waits
+  until nothing is open in it.
 - A version is spoken of once. Closed is closed until the next one, in that tab.
 - The worker knows a kept page by the tab it was given to and not by its address.
 - The store apps' icons and the site's own are kept from the worker's installation (`lib/shell-pictures.ts`), which goes

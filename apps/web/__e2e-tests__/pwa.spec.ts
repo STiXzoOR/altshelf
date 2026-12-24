@@ -612,6 +612,21 @@ test.describe('a new deployment', () => {
     })
   }
 
+  test('takes away the icons it does not have any more, and keeps its own', async ({ page }) => {
+    const held = () =>
+      page.evaluate(async () => {
+        const keys = await (await caches.open('shell')).keys()
+        return keys.map((request) => new URL(request.url).pathname).toSorted()
+      })
+    await page.evaluate(async () => await (await caches.open('shell')).put('/icons/stores/old.webp', new Response('')))
+    expect(await held()).toContain('/icons/stores/old.webp')
+
+    server.deploy('next')
+    // A page of the new version, which lets its worker in.
+    await page.goto(`${server.url}/about`)
+    await expect.poll(held).toEqual(KEPT_PICTURES.toSorted())
+  })
+
   test('is not mentioned on a page that is already of it', async ({ page }) => {
     server.deploy('next')
     await page.goto(`${server.url}/about`)
@@ -656,7 +671,7 @@ test.describe('a new deployment', () => {
     expect(await deploymentOf(page)).not.toBe('next')
     // The network is slow again, and the page that was offered is here.
     server.stall(DELTA)
-    await toast(page, 'This page has been updated').getByRole('button', { name: 'Show' }).click()
+    await toast(page, 'This page has been updated').getByRole('button', { name: 'Reload' }).click()
     await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
     // By the browser's own clock, which a busy machine does not hold up: the other way here is the kept page after three
     // seconds of silence, and those are the least it can take.

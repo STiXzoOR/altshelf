@@ -16,12 +16,12 @@ import { whenNotTyping } from '@/modules/shell/typing'
  * at once, without a word. A page of the version before says "AltShelf has been updated", once for each version, and is
  * left alone until "Reload" is pressed: it goes on working, because its files stay for as long as its deployment does
  * (ADR 0044). That press reloads every tab that is behind, once the new worker has taken over and not before. The
- * tab that was pressed goes at once and every other waits until nothing is open in it. None reloads without a network,
- * which could leave it with less than it has.
+ * tab that was pressed goes at once, unless it had to wait for the network. Every other waits until nothing is open in
+ * it. None reloads without a network, which could leave it with less than it has.
  *
  * **The page.** The worker shows a kept page where the network is slow or gone, and that one can be a month old. It is
  * renewed as soon as the network answers. The page then takes the new one by itself where the reader has touched
- * nothing, because there is nothing to lose, and otherwise says "This page has been updated" with "Show".
+ * nothing, because there is nothing to lose, and otherwise says "This page has been updated" with "Reload".
  *
  * Either is said once nothing else is open, on no timer. The functions are outside the hooks because the React Compiler
  * has no part in them, and in the first load because a kept page cannot fetch a late file without a network.
@@ -105,19 +105,21 @@ function reloadWhenFree(isReady: () => boolean = () => true): void {
 
 const isOnline = (): boolean => navigator.onLine
 
-/** Settles once there is a network, and says meanwhile what it is waiting for. */
-async function untilOnline(words: string, signal: AbortSignal): Promise<void> {
+/** Settles once there is a network, and says meanwhile what it is waiting for. Answers whether it had to wait. */
+async function untilOnline(words: string, signal: AbortSignal): Promise<boolean> {
   const back = new Promise((resolve) => {
     window.addEventListener('online', resolve, { once: true })
   })
   if (isOnline()) {
-    return
+    return false
   }
   const toasts = await loadToast()
   const id = toasts.toast(words, { duration: Infinity })
   signal.addEventListener('abort', () => toasts.toast.dismiss(id))
   await back
   toasts.toast.dismiss(id)
+
+  return true
 }
 
 /** What the tabs tell each other: the version that has taken over. */
@@ -202,7 +204,7 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
   async function takeOver(): Promise<void> {
     isAsked = true
     speaking = undefined
-    await untilOnline(notice.later, signal)
+    const hasWaited = await untilOnline(notice.later, signal)
     const waiting = registration.waiting
     // Another tab can have let it in by now.
     if (waiting !== null) {
@@ -214,8 +216,11 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
       })
     }
     tabs?.postMessage(latest)
-    // The network can have gone again meanwhile. Nothing else holds back the tab in which the reader asked for this.
-    await untilOnline(notice.later, signal)
+    // The network can have gone again meanwhile. A press that had to wait is no longer what the reader is doing.
+    if ((await untilOnline(notice.later, signal)) || hasWaited) {
+      reloadWhenFree(isOnline)
+      return
+    }
     reload()
   }
 
@@ -322,7 +327,6 @@ export function AppUpdate(props: AppUpdateProps) {
   const again = t('reload')
   const later = t('reloadLater')
   const pageUpdated = t('pageUpdated')
-  const show = t('show')
 
   React.useEffect(() => {
     if (!('serviceWorker' in navigator)) {
@@ -339,10 +343,10 @@ export function AppUpdate(props: AppUpdateProps) {
       return undefined
     }
     const watching = new AbortController()
-    void watchPage({ title: pageUpdated, label: show }, watching.signal)
+    void watchPage({ title: pageUpdated, label: again }, watching.signal)
 
     return () => watching.abort()
-  }, [pathname, first, pageUpdated, show])
+  }, [pathname, first, pageUpdated, again])
 
   return null
 }
