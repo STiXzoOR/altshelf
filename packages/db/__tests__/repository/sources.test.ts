@@ -233,6 +233,7 @@ describe('sources.top and the directory’s order', () => {
         id: row.id,
         slug: row.id.replace(/[^a-z0-9]+/g, '-'),
         url: `https://${row.id}`,
+        name: row.id,
         trust: row.trust ?? 'unverified',
         appCount: row.appCount,
         status: row.status,
@@ -304,6 +305,31 @@ describe('sources.top and the directory’s order', () => {
     })
   })
 
+  it('puts a store’s own source before one its list names, though that one carries more, and keeps it of two', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['altstore-pal-trusted'] })
+        .where(eq(sourcesTable.id, 'big.example'))
+      const ids = async () => (await sources.top(db, 10)).map((row) => row.id)
+      expect(await ids()).toEqual(['official.example', 'big.example', 'dev.example', 'down.example'])
+
+      await db.update(sourcesTable).set({ name: 'AltStore' }).where(eq(sourcesTable.id, 'big.example'))
+      await db.update(sourcesTable).set({ name: 'AltStore' }).where(eq(sourcesTable.id, 'official.example'))
+      expect(await ids()).toEqual(['official.example', 'dev.example', 'down.example'])
+    })
+  })
+
+  it('never lists a source with no name, which is one no run has read', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db.update(sourcesTable).set({ name: null }).where(eq(sourcesTable.id, 'official.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual(['big.example', 'dev.example', 'down.example'])
+    })
+  })
+
   it('never lists an empty source or a blocked one among the top', async () => {
     await withTestDb(async (db) => {
       await given(db, CORPUS)
@@ -366,7 +392,7 @@ describe('sources under a store’s scope', () => {
     await seed(db, { id: 'a.example', slug: 'alpha', trust: 'official' })
     await seed(db, { id: 'b.example', slug: 'bravo', trust: 'community' })
     await seed(db, { id: 'c.example', slug: 'charlie', trust: 'developer' })
-    await db.update(sourcesTable).set({ appCount: 3, status: 'ok' })
+    await db.update(sourcesTable).set({ name: sourcesTable.slug, appCount: 3, status: 'ok' })
     const app = (sourceId: string, bundleId: string, kinds: string[]) =>
       db.insert(appsTable).values({ sourceId, bundleId, name: bundleId, category: 'games', kinds })
     await app('a.example', 'com.a1', ['pal'])

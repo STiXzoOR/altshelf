@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@altshelf/ui/components/button'
-import { EmptyState } from '@/components/storefront/empty-state'
+import { PageMessage } from '@/components/storefront/page-message'
 
 /**
  * What a reader sees when a storefront cannot be read.
@@ -20,16 +20,10 @@ export default function StorefrontError(props: StorefrontErrorProps) {
   const words = useTranslations('source')
 
   return (
-    <div className='mx-auto max-w-(--measure) px-(--gutter) py-16'>
-      <EmptyState
-        title={words('errorTitle')}
-        body={t('errorBody')}
-        action={
-          <Button variant='outline' size='sm' onClick={props.reset}>
-            {t('retry')}
-          </Button>
-        }
-      />
-    </div>
+    <PageMessage title={words('errorTitle')}>
+      <Button variant='secondary' onClick={props.reset}>
+        {t('retry')}
+      </Button>
+    </PageMessage>
   )
 }

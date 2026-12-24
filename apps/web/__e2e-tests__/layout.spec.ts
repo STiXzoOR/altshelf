@@ -21,6 +21,8 @@ const DIALOG = '[data-slot="dialog-content"]'
 /** The hub's pages and a source's, so a chrome that is right in one and missing in the other is caught. */
 const ROUTES = [
   '/',
+  '/news/stix/delta-1-7',
+  '/nowhere/at/all',
   '/apps',
   '/sources/stix',
   '/sources/stix/apps',

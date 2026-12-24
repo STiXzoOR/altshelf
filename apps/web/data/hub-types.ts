@@ -104,6 +104,12 @@ export interface HubNewsItem extends NewsItem {
   listing?: Listing
 }
 
+/** One news item for its own page. */
+export interface HubStory extends HubNewsItem {
+  /** The slug of the item's own source, unless the app comes from the one the catalogue recommends. */
+  getFrom?: string
+}
+
 /**
  * Today, chosen by rule from what the feeds publish (redesign spec §7.6). A card nothing qualifies for is absent, and
  * nothing here is chosen by the moment the page is rendered. Every app on a card is one that some store installs.
@@ -195,6 +201,8 @@ export interface HubRepository {
   canonicalApp(bundleId: string): Promise<CanonicalApp | null>
   versions(bundleId: string): Promise<readonly VersionView[]>
   news(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]>
+  /** One item, by its source's slug and the feed's own identifier; `null` when no visible source published it. */
+  story(slug: string, id: string, store: StoreFilter): Promise<HubStory | null>
   search(query: SearchQuery): Promise<SearchResult>
   /** When a run last read any feed successfully, as an ISO instant. `null` on a deployment nothing has indexed. */
   lastIndexedAt(): Promise<string | null>

@@ -29,6 +29,10 @@ export const toNewsView = (format: Formatter, item: NewsItem, labels: NewsViewLa
     ...(item.url === undefined ? {} : { url: item.url }),
     ...(item.imageUrl === undefined ? {} : { imageUrl: item.imageUrl }),
     ...(item.bundleId === undefined ? {} : { bundleId: item.bundleId }),
-    ...(item.tint === undefined ? {} : { tint: item.tint })
+    ...(item.tint === undefined ? {} : { tint: item.tint }),
+    ...(item.sensitive === true ? { sensitive: true } : {})
   }
 }
+
+/** Where an item's own page is. Its identifier is whatever the feed wrote, so it is escaped. */
+export const storyHref = (slug: string, id: string): string => `/news/${slug}/${encodeURIComponent(id)}`

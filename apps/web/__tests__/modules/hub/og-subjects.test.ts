@@ -20,7 +20,8 @@ import {
   sourceCard,
   sourceNewsCard,
   sourcesCard,
-  statusCard
+  statusCard,
+  storyCard
 } from '@/modules/hub/og-subjects'
 import { APP, BUNDLE_ID, resetCatalog, SLUG, SOURCE, stubCatalog } from '../../helpers/catalog.ts'
 import { CANONICAL, EMPTY, GAMES_FRONT, resetHub, stubHub } from '../../helpers/hub.ts'
@@ -70,6 +71,16 @@ describe('the site’s own pages', () => {
     expect(await aboutCard(LOCALE)).toMatchObject({ shape: 'page', title: 'About AltShelf' })
     expect(await guideCard(LOCALE)).toMatchObject({ shape: 'page', title: 'How installing works' })
     expect(await statusCard(LOCALE)).toMatchObject({ shape: 'page', title: 'Source health' })
+  })
+
+  it('a story is its title and who published it', async () => {
+    expect(await storyCard(LOCALE, 'stix', 'delta-1-7')).toMatchObject({
+      shape: 'page',
+      title: 'Delta 1.7 adds Nintendo DS',
+      nameless: 'News',
+      line: { name: 'STiX Apps', words: 'From STiX Apps', nameless: 'From this source' }
+    })
+    expect(await storyCard(LOCALE, 'stix', 'nothing')).toBeNull()
   })
 
   it('Apps is the most carried ones, and how many there are', async () => {

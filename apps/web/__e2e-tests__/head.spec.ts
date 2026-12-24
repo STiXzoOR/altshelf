@@ -54,6 +54,7 @@ const SHARED = [
   '/sources/stix/apps/com.rileytestut.Delta',
   '/sources/stix/apps/com.rileytestut.Delta/versions',
   '/news',
+  '/news/stix/delta-1-7',
   '/guide',
   '/status',
   '/about'
@@ -125,6 +126,7 @@ test('a page that is not there is shared with no picture, and says no store', as
 
     expect(response.status(), address).toBe(404)
     expect(html, address).not.toMatch(/<meta (?:property|name)="(?:og|twitter):image/)
+    expect(html, address).toMatch(/<meta name="robots" content="noindex/)
   }
 })
 

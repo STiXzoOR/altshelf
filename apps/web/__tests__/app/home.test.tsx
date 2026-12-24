@@ -204,6 +204,18 @@ describe('the home page', () => {
     expect(screen.getByRole('link', { name: 'See All News' })).toHaveAttribute('href', '/news')
   })
 
+  it('leads each of its stories to the story’s own page, the first card too', async () => {
+    await renderPage(await Home(params))
+
+    expect(screen.getByRole('link', { name: 'Fringe Repo has moved' })).toHaveAttribute(
+      'href',
+      '/news/fringe/fringe-moves'
+    )
+    expect(
+      document.querySelector('a[href="/news/stix/delta-1-7"]')?.closest('[data-slot="editorial-card"]')
+    ).not.toBeNull()
+  })
+
   it('has no News where the only item leads the page', async () => {
     stubToday({ news: [TODAY.feature!.item] })
     await renderPage(await Home(params))
@@ -310,14 +322,5 @@ describe('the home page under a reader’s store (ADR 0043)', () => {
 
     expect(orderOf(view.container)).toEqual(['Carried by the most sources'])
     expect(view.container.querySelector('[data-slot="today-cards"]')).toBeNull()
-  })
-})
-
-describe('the home page’s clock (ADR 0048)', () => {
-  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
-    stubToday({ news: [{ ...NEWS[0]!, id: 'later', date: '2026-09-04T00:00:00.000Z' }] })
-    await renderPage(await Home(params))
-
-    expect(screen.getByText('Pinned')).toBeInTheDocument()
   })
 })

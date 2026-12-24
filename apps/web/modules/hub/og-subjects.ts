@@ -99,6 +99,26 @@ export async function newsCard(locale: string): Promise<OgCard> {
   return { shape: 'page', title: t('newsTitle'), line: t('newsLede') }
 }
 
+/** One item of the news, in words alone: its picture is one nobody has checked. */
+export async function storyCard(locale: string, slug: string, id: string): Promise<OgCard | null> {
+  const item = await hub().story(slug, id, 'all')
+  if (item === null) {
+    return null
+  }
+  const t = await getTranslations({ locale, namespace: 'hub' })
+
+  return {
+    shape: 'page',
+    title: item.title,
+    nameless: t('newsTitle'),
+    line: {
+      name: item.sourceName,
+      words: t('featureEyebrow', { source: item.sourceName }),
+      nameless: t('featureEyebrow', { source: t('ogThisSource') })
+    }
+  }
+}
+
 export async function aboutCard(locale: string): Promise<OgCard> {
   const t = await getTranslations({ locale, namespace: 'about' })
 

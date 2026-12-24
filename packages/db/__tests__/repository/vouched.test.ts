@@ -1,33 +1,42 @@
 import { describe, expect, it } from 'vitest'
-import { inTiers, isVouchedFor } from '../../src/repository/vouched.ts'
+import { inTiers, tierOf } from '../../src/repository/vouched.ts'
 
-/** The sources a store's own list names, which are asked first wherever AltShelf chooses for a reader. */
-describe('a source that is vouched for', () => {
-  it.each(['altstore-pal-trusted', 'altstore-classic-trusted', 'sidestore-default'])('is on %s', (origin) => {
-    expect(isVouchedFor({ trust: 'unverified', origins: ['seed', origin] })).toBe(true)
+/** Whose word stands for a source, which says when it is asked wherever AltShelf chooses for a reader. */
+describe('the tier a source is asked in', () => {
+  it('is the first for a store’s own source, wherever it was found', () => {
+    expect(tierOf({ trust: 'official', origins: ['seed'] })).toBe(0)
+    expect(tierOf({ trust: 'official', origins: ['seed', 'altstore-pal-trusted'] })).toBe(0)
   })
 
-  it('is a store’s own source, wherever it was found', () => {
-    expect(isVouchedFor({ trust: 'official', origins: ['seed'] })).toBe(true)
+  it.each(['altstore-pal-trusted', 'altstore-classic-trusted', 'sidestore-default'])(
+    'is the second on %s',
+    (origin) => {
+      expect(tierOf({ trust: 'unverified', origins: ['seed', origin] })).toBe(1)
+    }
+  )
+
+  it('is the last for one a list of links names, or one its own developer publishes', () => {
+    expect(tierOf({ trust: 'unverified', origins: ['seed', 'altstore-pal-collections', 'ipasearch'] })).toBe(2)
+    expect(tierOf({ trust: 'developer', origins: ['submission'] })).toBe(2)
   })
 
-  it('is not one a list of links names, or one its own developer publishes', () => {
-    expect(isVouchedFor({ trust: 'unverified', origins: ['seed', 'altstore-pal-collections', 'ipasearch'] })).toBe(
-      false
-    )
-    expect(isVouchedFor({ trust: 'developer', origins: ['submission'] })).toBe(false)
-  })
-
-  it('comes before the rest, and both keep their order', () => {
-    const source = (slug: string, origins: string[]) => ({ slug, trust: 'unverified' as const, origins })
+  it('keeps the order inside each', () => {
+    const source = (slug: string, origins: string[], trust: 'official' | 'unverified' = 'unverified') => ({
+      slug,
+      trust,
+      origins
+    })
     const tiers = inTiers(
-      [source('a', []), source('b', ['sidestore-default']), source('c', []), source('d', ['altstore-pal-trusted'])],
+      [
+        source('a', []),
+        source('b', ['sidestore-default']),
+        source('c', []),
+        source('d', ['altstore-pal-trusted']),
+        source('e', [], 'official')
+      ],
       (entry) => entry
     )
 
-    expect(tiers.map((tier) => tier.map((entry) => entry.slug))).toEqual([
-      ['b', 'd'],
-      ['a', 'c']
-    ])
+    expect(tiers.map((tier) => tier.map((entry) => entry.slug))).toEqual([['e'], ['b', 'd'], ['a', 'c']])
   })
 })

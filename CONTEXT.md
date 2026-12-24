@@ -124,9 +124,9 @@ about it.
 
 A source that is a store's own (`official`), or that a store's own list recommends: its origins hold
 `altstore-pal-trusted`, `altstore-classic-trusted` or `sidestore-default`. Where AltShelf chooses for a reader — Today's
-cards and the sources to start with — the sources that are vouched for are asked first, and the rest only when those
-have nothing to give, or to fill up a list. It is an order and never a filter, no trust level, and no word on screen.
-_Avoid_: trusted, verified, recommended.
+cards and the sources to start with — a store's own source is asked first, then the others that are vouched for, and the
+rest only when those have nothing to give, or to fill up a list. It is an order and never a filter, no trust level, and
+no word on screen. _Avoid_: trusted, verified, recommended.
 
 ## Canonical
 

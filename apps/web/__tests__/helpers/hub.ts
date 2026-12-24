@@ -97,7 +97,7 @@ export const NEWS: readonly HubNewsItem[] = [
 ]
 
 /** What a second source said, with no picture and about no app. */
-const OTHER_NEWS: HubNewsItem = {
+export const OTHER_NEWS: HubNewsItem = {
   id: 'fringe-moves',
   title: 'Fringe Repo has moved',
   date: '2026-09-01T00:00:00.000Z',
@@ -169,6 +169,8 @@ const FULL: HubRepository = {
   canonicalApp: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? CANONICAL : null),
   versions: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? VERSIONS : []),
   news: () => Promise.resolve(NEWS),
+  story: (slug, id) =>
+    Promise.resolve([...NEWS, OTHER_NEWS].find((item) => item.sourceSlug === slug && item.id === id) ?? null),
   search: () => Promise.resolve(RESULTS),
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
   bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId]),

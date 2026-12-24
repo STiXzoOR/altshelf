@@ -2,15 +2,22 @@
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
-import { catalogTable } from '../schema/catalog.ts'
+import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
-import { inScope, overlaps, type StoreScope } from './scope.ts'
+import { catalogLabels, isMatureSource } from './listing-labels.ts'
+import { inScope, isInScope, overlaps, type StoreScope } from './scope.ts'
 import { trustOrder } from './sources.ts'
 
+/** A news item, and whether a reader has to ask for its picture. */
+export interface LabelledNews extends NewsRow {
+  /** Its source is mature, or the app it names is, whichever store the reader has. */
+  isMature: boolean
+}
+
 /** A news item and the source that published it, which is what the hub's `/news` shows beside every card. */
-export interface NewsWithSource extends NewsRow {
+export interface NewsWithSource extends LabelledNews {
   sourceSlug: string
   /** Null until a run has read the feed; the page falls back to the slug, which is permanent and readable. */
   sourceName: string | null
@@ -20,6 +27,43 @@ export interface NewsWithSource extends NewsRow {
   app: AppRow | null
 }
 
+/** One item for its own page. */
+export interface NewsStory extends NewsWithSource {
+  /** The catalogue's row of the app, where the store can install the recommended copy and not this source's. */
+  recommended: CatalogRow | null
+}
+
+/** Both tables an item's row is judged by. The catalogue's row is the named app's, and most items have none. */
+const isMature = (source: SourceRow, app: CatalogRow | null): boolean =>
+  isMatureSource(source) || (app !== null && catalogLabels(app).includes('mature'))
+
+interface JoinedRow {
+  item: NewsRow
+  source: SourceRow
+  app: AppRow | null
+  category: string | null
+  known: CatalogRow | null
+}
+
+const toNewsWithSource = (row: JoinedRow): NewsWithSource => ({
+  ...row.item,
+  isMature: isMature(row.source, row.known),
+  sourceSlug: row.source.slug,
+  sourceName: row.source.name,
+  source: row.source,
+  app: row.app === null ? null : { ...row.app, category: row.category }
+})
+
+const JOINED = { item: newsTable, source: sourcesTable, app: appsTable, category: decidedCategory, known: catalogTable }
+
+/** The app an item names, as the same source lists it, where the reader's store can install it. */
+const isNamedApp = (scope: StoreScope | undefined) =>
+  and(
+    eq(appsTable.sourceId, newsTable.sourceId),
+    eq(appsTable.bundleId, newsTable.appBundleId),
+    inScope(appsTable.kinds, scope)
+  )
+
 export const news = {
   /**
    * A source's news, newest first.
@@ -27,12 +71,37 @@ export const news = {
    * An undated item sorts last rather than first, which SQLite would do in a descending order: an item the feed
    * gave no date would otherwise sit above today's announcement, which reads as the newest thing there is.
    */
-  async forSource(db: Db, sourceId: string): Promise<NewsRow[]> {
-    return db
-      .select()
+  async forSource(db: Db, sourceId: string): Promise<LabelledNews[]> {
+    const rows = await db
+      .select({ item: newsTable, source: sourcesTable, known: catalogTable })
       .from(newsTable)
+      .innerJoin(sourcesTable, eq(sourcesTable.id, newsTable.sourceId))
+      .leftJoin(catalogTable, eq(catalogTable.bundleId, newsTable.appBundleId))
       .where(eq(newsTable.sourceId, sourceId))
       .orderBy(sql`${newsTable.date} is null, ${newsTable.date} desc`)
+
+    return rows.map((row) => ({ ...row.item, isMature: isMature(row.source, row.known) }))
+  },
+
+  /**
+   * One item, by its source's slug and the feed's own identifier, which is what its page's address holds.
+   *
+   * A pinned item is here though `recent` leaves it out: its source's own news leads to it.
+   */
+  async bySlug(db: Db, slug: string, identifier: string, scope?: StoreScope): Promise<NewsStory | undefined> {
+    const rows = await db
+      .select(JOINED)
+      .from(newsTable)
+      .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
+      .leftJoin(appsTable, isNamedApp(scope))
+      .leftJoin(catalogTable, eq(catalogTable.bundleId, newsTable.appBundleId))
+      .where(and(eq(sourcesTable.slug, slug), eq(newsTable.identifier, identifier)))
+      .limit(1)
+
+    return rows.map((row) => ({
+      ...toNewsWithSource(row),
+      recommended: row.app === null && row.known !== null && isInScope(row.known.kinds, scope) ? row.known : null
+    }))[0]
   },
 
   /**
@@ -76,31 +145,18 @@ export const news = {
       .as('copies')
 
     const rows = await db
-      .select({ item: newsTable, source: sourcesTable, app: appsTable, category: decidedCategory })
+      .select(JOINED)
       .from(newsTable)
       .innerJoin(
         copies,
         and(eq(copies.sourceId, newsTable.sourceId), eq(copies.identifier, newsTable.identifier), eq(copies.place, 1))
       )
       .innerJoin(sourcesTable, eq(sourcesTable.id, newsTable.sourceId))
-      .leftJoin(
-        appsTable,
-        and(
-          eq(appsTable.sourceId, newsTable.sourceId),
-          eq(appsTable.bundleId, newsTable.appBundleId),
-          inScope(appsTable.kinds, scope)
-        )
-      )
-      .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
+      .leftJoin(appsTable, isNamedApp(scope))
+      .leftJoin(catalogTable, eq(catalogTable.bundleId, newsTable.appBundleId))
       .orderBy(sql`${newsTable.date} is null, ${newsTable.date} desc`)
       .limit(limit)
 
-    return rows.map((row) => ({
-      ...row.item,
-      sourceSlug: row.source.slug,
-      sourceName: row.source.name,
-      source: row.source,
-      app: row.app === null ? null : { ...row.app, category: row.category }
-    }))
+    return rows.map(toNewsWithSource)
   }
 }

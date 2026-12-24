@@ -13,7 +13,8 @@ export const PAGE_TITLE_INSET = 'px-(--gutter)'
  * Where the title starts, from the top of the room the chrome leaves (`CONTENT_CLEARANCE`): 20px from the top of an
  * iPhone's screen or 8 under its clock, 96 from the top of an iPad's, which has a bar there, and 36 on a desktop.
  */
-const TOP = 'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-inset-top)))] tablet:pt-1 desktop:pt-9'
+export const PAGE_TITLE_TOP =
+  'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-inset-top)))] tablet:pt-1 desktop:pt-9'
 
 /**
  * Every hub page's large title (spec §20.6), at the `large-title` role on every device, so it names no size.
@@ -53,7 +54,7 @@ export function PageTitle(props: PageTitleProps) {
       data-slot='page-title'
       className={cn(
         'flex flex-col gap-4 pb-2.75',
-        TOP,
+        PAGE_TITLE_TOP,
         hasAccessory
           ? 'desktop:flex-row desktop:items-end desktop:justify-between desktop:gap-6'
           : 'sm:flex-row sm:items-end sm:justify-between sm:gap-6',

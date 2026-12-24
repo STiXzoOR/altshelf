@@ -53,7 +53,6 @@
     "searchPlaceholder": "Suchen",
     "retry": "Erneut versuchen",
     "errorTitle": "Diese Seite ist nicht verfügbar",
-    "errorBody": "Auf unserer Seite ist etwas schiefgelaufen. Bitte erneut versuchen.",
     "ogSubtitle": "Alle AltStore-Quellen in einem Regal.",
     "browseLede": "Alle Apps aus allen Quellen, die AltShelf indexiert.",
     "browseTitle": "Apps",
@@ -70,7 +69,15 @@
     "catalogueTitle": "Apps und Spiele",
     "catalogueLede": "Alle Apps und alle Spiele aus allen Quellen, die AltShelf indexiert.",
     "emptyTitle": "Noch nichts hier",
-    "emptyBody": "Keine Quelle hat etwas veröffentlicht, das der letzte Durchlauf lesen konnte."
+    "emptyBody": "Keine Quelle hat etwas veröffentlicht, das der letzte Durchlauf lesen konnte.",
+    "notFoundTitle": "Diese Seite steht nicht im Regal",
+    "notFoundBody": "Vielleicht ist sie umgezogen, oder die Quelle hat sie entfernt.",
+    "goToday": "Zu Heute",
+    "goSearch": "Suchen",
+    "closestMatches": "Ähnliche Treffer",
+    "storyApp": "In dieser Meldung",
+    "storyMore": "Weitere Neuigkeiten",
+    "storyRead": "Weiterlesen bei {source}"
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",

@@ -135,4 +135,6 @@ export interface NewsItemView {
   bundleId?: string
   /** The publisher's colour for this item, as canonical oklch; the card's ground through the `--tint` pair. */
   tint?: string
+  /** Its picture is blurred until the reader asks for it. */
+  sensitive?: true
 }

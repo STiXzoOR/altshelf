@@ -122,15 +122,15 @@ export interface FlagReviewSource {
   apps: readonly FlagReviewApp[]
 }
 
-/** A name as a reader compares two. A source no run has read has none, and is like no other. */
-const nameOf = (source: SourceRow): string => source.name?.trim().toLowerCase() ?? source.slug
+/** A name as a reader compares two. A source no run has read has none. */
+const nameOf = (source: SourceRow): string => source.name?.trim().toLowerCase() ?? ''
 
 /**
- * The sources a reader is offered first, from the directory's order: the ones a store vouches for before the rest, and
- * each name once, because two rows that read the same look like a mistake.
+ * The sources a reader is offered first, from the directory's order: by whose word stands for them, and each name once,
+ * because two rows that read the same look like a mistake. One without a name is not offered.
  */
 function offered(rows: readonly SourceRow[], limit: number): SourceRow[] {
-  const seen = new Set<string>()
+  const seen = new Set([''])
 
   return inTiers(rows, (source) => source)
     .flat()

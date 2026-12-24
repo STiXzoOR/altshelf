@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { news } from '../../src/repository/news.ts'
 import { appsTable } from '../../src/schema/apps.ts'
+import { catalogTable } from '../../src/schema/catalog.ts'
 import { newsTable } from '../../src/schema/news.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
@@ -244,6 +245,119 @@ describe('news.recent and whose clock decides what is pinned', () => {
       const rows = await news.recent(db, 20, undefined, new Date('2026-09-02T00:00:00.000Z'))
 
       expect(rows.map((row) => row.identifier)).toEqual(['before'])
+    })
+  })
+})
+
+describe('news.bySlug, one item on its own page', () => {
+  const PAL = 'com.example.pal'
+
+  const given = async (db: TestDatabase) => {
+    await seedSource(db)
+    await db.insert(appsTable).values({ sourceId: SOURCE, bundleId: PAL, name: 'Pal', kinds: ['pal'] })
+    await db
+      .insert(newsTable)
+      .values({ sourceId: SOURCE, identifier: 'about/one', title: 'About one', appBundleId: PAL })
+  }
+
+  it('answers with the item, its source and the app it names', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const row = await news.bySlug(db, 'alpha', 'about/one')
+
+      expect(row?.title).toBe('About one')
+      expect(row?.sourceSlug).toBe('alpha')
+      expect(row?.app?.name).toBe('Pal')
+    })
+  })
+
+  it('names the app only when the store can install it', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      const row = await news.bySlug(db, 'alpha', 'about/one', { kinds: ['ipa'] })
+
+      expect(row?.title).toBe('About one')
+      expect(row?.app).toBeNull()
+    })
+  })
+
+  it('hands over the recommended copy where the source’s own will not do, and a store can install that one', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.insert(catalogTable).values({
+        bundleId: PAL,
+        canonicalSourceId: 'b.example',
+        sourceIds: [SOURCE, 'b.example'],
+        sourceCount: 2,
+        name: 'Pal',
+        kinds: ['pal', 'ipa']
+      })
+
+      expect((await news.bySlug(db, 'alpha', 'about/one', { kinds: ['ipa'] }))?.recommended?.name).toBe('Pal')
+      expect((await news.bySlug(db, 'alpha', 'about/one', { kinds: ['pal'] }))?.recommended).toBeNull()
+      expect((await news.bySlug(db, 'alpha', 'about/one', { kinds: ['tipa'] }))?.recommended).toBeNull()
+    })
+  })
+
+  it('has nothing for another source’s slug, an item that is not there, or a source that asked to be removed', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'b.example', slug: 'bravo', url: 'https://b.example', trust: 'official' })
+
+      expect(await news.bySlug(db, 'bravo', 'about/one')).toBeUndefined()
+      expect(await news.bySlug(db, 'alpha', 'nothing')).toBeUndefined()
+
+      await db.update(sourcesTable).set({ blocked: true }).where(eq(sourcesTable.id, SOURCE))
+      expect(await news.bySlug(db, 'alpha', 'about/one')).toBeUndefined()
+    })
+  })
+})
+
+describe('news with pictures that a reader has to ask for', () => {
+  const APP = 'com.example.app'
+
+  const read = async (db: TestDatabase) => ({
+    recent: (await news.recent(db, 20))[0]?.isMature,
+    source: (await news.forSource(db, SOURCE))[0]?.isMature,
+    one: (await news.bySlug(db, 'alpha', 'one'))?.isMature
+  })
+
+  const given = async (db: TestDatabase) => {
+    await seedSource(db)
+    await db.insert(newsTable).values({ sourceId: SOURCE, identifier: 'one', title: 'One', appBundleId: APP })
+  }
+
+  it('is every item of a source that is flagged, or whose own feed says so', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      expect(await read(db)).toEqual({ recent: false, source: false, one: false })
+
+      await db.update(sourcesTable).set({ flags: ['nsfw'] })
+      expect(await read(db)).toEqual({ recent: true, source: true, one: true })
+
+      await db.update(sourcesTable).set({ flags: [], feedNsfw: true })
+      expect(await read(db)).toEqual({ recent: true, source: true, one: true })
+    })
+  })
+
+  it('is an item about an app the catalogue calls mature, whichever source says it', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.insert(catalogTable).values({
+        bundleId: APP,
+        canonicalSourceId: SOURCE,
+        sourceIds: [SOURCE],
+        sourceCount: 1,
+        name: 'App',
+        labels: ['mature']
+      })
+
+      expect(await read(db)).toEqual({ recent: true, source: true, one: true })
+      // A store that cannot install the app leaves its name out, and its picture is no less mature for it.
+      expect((await news.bySlug(db, 'alpha', 'one', { kinds: ['ipa'] }))?.isMature).toBe(true)
     })
   })
 })

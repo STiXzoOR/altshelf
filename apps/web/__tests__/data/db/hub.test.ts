@@ -17,6 +17,7 @@ import {
   searchOf,
   shelvesOf,
   statsOf,
+  storyOf,
   todayOf,
   topSourcesOf,
   versionsOf
@@ -454,6 +455,66 @@ describe('the news and the apps they name', () => {
   })
 })
 
+describe('one item of the news', () => {
+  it('is read by its source’s slug and its own name, with the app it is about', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedNews(db, { identifier: 'v1/2' })
+
+      const story = await storyOf(SLUG, 'v1/2', 'all')
+
+      expect(story).toMatchObject({ id: 'v1/2', sourceSlug: SLUG, sourceName: 'STiX Apps' })
+      expect(story?.listing?.app.bundleId).toBe(BUNDLE_ID)
+      expect(story?.getFrom).toBe(SLUG)
+      expect(story).not.toHaveProperty('sensitive')
+    })
+  })
+
+  it('gets the app from the recommended source where its own does not say how it installs', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { kinds: [] })
+      await seedDecided(db, 'games')
+      await db.update(catalogTable).set({ kinds: ['ipa'] })
+      await seedNews(db, { identifier: 'one' })
+
+      const story = await storyOf(SLUG, 'one', 'all')
+
+      expect(story?.listing?.kinds).toEqual(['ipa'])
+      expect(story).not.toHaveProperty('getFrom')
+    })
+  })
+
+  it('names no app that no store installs, whose row would have no Get', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db, { kinds: ['deb'] })
+      await seedNews(db, { identifier: 'one' })
+
+      expect(await storyOf(SLUG, 'one', 'all')).not.toHaveProperty('listing')
+    })
+  })
+
+  it('is nothing where the source has no such item', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+
+      expect(await storyOf(SLUG, 'nothing', 'all')).toBeNull()
+    })
+  })
+
+  it('is marked for the blur, alone and in the list, when its source is mature', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['nsfw'] })
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await storyOf(SLUG, 'one', 'all'))?.sensitive).toBe(true)
+      expect((await newsOf(10, 'all'))[0]?.sensitive).toBe(true)
+    })
+  })
+})
+
 describe('the Apps tab’s first page', () => {
   it('is twenty-four rows, so a page of raw feed icons stays inside the image budget', async () => {
     // Review against the preview, 2026-09-04: fifty rows of unoptimisable icons weighed five megabytes.
@@ -883,6 +944,25 @@ describe('today (redesign spec §7.6)', () => {
           expect([front.spotlight?.source.slug, front.picks?.source.slug].toSorted()).toEqual(['alpha', 'bravo'])
           expect(front.app?.app.bundleId).toMatch(/^com\.(alpha|bravo)\./)
           expect(front.topSources.map((source) => source.slug)).toEqual(['alpha', 'bravo', 'charlie'])
+        }
+      })
+    })
+
+    it('give way to a store’s own source on every card', async () => {
+      await withCatalogDb(async (db) => {
+        await givenThree(db, INDEXED, (index) => (index === 0 ? { trust: 'official' } : VOUCHED))
+        await givenFeatured(db)
+
+        for (const day of DAYS) {
+          vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+          const front = await todayOf('all')
+
+          expect(front.feature?.item.id).toBe('news-alpha')
+          expect(front.picks?.source.slug).toBe('alpha')
+          // One source is never on both cards.
+          expect(front.spotlight?.source.slug).toMatch(/^(bravo|charlie)$/)
+          expect(front.app?.app.bundleId).toMatch(/^com\.alpha\./)
+          expect(front.topSources[0]?.slug).toBe('alpha')
         }
       })
     })

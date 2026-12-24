@@ -15,6 +15,7 @@ const KEPT_BY_PATH = [
   '/guide',
   '/status',
   '/news',
+  '/news/stix/delta-1-7',
   '/categories/utilities',
   '/categories/utilities/recent',
   '/de/categories/utilities/name',

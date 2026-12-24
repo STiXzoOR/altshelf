@@ -2,18 +2,14 @@ import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Listing, SourceView } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
-import { AppIcon } from '@/components/storefront/app-icon'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
-import { IntentLink } from '@/components/storefront/intent-link'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
-import { NewsCard } from '@/components/storefront/news-card'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { PicksCard } from '@/components/storefront/picks-card'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
-import { SourceIcon } from '@/components/storefront/source-icon'
 import { SourceRow } from '@/components/storefront/source-row'
 import { SourceSpotlight } from '@/components/storefront/source-spotlight'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
@@ -23,7 +19,8 @@ import { tintStyle } from '@/lib/tint'
 import { categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { listHref } from '@/modules/hub/list-address'
-import { toNewsView } from '@/modules/hub/news-view'
+import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
+import { storyHref } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
@@ -59,9 +56,6 @@ const SOURCES_SHOWN = 6
  */
 const BELOW_FOLD = 'bleed [content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
-/** Event cards: a fixed 298 below `lg`, then three across. */
-const NEWS_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
-
 interface FrontProps {
   front: TodayFront
 }
@@ -74,14 +68,12 @@ interface FrontProps {
  */
 async function Front(props: FrontProps) {
   const front = props.front
-  const now = await hub().instant()
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const get = await getTranslations('get')
   const source = await getTranslations('source')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
-  const format = await getFormatter()
   const app = front.app
   const feature = front.feature
   const picks = front.picks
@@ -142,7 +134,7 @@ async function Front(props: FrontProps) {
         blurb={feature.item.caption}
         image={feature.item.imageUrl}
         tint={tintStyle(feature.tint)}
-        href={hrefFor(feature.listing.app.bundleId)}
+        href={storyHref(feature.item.sourceSlug, feature.item.id)}
         action={<GetButton target={appTarget(feature.listing, feature.getFrom)} label={source('get')} tone='clear' />}
         labelWords={shared.labelWords}
         revealLabel={shared.revealLabel}
@@ -261,25 +253,8 @@ async function Front(props: FrontProps) {
           <SectionHeader title={t('news')} href='/news' linkLabel={t('seeAll')} level={2} />
           <Shelf label={t('news')} columns={NEWS_COLUMNS}>
             {news.map((item) => (
-              <div key={`${item.sourceSlug}-${item.id}`} className='flex flex-col gap-1.5'>
-                <NewsCard
-                  item={toNewsView(format, item, { pinned: source('newsPinned'), now })}
-                  level={3}
-                  icon={
-                    item.imageUrl !== undefined ? undefined : item.listing === undefined ? (
-                      <SourceIcon source={item.source} size='hero' />
-                    ) : (
-                      <AppIcon app={item.listing.app} size='hero' revealLabel={notices('reveal')} />
-                    )
-                  }
-                />
-                {/* Beside the card rather than inside it: who published an item is the hub's context. */}
-                <IntentLink
-                  href={`/sources/${item.sourceSlug}`}
-                  className='self-start text-sm font-medium text-muted-foreground hover:text-foreground'
-                >
-                  {item.sourceName}
-                </IntentLink>
+              <div key={`${item.sourceSlug}-${item.id}`}>
+                <NewsTile item={item} source={item.source} listing={item.listing} level={3} />
               </div>
             ))}
           </Shelf>

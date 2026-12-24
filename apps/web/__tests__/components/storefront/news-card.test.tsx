@@ -1,195 +1,103 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import { DELTA, LABEL_WORDS, NEWS } from '@altshelf/constants/test-support/catalog'
-import { Lockup } from '@/components/storefront/lockup'
+import { NEWS } from '@altshelf/constants/test-support/catalog'
 import { NewsCard } from '@/components/storefront/news-card'
 import { render } from '../../helpers/render'
 
-/** One item from a source's news feed. */
+/** One item of the news as a card: its picture, who published it, its title and a line of its words. */
+const [WITH_PICTURE, BARE] = NEWS
 
-const [WITH_LINK, WITHOUT_LINK] = NEWS
+const shared = { href: '/news/stix/delta-1-7', byline: 'STiX Apps', revealLabel: 'Show this artwork' }
+
+const slotIn = (container: Element, slot: string): HTMLElement => {
+  const part = container.querySelector<HTMLElement>(`[data-slot="${slot}"]`)
+  if (part === null) {
+    throw new Error(`no ${slot} rendered`)
+  }
+  return part
+}
 
 describe('news-card', () => {
-  it('is one link over the whole card when the item goes somewhere', () => {
-    render(<NewsCard item={WITH_LINK!} />)
+  it('is one link over the whole card, named by its title, to the item’s own page', () => {
+    const view = render(<NewsCard item={WITH_PICTURE!} {...shared} />)
+    const link = screen.getByRole('link', { name: 'Delta 1.7 brings Nintendo DS support' })
 
-    const link = screen.getByRole('link')
-
-    expect(link).toHaveAttribute('href', WITH_LINK!.url)
-    expect(link).toHaveAttribute('data-slot', 'news-card-link')
+    expect(link).toHaveAttribute('href', '/news/stix/delta-1-7')
+    expect(link).toHaveClass('after:absolute', 'after:inset-0')
+    expect(slotIn(view.container, 'news-card')).toHaveClass('relative')
   })
 
-  it('is not a link at all when the publisher gave no destination', () => {
-    render(<NewsCard item={WITHOUT_LINK!} />)
+  it('is on the card colour with the approved corners, its picture at three to two', () => {
+    const view = render(<NewsCard item={WITH_PICTURE!} {...shared} />)
 
-    expect(screen.queryByRole('link')).toBeNull()
-    expect(screen.getByText(WITHOUT_LINK!.title)).toBeInTheDocument()
+    expect(slotIn(view.container, 'news-card')).toHaveClass('rounded-4xl', 'phone:rounded-3xl', 'bg-card', 'min-w-0')
+    expect(slotIn(view.container, 'news-card-media')).toHaveClass('aspect-3/2', 'bg-tint')
+    expect(slotIn(view.container, 'news-card-image')).toHaveClass('object-cover')
+    expect(slotIn(view.container, 'news-card-image')).toHaveAttribute('sizes')
   })
 
-  it('shows the date it was given rather than formatting one itself', () => {
-    // The component has no locale. §18: the page formats, the component renders words.
-    render(<NewsCard item={WITH_LINK!} />)
+  it('puts no word on the picture: who published it, the title and two lines are under it', () => {
+    const view = render(<NewsCard item={WITH_PICTURE!} {...shared} bylineIcon={<span data-testid='icon' />} />)
+    const media = slotIn(view.container, 'news-card-media')
 
-    expect(screen.getByText('2 September 2026')).toBeInTheDocument()
+    expect(media).toHaveTextContent('')
+    expect(slotIn(view.container, 'news-card-byline')).toHaveTextContent('STiX Apps')
+    expect(slotIn(view.container, 'news-card-byline')).toContainElement(screen.getByTestId('icon'))
+    expect(slotIn(view.container, 'news-card-title')).toHaveClass('line-clamp-2')
+    expect(slotIn(view.container, 'news-card-caption')).toHaveClass('line-clamp-2', 'text-muted-foreground')
   })
 
-  it('declares the width its artwork will be painted at', () => {
-    const view = render(<NewsCard item={WITH_LINK!} />)
+  it('has no line for a caption or a byline that is not there', () => {
+    const view = render(<NewsCard item={BARE!} {...shared} byline='' />)
 
-    expect(view.container.querySelector('img')).toHaveAttribute('sizes')
+    expect(view.container.querySelector('[data-slot="news-card-caption"]')).toBeNull()
+    expect(view.container.querySelector('[data-slot="news-card-byline"]')).toBeNull()
   })
 
-  it('opens an outside link safely', () => {
-    // A publisher's URL is a third party's. `noreferrer` goes with `noopener` because the tab it opens can
-    // otherwise read where it came from.
-    render(<NewsCard item={WITH_LINK!} />)
+  it('has its title at the level the page gives it', () => {
+    render(<NewsCard item={BARE!} {...shared} level={3} />)
 
-    expect(screen.getByRole('link')).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('AltStore PAL is open in France')
   })
 
-  it('has no axe violations', async () => {
-    const view = render(<NewsCard item={WITH_LINK!} />)
-    const results = await axe(view.container)
+  it('has the item’s colour as its ground through the tint pair, or the key colour', () => {
+    const tinted = render(<NewsCard item={WITH_PICTURE!} {...shared} />)
+    expect(slotIn(tinted.container, 'news-card-media').style.getPropertyValue('--tint')).toMatch(
+      /^oklch\(0\.[0-4]\d* 0\.18 290\)$/
+    )
 
-    expect(results.violations.map((violation) => violation.id)).toEqual([])
+    const plain = render(<NewsCard item={BARE!} {...shared} />)
+    expect(slotIn(plain.container, 'news-card-media').style.getPropertyValue('--tint')).toBe('')
   })
 
-  /** `apps.apple.com`'s event card (§20.6): the date above the card, the words over the media, the app in the chin. */
-  describe('as the event card', () => {
-    it("paints the item's tint as the media's ground through the tint pair", () => {
-      const view = render(<NewsCard item={WITH_LINK!} />)
-      const media = view.container.querySelector('[data-slot="news-card-media"]') as HTMLElement
+  it('stands the icon it is handed where there is no picture, and only there', () => {
+    const icon = <span data-testid='art'>icon</span>
+    const bare = render(<NewsCard item={BARE!} {...shared} icon={icon} />)
+    expect(slotIn(bare.container, 'news-card-icon')).toContainElement(screen.getByTestId('art'))
+    bare.unmount()
 
-      expect(media).toHaveClass('bg-tint', 'text-white')
-      // Through `tintPair`, which since 2026-09-07 darkens until white reads on the transparent pill over it, so the
-      // published purple leaves here a step darker than it arrived.
-      expect(media.style.getPropertyValue('--tint')).toMatch(/^oklch\(0\.[0-4]\d* 0\.18 290\)$/)
-    })
-
-    it('sets no colour when the publisher gave none, so the key colour is the ground', () => {
-      const view = render(<NewsCard item={WITHOUT_LINK!} />)
-      const media = view.container.querySelector('[data-slot="news-card-media"]') as HTMLElement
-
-      expect(media.style.getPropertyValue('--tint')).toBe('')
-    })
-
-    it('is sixteen by nine with or without artwork, so a shelf of them reads as one row of cards', () => {
-      const { imageUrl: _image, ...bare } = WITH_LINK!
-      const withArt = render(<NewsCard item={WITH_LINK!} />)
-      const withoutArt = render(<NewsCard item={bare} />)
-
-      expect(withArt.container.querySelector('[data-slot="news-card-media"]')).toHaveClass('aspect-video')
-      expect(withoutArt.container.querySelector('[data-slot="news-card-media"]')).toHaveClass('aspect-video')
-      expect(withoutArt.container.querySelector('[data-slot="news-card-image"]')).toBeNull()
-    })
-
-    it('puts the date above the card in the key colour, as the App Store sets "Happening now"', () => {
-      const view = render(<NewsCard item={WITH_LINK!} />)
-      const date = view.container.querySelector('[data-slot="news-card-date"]')
-      const body = view.container.querySelector('[data-slot="news-card-body"]')
-
-      expect(date).toHaveClass('text-callout', 'font-semibold', 'uppercase', 'text-primary')
-      expect(body?.contains(date)).toBe(false)
-    })
-
-    it("lays the words over the media’s foot as the App Store's event card does: the title at 17 regular, the caption at 12 semibold", () => {
-      const view = render(<NewsCard item={WITH_LINK!} />)
-
-      expect(view.container.querySelector('[data-slot="news-card-image"]')).toHaveClass('object-cover')
-      expect(view.container.querySelector('[data-slot="news-card-title"]')).toHaveClass('text-title-2', 'font-normal')
-      expect(view.container.querySelector('[data-slot="news-card-title"]')).not.toHaveClass('font-semibold')
-      expect(view.container.querySelector('[data-slot="news-card-caption"]')).toHaveClass(
-        'text-callout',
-        'font-semibold',
-        'line-clamp-1'
-      )
-      expect(view.container.querySelector('[data-slot="news-card-shade"]')).toHaveClass(
-        'from-transparent',
-        'to-black/80'
-      )
-    })
-
-    it("keeps its chin at the App Store's 72px: 12px around a 48px lockup", () => {
-      const view = render(<NewsCard item={WITH_LINK!} app={<p>row</p>} />)
-
-      expect(view.container.querySelector('[data-slot="news-card-app"]')).toHaveClass('px-3', 'py-3')
-      expect(view.container.querySelector('[data-slot="news-card-app"]')).not.toHaveClass('px-4')
-    })
-
-    it("is the App Store's card: white, rounded at 17 on the small shadow, in both schemes", () => {
-      const view = render(<NewsCard item={WITH_LINK!} />)
-
-      expect(view.container.querySelector('[data-slot="news-card-body"]')).toHaveClass(
-        'rounded-xl',
-        'bg-card',
-        'shadow-sm'
-      )
-      expect(view.container.querySelector('[data-slot="news-card-body"]')).not.toHaveClass(
-        'rounded-2xl',
-        'dark:shadow-none',
-        'aspect-4/5'
-      )
-    })
-
-    it('renders the app the item is about in the chin under the media, outside the link', () => {
-      const view = render(<NewsCard item={WITH_LINK!} app={<div data-testid='the-row'>Delta</div>} />)
-      const row = screen.getByTestId('the-row')
-      const chin = view.container.querySelector('[data-slot="news-card-app"]')
-
-      expect(chin).toContainElement(row)
-      expect(chin).toHaveClass('px-3', 'py-3')
-      expect(view.container.querySelector('[data-slot="news-card-body"]')?.contains(chin)).toBe(true)
-      expect(row.closest('a')).toBeNull()
-    })
-
-    it('shows its app as a lockup', () => {
-      const view = render(
-        <NewsCard
-          item={WITH_LINK!}
-          app={<Lockup listing={DELTA} size={48} labelWords={LABEL_WORDS} href='/apps/delta' />}
-        />
-      )
-      const chin = view.container.querySelector('[data-slot="news-card-app"]')
-
-      expect(chin?.querySelector('[data-slot="lockup"]')).toHaveAttribute('href', '/apps/delta')
-      expect(chin?.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
-    })
-
-    it('renders no chin when the item names no app', () => {
-      const view = render(<NewsCard item={WITHOUT_LINK!} />)
-
-      expect(view.container.querySelector('[data-slot="news-card-app"]')).toBeNull()
-    })
-  })
-})
-
-describe('a card without a picture, and the words on one (2026-09-07)', () => {
-  it('shows the icon it is handed, centred on the tint, where the picture would be', () => {
-    const view = render(<NewsCard item={WITHOUT_LINK!} icon={<span data-testid='icon'>icon</span>} />)
-    const icon = view.container.querySelector('[data-slot="news-card-icon"]')
-
-    expect(icon).not.toBeNull()
-    expect(icon).toHaveClass('absolute', 'inset-0', 'flex', 'items-center', 'justify-center')
-    expect(screen.getByTestId('icon')).toBeInTheDocument()
-  })
-
-  it('shows no icon over a picture', () => {
-    const view = render(<NewsCard item={WITH_LINK!} icon={<span data-testid='icon'>icon</span>} />)
-
+    const view = render(<NewsCard item={WITH_PICTURE!} {...shared} icon={icon} />)
     expect(view.container.querySelector('[data-slot="news-card-icon"]')).toBeNull()
   })
 
-  it('shades the foot deeply enough for a title on a light picture', () => {
-    const view = render(<NewsCard item={WITH_LINK!} />)
+  it('covers a mature picture until the reader asks, by a control beside the link and over it', () => {
+    const calm = render(<NewsCard item={WITH_PICTURE!} {...shared} />)
+    expect(calm.container.querySelector('[data-slot="sensitive"]')).toBeNull()
+    calm.unmount()
 
-    // A linear shade to .6 left a title at 4.24 and a caption at 1.0 on a white picture; three stops, to .8.
-    expect(view.container.querySelector('[data-slot="news-card-shade"]')).toHaveClass(
-      'from-20%',
-      'via-black/50',
-      'via-60%',
-      'to-black/80'
-    )
-    expect(view.container.querySelector('[data-slot="news-card-shade"]')).not.toHaveClass('to-black/60', 'from-30%')
+    const view = render(<NewsCard item={{ ...WITH_PICTURE!, sensitive: true }} {...shared} />)
+    const reveal = slotIn(view.container, 'sensitive-reveal')
+
+    expect(slotIn(view.container, 'sensitive')).toContainElement(slotIn(view.container, 'news-card-image'))
+    expect(reveal).toHaveTextContent('Show this artwork')
+    expect(reveal.closest('a')).toBeNull()
+    expect(slotIn(view.container, 'news-card-media')).toHaveClass('[&_[data-slot=sensitive-reveal]]:z-1')
+  })
+
+  it('has no axe violations', async () => {
+    const view = render(<NewsCard item={{ ...WITH_PICTURE!, sensitive: true }} {...shared} />)
+
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
   })
 })

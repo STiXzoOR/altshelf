@@ -34,6 +34,7 @@ import {
   type DirectoryQuery,
   type HealthReport,
   type HubNewsItem,
+  type HubStory,
   type SearchQuery,
   type SearchResult,
   type Shelf,
@@ -336,14 +337,19 @@ type TodayCards = Pick<TodayFront, 'app' | 'feature' | 'picks' | 'spotlight'>
 /** What any store installs. A card invites a reader to get its app, so one that no store installs is not on one. */
 const INSTALLABLE = { kinds: [...new Set(STORE_IDS.flatMap((store) => kindsFor(store)))] }
 
-/** The first answer from the candidates of the sources a store vouches for, or else from the rest. */
+/** The first answer from a store's own source, then from one a store's list names, then from the rest. */
 function firstTier<T extends { source: SourceRow }>(
   candidates: readonly T[],
   choose: (tier: readonly T[]) => T | undefined
 ): T | undefined {
-  const [vouched, others] = inTiers(candidates, (candidate) => candidate.source)
+  for (const tier of inTiers(candidates, (candidate) => candidate.source)) {
+    const chosen = choose(tier)
+    if (chosen !== undefined) {
+      return chosen
+    }
+  }
 
-  return choose(vouched) ?? choose(others)
+  return undefined
 }
 
 /** The newest story, from candidates in that order. The day decides only between stories of one date. */
@@ -354,6 +360,21 @@ function newestOf(candidates: readonly FeatureCandidate[], day: string): Feature
     candidates.filter((candidate) => candidate.item.date?.getTime() === date).toSorted(featureOrder),
     day
   )
+}
+
+/** One item with the app it is about, which has a Get for the reader's store or is not named. */
+export async function storyOf(slug: string, id: string, store: StoreFilter): Promise<HubStory | null> {
+  const row = await news.bySlug(handle(), slug, id, scopeOf(store) ?? INSTALLABLE)
+  const item = row === undefined ? null : toHubNewsItem(row)
+  if (row === undefined || item === null) {
+    return null
+  }
+
+  return {
+    ...item,
+    ...(item.listing === undefined ? {} : { getFrom: item.sourceSlug }),
+    ...(row.recommended === null ? {} : { listing: toCatalogListing(row.recommended) })
+  }
 }
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
@@ -403,7 +424,9 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
           sourceSlug: feature.source.slug,
           sourceName: feature.source.name,
           source: feature.source,
-          app: feature.app
+          app: feature.app,
+          // No mature item is a candidate.
+          isMature: false
         })
 
   return {

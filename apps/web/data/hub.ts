@@ -21,6 +21,7 @@ import {
   searchOf,
   shelvesOf,
   statsOf,
+  storyOf,
   todayOf,
   topSourcesOf,
   versionsOf
@@ -45,6 +46,7 @@ export function hub(): HubRepository {
     canonicalApp: canonicalAppOf,
     versions: versionsOf,
     news: newsOf,
+    story: storyOf,
     search: searchOf,
     lastIndexedAt: lastIndexedAtOf,
     instant: instantOf,

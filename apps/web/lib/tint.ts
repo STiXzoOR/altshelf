@@ -72,5 +72,5 @@ export function tintStyle(value: string | undefined): React.CSSProperties | unde
     return undefined
   }
   // Custom properties are not in React's style type; the cast is here and nowhere else.
-  return { '--tint': pair.tint, '--tint-foreground': pair.foreground } as React.CSSProperties
+  return { '--tint': pair.tint, '--tint-foreground': pair.foreground }
 }

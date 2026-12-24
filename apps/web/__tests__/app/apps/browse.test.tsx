@@ -462,12 +462,3 @@ describe('the rest of the results', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
-
-describe('the Apps page’s clock (ADR 0048)', () => {
-  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
-    stubHub({ news: () => Promise.resolve([{ ...NEWS[0]!, date: '2026-09-04T00:00:00.000Z' }]) })
-    render(await results())
-
-    expect(await screen.findByText('Pinned')).toBeInTheDocument()
-  })
-})

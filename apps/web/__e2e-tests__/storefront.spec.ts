@@ -18,6 +18,8 @@ const PAGES = [
   { path: '/', name: 'the home page', heading: 'Today' },
   { path: '/sources', name: 'the sources directory', heading: 'Sources' },
   { path: '/news', name: 'the hub news page', heading: 'News' },
+  { path: '/news/stix/delta-1-7', name: 'one item of the news', heading: 'Delta 1.7 brings Nintendo DS support' },
+  { path: '/nowhere/at/all', name: 'an address nobody has', heading: 'This page isn’t on the shelf' },
   { path: '/catalogue', name: 'the list of apps and games', heading: 'Apps and games' },
   { path: '/about', name: 'the about page', heading: 'About AltShelf' },
   { path: '/guide', name: 'the guide', heading: 'How installing works' },
@@ -84,7 +86,30 @@ for (const target of PAGES) {
 
 test('a source nobody has publishes nothing', async ({ page }) => {
   await page.goto('/sources/nobody')
-  await expect(page.getByText('This page could not be found.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page isn’t on the shelf')
+})
+
+test('an address nobody has offers what is closest to it, in the reader’s language', async ({ page }) => {
+  await page.goto('/apps/com.example.delta')
+  const closest = page.getByRole('region', { name: 'Closest matches' })
+  await expect(closest.getByRole('link').first()).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
+  await expect(closest.getByRole('button', { name: /^Get/ }).first()).toBeVisible()
+
+  await page.goto('/de/nirgendwo')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diese Seite steht nicht im Regal')
+  await page.getByRole('link', { name: 'Zu Heute' }).click()
+  await expect(page).toHaveURL(/\/de$/)
+})
+
+test('a story leads from its card to a page with its app and the way back', async ({ page }) => {
+  await page.goto('/news')
+  await page.getByRole('link', { name: 'Delta 1.7 brings Nintendo DS support' }).click()
+  await expect(page).toHaveURL(/\/news\/stix\/delta-1-7$/)
+
+  const story = page.getByRole('region', { name: 'In this story' })
+  await expect(story.getByRole('button', { name: 'Get Delta' })).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: 'News', exact: true }).click()
+  await expect(page).toHaveURL(/\/news$/)
 })
 
 test('the storefront links to an app and back', async ({ page }) => {

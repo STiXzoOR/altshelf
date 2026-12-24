@@ -4,9 +4,9 @@ import type * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
-import type { Screenshot } from '@altshelf/constants/catalog'
 import { useStore } from '@/hooks/use-store'
 import type { SearchResponse } from '@/lib/api/search-schema'
+import { fromApiListing } from '@/modules/hub/api-listing'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
 import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
@@ -35,16 +35,6 @@ interface BrowseProps {
    * server it cannot read a cookie: without this it would key on "every store" and miss what the page prepared.
    */
   store: StoreFilter
-}
-
-/** The endpoint's optional fields may be `undefined`; the view's may only be absent (`exactOptionalPropertyTypes`). */
-function toScreenshot(shot: SearchResponse['results'][number]['screenshots'][number]): Screenshot {
-  return {
-    url: shot.url,
-    ...(shot.width === undefined ? {} : { width: shot.width }),
-    ...(shot.height === undefined ? {} : { height: shot.height }),
-    ...(shot.device === undefined ? {} : { device: shot.device })
-  }
 }
 
 export function Browse(props: BrowseProps) {
@@ -89,24 +79,7 @@ export function Browse(props: BrowseProps) {
   })
 
   const pages = results.data?.pages ?? []
-  const listings = pages
-    .flatMap((page) => page.results)
-    .map((result) => ({
-      app: {
-        bundleId: result.bundleId,
-        name: result.name,
-        ...(result.subtitle === undefined ? {} : { subtitle: result.subtitle }),
-        ...(result.developer === undefined ? {} : { developer: result.developer }),
-        ...(result.beta === undefined ? {} : { beta: result.beta }),
-        ...(result.tint === undefined ? {} : { tint: result.tint }),
-        ...(result.iconUrl === undefined ? {} : { iconUrl: result.iconUrl }),
-        ...(result.category === undefined ? {} : { category: result.category }),
-        labels: result.labels,
-        ...(result.sensitive === true ? { sensitive: true } : {}),
-        screenshots: result.screenshots.map(toScreenshot)
-      },
-      kinds: result.kinds
-    }))
+  const listings = pages.flatMap((page) => page.results).map(fromApiListing)
 
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>

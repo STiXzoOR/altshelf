@@ -71,14 +71,21 @@
     "previous": "Previous",
     "next": "Next",
     "errorTitle": "This page is not available",
-    "errorBody": "Something went wrong on our side. Try again.",
     "retry": "Try again",
     "featureEyebrow": "From {source}",
     "picksFrom": "Picks from {source}",
     "spotlightEyebrow": "Source spotlight",
     "shelfStart": "Sources to start with",
     "catalogueTitle": "Apps and games",
-    "catalogueLede": "Every app and every game across every source AltShelf indexes."
+    "catalogueLede": "Every app and every game across every source AltShelf indexes.",
+    "notFoundTitle": "This page isn’t on the shelf",
+    "notFoundBody": "It may have moved, or the source that listed it took it down.",
+    "goToday": "Go to Today",
+    "goSearch": "Search",
+    "closestMatches": "Closest matches",
+    "storyApp": "In this story",
+    "storyMore": "More news",
+    "storyRead": "Read more from {source}"
   },
   "source": {
     "ribbonTrust": "Trust",

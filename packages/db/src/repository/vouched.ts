@@ -6,18 +6,20 @@ const STORE_LISTS: readonly string[] = ['altstore-pal-trusted', 'altstore-classi
 type VouchedSource = Pick<SourceRow, 'origins' | 'trust'>
 
 /**
- * Whether a store vouches for a source: it is the store's own, or on the list the store recommends (CONTEXT.md).
+ * When a source is asked, wherever AltShelf chooses for a reader (CONTEXT.md, Vouched for): a store's own first, then the
+ * ones on the list a store recommends, then the rest.
  *
- * It says who is asked first when AltShelf chooses for a reader. It is no trust level, which only a reviewer gives, it is
- * never said on screen, and it leaves nobody out.
+ * It is no trust level, which only a reviewer gives, it is never said on screen, and it leaves nobody out.
  */
-export const isVouchedFor = (source: VouchedSource): boolean =>
-  source.trust === 'official' || source.origins.some((origin) => STORE_LISTS.includes(origin))
+export function tierOf(source: VouchedSource): 0 | 1 | 2 {
+  if (source.trust === 'official') {
+    return 0
+  }
 
-/** The candidates in the order they are asked: those of the sources that are vouched for, then the rest. */
-export function inTiers<T>(candidates: readonly T[], sourceOf: (candidate: T) => VouchedSource): [T[], T[]] {
-  return [
-    candidates.filter((candidate) => isVouchedFor(sourceOf(candidate))),
-    candidates.filter((candidate) => !isVouchedFor(sourceOf(candidate)))
-  ]
+  return source.origins.some((origin) => STORE_LISTS.includes(origin)) ? 1 : 2
+}
+
+/** The candidates of each tier, in the order the tiers are asked and in their own order inside each. */
+export function inTiers<T>(candidates: readonly T[], sourceOf: (candidate: T) => VouchedSource): T[][] {
+  return [0, 1, 2].map((tier) => candidates.filter((candidate) => tierOf(sourceOf(candidate)) === tier))
 }
