@@ -16,6 +16,9 @@ import { catalogTable } from '../schema/catalog.ts'
 /** Below this a match is noise rather than a near miss. Spec §6 fixes it at 0.3. */
 const FLOOR = 0.3
 
+/** How much of a query is scored, in characters. Every name is held against it, and no name is typed longer. */
+const SCORED = 100
+
 /** How many candidates the fallback offers the query that filters and orders them. */
 const CANDIDATES = 200
 
@@ -70,19 +73,18 @@ export async function similarNames(db: Db, query: string): Promise<Similar> {
   const rows = await db.select({ bundleId: catalogTable.bundleId, name: catalogTable.name }).from(catalogTable)
 
   const lowered = trimmed.toLowerCase()
+  const scored = trimmed.slice(0, SCORED)
   const near = rows
-    .map((row) => ({ ...row, score: similarity(trimmed, row.name) }))
+    .map((row) => ({ ...row, score: similarity(scored, row.name) }))
     .filter((row) => row.score > FLOOR)
-    .sort((left, right) => right.score - left.score)
-    .slice(0, CANDIDATES)
     // A short query has few runs, so many names score the same. A typo is seldom in the first letters, and seldom long.
-    // After the cut, so that it orders what was found and never chooses it.
     .sort(
       (left, right) =>
         right.score - left.score ||
         commonStart(lowered, right.name.toLowerCase()) - commonStart(lowered, left.name.toLowerCase()) ||
         Math.abs(left.name.length - lowered.length) - Math.abs(right.name.length - lowered.length)
     )
+    .slice(0, CANDIDATES)
 
   return {
     bundleIds: near.map((row) => row.bundleId),

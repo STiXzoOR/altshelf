@@ -580,6 +580,37 @@ describe('catalog.searchPage', () => {
     })
   })
 
+  it('breaks the tie before it cuts, so the best of very many is not lost', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      const many = Array.from({ length: 250 }, (_unused, index) => ({
+        sourceId: 'a.example',
+        bundleId: `com.model${index}`,
+        name: `Model ${index}`
+      }))
+      await db.insert(appsTable).values([...many, { sourceId: 'a.example', bundleId: 'com.z', name: 'Delta' }])
+      await recomputeCatalog(db, [...many.map((app) => app.bundleId), 'com.z'])
+
+      const page = await catalog.searchPage(db, 'delda', { limit: 1 })
+
+      expect(page.rows.map((row) => row.name)).toEqual(['Delta'])
+    })
+  })
+
+  it('scores the first hundred characters of a very long query, and never says a name holds it all', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      const name = `Minecraft ${'launcher and tools for every world '.repeat(3)}`.slice(0, 100)
+      await givenApp(db, 'a.example', 'com.minecraft', name)
+      await recomputeCatalog(db, ['com.minecraft'])
+
+      const page = await catalog.searchPage(db, name + 'x'.repeat(5000), {})
+
+      expect(page.rows.map((row) => row.bundleId)).toEqual(['com.minecraft'])
+      expect(page.isLoose).toBe(true)
+    })
+  })
+
   it('breaks a tie by how a name begins, and then by its length', async () => {
     await withTestDb(async (db) => {
       await givenSource(db, 'trusted.example', 'official')
