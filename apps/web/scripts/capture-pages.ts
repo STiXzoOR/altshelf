@@ -22,6 +22,7 @@ const PAGES = [
   { slug: 'browse-query', path: '/apps?q=delta' },
   { slug: 'games', path: '/games' },
   { slug: 'emulators', path: '/games/emulators' },
+  { slug: 'games-list', path: '/games/recent' },
   { slug: 'category', path: '/categories/utilities' },
   { slug: 'app', path: '/apps/com.rileytestut.Delta' },
   { slug: 'app-versions', path: '/apps/com.rileytestut.Delta/versions' },

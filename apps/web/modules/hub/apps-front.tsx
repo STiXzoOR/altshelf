@@ -16,10 +16,11 @@ import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import type { CategoryScope } from '@/data/hub-types'
 import { categoryHref, categoryIcon, categoryKey, categoryTint, listedCategories } from '@/modules/hub/categories'
+import { listHref } from '@/modules/hub/list-address'
 import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
-import { EMULATORS_HREF } from '@/modules/shell/tabs'
+import { EMULATORS_HREF, GAMES_LIST } from '@/modules/shell/tabs'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -189,7 +190,7 @@ export async function AppsFront(props: AppsFrontProps) {
         <section aria-label={t('shelfRecent')} className={BELOW_FOLD}>
           <SectionHeader
             title={t('shelfRecent')}
-            href={isWhole ? '/apps?sort=recent' : `/apps?category=${encodeURIComponent(only)}&sort=recent`}
+            href={isWhole ? '/apps?sort=recent' : listHref(GAMES_LIST, { order: 'recent', page: 1 })}
             linkLabel={t('seeAll')}
             level={2}
           />
@@ -199,7 +200,11 @@ export async function AppsFront(props: AppsFrontProps) {
 
       {popular.length === 0 ? null : (
         <section aria-label={t('shelfPopular')} className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfPopular')} level={2} />
+          <SectionHeader
+            title={t('shelfPopular')}
+            {...(isWhole ? {} : { href: listHref(GAMES_LIST, { order: 'sources', page: 1 }), linkLabel: t('seeAll') })}
+            level={2}
+          />
           <LockupColumns listings={popular} label={t('shelfPopular')} ranked {...columns} />
         </section>
       )}

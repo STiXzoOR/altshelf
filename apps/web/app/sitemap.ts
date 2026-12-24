@@ -39,6 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/', 1),
     entry('/apps', 0.9),
     entry('/games', 0.9),
+    entry('/games/sources', 0.7),
     entry('/games/emulators', 0.7),
     entry('/sources', 0.9),
     entry('/news', 0.7),

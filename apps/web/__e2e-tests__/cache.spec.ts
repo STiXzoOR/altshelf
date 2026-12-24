@@ -19,6 +19,8 @@ const KEPT_BY_PATH = [
   '/games',
   '/de/games',
   '/games/emulators',
+  '/games/recent',
+  '/de/games/sources',
   '/sources/stix',
   '/sources/stix/news',
   '/sources/stix/apps/com.rileytestut.Delta',
