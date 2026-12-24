@@ -49,21 +49,6 @@ afterEach(() => {
 
 const kept = () => new KeptPages({ keepAsset: async () => {} })
 
-describe('a new worker', () => {
-  it('drops the searches an older one kept, and says which pages are left', async () => {
-    const held = ['https://altshelf.app/', 'https://altshelf.app/apps?q=delta', 'https://altshelf.app/apps?sort=name']
-    vi.stubGlobal('caches', {
-      open: async () => ({
-        keys: async () => held.map((url) => new Request(url)),
-        delete: async (request: Request) => gone.push(request.url)
-      })
-    })
-
-    expect(await kept().dropRefused()).toEqual({ dropped: 1, left: [held[0], held[2]] })
-    expect(gone).toEqual([held[1]])
-  })
-})
-
 describe('a store switch', () => {
   it('drops every kept page', async () => {
     const forgetting = kept().forget()

@@ -19,7 +19,6 @@
  * version keeps the same things in them and a page is shown only when it is whole (`lib/worker/kept-pages.ts`).
  */
 import {
-  CacheExpiration,
   CacheFirst,
   ExpirationPlugin,
   NetworkFirst,
@@ -72,14 +71,12 @@ const keptPages = new KeptPages({
   }
 })
 
-const PAGES_LIMIT = { maxEntries: 40, maxAgeSeconds: MONTH }
-
 const pages = new NetworkFirst({
   cacheName: PAGES_CACHE,
   networkTimeoutSeconds: PATIENCE_SECONDS,
   // Documents only, so nothing they vary by can tell two of them apart.
   matchOptions: { ignoreVary: true },
-  plugins: [keptPages, new ExpirationPlugin(PAGES_LIMIT)]
+  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })]
 })
 
 const artwork = new StaleWhileRevalidate({
@@ -150,24 +147,6 @@ const serwist = new Serwist({
 })
 
 serwist.addEventListeners()
-
-/**
- * An older worker kept searches, and their words are in two places: the address of the page, and Serwist's record of how
- * old each page is. The record can only be emptied whole, so what is left starts its month again.
- */
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const tidied = await keptPages.dropRefused()
-      if (tidied.dropped === 0) {
-        return
-      }
-      const ages = new CacheExpiration(PAGES_CACHE, PAGES_LIMIT)
-      await ages.delete()
-      await Promise.all(tidied.left.map((address) => ages.updateTimestamp(address)))
-    })()
-  )
-})
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'FORGET_PAGES') {

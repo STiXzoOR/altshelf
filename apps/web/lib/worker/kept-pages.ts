@@ -1,4 +1,4 @@
-import { assetKey, assetsOf, isPage, mayKeep } from './rules.ts'
+import { assetKey, assetsOf, mayKeep } from './rules.ts'
 
 export const PAGES_CACHE = 'pages'
 export const ASSETS_CACHE = 'assets'
@@ -23,11 +23,6 @@ interface Answered extends Started {
 
 interface Found extends Started {
   cachedResponse?: Response | undefined
-}
-
-interface Tidied {
-  dropped: number
-  left: string[]
 }
 
 interface Updated {
@@ -63,19 +58,6 @@ export class KeptPages {
     const dropping = address === undefined ? caches.delete(PAGES_CACHE) : this.#drop(address)
     this.#dropped = Promise.all([this.#dropped, dropping])
     await this.#dropped
-  }
-
-  /** Drops what an older worker kept and this one would not, a search above all. Says how many, and what is left. */
-  async dropRefused(): Promise<Tidied> {
-    const pages = await caches.open(PAGES_CACHE)
-    const held = await pages.keys()
-    const refused = held.filter((request) => !isPage(new URL(request.url)))
-    await Promise.all(refused.map((request) => pages.delete(request, { ignoreVary: true })))
-
-    return {
-      dropped: refused.length,
-      left: held.filter((request) => !refused.includes(request)).map((request) => request.url)
-    }
   }
 
   /** Whether the page at an address can be shown without a network. */
