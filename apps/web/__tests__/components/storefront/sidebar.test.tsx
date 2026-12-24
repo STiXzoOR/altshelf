@@ -469,6 +469,24 @@ describe('the search field on the Apps page', () => {
     expect(updates.at(-1)?.searchParams.get('q')).toBeNull()
   })
 
+  it('forgets the kind that was chosen once the field is empty, and keeps it from one word to the next', async () => {
+    const user = userEvent.setup()
+    const updates: UrlUpdateEvent[] = []
+    renderSidebar(
+      { search: SEARCH_FIELD },
+      { pathname: '/apps', searchParams: 'q=delta&show=sources', onUrlUpdate: (event) => updates.push(event) }
+    )
+    const field = screen.getByRole('searchbox', { name: 'Search apps' })
+
+    await user.type(field, 's')
+    await waitFor(() => expect(updates.at(-1)?.searchParams.get('q')).toBe('deltas'))
+    expect(updates.at(-1)?.searchParams.get('show')).toBe('sources')
+
+    await user.clear(field)
+    await waitFor(() => expect(updates.at(-1)?.searchParams.get('q')).toBeNull())
+    expect(updates.at(-1)?.searchParams.get('show')).toBeNull()
+  })
+
   it('is a plain GET to the Apps page from anywhere else, so it works before hydration', async () => {
     const user = userEvent.setup()
     renderSidebar({ search: SEARCH_FIELD }, { pathname: '/sources' }, <QueryEcho />)

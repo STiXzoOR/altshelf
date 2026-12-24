@@ -201,6 +201,25 @@ describe('screenshots', () => {
     expect(within(lifted).queryByRole('button', { name: 'Show this artwork' })).toBeNull()
   })
 
+  it('keeps the picture in the lightbox for as long as that takes to close', async () => {
+    const user = userEvent.setup()
+    show([PORTRAIT, LANDSCAPE])
+    await user.click(screen.getByRole('button', { name: 'Delta, screenshot 2' }))
+    const picture = await screen.findByRole('img', { name: 'Delta, screenshot 2' })
+    // An animation that has not ended.
+    const closing = { finished: new Promise(() => {}), playState: 'running', cancel: () => {} } as unknown as Animation
+    Element.prototype.getAnimations = () => [closing]
+    try {
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(document.querySelector('[data-slot="lightbox"]')).toHaveAttribute('data-closed'))
+
+      expect(picture).toHaveAttribute('src', LANDSCAPE.url)
+      expect(picture).toHaveAttribute('alt', 'Delta, screenshot 2')
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations')
+    }
+  })
+
   it('remembers on the shelf what was lifted in the lightbox', async () => {
     show([PORTRAIT, LANDSCAPE], true)
     screen.getByRole('button', { name: 'Delta, screenshot 2' }).focus()

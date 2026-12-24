@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -484,6 +484,28 @@ describe('the rest of the results', () => {
     await user.click(button)
     expect(await screen.findByRole('link', { name: /Charlie/ })).toBeInTheDocument()
     expect(screen.queryByText('The search couldn’t be reached')).toBeNull()
+  })
+
+  it('says that there is no network, and brings the rest by itself once there is one', async () => {
+    const user = userEvent.setup()
+    stubHub({ search: () => Promise.resolve({ listings: TWO, total: 3, nextOffset: 2 }) })
+    fetchSpy.mockResolvedValueOnce(Response.json(MORE))
+    render(await results({ q: 'a' }), { searchParams: 'q=a' })
+    const button = await screen.findByRole('button', { name: 'Show more' })
+    act(() => void window.dispatchEvent(new Event('offline')))
+    try {
+      await user.click(button)
+
+      expect(await screen.findByText('You’re offline')).toBeInTheDocument()
+      expect(button).toHaveAttribute('aria-busy', 'true')
+      expect(button).toHaveFocus()
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      act(() => void window.dispatchEvent(new Event('online')))
+    }
+
+    expect(await screen.findByRole('link', { name: /Charlie/ })).toBeInTheDocument()
+    expect(screen.queryByText('You’re offline')).toBeNull()
   })
 
   it('offers none when the first page is the whole answer', async () => {

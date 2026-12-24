@@ -132,6 +132,8 @@ function Tile(props: TileProps) {
 }
 
 export function Screenshots(props: ScreenshotsProps) {
+  const [isOpen, setIsOpen] = React.useState(false)
+  /** The one opened last. It stays when the lightbox is told to close, which takes a moment in which it is still seen. */
   const [opened, setOpened] = React.useState<number>()
   const [lifted, setLifted] = React.useState<readonly number[]>([])
   // An app's pictures are mostly alike, and those off the screen do not come until they are scrolled to: left as a phone's
@@ -151,7 +153,10 @@ export function Screenshots(props: ScreenshotsProps) {
       name={props.names[index]}
       guess={guess ?? PHONE}
       onSeen={(shape) => setGuess((before) => before ?? shape)}
-      onOpen={() => setOpened(index)}
+      onOpen={() => {
+        setOpened(index)
+        setIsOpen(true)
+      }}
     />
   )
 
@@ -184,12 +189,8 @@ export function Screenshots(props: ScreenshotsProps) {
       </Shelf>
 
       <Lightbox
-        open={opened !== undefined}
-        onOpenChange={(next) => {
-          if (!next) {
-            setOpened(undefined)
-          }
-        }}
+        open={isOpen}
+        onOpenChange={setIsOpen}
         src={opened === undefined ? '' : (shots[opened]?.url ?? '')}
         alt={opened === undefined ? '' : (props.names[opened] ?? '')}
         closeLabel={props.closeLabel}

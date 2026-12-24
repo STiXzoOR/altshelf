@@ -216,9 +216,10 @@ function SidebarSearchField({ search, ...props }: SidebarSearchFieldProps) {
  * and the sidebar sits on all of them. Only the results route mounts it.
  */
 function LiveSearchForm(props: SearchFormProps) {
-  // The page goes with the query: page three of the old search is not page three of the new one.
+  // The page goes with the query: page three of the old search is not page three of the new one. The kind that was chosen
+  // over the results outlives a changed word, and goes with the last one.
   const [state, setState] = useQueryStates(
-    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1) },
+    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1), show: parseAsString },
     { history: 'push' }
   )
   const inputRef = React.useRef<HTMLInputElement>(null)
@@ -228,7 +229,10 @@ function LiveSearchForm(props: SearchFormProps) {
   // `?q=…` was never handed the shelves, and only the server can render them (2026-09-07).
   const setQuery = (value: string | null) => {
     written.current = value ?? ''
-    return setState({ q: value, page: null }, value === null ? { shallow: false } : {})
+
+    return value === null
+      ? setState({ q: null, page: null, show: null }, { shallow: false })
+      : setState({ q: value, page: null })
   }
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
   const cancel = search.cancel
