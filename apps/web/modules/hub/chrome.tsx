@@ -14,7 +14,7 @@ import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
-import { GAMES_HREF, type HubTab, hubTabs } from '@/modules/shell/tabs'
+import { type HubTab, hubTabs } from '@/modules/shell/tabs'
 import { useStoreOptions } from '@/modules/shell/use-store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
 
@@ -48,8 +48,6 @@ interface HubChromeProps {
   children: React.ReactNode
 }
 
-const isGames = (category: string): boolean => `/categories/${category}` === GAMES_HREF
-
 export function HubChrome(props: HubChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
@@ -74,11 +72,10 @@ export function HubChrome(props: HubChromeProps) {
 
   const categories = useCategoryGroup(props.category)
 
-  // The page's tab. A category belongs to Games or to Apps, and in the sidebar its own row says which it is.
+  // The page's tab. A category belongs to Apps, and in the sidebar its own row says which it is.
   const page = props.section === 'search' ? undefined : props.section
-  const tab = props.category === undefined ? page : isGames(props.category) ? 'games' : 'apps'
-  const tabs = hubTabs(nav, tab)
-  const items = hubTabs(nav, props.category === undefined || isGames(props.category) ? tab : undefined)
+  const tabs = hubTabs(nav, props.category === undefined ? page : 'apps')
+  const items = hubTabs(nav, props.category === undefined ? page : undefined)
   // The results are the Apps page until Search has one of its own.
   const search = { href: '/apps', label: nav('searchPlaceholder'), current: props.section === 'search' }
 

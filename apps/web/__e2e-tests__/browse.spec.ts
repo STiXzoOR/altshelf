@@ -65,17 +65,49 @@ test('reloading that address renders the same results from the server', async ({
   expect(server).toContain('Delta')
 })
 
-test("a category chip opens the category's page, as the App Store's chips open its grouping pages", async ({
-  page
-}) => {
+test('Games lists only games, and the old category address lands there', async ({ page, request }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/apps')
-  const chips = page.getByRole('group', { name: 'Browse by category' })
-  await chips.getByRole('link', { name: 'Games' }).click()
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Games' }).click()
 
-  await expect(page).toHaveURL(/\/categories\/games$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'New and updated' })).toBeVisible()
+  await expect(page).toHaveURL(/\/games$/)
+  const main = page.getByRole('main')
+  await expect(main.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
+  await expect(main.locator('[data-slot="hero-carousel"]')).toBeVisible()
+  await expect(
+    main.getByRole('region', { name: 'New and updated' }).getByRole('link', { name: /Delta/ })
+  ).not.toHaveCount(0)
+  // Clip is a utility, and Apps has it.
+  await expect(main.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
+
+  await main.getByRole('link', { name: /^Emulators/ }).click()
+  await expect(page).toHaveURL(/\/games\/emulators$/)
+  await expect(main.getByRole('list', { name: 'Emulators' }).getByRole('listitem')).toHaveCount(1)
+
+  for (const prefix of ['', '/de']) {
+    const moved = await request.get(`${prefix}/categories/games`, { maxRedirects: 0 })
+    expect(moved.status()).toBe(308)
+    expect(moved.headers()['location']).toBe(`${prefix}/games`)
+  }
+})
+
+test('Apps has no games', async ({ page }) => {
+  await page.goto('/apps')
+
+  await expect(page.locator('[data-slot="apps-front"] a[href$="/apps/com.rileytestut.Clip"]')).not.toHaveCount(0)
+  await expect(page.locator('[data-slot="apps-front"] [data-slot="lockup"][href*="Delta"]')).toHaveCount(0)
+})
+
+test("the old address keeps the reader's store and their language", async ({ page, context }) => {
+  await page.goto('/')
+  await context.addCookies([{ name: 'altshelf-store', value: 'pal', url: page.url() }])
+  await page.goto('/de/categories/games')
+
+  await expect(page).toHaveURL(/\/de\/games$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Spiele' })).toBeVisible()
+  // Delta is a game for every store but PAL.
+  await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]')).toHaveCount(0)
+  await expect(page.locator('a[href$="/apps/org.dolphin-emu.dolphinios"]')).not.toHaveCount(0)
 })
 
 test('the back button restores the previous query', async ({ page }) => {
@@ -107,11 +139,10 @@ for (const width of WIDTHS) {
 test("the Apps tab is the App Store's Apps page with no query at all, and a list with one", async ({ page }) => {
   await page.goto('/apps')
 
-  // §20.8: an address that asks for nothing shows the shelves — the hero carousel and the lockup shelves — and
-  // never an empty state; a sort shows the list.
+  // §20.8: an address that asks for nothing shows the shelves and never an empty state; a sort shows the
+  // list. The fixture's one app with screenshots is a game, so the hero is on Games.
   await expect(page.locator('[data-slot="apps-front"]')).toBeVisible()
-  await expect(page.locator('[data-slot="hero-carousel"]')).toBeVisible()
-  await expect(page.getByRole('link', { name: /Delta/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /Clip/ }).first()).toBeVisible()
   await expect(page.getByText('Nothing matched')).toHaveCount(0)
 
   await page.goto('/apps?sort=recent')

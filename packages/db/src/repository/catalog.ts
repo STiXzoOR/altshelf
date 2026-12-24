@@ -11,7 +11,7 @@
  * `unicode61` folding rather than a stemmer: the catalogue is written in many languages and an English stemmer
  * mangles most of them.
  */
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import type { Label } from '@altshelf/constants/labels'
 import type { Db } from '../database.ts'
@@ -33,11 +33,14 @@ export interface Stats {
   lastIndexedAt: Date | null
 }
 
+/** One category alone, or every app but one category's: Games is a page of its own, and Apps is the rest. */
+export type CategoryScope = { only: string } | { except: string }
+
 /**
- * Which shelf the home page is asking for: the two §7.1 names, or one category of §19.7's category shelves — by
- * release date, or `by: 'popular'` for a category page's most-carried shelf.
+ * Which shelf a page is asking for: the two §7.1 names over the whole catalogue, or the same two on one side of a
+ * category — by release date, or `by: 'popular'` for the most carried.
  */
-export type ShelfKind = 'recent' | 'popular' | { category: string; by?: 'recent' | 'popular' }
+export type ShelfKind = 'recent' | 'popular' | (CategoryScope & { by?: 'recent' | 'popular' })
 
 /** One page of search results, and how many matched in total. */
 export interface SearchPage {
@@ -99,6 +102,20 @@ export interface SearchFilters {
 
 /** Newest first, with an undated app last rather than first: SQLite sorts nulls high in a descending order. */
 const NEWEST_FIRST = sql`${catalogTable.latestDate} is null, ${catalogTable.latestDate} desc`
+
+/** The condition a row meets inside the scope. An app no run has filed yet is in no category, so it is not excepted. */
+const inCategory = (category: CategoryScope | undefined): SQL | undefined => {
+  if (category === undefined) {
+    return undefined
+  }
+
+  return 'only' in category
+    ? eq(catalogTable.category, category.only)
+    : sql`${catalogTable.category} is not ${category.except}`
+}
+
+/** By how many sources carry the app, then by the most trusted of them, then by date. */
+const MOST_CARRIED = [desc(catalogTable.sourceCount), sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST]
 
 const beta = alias(appsTable, 'beta')
 const finished = alias(appsTable, 'finished')
@@ -202,16 +219,14 @@ export const catalog = {
    */
   async shelf(db: Db, kind: ShelfKind, limit: number, scope?: StoreScope, now?: Date | null): Promise<CatalogRow[]> {
     const popular = kind === 'popular' || (typeof kind === 'object' && kind.by === 'popular')
-    const order = popular
-      ? [desc(catalogTable.sourceCount), sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST]
-      : [NEWEST_FIRST, catalogTable.bundleId]
+    const order = popular ? MOST_CARRIED : [NEWEST_FIRST, catalogTable.bundleId]
 
     return db
       .select()
       .from(catalogTable)
       .where(
         and(
-          typeof kind === 'object' ? eq(catalogTable.category, kind.category) : undefined,
+          typeof kind === 'object' ? inCategory(kind) : undefined,
           popular ? undefined : isDatedByNow(now),
           inScope(catalogTable.kinds, scope)
         )
@@ -220,16 +235,27 @@ export const catalog = {
       .limit(limit)
   },
 
+  /** Every emulator among the games (CONTEXT.md — Emulator), the most carried first. */
+  async emulators(db: Db, scope?: StoreScope): Promise<CatalogRow[]> {
+    return db
+      .select()
+      .from(catalogTable)
+      .where(
+        and(eq(catalogTable.emulator, true), eq(catalogTable.category, 'games'), inScope(catalogTable.kinds, scope))
+      )
+      .orderBy(...MOST_CARRIED, catalogTable.bundleId)
+  },
+
   /**
    * The featured shelf: the catalogue's own choice, never a source's (CONTEXT.md — Featured).
    *
    * An app whose canonical listing carries at least one screenshot, most trusted first and then newest. The
    * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
    * source is what keeps a blocked source's app off the front page, which is the rule every read holds. A
-   * category page asks for its own, by naming the category; a reader's store narrows it to what it can install.
+   * page about one side of the catalogue names it; a reader's store narrows it to what it can install.
    * A beta gives way to the finished app its source lists under the same name.
    */
-  async featured(db: Db, limit: number, category?: string, scope?: StoreScope): Promise<CatalogRow[]> {
+  async featured(db: Db, limit: number, category?: CategoryScope, scope?: StoreScope): Promise<CatalogRow[]> {
     const rows = await db
       .select({ row: catalogTable })
       .from(catalogTable)
@@ -240,7 +266,7 @@ export const catalog = {
       .where(
         and(
           sql`json_type(${catalogTable.screenshots}) = 'array' and json_array_length(${catalogTable.screenshots}) > 0`,
-          category === undefined ? undefined : eq(catalogTable.category, category),
+          inCategory(category),
           sql`not ${isSecondOfTwo}`,
           inScope(catalogTable.kinds, scope)
         )
@@ -291,11 +317,11 @@ export const catalog = {
    * Every category with something in it, largest first. A category with no apps is not a chip worth offering, and
    * under a reader's store the something has to be installable there.
    */
-  async categories(db: Db, scope?: StoreScope): Promise<CategoryCount[]> {
+  async categories(db: Db, scope?: StoreScope, category?: CategoryScope): Promise<CategoryCount[]> {
     const rows = await db
       .select({ category: catalogTable.category, count: sql<number>`count(*)` })
       .from(catalogTable)
-      .where(and(sql`${catalogTable.category} is not null`, inScope(catalogTable.kinds, scope)))
+      .where(and(sql`${catalogTable.category} is not null`, inCategory(category), inScope(catalogTable.kinds, scope)))
       .groupBy(catalogTable.category)
       .orderBy(sql`count(*) desc`, catalogTable.category)
 

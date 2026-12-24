@@ -74,8 +74,8 @@ const PADDLE =
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 
-/** `--grid-column-gap-*`: 10px between columns below `lg` and 20 from it (the Apps dump at 390, 834 and 1440). */
-const GAP = 'shelf-gap-2.5 lg:shelf-gap-5'
+/** 16px between columns below `lg`, as approved, and 20 from it (the Apps dump at 1440). */
+const GAP = 'shelf-gap-4 lg:shelf-gap-5'
 
 /** At most seven dots in view, 24px apart, the list scrolled to keep the current one in. */
 const DOTS_IN_VIEW = 7

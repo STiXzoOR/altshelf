@@ -19,6 +19,8 @@ describe('the sitemap', () => {
 
     expect(urls).toContain('https://altshelf.app')
     expect(urls).toContain('https://altshelf.app/apps')
+    expect(urls).toContain('https://altshelf.app/games')
+    expect(urls).toContain('https://altshelf.app/games/emulators')
     expect(urls).toContain('https://altshelf.app/sources')
     expect(urls).toContain('https://altshelf.app/about')
   })

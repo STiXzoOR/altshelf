@@ -18,12 +18,14 @@ import { versions } from '@altshelf/db/repository/versions'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
 import { pickDaily, pickDailyApart } from '@/lib/daily'
+import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
   type CategoryCount,
   type CategoryFront,
+  type CategoryScope,
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
@@ -51,10 +53,6 @@ const SHELF_SIZE = 15
 
 /** How many feature cards the featured shelf holds. */
 const FEATURED_SIZE = 12
-
-/** How many category shelves the home carries, and how many apps a category needs to earn one — a column of three. */
-const CATEGORY_SHELVES = 3
-const CATEGORY_SHELF_MIN = 3
 
 /** How many results one page of a search returns when the caller does not say. */
 // Twenty-four rather than fifty: a page of the Apps tab is a page of raw feed icons from hosts the optimiser
@@ -101,22 +99,27 @@ const withRowBlur = (listing: Listing, row: CatalogRow): Listing =>
     ? listing
     : { ...listing, app: { ...listing.app, labels: ['mature', ...listing.app.labels], sensitive: true } }
 
-export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
+/**
+ * The shelves of the whole catalogue, or of one side of it: Apps is everything but games, and Games only them.
+ *
+ * Then a shelf for each category with enough apps to fill one, the largest first. A page says how many of them it draws.
+ */
+export async function shelvesOf(store: StoreFilter, category?: CategoryScope): Promise<readonly Shelf[]> {
   const db = handle()
   const scope = scopeOf(store)
   const now = await instantOf()
   const [featured, recent, popular, categories] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE, undefined, scope),
-    catalog.shelf(db, 'recent', SHELF_SIZE, scope, now),
-    catalog.shelf(db, 'popular', SHELF_SIZE, scope),
-    catalog.categories(db, scope)
+    catalog.featured(db, FEATURED_SIZE, category, scope),
+    catalog.shelf(db, category ?? 'recent', SHELF_SIZE, scope, now),
+    catalog.shelf(db, category === undefined ? 'popular' : { ...category, by: 'popular' }, SHELF_SIZE, scope),
+    // One category alone has none to divide into.
+    category !== undefined && 'only' in category ? [] : catalog.categories(db, scope, category)
   ])
 
-  // The largest categories, each with enough in it for a column of three; `categories` already answers largest
-  // first. Read after the counts rather than beside them, because the counts say which shelves exist at all.
-  const largest = categories.filter((entry) => entry.count >= CATEGORY_SHELF_MIN).slice(0, CATEGORY_SHELVES)
+  // Read after the counts rather than beside them, because the counts say which shelves exist at all.
+  const largest = categories.filter((entry) => entry.count >= CATEGORY_MINIMUM_APPS)
   const byCategory = await Promise.all(
-    largest.map((entry) => catalog.shelf(db, { category: entry.category }, SHELF_SIZE, scope, now))
+    largest.map((entry) => catalog.shelf(db, { only: entry.category }, SHELF_SIZE, scope, now))
   )
 
   return [
@@ -129,6 +132,11 @@ export async function shelvesOf(store: StoreFilter): Promise<readonly Shelf[]> {
       listings: (byCategory[index] ?? []).map(toCatalogListing)
     }))
   ]
+}
+
+/** Every emulator in Games, for its shelf there and for the list behind it. */
+export async function emulatorsOf(store: StoreFilter): Promise<readonly Listing[]> {
+  return (await catalog.emulators(handle(), scopeOf(store))).map(toCatalogListing)
 }
 
 /** How many lockups each of a category page's shelves holds: four columns of three at 1440, as the front's. */
@@ -147,12 +155,12 @@ export async function categoryFrontOf(category: string, store: StoreFilter): Pro
   const db = handle()
   const scope = scopeOf(store)
   const [featured, recent, popular, top] = await Promise.all([
-    catalog.featured(db, FEATURED_SIZE, category, scope),
-    catalog.shelf(db, { category }, CATEGORY_FRONT_SIZE, scope, await instantOf()),
-    catalog.shelf(db, { category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
+    catalog.featured(db, FEATURED_SIZE, { only: category }, scope),
+    catalog.shelf(db, { only: category }, CATEGORY_FRONT_SIZE, scope, await instantOf()),
+    catalog.shelf(db, { only: category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
     sources.top(db, CATEGORY_SOURCES, category, scope)
   ])
-  if (recent.length === 0 && (scope === undefined || (await catalog.shelf(db, { category }, 1)).length === 0)) {
+  if (recent.length === 0 && (scope === undefined || (await catalog.shelf(db, { only: category }, 1)).length === 0)) {
     return null
   }
 

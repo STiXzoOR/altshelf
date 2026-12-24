@@ -7,14 +7,17 @@
  * has no answer to any of these (ADR 0038).
  */
 import type { CarrierView, Flag, Listing, Screenshot, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type { CategoryScope } from '@altshelf/db/repository/catalog'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import type { LocalizedBag, NewsItem, VersionView } from './types.ts'
 
+export type { CategoryScope }
+
 /**
- * One row of the home page (§19.7).
+ * One row of a front page (§19.7).
  *
  * A discriminated union rather than a string id a page has to parse: the three fixed shelves — featured, what is
- * new, what the most sources carry — and one per category among the largest, which needs to say which category.
+ * new, what the most sources carry — and one per category that fills a shelf, which needs to say which category.
  */
 export type Shelf =
   | { kind: 'featured' | 'recent' | 'popular'; listings: readonly Listing[] }
@@ -142,7 +145,10 @@ export interface DirectoryQuery {
 export interface HubRepository {
   /** Every read that answers with listings, sources, news or counts takes the reader's store (ADR 0043). */
   today(store: StoreFilter): Promise<TodayFront>
-  shelves(store: StoreFilter): Promise<readonly Shelf[]>
+  /** The whole catalogue's shelves, or one side's: Apps is everything but games, and Games only them. */
+  shelves(store: StoreFilter, scope?: CategoryScope): Promise<readonly Shelf[]>
+  /** Every emulator in Games, the most carried first. */
+  emulators(store: StoreFilter): Promise<readonly Listing[]>
   categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
   categories(store: StoreFilter): Promise<readonly CategoryCount[]>
   directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>

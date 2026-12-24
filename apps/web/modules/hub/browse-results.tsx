@@ -15,7 +15,7 @@ const params = createSearchParamsCache(searchParsers)
 /** What the browse page is asked for, which is whatever the address carries. */
 export interface BrowseResultsProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
-  /** The reader's store, from the page's path (ADR 0048): the shelves, the chips and the list are all its. */
+  /** The reader's store, from the page's path (ADR 0048): the shelves and the list are all its. */
   store: StoreFilter
 }
 
@@ -34,8 +34,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
   if (isFront(state)) {
     // Awaited rather than rendered: the front is a server component, and the island it is handed to is a client
     // one, so it arrives as a tree already rendered here rather than as a component the client cannot render.
-    const [categories, front] = await Promise.all([hub().categories(store), AppsFront({ store })])
-    return <Browse categories={categories.map((category) => category.id)} front={front} store={store} />
+    return <Browse front={await AppsFront({ scope: { except: 'games' }, store })} store={store} />
   }
 
   const query: SearchQuery = {
@@ -48,8 +47,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
     sort: state.sort
   }
 
-  const catalogue = hub()
-  const [result, categories] = await Promise.all([catalogue.search(query), catalogue.categories(store)])
+  const result = await hub().search(query)
 
   const queryClient = getQueryClient()
   // The island reads an infinite query — the rest arrives page by page under a Show more — so the first page is
@@ -69,7 +67,7 @@ export async function BrowseResults(props: BrowseResultsProps) {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <Browse categories={categories.map((category) => category.id)} store={store} />
+      <Browse store={store} />
     </HydrationBoundary>
   )
 }

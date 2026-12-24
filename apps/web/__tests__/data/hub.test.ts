@@ -11,6 +11,7 @@ describe('the hub repository', () => {
       'categories',
       'categoryFront',
       'directory',
+      'emulators',
       'instant',
       'lastIndexedAt',
       'news',

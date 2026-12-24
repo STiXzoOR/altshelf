@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { apps } from '../../src/repository/apps.ts'
 import { catalog } from '../../src/repository/catalog.ts'
 import { appsTable } from '../../src/schema/apps.ts'
-import { catalogTable } from '../../src/schema/catalog.ts'
+import { type CatalogRow, catalogTable } from '../../src/schema/catalog.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type VersionInsert, versionsTable } from '../../src/schema/versions.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
@@ -151,7 +151,7 @@ describe('catalog.shelf for one category', () => {
     await withTestDb(async (db) => {
       await given(db)
 
-      expect((await catalog.shelf(db, { category: 'games' }, 10)).map((row) => row.bundleId)).toEqual([
+      expect((await catalog.shelf(db, { only: 'games' }, 10)).map((row) => row.bundleId)).toEqual([
         'com.new',
         'com.old'
       ])
@@ -162,11 +162,11 @@ describe('catalog.shelf for one category', () => {
     await withTestDb(async (db) => {
       await given(db)
 
-      expect((await catalog.shelf(db, { category: 'games', by: 'popular' }, 10)).map((row) => row.bundleId)).toEqual([
+      expect((await catalog.shelf(db, { only: 'games', by: 'popular' }, 10)).map((row) => row.bundleId)).toEqual([
         'com.old',
         'com.new'
       ])
-      expect(await catalog.shelf(db, { category: 'lifestyle', by: 'popular' }, 10)).toEqual([])
+      expect(await catalog.shelf(db, { only: 'lifestyle', by: 'popular' }, 10)).toEqual([])
     })
   })
 })
@@ -199,8 +199,8 @@ describe('catalog.featured', () => {
       await given(db)
 
       expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).toEqual(['com.game', 'com.tool'])
-      expect((await catalog.featured(db, 10, 'games')).map((row) => row.bundleId)).toEqual(['com.game'])
-      expect(await catalog.featured(db, 10, 'lifestyle')).toEqual([])
+      expect((await catalog.featured(db, 10, { only: 'games' })).map((row) => row.bundleId)).toEqual(['com.game'])
+      expect(await catalog.featured(db, 10, { only: 'lifestyle' })).toEqual([])
     })
   })
 })
@@ -244,7 +244,7 @@ describe('catalog.shelf', () => {
       const run = new Date('2026-09-10T00:00:00.000Z')
       const recent = async () => (await catalog.shelf(db, 'recent', 10, undefined, run)).map((row) => row.bundleId)
       const games = async () =>
-        (await catalog.shelf(db, { category: 'games' }, 10, undefined, run)).map((row) => row.bundleId)
+        (await catalog.shelf(db, { only: 'games' }, 10, undefined, run)).map((row) => row.bundleId)
 
       await dated('com.new', new Date('2036-01-01T00:00:00.000Z'))
       expect(await recent()).toEqual(['com.old'])
@@ -655,10 +655,7 @@ describe('catalog.shelf for a category', () => {
         .set({ latestDate: new Date('2026-09-01T00:00:00.000Z') })
         .where(eq(catalogTable.bundleId, 'com.g2'))
 
-      expect((await catalog.shelf(db, { category: 'games' }, 10)).map((row) => row.bundleId)).toEqual([
-        'com.g2',
-        'com.g1'
-      ])
+      expect((await catalog.shelf(db, { only: 'games' }, 10)).map((row) => row.bundleId)).toEqual(['com.g2', 'com.g1'])
     })
   })
 })
@@ -856,7 +853,7 @@ describe('the reads under a store’s scope', () => {
         'com.both',
         'com.market'
       ])
-      expect(await catalog.shelf(db, { category: 'games' }, 10, PAL)).toHaveLength(1)
+      expect(await catalog.shelf(db, { only: 'games' }, 10, PAL)).toHaveLength(1)
       expect(await catalog.shelf(db, 'recent', 10)).toHaveLength(3)
     })
   })
@@ -879,6 +876,83 @@ describe('the reads under a store’s scope', () => {
         { category: 'utilities', count: 1 }
       ])
       expect(await catalog.categories(db, { kinds: ['nonsense'] })).toEqual([])
+    })
+  })
+})
+
+/** Games is a page of its own, and Apps is everything else (redesign spec §5). */
+describe('the catalogue on either side of games', () => {
+  const SHOT = [{ url: 'https://example.invalid/shot.png', width: 1170, height: 2532, device: 'iphone' }]
+  const IDS = ['com.game', 'com.tool', 'com.unfiled']
+
+  const given = async (db: TestDatabase) => {
+    await givenSource(db, 'official.example', 'official')
+    for (const [bundleId, category] of [
+      ['com.game', 'games'],
+      ['com.tool', 'utilities'],
+      ['com.unfiled', 'utilities']
+    ] as const) {
+      await db
+        .insert(appsTable)
+        .values({ sourceId: 'official.example', bundleId, name: bundleId, category, screenshots: SHOT })
+    }
+    await recomputeCatalog(db, IDS)
+    // A snapshot can hold a row no run has decided. It is no game, and SQL's `<>` would lose it.
+    await db.update(catalogTable).set({ category: null }).where(eq(catalogTable.bundleId, 'com.unfiled'))
+  }
+
+  const idsOf = (rows: readonly CatalogRow[]) => rows.map((row) => row.bundleId).toSorted()
+
+  it("`{ except: 'games' }` leaves games out of the featured shelf, the shelves and the category counts", async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const scope = { except: 'games' }
+
+      expect(idsOf(await catalog.featured(db, 10, scope))).toEqual(['com.tool', 'com.unfiled'])
+      expect(idsOf(await catalog.shelf(db, scope, 10))).toEqual(['com.tool', 'com.unfiled'])
+      expect(idsOf(await catalog.shelf(db, { ...scope, by: 'popular' }, 10))).toEqual(['com.tool', 'com.unfiled'])
+      expect(await catalog.categories(db, undefined, scope)).toEqual([{ category: 'utilities', count: 1 }])
+    })
+  })
+
+  it("`{ only: 'games' }` keeps only games", async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const scope = { only: 'games' }
+
+      expect(idsOf(await catalog.featured(db, 10, scope))).toEqual(['com.game'])
+      expect(idsOf(await catalog.shelf(db, scope, 10))).toEqual(['com.game'])
+      expect(await catalog.categories(db, undefined, scope)).toEqual([{ category: 'games', count: 1 }])
+    })
+  })
+})
+
+describe('catalog.emulators', () => {
+  it('answers every game the run decided is an emulator, the most carried first, and only what the store installs', async () => {
+    await withTestDb(async (db) => {
+      const given = (bundleId: string, sourceCount: number, category: string, emulator: boolean, kinds = ['ipa']) =>
+        db.insert(catalogTable).values({
+          bundleId,
+          canonicalSourceId: 'a.example',
+          sourceIds: ['a.example'],
+          sourceCount,
+          name: bundleId,
+          category,
+          emulator,
+          kinds
+        })
+      await given('com.few', 1, 'games', true)
+      await given('com.many', 9, 'games', true)
+      await given('com.pal', 2, 'games', true, ['pal'])
+      await given('com.port', 20, 'games', false)
+      // A reviewer can call anything an emulator, and Games lists only games.
+      await given('com.terminal', 20, 'developer', true)
+
+      expect((await catalog.emulators(db)).map((row) => row.bundleId)).toEqual(['com.many', 'com.pal', 'com.few'])
+      expect((await catalog.emulators(db, { kinds: ['ipa'] })).map((row) => row.bundleId)).toEqual([
+        'com.many',
+        'com.few'
+      ])
     })
   })
 })

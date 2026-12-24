@@ -5,11 +5,13 @@ import { CATEGORIES } from '@altshelf/core/categories'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
+import { permanentRedirect } from '@/i18n/navigation'
 import { categoryKey } from '@/modules/hub/categories'
 import { CategoryFrontView } from '@/modules/hub/category-front'
 import { HubChrome } from '@/modules/hub/chrome'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
+import { GAMES_HREF } from '@/modules/shell/tabs'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -45,6 +47,11 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
   const category = known(params.category)
   if (category === undefined) {
     notFound()
+  }
+  // Games was a category page until it had a page of its own (redesign §7.9). The store is in the reader's cookie and
+  // not in the address, so it comes along.
+  if (category === 'games') {
+    permanentRedirect({ href: GAMES_HREF, locale: params.locale })
   }
   const front = await hub().categoryFront(category, storeOf(params.store))
   if (front === null) {

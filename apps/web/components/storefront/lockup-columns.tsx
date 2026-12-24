@@ -7,8 +7,7 @@ import { Shelf } from '@/components/storefront/shelf'
  * The App Store's "Top Free" shelf (§19.6): columns of three small lockups, snapping per column.
  *
  * It is a `shelf` whose children are columns rather than cards, and the column is the unit a reader pages by: a
- * phone shows one with the edge of the next, a tablet two, a desktop three and a wide one four, which is what
- * apps.apple.com fits at 1440. The rows inside are ordinary lockups, a hairline between them and none under the last,
+ * phone shows one with the edge of the next, an iPad two and a desktop three. The rows inside are ordinary lockups, a hairline between them and none under the last,
  * and a ranked shelf numbers them in reading order across the columns —
  * one, two, three down the first column, four down the second.
  */
@@ -32,11 +31,9 @@ interface LockupColumnsProps {
 /** How many rows a column holds. The App Store's number, and a phone's screen worth of rows under a title. */
 const ROWS_PER_COLUMN = 3
 
-/**
- * The Apps dump: a 298px column on a phone and a tablet — a fixed width, so a phone shows one and 32 of the next
- * and a tablet one and 216 — then the column's share from `lg`: three at 1440, four from `2xl`.
- */
-const COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3 2xl:shelf-cols-4'
+/** As approved: one column and the edge of the next on a phone, two whole ones on an iPad and three on a desktop. */
+const COLUMNS = '[grid-auto-columns:min(86vw,340px)] tablet:shelf-cols-2 desktop:shelf-cols-3'
+const GAP = 'shelf-gap-5 desktop:shelf-gap-7'
 
 function columnsOf<T>(items: readonly T[]): T[][] {
   const columns: T[][] = []
@@ -48,7 +45,7 @@ function columnsOf<T>(items: readonly T[]): T[][] {
 
 export function LockupColumns(props: LockupColumnsProps) {
   return (
-    <Shelf label={props.label} columns={COLUMNS} className={props.className}>
+    <Shelf label={props.label} columns={COLUMNS} gap={GAP} className={props.className}>
       {columnsOf(props.listings).map((column, columnIndex) => (
         <div key={column[0]?.app.bundleId ?? columnIndex} data-slot='lockup-column' className='grid grid-rows-3'>
           {column.map((listing, rowIndex) => (

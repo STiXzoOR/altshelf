@@ -7,7 +7,9 @@ import type { TabItem } from '@/components/storefront/tab-bar'
  */
 export type HubTab = 'today' | 'apps' | 'games' | 'sources'
 
-export const GAMES_HREF = '/categories/games'
+export const GAMES_HREF = '/games'
+/** Every emulator, which is a list inside Games and not a tab. */
+export const EMULATORS_HREF = '/games/emulators'
 
 const TABS = [
   { id: 'today', href: '/', icon: News01Icon },

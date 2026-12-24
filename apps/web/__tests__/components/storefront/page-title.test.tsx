@@ -41,6 +41,17 @@ describe('page-title', () => {
     )
   })
 
+  it('has a way back above the title where the page has one above it, and none on a desktop, whose sidebar says where', () => {
+    render(<PageTitle title='Utilities' back={{ href: '/apps', label: 'Back' }} />, { device: 'phone' })
+    const back = screen.getByRole('link', { name: 'Back' })
+    const heading = screen.getByRole('heading', { level: 1 })
+
+    expect(back).toHaveAttribute('href', '/apps')
+    // 44px to a finger.
+    expect(back).toHaveClass('size-11', 'material-glass', 'desktop:hidden')
+    expect(back.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0)
+  })
+
   it('renders the lede under the title when there is one, and nothing when there is not', () => {
     const withLede = render(<PageTitle title='Sources' lede='Every source AltShelf indexes.' />)
     expect(screen.getByText('Every source AltShelf indexes.')).toBeInTheDocument()

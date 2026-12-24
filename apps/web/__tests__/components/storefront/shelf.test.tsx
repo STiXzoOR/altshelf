@@ -455,8 +455,9 @@ describe('shelf', () => {
           <div>Delta</div>
         </Shelf>
       )
-      // The Apps dump: 10 between columns on a phone and a tablet, 20 from lg.
-      expect(listIn(view.container)).toHaveClass('shelf-gap-2.5', 'lg:shelf-gap-5')
+      // 16 between columns on a phone and a tablet, 20 from lg.
+      // A whole step: `shelf-gap-*` takes no other, and 2.5 of one drew no gap at all.
+      expect(listIn(view.container)).toHaveClass('shelf-gap-4', 'lg:shelf-gap-5')
 
       const named = render(
         <Shelf label='Today' columns='shelf-cols-2' gap='shelf-gap-4'>

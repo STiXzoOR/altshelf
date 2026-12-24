@@ -4,7 +4,7 @@ import { axe } from 'vitest-axe'
 import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
 import CategoryPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/categories/[category]/page'
 import type { HubRepository } from '@/data/hub-types'
-import { GAMES_FRONT, resetHub, stubHub } from '../../helpers/hub.ts'
+import { resetHub, stubHub, UTILITIES_FRONT } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -18,7 +18,7 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
-const page = (category = 'games', store = 'all') => ({
+const page = (category = 'utilities', store = 'all') => ({
   params: Promise.resolve({ locale: 'en-GB', store, category }),
   searchParams: Promise.resolve({})
 })
@@ -35,7 +35,7 @@ describe('/categories/[category]', () => {
   it("is the App Store's grouping page: the category's name as the title, its featured apps as the hero carousel under the ambient background", async () => {
     const view = render(await CategoryPage(page()))
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Utilities' })).toBeInTheDocument()
     const featured = within(screen.getByRole('region', { name: 'Featured' }))
     expect(featured.getByRole('link', { name: /Delta/ })).toHaveAttribute(
       'href',
@@ -50,11 +50,14 @@ describe('/categories/[category]', () => {
 
     const recent = within(screen.getByRole('region', { name: 'New and updated' }))
     expect(recent.getByRole('link', { name: /Clip/ })).toBeInTheDocument()
-    expect(recent.getByRole('link', { name: /See all/ })).toHaveAttribute('href', '/apps?category=games&sort=recent')
+    expect(recent.getByRole('link', { name: /See all/ })).toHaveAttribute(
+      'href',
+      '/apps?category=utilities&sort=recent'
+    )
 
     const popular = within(screen.getByRole('region', { name: 'Carried by the most sources' }))
     expect(popular.getAllByRole('link', { name: /Clip|Delta/ })).toHaveLength(2)
-    expect(popular.getByRole('link', { name: /See all/ })).toHaveAttribute('href', '/apps?category=games')
+    expect(popular.getByRole('link', { name: /See all/ })).toHaveAttribute('href', '/apps?category=utilities')
 
     const sources = within(screen.getByRole('region', { name: 'Top sources' }))
     expect(sources.getByRole('link', { name: /STiX Apps/ })).toHaveAttribute('href', '/sources/stix')
@@ -73,20 +76,24 @@ describe('/categories/[category]', () => {
   })
 
   it('shows no hero at all when nothing in the category has a screenshot', async () => {
-    stubHub({ categoryFront: () => Promise.resolve({ ...GAMES_FRONT, featured: [] }) })
+    stubHub({ categoryFront: () => Promise.resolve({ ...UTILITIES_FRONT, featured: [] }) })
     const view = render(await CategoryPage(page()))
 
     expect(screen.queryByRole('region', { name: 'Featured' })).not.toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="ambient"]')).toBeNull()
-    expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Utilities' })).toBeInTheDocument()
   })
 
-  it('lights Games in the sidebar for the games category, which has no row of its own', async () => {
-    render(await CategoryPage(page()))
-    const sections = within(screen.getByRole('navigation', { name: 'Sections' }))
+  it('sends `/categories/games` to `/games` for good, in the reader’s language and with no store in the address', async () => {
+    const refused = CategoryPage({
+      ...page('games', 'pal'),
+      params: Promise.resolve({ locale: 'de', store: 'pal', category: 'games' })
+    })
 
-    expect(sections.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
-    expect(sections.getByRole('link', { name: 'Apps' })).not.toHaveAttribute('aria-current')
+    await expect(refused).rejects.toMatchObject({
+      digest: expect.stringMatching(/^NEXT_REDIRECT;\w+;\/de\/games;308;$/)
+    })
+    await expect(CategoryPage(page('games'))).rejects.toMatchObject({ digest: expect.stringContaining(';/games;308;') })
   })
 
   it('answers 404 for a category nothing is in', async () => {
@@ -96,12 +103,12 @@ describe('/categories/[category]', () => {
   it('describes itself for a link preview', async () => {
     const metadata = await generateMetadata(page())
 
-    expect(metadata.title).toBe('Games')
-    expect(metadata.alternates?.canonical).toContain('/categories/games')
+    expect(metadata.title).toBe('Utilities')
+    expect(metadata.alternates?.canonical).toContain('/categories/utilities')
   })
 
   it('has no axe violations', async () => {
-    stubHub({ categoryFront: () => Promise.resolve({ ...GAMES_FRONT, recent: [CLIP] }) })
+    stubHub({ categoryFront: () => Promise.resolve({ ...UTILITIES_FRONT, recent: [CLIP] }) })
     const view = render(await CategoryPage(page()))
     const results = await axe(view.container)
 
@@ -121,22 +128,23 @@ describe('the category page’s wash (2026-09-07)', () => {
 
 describe('/categories/[category] under a reader’s store (ADR 0043)', () => {
   it('asks for the category under the path’s store', async () => {
-    const categoryFront = vi.fn<HubRepository['categoryFront']>(() => Promise.resolve(GAMES_FRONT))
+    const categoryFront = vi.fn<HubRepository['categoryFront']>(() => Promise.resolve(UTILITIES_FRONT))
     stubHub({ categoryFront })
 
-    render(await CategoryPage(page('games', 'classic')))
+    render(await CategoryPage(page('utilities', 'classic')))
 
-    expect(categoryFront).toHaveBeenCalledWith('games', 'classic')
+    expect(categoryFront).toHaveBeenCalledWith('utilities', 'classic')
   })
 
   it('shows the title and one empty state when the store has nothing in the category, rather than a 404', async () => {
     stubHub({
-      categoryFront: () => Promise.resolve({ category: 'games', featured: [], recent: [], popular: [], sources: [] })
+      categoryFront: () =>
+        Promise.resolve({ category: 'utilities', featured: [], recent: [], popular: [], sources: [] })
     })
 
-    const view = render(await CategoryPage(page('games', 'pal')))
+    const view = render(await CategoryPage(page('utilities', 'pal')))
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Utilities' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
     expect(screen.queryByRole('region', { name: 'New and updated' })).toBeNull()
     expect(view.container.querySelector('[data-slot="editorial-card"]')).toBeNull()

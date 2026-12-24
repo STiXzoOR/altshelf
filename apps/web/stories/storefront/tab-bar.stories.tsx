@@ -23,7 +23,7 @@ const meta: Meta<typeof TabBar> = {
     tabs: [
       { href: '/', label: 'Today', icon: News01Icon, current: true },
       { href: '/apps', label: 'Apps', icon: Layers01Icon, current: false },
-      { href: '/categories/games', label: 'Games', icon: GameController03Icon, current: false },
+      { href: '/games', label: 'Games', icon: GameController03Icon, current: false },
       { href: '/sources', label: 'Sources', icon: InternetAntenna02Icon, current: false }
     ],
     search: { href: '/apps', label: 'Search', current: false }

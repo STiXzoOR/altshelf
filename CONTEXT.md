@@ -149,10 +149,10 @@ can lift a blur, so artwork that is mature, or from a feed not read since an upg
 
 The apps a page puts first. A source's featured apps are the bundle ids its feed lists as `featuredApps`, in the
 publisher's order; the hub's featured shelf is the catalogue's own choice — apps whose canonical listing carries at
-least one screenshot, ordered by trust and then by recency — because no feed speaks for the whole catalogue. A
-category's hero is its featured apps followed by its most-carried apps with screenshots, so every category with a
-pictured app has one. Featured is presentation, not endorsement: it changes what is shown first and nothing about trust
-or flags.
+least one screenshot, ordered by trust and then by recency, without a beta whose source also lists the finished app —
+because no feed speaks for the whole catalogue. A category's hero is its featured apps followed by its most-carried apps
+with screenshots, so every category with a pictured app has one. Featured is presentation, not endorsement: it changes
+what is shown first and nothing about trust or flags.
 
 ## Pinned
 

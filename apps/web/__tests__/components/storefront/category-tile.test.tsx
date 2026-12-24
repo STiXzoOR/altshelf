@@ -15,9 +15,7 @@ const TINTED: readonly AppView[] = [
 ]
 
 function renderTile(apps: readonly AppView[] = [], tint?: string) {
-  const view = render(
-    <CategoryTile label='Games' href='/categories/games' icon={GameController01Icon} apps={apps} tint={tint} />
-  )
+  const view = render(<CategoryTile label='Games' href='/games' icon={GameController01Icon} apps={apps} tint={tint} />)
   return { view, tile: screen.getByRole('link', { name: 'Games' }) }
 }
 
@@ -27,7 +25,7 @@ describe('category-tile', () => {
   it('is one link into the category, named for the category alone', () => {
     const shown = renderTile(TINTED)
 
-    expect(shown.tile).toHaveAttribute('href', '/categories/games')
+    expect(shown.tile).toHaveAttribute('href', '/games')
     expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 

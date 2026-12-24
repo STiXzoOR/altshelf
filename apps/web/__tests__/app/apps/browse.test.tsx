@@ -73,14 +73,46 @@ describe('/apps', () => {
     expect(asked).toBe('games/recent')
   })
 
-  it('offers a chip per category over the front, each a link into its grouping page, with no "All" and nothing pressed', async () => {
-    // apps.apple.com's chips are links to `/grouping/…`; the pressed "All" was a filter state its chips do not have.
-    render(await results())
+  it('has no games, and its chips and tiles hide categories under CATEGORY_MINIMUM_APPS', async () => {
+    const view = render(await results(), { device: 'phone' })
     const chips = within(await screen.findByRole('group', { name: 'Browse by category' }))
+    const tiles = within(screen.getByRole('region', { name: 'Categories' }))
 
-    expect(chips.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/categories/games')
+    // Games has seven apps and a page of its own; Lifestyle has five, and six fill a shelf.
+    for (const list of [chips, tiles]) {
+      expect(list.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+        ['Utilities', '/categories/utilities']
+      ])
+    }
     expect(chips.queryByRole('button')).toBeNull()
-    expect(chips.queryByText('All')).toBeNull()
+    expect(view.container.querySelector('a[href*="Delta"]')).toBeNull()
+    expect(screen.getByRole('group', { name: 'New and updated' }).querySelector('a[href*="Clip"]')).not.toBeNull()
+  })
+
+  it('puts the chips below the hero, and draws none on a desktop, whose sidebar lists the categories', async () => {
+    const view = render(await results(), { device: 'phone' })
+    const hero = view.container.querySelector('[data-slot="hero-carousel"]') as Element
+    const chips = view.container.querySelector('[data-slot="category-chips"]') as Element
+
+    expect(hero.nextElementSibling).toBe(chips)
+    expect(chips).toHaveClass('desktop:hidden')
+  })
+
+  it('lets a shelf that skips its paint run to the screen’s edge, because what skips it also clips', async () => {
+    const view = render(await results())
+    const sections = view.container.querySelectorAll('[data-slot="apps-front"] > section:not([data-slot])')
+
+    expect(sections.length).toBeGreaterThan(3)
+    for (const section of sections) {
+      expect(section).toHaveClass('[content-visibility:auto]', '-mx-(--gutter)', 'px-(--gutter)')
+    }
+  })
+
+  it('ranks what the most sources carry', async () => {
+    render(await results())
+    const popular = await screen.findByRole('group', { name: 'Carried by the most sources' })
+
+    expect(popular.querySelector('[data-slot="lockup-rank"]')).toHaveTextContent('1')
   })
 
   it('shows no chips over the results, as the App Store shows none over a search', async () => {
@@ -97,15 +129,21 @@ describe('/apps', () => {
           { kind: 'featured', listings: [] },
           { kind: 'recent', listings: [] },
           { kind: 'popular', listings: [] },
-          { kind: 'category', category: 'games', listings: TWO },
-          { kind: 'category', category: 'other', listings: TWO }
+          { kind: 'category', category: 'other', listings: TWO },
+          { kind: 'category', category: 'utilities', listings: TWO },
+          { kind: 'category', category: 'social', listings: TWO },
+          { kind: 'category', category: 'entertainment', listings: TWO },
+          { kind: 'category', category: 'lifestyle', listings: TWO }
         ])
     })
     render(await results())
 
-    expect(await screen.findByRole('region', { name: 'Games' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/categories/games')
+    expect(await screen.findByRole('region', { name: 'Utilities' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Utilities See all' })).toHaveAttribute('href', '/categories/utilities')
     expect(screen.queryByRole('region', { name: 'Other' })).toBeNull()
+    // The three largest that have a name.
+    expect(screen.getByRole('region', { name: 'Entertainment' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Lifestyle' })).toBeNull()
   })
 
   it('shows the empty state when nothing matched', async () => {
@@ -117,14 +155,15 @@ describe('/apps', () => {
 })
 
 describe('the browse page shell', () => {
-  it("starts its body 11px under the title from lg and 3 below it, so the chips sit where the App Store's Apps page puts them", async () => {
+  it('leaves the room under the title to what stands there, so the hero sits 16px under it on every device, as approved', async () => {
     const view = render(await BrowsePage(page()))
 
     const body = view.container.querySelector('[data-slot="browse-body"]')
-    // apps.apple.com: the chips 3px under the title box on a phone, 12 from lg.
-    expect(body).toHaveClass('pt-0.75', 'lg:pt-2.75', 'px-(--gutter)')
-    expect(body).not.toHaveClass('sm:pt-6', 'lg:pt-3')
-    expect(body).not.toHaveClass('lg:pt-4')
+    expect(body).toHaveClass('px-(--gutter)')
+    expect(body?.className).not.toMatch(/\bpt-/)
+    // The title's own 11 and these 5.
+    expect(view.container.querySelector('[data-slot="apps-front"]')).toHaveClass('pt-1.25')
+    expect(view.container.querySelector('[data-slot="apps-front"]')?.className).not.toMatch(/:pt-/)
   })
 
   it('prerenders its heading without reading the query string', async () => {
@@ -243,7 +282,7 @@ describe('an empty query', () => {
     await screen.findByRole('group', { name: 'Featured' })
 
     const stack = view.container.querySelector('[data-slot="apps-front"]')
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'sm:pt-1.5')
+    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5')
     expect(stack).not.toHaveClass('lg:gap-10')
     // The Apps and grouping dumps both put the next shelf's title 45 under the card: 15 here and the 30 between.
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-3.75')
@@ -302,8 +341,8 @@ describe('the App Store anatomy', () => {
     await screen.findByRole('link', { name: /Delta/ })
 
     expect(screen.getByRole('status')).toHaveClass('sr-only')
-    // The search dump: the grid 16 under the title box from lg and 8 below it, which is the body's 11 and 3 and this.
-    expect(view.container.querySelector('[data-slot="search-results"]')).toHaveClass('pt-1.25')
+    // The search dump: the grid 16 under the title box from lg and 8 below it.
+    expect(view.container.querySelector('[data-slot="search-results"]')).toHaveClass('pt-2', 'lg:pt-4')
   })
 
   it("names the page for the query, as apps.apple.com's search does, and Apps when there is none", async () => {
@@ -365,7 +404,7 @@ describe('/apps under a reader’s store (ADR 0043)', () => {
 
 describe('the chips row and the shadows in it', () => {
   it('bleeds by the chips’ shadow and the gutter, so a scrolling row clips nothing (2026-09-07)', async () => {
-    const view = render(await results(), { searchParams: '' })
+    const view = render(await results(), { searchParams: '', device: 'phone' })
     const row = await screen.findByRole('group', { name: 'Browse by category' })
 
     // Glass casts its shadow 10px down with a blur of 30; the row runs under the gutter on a phone.

@@ -3065,12 +3065,12 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `AppsFront(props: { scope: CategoryScope })`.
   - The route `/games`.
 
-- [ ] (2026-12-24, seen on the joined site.) As approved, Apps' chips stand below the hero on a phone and an iPad and
+- [x] (2026-12-24, seen on the joined site.) As approved, Apps' chips stand below the hero on a phone and an iPad and
       are not drawn on a desktop, where the sidebar lists the categories.
-- [ ] (2026-12-24.) The hero never shows one app twice: AltStore's source carries `AltStore` and its beta under the same
+- [x] (2026-12-24.) The hero never shows one app twice: AltStore's source carries `AltStore` and its beta under the same
       name. `catalog.featured` leaves a beta out when its canonical source also carries an app of the same name that is
       not a beta; a beta with no such app stays. A failing test in `catalog.test.ts` first.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `catalog.test.ts`: "`{ except: 'games' }` leaves games out of the featured shelf, the recent shelf and the category
     counts"; "`{ only: 'games' }` keeps only games".
   - `browse.test.tsx`: "the Apps front has no games, and its chips and tiles hide categories under
@@ -3078,21 +3078,28 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `games.test.tsx`: "Games has its large title, the hero with the wash and only games"; axe clean.
   - `category.test.tsx`: "`/categories/games` redirects permanently to `/games`".
   - `sitemap.test.ts`: the sitemap lists `/games`.
-- [ ] Run them and see them fail.
-- [ ] `CategoryScope` through the catalogue reads (`category <> ?` for `except`).
+- [x] Run them and see them fail.
+- [x] `CategoryScope` through the catalogue reads (`category <> ?` for `except`).
   - `AppsFront` takes the scope: Apps uses `{ except: 'games' }`, and Games `{ only: 'games' }`, which drops the chips
     and the per-category shelves.
   - The Games page is the Apps page's shell with `section='games'`; Task 26's tab bar lights it. `GAMES_HREF` in
     `apps/web/modules/shell/tabs.ts` changes from `/categories/games` to `/games`, and its test with it.
   - The category page calls next-intl's `permanentRedirect('/games')` for `games`, from `@/i18n/navigation`.
   - Chips, tiles and per-category shelves require `count >= CATEGORY_MINIMUM_APPS`.
-- [ ] (2026-12-23, from Task 45's review.) `catalog.shelf('recent')` has no upper limit on a version's date, so one a
+- [x] (2026-12-23, from Task 45's review.) `catalog.shelf('recent')` has no upper limit on a version's date, so one a
       feed dates 2036 leads it until then. Leave out a version dated more than a day after the last index run, as
       `today.newAndUpdated` does; a failing test in `catalog.test.ts` first.
-- [ ] Messages: `hub.games` "Games".
-- [ ] E2e `browse.spec.ts`: "Games lists only games, and the old category address lands there".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): Games is its own tab, and Apps leaves games to it`, then run `pnpm plan:status`.
+- [x] Messages: `hub.games` "Games".
+- [x] E2e `browse.spec.ts`: "Games lists only games, and the old category address lands there".
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): Games is its own tab, and Apps leaves games to it`, then run `pnpm plan:status`.
+
+**As built.** `/games/emulators` is the Emulators shelf's See All (amendment 23): one plain list, kept by its path like
+Games. `hub().emulators(store)` answers both. A games row that is an emulator is one the run decided, in the `games`
+category. Three corrections came from the approved pictures: the hero stands 16 px under the title on every device, a
+column of lockups is as wide as approved (one and the edge of the next on a phone, two on an iPad, three on a desktop),
+and a shelf that skips its paint is no longer cut at the gutter. `Shelf`'s own gap was a step the utility does not have,
+so cards touched below `lg`; it is 16 px now.
 
 ### Task 48: the category page
 

@@ -10,6 +10,7 @@ import {
   categoriesOf,
   categoryFrontOf,
   directoryOf,
+  emulatorsOf,
   newsOf,
   searchOf,
   shelvesOf,
@@ -19,6 +20,7 @@ import {
   versionsOf
 } from '@/data/db/hub'
 import { instantOf } from '@/data/db/instant'
+import type { CategoryScope } from '@/data/hub-types'
 import { toApiListing } from '@/lib/api/views'
 import { pickDaily } from '@/lib/daily'
 import {
@@ -54,6 +56,25 @@ const seedSecondSource = async (
     status: 'ok',
     ...options
   })
+}
+
+/** So many catalogue rows in one category. */
+const seedCategory = async (
+  db: Parameters<Parameters<typeof withCatalogDb>[0]>[0],
+  category: string,
+  count: number
+) => {
+  for (let index = 0; index < count; index += 1) {
+    await db.insert(catalogTable).values({
+      bundleId: `com.${category}.${index}`,
+      canonicalSourceId: 'stix.example',
+      sourceIds: ['stix.example'],
+      sourceCount: 1,
+      name: `${category} ${index}`,
+      category,
+      kinds: ['ipa']
+    })
+  }
 }
 
 afterEach(() => {
@@ -92,40 +113,59 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
-  it('adds one shelf per category among the largest, and none for a category with fewer than three apps', async () => {
+  it('adds one shelf per category, the largest first, and none for a category with fewer than six apps', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db)
-      for (const suffix of ['one', 'two', 'three']) {
-        await seedApp(db, { bundleId: `com.games.${suffix}`, name: suffix })
-        await db.insert(catalogTable).values({
-          bundleId: `com.games.${suffix}`,
-          canonicalSourceId: 'stix.example',
-          sourceIds: ['stix.example'],
-          sourceCount: 1,
-          name: suffix,
-          category: 'games'
-        })
-      }
-      await seedApp(db, { bundleId: 'com.tool', name: 'Tool' })
-      await db.insert(catalogTable).values({
-        bundleId: 'com.tool',
-        canonicalSourceId: 'stix.example',
-        sourceIds: ['stix.example'],
-        sourceCount: 1,
-        name: 'Tool',
-        category: 'utilities'
-      })
+      await seedCategory(db, 'games', 7)
+      await seedCategory(db, 'social', 6)
+      await seedCategory(db, 'utilities', 5)
 
       const shelves = await shelvesOf('all')
       const categories = shelves.flatMap((shelf) => (shelf.kind === 'category' ? [shelf.category] : []))
 
-      expect(categories).toEqual(['games'])
-      expect(
-        shelves
-          .at(-1)
-          ?.listings.map((listing) => listing.app.name)
-          .toSorted()
-      ).toEqual(['one', 'three', 'two'])
+      expect(categories).toEqual(['games', 'social'])
+      expect(shelves.at(-1)?.listings).toHaveLength(6)
+    })
+  })
+
+  it('answers the shelves of everything but games, and of games alone', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedCategory(db, 'games', 6)
+      await seedCategory(db, 'social', 6)
+
+      const categoriesIn = async (scope: CategoryScope) =>
+        [...new Set((await shelvesOf('all', scope)).flatMap((shelf) => shelf.listings))].map(
+          (listing) => listing.app.category
+        )
+      const apps = await shelvesOf('all', { except: 'games' })
+      const games = await shelvesOf('all', { only: 'games' })
+
+      expect(new Set(await categoriesIn({ except: 'games' }))).toEqual(new Set(['social']))
+      expect(apps.map((shelf) => shelf.kind)).toEqual(['featured', 'recent', 'popular', 'category'])
+      expect(new Set(await categoriesIn({ only: 'games' }))).toEqual(new Set(['games']))
+      // One category needs no shelf that says so again.
+      expect(games.map((shelf) => shelf.kind)).toEqual(['featured', 'recent', 'popular'])
+    })
+  })
+
+  it('answers the emulators as listings', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedCategory(db, 'games', 2)
+      await db.insert(catalogTable).values({
+        bundleId: 'com.emulator',
+        canonicalSourceId: 'stix.example',
+        sourceIds: ['stix.example'],
+        sourceCount: 1,
+        name: 'Emulator',
+        category: 'games',
+        emulator: true,
+        kinds: ['ipa']
+      })
+
+      expect((await emulatorsOf('all')).map((listing) => listing.app.name)).toEqual(['Emulator'])
+      expect(await emulatorsOf('pal')).toEqual([])
     })
   })
 

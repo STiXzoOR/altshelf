@@ -81,7 +81,7 @@ describe('the home page', () => {
     await renderPage(await Home(params))
 
     expect(await screen.findByRole('group', { name: 'Games' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/categories/games')
+    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/games')
   })
 
   it('shows the latest news with the source as a byline', async () => {
@@ -109,7 +109,7 @@ describe('the home page', () => {
     // Scoped to the page: the sidebar's Categories group links to the same place under the same name.
     const main = screen.getByRole('main')
     const games = await within(main).findByRole('link', { name: 'Games' })
-    expect(games).toHaveAttribute('href', '/categories/games')
+    expect(games).toHaveAttribute('href', '/games')
     expect(games).toHaveAttribute('data-slot', 'category-tile')
     expect(main.querySelector('[data-slot="category-tiles"]')).not.toBeNull()
     // Painted from the apps the page already has in that category.

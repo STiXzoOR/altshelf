@@ -18,7 +18,7 @@ import { Text } from '@/components/storefront/text'
 import { WhatsNew } from '@/components/storefront/whats-new'
 import type { VersionView } from '@/data/types'
 import { formatSize } from '@/i18n/size'
-import { categoryKey } from '@/modules/hub/categories'
+import { categoryHref, categoryKey } from '@/modules/hub/categories'
 import { labelWordsOf } from '@/modules/shell/labels'
 
 /**
@@ -184,7 +184,7 @@ export function AppDetailView(props: AppDetailViewProps) {
     facts.push({
       label: t('category'),
       value: t(categoryKey(app.category)),
-      href: `/categories/${encodeURIComponent(app.category)}`
+      href: categoryHref(app.category)
     })
   }
 
@@ -197,7 +197,7 @@ export function AppDetailView(props: AppDetailViewProps) {
           {
             term: t('category'),
             value: t(categoryKey(app.category)),
-            href: `/categories/${encodeURIComponent(app.category)}`
+            href: categoryHref(app.category)
           }
         ]),
     ...(latest?.minOs === undefined
