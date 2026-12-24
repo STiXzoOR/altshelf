@@ -8,6 +8,11 @@ import { revisionOf } from '@/lib/revision'
  *
  * Built once, with the site, and served as a file. It keeps the offline page from its installation and nothing else:
  * every script of the build would be two megabytes for a reader who opened one page.
+ *
+ * To withdraw it, keep this route: without it the update fails, and every phone stays with the worker it has. Give
+ * `app/sw.ts` a worker that calls `skipWaiting()` and, as it activates, deletes every cache, calls
+ * `registration.unregister()` and reloads its windows. Take `SerwistProvider` out of the layout in the same deployment,
+ * or the next page registers it again. The provider's `disable` only stops new readers from getting one.
  */
 const revision = revisionOf(process.env, () => spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout)
 

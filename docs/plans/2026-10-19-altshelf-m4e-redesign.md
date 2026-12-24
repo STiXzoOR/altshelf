@@ -2504,8 +2504,7 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
 
 **Built, 2026-12-24.** The glyph is amendment 29's `WifiOff01Icon`. The status region is always in the page and empty
 online, because a screen reader announces what arrives in a region and not a region that arrives. The capsule has its
-own room under the title and then stays in sight, under every bar. `alert.tsx` was written in the registry's shape
-without the registry, which that session could not reach: `docs/ui-drift/alert.md` says what to do about it.
+own room under the title and then stays in sight, under every bar. `alert.tsx` is the registry's own.
 
 ### Task 38: every glass element frosts what is really behind it
 
@@ -3729,6 +3728,12 @@ messages in both catalogues; tests beside each, and `pwa.spec.ts`.
   - a tab that ignores it keeps working, because its files stay available until the next deployment but one (the
     deployment's identity, ADR 0044);
   - a cached page is never older than its deployment once the network is back.
+- [ ] The kept page's half of coming back online, left here by Task 57's review (2026-12-24). The offline page reloads
+      by itself on `online`, because there is nothing on it to lose. A kept page does not: "the banner goes, and the
+      page under it, up to 30 days old, stays with nothing to say so". It is refreshed, or says that it is old.
+- [ ] A slow network, from the same review: "A slow network shows a kept page with nothing to say so. Where a page takes
+      four seconds, `navigator.onLine` is true, so there is no banner over a page up to 30 days old. The network's
+      answer is kept for the next time." Decide it here, "for example by refreshing the page".
 - [ ] This replaces Task 57's `skipWaiting`.
 - [ ] Commit `feat(web): an installed app says when it has a new version`; `pnpm plan:status`.
 
