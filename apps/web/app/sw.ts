@@ -33,6 +33,7 @@ import {
 } from 'serwist'
 import { OFFLINE_PATHS, offlinePathFor } from '../lib/offline-paths.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
+import { isAnsweredLate } from '../lib/worker/patience.ts'
 import { addressOf, assetKey, isAsset, isPage } from '../lib/worker/rules.ts'
 
 declare global {
@@ -102,13 +103,11 @@ const isFlight: RouteMatchCallback = (options) =>
  */
 const flight: RouteHandlerCallback = async (options) => {
   const answer = network.handle(options)
-  const isLate = new Promise<boolean>((resolve) => {
-    setTimeout(() => {
-      resolve(keptPages.has(addressOf(options.request.url)))
-    }, PATIENCE_SECONDS * 1000)
+  const isLate = await isAnsweredLate(answer, {
+    milliseconds: PATIENCE_SECONDS * 1000,
+    isKept: () => keptPages.has(addressOf(options.request.url))
   })
-  const isGivenUp = await Promise.race([answer.then(() => false), isLate])
-  if (isGivenUp) {
+  if (isLate) {
     answer.catch(() => {})
     return Response.error()
   }
