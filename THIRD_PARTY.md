@@ -37,6 +37,17 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER I
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## The stores' icons
+
+- **Reused in:** `apps/web/public/icons/stores/` — `altstore.webp`, `sidestore.webp`, `feather.webp`,
+  `livecontainer.webp`
+- **Whose they are:** AltStore's, SideStore's, Feather's and LiveContainer's own app icons
+- **Licence:** none is claimed. Each is its project's mark and not covered by this repository's MIT licence
+
+They are shown only to name the app that will open when a reader installs something. AltShelf is not affiliated with any
+of the four. A project that would rather its icon were not used can ask, through the address in `SECURITY.md`, and a
+plain glyph takes its place.
+
 ## What is deliberately not reused
 
 **The AltStore client.** AltStore is AGPL. No code from it is in this repository and none was consulted while writing
