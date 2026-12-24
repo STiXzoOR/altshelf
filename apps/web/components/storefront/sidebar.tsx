@@ -186,7 +186,7 @@ interface SearchFormProps {
 
 interface SidebarSearchFieldProps extends Pick<
   React.ComponentProps<typeof SearchField>,
-  'defaultValue' | 'suggestions' | 'onChange' | 'onSubmit'
+  'defaultValue' | 'inputRef' | 'suggestions' | 'onChange' | 'onSubmit'
 > {
   search: SidebarSearch
 }
@@ -221,15 +221,35 @@ function LiveSearchForm(props: SearchFormProps) {
     { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1) },
     { history: 'push' }
   )
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  /** The last words this field put in the address, or took from it. */
+  const written = React.useRef(state.q)
   // A keystroke is shallow: the island reads the address and fetches. Clearing is not: a reader who arrived at
   // `?q=…` was never handed the shelves, and only the server can render them (2026-09-07).
-  const setQuery = (value: string | null) =>
-    setState({ q: value, page: null }, value === null ? { shallow: false } : {})
+  const setQuery = (value: string | null) => {
+    written.current = value ?? ''
+    return setState({ q: value, page: null }, value === null ? { shallow: false } : {})
+  }
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
+  const cancel = search.cancel
+
+  // Back and Forward change the address under the field, which has the focus still. The words in it are the reader's own
+  // until then, so nothing else writes there.
+  React.useEffect(() => {
+    if (state.q === written.current) {
+      return
+    }
+    written.current = state.q
+    cancel()
+    if (inputRef.current !== null) {
+      inputRef.current.value = state.q
+    }
+  }, [state.q, cancel])
 
   return (
     <SidebarSearchField
       search={props.search}
+      inputRef={inputRef}
       defaultValue={state.q}
       onChange={search}
       onSubmit={(event) => {

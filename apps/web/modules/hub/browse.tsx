@@ -17,6 +17,7 @@ import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { trustLabelsOf } from '@/modules/storefront/trust-words'
 
 /**
  * The one genuinely interactive surface on the site.
@@ -92,6 +93,7 @@ export function Browse(props: BrowseProps) {
   const labels = useTranslations('labels')
   const source = useTranslations('source')
   const get = useTranslations('get')
+  const offline = useTranslations('pwa')
   const notices = useTranslations('notices')
 
   const query = queryOf(state, store)
@@ -178,12 +180,7 @@ export function Browse(props: BrowseProps) {
                   })),
                   hasMoreSources: sourcesTotal > sources.length,
                   closest: isLoose ? listings.slice(0, CLOSEST) : [],
-                  trustLabels: {
-                    official: source('trustOfficial'),
-                    developer: source('trustDeveloper'),
-                    community: source('trustCommunity'),
-                    unverified: source('trustUnverified')
-                  },
+                  trustLabels: trustLabelsOf(source),
                   words: {
                     show: t('showKinds'),
                     all: t('showAll'),
@@ -204,8 +201,15 @@ export function Browse(props: BrowseProps) {
           {...(results.hasNextPage && !isLoose
             ? {
                 more: {
-                  label: t('showMore'),
+                  label: results.isFetchNextPageError ? t('retry') : t('showMore'),
                   pending: results.isFetchingNextPage,
+                  // Without a network it waits for one, and goes on by itself.
+                  failure:
+                    results.isFetchingNextPage && results.fetchStatus === 'paused'
+                      ? offline('offlineTitle')
+                      : results.isFetchNextPageError
+                        ? t('searchUnreachable')
+                        : undefined,
                   onMore: () => void results.fetchNextPage()
                 }
               }
