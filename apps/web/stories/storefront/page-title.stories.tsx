@@ -35,3 +35,6 @@ export const WithATrailingControl: Story = {
     trailing: <Input type='search' placeholder='Search' aria-label='Search apps' />
   }
 }
+
+/** Today, which says its day over the title. */
+export const WithAnEyebrow: Story = { args: { title: 'Today', eyebrow: 'Wednesday 23 December' } }

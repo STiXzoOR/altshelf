@@ -3026,6 +3026,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
 ### Task 46: the Today page
 
+**Corrected on 2026-12-24** (the maintainer, after Today was seen on the real catalogue): sources a store vouches for
+are asked first for every card and for the sources to start with; the feature is the newest story of its tier; New and
+updated holds twelve; two sources of one name are shown once. The rule is `packages/db/src/repository/vouched.ts`, and
+the reason is in §7.6.
+
 **Files.**
 
 - Create:
@@ -3053,9 +3058,9 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `SourceSpotlight(props: { source: SourceView; href: string; headerUrl: string; colours: readonly string[]; listings: readonly Listing[]; eyebrow: string; addButton: ReactNode; labelWords: Readonly<Record<Label, string>> })`.
   - `PicksCard(props: { title: string; href: string; colours: readonly string[]; listings: readonly Listing[]; labelWords: Readonly<Record<Label, string>> })`.
 
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
       and a glyph at 3:1.
-- [ ] Failing tests, `home.test.tsx`, with the hub stubbed with `TODAY`:
+- [x] Failing tests, `home.test.tsx`, with the hub stubbed with `TODAY`:
   - "the sections come in §7.6's order: feature, spotlight, New and updated, the picks, Carried by the most sources, Top
     sources, News".
   - "with no feature candidate, the spotlight takes the first place".
@@ -3064,11 +3069,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - "no numbers ribbon, no category tiles, no per-category shelves".
   - "the title has the store pill on a phone and an iPad, and not on a desktop".
   - axe clean.
-- [ ] Failing tests for `SourceSpotlight` (the header image with `alt=""`, the source lockup with its Add, five lockups,
+- [x] Failing tests for `SourceSpotlight` (the header image with `alt=""`, the source lockup with its Add, five lockups,
       the four-corner ground from `colours`) and `PicksCard` ("Picks from AltStore", three lockups, recipe D). axe clean
       for both.
-- [ ] Run them and see them fail.
-- [ ] Rewrite `Front` from `hub().today(store)`.
+- [x] Run them and see them fail.
+- [x] Rewrite `Front` from `hub().today(store)`.
   - Feature: the today `EditorialCard` with `listing` (the item's app), `image` (the news image), `title` and `blurb`
     (the caption), and `action={<GetButton …/>}` beside the chin's lockup. Its `tint` is `tintStyle` of the item's tint,
     then the app's, then the source's.
@@ -3080,19 +3085,19 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
   `BELOW_FOLD` stays on everything after the second section.
 
-- [ ] The e2e seed (`pnpm --filter @altshelf/db db:seed-e2e`) gains, so Today's e2e runs and Task 60's screenshots see
+- [x] The e2e seed (`pnpm --filter @altshelf/db db:seed-e2e`) gains, so Today's e2e runs and Task 60's screenshots see
       every card:
   - a news item dated within 30 days of `ALTSHELF_NOW`, with an image and an app the same source lists;
   - a source with a header image that differs from its icon, and featured apps;
   - a second source with three or more featured apps that resolve, for the picks;
   - a mature source with news;
   - an app in the `games` category.
-- [ ] Messages: `hub.picksFrom` "Picks from {source}"; `hub.spotlightEyebrow` "Source spotlight"; `hub.featureEyebrow`
+- [x] Messages: `hub.picksFrom` "Picks from {source}"; `hub.spotlightEyebrow` "Source spotlight"; `hub.featureEyebrow`
       "From {source}".
-- [ ] E2e `storefront.spec.ts`: "the home is Today: a feature card first, then the spotlight, then New and updated"
+- [x] E2e `storefront.spec.ts`: "the home is Today: a feature card first, then the spotlight, then New and updated"
       replaces "a row of cards first".
-- [ ] Run them and see them pass; the stories; `pnpm check`.
-- [ ] Commit: `feat(web): Today is built from the feeds — news, a spotlight, picks, what is new`, then run
+- [x] Run them and see them pass; the stories; `pnpm check`.
+- [x] Commit: `feat(web): Today is built from the feeds — news, a spotlight, picks, what is new`, then run
       `pnpm plan:status`.
 
 ### Task 47: Apps and Games
@@ -3522,21 +3527,22 @@ changed was read. Task 49's own query has to do the same.
   - It shows two lockups with their Get, or nothing.
   - Its loading state is allowed, because a pathname is request-shaped (§3).
 
-- [ ] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
+- [x] A failing test first: a news item's picture is blurred by `Sensitive` when its source or its app is mature, in the
       list and on its own page. It never was (found on 2026-12-23).
-- [ ] Failing tests:
+- [x] Failing tests:
   - `not-found.test.tsx`: "an unknown address shows the mark, `This page isn't on the shelf`, closest matches for its
     last segment, and Today and Search buttons". axe clean.
-  - `error.test.tsx`: "an error shows the mark, one plain sentence and Try again, which calls `reset`".
+  - `error.test.tsx`: "an error shows the mark, one plain sentence and Try again, which calls `retry` (it asks the
+    server; `reset` only draws the failed answer again)".
   - `news.test.tsx`: "`/news` is the See All template with news cards: back, large title, then cards newest first".
   - `sitemap.test.ts`: "the sitemap lists `/games`, `/guide` and `/status`".
-- [ ] Run them and see them fail.
-- [ ] `not-found.tsx` follows next-intl's documented not-found setup for a `[locale]` segment (the catch-all, plus
+- [x] Run them and see them fail.
+- [x] `not-found.tsx` follows next-intl's documented not-found setup for a `[locale]` segment (the catch-all, plus
       `setRequestLocale` where the docs call for it). It renders inside `HubChrome`.
-- [ ] Messages: `hub.notFoundTitle` "This page isn't on the shelf"; `hub.notFoundBody` "It may have moved, or the source
+- [x] Messages: `hub.notFoundTitle` "This page isn't on the shelf"; `hub.notFoundBody` "It may have moved, or the source
       that listed it took it down."; `hub.goSearch` "Search".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a 404 that offers what is closest, plain errors, news as a list`, then run `pnpm plan:status`.
 
 ### Task 54a: a share image for every page
 

@@ -529,7 +529,6 @@ describe("the token vocabulary is shadcn's", () => {
       'shelf-rows-*',
       'bleed',
       'flood',
-      'today-row',
       'text-header',
       'text-large-title',
       'text-title-1',

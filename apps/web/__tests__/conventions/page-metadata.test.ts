@@ -17,8 +17,11 @@ vi.mock('@/data/repository', async () => ({ repository: (await import('../helper
 const web = join(import.meta.dirname, '../..')
 const PAGES = 'app/[locale]/[store]/(hub)/'
 
-/** A page that answers with another page's address has nothing to say. */
-const REDIRECTS = ['submit']
+/**
+ * A page that answers with another page's address has nothing to say, and neither has `[...rest]`, which is every address
+ * no page has: it only answers 404 (`head.spec.ts` reads what that says).
+ */
+const SILENT = ['submit', '[...rest]']
 
 /** A page nobody should find by searching. */
 const HIDDEN = ['offline', 'share']
@@ -40,7 +43,8 @@ const SUBJECT = {
   store: 'all',
   slug: 'stix',
   bundleId: 'com.rileytestut.Delta',
-  category: 'utilities'
+  category: 'utilities',
+  id: 'delta-1-7'
 }
 
 const metadataOf = async (page: string, params: object = {}, query: Query = {}): Promise<Metadata> => {
@@ -63,7 +67,7 @@ const titleOf = (metadata: Metadata): string =>
     ? String(metadata.title.absolute)
     : String(metadata.title ?? '')
 
-const found = pages.filter((page) => !REDIRECTS.includes(page) && !HIDDEN.includes(page))
+const found = pages.filter((page) => !SILENT.includes(page) && !HIDDEN.includes(page))
 
 /** Every page at once and before any test is timed: on a cold machine that alone is longer than a test may take. */
 beforeAll(async () => {
@@ -152,6 +156,7 @@ describe('the further pages of a list', () => {
   it.each([
     ['categories/[category]/[[...list]]', 'recent'],
     ['categories/[category]/[[...list]]', 'name'],
+    ['catalogue/[[...list]]', 'recent'],
     ['games/[...list]', 'recent'],
     ['games/[...list]', 'name']
   ])(
@@ -187,7 +192,10 @@ describe('a page about something for adults', () => {
     const hubStub = await import('../helpers/hub.ts')
     const catalogStub = await import('../helpers/catalog.ts')
     const listing = { ...catalogStub.APP.listing, app: { ...catalogStub.APP.listing.app, sensitive: true } }
-    stubHub({ canonicalApp: () => Promise.resolve({ ...hubStub.CANONICAL, listing }) })
+    stubHub({
+      canonicalApp: () => Promise.resolve({ ...hubStub.CANONICAL, listing }),
+      story: () => Promise.resolve(hubStub.storyFrom({ ...hubStub.NEWS[0]!, sensitive: true }))
+    })
     stubCatalog({ source: () => Promise.resolve({ ...catalogStub.SOURCE, sensitive: true }) })
 
     for (const page of found.filter((name) => /\[(?:slug|bundleId)\]/.test(name))) {

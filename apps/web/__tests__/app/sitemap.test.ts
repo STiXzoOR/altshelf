@@ -41,12 +41,13 @@ const fixed = globSync(['app/**/page.tsx'], { cwd: web })
   .map((page) => page.address)
 
 describe('the first file of the sitemap', () => {
-  it('lists every page of the site’s own that may be found, and the list Games leads to', async () => {
+  it('lists every page of the site’s own that may be found, and the lists Games and Today lead to', async () => {
     const urls = await addresses('pages')
 
     expect(fixed.length).toBeGreaterThanOrEqual(8)
     expect(urls).toEqual(expect.arrayContaining(fixed.map((address) => `${SITE}${address}`)))
     expect(urls).toContain(`${SITE}/games/sources`)
+    expect(urls).toContain(`${SITE}/catalogue`)
   })
 
   it('lists the categories the site leads to, and not Games a second time', async () => {
@@ -65,6 +66,22 @@ describe('the first file of the sitemap', () => {
 
     expect(sources).toHaveLength(60)
     expect(sources[59]).toEqual({ url: `${SITE}/sources/source-59`, lastModified: '2026-08-20' })
+  })
+
+  it('lists every story at the address its page gives as its own, with its day', async () => {
+    stubHub({
+      storyChanges: () =>
+        Promise.resolve([
+          { slug: 'stix', id: 'v1/2 beta', changed: '2026-08-20' },
+          { slug: 'stix', id: 'two' }
+        ])
+    })
+    const stories = (await file('pages')).filter((entry) => entry.url.startsWith(`${SITE}/news/`))
+
+    expect(stories).toEqual([
+      { url: `${SITE}/news/stix/v1%2F2%20beta`, lastModified: '2026-08-20' },
+      { url: `${SITE}/news/stix/two` }
+    ])
   })
 
   it('still answers with the site’s own pages when the catalogue cannot be read', async () => {

@@ -117,19 +117,58 @@ export interface HubNewsItem extends NewsItem {
   listing?: Listing
 }
 
+/** What the address of one news item is made of. */
+interface StoryAddress {
+  slug: string
+  /** The feed's own identifier. */
+  id: string
+}
+
+/** A story as the sitemap names it. */
+export interface StoryChange extends StoryAddress {
+  /** Its day, `YYYY-MM-DD`, where it has one that is not still to come. */
+  changed?: string
+}
+
+/** One news item for its own page. */
+export interface HubStory extends HubNewsItem {
+  /** The slug of the item's own source, unless the app comes from the one the catalogue recommends. */
+  getFrom?: string
+  /** Where the story is first: at the source News credits, of all that carry it. Its own source and id for most. */
+  original: StoryAddress
+}
+
 /**
  * Today, chosen by rule from what the feeds publish (redesign spec §7.6). A card nothing qualifies for is absent, and
- * nothing here is chosen by the moment the page is rendered.
+ * nothing here is chosen by the moment the page is rendered. Every app on a card is one that some store installs.
  */
 export interface TodayFront {
-  /** The UTC day of the last index run, which picks the three cards. `null` before the first, and then there are none. */
+  /** The UTC day of the last index run, which picks the cards. `null` before the first, and then there are none. */
   day: string | null
-  /** A news item with a picture, and the app it is about. Never mature. */
-  feature?: { item: HubNewsItem; listing: Listing }
+  /** A news item with a picture, and the app it is about, in the item's colour, or the app's, or the source's. Never mature. */
+  feature?: {
+    item: HubNewsItem
+    listing: Listing
+    /** The slug of the item's own source, unless the app comes from the one the catalogue recommends. */
+    getFrom?: string
+    tint?: string
+  }
   /** One source and the apps it puts first. Never mature. */
-  spotlight?: { source: SourceView; headerUrl: string; tint?: string; featured: readonly Listing[] }
-  /** The apps a second source chose, three to five of them. Never mature, never the spotlight's source. */
-  picks?: { source: SourceView; listings: readonly Listing[] }
+  spotlight?: {
+    source: SourceView
+    headerUrl: string
+    tint?: string
+    /** What the source says of itself, in its own words. */
+    line?: string
+    featured: readonly Listing[]
+  }
+  /** An app that may lead a page, with a subtitle to be its headline. Never one that stands on another card. */
+  app?: Listing
+  /**
+   * Three to five apps of another source: the ones it features, or its newest when it features too few, and then nobody
+   * chose them. Never mature, never the feature's or the spotlight's source, and none that stands on another card.
+   */
+  picks?: { source: SourceView; listings: readonly Listing[]; isOwnChoice: boolean }
   newAndUpdated: readonly Listing[]
   /** What the most sources carry. */
   popular: readonly Listing[]
@@ -198,6 +237,8 @@ export interface HubRepository {
   canonicalApp(bundleId: string): Promise<CanonicalApp | null>
   versions(bundleId: string): Promise<readonly VersionView[]>
   news(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]>
+  /** One item, by its source's slug and the feed's own identifier; `null` when no visible source published it. */
+  story(slug: string, id: string, store: StoreFilter): Promise<HubStory | null>
   search(query: SearchQuery): Promise<SearchResult>
   /** When a run last read any feed successfully, as an ISO instant. `null` on a deployment nothing has indexed. */
   lastIndexedAt(): Promise<string | null>
@@ -209,6 +250,8 @@ export interface HubRepository {
   sourceIds(): Promise<Readonly<Record<string, string>>>
   /** Every source that has apps, by its slug, and when its feed last changed. */
   sourceChanges(): Promise<readonly Change[]>
+  /** Every story once, at its one address, and its day. */
+  storyChanges(): Promise<readonly StoryChange[]>
   /** The home page's top sources, in the directory's order (§19.7). */
   topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>
   /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */

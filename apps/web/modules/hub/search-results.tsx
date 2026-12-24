@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { Search01Icon } from '@hugeicons/core-free-icons'
-import type { Listing, SourceView } from '@altshelf/constants/catalog'
+import type { Flag, Listing, SourceView } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
@@ -24,6 +24,7 @@ interface SearchParts {
   /** The nearest names, for when nothing holds the words. */
   closest: readonly Listing[]
   trustLabels: TrustLabels
+  flagLabels: Record<Flag, string>
   words: {
     show: string
     all: string
@@ -213,6 +214,7 @@ export function SearchResults(props: SearchResultsProps) {
                   href={`/sources/${entry.source.slug}`}
                   appCountLabel={entry.appCountLabel}
                   trustLabels={search.trustLabels}
+                  flagLabels={search.flagLabels}
                   addLabel={search.words.add}
                   rule
                 />

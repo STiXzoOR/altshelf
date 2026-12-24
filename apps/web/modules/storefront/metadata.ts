@@ -5,6 +5,11 @@ import { localePath } from '@/i18n/paths'
 import { shareImage } from '@/modules/hub/og-address'
 import { descriptionText, titleText } from '@/modules/seo/text'
 
+interface Article {
+  /** When it was published, as an ISO instant, where its feed says. */
+  published: string | undefined
+}
+
 /**
  * What a page tells a link preview.
  *
@@ -21,6 +26,8 @@ interface PageMetadata {
   canonical: string
   /** The path of the page whose share image this one has, where it is not its own: a list's, for each page of it. */
   picture?: string | undefined
+  /** The page is one piece of writing, and not a page of the site. */
+  article?: Article | undefined
   /** What the page is about is labelled mature. */
   isMature?: boolean | undefined
   /**
@@ -51,7 +58,12 @@ async function sharePreview(page: PageMetadata): Promise<Pick<Metadata, 'openGra
 
   return {
     openGraph: {
-      type: 'website',
+      ...(page.article === undefined
+        ? { type: 'website' as const }
+        : {
+            type: 'article' as const,
+            ...(page.article.published === undefined ? {} : { publishedTime: page.article.published })
+          }),
       siteName: 'AltShelf',
       title,
       description,

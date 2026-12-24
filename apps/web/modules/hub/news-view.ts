@@ -1,4 +1,4 @@
-import type { NewsItemView } from '@altshelf/constants/catalog'
+import type { NewsItemView, SourceView } from '@altshelf/constants/catalog'
 import type { NewsItem } from '@/data/types'
 import type { Formatter } from '@/i18n/size'
 
@@ -29,6 +29,18 @@ export const toNewsView = (format: Formatter, item: NewsItem, labels: NewsViewLa
     ...(item.url === undefined ? {} : { url: item.url }),
     ...(item.imageUrl === undefined ? {} : { imageUrl: item.imageUrl }),
     ...(item.bundleId === undefined ? {} : { bundleId: item.bundleId }),
-    ...(item.tint === undefined ? {} : { tint: item.tint })
+    ...(item.tint === undefined ? {} : { tint: item.tint }),
+    ...(item.sensitive === true ? { sensitive: true } : {})
   }
 }
+
+/** A source as the news draws it: a mature one by its initial, whose icon has no blur to lift (as in Get's panel). */
+export const calmSource = (source: SourceView): SourceView =>
+  source.sensitive === true ? { ...source, iconHealthy: false } : source
+
+/** Whether two items are one story, which mirrors repeat with its title and its date (redesign §7.6). */
+export const isSameStory = (one: NewsItem, other: NewsItem): boolean =>
+  one.title === other.title && one.date === other.date
+
+/** Where an item's own page is. Its identifier is whatever the feed wrote, so it is escaped. */
+export const storyHref = (slug: string, id: string): string => `/news/${slug}/${encodeURIComponent(id)}`

@@ -1,13 +1,11 @@
 import type * as React from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { Listing } from '@altshelf/constants/catalog'
-import { AppIcon } from '@/components/storefront/app-icon'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { GetButton } from '@/components/storefront/get-flow'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
-import { NewsCard } from '@/components/storefront/news-card'
 import { ProductBar } from '@/components/storefront/product-bar'
 import { ReportLink } from '@/components/storefront/report-link'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
@@ -18,7 +16,7 @@ import { SourceUrlChip } from '@/components/storefront/source-url-chip'
 import { Text } from '@/components/storefront/text'
 import type { NewsItem, SourceDetail } from '@/data/types'
 import { categoryKey } from '@/modules/hub/categories'
-import { toNewsView } from '@/modules/hub/news-view'
+import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { appTarget } from '@/modules/storefront/get-links'
@@ -80,9 +78,6 @@ const NEWS_ON_HOME = 6
 
 /** Whole cards across the shelf (§19.3): one Today card on a phone, two on a tablet, three on a desktop. */
 const FEATURE_COLUMNS = 'shelf-cols-1 sm:shelf-cols-2 lg:shelf-cols-3'
-
-/** Event cards: a fixed 298 below `lg`, as the Apps dump lays them, then three across. */
-const NEWS_COLUMNS = '[grid-auto-columns:298px] lg:shelf-cols-3'
 
 export function SourceHero(props: SourceHeroProps) {
   const t = useTranslations('source')
@@ -248,17 +243,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
                   const named = props.listings.find((listing) => listing.app.bundleId === item.bundleId)
                   return (
                     <div key={item.id}>
-                      <NewsCard
-                        item={toNewsView(format, item, { pinned: t('newsPinned'), now: props.now })}
-                        level={3}
-                        icon={
-                          item.imageUrl !== undefined ? undefined : named === undefined ? (
-                            <SourceIcon source={source} size='hero' />
-                          ) : (
-                            <AppIcon app={named.app} size='hero' revealLabel={notices('reveal')} />
-                          )
-                        }
-                      />
+                      <NewsTile item={item} source={source} listing={named} own={{ now: props.now }} level={3} />
                     </div>
                   )
                 })}

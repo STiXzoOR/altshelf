@@ -5,7 +5,8 @@ import { OFFERED_LOCALES } from '@/i18n/offered'
 import { localePath } from '@/i18n/paths'
 import { siteUrl } from '@/lib/site'
 import { categoryHref, listedCategories } from '@/modules/hub/categories'
-import { EMULATORS_HREF, GAMES_HREF, SEARCH_HREF } from '@/modules/shell/tabs'
+import { storyHref } from '@/modules/hub/news-view'
+import { CATALOGUE_LIST, EMULATORS_HREF, GAMES_HREF, SEARCH_HREF } from '@/modules/shell/tabs'
 
 /**
  * Every page worth finding, in as many files as it takes. `app/sitemap.xml/route.ts` is the index of them, and a
@@ -29,6 +30,7 @@ const OWN = [
   GAMES_HREF,
   `${GAMES_HREF}/sources`,
   EMULATORS_HREF,
+  CATALOGUE_LIST.path,
   '/sources',
   SEARCH_HREF,
   '/news',
@@ -77,12 +79,17 @@ export async function generateSitemaps(): Promise<SitemapFile[]> {
 async function pages(): Promise<MetadataRoute.Sitemap> {
   const own = OWN.flatMap((path) => entries(path))
   try {
-    const [categories, sources] = await Promise.all([hub().categories('all'), hub().sourceChanges()])
+    const [categories, sources, stories] = await Promise.all([
+      hub().categories('all'),
+      hub().sourceChanges(),
+      hub().storyChanges()
+    ])
 
     return [
       ...own,
       ...listedCategories(categories).flatMap((category) => entries(categoryHref(category))),
-      ...entriesUnder('/sources', sources)
+      ...entriesUnder('/sources', sources),
+      ...stories.flatMap((story) => entries(storyHref(story.slug, story.id), story.changed))
     ]
   } catch {
     return own

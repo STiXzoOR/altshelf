@@ -9,3 +9,4 @@
 import '@altshelf/ui/components/icon'
 import '@/components/storefront/back-link'
 import '@/components/storefront/intent-link'
+import '@/modules/hub/use-suggestions'

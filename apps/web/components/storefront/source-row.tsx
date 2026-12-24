@@ -1,4 +1,4 @@
-import type { SourceView } from '@altshelf/constants/catalog'
+import type { Flag, SourceView } from '@altshelf/constants/catalog'
 import { Item, ItemContent } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { GetButton } from '@/components/storefront/get-flow'
@@ -7,7 +7,7 @@ import { SourceIcon } from '@/components/storefront/source-icon'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 
 /**
- * One source as one row: its icon, its name, how much it carries and who a reviewer says runs it, and its Add. The link
+ * One source as one row: its icon, its name, its flags, how much it carries and who a reviewer says runs it, and its Add. The link
  * covers the row, and Add stands over it, as in an app's.
  */
 interface SourceRowProps {
@@ -16,6 +16,8 @@ interface SourceRowProps {
   /** Worded and pluralised by the caller. */
   appCountLabel: string
   trustLabels: TrustLabels
+  /** What each content label is called. A reviewer's warning goes wherever the source is offered. */
+  flagLabels: Record<Flag, string>
   /** The word on its Add. */
   addLabel: string
   /** A hairline under the words, between this row and the next one. */
@@ -49,7 +51,8 @@ export function SourceRow(props: SourceRowProps) {
             {source.name}
           </span>
           <span className='flex flex-wrap items-center gap-x-2 gap-y-1 text-callout text-muted-foreground'>
-            {props.appCountLabel} <TrustBadge trust={source.trust} labels={props.trustLabels} className='shrink-0' />
+            {[...source.flags.map((flag) => props.flagLabels[flag]), props.appCountLabel].join(' · ')}{' '}
+            <TrustBadge trust={source.trust} labels={props.trustLabels} className='shrink-0' />
           </span>
         </ItemContent>
       </Item>

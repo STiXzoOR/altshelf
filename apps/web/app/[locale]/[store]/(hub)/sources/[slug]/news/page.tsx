@@ -32,7 +32,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
   })
 }
 
-/** One source's announcements (§19.7): the title with the lede, then the cards with the apps they name beneath. */
+/** One source's announcements : the way back to the source, the title with its line, then a card for each. */
 export default async function NewsPage(props: PageProps<'/[locale]/[store]/sources/[slug]/news'>) {
   const params = await props.params
   // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
@@ -62,18 +62,16 @@ export default async function NewsPage(props: PageProps<'/[locale]/[store]/sourc
       section='news'
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
-          <PageTitle title={nav('news')} lede={t('newsLede', { name: source.name })} />
+          <PageTitle
+            title={nav('news')}
+            lede={t('newsLede', { name: source.name })}
+            back={{ href: `/sources/${source.slug}`, label: t('back') }}
+          />
         </div>
       }
     >
       <div className='mx-auto max-w-(--measure) px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
-        <NewsList
-          items={items}
-          listings={listings}
-          source={source}
-          hrefBase={`/sources/${source.slug}/apps`}
-          now={now}
-        />
+        <NewsList items={items} listings={listings} source={source} now={now} />
       </div>
       <JsonLd
         data={[

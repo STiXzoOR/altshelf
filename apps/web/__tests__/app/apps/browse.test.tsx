@@ -295,7 +295,10 @@ describe('an empty query', () => {
     expect(view.container.querySelector('[data-slot="ambient-glow"]')).toBeNull()
     expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
     expect(screen.getByRole('group', { name: 'New and updated' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Top sources' })).toBeInTheDocument()
+    // They are in the order AltShelf offers them, which is no ranking.
+    const sources = screen.getByRole('group', { name: 'Sources to start with' })
+    expect(sources.querySelector('[data-slot="source-card"]')).not.toBeNull()
+    expect(sources.querySelector('[data-slot$="-rank"]')).toBeNull()
     expect(
       screen.getByRole('group', { name: 'What’s happening' }).querySelector('[data-slot="news-card"]')
     ).not.toBeNull()
@@ -467,15 +470,6 @@ describe('the rest of the results', () => {
 
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
     expect(fetchSpy).not.toHaveBeenCalled()
-  })
-})
-
-describe('the Apps page’s clock (ADR 0048)', () => {
-  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
-    stubHub({ news: () => Promise.resolve([{ ...NEWS[0]!, date: '2026-09-04T00:00:00.000Z' }]) })
-    render(await results())
-
-    expect(await screen.findByText('Pinned')).toBeInTheDocument()
   })
 })
 

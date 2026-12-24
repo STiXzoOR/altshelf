@@ -13,6 +13,12 @@ A publisher of apps in the AltStore format. A source is identified by a normalis
 publisher reached through two spellings of one address is one source. In the registry a source is a single JSON file
 whose filename is the source's slug, and the slug is the public path segment of its page.
 
+A source is shown by its own icon. One whose feed gives none is shown by its **own app's** icon: the app whose whole
+name begins the source's name, as SideStore does "SideStore Official", or else the only app it has, where that app's
+first word begins the source's name, as in "Madari Repo" and Madari Media. Under any other name an app would say
+something wrong about the source, which then keeps its initial. A mature app never lends its icon, and a mature source
+keeps its initial.
+
 A source is not a server we control and not a host of files: AltShelf stores a URL, a trust label and flags, and reads
 what the publisher chose to put there.
 
@@ -120,6 +126,15 @@ Where a registry entry came from — how AltShelf first heard of the source. One
 Origin is provenance, not endorsement: it says who pointed at the source, while trust says what a reviewer concluded
 about it.
 
+## Vouched for
+
+A source that is a store's own (`official`), or that a store's own list recommends: its origins hold
+`altstore-pal-trusted`, `altstore-classic-trusted` or `sidestore-default`. Where AltShelf chooses for a reader, those
+sources are asked first, and the rest only when they have nothing to give, or to fill up a list. On a card that takes
+turns by the day a store's own source has a turn like the others; it goes first only in an order or a choice between
+two: the sources to start with, two sources of one name, a story several carry, and two stories of one date. It is an
+order and never a filter, no trust level, and no word on screen. _Avoid_: trusted, verified, recommended.
+
 ## Canonical
 
 Used in two senses, both meaning "the one true form".
@@ -165,8 +180,9 @@ announcement.
 
 The hub's front, chosen by rule from what the feeds publish and never written by AltShelf. Three of its cards change
 with the day of the last index run: the **feature**, a news item about an app; the **spotlight**, one source with the
-apps it puts first; and the **picks**, the apps a second source features. A card's **candidates** are everything its
-rule lets in, and mature content is never one.
+apps it puts first; and the **picks**, a few apps of a second source: the ones it features, or its newest where it
+features too few, which are called its apps and not its picks. No app stands on two cards. A card's **candidates** are
+everything its rule lets in, those of the sources that are vouched for first, and mature content is never one.
 
 ## Source health
 
