@@ -12,6 +12,7 @@
  * mangles most of them.
  */
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/sqlite-core'
 import type { Label } from '@altshelf/constants/labels'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
@@ -97,6 +98,21 @@ export interface SearchFilters {
 
 /** Newest first, with an undated app last rather than first: SQLite sorts nulls high in a descending order. */
 const NEWEST_FIRST = sql`${catalogTable.latestDate} is null, ${catalogTable.latestDate} desc`
+
+const beta = alias(appsTable, 'beta')
+const finished = alias(appsTable, 'finished')
+
+/**
+ * Whether the recommended copy is a beta that its own source lists beside the finished app, under the same name.
+ *
+ * AltStore's feed does: the two are one app to a reader, and a page that leads with both leads with it twice.
+ */
+const isSecondOfTwo = sql`exists (
+  select 1 from ${appsTable} as beta inner join ${appsTable} as finished
+    on ${finished.sourceId} = ${beta.sourceId} and ${finished.name} = ${beta.name} and ${finished.beta} = 0
+  where ${beta.sourceId} = ${catalogTable.canonicalSourceId}
+    and ${beta.bundleId} = ${catalogTable.bundleId} and ${beta.beta} = 1
+)`
 
 function searchConditions(query: string, filters: SearchFilters) {
   const match = filters.match ?? 'both'
@@ -207,6 +223,7 @@ export const catalog = {
    * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
    * source is what keeps a blocked source's app off the front page, which is the rule every read holds. A
    * category page asks for its own, by naming the category; a reader's store narrows it to what it can install.
+   * A beta gives way to the finished app its source lists under the same name.
    */
   async featured(db: Db, limit: number, category?: string, scope?: StoreScope): Promise<CatalogRow[]> {
     const rows = await db
@@ -220,6 +237,7 @@ export const catalog = {
         and(
           sql`json_type(${catalogTable.screenshots}) = 'array' and json_array_length(${catalogTable.screenshots}) > 0`,
           category === undefined ? undefined : eq(catalogTable.category, category),
+          sql`not ${isSecondOfTwo}`,
           inScope(catalogTable.kinds, scope)
         )
       )

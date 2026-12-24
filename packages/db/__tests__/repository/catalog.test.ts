@@ -587,6 +587,31 @@ describe('catalog.featured', () => {
       expect(await catalog.featured(db, 1)).toHaveLength(1)
     })
   })
+
+  it('never shows one app twice: a beta gives way to the finished app its source lists under the same name', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'official.example', 'official')
+      await givenSource(db, 'community.example', 'community')
+      const listed = [
+        { sourceId: 'official.example', bundleId: 'com.store', name: 'Store', beta: false },
+        { sourceId: 'official.example', bundleId: 'com.store.beta', name: 'Store', beta: true },
+        // The same name on another source is another app, and a beta with nothing finished beside it is all there is.
+        { sourceId: 'community.example', bundleId: 'com.other.store', name: 'Store', beta: true },
+        { sourceId: 'official.example', bundleId: 'com.early', name: 'Early', beta: true }
+      ]
+      await db.insert(appsTable).values(listed.map((app) => ({ ...app, screenshots: SHOT })))
+      await recomputeCatalog(
+        db,
+        listed.map((app) => app.bundleId)
+      )
+
+      expect((await catalog.featured(db, 10)).map((row) => row.bundleId)).toEqual([
+        'com.early',
+        'com.store',
+        'com.other.store'
+      ])
+    })
+  })
 })
 
 describe('catalog.shelf for a category', () => {
