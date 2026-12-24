@@ -17,14 +17,22 @@ const page = (): Response => {
 
 let assets: Set<string>
 let dropped: string[]
+let gone: string[]
 let finishDropping: () => void
 
 beforeEach(() => {
   assets = new Set(['https://altshelf.app/_next/static/chunks/a.js'])
   dropped = []
+  gone = []
   vi.stubGlobal('location', new URL('https://altshelf.app/serwist/sw.js'))
   vi.stubGlobal('caches', {
     match: async (key: string) => (assets.has(key) ? new Response('') : undefined),
+    open: async () => ({
+      delete: async (address: string) => {
+        gone.push(address)
+        return true
+      }
+    }),
     delete: (name: string) =>
       new Promise<boolean>((resolve) => {
         finishDropping = () => {
@@ -88,6 +96,19 @@ describe('a store switch', () => {
     finishDropping()
 
     expect(await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state })).toBeNull()
+  })
+})
+
+describe('a page that came for another store than the kept ones', () => {
+  it('goes alone, and is not kept if it was still on its way', async () => {
+    const pages = kept()
+    const state = {}
+    pages.handlerWillStart({ state })
+    await pages.forget('/apps')
+
+    expect(gone).toEqual(['/apps'])
+    expect(dropped).toEqual([])
+    expect(await pages.cacheWillUpdate({ response: page(), state })).toBeNull()
   })
 })
 

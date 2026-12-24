@@ -49,10 +49,14 @@ export class KeptPages {
     this.#keepAsset = options.keepAsset
   }
 
-  /** Drops every kept page: the reader's store is another. */
-  async forget(): Promise<void> {
+  /**
+   * Drops every kept page: the reader's store is another. With an address, that page alone: it came for another store
+   * than the rest, because the cookie was gone when it was asked for.
+   */
+  async forget(address?: string): Promise<void> {
     this.#switches += 1
-    this.#dropped = caches.delete(PAGES_CACHE)
+    const dropping = address === undefined ? caches.delete(PAGES_CACHE) : this.#drop(address)
+    this.#dropped = Promise.all([this.#dropped, dropping])
     await this.#dropped
   }
 
@@ -85,6 +89,11 @@ export class KeptPages {
     const page = found.cachedResponse
 
     return page !== undefined && this.#isCurrent(found) && (await this.#isWhole(page)) ? page : null
+  }
+
+  async #drop(address: string): Promise<void> {
+    const pages = await caches.open(PAGES_CACHE)
+    await pages.delete(address, { ignoreVary: true })
   }
 
   #isCurrent(started: Started): boolean {

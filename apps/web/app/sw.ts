@@ -150,6 +150,6 @@ serwist.addEventListeners()
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'FORGET_PAGES') {
-    event.waitUntil(keptPages.forget())
+    event.waitUntil(keptPages.forget(event.data.page))
   }
 })

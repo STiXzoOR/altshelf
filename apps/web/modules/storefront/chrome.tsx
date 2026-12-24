@@ -14,6 +14,7 @@ import { localePath } from '@/i18n/paths'
 import { routing } from '@/i18n/routing'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
+import { KeepPage } from '@/modules/shell/kept-pages'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
 import { hubTabs } from '@/modules/shell/tabs'
@@ -153,6 +154,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
           <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
         </div>
       </StorefrontSidebar>
+      <KeepPage />
     </div>
   )
 }

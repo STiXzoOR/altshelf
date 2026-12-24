@@ -14,7 +14,6 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
 import { QueryProvider } from '@/modules/hub/query-provider'
-import { KeepPage } from '@/modules/shell/kept-pages'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
 import '../../styles/globals.css'
@@ -114,7 +113,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
           <NuqsAdapter>
             <QueryProvider>
               <ThemeProvider>
-                {/* `KeepPage` does what `cacheOnNavigation` would, once per page rather than per letter of a search. The
+                {/* `KeepPage`, in the chrome, does what `cacheOnNavigation` would, once per page rather than per letter of a search. The
                     banner says when the network is back, so nothing reloads under a reader. */}
                 <SerwistProvider
                   swUrl='/serwist/sw.js'
@@ -123,7 +122,6 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
                   reloadOnOnline={false}
                 >
                   {props.children}
-                  <KeepPage />
                 </SerwistProvider>
                 <DeferredImages />
               </ThemeProvider>

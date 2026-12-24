@@ -165,6 +165,7 @@ rule lets in, and mature content is never one.
 ## Kept page
 
 A page the service worker holds for when there is no network. All of them are of the reader's current store, because one
-address is another page for each store (ADR 0048), and choosing another store drops them. A kept page is shown only when
-it is **whole**: every script and style it names is held too. A page that was never opened is answered by the **offline
-page** instead. _Avoid_: cached page, which is one the edge holds for everybody.
+address is another page for each store (ADR 0048), and choosing another store drops them. A store that comes back after
+its cookie has ended keeps them. A kept page is shown only when it is **whole**: every script and style it names is held
+too. A page that was never opened is answered by the **offline page** instead. _Avoid_: cached page, which is one the
+edge holds for everybody.

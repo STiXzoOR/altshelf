@@ -110,6 +110,21 @@ test('a page never opened is the offline page, in the language of its address, w
   await expect(page.getByRole('heading', { level: 1, name: 'Du bist offline' })).toBeVisible()
 })
 
+test('the offline page gives way to the page that was asked for once the network is back', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await context.setOffline(true)
+  await page.goto(DELTA)
+  await expect(offline(page)).toBeVisible()
+
+  await context.setOffline(false)
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`${DELTA}$`))
+})
+
 test('after a store switch no page of the old store is shown', async ({ page, context }) => {
   await install(page)
   await open(page, '/sources/stix/apps')
@@ -130,6 +145,44 @@ test('after a store switch no page of the old store is shown', async ({ page, co
 
   await page.goto('/sources/stix/apps')
   await expect(offline(page)).toBeVisible()
+})
+
+/** Safari ends a cookie that a script wrote after seven days. The record of the choice stays. */
+test('a store whose cookie is gone comes back, with the pages kept for it', async ({ page, context }) => {
+  await install(page)
+  await open(page, '/')
+  await chooseStore(page, 'PAL')
+  await expect.poll(() => keptPages(page)).toEqual(['/'])
+  await open(page, '/sources/stix')
+  await context.clearCookies({ name: 'altshelf-store' })
+
+  await page.goto('/')
+
+  // Not a word of the page that came without the cookie is left, on the screen or in what is kept.
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await expect(page.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+  const cookies = await context.cookies()
+  expect(cookies.find((cookie) => cookie.name === 'altshelf-store')?.value).toBe('pal')
+  await expect.poll(async () => (await keptPages(page)).toSorted()).toEqual(['/', '/sources/stix'])
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  await expect(page.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+})
+
+test('a page reached by the pagination’s kind of link is kept, though only its query changed', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await open(page, '/sources')
+  await page.evaluate(() => window.history.pushState(null, '', '/sources?page=2'))
+  await kept(page, '/sources?page=2')
+  await context.setOffline(true)
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Sources' })).toBeVisible()
 })
 
 test('a store chosen without a network shows the offline page, and not the old store’s', async ({ page, context }) => {

@@ -1,7 +1,10 @@
 'use client'
 
 import * as React from 'react'
-import { useParams, usePathname } from 'next/navigation'
+import { useParams, usePathname, useSearchParams } from 'next/navigation'
+import { useRouter } from '@/i18n/navigation'
+import { storeFromCookies } from '@/modules/shell/store-cookie'
+import { onStoreChosenElsewhere, settleStore } from '@/modules/shell/store-memory'
 
 /**
  * What a page tells the service worker (`app/sw.ts`) about the pages it keeps.
@@ -22,40 +25,95 @@ function tell(message: object): void {
   workers.controller.postMessage(message)
 }
 
+/** The addresses kept in this visit, for the store it is in. Each is asked for once, however often it is seen. */
+const addresses = new Set<string>()
+
 /** Has every kept page dropped, because each was the old store's. Call it once the new store's cookie is written. */
 export function forgetPages(): void {
+  addresses.clear()
   tell({ type: 'FORGET_PAGES' })
 }
 
+const addressNow = (): string => window.location.pathname + window.location.search
+
 /** `no-cache`, so the browser's own cache asks the site whether its copy is still the page. */
 function keepPage(): void {
-  if (navigator.onLine) {
-    const page = window.location.pathname + window.location.search
+  const page = addressNow()
+  if (navigator.onLine && !addresses.has(page)) {
+    addresses.add(page)
     tell({ type: 'CACHE_URLS', payload: { urlsToCache: [[page, { cache: 'no-cache' }]] } })
   }
 }
 
 const wasServedByWorker = (): boolean => 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null
 
+let isVisitBegun = false
+
 /**
- * Has the page the reader is on kept, for each page and each store.
- *
- * Serwist's provider can do it (`cacheOnNavigation`), for every change of the address. Search writes one per letter, and
- * each would be a page rendered and kept.
+ * What the first page of a visit finds out about the reader's store. Answers whether the page has to be asked for
+ * again, because it came for another store.
  */
-export function KeepPage() {
+function beginVisit(pageStore: string | undefined): boolean {
+  isVisitBegun = true
+  // The other tab has told the worker. This one has only its own list to drop.
+  onStoreChosenElsewhere(() => addresses.clear())
+
+  const found = settleStore()
+  const isOtherStores =
+    found !== 'same' && navigator.onLine && pageStore !== undefined && pageStore !== storeFromCookies(document.cookie)
+
+  if (found === 'changed') {
+    forgetPages()
+  } else if (isOtherStores) {
+    // The rest are of the store that came back.
+    tell({ type: 'FORGET_PAGES', page: addressNow() })
+  } else if (wasServedByWorker()) {
+    addresses.add(addressNow())
+  }
+
+  return isOtherStores
+}
+
+function Keeper() {
+  const router = useRouter()
   const pathname = usePathname()
   // The path's own store, which changes once the new store's page is here.
   const store = useParams<{ store?: string }>()?.store
-  const isFirst = React.useRef(true)
+  // Null outside the app router, whatever its type says.
+  const page = useSearchParams()?.get('page') ?? null
+  const seen = React.useRef<string>(undefined)
 
   React.useEffect(() => {
-    const isKeptAlready = isFirst.current && wasServedByWorker()
-    isFirst.current = false
-    if (!isKeptAlready) {
+    const place = `${store} ${pathname}`
+    // The page number went and a search is left: that is its first letter, or its next.
+    const isSearch = seen.current === place && page === null && window.location.search !== ''
+    seen.current = place
+
+    if (!isVisitBegun && beginVisit(store)) {
+      router.refresh()
+      return
+    }
+    if (!isSearch) {
       keepPage()
     }
-  }, [pathname, store])
+  }, [router, pathname, store, page])
 
   return null
+}
+
+/**
+ * Has the page the reader is on kept, for each page and each store, and settles the store once for each visit.
+ *
+ * Serwist's provider can do the first (`cacheOnNavigation`), for every change of the address. Search writes one per
+ * letter, and each would be a page rendered and kept. The number of a list's page is the one part of a query that counts.
+ *
+ * It reads the address, so it is under a boundary of its own: without one every page around it would be left out of the
+ * markup the server sends.
+ */
+export function KeepPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <Keeper />
+    </React.Suspense>
+  )
 }

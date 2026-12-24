@@ -1,23 +1,20 @@
 import * as React from 'react'
-import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
+import {
+  PathnameContext,
+  PathParamsContext,
+  SearchParamsContext
+} from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetPages, KeepPage } from '@/modules/shell/kept-pages'
 import { render } from '../../helpers/render'
 
-/** The router, as far as this is concerned: it changes the address, and says so. */
-function Site() {
-  const [page, setPage] = React.useState({ path: '/' })
+const KEY = 'altshelf-store'
+const refresh = vi.fn()
 
-  return (
-    <PathnameContext.Provider value={page.path}>
-      <KeepPage />
-      <button type='button' onClick={() => setPage({ path: window.location.pathname })}>
-        Go
-      </button>
-    </PathnameContext.Provider>
-  )
-}
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
+  useRouter: () => ({ refresh })
+}))
 
 const controller = { postMessage: vi.fn() }
 const active = { postMessage: vi.fn() }
@@ -26,14 +23,52 @@ const withWorker = (container: object) => {
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container })
 }
 
-const visit = (path: string) => window.history.replaceState(null, '', path)
-
-const kept = (worker: typeof controller) => worker.postMessage.mock.calls.map((call) => call[0])
+const told = (worker: typeof controller) => worker.postMessage.mock.calls.map((call) => call[0])
 
 const keep = (path: string) => ({
   type: 'CACHE_URLS',
   payload: { urlsToCache: [[path, { cache: 'no-cache' }]] }
 })
+
+const FORGET = { type: 'FORGET_PAGES' }
+
+/** One visit: the module anew, as a document that was just opened has it, and the router around it. */
+async function openAt(address: string, store = 'all') {
+  vi.resetModules()
+  const keptPages = await import('@/modules/shell/kept-pages')
+  let go: (address: string, store?: string) => void = () => {}
+
+  function Site() {
+    const [place, setPlace] = React.useState({ address, store })
+    go = (to, of) => {
+      window.history.replaceState(null, '', to)
+      setPlace((now) => ({ address: to, store: of ?? now.store }))
+    }
+    const url = new URL(place.address, window.location.origin)
+
+    return (
+      <PathParamsContext.Provider value={{ locale: 'en-GB', store: place.store }}>
+        <PathnameContext.Provider value={url.pathname}>
+          <SearchParamsContext.Provider value={url.searchParams}>
+            {/* The chrome belongs to its page, so each page mounts its own. */}
+            <keptPages.KeepPage key={url.pathname} />
+          </SearchParamsContext.Provider>
+        </PathnameContext.Provider>
+      </PathParamsContext.Provider>
+    )
+  }
+
+  window.history.replaceState(null, '', address)
+  render(<Site />)
+  await act(async () => {})
+
+  return {
+    forgetPages: keptPages.forgetPages,
+    go: async (to: string, of?: string) => {
+      await act(async () => go(to, of))
+    }
+  }
+}
 
 beforeEach(() => {
   withWorker({ controller, ready: Promise.resolve({ active }) })
@@ -42,71 +77,148 @@ beforeEach(() => {
 afterEach(() => {
   controller.postMessage.mockClear()
   active.postMessage.mockClear()
-  visit('/')
+  refresh.mockClear()
+  window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
   Reflect.deleteProperty(navigator, 'serviceWorker')
-  document.cookie = 'altshelf-store=; path=/; max-age=0'
+  document.cookie = `${KEY}=; path=/; max-age=0`
+  localStorage.clear()
 })
 
 describe('the page a reader is on', () => {
   it('is kept when it was opened before there was a worker to keep it', async () => {
     withWorker({ controller: null, ready: Promise.resolve({ active }) })
-    visit('/apps?q=delta')
-    render(<KeepPage />, { pathname: '/apps' })
-    await act(async () => {})
+    await openAt('/apps?q=delta')
 
-    expect(kept(active)).toEqual([keep('/apps?q=delta')])
+    expect(told(active)).toEqual([keep('/apps?q=delta')])
   })
 
   it('is not asked for again when the worker brought it', async () => {
-    render(<KeepPage />)
-    await act(async () => {})
+    await openAt('/')
 
-    expect(kept(controller)).toEqual([])
+    expect(told(controller)).toEqual([])
   })
 
-  it('is kept as a document after a navigation inside the site, once, and not for a change of its query', async () => {
-    const view = render(<Site />)
-    const go = async (path: string) => {
-      visit(path)
-      await act(async () => view.getByRole('button').click())
+  it('is kept as a document after a navigation inside the site, and asked for once however often it is seen', async () => {
+    const site = await openAt('/')
+    for (const address of ['/apps/a', '/', '/apps/b', '/', '/apps/a']) {
+      await site.go(address)
     }
-    await go('/apps')
-    await go('/apps?q=d')
-    await go('/apps?q=de')
 
-    expect(kept(controller)).toEqual([keep('/apps')])
+    expect(told(controller)).toEqual([keep('/apps/a'), keep('/apps/b')])
+  })
+
+  it('is kept for each page of a list, and not for each letter of a search', async () => {
+    const site = await openAt('/sources/stix/apps')
+    for (const address of ['?page=2', '?page=3', '?page=2', '?q=d', '?q=de', '?q=de&page=2', '?q=del']) {
+      await site.go(`/sources/stix/apps${address}`)
+    }
+
+    expect(told(controller)).toEqual(
+      ['?page=2', '?page=3', '?q=de&page=2'].map((query) => keep(`/sources/stix/apps${query}`))
+    )
+  })
+
+  it('is asked for again after a store switch, because it is another page', async () => {
+    const site = await openAt('/')
+    site.forgetPages()
+    await site.go('/', 'pal')
+
+    expect(told(controller)).toEqual([FORGET, keep('/')])
+  })
+
+  it('is asked for again when another tab has switched the store and back', async () => {
+    const site = await openAt('/')
+    await site.go('/apps/a')
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }))
+    await site.go('/')
+
+    expect(told(controller)).toEqual([keep('/apps/a'), keep('/')])
   })
 
   it('is not asked for without a network', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     withWorker({ controller: null, ready: Promise.resolve({ active }) })
-    render(<KeepPage />)
-    await act(async () => {})
+    await openAt('/')
 
-    expect(kept(active)).toEqual([])
+    expect(told(active)).toEqual([])
   })
 
-  it('needs no worker', () => {
+  it('needs no worker', async () => {
     Reflect.deleteProperty(navigator, 'serviceWorker')
+    const site = await openAt('/')
 
-    expect(() => render(<KeepPage />)).not.toThrow()
-    expect(() => forgetPages()).not.toThrow()
+    expect(() => site.forgetPages()).not.toThrow()
   })
 })
 
 describe('a store switch', () => {
-  it('tells the worker at once, so it knows before the new page is asked for', () => {
-    forgetPages()
+  it('tells the worker at once, so it knows before the new page is asked for', async () => {
+    const site = await openAt('/')
+    site.forgetPages()
 
-    expect(kept(controller)).toEqual([{ type: 'FORGET_PAGES' }])
+    expect(told(controller)).toEqual([FORGET])
   })
 
   it('tells the worker of a page that it does not serve, too', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     withWorker({ controller: null, ready: Promise.resolve({ active }) })
-    forgetPages()
+    const site = await openAt('/')
+    site.forgetPages()
     await act(async () => {})
 
-    expect(kept(active)).toEqual([{ type: 'FORGET_PAGES' }])
+    expect(told(active)).toEqual([FORGET])
+  })
+})
+
+describe('a visit that finds another store than the last one', () => {
+  it('drops the kept pages, and keeps this one, though the worker brought it', async () => {
+    document.cookie = `${KEY}=classic; path=/`
+    localStorage.setItem(KEY, 'pal')
+    await openAt('/', 'classic')
+
+    expect(told(controller)).toEqual([FORGET, keep('/')])
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('brings the store back when its cookie is gone: this page alone goes, and is asked for again, once', async () => {
+    localStorage.setItem(KEY, 'pal')
+    const site = await openAt('/')
+
+    expect(document.cookie).toContain(`${KEY}=pal`)
+    expect(told(controller)).toEqual([{ type: 'FORGET_PAGES', page: '/' }])
+    expect(refresh).toHaveBeenCalledOnce()
+
+    await site.go('/', 'pal')
+    await site.go('/apps/a')
+    expect(told(controller).slice(1)).toEqual([keep('/'), keep('/apps/a')])
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('has nothing to ask for when the page is already that store’s, as a kept one is', async () => {
+    localStorage.setItem(KEY, 'pal')
+    await openAt('/', 'pal')
+
+    expect(document.cookie).toContain(`${KEY}=pal`)
+    expect(refresh).not.toHaveBeenCalled()
+    expect(told(controller)).toEqual([])
+  })
+
+  it('asks for nothing without a network', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    localStorage.setItem(KEY, 'pal')
+    await openAt('/')
+
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('does not go round and round when cookies are refused', async () => {
+    localStorage.setItem(KEY, 'pal')
+    vi.spyOn(document, 'cookie', 'set').mockImplementation(() => {})
+    await openAt('/')
+    await openAt('/')
+
+    expect(refresh).not.toHaveBeenCalled()
+    expect(told(controller).filter((message) => message.type === 'FORGET_PAGES')).toEqual([FORGET])
   })
 })
