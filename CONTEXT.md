@@ -214,3 +214,9 @@ screen, way up and scheme. _Avoid_: splash screen, except in the name of its fol
 
 What another app hands to the installed one, for `/share` to open. It is read on the device alone. Not a link somebody
 shares from AltShelf, which has a **share image**.
+
+## Whole language
+
+A language the site has every word of. Only a whole one is offered: it is in the settings, in the footer and in the
+sitemap (ADR 0050). A **publisher's words** are never part of it. They are in whatever language the publisher wrote, and
+their pages have one address, the English one, whichever language the buttons around them are in.
