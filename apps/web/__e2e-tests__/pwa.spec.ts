@@ -71,6 +71,23 @@ test('a page the reader opened is there without a network, and says so', async (
   await expect(page.getByText('Showing what you saw last')).toHaveCount(0)
 })
 
+test('on a phone the banner stands under the bar an app’s page has once it is scrolled', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(DELTA)
+  await context.setOffline(true)
+  const banner = page.locator('[data-slot="offline-banner-capsule"]')
+  await expect(banner).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 900))
+  const bar = page.locator('[data-slot="product-bar"]')
+  await expect(bar).toBeInViewport({ ratio: 1 })
+
+  const barBox = await bar.boundingBox()
+  const bannerBox = await banner.boundingBox()
+  const gap = (bannerBox?.y ?? 0) - ((barBox?.y ?? 0) + (barBox?.height ?? 0))
+  expect(gap).toBeGreaterThanOrEqual(4)
+  expect(gap).toBeLessThanOrEqual(16)
+})
+
 test('a page the router brought is kept as a page, and is there after a reload and by a link', async ({
   page,
   context

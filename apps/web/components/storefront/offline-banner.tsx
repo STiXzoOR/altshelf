@@ -12,8 +12,8 @@ import { useOnline } from '@/hooks/use-online'
  * The region is always in the page and empty while there is a network, because a screen reader announces what arrives in
  * a region and not a region that arrives. It is a status and not an alert: nothing here has to interrupt.
  *
- * It has its own room under the title and then stays in sight as the page scrolls: under an iPhone's clock, under an
- * iPad's tab bar and near a desktop's edge. It lies over the page and under every bar, and leaves the pointer to
+ * It has its own room under the title and then stays in sight as the page scrolls: under an iPhone's clock, or
+ * under the bar an app's page has there, under an iPad's tab bar and near a desktop's edge. It lies over the page and under every bar, and leaves the pointer to
  * the page wherever it draws nothing.
  */
 interface OfflineBannerProps {
@@ -22,7 +22,7 @@ interface OfflineBannerProps {
 
 /** The capsule brings 8px of air of its own. */
 const PLACE =
-  'phone:top-[env(safe-area-inset-top)] tablet:top-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*12)] desktop:top-1'
+  'phone:top-[env(safe-area-inset-top)] phone:in-[main:has([data-slot=product-bar])]:top-[calc(max(8px,env(safe-area-inset-top))+56px)] tablet:top-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*12)] desktop:top-1'
 
 export function OfflineBanner(props: OfflineBannerProps) {
   const isOnline = useOnline()
