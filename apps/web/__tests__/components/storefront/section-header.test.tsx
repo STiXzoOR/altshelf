@@ -30,7 +30,7 @@ describe('section-header', () => {
 
     // Six shelves on a page are six links called "See All", which is a screen-reader list of nothing. The visible words
     // come first in the name, as axe's label-content-name-mismatch asks.
-    const link = screen.getByRole('link', { name: 'See All, New and updated' })
+    const link = screen.getByRole('link', { name: 'See All New and updated' })
     expect(link).toHaveAttribute('href', '/apps')
     expect(link).toHaveClass('text-primary', 'text-title-3', 'shrink-0')
     expect(view.container.querySelector('[data-slot="section-header-row"]')).toHaveClass(

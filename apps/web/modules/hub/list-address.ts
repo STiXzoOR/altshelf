@@ -6,7 +6,7 @@
  */
 export const LIST_ORDERS = ['sources', 'recent', 'name'] as const
 
-export type ListOrder = (typeof LIST_ORDERS)[number]
+type ListOrder = (typeof LIST_ORDERS)[number]
 
 /** One page of a list in one order. Pages count from one. */
 export interface ListPlace {
