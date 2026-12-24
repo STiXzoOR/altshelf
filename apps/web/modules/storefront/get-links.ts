@@ -1,6 +1,6 @@
 import type { AppView, CarrierView, Listing, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
 import { canAddSource, clientFor, getModeFor, kindsFor, STORE_IDS } from '@altshelf/constants/stores'
-import { addSourceLink, installLink } from '@altshelf/core/deep-links'
+import { acceptsUrl, addSourceLink, installLink } from '@altshelf/core/deep-links'
 import type { Kind } from '@altshelf/core/kinds'
 
 /**
@@ -59,7 +59,7 @@ interface ResolvedHead {
   /** The page to scan or to copy the address of, without the store or the language. */
   pagePath: string
   iconUrl?: string
-  /** The icon is blurred, as it is everywhere else. */
+  /** An app's icon is blurred, as it is everywhere else. A source's is left out: it has no blur to lift. */
   sensitive?: boolean
 }
 
@@ -132,10 +132,10 @@ function protocolOf(url: string): string | null {
   }
 }
 
-/** Whether a store takes this address. Feather takes only https. */
+/** Whether a store can be handed this address: one of the web's, that its client takes. */
 function canInstallFrom(store: StoreId, url: string): boolean {
   const protocol = protocolOf(url)
-  return protocol === 'https:' || (protocol === 'http:' && store !== 'feather')
+  return (protocol === 'https:' || protocol === 'http:') && acceptsUrl(clientFor(store), url)
 }
 
 const sourceLink = (store: StoreId, feedUrl: string): string | null =>

@@ -10,8 +10,8 @@ import { brandIconSvg } from '@altshelf/ui/brand/icon'
  * screen is dim or at an angle as well.
  */
 
-/** The light margin a camera finds the code by, in modules. */
-const QUIET = 3
+/** The light margin a camera finds the code by, in modules, as wide as the standard asks for. */
+const QUIET = 4
 
 /** The mark's share of the whole drawing, and its white rim's. */
 const MARK = 28 / 132

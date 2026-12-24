@@ -4,7 +4,13 @@ import { GetButton } from '@/components/storefront/get-flow'
 import { NotForYourStore } from '@/components/storefront/not-for-your-store'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
-import { type GetTarget, isForStore, type ResolvedTarget, storesOf } from '@/modules/storefront/get-links'
+import {
+  type GetTarget,
+  isForStore,
+  recommendedOf,
+  type ResolvedTarget,
+  storesOf
+} from '@/modules/storefront/get-links'
 
 interface GetActionsOptions {
   target: GetTarget
@@ -33,6 +39,7 @@ export async function getActions(options: GetActionsOptions): Promise<GetActions
 
   if (!isForStore(resolved, store)) {
     const stores = storesOf(resolved)
+    const copy = stores.length === 0 ? recommendedOf(resolved) : null
     const line =
       store === 'all' || stores.length === 0
         ? app('unavailable')
@@ -42,6 +49,7 @@ export async function getActions(options: GetActionsOptions): Promise<GetActions
       actions: (
         <NotForYourStore
           line={line}
+          source={copy === null ? undefined : { href: `/sources/${copy.slug}`, label: app('seeSource') }}
           stores={stores.map((id) => {
             const name = app(STORE_NAME_KEYS[id])
             return { id, name, switchLabel: app('switchTo', { store: name }) }

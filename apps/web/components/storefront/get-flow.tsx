@@ -11,6 +11,7 @@ import {
   ResponsivePopover,
   ResponsivePopoverTrigger
 } from '@altshelf/ui/components/responsive-popover'
+import { Spinner } from '@altshelf/ui/components/spinner'
 import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import type { DeviceClass } from '@altshelf/ui/lib/device-class'
 import { cn } from '@altshelf/ui/lib/utils'
@@ -54,11 +55,6 @@ export interface GetEngine {
   /** A store's link, or null where it has none or nobody could be asked. At once where the answer is here. */
   linkOf: (store: StoreId, request: GetRequest) => string | null | Promise<string | null>
   sayOpening: (words: OpeningWords) => Promise<void>
-  Spinner: React.ComponentType<SpinnerProps>
-}
-
-interface SpinnerProps {
-  className?: string
 }
 
 export interface GetWords {
@@ -79,6 +75,8 @@ interface GetFlow {
   load: () => Promise<GetEngine | null>
   engine: GetEngine | undefined
   open: (engine: GetEngine, store: StoreId, href: string) => void
+  /** Begins a press that has to wait, and takes back the one before it. */
+  startPress: () => AbortController
 }
 
 const GetFlowContext = React.createContext<GetFlow | null>(null)
@@ -110,6 +108,8 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
   const [atOpen, setAtOpen] = React.useState<Pick<GetFlow, 'store' | 'device'>>()
   const store = atOpen?.store ?? chosenStore
   const device = atOpen?.device ?? screen
+  /** Only the latest press counts. A reader who presses another has changed their mind. */
+  const latest = React.useRef<AbortController>(null)
   const words = props.words
   const bring = props.engine
   const loadsWhenIdle = props.loadsWhenIdle === true
@@ -119,6 +119,16 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
     () => (loadsWhenIdle ? whenIdle(() => void bring().then(setEngine, () => undefined)) : undefined),
     [bring, loadsWhenIdle]
   )
+
+  // Nor does one that was made for the store before this.
+  React.useEffect(() => () => latest.current?.abort(), [chosenStore])
+
+  function startPress(): AbortController {
+    latest.current?.abort()
+    const press = new AbortController()
+    latest.current = press
+    return press
+  }
 
   async function load(): Promise<GetEngine | null> {
     try {
@@ -146,13 +156,16 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
   }
 
   return (
-    <GetFlowContext.Provider value={{ controller, store, device, words, load, engine, open }}>
+    <GetFlowContext.Provider value={{ controller, store, device, words, load, engine, open, startPress }}>
       {/* The page is inside it: a trigger that is not is a plain button until the popover finds it, and is then made
           again, which would lose the focus of a reader who was there first. */}
       <ResponsivePopover
         controller={controller}
         onOpenChange={(isOpen) => {
           setAtOpen(isOpen ? { store, device } : undefined)
+          if (isOpen) {
+            latest.current?.abort()
+          }
           if (isOpen && engine === undefined) {
             void bringPanel()
           }
@@ -210,24 +223,28 @@ export function GetButton(props: GetButtonProps) {
   const button = React.useRef<HTMLButtonElement>(null)
   /** The store a press could not go to, so that the panel has to say why. */
   const [refusedBy, setRefusedBy] = React.useState<StoreFilter>()
-  const [isOpening, setIsOpening] = React.useState(false)
+  /** From the press until its link is known, and then while the store opens. */
+  const [progress, setProgress] = React.useState<'waiting' | 'opening'>()
+  const press = React.useRef<AbortController>(null)
+  const isBusy = progress !== undefined
   const tone = TONES[props.tone ?? 'list']
   const store = flow.store
   const request: GetRequest = { target: props.target, resolved: props.resolved }
 
+  // A Get that has left the page opens nothing on the next one.
+  React.useEffect(() => () => press.current?.abort(), [])
+
+  // Nor does one whose reader has gone to another app. The store that opened is one, and is what ends the turning.
+  React.useEffect(() => (isBusy ? whenHidden(() => press.current?.abort()) : undefined), [isBusy])
+
   React.useEffect(() => {
-    if (!isOpening) {
+    if (progress !== 'opening') {
       return undefined
     }
-    const stop = () => setIsOpening(false)
-    const timer = window.setTimeout(stop, OPENING_MS)
-    const stopWatching = whenHidden(stop)
+    const timer = window.setTimeout(() => setProgress(undefined), OPENING_MS)
 
-    return () => {
-      window.clearTimeout(timer)
-      stopWatching()
-    }
-  }, [isOpening])
+    return () => window.clearTimeout(timer)
+  }, [progress])
 
   const chosen = store === 'all' || flow.device === 'desktop' || refusedBy === store ? undefined : store
 
@@ -238,23 +255,41 @@ export function GetButton(props: GetButtonProps) {
   }
 
   async function goTo(to: StoreId): Promise<void> {
+    if (isBusy) {
+      return
+    }
+    const mine = flow.startPress()
+    mine.signal.addEventListener('abort', () => setProgress(undefined))
+    press.current = mine
+    setProgress('waiting')
+
     // Nothing is waited for that is here: a browser follows a link into an app most readily while it is still being
     // pressed.
     const engine = flow.engine ?? (await flow.load())
+    if (mine.signal.aborted) {
+      return
+    }
     if (engine === null) {
+      setProgress(undefined)
       await sayFailed(flow.words.failed)
       return
     }
     const found = engine.linkOf(to, request)
     const href = found instanceof Promise ? await found : found
+    if (mine.signal.aborted) {
+      return
+    }
 
     if (href !== null) {
-      setIsOpening(true)
+      setProgress('opening')
       flow.open(engine, to, href)
       return
     }
     // Now it does open something, so it becomes the panel's trigger, and is pressed as one.
-    flushSync(() => setRefusedBy(to))
+    flushSync(() => {
+      setProgress(undefined)
+      setRefusedBy(to)
+    })
     button.current?.focus()
     button.current?.click()
   }
@@ -289,12 +324,13 @@ export function GetButton(props: GetButtonProps) {
       variant={tone.variant}
       size='pill'
       {...shared}
-      aria-busy={isOpening}
+      aria-busy={isBusy}
       onClick={() => void goTo(chosen)}
     >
       {/* The word keeps its room, so the pill does not change its size. */}
-      <span className={isOpening ? 'invisible' : undefined}>{props.label}</span>
-      {isOpening && flow.engine !== undefined ? <flow.engine.Spinner className='absolute' /> : null}
+      <span className={isBusy ? 'invisible' : undefined}>{props.label}</span>
+      {/* The button says that it is busy, so this says nothing. */}
+      {isBusy ? <Spinner aria-hidden='true' aria-label={undefined} role={undefined} className='absolute' /> : null}
     </Button>
   )
 }

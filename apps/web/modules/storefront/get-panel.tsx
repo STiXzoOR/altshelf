@@ -5,7 +5,6 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import type { StoreId, Trust } from '@altshelf/constants/catalog'
 import { ResponsivePopoverContent } from '@altshelf/ui/components/responsive-popover-content'
-import { Spinner } from '@altshelf/ui/components/spinner'
 import { AppIcon } from '@/components/storefront/app-icon'
 import type { GetEngine, GetPanelProps, GetRequest } from '@/components/storefront/get-flow'
 import { ComputerPanel, GetHead, GetWaiting, StoreChoice, Warning } from '@/components/storefront/get-panel'
@@ -67,7 +66,8 @@ function PanelIcon(props: PanelIconProps) {
           flags: [],
           health: 'healthy',
           appCount: head.appCount,
-          ...icon
+          // Its initial alone for a mature one, whose picture has no blur to lift.
+          ...(head.sensitive === true ? {} : icon)
         }}
       />
     )
@@ -113,7 +113,12 @@ interface InsideProps extends GetPanelProps {
 function Inside(props: InsideProps) {
   const t = useTranslations('get')
   const target = props.request.target
-  const query = useQuery({ ...targetQuery(target), enabled: props.request.resolved === undefined })
+  const query = useQuery({
+    ...targetQuery(target),
+    enabled: props.request.resolved === undefined,
+    // A press that failed has opened this to say so. It asks again when the reader does.
+    retryOnMount: false
+  })
   const resolved = props.request.resolved ?? query.data
   const isDesktop = props.device === 'desktop'
   const title = t(target.kind === 'source' ? 'addTitle' : isDesktop ? 'scanTitle' : 'title', { name: target.name })
@@ -214,7 +219,12 @@ function OnDevice(props: OnDeviceProps) {
 
   return (
     <>
-      <GetHead title={props.title} detail={facts.detailOf(resolved, copy)} icon={<PanelIcon resolved={resolved} />} />
+      <GetHead
+        title={props.title}
+        detail={facts.detailOf(resolved, copy)}
+        warning={warning}
+        icon={<PanelIcon resolved={resolved} />}
+      />
       {store === undefined || href === null ? (
         <Warning>{names('unavailable')}</Warning>
       ) : (
@@ -306,14 +316,5 @@ function linkOf(store: StoreId, request: GetRequest): string | null | Promise<st
     : linkFor(store, known)
 }
 
-interface TurningProps {
-  className?: string
-}
-
-/** In a Get whose store is opening. The button says that it is busy, so this says nothing. */
-const Turning = (props: TurningProps) => (
-  <Spinner aria-hidden='true' aria-label={undefined} role={undefined} className={props.className} />
-)
-
 /** What the page's Gets load after the page. */
-export const getEngine: GetEngine = { Panel: GetPanel, prepare, linkOf, sayOpening, Spinner: Turning }
+export const getEngine: GetEngine = { Panel: GetPanel, prepare, linkOf, sayOpening }

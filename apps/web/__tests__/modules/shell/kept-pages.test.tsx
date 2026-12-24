@@ -89,6 +89,10 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
+interface FormProps {
+  isTyping: boolean
+}
+
 describe('the page a reader is on', () => {
   it('is kept when it was opened before there was a worker to keep it', async () => {
     withWorker({ controller: null, ready: Promise.resolve({ active }) })
@@ -138,6 +142,68 @@ describe('the page a reader is on', () => {
     await site.go('/')
 
     expect(told(controller)).toEqual([keep('/apps/a'), keep('/')])
+  })
+
+  it('is brought again in the store another tab has chosen, and what shows the store is told', async () => {
+    await openAt('/apps/a')
+    const memory = await import('@/modules/shell/store-memory')
+    const told = vi.fn()
+    memory.subscribeToStore(told)
+    document.cookie = `${KEY}=classic; path=/`
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+
+    expect(told).toHaveBeenCalledOnce()
+    expect(refresh).toHaveBeenCalledOnce()
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'altshelf-other' })))
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('stays as it is where it stands in for another, whatever another tab chooses', async () => {
+    await openAt('/apps/a', 'all', true)
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('is not brought again without a network when another tab chooses', async () => {
+    await openAt('/apps/a')
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('is left as it is while a form is filled in, and brought again once the form has gone', async () => {
+    await openAt('/submit')
+    const memory = await import('@/modules/shell/store-memory')
+    const typing = await import('@/modules/shell/typing')
+    const told = vi.fn()
+    memory.subscribeToStore(told)
+    const Form = (props: FormProps) => {
+      typing.useTyping(props.isTyping)
+      return null
+    }
+    const form = render(<Form isTyping />)
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+    expect(told).toHaveBeenCalledOnce()
+    // Emptied to be written anew: somebody is still at it.
+    form.rerender(<Form isTyping={false} />)
+    expect(refresh).not.toHaveBeenCalled()
+
+    form.unmount()
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('is brought again under a form that nobody has touched', async () => {
+    await openAt('/submit')
+    const typing = await import('@/modules/shell/typing')
+    const Form = () => {
+      typing.useTyping(false)
+      return null
+    }
+    const form = render(<Form />)
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'classic' })))
+    expect(refresh).toHaveBeenCalledOnce()
+    form.unmount()
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('is not asked for without a network', async () => {
