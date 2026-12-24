@@ -83,6 +83,31 @@ describe('buildOutput', () => {
     ])
   })
 
+  it('keeps a PAL version whose link is the bare folder, when the whole tree is PAL', () => {
+    const folder = { ...pal, version: '3.0.0', downloadURL: 'https://e.com/b/3_0' }
+    const three = appEntry('com.example.three', {
+      bundleIdentifier: 'com.example.three',
+      name: 'Three',
+      versions: [folder]
+    })
+    const built = buildOutput(tree({ apps: [apps[1]!, three] }), 'pal')
+
+    expect((built['apps'] as { name: string }[]).map((app) => app.name)).toEqual(['Three', 'Two'])
+    expect((built['apps'] as { versions: unknown[] }[])[0]?.versions[0]).not.toHaveProperty('kind')
+  })
+
+  it('leaves such a version out when the tree has an IPA too', () => {
+    const folder = { ...pal, version: '3.0.0', downloadURL: 'https://e.com/b/3_0' }
+    const three = appEntry('com.example.three', {
+      bundleIdentifier: 'com.example.three',
+      name: 'Three',
+      versions: [folder]
+    })
+    const built = buildOutput(tree({ apps: [...apps, three] }), 'pal')
+
+    expect((built['apps'] as { name: string }[]).map((app) => app.name)).toEqual(['Two'])
+  })
+
   it('sorts apps by name, case-insensitively', () => {
     const unsorted = [
       appEntry('b', { bundleIdentifier: 'b', name: 'zebra', versions: [ipa] }),
@@ -147,6 +172,15 @@ describe('prependVersion', () => {
 
   it('refuses a duplicate of the same kind, version and build', () => {
     expect(() => prependVersion({ bundleIdentifier: 'a', versions: [ipa] }, { ...ipa })).toThrow(/already exists/)
+  })
+
+  it('knows a duplicate whose link is the bare folder, when the tree is PAL', () => {
+    const folder = { ...pal, downloadURL: 'https://e.com/a' }
+    const app = { bundleIdentifier: 'a', versions: [folder] }
+
+    expect(() => prependVersion(app, pal, { source: [app] })).toThrow(/already exists/)
+    expect(prependVersion(app, pal, { source: [app, { versions: [ipa] }] })['versions']).toHaveLength(2)
+    expect(prependVersion(app, pal, { source: [app], force: true })['versions']).toEqual([pal])
   })
 
   it('replaces it when forced, rather than adding a second', () => {

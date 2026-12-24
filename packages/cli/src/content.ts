@@ -6,7 +6,7 @@
  *
  * Everything here goes through `Io`, so a test drives it with an in-memory filesystem.
  */
-import { versionKind, type VersionLike } from '@altshelf/core/kinds'
+import { type AppLike, settleKinds, versionKind, type VersionLike } from '@altshelf/core/kinds'
 import { imageSize } from './images.ts'
 import type { Io } from './io.ts'
 
@@ -209,6 +209,19 @@ export const writeMeta = (io: Io, meta: Record<string, unknown>): Promise<string
     ])
   )
 
+const versionsOf = (app: Record<string, unknown>): Record<string, unknown>[] =>
+  (Array.isArray(app['versions']) ? app['versions'] : []).filter(isObject)
+
+/** An app of a tree, as the kind detection reads one. */
+export interface TreeApp {
+  data: Record<string, unknown>
+  versions: Record<string, unknown>[]
+}
+
+/** Every app of a tree. A hand-written file may hold anything under `versions`, so only what is a version is kept. */
+export const appsOf = (tree: Tree): TreeApp[] =>
+  tree.apps.map((entry) => ({ data: entry.data, versions: versionsOf(entry.data) }))
+
 /**
  * Puts a version at the front of an app's list.
  *
@@ -219,6 +232,12 @@ export const writeMeta = (io: Io, meta: Record<string, unknown>): Promise<string
 export interface PrependVersionOptions {
   /** Replace a matching version rather than refusing to add a second. */
   force?: boolean
+  /** Every app of the tree, which can say what a link alone does not (`settleKinds`). */
+  source?: readonly AppLike[]
+}
+
+interface BuiltVersion extends VersionLike {
+  buildVersion?: unknown
 }
 
 export function prependVersion(
@@ -226,11 +245,14 @@ export function prependVersion(
   version: Record<string, unknown>,
   options: PrependVersionOptions = {}
 ): Record<string, unknown> {
-  const identity = (candidate: Record<string, unknown>) =>
-    `${versionKind(candidate) ?? '?'}|${String(candidate['version'])}|${String(candidate['buildVersion'] ?? '')}`
+  const identity = (candidate: BuiltVersion) =>
+    `${versionKind(candidate) ?? '?'}|${String(candidate.version)}|${String(candidate.buildVersion ?? '')}`
 
-  const versions = (Array.isArray(app['versions']) ? app['versions'] : []).filter(isObject)
-  const duplicate = versions.findIndex((candidate) => identity(candidate) === identity(version))
+  const versions = versionsOf(app)
+  // Settled only to compare: what is written back is what the file said.
+  const [settled] = settleKinds([{ versions: [version, ...versions] }, ...(options.source ?? [])])
+  const [added, ...existing] = (settled?.versions ?? []).map(identity)
+  const duplicate = existing.indexOf(added ?? '')
 
   if (duplicate !== -1 && options.force !== true) {
     throw new ContentError(
@@ -311,10 +333,9 @@ export function buildOutput(tree: Tree, output: OutputName): Record<string, unkn
   const baseURL = typeof tree.meta['baseURL'] === 'string' ? tree.meta['baseURL'] : undefined
 
   const apps: Record<string, unknown>[] = []
-  for (const entry of tree.apps) {
-    const versions = (Array.isArray(entry.data['versions']) ? entry.data['versions'] : [])
-      .filter(isObject)
-      .filter((version) => versionKind(version as VersionLike) === wanted)
+  for (const entry of settleKinds(appsOf(tree))) {
+    const versions = entry.versions
+      .filter((version) => versionKind(version) === wanted)
       .map((version) => orderKeys(omit(version, STRIP.version), KEY_ORDER.version))
 
     if (versions.length === 0) {
