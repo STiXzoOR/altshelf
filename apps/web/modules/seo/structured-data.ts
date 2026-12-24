@@ -77,6 +77,7 @@ function pictureOf(app: AppSubject) {
   return isShown ? { image: app.iconUrl } : {}
 }
 
+/** The newest version's date is when the app last changed. When it first came out, no feed says. */
 function versionOf(app: AppSubject) {
   const latest = app.latest
   if (latest === undefined) {
@@ -84,7 +85,7 @@ function versionOf(app: AppSubject) {
   }
   const isDated = latest.date !== undefined && (app.now == null || new Date(latest.date) <= app.now)
 
-  return { softwareVersion: latest.version, ...(isDated ? { datePublished: latest.date?.slice(0, 10) } : {}) }
+  return { softwareVersion: latest.version, ...(isDated ? { dateModified: latest.date?.slice(0, 10) } : {}) }
 }
 
 /** The system in the form Google's own example has it, "Android 1.6". */

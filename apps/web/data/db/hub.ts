@@ -449,7 +449,8 @@ export async function sourceIdsOf(): Promise<Readonly<Record<string, string>>> {
 export async function sourceChangesOf(): Promise<readonly Change[]> {
   const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
 
-  return rows.map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
+  // The page of a source with no apps says only that, and a search engine takes it for one that is missing.
+  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
 }
 
 /**

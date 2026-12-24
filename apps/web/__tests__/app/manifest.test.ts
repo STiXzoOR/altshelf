@@ -29,9 +29,12 @@ describe('the web app manifest', () => {
       scope: '/',
       lang: 'en-GB',
       dir: 'ltr',
-      categories: ['utilities', 'entertainment', 'games'],
-      display_override: ['standalone', 'minimal-ui']
+      categories: ['utilities', 'entertainment', 'games']
     })
+  })
+
+  it('names no second way to stand, because `standalone` falls back to the same one by itself', () => {
+    expect(manifest()).not.toHaveProperty('display_override')
   })
 
   it('opens a link in the window that is already there', () => {
@@ -39,12 +42,10 @@ describe('the web app manifest', () => {
   })
 
   it('has a way straight to a search, to Games and to the sources, each with its icon', () => {
-    // Search has a page of its own once `/search` is there. Until then its results are where a search begins.
-    const search = existsSync(join(web, 'app/[locale]/[store]/(hub)/search/page.tsx')) ? '/search' : '/apps'
     const shortcuts = manifest().shortcuts ?? []
 
     expect(shortcuts.map((shortcut) => [shortcut.name, shortcut.url])).toEqual([
-      ['Search', search],
+      ['Search', '/search'],
       ['Games', '/games'],
       ['Sources', '/sources']
     ])

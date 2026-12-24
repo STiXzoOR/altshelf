@@ -25,7 +25,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps'
     title: t('browseTitle'),
     description: t('browseLede'),
     canonical: '/apps',
-    isResults: query !== ''
+    isLeftOut: query !== ''
   })
 
   // The tab alone: a preview's picture is drawn from its title, and is not drawn for whatever is in an address.

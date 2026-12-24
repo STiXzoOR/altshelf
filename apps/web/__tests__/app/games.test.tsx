@@ -105,7 +105,7 @@ const listPage = (list: string[], store = 'all') => ({
 })
 
 describe('/games/sources, /games/recent and /games/name', () => {
-  it('is every game under the title Games, with its tab lit, a way back and the same orders as a category', async () => {
+  it('is every game under the title All games, with its tab lit, a way back and the same orders as a category', async () => {
     const search = vi.fn<HubRepository['search']>(() =>
       Promise.resolve({ listings: [DELTA], total: 100, nextOffset: 48 })
     )
@@ -121,7 +121,7 @@ describe('/games/sources, /games/recent and /games/name', () => {
       offset: 48,
       limit: 48
     })
-    expect(main.getByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
+    expect(main.getByRole('heading', { level: 1, name: 'All games' })).toBeInTheDocument()
     expect(main.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/games')
     const sort = within(main.getByRole('navigation', { name: 'Sort' }))
     expect(sort.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([

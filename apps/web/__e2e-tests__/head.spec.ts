@@ -41,6 +41,7 @@ test('every icon the manifest lists is there', async ({ request }) => {
 const SHARED = [
   '/',
   '/apps',
+  '/search',
   '/apps/com.rileytestut.Delta',
   '/apps/com.rileytestut.Delta/versions',
   '/categories/utilities',
@@ -192,11 +193,15 @@ test('what nobody should find by searching says so, and gives no address', async
   }
 })
 
+/** An address a rule about addresses may trip over: it is escaped, ends like a file, or has more than words and dots. */
+const ODD = /%|\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|m?js|map|json|txt|xml|webmanifest|woff2?|ttf)$|[^\w./:-]/i
+
 test('the sitemap leads to every file of it, and the files to pages that are there', async ({ request }) => {
   const index = await request.get('/sitemap.xml')
   expect(index.headers()['content-type']).toMatch(/^application\/xml/)
   const locations = (xml: string): string[] => [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1] ?? '')
   const files = locations(await index.text())
+  const unusual: string[] = []
   expect(files.length).toBeGreaterThanOrEqual(2)
 
   for (const file of files) {
@@ -204,9 +209,31 @@ test('the sitemap leads to every file of it, and the files to pages that are the
     const pages = locations(await answer.text())
     expect(answer.status(), file).toBe(200)
     expect(pages.length, file).toBeGreaterThan(0)
-    for (const page of pages.slice(0, 12)) {
+    const odd = pages.filter((page) => ODD.test(page))
+    unusual.push(...odd)
+    for (const page of new Set([...pages.slice(0, 12), ...odd])) {
       const html = await (await request.get(new URL(page).pathname)).text()
       expect(canonicalIn(html), page).toBe(page)
+    }
+  }
+  expect(unusual, 'the catalogue has an app whose id ends like a file').toContain(`${SITE}/apps/in.umango.xml`)
+})
+
+test('an app whose id ends like a file has a page, in every store and every language', async ({ request }) => {
+  for (const path of ['/apps/in.umango.xml', '/sources/stix/apps/in.umango.xml']) {
+    for (const [prefix, cookie] of [
+      ['', ''],
+      ['', 'altshelf-store=pal'],
+      ['/de', 'NEXT_LOCALE=de; altshelf-store=pal'],
+      // Sent to the German page by the proxy, which has to know the address for a page too.
+      ['', 'NEXT_LOCALE=de']
+    ] as const) {
+      const response = await request.get(`${prefix}${path}`, { headers: { cookie } })
+      const html = await response.text()
+
+      expect(response.status(), `${prefix}${path} ${cookie}`).toBe(200)
+      expect(canonicalIn(html)).toBe(`${SITE}${path}`)
+      expect(html).toMatch(cookie.includes('NEXT_LOCALE') ? /<html[^>]* lang="de"/ : /<html[^>]* lang="en-GB"/)
     }
   }
 })

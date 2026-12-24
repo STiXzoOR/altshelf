@@ -443,6 +443,20 @@ test('a page of AltShelf shared to the app opens', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
 })
 
+test('a German page shared by a German reader opens in German, with the language in its address once', async ({
+  page,
+  context,
+  baseURL
+}) => {
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: baseURL ?? '' }])
+  await install(page)
+
+  await shareTo(page, { text: 'https://altshelf.app/de/apps/com.rileytestut.Delta' })
+
+  await expect(page).toHaveURL(`${baseURL}/de/apps/com.rileytestut.Delta`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+})
+
 test('a source AltShelf does not have is offered for submission, and nothing about it is sent', async ({ page }) => {
   await install(page)
   const asked = addressesAsked(page)

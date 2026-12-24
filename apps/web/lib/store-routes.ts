@@ -23,8 +23,9 @@ const SHARE_IMAGE = '(?:.*/)?opengraph-image'
  *
  * "A real file" is a path *ending* in an asset extension, not any path with a dot in it. A bundle id is reverse-DNS, so
  * `/sources/stix/apps/com.rileytestut.Delta` is full of dots, and leaving it out makes every app page a 404.
+ * One id does end like a file, `in.umango.xml`, so nothing under an app list is ever read as one.
  */
-export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|${SHARE_IMAGE}$|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
+export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|${SHARE_IMAGE}$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
 
 const UNDER_A_LOCALE = `(?!${SHARE_IMAGE}$).+`
 

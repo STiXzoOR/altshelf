@@ -121,7 +121,7 @@ describe('the way to a page', () => {
     ['apps/[bundleId]/versions', ['/', '/games', `/apps/${DELTA}`, `/apps/${DELTA}/versions`]],
     ['categories/[category]/[[...list]]', ['/', '/apps', '/categories/utilities']],
     ['games/emulators', ['/', '/games', '/games/emulators']],
-    ['games/[...list]', ['/', '/games']],
+    ['games/[...list]', ['/', '/games', '/games/sources']],
     ['sources/[slug]', ['/', '/sources', '/sources/stix']],
     ['sources/[slug]/news', ['/', '/sources', '/sources/stix', '/sources/stix/news']],
     [
@@ -136,6 +136,7 @@ describe('the way to a page', () => {
       ]
     ],
     ['status', ['/', '/sources', '/status']],
+    ['search', ['/', '/search']],
     ['guide', ['/', '/guide']]
   ])('/%s', async (page, trail) => {
     const crumbs = (await thingsOn(page)).find((thing) => thing['@type'] === 'BreadcrumbList')

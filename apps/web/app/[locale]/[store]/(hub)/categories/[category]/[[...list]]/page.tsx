@@ -10,7 +10,7 @@ import { permanentRedirect } from '@/i18n/navigation'
 import { categoryKey } from '@/modules/hub/categories'
 import { CategoryFrontView } from '@/modules/hub/category-front'
 import { HubChrome } from '@/modules/hub/chrome'
-import { type AppList, canonicalOf, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
+import { type AppList, canonicalOf, isReordered, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
 import { sortedApps } from '@/modules/hub/sorted-list'
 import { breadcrumbs, collection } from '@/modules/seo/structured-data'
 import { appLinks } from '@/modules/seo/trails'
@@ -52,7 +52,8 @@ export async function generateMetadata(
     title: place.page === 1 ? name : hubWords('metaPage', { title: name, page: place.page }),
     description: t('metaCategory', { category: name }),
     canonical: canonicalOf(listOf(category), place),
-    picture: `/categories/${category}`
+    picture: `/categories/${category}`,
+    isLeftOut: isReordered(place)
   })
 }
 

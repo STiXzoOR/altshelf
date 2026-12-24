@@ -5,6 +5,9 @@ import type { Shared } from '@/lib/shared'
 /** Punctuation that ends the sentence an address is in, and not the address. */
 const TRAILING = /[.,;:!?)\]}>'"’”]+$/
 
+/** No address of a feed is longer, and looking through a longer word for its end can hold the page up for seconds. */
+const LONGEST = 2048
+
 function httpsAddress(text: string): URL | undefined {
   const url = URL.canParse(text) ? new URL(text) : undefined
 
@@ -12,7 +15,7 @@ function httpsAddress(text: string): URL | undefined {
 }
 
 function addressIn(text: string): URL | undefined {
-  for (const word of text.split(/\s+/)) {
+  for (const word of text.split(/\s+/).filter((each) => each.length <= LONGEST)) {
     // A link that adds a source to an installer has the feed's address inside it.
     const inside = /^[a-z][a-z0-9+.-]*:\/\/\S*?[?&]url=(\S+)$/i.exec(word)?.[1]
     const isInstaller = inside !== undefined && !/^https?:/i.test(word)

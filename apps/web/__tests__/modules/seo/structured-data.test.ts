@@ -55,7 +55,7 @@ describe('an app', () => {
       operatingSystem: 'iOS 15.0',
       applicationCategory: 'GameApplication',
       softwareVersion: '1.7.1',
-      datePublished: '2026-09-01',
+      dateModified: '2026-09-01',
       author: { '@type': 'Organization', name: 'Riley Testut' },
       offers: { '@type': 'Offer', price: 0 }
     })
@@ -94,7 +94,7 @@ describe('an app', () => {
   it('has no date its feed set in the future', () => {
     const now = new Date('2026-08-01T00:00:00.000Z')
 
-    expect(softwareApplication({ ...DELTA, now })).not.toHaveProperty('datePublished')
+    expect(softwareApplication({ ...DELTA, now })).not.toHaveProperty('dateModified')
   })
 
   it('keeps a publisher’s book to a line or two, and turns no words around', () => {

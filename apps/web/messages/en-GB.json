@@ -6,6 +6,8 @@
     "games": "Games",
     "emulators": "Emulators",
     "gamesLede": "Every game across every source AltShelf indexes.",
+    "allGames": "All games",
+    "allGamesLede": "Every game in one list, by number of sources, by date or by name.",
     "emulatorsLede": "Every emulator across every source AltShelf indexes.",
     "sources": "Sources",
     "news": "News",

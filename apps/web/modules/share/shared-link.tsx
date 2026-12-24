@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { useRouter } from '@/i18n/navigation'
-import { takeShared } from '@/lib/shared'
+import { withoutLocale } from '@/i18n/paths'
+import { forgetShared, readShared } from '@/lib/shared'
 import { siteUrl } from '@/lib/site'
 import { sharedAddress, sharedSource } from '@/modules/share/address'
 import { offerAddress } from '@/modules/submit/prefill'
@@ -18,11 +19,11 @@ interface SourceIds {
 
 const HERE = '/share'
 
-/** A page of ours, as a path. One slash in front, because two are another site's address. */
-const ownPath = (address: URL): string => `/${address.pathname.replace(/^\/+/, '')}${address.search}`
+/** A page of ours, as a path without its language. One slash in front, because two are another site's address. */
+const ownPath = (address: URL): string => `/${withoutLocale(address.pathname).replace(/^\/+/, '')}${address.search}`
 
 async function lookUp(): Promise<Outcome> {
-  const shared = await takeShared()
+  const shared = await readShared()
   const address = shared === undefined ? undefined : sharedAddress(shared)
   if (address === undefined) {
     return { kind: 'nothing' }
@@ -46,6 +47,16 @@ async function lookUp(): Promise<Outcome> {
   return { kind: 'unlisted' }
 }
 
+/** Forgets the link once it has led somewhere, or nowhere. One that could not be checked is there for a reload. */
+async function open(): Promise<Outcome> {
+  const outcome = await lookUp()
+  if (outcome.kind !== 'failed') {
+    await forgetShared()
+  }
+
+  return outcome
+}
+
 /** Reads the link that was shared to the app, on the device, and goes to its page or says why there is none. */
 export function SharedLink() {
   const t = useTranslations('share')
@@ -56,10 +67,10 @@ export function SharedLink() {
 
   // Not a query of TanStack's: nothing is asked twice here, and it would put a copy of the library on this page alone.
   React.useEffect(() => {
-    // Once: reading the link takes it away.
+    // Once: the link is gone when it has been read.
     if (!isStarted.current) {
       isStarted.current = true
-      lookUp().then(setOutcome, () => setOutcome({ kind: 'failed' }))
+      open().then(setOutcome, () => setOutcome({ kind: 'failed' }))
     }
   }, [])
 
