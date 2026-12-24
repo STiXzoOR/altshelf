@@ -22,13 +22,13 @@
     "registry:schema": "node scripts/write-json-schema.ts",
     "seed": "node scripts/seed-from-table.ts",
     "test": "vitest run",
-    "typecheck": "tsc --pretty --noEmit"
+    "typecheck": "tsrs --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vitest": "catalog:"
   },
   "dependencies": {

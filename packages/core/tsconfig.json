@@ -1,1 +1,4 @@
-{ "extends": "@altshelf/typescript-config/node.json", "include": ["src", "__tests__", "vitest.config.mts"] }
+{
+  "extends": "@altshelf/typescript-config/node.json",
+  "include": ["src", "scripts", "__tests__", "tsdown.config.ts", "vitest.config.mts"]
+}

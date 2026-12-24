@@ -73,6 +73,9 @@ before you push. The full set:
 Commits are Conventional Commits, enforced by commitlint: `type(scope): subject`, subject at most 100 characters, and
 the scope must be one of `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `stix`, `docs`, `ci`, `lint`.
 
+Types are checked by `tsrs`, a port of TypeScript 7. If you doubt one of its answers, `docs/patterns/code-style.md` §12
+says how to ask `tsc`.
+
 A pull request that changes `@altshelf/core` or `@altshelf/cli` needs a changeset — run `pnpm changeset` and commit what
 it writes. CI fails without one.
 

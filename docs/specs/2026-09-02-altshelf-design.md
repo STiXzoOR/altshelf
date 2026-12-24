@@ -265,8 +265,8 @@ considered decision recorded in §4.
    `transpilePackages` in `next.config.ts` lists them. Published packages (`core`, `cli`) build with tsdown to ESM plus
    declarations at release time only.
 5. **`"type": "module"`, `"version": "0.0.0"`** for private packages; ESM only.
-6. **The same script block in every package**, verbatim: `typecheck` (`tsc --pretty --noEmit`; in `web`,
-   `next typegen && tsc --pretty --noEmit`) and `test`. Linting and formatting are root-level only: oxlint and oxfmt
+6. **The same script block in every package**, verbatim: `typecheck` (`tsrs --pretty --noEmit`; in `web`,
+   `next typegen && tsrs --pretty --noEmit`) and `test`. Linting and formatting are root-level only: oxlint and oxfmt
    each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the root
    config is the only config.
 7. **Naming and imports.** Files kebab-case; hooks `use-<thing>.ts`; components one per file named after the export.
@@ -297,7 +297,7 @@ considered decision recorded in §4.
 | ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------- |
 | Lint                     | oxlint, the only linter                                         | pre-commit on staged files, CI                        |
 | Format                   | oxfmt, the only formatter                                       | pre-commit, CI `--check`                              |
-| Types                    | `tsc --noEmit` per workspace via `turbo typecheck`              | pre-push, CI                                          |
+| Types                    | `tsrs --noEmit` per workspace via `turbo typecheck`             | pre-push, CI                                          |
 | Dead code and deps       | knip                                                            | CI                                                    |
 | Unit and component tests | vitest 4 per workspace, shared preset from `tooling/vitest`     | CI                                                    |
 | Stories as tests         | Storybook addon-vitest, addon-a11y                              | the end-to-end workflow, where a browser is installed |

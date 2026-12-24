@@ -62,7 +62,7 @@ already be chosen.
 | `pnpm build` | Turborepo build across the graph. |
 | `pnpm lint:check` / `pnpm lint:fix` | oxlint, with type-aware rules. Only safe fixes are applied. |
 | `pnpm format` / `pnpm format:check` | oxfmt. Skips `AGENTS.md` and `CLAUDE.md` by design. |
-| `pnpm typecheck` | `tsc --noEmit` per workspace, through Turborepo. |
+| `pnpm typecheck` | `tsrs --noEmit` per workspace, through Turborepo. The way back to `tsc` is in `docs/patterns/code-style.md` §12. |
 | `pnpm ui:add <name>` | Add a shadcn component into `packages/ui`. |
 | `pnpm ui:diff` | Report divergence from the shadcn registry. Record intentional drift in `docs/ui-drift`. |
 | `pnpm size-limit` | The bundle guard. |

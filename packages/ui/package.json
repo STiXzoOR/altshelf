@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --pretty --noEmit",
+    "typecheck": "tsrs --pretty --noEmit",
     "ui:baseline": "node scripts/shadcn-baseline.ts",
     "cn:build": "node scripts/cn-tables.ts"
   },
@@ -41,7 +41,7 @@
     "shadcn": "catalog:",
     "storybook": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vitest": "catalog:",
     "vitest-axe": "catalog:",
     "yaml": "catalog:"
