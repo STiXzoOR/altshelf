@@ -312,7 +312,7 @@ async function Front(props: FrontProps) {
         </section>
       )}
 
-      <Install isOffered className='my-8' />
+      <Install isOffered />
 
       {categories.length === 0 ? null : (
         <section className={BELOW_FOLD} aria-label={t('browseCategories')}>
