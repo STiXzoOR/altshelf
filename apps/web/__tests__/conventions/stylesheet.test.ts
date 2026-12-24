@@ -420,6 +420,17 @@ describe("the token vocabulary is shadcn's", () => {
     )
   })
 
+  it('lights a publisher’s colour with the picture, the same on a card and behind a page', () => {
+    // Dodged, a colour keeps the channels it has: white makes it brighter and not paler, and black leaves it alone.
+    // Nothing saturates it: that clips, and turns the hue.
+    const light = 'contrast(0.6) brightness(0.38); mix-blend-mode: color-dodge; opacity: 0.9;'
+
+    expect(flat(utilityBlock('hero-glow'))).toBe(
+      `filter: blur(40px) ${light} transform: scale(1.2); will-change: transform;`
+    )
+    expect(flat(utilityBlock('ambient-glow'))).toBe(`filter: blur(100px) ${light} transform: scale(1.4);`)
+  })
+
   it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room, the product bar’s and the rem’s scale', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
@@ -507,7 +518,7 @@ describe("the token vocabulary is shadcn's", () => {
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
-    // (redesign §4.2). `hero-fill` is a card's own wash, and the three
+    // (redesign §4.2). `hero-fill` and `hero-glow` are a card's own wash, without its publisher's colour and with it, and the four
     // ambient rules are the wash behind the Apps and category pages' top (redesign §4.3). `product-bar` is the bar that
     // arrives as a phone's header leaves, and `product-corner` where that header's round buttons stand, and `toast-corner` where a toast
     // does.
@@ -537,8 +548,10 @@ describe("the token vocabulary is shadcn's", () => {
       'material-tinted',
       'material-thumb',
       'hero-fill',
+      'hero-glow',
       'ambient-layer',
       'ambient-art',
+      'ambient-glow',
       'ambient-veil',
       'product-bar',
       'product-corner',
@@ -738,11 +751,11 @@ describe('the page wash', () => {
     }
   })
 
-  it('veils it at 65 % light and 50 % dark, and has gone into the page by 80 % of its height', () => {
+  it('veils it at 62 % light and 45 % dark, and has gone into the page by 80 % of its height', () => {
     const veil = flat(utilityBlock('ambient-veil'))
 
-    expect(veil).toContain('--ambient-veil: oklch(0.9551 0 0 / 0.65);')
-    expect(veil).toContain('--ambient-veil: oklch(0 0 0 / 0.5);')
+    expect(veil).toContain('--ambient-veil: oklch(0.97 0.002 286 / 0.62);')
+    expect(veil).toContain('--ambient-veil: oklch(0 0 0 / 0.45);')
     expect(veil).toContain('linear-gradient(180deg, transparent 30%, var(--background) 80%)')
   })
 })

@@ -167,6 +167,19 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(fill).toHaveClass('object-fill')
   })
 
+  it('lights its publisher’s colour with the icon, on a ground of its own, and lays the icon over the key colour without one', () => {
+    const lit = render(<EditorialCard {...props} variant={variant} />)
+    expect(slotIn(lit.container, 'editorial-card-fill')).toHaveClass('hero-glow')
+    // What skips its paint is a group of its own, and a blend reaches no further than its group.
+    expect(slotIn(lit.container, 'editorial-card-fill').parentElement).toHaveClass('bg-tint')
+    lit.unmount()
+
+    const { tint, ...plain } = DELTA.app
+    expect(tint).toBeDefined()
+    const laid = render(<EditorialCard {...props} variant={variant} listing={{ ...DELTA, app: plain }} />)
+    expect(slotIn(laid.container, 'editorial-card-fill')).toHaveClass('hero-fill')
+  })
+
   it('stands the icon large where the pictures would be when there are none', () => {
     const view = render(<EditorialCard {...props} variant={variant} listing={PROVENANCE} />)
     const icon = slotIn(view.container, 'editorial-card-icon').querySelector('[data-slot="app-icon"]')

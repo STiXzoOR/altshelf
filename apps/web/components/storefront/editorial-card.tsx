@@ -191,12 +191,13 @@ export function EditorialCard(props: EditorialCardProps) {
   const lockupOf: Listing = title === subtitle ? { ...props.listing, app: unlined } : props.listing
 
   const art = <Art {...props} />
+  const colour = props.tint ?? tintStyle(app.tint)
 
   return (
     <article
       data-slot='editorial-card'
       data-variant={props.variant}
-      style={props.tint ?? tintStyle(app.tint)}
+      style={colour}
       className={cn(
         'relative isolate flex flex-col overflow-hidden rounded-4xl bg-tint text-white shadow-[0_4px_14px_oklch(0_0_0/0.07)] ring-1 ring-foreground/5 phone:rounded-3xl dark:shadow-[0_4px_14px_oklch(0_0_0/0.4)] dark:ring-foreground/9',
         'transition-[scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] has-[a:active]:scale-[0.985] motion-reduce:transition-none',
@@ -208,8 +209,8 @@ export function EditorialCard(props: EditorialCardProps) {
     >
       {fill === undefined || fill === '' ? null : (
         // Off screen it costs no paint. On a box of its own, because the containment would clip the card's shadow and its
-        // focus ring.
-        <span aria-hidden='true' className='absolute inset-0 -z-1 overflow-hidden [content-visibility:auto]'>
+        // focus ring; and with the ground on it too, because a blend reaches no further than the containment.
+        <span aria-hidden='true' className='absolute inset-0 -z-1 overflow-hidden bg-tint [content-visibility:auto]'>
           <Image
             data-slot='editorial-card-fill'
             src={fill}
@@ -217,7 +218,7 @@ export function EditorialCard(props: EditorialCardProps) {
             fill
             sizes={FILL_SIZES}
             unoptimized={!isOptimisableImage(fill)}
-            className='hero-fill object-fill data-broken:invisible'
+            className={cn(colour === undefined ? 'hero-fill' : 'hero-glow', 'object-fill data-broken:invisible')}
           />
         </span>
       )}
