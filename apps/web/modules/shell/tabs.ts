@@ -33,6 +33,9 @@ export function appTab(app: Pick<CanonicalApp, 'category'>): HubTab {
   return app.category === 'games' ? 'games' : 'apps'
 }
 
+/** Where a tab leads, for a page inside it that has to lead there too. */
+export const tabHref = (id: HubTab): string => TABS.find((tab) => tab.id === id)?.href ?? '/'
+
 /** `words` is the `hub` namespace's reader. A page outside all four passes `undefined` and lights none. */
 export function hubTabs(words: (key: HubTab) => string, current: HubTab | undefined): readonly TabItem[] {
   return TABS.map((tab) => ({ href: tab.href, label: words(tab.id), icon: tab.icon, current: tab.id === current }))

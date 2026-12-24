@@ -7,7 +7,7 @@ import type { CanonicalApp } from '@/data/hub-types'
 import type { SourceDetail } from '@/data/types'
 import { categoryHref, categoryKey } from '@/modules/hub/categories'
 import type { PageLink } from '@/modules/seo/structured-data'
-import { appTab, GAMES_HREF } from '@/modules/shell/tabs'
+import { appTab, tabHref } from '@/modules/shell/tabs'
 
 const APPS_HREF = '/apps'
 
@@ -20,13 +20,15 @@ export async function appTrail(app: CanonicalApp, path: string): Promise<PageLin
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const own = { name: app.listing.app.name, path }
-  if (appTab(app) === 'games') {
-    return [{ name: t('games'), path: GAMES_HREF }, own]
+  const tab = appTab(app)
+  const start = { name: t(tab), path: tabHref(tab) }
+  if (tab === 'games') {
+    return [start, own]
   }
   const category = app.category
 
   return [
-    { name: t('apps'), path: APPS_HREF },
+    start,
     ...(category === undefined || category === 'other'
       ? []
       : [{ name: words(categoryKey(category)), path: categoryHref(category) }]),
