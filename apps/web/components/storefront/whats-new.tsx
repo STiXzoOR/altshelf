@@ -28,7 +28,7 @@ export function WhatsNew(props: WhatsNewProps) {
   return (
     <section data-slot='whats-new' aria-label={props.title} className='min-w-0'>
       <SectionHeader title={props.title} link={props.history} level={2} className='mb-1.5' />
-      <p data-slot='whats-new-meta' className='mb-1.5 text-callout text-muted-foreground tabular-nums'>
+      <p data-slot='whats-new-meta' className='mb-1.5 text-callout wrap-anywhere text-muted-foreground tabular-nums'>
         {props.dateLabel === undefined ? props.versionLabel : `${props.versionLabel} · ${props.dateLabel}`}
       </p>
       {props.notes === undefined ? (
@@ -36,7 +36,7 @@ export function WhatsNew(props: WhatsNewProps) {
           {props.emptyLabel}
         </p>
       ) : (
-        <Text clamp={5} moreLabel={props.moreLabel}>
+        <Text clamp={5} moreLabel={props.moreLabel} moreOf={props.title}>
           {props.notes}
         </Text>
       )}

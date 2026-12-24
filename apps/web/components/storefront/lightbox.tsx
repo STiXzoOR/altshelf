@@ -24,8 +24,11 @@ interface LightboxProps {
   /** What the picture shows. It is also the dialog's name. */
   alt: string
   closeLabel: string
-  /** What lifts the blur, for a picture from a mature app that the reader has not lifted yet. */
+  /** What lifts the blur, for a picture from a mature app. */
   revealLabel?: string | undefined
+  /** The reader has lifted it already, here or where it was opened from. */
+  isLifted?: boolean | undefined
+  onReveal?: (() => void) | undefined
   className?: string
 }
 
@@ -60,7 +63,13 @@ export function Lightbox(props: LightboxProps) {
         {props.revealLabel === undefined ? (
           picture
         ) : (
-          <Sensitive revealLabel={props.revealLabel} labelled className='rounded-2xl'>
+          <Sensitive
+            revealLabel={props.revealLabel}
+            labelled
+            isLifted={props.isLifted}
+            onReveal={props.onReveal}
+            className='rounded-2xl'
+          >
             {picture}
           </Sensitive>
         )}

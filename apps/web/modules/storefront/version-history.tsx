@@ -12,7 +12,7 @@ import type { VersionEntry } from '@/modules/storefront/version-list'
  * Version History, beside What's New: a link to the page with the list, which a desktop reads over the app's page.
  *
  * The dialog and its list come when a pointer or the focus reaches the link, or with the press. A press with a key held,
- * one before the page is ready and one that cannot have the list all lead to the page. It is no intercepting route: Next
+ * one before the page is ready and one that cannot have the list, or not soon, all lead to the page. It is no intercepting route: Next
  * matches those against the address as it was sent, before the store is added to it (ADR 0048).
  */
 interface VersionHistoryProps {
@@ -48,6 +48,11 @@ async function loadHistory(app: string, sourceSlug: string | undefined): Promise
   return { Overlay: overlay.VersionsOverlay, List: list.VersionList, versions: body.versions }
 }
 
+/** How long a press waits for the list, and the script that shows it, before it leads to the page as any link does. */
+const PATIENCE_MS = 3000
+
+const patience = () => new Promise<null>((resolve) => setTimeout(resolve, PATIENCE_MS, null))
+
 const hasKeyHeld = (event: React.MouseEvent): boolean =>
   event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
 
@@ -59,6 +64,7 @@ export function VersionHistory(props: VersionHistoryProps) {
   const asked = React.useRef<Promise<History | null>>(null)
   const [history, setHistory] = React.useState<History>()
   const [isOpen, setIsOpen] = React.useState(false)
+  const [isAsking, setIsAsking] = React.useState(false)
 
   const load = (): Promise<History | null> => {
     asked.current ??= loadHistory(props.app, props.sourceSlug).catch(() => {
@@ -71,12 +77,15 @@ export function VersionHistory(props: VersionHistoryProps) {
 
   async function open(link: HTMLAnchorElement): Promise<void> {
     linkRef.current = link
-    const loaded = await load()
+    setIsAsking(true)
+    const loaded = await Promise.race([load(), patience()])
+    setIsAsking(false)
     // The reader may have left for another page while it loaded.
     if (!link.isConnected) {
       return
     }
     if (loaded === null) {
+      asked.current = null
       router.push(props.href)
       return
     }
@@ -90,11 +99,14 @@ export function VersionHistory(props: VersionHistoryProps) {
         data-slot='section-header-link'
         href={props.href}
         className={SECTION_LINK}
+        aria-busy={isAsking || undefined}
         onIntent={isDesktop ? () => void load() : undefined}
         onClick={(event) => {
           if (isDesktop && !hasKeyHeld(event)) {
             event.preventDefault()
-            void open(event.currentTarget)
+            if (!isAsking) {
+              void open(event.currentTarget)
+            }
           }
         }}
       >

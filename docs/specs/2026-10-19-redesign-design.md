@@ -789,6 +789,8 @@ Asked of the user on 2026-10-19, after an independent builder check of this docu
   registry entry to review; it is not a redesign task.
 - The local `apps/web/catalogue.db` was last fetched on 2026-09-07. Measurements here use the published snapshot of
   2026-10-18.
+- Feeds give a size for 337 of 9335 screenshots. The app's page takes any other for a phone's until it comes, so a wide
+  one moves the shelf as it arrives. **Milestone 8:** the indexer records the size of each screenshot when it checks it.
 
 ## Appendix A: the canvas's values
 

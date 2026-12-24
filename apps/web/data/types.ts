@@ -79,6 +79,8 @@ export interface AppDetail {
   latest?: VersionView
   /** How many versions its source lists. With one there is no history to read. */
   versionCount: number
+  /** Whether the hub decided that it is an emulator, which is about the app and not about this copy. */
+  isEmulator: boolean
   screenshots: readonly Screenshot[]
   /** What it may ask its reader for, by key. `@altshelf/core/permissions` turns them into words. */
   privacy: Readonly<Record<string, string>>
@@ -123,7 +125,15 @@ function healthOf(row: Pick<SourceRow, 'consecutiveFailures' | 'status'>): Healt
 const asKinds = (values: readonly string[]): readonly Kind[] =>
   values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
 
-export const asScreenshots = (value: unknown): readonly Screenshot[] => (Array.isArray(value) ? value : [])
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** A feed may list pictures and leave their addresses empty, and an empty one neither loads nor fails. */
+const hasAddress = (value: unknown): value is Screenshot =>
+  isRecord(value) && typeof value['url'] === 'string' && value['url'].trim() !== ''
+
+export const asScreenshots = (value: unknown): readonly Screenshot[] =>
+  Array.isArray(value) ? value.filter(hasAddress) : []
 
 /**
  * The `localized` column, narrowed.
@@ -147,17 +157,19 @@ function toLocalizedBag(value: unknown): LocalizedBag {
   )
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/** The parser stores `{ entitlements, privacy }` in one column. What the system grants an app is not shown. */
+/**
+ * The parser stores `{ entitlements, privacy }` in one column. What the system grants an app is not shown, and a feed
+ * may list a whole property list here, of which only the usage descriptions are asked of a reader.
+ */
 function asPrivacy(permissions: unknown): Readonly<Record<string, string>> {
   const privacy = isRecord(permissions) ? permissions['privacy'] : undefined
   if (!isRecord(privacy)) {
     return {}
   }
   return Object.fromEntries(
-    Object.entries(privacy).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+    Object.entries(privacy).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[0].endsWith('UsageDescription')
+    )
   )
 }
 
@@ -225,14 +237,19 @@ export function toVersionView(row: VersionRow): VersionView {
     ...(row.build === '' ? {} : { build: row.build }),
     ...(row.date === null ? {} : { date: row.date.toISOString() }),
     ...(row.notes === null ? {} : { notes: row.notes }),
-    ...(row.size === null ? {} : { size: row.size }),
+    // A feed that does not know writes 0.
+    ...(row.size === null || row.size === 0 ? {} : { size: row.size }),
     ...(row.minOs === null ? {} : { minOs: row.minOs }),
     ...(row.kind === 'pal' || row.kind === 'ipa' ? { kind: row.kind } : {}),
     ...(downloadUrl === null ? {} : { downloadUrl })
   }
 }
 
-export function toAppDetail(app: AppRow, source: LabellingSource, versions: readonly VersionRow[]): AppDetail {
+export function toAppDetail(
+  app: AppRow,
+  source: LabellingSource,
+  versions: readonly VersionRow[]
+): Omit<AppDetail, 'isEmulator'> {
   const latest = versions[0]
   return {
     listing: toListing(app, source),

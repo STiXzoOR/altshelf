@@ -15,7 +15,9 @@ vi.mock('@/i18n/navigation', async (importOriginal) => {
 })
 
 const asked: string[] = []
-let answer = () => HttpResponse.json({ versions: [{ version: '1.7.1', notes: 'Nintendo DS.' }, { version: '1.7.0' }] })
+type Answer = Response | Promise<Response>
+let answer: () => Answer = () =>
+  HttpResponse.json({ versions: [{ version: '1.7.1', notes: 'Nintendo DS.' }, { version: '1.7.0' }] })
 const server = setupServer(
   http.get('*/api/versions', ({ request }) => {
     asked.push(new URL(request.url).search)
@@ -97,12 +99,32 @@ describe('version history', () => {
 
   it('goes to the page where the list cannot be had', async () => {
     const whole = answer
-    answer = () => new HttpResponse(null, { status: 500 }) as ReturnType<typeof answer>
+    answer = () => new HttpResponse(null, { status: 500 })
     show()
     await press()
 
     await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(HREF))
     expect(screen.queryByRole('dialog')).toBeNull()
+    answer = whole
+  })
+
+  it('goes to the page when the list is not there soon, and says meanwhile that it is at work', async () => {
+    const whole = answer
+    answer = () => new Promise<Response>(() => undefined)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    show()
+    await press()
+
+    const link = screen.getByRole('link')
+    expect(link).toHaveAttribute('aria-busy', 'true')
+    // Another press meanwhile asks for nothing more.
+    await press()
+    await vi.advanceTimersByTimeAsync(3000)
+
+    expect(push).toHaveBeenCalledExactlyOnceWith(HREF)
+    await waitFor(() => expect(link).not.toHaveAttribute('aria-busy'))
+    expect(asked).toHaveLength(1)
+    vi.useRealTimers()
     answer = whole
   })
 

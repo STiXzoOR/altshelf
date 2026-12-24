@@ -12,6 +12,7 @@ import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
+import { canonicalTarget } from '@/modules/hub/canonical-target'
 import { HubChrome } from '@/modules/hub/chrome'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
@@ -75,7 +76,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   // The reader's store (ADR 0048).
   const store = storeOf(params.store)
   const resolved = resolvedApp(app.listing.app, `/apps/${params.bundleId}`, app.carriers)
-  const get = await getActions({ target: appTarget(app.listing), resolved, store })
+  const get = await getActions({ target: canonicalTarget(app), resolved, store })
   const format = await getFormatter()
 
   // The recommended source is the canonical carrier, and its feed is what Get installs from. The others are behind a row

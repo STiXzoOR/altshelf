@@ -45,6 +45,12 @@ describe('whats-new', () => {
     expect(meta).toHaveClass('text-callout', 'text-muted-foreground', 'tabular-nums')
   })
 
+  it('breaks a version that is longer than the screen', () => {
+    const view = render(<WhatsNew {...props} versionLabel={`Version ${'0123456789abcdef'.repeat(5)}`} />)
+
+    expect(view.container.querySelector('[data-slot="whats-new-meta"]')).toHaveClass('wrap-anywhere')
+  })
+
   it('says the version alone where the feed gave no date', () => {
     const view = render(<WhatsNew {...props} dateLabel={undefined} />)
 

@@ -27,6 +27,8 @@ interface SensitiveProps {
   revealLabel: string
   /** Show the words beside the glyph. For a surface with room: a hero, an editorial card. */
   labelled?: boolean | undefined
+  /** Lifted already, where the same picture is shown beside it. */
+  isLifted?: boolean | undefined
   /** Told when the reader lifts it, for the same picture shown again beside it. */
   onReveal?: (() => void) | undefined
   className?: string | undefined
@@ -34,11 +36,12 @@ interface SensitiveProps {
 
 export function Sensitive(props: SensitiveProps) {
   const revealed = useBoolean(false)
+  const isRevealed = revealed.value || props.isLifted === true
 
   return (
     <span
       data-slot='sensitive'
-      data-revealed={revealed.value ? 'true' : undefined}
+      data-revealed={isRevealed ? 'true' : undefined}
       className={cn('group/sensitive relative block overflow-hidden', props.className)}
     >
       <span
@@ -47,7 +50,7 @@ export function Sensitive(props: SensitiveProps) {
       >
         {props.children}
       </span>
-      {revealed.value ? null : (
+      {isRevealed ? null : (
         <Button
           data-slot='sensitive-reveal'
           variant='secondary'

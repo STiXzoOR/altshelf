@@ -82,6 +82,26 @@ describe('text', () => {
     expect(view.container.querySelector('[data-slot="text"]')).toHaveAttribute('data-expanded', 'true')
   })
 
+  it('says to a reader who hears it what there is more of', async () => {
+    stubOverflow(160, 100)
+    render(
+      <Text clamp={3} moreLabel='More' moreOf='Version 1.7.1'>
+        Notes that run past three lines.
+      </Text>
+    )
+
+    expect(await screen.findByRole('button', { name: 'More Version 1.7.1' })).toBeInTheDocument()
+    expect(screen.getByText('Version 1.7.1')).toHaveClass('sr-only')
+  })
+
+  it('lets each paragraph run in the direction of its own script', () => {
+    const view = render(<Text>{'یاریەکی خۆش.\n\nA good game.'}</Text>)
+
+    for (const paragraph of view.container.querySelectorAll('[data-slot="text-paragraph"]')) {
+      expect(paragraph).toHaveAttribute('dir', 'auto')
+    }
+  })
+
   it('says more under the words, on no ground of its own, so it reads on a card and on glass', async () => {
     stubOverflow(160, 100)
     render(

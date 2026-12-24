@@ -221,7 +221,7 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
 }
 
 /** As Games lists them: an emulator is a game first. */
-const isEmulator = (entry: CatalogRow): boolean => entry.emulator && entry.category === 'games'
+export const isEmulator = (entry: CatalogRow): boolean => entry.emulator && entry.category === 'games'
 
 export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | null> {
   const db = handle()
@@ -289,7 +289,7 @@ const toCarrierView = (
   installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
   feedUrl: carrier.source.url,
   ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl }),
-  ...(carrier.size === null ? {} : { size: carrier.size })
+  ...(carrier.size === null || carrier.size === 0 ? {} : { size: carrier.size })
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {

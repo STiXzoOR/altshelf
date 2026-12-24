@@ -145,12 +145,13 @@ export function Hero(props: HeroProps) {
         >
           <h1
             data-slot='hero-title'
+            dir='auto'
             className='max-w-full text-header font-bold tracking-[-0.02em] wrap-anywhere text-balance'
           >
             {props.title}
           </h1>
           {props.subtitle === undefined ? null : (
-            <p data-slot='hero-subtitle' className='max-w-[46ch] text-body text-white/80'>
+            <p data-slot='hero-subtitle' dir='auto' className='max-w-[46ch] text-body text-white/80'>
               {props.subtitle}
             </p>
           )}

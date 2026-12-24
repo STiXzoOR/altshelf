@@ -3,7 +3,6 @@ import { useFormatter, useTranslations } from 'next-intl'
 import type { Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { storesFor } from '@altshelf/constants/stores'
-import { describePrivacyKey } from '@altshelf/core/permissions'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { HealthLine } from '@/components/storefront/health-line'
 import { Hero } from '@/components/storefront/hero'
@@ -24,6 +23,7 @@ import { formatSize, splitSize } from '@/i18n/size'
 import { categoryHref, categoryKey } from '@/modules/hub/categories'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
+import { permissionsOf } from '@/modules/storefront/permission-words'
 import { TRUST_KEYS } from '@/modules/storefront/trust-words'
 import { VersionHistory } from '@/modules/storefront/version-history'
 
@@ -178,7 +178,7 @@ export function AppDetailView(props: AppDetailViewProps) {
   const size = latest?.size === undefined ? undefined : formatSize(format, latest.size)
   const released = latest?.date === undefined ? undefined : format.dateTime(new Date(latest.date), 'short')
 
-  const privacy = Object.entries(props.privacy).map((entry) => describePrivacyKey(entry[0], entry[1]))
+  const permissions = permissionsOf(props.privacy, useTranslations('permissions'))
 
   /** Under the category: what kind of game, or else how it gets onto a device. */
   const way =
@@ -230,9 +230,7 @@ export function AppDetailView(props: AppDetailViewProps) {
     ...(stores.length === 0
       ? []
       : [{ term: t('installsWith'), value: stores.map((store) => t(STORE_NAME_KEYS[store])).join(', ') }]),
-    ...(privacy.length === 0
-      ? []
-      : [{ term: t('mayAskFor'), value: [...new Set(privacy.map((entry) => entry.name))].join(', ') }])
+    ...(permissions.length === 0 ? [] : [{ term: t('mayAskFor'), value: permissions.join(', ') }])
   ]
 
   // The app itself is never among the others: its own source lists it too. A beta comes after what is finished.
@@ -309,6 +307,7 @@ export function AppDetailView(props: AppDetailViewProps) {
               <Text
                 clamp={5}
                 moreLabel={words('more')}
+                moreOf={words('about')}
                 {...(props.description.locale === undefined ? {} : { lang: props.description.locale })}
               >
                 {props.description.text}

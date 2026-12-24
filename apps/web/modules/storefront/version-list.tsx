@@ -54,7 +54,7 @@ export function VersionList(props: VersionListProps) {
             {version.notes === undefined ? (
               <p className='text-muted-foreground'>{app('whatsNewEmpty')}</p>
             ) : (
-              <Text clamp={5} moreLabel={t('more')}>
+              <Text clamp={5} moreLabel={t('more')} moreOf={version.version}>
                 {version.notes}
               </Text>
             )}

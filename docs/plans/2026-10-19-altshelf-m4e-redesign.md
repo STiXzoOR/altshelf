@@ -3235,6 +3235,10 @@ address as it was sent, before our rewrites add the store to it, so it never fir
 the real page instead, followed on a phone and an iPad and by any modified press, and on a desktop a plain press opens
 the dialog in place, with the list from `GET /api/versions`.
 
+**Reviewed on 2026-12-24.** The header's Get is for whatever any copy installs with (`modules/hub/canonical-target.ts`),
+because the recommended copy alone may be of no known kind, and the other copies come in the order that recommends one.
+A screenshot of no known size is a phone's until it comes; the sizes themselves are milestone 8's (redesign doc §12).
+
 **Files.**
 
 - Create:

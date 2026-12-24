@@ -325,6 +325,33 @@ describe('catalog.carriers', () => {
     })
   })
 
+  it('orders the others by the rule that recommends one, so the first that fits is the best that does', async () => {
+    await withTestDb(async (db) => {
+      const app = { bundleId: 'com.delta', name: 'Delta' }
+      const early = new Date('2026-01-01T00:00:00.000Z')
+      const late = new Date('2026-06-01T00:00:00.000Z')
+      for (const [id, trust, latestDate] of [
+        ['a-unverified.example', 'unverified', late],
+        ['b-old.example', 'community', early],
+        ['c-new.example', 'community', late],
+        ['d-developer.example', 'developer', early],
+        ['e-official.example', 'official', early]
+      ] as const) {
+        await givenSource(db, id, trust)
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate })
+      }
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'e-official.example',
+        'd-developer.example',
+        'c-new.example',
+        'b-old.example',
+        'a-unverified.example'
+      ])
+    })
+  })
+
   const givenVersion = async (db: TestDatabase, version: Omit<VersionInsert, 'bundleId'>) =>
     db.insert(versionsTable).values({ bundleId: 'com.delta', ...version })
 

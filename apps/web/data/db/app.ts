@@ -7,11 +7,13 @@
  */
 import type { Listing } from '@altshelf/constants/catalog'
 import { apps } from '@altshelf/db/repository/apps'
+import { catalog } from '@altshelf/db/repository/catalog'
 import { sources } from '@altshelf/db/repository/sources'
 import { versions } from '@altshelf/db/repository/versions'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import { type AppDetail, toAppDetail, toListing, toVersionView, type VersionView } from '../types.ts'
+import { isEmulator } from './hub.ts'
 import { scopeOf } from './store-scope.ts'
 
 /** A source's listings — the ones the reader's store can install (ADR 0043) — by name. */
@@ -35,7 +37,12 @@ export async function appOf(slug: string, bundleId: string): Promise<AppDetail |
   if (app === undefined) {
     return null
   }
-  return toAppDetail(app, source, await versions.forApp(db, source.id, bundleId))
+  const [listed, entry] = await Promise.all([
+    versions.forApp(db, source.id, bundleId),
+    catalog.byBundleId(db, bundleId)
+  ])
+
+  return { ...toAppDetail(app, source, listed), isEmulator: entry !== undefined && isEmulator(entry) }
 }
 
 export async function versionsOf(slug: string, bundleId: string): Promise<readonly VersionView[]> {

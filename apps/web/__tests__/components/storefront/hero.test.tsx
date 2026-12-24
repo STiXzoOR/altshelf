@@ -381,6 +381,13 @@ describe('hero', () => {
     }
   })
 
+  it('lets a name and its line run in the direction of their own script', () => {
+    render(<Hero variant='app' title='یاری' subtitle='یاریەکی خۆش' icon={<span />} />)
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('dir', 'auto')
+    expect(screen.getByText('یاریەکی خۆش')).toHaveAttribute('dir', 'auto')
+  })
+
   it('has no axe violations in either scheme', async () => {
     for (const scheme of ['light', 'dark'] as const) {
       const view = render(

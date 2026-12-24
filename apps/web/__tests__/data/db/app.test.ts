@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { catalogTable } from '@altshelf/db/schema/catalog'
 import { appOf, listingsOf, versionsOf } from '@/data/db/app'
 import {
   BUNDLE_ID,
@@ -124,6 +125,18 @@ describe('appOf', () => {
       await seedDecided(db, 'photo-video')
 
       expect((await appOf(SLUG, BUNDLE_ID))?.listing.app.category).toBe('photo-video')
+    })
+  })
+
+  it('knows an emulator, as the hub does', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedDecided(db, 'games')
+      expect((await appOf(SLUG, BUNDLE_ID))?.isEmulator).toBe(false)
+
+      await db.update(catalogTable).set({ emulator: true })
+      expect((await appOf(SLUG, BUNDLE_ID))?.isEmulator).toBe(true)
     })
   })
 

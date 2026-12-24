@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import VersionsPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/versions/page'
-import { resetHub, stubHub } from '../../helpers/hub.ts'
+import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -66,6 +66,22 @@ describe('the canonical version history', () => {
 
     expect(rows.map((row) => within(row).queryByText('Newest') !== null)).toEqual([true, false])
     expect(within(rows[1]!).getByText('No release notes for this version.')).toBeInTheDocument()
+  })
+
+  it('has a Get where only another source’s copy can be installed', async () => {
+    const [carrier] = CANONICAL.carriers
+    const other = { ...carrier!, source: { ...carrier!.source, slug: 'other' }, canonical: false }
+    stubHub({
+      canonicalApp: () =>
+        Promise.resolve({
+          ...CANONICAL,
+          listing: { ...CANONICAL.listing, kinds: [] },
+          carriers: [{ ...carrier!, kinds: [] }, other]
+        })
+    })
+    render(await VersionsPage(paramsFor(BUNDLE_ID)))
+
+    expect(screen.getByRole('button', { name: 'Get Delta' })).toBeInTheDocument()
   })
 
   it('leads back to the app from a phone and an iPad', async () => {

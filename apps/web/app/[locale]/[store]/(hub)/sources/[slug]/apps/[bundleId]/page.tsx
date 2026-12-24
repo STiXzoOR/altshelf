@@ -109,6 +109,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
         source={source}
         lastReachedAt={source.lastReachedAt}
         labels={detail.listing.app.labels}
+        isEmulator={detail.isEmulator}
         description={described === undefined ? undefined : { text: described.text, locale: described.locale }}
         latest={detail.latest}
         screenshots={detail.screenshots}

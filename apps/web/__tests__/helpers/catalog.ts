@@ -53,6 +53,7 @@ export const APP: AppDetail = {
   beta: false,
   latest: LATEST,
   versionCount: 3,
+  isEmulator: false,
   screenshots: DELTA.app.screenshots ?? [],
   privacy: { NSCameraUsageDescription: 'To scan a controller pairing code.' }
 }

@@ -77,6 +77,31 @@ describe('an app page', () => {
     expect(document.body).not.toHaveTextContent('UsageDescription')
   })
 
+  it('leaves out a permission it has no name for, and names one permission once', async () => {
+    stubCatalog({
+      app: () =>
+        Promise.resolve({
+          ...APP,
+          privacy: {
+            NSLocationWhenInUseUsageDescription: 'For maps.',
+            NSLocationAlwaysUsageDescription: 'For maps.',
+            NSFallDetectionUsageDescription: 'To help.'
+          }
+        })
+    })
+    render(await AppPage(params()))
+    const information = within(screen.getByRole('region', { name: 'Information' }))
+
+    expect(information.getByText('May ask for').nextElementSibling?.textContent).toBe('Location')
+  })
+
+  it('says of an emulator what the app’s own page says', async () => {
+    stubCatalog({ app: () => Promise.resolve({ ...APP, isEmulator: true }) })
+    const view = render(await AppPage(params()))
+
+    expect(view.container.querySelector('[data-slot="ribbon"]')).toHaveTextContent('Emulator')
+  })
+
   it('links to the rest of the version history', async () => {
     render(await AppPage(params()))
     expect(screen.getByRole('link', { name: /Version History/ })).toHaveAttribute(

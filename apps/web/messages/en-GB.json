@@ -413,5 +413,29 @@
     "misfit": "{name} can’t be installed with {store}. Pick another installer below.",
     "misfitOne": "{name} can’t be installed with {store}. It needs {only}.",
     "needs": "Needs {store}"
+  },
+  "permissions": {
+    "nfc": "NFC",
+    "alarms": "Alarms",
+    "music": "Music and media",
+    "bluetooth": "Bluetooth",
+    "calendars": "Calendars",
+    "camera": "Camera",
+    "contacts": "Contacts",
+    "faceId": "Face ID",
+    "focus": "Focus",
+    "gameCentreFriends": "Game Center friends",
+    "health": "Health",
+    "home": "Home",
+    "localNetwork": "Local network",
+    "location": "Location",
+    "microphone": "Microphone",
+    "motion": "Motion and fitness",
+    "nearby": "Nearby devices",
+    "photos": "Photos",
+    "reminders": "Reminders",
+    "siri": "Siri",
+    "speech": "Speech recognition",
+    "tracking": "Tracking"
   }
 }

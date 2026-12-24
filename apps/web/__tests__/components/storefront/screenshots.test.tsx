@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -78,8 +78,70 @@ describe('screenshots', () => {
     expect(imageOf(show([shot]))).toHaveAttribute('sizes', sizes)
   })
 
-  it('draws one of no known size without guessing at its shape', () => {
-    expect(imageOf(show([UNMEASURED]))).toHaveAttribute('src', UNMEASURED.url)
+  const tileOf = (view: ReturnType<typeof show>) =>
+    view.container.querySelector<HTMLElement>('[data-slot="screenshot"]')!
+
+  /** The picture arrives, of the size it turns out to have. */
+  const arrive = (image: HTMLImageElement, width: number, height: number) => {
+    Object.defineProperties(image, {
+      naturalWidth: { value: width, configurable: true },
+      naturalHeight: { value: height, configurable: true }
+    })
+    fireEvent.load(image)
+  }
+
+  it('gives one of no known size a phone’s shape until it comes, through the optimiser where it knows the host', () => {
+    const view = show([UNMEASURED])
+
+    expect(tileOf(view).style.aspectRatio).toBe('9 / 19.5')
+    expect(tileOf(view)).toHaveClass('h-[min(433px,58dvh)]')
+    expect(imageOf(view).getAttribute('src')).toMatch(/^\/_next\/image\?/)
+    expect(imageOf(view)).toHaveAttribute('sizes', `${DESKTOP_QUERY} 231px, 200px`)
+  })
+
+  it('takes the shape of the picture when it comes, a wide one with a width of its own', async () => {
+    const view = show([UNMEASURED])
+    arrive(imageOf(view), 1600, 900)
+
+    await waitFor(() => expect(tileOf(view).style.aspectRatio).toBe('1600 / 900'))
+    expect(tileOf(view)).toHaveClass('w-[min(80vw,480px)]')
+    expect(imageOf(view)).toHaveAttribute('sizes', `${DESKTOP_QUERY} 560px, (width >= 600px) 480px, 80vw`)
+  })
+
+  it('takes those still to come for the shape of the first that came, so a shelf of wide ones is no taller than they are', async () => {
+    const view = show([UNMEASURED, { url: `${HOST}/second.png` }, PORTRAIT])
+    arrive(imageOf(view), 1600, 900)
+
+    const shapes = () =>
+      [...view.container.querySelectorAll<HTMLElement>('[data-slot="screenshot"]')].map(
+        (tile) => tile.style.aspectRatio
+      )
+    await waitFor(() => expect(shapes()).toEqual(['1600 / 900', '1600 / 900', '1000 / 2000']))
+
+    // One that turns out otherwise has its own.
+    arrive(view.container.querySelectorAll<HTMLImageElement>('[data-slot="screenshot-image"]')[1]!, 900, 1600)
+    await waitFor(() => expect(shapes()).toEqual(['1600 / 900', '900 / 1600', '1000 / 2000']))
+  })
+
+  it('takes the shape of one that had come before the page was ready', async () => {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(1200)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(1600)
+    const view = show([UNMEASURED])
+
+    await waitFor(() => expect(tileOf(view).style.aspectRatio).toBe('1200 / 1600'))
+    vi.restoreAllMocks()
+  })
+
+  it('lets none be wider than the screen', () => {
+    expect(tileOf(show([UNMEASURED]))).toHaveClass('max-w-[calc(100vw-2*var(--gutter))]')
+  })
+
+  it('sends one from a host the optimiser does not know as published', () => {
+    expect(imageOf(show([{ url: 'https://elsewhere.example/a.png' }]))).toHaveAttribute(
+      'src',
+      'https://elsewhere.example/a.png'
+    )
   })
 
   it('takes a picture that failed off the shelf, and the section with the last of them', () => {
@@ -126,6 +188,20 @@ describe('screenshots', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delta, screenshot 1' }))
     const lifted = await screen.findByRole('dialog', { name: 'Delta, screenshot 1' })
     expect(within(lifted).queryByRole('button', { name: 'Show this artwork' })).toBeNull()
+  })
+
+  it('remembers on the shelf what was lifted in the lightbox', async () => {
+    show([PORTRAIT, LANDSCAPE], true)
+    screen.getByRole('button', { name: 'Delta, screenshot 2' }).focus()
+    await userEvent.keyboard('{Enter}')
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Show this artwork' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Show this artwork' })).toHaveLength(1))
+    await userEvent.click(screen.getByRole('button', { name: 'Delta, screenshot 2' }))
+    const again = await screen.findByRole('dialog', { name: 'Delta, screenshot 2' })
+    expect(within(again).queryByRole('button', { name: 'Show this artwork' })).toBeNull()
   })
 
   it('renders nothing at all when the publisher shipped none', () => {

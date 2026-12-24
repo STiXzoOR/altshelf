@@ -535,7 +535,8 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
     stubHub({
       canonicalApp: async () => ({
         ...CANONICAL,
-        listing: { ...CANONICAL.listing, kinds: ['ipa', 'pal'] },
+        // As the catalogue gives it: the recommended copy's own kinds, and not the other's.
+        listing: { ...CANONICAL.listing, kinds: ['ipa'] },
         carriers: [carrier!, other]
       })
     })
@@ -545,6 +546,24 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
     expect(await linksOf(view.container.querySelector('[data-slot="hero"]')!)).toEqual([
       `altstore-pal://source?url=${encodeURIComponent('https://other.example/apps.json')}`
     ])
+  })
+
+  it('has a Get where only another source’s copy can be installed, on the header and on the phone’s bar', async () => {
+    const [carrier] = CANONICAL.carriers
+    const other = { ...carrier!, source: { ...carrier!.source, slug: 'other', name: 'Other Apps' }, canonical: false }
+    stubHub({
+      canonicalApp: async () => ({
+        ...CANONICAL,
+        listing: { ...CANONICAL.listing, kinds: [] },
+        carriers: [{ ...carrier!, kinds: [] }, other]
+      })
+    })
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)), { device: 'phone' })
+
+    for (const slot of ['hero', 'product-bar']) {
+      const place = within(view.container.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!)
+      expect(place.getByRole('button', { name: 'Get Delta' })).toBeInTheDocument()
+    }
   })
 
   it("gets from the reader's store directly when it can install the app", async () => {

@@ -17,6 +17,7 @@ export const FORMATS = {
     // A download size beside a Get button, not a figure anyone checks. `size` is what `formatSize` reaches for
     // below a gigabyte and `sizeLarge` above it; the choice between them is in `i18n/size.ts`, because it is a
     // judgement about readability rather than a format.
+    sizeSmall: { style: 'unit', unit: 'kilobyte', unitDisplay: 'short', maximumFractionDigits: 0 },
     size: { style: 'unit', unit: 'megabyte', unitDisplay: 'short', maximumFractionDigits: 0 },
     sizeLarge: { style: 'unit', unit: 'gigabyte', unitDisplay: 'short', maximumFractionDigits: 1 },
     compact: { notation: 'compact' }

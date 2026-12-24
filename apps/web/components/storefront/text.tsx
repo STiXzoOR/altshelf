@@ -34,6 +34,8 @@ interface TextProps extends VariantProps<typeof textVariants> {
   children: string
   /** The expand control's words. Required with `clamp` — §18 keeps them out of the component. */
   moreLabel?: string
+  /** What there is more of, read out after those words: a page has several, and a history one for each version. */
+  moreOf?: string | undefined
   /** The language the publisher wrote in, when the feed said. A reader's synthesiser switches voice. */
   lang?: string
   className?: string | undefined
@@ -99,6 +101,7 @@ export function Text(props: TextProps) {
             // Positional by nature, as the links in it are.
             key={`${index}-${paragraph}`}
             data-slot='text-paragraph'
+            dir='auto'
             className={cn('block', index > 0 && 'mt-[1lh]')}
           >
             {linkify(paragraph)}
@@ -114,6 +117,12 @@ export function Text(props: TextProps) {
           className='relative mt-1 h-auto p-0 text-body font-normal after:absolute after:-inset-2'
         >
           {props.moreLabel}
+          {props.moreOf === undefined ? null : (
+            <>
+              {' '}
+              <span className='sr-only'>{props.moreOf}</span>
+            </>
+          )}
         </Button>
       ) : null}
     </div>
