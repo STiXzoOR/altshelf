@@ -25,6 +25,7 @@ afterEach(() => {
   localStorage.clear()
   document.documentElement.removeAttribute('data-store')
   document.documentElement.removeAttribute('data-nsfw')
+  document.documentElement.removeAttribute('data-dismissed')
   vi.restoreAllMocks()
 })
 
@@ -50,6 +51,19 @@ describe('the preference script', () => {
     boot()
 
     // Blur by default, because the reader who has expressed no preference is the one who must not be shown it.
+    expect(document.documentElement.dataset['nsfw']).toBe('blur')
+  })
+
+  it('says which notices have been dismissed, and nothing where it cannot tell', () => {
+    localStorage.setItem('notices', JSON.stringify(['unverified', 'nsfw']))
+    boot()
+    expect(document.documentElement.dataset['dismissed']).toBe('unverified nsfw')
+
+    delete document.documentElement.dataset['dismissed']
+    localStorage.setItem('notices', 'not json at all')
+    boot()
+    expect(document.documentElement.dataset['dismissed']).toBeUndefined()
+    // What comes after it is still applied.
     expect(document.documentElement.dataset['nsfw']).toBe('blur')
   })
 
