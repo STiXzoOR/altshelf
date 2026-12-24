@@ -21,7 +21,7 @@ function renderAmbient(washes: React.ComponentProps<typeof Ambient>['washes'] = 
   const view = render(
     <div data-testid='chrome-root' className='relative isolate'>
       <main>
-        <Ambient washes={washes} label='Featured'>
+        <Ambient washes={washes} label='Featured' words={SHELF_WORDS} dots={dotsFor(washes.length)}>
           {washes.map((_, index) => (
             <div key={index}>Card {index + 1}</div>
           ))}
@@ -49,6 +49,12 @@ function scrollToCard(index: number): void {
 
 const isPositioned = (element: Element): boolean => /(^| )(relative|absolute|fixed|sticky)( |$)/.test(element.className)
 
+const SHELF_WORDS = { previous: 'Scroll back', next: 'Scroll forward' }
+const dotsFor = (count: number) => ({
+  label: 'Pages',
+  pages: Array.from({ length: count }, (_, index) => `Page ${index + 1}`)
+})
+
 beforeEach(() => stubMatchMediaAtWidth(1440))
 afterEach(() => vi.unstubAllGlobals())
 
@@ -72,7 +78,7 @@ describe('ambient', () => {
   it('measures against the root of the hub it is on, so it runs under the sidebar and behind the bars', () => {
     const view = render(
       <HubChrome section='apps'>
-        <Ambient washes={[washOf(ONE)]} label='Featured'>
+        <Ambient washes={[washOf(ONE)]} label='Featured' words={SHELF_WORDS} dots={dotsFor(1)}>
           <div>Card</div>
         </Ambient>
       </HubChrome>

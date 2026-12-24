@@ -5,7 +5,7 @@ import type { StoreId } from '@altshelf/constants/catalog'
 import { homeOf } from '@altshelf/constants/stores'
 import { Card } from '@altshelf/ui/components/card'
 import { JsonLd } from '@/components/json-ld'
-import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
+import { TrustBadge } from '@/components/storefront/trust-badge'
 import { HubChrome } from '@/modules/hub/chrome'
 import {
   GUIDE_CARD,
@@ -27,6 +27,7 @@ import { StoreChoice } from '@/modules/shell/store-choice'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_WORD_KEYS, storeOptions } from '@/modules/shell/store-options'
 import { pageMetadata } from '@/modules/storefront/metadata'
+import { trustLabelsOf } from '@/modules/storefront/trust-words'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -78,12 +79,7 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
     feather: settings(STORE_WORD_KEYS.feather),
     livecontainer: settings(STORE_WORD_KEYS.livecontainer)
   })
-  const trustLabels: TrustLabels = {
-    official: source('trustOfficial'),
-    developer: source('trustDeveloper'),
-    community: source('trustCommunity'),
-    unverified: source('trustUnverified')
-  }
+  const trustLabels = trustLabelsOf(source)
 
   return (
     <HubChrome

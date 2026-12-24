@@ -26,6 +26,7 @@ const show = (screenshots: readonly Screenshot[] = DELTA.app.screenshots ?? [], 
       title='Preview'
       names={screenshots.map((_, index) => `Delta, screenshot ${index + 1}`)}
       closeLabel='Close'
+      shelfWords={{ previous: 'Scroll back', next: 'Scroll forward' }}
       sensitive={sensitive}
       revealLabel='Show this artwork'
     />

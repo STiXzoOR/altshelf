@@ -41,10 +41,18 @@ describe('/about', () => {
     expect(back).toHaveClass('size-11', 'desktop:hidden')
   })
 
-  it('explains all four trust levels and all three flags', async () => {
+  it('explains all four trust levels, and the labels that warn in the words every page has for them', async () => {
     render(await About(params))
 
-    for (const term of ['Official', 'Developer', 'Community', 'Unverified', 'Sensitive', 'Tweaked', 'Jailbreak']) {
+    for (const term of [
+      'Official',
+      'Developer',
+      'Community',
+      'Unverified',
+      'Mature',
+      'Tweaked build',
+      'Needs a jailbreak'
+    ]) {
       expect(screen.getByRole('heading', { name: term })).toBeInTheDocument()
     }
   })

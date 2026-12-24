@@ -14,6 +14,7 @@ const meta: Meta<typeof Screenshots> = {
     title: 'Preview',
     names: SHOTS.map((_, index) => `Delta, screenshot ${index + 1}`),
     closeLabel: 'Close',
+    shelfWords: { previous: 'Scroll back', next: 'Scroll forward' },
     revealLabel: 'Show this artwork'
   }
 }

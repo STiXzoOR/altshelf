@@ -86,7 +86,7 @@ describe('the submit form', () => {
 
     expect(url).toHaveAccessibleDescription(/must be an HTTPS address, like https:\/\/example\.com\/source\.json/)
     expect(handle).toHaveAccessibleDescription(/must be a GitHub username on its own, without @ or a link/)
-    expect(screen.getByRole('radiogroup')).toHaveAccessibleDescription('choose one')
+    expect(screen.getByRole('radiogroup')).toHaveAccessibleDescription('Choose one.')
 
     await user.clear(handle)
     expect(handle).toHaveAttribute('aria-invalid', 'false')
@@ -156,7 +156,7 @@ describe('the submit form', () => {
   })
 
   it('puts the action’s field errors on the fields, since the server is the last word', async () => {
-    givenAction({ ok: false, reason: 'invalid', errors: { url: ['must be an HTTPS address'] } })
+    givenAction({ ok: false, reason: 'invalid', errors: { url: ['urlInvalid'] } })
     render(<SubmitForm action={actionSpy} />)
     await submitValid()
     expect(screen.getByLabelText('Source URL')).toHaveAccessibleDescription(/must be an HTTPS address/)

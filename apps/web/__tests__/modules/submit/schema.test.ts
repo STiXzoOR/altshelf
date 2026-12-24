@@ -19,15 +19,13 @@ describe('the submission schema', () => {
     expect(submitSchema.safeParse({ ...valid, url: 'not a url' }).success).toBe(false)
   })
 
-  it('says why a URL was refused in words a visitor can act on', () => {
+  it('names why a URL was refused, for the form to say in the reader’s language', () => {
     const result = submitSchema.safeParse({ ...valid, url: 'http://example.com/s.json' })
     expect(result.success).toBe(false)
     if (result.success) {
       return
     }
-    expect(result.error.issues.map((issue) => issue.message)).toEqual([
-      expect.stringMatching(/must be an HTTPS address/)
-    ])
+    expect(result.error.issues.map((issue) => issue.message)).toEqual(['urlInvalid'])
   })
 
   it('accepts a bare GitHub handle and rejects a URL in that field', () => {

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import type { Label } from '@altshelf/constants/labels'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 import AppPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/apps/[bundleId]/page'
 import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
@@ -167,6 +168,23 @@ describe("the source's app page as the product page", () => {
       `/sources/${SLUG}/apps/${encodeURIComponent('com.rileytestut.Clip')}`
     )
     expect(more.queryByRole('link', { name: /Delta/ })).not.toBeInTheDocument()
+  })
+
+  it('explains the labels that warn of this source’s copy, and no other label', async () => {
+    localStorage.clear()
+    const labelled = (labels: readonly Label[]) => ({
+      ...APP,
+      listing: { ...APP.listing, app: { ...APP.listing.app, labels } }
+    })
+    stubCatalog({ app: () => Promise.resolve(labelled(['tweaked', 'beta'])) })
+    const view = render(await AppPage(params()))
+    const line = await screen.findByText('This source’s copy is labelled Tweaked build.')
+    expect(line.closest('[data-slot="notice-gate"]')).toHaveAttribute('data-notices', 'tweaked')
+    view.unmount()
+
+    stubCatalog({ app: () => Promise.resolve(labelled(['beta'])) })
+    render(await AppPage(params()))
+    expect(document.querySelector('[data-slot="notice-gate"]')).toBeNull()
   })
 
   it('ends with the report link', async () => {

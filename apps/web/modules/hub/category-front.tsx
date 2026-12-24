@@ -1,15 +1,14 @@
 import { getTranslations } from 'next-intl/server'
-import type { Flag } from '@altshelf/constants/catalog'
-import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
-import type { TrustLabels } from '@/components/storefront/trust-badge'
 import type { CategoryFront } from '@/data/hub-types'
 import type { AppList } from '@/modules/hub/list-address'
 import { type SortedApps, SortedList } from '@/modules/hub/sorted-list'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { shelfWordsOf } from '@/modules/shell/shelf-words'
+import { healthLabelsOf, trustLabelsOf } from '@/modules/storefront/trust-words'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -41,22 +40,9 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
   const notices = await getTranslations('notices')
   const front = props.front
 
-  const trustLabels: TrustLabels = {
-    official: source('trustOfficial'),
-    developer: source('trustDeveloper'),
-    community: source('trustCommunity'),
-    unverified: source('trustUnverified')
-  }
-  const healthLabels: HealthLabels = {
-    healthy: source('healthHealthy'),
-    degraded: source('healthDegraded'),
-    unreachable: source('healthUnreachable')
-  }
-  const flagLabels: Record<Flag, string> = {
-    nsfw: notices('flagNsfw'),
-    tweaked: notices('flagTweaked'),
-    jailbreak: notices('flagJailbreak')
-  }
+  const trustLabels = trustLabelsOf(source)
+  const shelfWords = shelfWordsOf(t)
+  const healthLabels = healthLabelsOf(source)
 
   const labelWords = labelWordsOf(labels)
   const sourcesTitle = t('sourcesWith', { category: props.title })
@@ -72,6 +58,9 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
           hrefFor={hrefFor}
           labelWords={labelWords}
           actionLabel={source('get')}
+          shelfWords={shelfWords}
+          pagesLabel={t('pages')}
+          pageLabel={(page) => t('pageNumber', { page })}
           revealLabel={notices('reveal')}
         />
       )}
@@ -81,7 +70,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
       {front.sources.length === 0 ? null : (
         <section aria-label={sourcesTitle}>
           <SectionHeader title={sourcesTitle} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={sourcesTitle} columns={CHART_COLUMNS} gap={CHART_GAP}>
+          <Shelf label={sourcesTitle} words={shelfWords} columns={CHART_COLUMNS} gap={CHART_GAP}>
             {front.sources.map((entry, index) => (
               <div key={entry.slug}>
                 <SourceCard
@@ -90,7 +79,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
                   appCountLabel={source('appCount', { count: entry.appCount })}
                   trustLabels={trustLabels}
                   healthLabels={healthLabels}
-                  flagLabels={flagLabels}
+                  labelWords={labelWords}
                   rank={index + 1}
                   actionLabel={t('view')}
                 />

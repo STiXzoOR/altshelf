@@ -9,7 +9,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import { Lightbox } from '@/components/storefront/lightbox'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Sensitive } from '@/components/storefront/sensitive'
-import { Shelf } from '@/components/storefront/shelf'
+import { Shelf, type ShelfWords } from '@/components/storefront/shelf'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**
@@ -28,6 +28,7 @@ interface ScreenshotsProps {
   /** What each is called, by its place on the shelf, so a reader gets words rather than a row of blank images. */
   names: readonly string[]
   closeLabel: string
+  shelfWords: ShelfWords
   /** The app is mature: each is blurred until the reader lifts it. */
   sensitive?: boolean | undefined
   revealLabel: string
@@ -157,7 +158,7 @@ export function Screenshots(props: ScreenshotsProps) {
   return (
     <section data-slot='screenshots' aria-label={props.title} className='not-has-[img:not([data-broken])]:hidden'>
       <SectionHeader title={props.title} level={2} />
-      <Shelf label={props.title}>
+      <Shelf label={props.title} words={props.shelfWords}>
         {shots.map((shot, index) => (
           <div
             // Two of a feed's can have one address.

@@ -26,6 +26,7 @@ import type { NewsItem, SourceDetail } from '@/data/types'
 import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { shelfWordsOf } from '@/modules/shell/shelf-words'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { SwitchNews } from '@/modules/shell/store-news'
 import { appTarget } from '@/modules/storefront/get-links'
@@ -154,6 +155,7 @@ export function SourceHero(props: SourceHeroProps) {
 export function SourceDetailView(props: SourceDetailViewProps) {
   const t = useTranslations('source')
   const app = useTranslations('app')
+  const shelfWords = shelfWordsOf(useTranslations('hub'))
   const labelWords = labelWordsOf(useTranslations('labels'))
   const notices = useTranslations('notices')
   const format = useFormatter()
@@ -280,7 +282,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
       {props.listings.length === 0 || props.news.length === 0 ? null : (
         <section aria-label={t('news')}>
           <SectionHeader title={t('news')} href={`${props.home}/news`} linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('news')} columns={NEWS_COLUMNS}>
+          <Shelf label={t('news')} words={shelfWords} columns={NEWS_COLUMNS}>
             {props.news.slice(0, NEWS_ON_HOME).map((item) => {
               const named = props.listings.find((listing) => listing.app.bundleId === item.bundleId)
               return (

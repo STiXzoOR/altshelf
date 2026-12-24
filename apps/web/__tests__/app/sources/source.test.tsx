@@ -234,7 +234,7 @@ describe('the source page as the product page', () => {
     const view = render(await SourcePage(params()))
 
     const line = await screen.findByText(
-      'Nobody has reviewed who publishes this source, and a reviewer labelled it Mature and Tweaked build.'
+      'Nobody has reviewed who publishes this source. It is labelled Mature and Tweaked build.'
     )
     const gate = line.closest('[data-slot="notice-gate"]') as HTMLElement
     expect(view.container.querySelectorAll('[data-slot="notice-gate"]')).toHaveLength(1)
@@ -251,7 +251,19 @@ describe('the source page as the product page', () => {
 
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, flags: ['jailbreak'] }) })
     render(await SourcePage(params()))
-    expect(await screen.findByText('A reviewer labelled this source Needs a jailbreak.')).toBeInTheDocument()
+    expect(await screen.findByText('This source is labelled Needs a jailbreak.')).toBeInTheDocument()
+  })
+
+  it('explains a source that is mature by its own word alone, as its badge says', async () => {
+    localStorage.clear()
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, sensitive: true, flags: [] }) })
+    const view = render(await SourcePage(params()))
+
+    const line = await screen.findByText('This source is labelled Mature.')
+    expect(line.closest('[data-slot="notice-gate"]')).toHaveAttribute('data-notices', 'nsfw')
+    expect(view.container.querySelector('[data-slot="source-facts"] [data-slot="lockup-label"]')).toHaveTextContent(
+      'Mature'
+    )
   })
 
   it('shows no line for a reviewed, unflagged source', async () => {

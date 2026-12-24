@@ -124,7 +124,7 @@ describe('runSubmission', () => {
     if (result.ok || result.reason !== 'invalid') {
       return
     }
-    expect(result.errors.url?.[0]).toMatch(/HTTPS/)
+    expect(result.errors.url?.[0]).toBe('urlInvalid')
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 

@@ -5,8 +5,8 @@ import { type SubmitFormValues, submitSchema } from '@/modules/submit/schema'
 
 /**
  * The browser checks a submission by hand, because the schema's library costs more than the form it would check. The
- * schema on the server is the last word, so the two are held to one answer here: the same fields refused, in the same
- * words, and the same values sent on.
+ * schema on the server is the last word, so the two are held to one answer here: the same fields refused, by the same
+ * names, and the same values sent on.
  */
 
 const URLS = [
