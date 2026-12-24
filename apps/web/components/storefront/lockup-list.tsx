@@ -4,7 +4,8 @@ import { ItemGroup } from '@altshelf/ui/components/item'
 import { Lockup } from '@/components/storefront/lockup'
 
 /**
- * The apps of a page that is a list: one column of lockups on a phone, two on an iPad and three on a desktop.
+ * The apps of a page that is a list: one column of lockups on a phone, two from `sm` and three from `lg`,
+ * by the width alone, so an iPad on its side has three.
  *
  * The list semantics go on a wrapper rather than on the row: `ItemGroup` is `role="list"`, the row *is* the link, and
  * `role="listitem"` on it would take the link role away.
