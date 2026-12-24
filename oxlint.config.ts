@@ -221,6 +221,8 @@ const config: OxlintConfig = defineConfig({
     },
     {
       files: [
+        'packages/ui/src/components/autocomplete.tsx',
+        'packages/ui/src/components/close-mark.tsx',
         'packages/ui/src/components/icon.tsx',
         'packages/ui/src/components/responsive-alert-dialog.tsx',
         'packages/ui/src/components/responsive-dialog.tsx',

@@ -2,8 +2,8 @@
  * The only definition of a design token in this repository (spec §8.3, §20).
  *
  * The vocabulary is shadcn's: the thirty-two names the registry's own theme declares less the five `--chart-*`,
- * plus `--radius`, plus five of our own with a record behind each — the publisher pair (ADR 0040), the footer
- * ground and the ribbon's figures (ADR 0042), and the scrim (redesign, Appendix A). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s
+ * plus `--radius`, plus our own, each with a record behind it — the publisher pair (ADR 0040), the footer ground and
+ * the ribbon's figures (ADR 0042), the scrim (redesign, Appendix A) and what warns (ADR 0036). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s
  * stylesheet was read and its grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
  * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair. The key
  * colour, the card, the popover, the border, the two quiet fills and the secondary label are the redesign's, as
