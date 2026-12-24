@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { contrast, fitToSrgb, toOklchParts } from '@altshelf/core/colors'
 import { brandIconSvg } from '@altshelf/ui/brand/icon'
 import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
+import { WORDMARK } from '@altshelf/ui/brand/wordmark-path'
 import { tintPair } from '@/lib/tint'
 import { type OgCard, ogCard, type OgIcon } from '@/modules/hub/og-card'
 
@@ -47,6 +48,15 @@ const wordsOf = (card: OgCard, missing?: ReadonlySet<string>): string[] =>
 const picturesOf = (card: OgCard): Node[] =>
   nodesOf(ogCard(card)).filter((node) => node.type === 'image' && node.src === PICTURE)
 
+/** The site's name under every card: its outlines, in white, as the renderer is handed them. */
+const isWordmark = (node: Node): boolean => {
+  if (node.type !== 'image' || typeof node.src !== 'string') {
+    return false
+  }
+  const svg = Buffer.from(node.src.split(',')[1] ?? '', 'base64').toString()
+  return svg.includes(`d="${WORDMARK.d}"`) && svg.includes('fill="#ffffff"')
+}
+
 const groundOf = (card: OgCard): string => String(ogCard(card).style?.backgroundImage)
 const coloursOf = (ground: string): string[] => ground.match(/oklch\([^)]*\)/g) ?? []
 
@@ -60,7 +70,8 @@ describe('every share card', () => {
     const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 
     expect(nodesOf(ogCard(card)).filter((node) => node.type === 'image' && node.src === src)).toHaveLength(1)
-    expect(wordsOf(card).filter((words) => words === 'AltShelf')).toHaveLength(1)
+    expect(nodesOf(ogCard(card)).filter(isWordmark)).toHaveLength(1)
+    expect(wordsOf(card)).not.toContain('AltShelf')
   })
 
   it.each(Object.entries(SHAPES))('%s sets nothing under 28 pixels, all of it white', (_shape, card) => {
@@ -125,30 +136,29 @@ describe('the ground', () => {
 
 describe('what each shape says and shows', () => {
   it('an app: its icon, its name, its line, and where it comes from', () => {
-    expect(wordsOf(APP)).toEqual(['Delta', 'Classic games, one app', 'Games · STiX Apps', 'AltShelf'])
+    expect(wordsOf(APP)).toEqual(['Delta', 'Classic games, one app', 'Games · STiX Apps'])
     expect(picturesOf(APP)).toHaveLength(1)
   })
 
   it('an app its feed says nothing more about', () => {
     expect(wordsOf({ shape: 'app', icon: icon('Delta'), name: 'Delta', nameless: 'An app on AltShelf' })).toEqual([
-      'Delta',
-      'AltShelf'
+      'Delta'
     ])
   })
 
   it('a source: its icon, its name, its trust and up to five of its apps', () => {
-    expect(wordsOf(SOURCE)).toEqual(['STiX Apps', 'Developer · 12 apps', 'AltShelf'])
+    expect(wordsOf(SOURCE)).toEqual(['STiX Apps', 'Developer · 12 apps'])
     expect(picturesOf(SOURCE)).toHaveLength(4)
     expect(picturesOf({ ...SOURCE, icons: [...'abcdefgh'].map(icon) })).toHaveLength(6)
   })
 
   it('a list: its title, how many are in it and up to eight of them', () => {
-    expect(wordsOf(LIST)).toEqual(['Games', '485 apps', 'AltShelf'])
+    expect(wordsOf(LIST)).toEqual(['Games', '485 apps'])
     expect(picturesOf({ ...LIST, icons: [...'abcdefghijkl'].map(icon) })).toHaveLength(8)
   })
 
   it('a page: its title and one line, and no picture', () => {
-    expect(wordsOf(PAGE)).toEqual(['About AltShelf', 'A directory of third-party sources.', 'AltShelf'])
+    expect(wordsOf(PAGE)).toEqual(['About AltShelf', 'A directory of third-party sources.'])
     expect(picturesOf(PAGE)).toHaveLength(0)
   })
 
@@ -171,8 +181,7 @@ describe('what each shape says and shows', () => {
     expect(wordsOf({ ...APP, name: '轻松' }, missing)).toEqual([
       'An app on AltShelf',
       'Classic games, one app',
-      'Games · STiX Apps',
-      'AltShelf'
+      'Games · STiX Apps'
     ])
     expect(picturesOf({ ...APP, name: '轻松' })).toHaveLength(1)
     expect(wordsOf({ ...SOURCE, name: '轻松' }, missing)[0]).toBe('A source on AltShelf')
@@ -241,6 +250,12 @@ function linesOf(node: MeasuredNode): Line[] {
   ]
 }
 
+/** The site's name is a picture, so it has no run of its own: its row is its whole box. */
+function pictured(node: MeasuredNode): Line {
+  const [, , , , left, top] = node.transform
+  return { text: 'AltShelf', top, bottom: top + node.height, right: left + node.width }
+}
+
 const LONG = 'Null’s Clash - clash of clans - private server (Hacked)'
 const LONG_LINE =
   'Verwaltet Benutzerkontoeinstellungen, Datenschutzeinstellungen und Benachrichtigungseinstellungen für sämtliche Anwendungen auf dem Gerät, ganz ohne Computer und ohne Anmeldung.'
@@ -261,8 +276,9 @@ describe('the layout, as the renderer measures it', () => {
   ])('%s: nothing shares its room, and nothing leaves the card', async (_name, card) => {
     // The bytes are not a picture, but an image's size is given, so the layout is the same without them.
     const measured = await renderer.measure(ogCard(card), { width: 1200, height: 630 })
-    const lines = linesOf(measured)
     const [body, lockup] = measured.children
+    const name = lockup?.children.at(-1)
+    const lines = [...linesOf(measured), ...(name === undefined ? [] : [pictured(name)])]
 
     expect((lockup?.transform[5] ?? 0) - (body === undefined ? 0 : bottomOf(body))).toBeGreaterThanOrEqual(28)
     const rows = [...new Map(lines.map((line) => [Math.round(line.top), line])).values()].toSorted(

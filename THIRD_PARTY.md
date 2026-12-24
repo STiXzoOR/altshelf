@@ -48,6 +48,16 @@ They are shown only to name the app that will open when a reader installs someth
 of the four. A project that would rather its icon were not used can ask, through the address in `SECURITY.md`, and a
 plain glyph takes its place.
 
+## M PLUS Rounded 1c — the wordmark's letters
+
+- **Reused in:** `packages/ui/src/brand/fonts/m-plus-rounded-1c-800.subset.ttf`, and the outline drawn from it in
+  `packages/ui/src/brand/wordmark-path.ts`
+- **Upstream:** [google/fonts, `ofl/mplusrounded1c`](https://github.com/google/fonts/tree/main/ofl/mplusrounded1c)
+- **Licence:** SIL Open Font License 1.1, Copyright 2016 The Rounded M+ Project Authors. The full text is beside the
+  font, in `packages/ui/src/brand/fonts/OFL.txt`.
+
+The ExtraBold, cut to basic Latin. A script reads it to draw the word "AltShelf"; it is never served.
+
 ## What is deliberately not reused
 
 **The AltStore client.** AltStore is AGPL. No code from it is in this repository and none was consulted while writing
