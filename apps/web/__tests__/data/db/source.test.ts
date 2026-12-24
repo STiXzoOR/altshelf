@@ -28,6 +28,7 @@ describe('sourceOf', () => {
         featuredApps: ['com.rileytestut.Delta'],
         feedUrl: `https://stix.example/apps.json`,
         hasPalApp: false,
+        hasOtherApp: false,
         sensitive: false,
         isSilent: false
       })

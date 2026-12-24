@@ -27,7 +27,7 @@ import { silentSources } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, matchesByName, similarBundleIds, similarNames, termsOf } from './similar.ts'
 import { sourceColumns } from './source-columns.ts'
-import { sources } from './sources.ts'
+import { sourceContents, sources } from './sources.ts'
 import { archiveUrl } from './versions.ts'
 
 /** The numbers strip: listed sources, catalogue rows, and when a run last read any feed (`null` before the first). */
@@ -82,6 +82,9 @@ export interface Carrier {
   labels: Label[]
   /** What this source's copy can be installed by. The catalogue's own row holds every copy's between them. */
   kinds: string[]
+  /** Whether its source holds an app with a marketplace identifier, and one without: each keeps some stores away. */
+  hasPalApp: boolean
+  hasOtherApp: boolean
   /** The archive of the newest version, or `null` when that version is not an archive or there is none. */
   downloadUrl: string | null
   /** Bytes, of the newest version. */
@@ -429,7 +432,7 @@ export const catalog = {
     }
 
     const rows = await db
-      .select({ source: sourceColumns, app: appsTable, newest: versionsTable })
+      .select({ source: sourceColumns, contents: sourceContents, app: appsTable, newest: versionsTable })
       .from(sourcesTable)
       .innerJoin(appsTable, and(eq(appsTable.sourceId, sourcesTable.id), eq(appsTable.bundleId, bundleId)))
       // Position 0 is the newest: the writer numbers a feed's versions in the feed's own order.
@@ -453,6 +456,7 @@ export const catalog = {
         canonical: row.source.id === entry.canonicalSourceId,
         labels: listingLabels(row.app, row.source),
         kinds: row.app.kinds,
+        ...row.contents,
         downloadUrl: row.newest === null ? null : archiveUrl(row.newest),
         size: row.app.size
       }))

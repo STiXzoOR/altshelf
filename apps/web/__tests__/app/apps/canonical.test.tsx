@@ -62,7 +62,9 @@ describe('the canonical app page', () => {
             labels: [],
             kinds: ['ipa'],
             installHref: `/sources/other/apps/${BUNDLE_ID}`,
-            feedUrl: 'https://other.example/apps.json'
+            feedUrl: 'https://other.example/apps.json',
+            hasPalApp: false,
+            hasOtherApp: true
           }
         ]
       })
@@ -237,7 +239,7 @@ describe('the canonical app page as the product page', () => {
       canonicalApp: async () => ({
         ...CANONICAL,
         listing: { ...CANONICAL.listing, kinds: ['pal'] },
-        carriers: [{ ...carrier!, kinds: ['pal'] }]
+        carriers: [{ ...carrier!, kinds: ['pal'], hasPalApp: true, hasOtherApp: false }]
       })
     })
     const view = await renderPage(await AppPage(paramsFor(BUNDLE_ID)))
@@ -474,7 +476,7 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
       canonicalApp: async () => ({
         ...CANONICAL,
         listing: { ...CANONICAL.listing, kinds: ['pal'] },
-        carriers: [{ ...carrier!, kinds: ['pal'] }]
+        carriers: [{ ...carrier!, kinds: ['pal'], hasPalApp: true, hasOtherApp: false }]
       })
     })
 
@@ -547,6 +549,24 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
     ])
   })
 
+  it.each([
+    ['pal', 'Not available on AltStore PAL'],
+    ['all', 'No store takes this app from its source']
+  ] as const)('says that nobody takes a PAL app whose source every store refuses, under %s', async (store, line) => {
+    chooseStore(store)
+    const [carrier] = CANONICAL.carriers
+    stubHub({
+      canonicalApp: async () => ({
+        ...CANONICAL,
+        carriers: [{ ...carrier!, kinds: ['pal'], hasPalApp: true, hasOtherApp: true }]
+      })
+    })
+    const view = render(await AppPage(paramsFor(BUNDLE_ID, store)))
+
+    expect(view.container.querySelector('[data-slot="hero"]')).toHaveTextContent(line)
+    expect(view.container.querySelector('[data-slot="hero"] [data-slot="store-switch"]')).toBeNull()
+  })
+
   it('takes another source’s copy where the recommended one is not for the store', async () => {
     chooseStore('pal')
     const [carrier] = CANONICAL.carriers
@@ -555,7 +575,9 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
       source: { ...carrier!.source, slug: 'other', name: 'Other Apps' },
       canonical: false,
       kinds: ['pal'] as const,
-      feedUrl: 'https://other.example/apps.json'
+      feedUrl: 'https://other.example/apps.json',
+      hasPalApp: true,
+      hasOtherApp: false
     }
     stubHub({
       canonicalApp: async () => ({

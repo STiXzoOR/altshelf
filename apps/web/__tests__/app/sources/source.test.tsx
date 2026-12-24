@@ -1,6 +1,8 @@
+import { getTranslations } from 'next-intl/server'
 import { act, type RenderResult, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import type { Listing } from '@altshelf/constants/catalog'
 import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 import SourcePage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/page'
@@ -360,11 +362,11 @@ describe('the source page as the product page', () => {
   )
 
   it('counts no store that refuses the whole source', async () => {
-    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, hasPalApp: true }) })
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, hasPalApp: true, hasOtherApp: true }) })
     const view = render(await SourcePage(params()))
 
-    // Feather takes none with a PAL app in it.
-    expect(factsOf(view).at(-1)).toEqual(['Opens in', 'AltStore Classic', 'or 3 others'])
+    // Every store but LiveContainer looks at each app in it, and finds one that is not for it.
+    expect(factsOf(view).at(-1)).toEqual(['Opens in', 'LiveContainer'])
   })
 
   it('describes the publisher in their own words, folded', async () => {
@@ -484,21 +486,68 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     expect([...apps!.children].map((part) => part.textContent)).toEqual(['Apps', '3', 'on the shelf'])
   })
 
-  it.each([
-    ['listings', [DELTA]],
-    ['nothing in it', []]
-  ] as const)('offers Feather no Add for a source holding a PAL app, with %s', async (_case, listings) => {
-    stubCatalog({
-      source: () => Promise.resolve({ ...SOURCE, hasPalApp: true }),
-      listings: () => Promise.resolve(listings)
-    })
-    chooseStore('feather')
-    const view = render(await SourcePage(params(SLUG, 'feather')))
+  describe('a store that refuses the source', () => {
+    const PAL_APP: Listing = { ...CLIP, kinds: ['pal'] }
+    const IPA_APP: Listing = { ...DELTA, kinds: ['ipa'] }
+    const heroUnder = async (
+      store: 'pal' | 'classic' | 'sidestore' | 'feather',
+      holds: Pick<typeof SOURCE, 'hasPalApp' | 'hasOtherApp'>,
+      all: readonly Listing[]
+    ) => {
+      stubCatalog({
+        source: () => Promise.resolve({ ...SOURCE, ...holds }),
+        listings: (_slug: string, asked: string) =>
+          Promise.resolve(
+            asked === 'all' ? all : all.filter((listing) => listing.kinds.includes(store === 'pal' ? 'pal' : 'ipa'))
+          )
+      })
+      chooseStore(store)
+      const view = render(await SourcePage(params(SLUG, store)))
+      const hero = view.container.querySelector<HTMLElement>('[data-slot="hero"]')!
 
-    expect(view.container.querySelector('[aria-label="Add STiX Apps"]')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Add this source anyway' })).toBeNull()
-    expect(view.container.querySelector('[data-slot="hero"]')).toHaveTextContent('Not available on Feather')
-    expect(screen.getByRole('button', { name: 'Switch to AltStore Classic' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Add / })).toBeNull()
+      return {
+        hero,
+        switches: [...hero.querySelectorAll('[data-slot="store-switch"]')].map((one) => one.getAttribute('aria-label'))
+      }
+    }
+    const ALL_BUT_PAL = ['AltStore Classic', 'SideStore', 'Feather', 'LiveContainer'].map((name) => `Switch to ${name}`)
+
+    it.each([
+      ['classic', 'AltStore Classic'],
+      ['sidestore', 'SideStore'],
+      ['feather', 'Feather']
+    ] as const)('leads from %s to PAL where all of it is PAL', async (store, name) => {
+      const page = await heroUnder(store, { hasPalApp: true, hasOtherApp: false }, [PAL_APP])
+
+      expect(page.hero).toHaveTextContent(`Not available on ${name}`)
+      expect(page.switches).toEqual(['Switch to AltStore PAL'])
+    })
+
+    it.each([
+      ['none of it is PAL', IPA_APP],
+      ['nobody knows what installs its app', { ...DELTA, kinds: [] }]
+    ])('leads from PAL to the others where %s', async (_case, listing) => {
+      const page = await heroUnder('pal', { hasPalApp: false, hasOtherApp: true }, [listing])
+
+      expect(page.hero).toHaveTextContent('Not available on AltStore PAL')
+      expect(page.switches).toEqual(ALL_BUT_PAL)
+    })
+
+    it('leads to LiveContainer alone where it holds both', async () => {
+      const page = await heroUnder('classic', { hasPalApp: true, hasOtherApp: true }, [PAL_APP, IPA_APP])
+
+      expect(page.hero).toHaveTextContent('Not available on AltStore Classic')
+      expect(page.switches).toEqual(['Switch to LiveContainer'])
+    })
+
+    it('says so in German too', async () => {
+      const t = await getTranslations({ locale: 'de', namespace: 'app' })
+
+      expect(t('unavailableOn', { store: 'Feather' })).toBe('Nicht verfügbar für Feather')
+      expect(t('switchTo', { store: 'AltStore PAL' })).toBe('Zu AltStore PAL wechseln')
+      expect(t('refused')).toBe('Kein Store nimmt diese App aus ihrer Quelle an')
+    })
   })
 
   it('says that nothing in it is for the reader’s store, and switches to one that it is for', async () => {
@@ -547,11 +596,11 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     const show = async (
       all: readonly ReturnType<typeof app>[],
       store: 'pal' | 'sidestore' | 'all',
-      hasPalApp = false
+      isMixed = false
     ) => {
       const kind = store === 'pal' ? 'pal' : 'ipa'
       stubCatalog({
-        source: () => Promise.resolve({ ...SOURCE, appCount: all.length, hasPalApp }),
+        source: () => Promise.resolve({ ...SOURCE, appCount: all.length, hasPalApp: isMixed, hasOtherApp: isMixed }),
         listings: (_slug: string, asked: string) =>
           Promise.resolve(asked === 'all' ? all : all.filter((listing) => listing.kinds.includes(kind)))
       })
@@ -574,12 +623,12 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
       expect(page.switches).toEqual(['Show every store'])
     })
 
-    it('counts what is for other stores, with the switch to each of them', async () => {
+    it('counts what is for other stores, with the switch to each that takes the source', async () => {
       const page = await show([app('a', ['pal']), app('b', ['ipa'])], 'pal', true)
 
       expect(page.apps.getByText('1 more is for other stores')).toBeInTheDocument()
-      // Feather takes no source with a PAL app in it.
-      expect(page.switches).toEqual(['Switch to AltStore Classic', 'Switch to SideStore', 'Switch to LiveContainer'])
+      // The others take no source with a PAL app in it.
+      expect(page.switches).toEqual(['Switch to LiveContainer'])
     })
 
     it('says both in one line, with one row of switches', async () => {
@@ -592,8 +641,17 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
       expect(
         page.apps.getByText('2 more are for other stores, and AltShelf can’t tell which store installs 1 other')
       ).toBeInTheDocument()
-      expect(page.switches).toEqual(['Switch to AltStore PAL', 'Show every store'])
-      expect(page.apps.getByRole('button', { name: 'Show every store' })).toHaveTextContent('Every store')
+      // PAL takes no source with an app in it that is not for PAL.
+      expect(page.switches).toEqual(['Show every store'])
+      expect(page.apps.getByRole('button', { name: 'Show every store' })).toHaveTextContent('Show every store')
+    })
+
+    it('names each switch by its store alone where there are several', async () => {
+      const page = await show([app('a', ['pal']), app('b', ['ipa']), app('c', [])], 'pal')
+
+      expect(page.switches).toHaveLength(5)
+      expect(page.apps.getByRole('button', { name: 'Switch to Feather' }).textContent).toBe('Feather')
+      expect(page.apps.getByRole('button', { name: 'Show every store' }).textContent).toBe('Every store')
     })
 
     it('still leads to the stores that work when the one app it shows is of no known kind', async () => {

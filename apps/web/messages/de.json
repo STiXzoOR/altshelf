@@ -266,6 +266,7 @@
     "categoryUtilities": "Dienstprogramme",
     "getFrom": "{name} von {source} laden",
     "unavailable": "AltShelf weiß nicht, welcher Store diese App installiert",
+    "refused": "Kein Store nimmt diese App aus ihrer Quelle an",
     "switchTo": "Zu {store} wechseln",
     "seeSource": "Zur Quelle der App",
     "metaCategory": "Alle Apps in {category} aus allen Quellen, die AltShelf indexiert.",

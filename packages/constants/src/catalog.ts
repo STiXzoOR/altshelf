@@ -95,12 +95,20 @@ export interface SourceView {
   website?: string
 }
 
+/** What else is in a source, which decides the stores that take it (`canAddSource`). */
+export interface SourceContents {
+  /** Whether any app in it carries a marketplace identifier. */
+  hasPalApp: boolean
+  /** Whether any app in it carries none. */
+  hasOtherApp: boolean
+}
+
 /**
  * One source that carries a given app, as the canonical app page lists them.
  *
  * `CONTEXT.md`'s canonical listing rule decides which one is canonical; this type records only the answer.
  */
-export interface CarrierView {
+export interface CarrierView extends SourceContents {
   source: SourceView
   /** The version this source offers, already formatted. */
   version?: string

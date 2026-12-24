@@ -132,18 +132,26 @@ const scopedColumns = (scope: StoreScope) => ({ ...sourceColumns, appCount: scop
 
 /** One source by its slug, with what only its own page asks. */
 export interface SourceDetailRow extends SourceRow {
-  /** Whether any app in it carries a marketplace identifier. Feather refuses the whole source for one. */
+  /** Whether any app in it carries a marketplace identifier. */
   hasPalApp: boolean
+  /** Whether any app in it carries none. With the other, it decides which stores refuse the whole source. */
+  hasOtherApp: boolean
   /** The newest day it shows a sign of life. */
   changedAt: Date | null
   /** Whether it has stopped answering, by the rule the recommended copy goes by. */
   isSilent: boolean
 }
 
-const hasPalApp =
-  sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.marketplaceId} is not null)`.mapWith(
+const holdsApp = (condition: SQL) =>
+  sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${condition})`.mapWith(
     Boolean
   )
+
+/** What else is in a source, in a query that has `sources` in it. */
+export const sourceContents = {
+  hasPalApp: holdsApp(sql`${appsTable.marketplaceId} is not null`),
+  hasOtherApp: holdsApp(sql`${appsTable.marketplaceId} is null`)
+}
 
 /** What a search engine is told of a source. */
 export interface SourceChange {
@@ -193,7 +201,7 @@ function offered(rows: readonly SourceRow[], limit: number): SourceRow[] {
 export const sources = {
   async bySlug(db: Db, slug: string): Promise<SourceDetailRow | undefined> {
     const rows = await db
-      .select({ ...sourceColumns, hasPalApp, changedAt, isSilent })
+      .select({ ...sourceColumns, ...sourceContents, changedAt, isSilent })
       .from(sourcesTable)
       .where(and(eq(sourcesTable.slug, slug), visible))
       .limit(1)

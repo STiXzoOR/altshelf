@@ -317,6 +317,8 @@ const toCarrierView = (
   kinds: asKinds(carrier.kinds),
   installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
   feedUrl: carrier.source.url,
+  hasPalApp: carrier.hasPalApp,
+  hasOtherApp: carrier.hasOtherApp,
   ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl }),
   ...(carrier.size === null || carrier.size === 0 ? {} : { size: carrier.size })
 })

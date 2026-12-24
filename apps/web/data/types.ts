@@ -9,7 +9,7 @@
  * Dates leave here as instants, never as words. `docs/patterns/localisation.md` puts formatting in the page that
  * knows the request locale, so `NewsItemView.dateLabel` is built there and not here.
  */
-import type { AppView, Health, Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
+import type { AppView, Health, Listing, Screenshot, SourceContents, SourceView } from '@altshelf/constants/catalog'
 import type { Kind } from '@altshelf/core/kinds'
 import { isMatureSource, type LabellingSource, listingLabels } from '@altshelf/db/repository/listing-labels'
 import type { LabelledNews } from '@altshelf/db/repository/news'
@@ -25,7 +25,7 @@ import { failuresCovering } from '@altshelf/indexer/health'
  *
  * `SourceView` is what a card in a directory shows; this is what the page itself shows.
  */
-export interface SourceDetail extends SourceView {
+export interface SourceDetail extends SourceView, SourceContents {
   description?: string
   headerUrl?: string
   /** Canonical oklch, as the parser produced it, so it drops into a custom property unchanged. */
@@ -34,8 +34,6 @@ export interface SourceDetail extends SourceView {
   featuredApps: readonly string[]
   /** Where the feed is. The add-to-client deep links are built from it. */
   feedUrl: string
-  /** Whether any app in it is a PAL app, which decides whether Feather can add it. */
-  hasPalApp: boolean
   /** Whether its artwork is blurred: a reviewer flagged it `nsfw`, or its own feed says it is. */
   sensitive: boolean
   /** When the indexer last read the feed, as an ISO instant. Absent for a source no run has reached. */
@@ -204,6 +202,7 @@ export function toSourceDetail(row: SourceDetailRow, lastReachedAt?: string): So
     featuredApps: row.featuredApps,
     feedUrl: row.url,
     hasPalApp: row.hasPalApp,
+    hasOtherApp: row.hasOtherApp,
     sensitive: isMatureSource(row),
     isSilent: row.isSilent,
     ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() }),

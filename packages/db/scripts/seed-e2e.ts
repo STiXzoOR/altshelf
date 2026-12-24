@@ -35,6 +35,11 @@ const SOURCE_ID = `${HOST}/apps.json`
 const PICKS_ID = 'harbour.example/apps.json'
 const MATURE_ID = 'midnight.example/apps.json'
 /**
+ * Where AltStore PAL gets Clip. The first source holds apps for other stores as well, and PAL refuses such a source
+ * (`canAddSource`), as it would in life.
+ */
+const MARKET_ID = 'clip.example/apps.json'
+/**
  * The second source's apps. It features all but the first, which has a picture and so may stand on a card alone: no app
  * stands on two of Today's cards.
  */
@@ -89,6 +94,18 @@ await db.insert(sourcesTable).values([
     trust: 'community',
     flags: ['nsfw'],
     name: 'Midnight Shelf',
+    featuredApps: [],
+    appCount: 1,
+    status: 'ok',
+    lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
+  },
+  {
+    id: MARKET_ID,
+    slug: 'clip',
+    url: `https://${MARKET_ID}`,
+    trust: 'community',
+    flags: [],
+    name: 'Clip Market',
     featuredApps: [],
     appCount: 1,
     status: 'ok',
@@ -176,6 +193,16 @@ await db.insert(appsTable).values([
     screenshots:
       index === 0 ? [{ url: 'https://example.com/ledger-1.png', width: 1170, height: 2532, device: 'iphone' }] : []
   })),
+  {
+    sourceId: MARKET_ID,
+    bundleId: 'com.rileytestut.Clip',
+    marketplaceId: '6480457636',
+    name: 'Clip',
+    category: 'utilities',
+    kinds: ['pal'],
+    beta: false,
+    screenshots: []
+  },
   {
     sourceId: MATURE_ID,
     bundleId: MATURE_APP,
