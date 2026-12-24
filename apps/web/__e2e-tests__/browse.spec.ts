@@ -304,7 +304,7 @@ test('the sidebar suggests as the reader types, from the keyboard alone', async 
   const form = page.locator('[data-slot="sidebar-search"]')
   await expect(form).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
   await form.locator('input').focus()
-  const field = form.getByRole('combobox', { name: 'Search apps' })
+  const field = form.getByRole('combobox', { name: 'Search apps and sources' })
   await expect(field).toBeFocused()
   await page.keyboard.type('delta', { delay: 120 })
 
@@ -372,7 +372,7 @@ test.describe('the suggestions on an iPad', () => {
       await expect(panel).toBeVisible({ timeout: 1000 })
     }).toPass({ timeout: 20_000 })
     await panel.getByRole('search').locator('input').tap()
-    const field = panel.getByRole('combobox', { name: 'Search apps' })
+    const field = panel.getByRole('combobox', { name: 'Search apps and sources' })
     await expect(field).toBeFocused()
     await field.pressSequentially('delta')
     await page.getByRole('group', { name: 'Top hits' }).getByRole('option').first().tap()

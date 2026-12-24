@@ -101,7 +101,7 @@ export function HubChrome(props: HubChromeProps) {
     guide: { href: '/guide', label: guide('title'), icon: InformationCircleIcon, current: props.section === 'guide' },
     settings: <Settings trigger={<SidebarSettingsRow label={preferences('title')} />} />,
     search: {
-      label: nav('searchLabel'),
+      label: nav('searchFieldLabel'),
       placeholder: nav('searchPlaceholder'),
       action: localePath(locale, '/apps'),
       path: '/apps',
