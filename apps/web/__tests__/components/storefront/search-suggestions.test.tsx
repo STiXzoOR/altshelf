@@ -223,8 +223,9 @@ describe('search suggestions', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
     input().focus()
     let typed = 0
-    // Many letters between any two tasks, and enough tasks for the module to arrive in.
-    for (let task = 0; task < 60; task++) {
+    // Many letters between any two tasks, until the other field is there and for a moment after.
+    const isTaken = () => input().getAttribute('role') === 'combobox'
+    for (let task = 0, after = 0; task < 500 && after < 3; task++, after += isTaken() ? 1 : 0) {
       for (let letter = 0; letter < 20; letter++) {
         press(input())
         typed++
