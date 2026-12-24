@@ -116,7 +116,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | K | 61. real devices | 0/3 |
 | 4e | K | 62. budgets | 0/7 |
 | 4e | K | 62a. the repository's front page | 0/5 |
-| 4e | K | 63. the milestone gate | 0/6 |
+| 4e | K | 63. the milestone gate | 0/21 |
 | 5 | F | 36. close the milestone | 5/6 |
 | 6 | D | 17. close the milestone | 5/6 |
 | 7 | A | 1. the `sources/stix` workspace | 0/4 |
@@ -152,7 +152,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | C | 12. the launch post | 0/4 |
 | 8 | C | 13. Phase C gate | 0/3 |
 | 8 | D | 14. make "no open P1 issues" evaluable | 0/3 |
-| 8 | D | 15. the seven-day watch | 0/3 |
+| 8 | D | 15. the seven-day watch | 0/4 |
 | 8 | D | 16. the Speed Insights week | 0/3 |
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |

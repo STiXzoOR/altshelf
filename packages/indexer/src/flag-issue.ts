@@ -7,7 +7,7 @@
  */
 import type { FlagSuggestion } from './flag-suggestions.ts'
 import type { AppClient } from './github-app.ts'
-import { escapeMarkdown } from './pull-request-body.ts'
+import { inline } from './pull-request-body.ts'
 
 /** How the issue is found again. */
 export const FLAG_ISSUE_TITLE = 'Flags to review'
@@ -25,7 +25,7 @@ export function flagIssueBody(suggestions: readonly FlagSuggestion[], now: Date)
     '| Source | Flag | Evidence |',
     '| --- | --- | --- |',
     ...suggestions.map(
-      (suggestion) => `| \`${suggestion.slug}\` | \`${suggestion.flag}\` | ${escapeMarkdown(suggestion.evidence)} |`
+      (suggestion) => `| \`${suggestion.slug}\` | \`${suggestion.flag}\` | ${inline(suggestion.evidence)} |`
     ),
     ''
   ].join('\n')

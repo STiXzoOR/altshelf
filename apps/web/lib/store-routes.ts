@@ -17,15 +17,18 @@ const PREFIXES = routing.locales.toReversed().map((locale) => `${locale}(?:/|$)`
 /** The last word of a share image's address, which is otherwise its page's (`modules/hub/og-address.ts`). */
 const SHARE_IMAGE = '(?:.*/)?opengraph-image'
 
+/** Where BotID's questions go, script and all (`botid/next/config`). `proxy.test.ts` holds it to the package. */
+const BOT_CHECK = '149e9513-01fa-4fb0-aad4-566afd725d1b'
+
 /**
  * A page without a locale in front: everything except the other prefixes, the API, the published feeds, the two design
- * files, Next's own assets, a share image and a real file.
+ * files, Next's own assets, the bot check, a share image and a real file.
  *
  * "A real file" is a path *ending* in an asset extension, not any path with a dot in it. A bundle id is reverse-DNS, so
  * `/sources/stix/apps/com.rileytestut.Delta` is full of dots, and leaving it out makes every app page a 404.
  * One id does end like a file, `in.umango.xml`, so nothing under an app list is ever read as one.
  */
-export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|${SHARE_IMAGE}$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
+export const UNPREFIXED = `(?!${PREFIXES.join('|')}|api|feeds|design\\.md|brand\\.css|_next|_vercel|${BOT_CHECK}|${SHARE_IMAGE}$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*`
 
 const UNDER_A_LOCALE = `(?!${SHARE_IMAGE}$).+`
 

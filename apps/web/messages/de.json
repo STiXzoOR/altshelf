@@ -331,7 +331,7 @@
     "apiApp": "Eine App und alle Quellen, die sie führen.",
     "apiSearch": "Durchsucht den Katalog. Mögliche Parameter: q, store, category, except, source, flags, trust, sort, offset und limit. loose ist wahr, wenn nichts die Wörter enthält und nur die ähnlichsten Namen kommen. sources sind die passenden Quellen, auf der ersten Seite einer Suche ohne anderen Filter als store; limit gilt auch für sie, und sourcesTotal ist 0, wo nicht nach ihnen gesucht wurde.",
     "apiFields": "Antwortet mit",
-    "apiNoKey": "Kein Schlüssel, keine Anmeldung und kein Endpunkt zum Schreiben. Bitte halte die Zahl der Anfragen in Grenzen.",
+    "apiNoKey": "Kein Schlüssel, keine Anmeldung und kein Endpunkt zum Schreiben. Wer zu oft fragt, bekommt den Status 429 und eine Zeile einfachen Text und kann es nach einer Minute wieder versuchen.",
     "submitHeading": "Eine Quelle hinzufügen",
     "submitBody": "Jeder kann eine Quelle vorschlagen. Ein Vorschlag öffnet einen Pull-Request, den ein Betreuer prüft; nichts erscheint, bevor er angenommen ist.",
     "submitLink": "Quelle vorschlagen"

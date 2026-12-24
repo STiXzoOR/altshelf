@@ -46,7 +46,6 @@ export default defineConfig({
       // Not Vercel: BotID's client would otherwise hold every submission for a challenge script that is a 404 here.
       // The build that produced `.next` must have run without `VERCEL` too — it is what renders the shell.
       VERCEL: '',
-      CRON_SECRET: 'e2e-cron-secret-that-is-long-enough-000',
       GITHUB_APP_ID: '1',
       GITHUB_APP_INSTALLATION_ID: '1',
       GITHUB_APP_PRIVATE_KEY: appKey

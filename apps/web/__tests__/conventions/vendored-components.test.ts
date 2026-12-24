@@ -21,12 +21,19 @@ const components = join(root, 'packages/ui/src/components')
 
 /** Components authored here rather than installed from the registry. Kept in sync with the override below. */
 const HAND_WRITTEN = [
+  'autocomplete.tsx',
+  'close-mark.tsx',
   'icon.tsx',
   'responsive-alert-dialog.tsx',
   'responsive-dialog.tsx',
   'responsive-popover-content.tsx',
   'responsive-popover.tsx'
 ]
+
+/** What this reads of the snapshot `pnpm ui:diff` compares with (`scripts/shadcn-baseline.ts`). */
+interface Baseline {
+  components: string[]
+}
 
 const HOUSE_RULES = ['altshelf-style/no-inline-object-type', 'altshelf-style/no-object-destructuring']
 
@@ -52,6 +59,16 @@ describe('vendored components', () => {
     const present = new Set(readdirSync(components))
 
     expect(HAND_WRITTEN.filter((name) => !present.has(name))).toEqual([])
+  })
+
+  it('every other component came from the registry', () => {
+    const baseline = JSON.parse(readFileSync(join(root, 'packages/ui/.shadcn-baseline.json'), 'utf8')) as Baseline
+    // The registry's too: one whose own version was never installed, and whose divergence is written down all the same.
+    const recorded = readdirSync(join(root, 'docs/ui-drift')).map((file) => file.replace(/\.md$/, '.tsx'))
+    const known = new Set([...HAND_WRITTEN, ...baseline.components.map((name) => `${name}.tsx`), ...recorded])
+
+    expect(baseline.components.length).toBeGreaterThan(0)
+    expect(readdirSync(components).filter((name) => name.endsWith('.tsx') && !known.has(name))).toEqual([])
   })
 
   it('the drift script skips the same set', () => {

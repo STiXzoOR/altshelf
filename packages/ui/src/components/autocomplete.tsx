@@ -36,6 +36,11 @@ function AutocompleteInput({
   return <AutocompleteInputPrimitive render={slotted('input', slot, render)} {...props} />
 }
 
+interface AutocompleteContentProps
+  extends Omit<React.ComponentProps<typeof AutocompleteContentPrimitive>, 'children'>, SlotProps {
+  children?: React.ReactNode
+}
+
 function AutocompleteContent({
   className,
   children,
@@ -46,8 +51,7 @@ function AutocompleteContent({
   render,
   'data-slot': slot = 'autocomplete-content',
   ...props
-}: Omit<React.ComponentProps<typeof AutocompleteContentPrimitive>, 'children'> &
-  SlotProps & { children?: React.ReactNode }) {
+}: AutocompleteContentProps) {
   if (!useBody()) {
     return null
   }

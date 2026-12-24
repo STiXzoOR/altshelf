@@ -75,8 +75,8 @@ const HANDLERS: Record<string, () => Promise<Response>> = {
   'app/api/qr/route.ts': () => qr.GET(request('/api/qr?path=/apps/com.rileytestut.Delta')),
   'app/api/versions/route.ts': () => versions.GET(request('/api/versions?app=com.rileytestut.Delta')),
   'app/api/v1/search/route.ts': () => search.GET(request('/api/v1/search?q=delta')),
-  'app/api/source-ids/route.ts': () => sourceIds.GET(request('/api/source-ids')),
-  'app/api/v1/sources/route.ts': () => sources.GET(request('/api/v1/sources')),
+  'app/api/source-ids/route.ts': () => sourceIds.GET(),
+  'app/api/v1/sources/route.ts': () => sources.GET(),
   'app/api/v1/sources/[slug]/route.ts': () => source.GET(request('/api/v1/sources/stix'), { params: slug }),
   'app/api/v1/apps/[bundleId]/route.ts': () =>
     app.GET(request('/api/v1/apps/com.rileytestut.Delta'), { params: bundleId }),

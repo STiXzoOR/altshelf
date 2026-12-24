@@ -4,16 +4,17 @@ Extends the root `AGENTS.md`. Rules stated there are not repeated here.
 
 ## Identity
 
-The only thing in this project that fetches a third-party feed. It runs on a Vercel cron, walks the registry, fetches
-each source under strict rules, parses with `@altshelf/core`, writes through `@altshelf/db`, invalidates the cache
-tags it touched, and records failures so a source that has been down for a week becomes an issue.
+The only thing in this project that fetches a third-party feed. `index.yml` runs it once a day (ADR 0044): it walks the
+registry, fetches each source under strict rules, parses with `@altshelf/core`, writes through `@altshelf/db` into the
+snapshot, and records failures so a source that has been down for a week becomes an issue. The workflow publishes the
+snapshot, and a deployment carries it to readers.
 
 One request is not for a feed. `app-store.ts` asks Apple's lookup endpoint for the genre and the publisher of each app
 the feeds carry, a hundred apps to a request and each app once a week. It goes through the same fetcher and is written
 to the snapshot. A lookup that fails leaves the last answer in place, never fails the run, and has its reason counted in the report.
 
-This package is **not** reachable from a page, and its cron route is not linked anywhere — it requires a bearer
-secret.
+A run is **not** reachable from the site: nothing there starts one. The site uses the fetcher, the GitHub App and the
+pull request's text, for a submission.
 
 ## Public surface
 
@@ -36,6 +37,6 @@ resolved before connecting with private, loopback, link-local and metadata range
 
 - Relaxing a fetcher rule to make one source work.
 - Fetching anywhere else in the codebase.
-- An index run that writes without invalidating the tags it changed.
+- Text from a feed or a server in a pull request or an issue without `inline` (`src/pull-request-body.ts`).
 - Retrying a persistently failing source at full rate instead of backing off.
-- A cron route without its bearer check.
+- A route on the site that starts a run.

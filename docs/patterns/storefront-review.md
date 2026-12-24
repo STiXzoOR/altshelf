@@ -7,7 +7,7 @@ component is reviewed in Storybook, in both schemes, at the sizes it actually re
 ## The rule
 
 **Reach for the token, and the token is the App Store's value.** Since ADR 0042 (spec §20) the theme _is_
-`apps.apple.com`'s scale: `rounded-lg` is its 17 px, `shadow-sm` its `0 3px 9px`, `lg:` its 1000 px, `text-title-3` its
+`apps.apple.com`'s scale: `rounded-xl` is its 17 px, `shadow-sm` its `0 3px 9px`, `lg:` its 1000 px, `text-title-3` its
 15 on 20. So a radius is `rounded-*`, a control height is a `size` the button already has, a gap is a spacing step, a
 type size is a role utility, a colour is a token — and reaching for the step and reaching for the measurement are the
 same act. A literal pixel in a component is still a defect, because it means a value the theme should carry does not;

@@ -2,14 +2,13 @@
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
   "globalDependencies": ["**/.env.*local", "pnpm-lock.yaml"],
-  // The five `env.ts` validates, plus the escape, because whether a build validates changes what the build does.
+  // The three `env.ts` validates, plus the escape, because whether a build validates changes what the build does.
   "globalEnv": [
     "CI",
     "NODE_ENV",
     "VERCEL_ENV",
     "DATABASE_URL",
     "ALTSHELF_DB_DRIVER",
-    "CRON_SECRET",
     "GITHUB_APP_ID",
     "GITHUB_APP_PRIVATE_KEY",
     "GITHUB_APP_INSTALLATION_ID",

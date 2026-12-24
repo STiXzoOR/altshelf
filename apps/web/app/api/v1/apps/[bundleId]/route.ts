@@ -1,6 +1,6 @@
 /** One app as the catalogue knows it, and every source that carries it. */
 import { hub } from '@/data/hub'
-import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
+import { apiError, apiJson } from '@/lib/api/respond'
 import { appSchema } from '@/lib/api/schemas'
 import { toApiListing } from '@/lib/api/views'
 
@@ -8,11 +8,7 @@ interface Context {
   params: Promise<{ bundleId: string }>
 }
 
-export async function GET(request: Request, context: Context): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
+export async function GET(_request: Request, context: Context): Promise<Response> {
   const params = await context.params
   const app = await hub().canonicalApp(decodeURIComponent(params.bundleId))
   if (app === null) {
