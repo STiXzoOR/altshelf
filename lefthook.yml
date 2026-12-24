@@ -1,7 +1,7 @@
 # Staged-file hooks run oxlint (safe fixes only) then oxfmt, in order, so they never race on the same file.
 pre-commit:
   jobs:
-    # A page's props are types that Next writes, and the linter reads them. Cached until a page changes.
+    # A page's props are types that Next writes, and the linter reads them.
     - name: typegen
       glob: 'apps/web/**'
       run: pnpm typegen

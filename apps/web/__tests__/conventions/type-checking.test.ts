@@ -67,9 +67,9 @@ describe('type checking', () => {
 })
 
 interface TurboTask {
+  cache?: boolean
   dependsOn?: string[]
   inputs?: string[]
-  outputs?: string[]
 }
 
 interface TurboConfig {
@@ -95,8 +95,8 @@ const tasks = (JSON.parse(read('turbo.json').replaceAll(/^\s*\/\/.*$/gm, '')) as
  * compiler take each page's props for a value of no type, so a fresh clone would fail in three hundred places.
  */
 describe('the types that Next generates', () => {
-  it('are made by one cached task, which brings back everything it wrote', () => {
-    expect(tasks['@altshelf/web#typegen']?.outputs).toEqual(['.next/types/**', 'next-env.d.ts'])
+  it('are made anew each time, because Next then also clears what a stopped `next dev` left of a page that is gone', () => {
+    expect(tasks['@altshelf/web#typegen']).toEqual({ cache: false })
   })
 
   it('are there before the compiler reads them', () => {

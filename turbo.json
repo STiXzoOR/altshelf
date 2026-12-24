@@ -17,7 +17,7 @@
     "VERCEL"
   ],
   "tasks": {
-    // Only build, typecheck, typegen and build-storybook are cached; test runs fresh so a green is a real green.
+    // Only build, typecheck and build-storybook are cached; test runs fresh so a green is a real green.
     // Linting and formatting are not turbo tasks at all — the root runs oxlint and oxfmt over the whole tree once.
     "build": {
       "dependsOn": ["^build"],
@@ -50,11 +50,9 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.config.ts"]
     },
     // Git ignores what Next writes, so a fresh clone has none of it. The linter reads it too: `pnpm lint:check` and the
-    // pre-commit hook ask for this first, and it costs nothing until a page or the site's configuration changes.
-    "@altshelf/web#typegen": {
-      "inputs": ["app/**", "next.config.ts", "package.json", "tsconfig.json"],
-      "outputs": [".next/types/**", "next-env.d.ts"]
-    },
+    // pre-commit hook ask for this first. Never from the cache: Next also clears what a stopped `next dev` left, and those types can name a
+    // page that is gone.
+    "@altshelf/web#typegen": { "cache": false },
     "test": { "cache": false, "outputs": [] },
     "build-storybook": { "dependsOn": ["^build"], "outputs": ["storybook-static/**"] },
     "dev": { "cache": false, "persistent": true }
