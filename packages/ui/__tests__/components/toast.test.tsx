@@ -2,7 +2,19 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle
+} from '@altshelf/ui/components/responsive-dialog'
+import {
+  ResponsivePopover,
+  ResponsivePopoverContent,
+  ResponsivePopoverTitle,
+  ResponsivePopoverTrigger
+} from '@altshelf/ui/components/responsive-popover'
 import { toast, ToastProvider } from '@altshelf/ui/components/toast'
+import { stubScreen } from '@altshelf/vitest-config/match-media'
 
 const show = (...args: Parameters<typeof toast>) => {
   render(
@@ -22,6 +34,7 @@ const surface = () => document.querySelector<HTMLElement>('[data-slot="toast"]')
 afterEach(() => {
   act(() => toast.dismiss())
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('toast', () => {
@@ -95,5 +108,67 @@ describe('toast', () => {
 
     const results = await axe(document.body, { rules: { region: { enabled: false } } })
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+/** A toast stands over a sheet, so a press on it lands outside the sheet, which closes on such a press. */
+describe('over an open sheet', () => {
+  const PHONE = { width: 390, height: 844, hasTouch: true }
+  const provider = <ToastProvider label='Mitteilungen' closeLabel='Schließen' />
+
+  async function pressBoth(press: (element: Element) => Promise<void>) {
+    const onAction = vi.fn()
+    act(() => {
+      toast('Opening SideStore…', {
+        duration: Infinity,
+        action: { label: 'Try again', onAction, dismiss: false }
+      })
+    })
+    await press(await screen.findByRole('button', { name: 'Try again' }))
+    expect(onAction).toHaveBeenCalledOnce()
+    await press(within(surface()).getByRole('button', { name: 'Schließen' }))
+    await waitFor(() => expect(surface()).toBeNull())
+  }
+
+  it('leaves a dialog’s sheet open, by mouse', async () => {
+    stubScreen({ ...PHONE, hasTouch: false })
+    render(
+      <>
+        <ResponsiveDialog open onOpenChange={() => expect.unreachable('the sheet was closed')}>
+          <ResponsiveDialogContent closeLabel='Schließen'>
+            <ResponsiveDialogTitle>Get Delta</ResponsiveDialogTitle>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+        {provider}
+      </>
+    )
+    await screen.findByRole('dialog', { name: 'Get Delta' })
+
+    await pressBoth((element) => userEvent.click(element))
+
+    expect(screen.getByRole('dialog', { name: 'Get Delta' })).toHaveAttribute('data-open')
+  })
+
+  it('leaves a popover’s sheet open, by touch', async () => {
+    stubScreen(PHONE)
+    render(
+      <>
+        <ResponsivePopover>
+          <ResponsivePopoverTrigger>Get</ResponsivePopoverTrigger>
+          <ResponsivePopoverContent closeLabel='Schließen'>
+            <ResponsivePopoverTitle>Get Delta</ResponsivePopoverTitle>
+          </ResponsivePopoverContent>
+        </ResponsivePopover>
+        {provider}
+      </>
+    )
+    const user = userEvent.setup()
+    const tap = (element: Element) => user.pointer([{ keys: '[TouchA]', target: element }])
+    await tap(screen.getByRole('button', { name: 'Get' }))
+    await screen.findByRole('dialog', { name: 'Get Delta' })
+
+    await pressBoth(tap)
+
+    expect(screen.getByRole('dialog', { name: 'Get Delta' })).toHaveAttribute('data-open')
   })
 })
