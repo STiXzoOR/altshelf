@@ -25,7 +25,7 @@ export interface Screenshot {
 }
 
 export interface AppView {
-  /** Never rendered — it addresses the app in a URL and names its view transition. Constraint 11. */
+  /** Never rendered — it addresses the app in a URL. Constraint 11. */
   bundleId: string
   name: string
   subtitle?: string

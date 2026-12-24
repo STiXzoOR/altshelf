@@ -97,7 +97,7 @@ export function TabBar(props: TabBarProps) {
                 FOCUS
               )}
             >
-              {tab.current ? <TabSelection placement={props.placement} /> : null}
+              {tab.current ? <TabSelection placement={props.placement} tab={tab.href} /> : null}
               {isBottom ? (
                 <Icon
                   icon={tab.icon}

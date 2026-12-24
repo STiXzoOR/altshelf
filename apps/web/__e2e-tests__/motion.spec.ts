@@ -103,6 +103,21 @@ for (const device of ['phone', 'tablet'] as const) {
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Sources')
     })
 
+    test('nothing runs within one tab, and the next tab still has its move', async ({ page }) => {
+      await watch(page)
+      await page.goto('/apps')
+      await page.getByRole('main').locator('a[href^="/apps/"]').first().tap()
+      await expect(page).toHaveURL(/\/apps\/.+$/)
+      await expect(page.locator('[data-slot="hero"]')).toBeVisible()
+      await expect(tab(page, 'Apps')).toHaveAttribute('aria-current', 'page')
+      expect(await seen(page)).toEqual([])
+
+      await tab(page, 'Sources').tap()
+      await expect(page).toHaveURL(/\/sources$/)
+      await expect.poll(() => seen(page)).toHaveLength(1)
+      expect((await seen(page))[0]).toHaveLength(1)
+    })
+
     test('a toast stays where it is while the selection moves', async ({ page }) => {
       await watch(page)
       await page.addInitScript(() => {
