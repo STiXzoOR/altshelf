@@ -6,7 +6,7 @@
  *
  * Everything here goes through `Io`, so a test drives it with an in-memory filesystem.
  */
-import { versionKind, type VersionLike } from '@altshelf/core/kinds'
+import { type Kind, settleKinds, versionKind, type VersionLike } from '@altshelf/core/kinds'
 import { imageSize } from './images.ts'
 import type { Io } from './io.ts'
 
@@ -94,7 +94,7 @@ export const KEY_ORDER = {
   news: ['title', 'identifier', 'caption', 'date', 'tintColor', 'imageURL', 'notify', 'url', 'appID']
 } as const
 
-/** Keys that exist only for authoring and never reach a published feed. */
+/** Keys that exist only for authoring and never reach a published feed, but for a `kind` that is needed there. */
 const STRIP = {
   meta: ['$schema', 'baseURL', 'overrides'],
   app: ['$schema', 'upstream'],
@@ -103,18 +103,12 @@ const STRIP = {
 } as const
 
 export function orderKeys(value: Record<string, unknown>, order: readonly string[]): Record<string, unknown> {
-  const ordered: Record<string, unknown> = {}
-  for (const key of order) {
-    if (key in value) {
-      ordered[key] = value[key]
-    }
-  }
-  for (const key of Object.keys(value).toSorted()) {
-    if (!(key in ordered)) {
-      ordered[key] = value[key]
-    }
-  }
-  return ordered
+  const first = order.filter((key) => Object.hasOwn(value, key))
+  const rest = Object.keys(value)
+    .filter((key) => !first.includes(key))
+    .toSorted()
+
+  return Object.fromEntries([...first, ...rest].map((key) => [key, value[key]]))
 }
 
 const omit = (value: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> => {
@@ -209,6 +203,13 @@ export const writeMeta = (io: Io, meta: Record<string, unknown>): Promise<string
     ])
   )
 
+const versionsOf = (app: Record<string, unknown>): Record<string, unknown>[] =>
+  (Array.isArray(app['versions']) ? app['versions'] : []).filter(isObject)
+
+/** The versions as the app around them explains them: the same ones in the same order, only to ask for a kind. */
+const settledVersions = (app: Record<string, unknown>, versions: Record<string, unknown>[]): readonly VersionLike[] =>
+  settleKinds([{ marketplaceID: app['marketplaceID'], versions }])[0]?.versions ?? []
+
 /**
  * Puts a version at the front of an app's list.
  *
@@ -221,16 +222,21 @@ export interface PrependVersionOptions {
   force?: boolean
 }
 
+interface BuiltVersion extends VersionLike {
+  buildVersion?: unknown
+}
+
 export function prependVersion(
   app: Record<string, unknown>,
   version: Record<string, unknown>,
   options: PrependVersionOptions = {}
 ): Record<string, unknown> {
-  const identity = (candidate: Record<string, unknown>) =>
-    `${versionKind(candidate) ?? '?'}|${String(candidate['version'])}|${String(candidate['buildVersion'] ?? '')}`
+  const identity = (candidate: BuiltVersion) =>
+    `${versionKind(candidate) ?? '?'}|${String(candidate.version)}|${String(candidate.buildVersion ?? '')}`
 
-  const versions = (Array.isArray(app['versions']) ? app['versions'] : []).filter(isObject)
-  const duplicate = versions.findIndex((candidate) => identity(candidate) === identity(version))
+  const versions = versionsOf(app)
+  const [added, ...existing] = settledVersions(app, [version, ...versions]).map(identity)
+  const duplicate = existing.indexOf(added ?? '')
 
   if (duplicate !== -1 && options.force !== true) {
     throw new ContentError(
@@ -272,25 +278,21 @@ export function resolveUrls(node: unknown, baseURL: string | undefined): unknown
     return node
   }
 
-  const resolved: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(node)) {
-    if (URL_KEYS.has(key) && typeof value === 'string' && !isAbsolute(value)) {
-      resolved[key] = new URL(value.replace(/^\.\//, ''), baseURL).href
-    } else if (key === 'assetURLs' && isObject(value)) {
-      resolved[key] = Object.fromEntries(
-        Object.entries(value).map(([name, url]) => [
-          name,
-          typeof url === 'string' && !isAbsolute(url) ? new URL(url.replace(/^\.\//, ''), baseURL).href : url
-        ])
-      )
-    } else if (key === 'screenshots') {
-      resolved[key] = resolveUrls(value, baseURL)
-    } else {
-      resolved[key] = resolveUrls(value, baseURL)
-    }
-  }
-  return resolved
+  return Object.fromEntries(
+    Object.entries(node).map(([key, value]) => {
+      if (URL_KEYS.has(key)) {
+        return [key, resolveUrl(value, baseURL)]
+      }
+      if (key === 'assetURLs' && isObject(value)) {
+        return [key, Object.fromEntries(Object.entries(value).map(([name, url]) => [name, resolveUrl(url, baseURL)]))]
+      }
+      return [key, resolveUrls(value, baseURL)]
+    })
+  )
 }
+
+const resolveUrl = (value: unknown, baseURL: string): unknown =>
+  typeof value === 'string' && !isAbsolute(value) ? new URL(value.replace(/^\.\//, ''), baseURL).href : value
 
 export const OUTPUTS = {
   pal: { kind: 'pal', file: 'source.pal.json' },
@@ -298,6 +300,12 @@ export const OUTPUTS = {
 } as const
 
 export type OutputName = keyof typeof OUTPUTS
+
+/** A version without its authoring keys. Its `kind` stays where the link alone does not say it: the reader has no other. */
+function publishedVersion(version: Record<string, unknown>, wanted: Kind): Record<string, unknown> {
+  const stripped = omit(version, STRIP.version)
+  return versionKind(stripped) === wanted ? stripped : version
+}
 
 /**
  * The AltStore source object for one output.
@@ -312,10 +320,11 @@ export function buildOutput(tree: Tree, output: OutputName): Record<string, unkn
 
   const apps: Record<string, unknown>[] = []
   for (const entry of tree.apps) {
-    const versions = (Array.isArray(entry.data['versions']) ? entry.data['versions'] : [])
-      .filter(isObject)
-      .filter((version) => versionKind(version as VersionLike) === wanted)
-      .map((version) => orderKeys(omit(version, STRIP.version), KEY_ORDER.version))
+    const all = versionsOf(entry.data)
+    const settled = settledVersions(entry.data, all)
+    const versions = all
+      .filter((_, index) => versionKind(settled[index]) === wanted)
+      .map((version) => orderKeys(publishedVersion(version, wanted), KEY_ORDER.version))
 
     if (versions.length === 0) {
       continue

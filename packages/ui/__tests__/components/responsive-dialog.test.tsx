@@ -72,7 +72,11 @@ describe('the shell', () => {
 })
 
 describe('a screen that becomes another class', () => {
-  function Form() {
+  interface FormProps {
+    onOpenChangeComplete?: (open: boolean) => void
+  }
+
+  function Form(props: FormProps) {
     const [isOpen, setIsOpen] = useState(true)
 
     return (
@@ -80,7 +84,7 @@ describe('a screen that becomes another class', () => {
         <button type='button' onClick={() => setIsOpen(true)}>
           Add
         </button>
-        <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
+        <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen} {...props}>
           <ResponsiveDialogContent closeLabel='Schließen'>
             <ResponsiveDialogTitle>Add a source</ResponsiveDialogTitle>
             <input aria-label='Address' />
@@ -109,6 +113,20 @@ describe('a screen that becomes another class', () => {
 
     await waitFor(() => expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument())
     expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeInTheDocument()
+  })
+
+  it('tells its caller that it stands and that it has gone, and lets go of its shell all the same', async () => {
+    const resize = stubScreen({ width: 900 })
+    const onOpenChangeComplete = vi.fn<(open: boolean) => void>()
+    render(<Form onOpenChangeComplete={onOpenChangeComplete} />)
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false))
+    act(() => resize({ width: 600 }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument())
+    await waitFor(() => expect(onOpenChangeComplete).toHaveBeenLastCalledWith(true))
   })
 
   it('opens in the other shell the next time', async () => {
@@ -151,6 +169,8 @@ describe('the way out', () => {
     const grabber = document.querySelector('[data-slot="drawer-grabber"]')
     expect(grabber).toHaveAttribute('aria-hidden', 'true')
     expect(grabber).toHaveClass('h-1.25', 'w-9', 'rounded-full')
+    // With so little room over a keyboard that the head goes, it would lie across the field.
+    expect(grabber).toHaveClass('in-data-keyboard:max-h-(--drawer-head)')
     drawer.unmount()
 
     stubScreen({ width: DESKTOP })
@@ -305,8 +325,16 @@ describe('the nested-shell backdrop', () => {
     await screen.findByRole('dialog', { name: 'Inner' })
 
     const sheet = document.querySelector('[data-slot="drawer-popup"]')
-    expect(sheet).toHaveClass('data-nested-open:after:bg-black/15')
-    expect(sheet?.className).not.toMatch(/brightness|opacity/)
+    // UI SDK counts what stands over it in `--drawer-stack`, a popover too, for which it writes no `data-nested-open`.
+    expect(sheet).toHaveClass(
+      'after:bg-black/15',
+      'after:[--drawer-stack:inherit]',
+      'after:opacity-[min(1,var(--drawer-stack,0))]'
+    )
+    // An opacity belongs on that layer alone.
+    expect([...(sheet?.classList ?? [])].filter((name) => /brightness|opacity/.test(name))).toEqual([
+      'after:opacity-[min(1,var(--drawer-stack,0))]'
+    ])
   })
 
   it('accumulates open across every enclosing responsive shell', async () => {
@@ -400,6 +428,54 @@ describe('what each shell adds', () => {
       expect(element).toBeInTheDocument()
       expect(element!.className).not.toMatch(/(^|[\s:])-?(transition|duration-|ease-|animate-|translate-)/)
     }
+  })
+})
+
+describe('over the on-screen keyboard', () => {
+  it('a dialog keeps its height and the middle of the screen while a reader has zoomed in', () => {
+    stubScreen({ width: DESKTOP })
+    open()
+
+    // The part on screen is narrower than the page only in a zoom, and then the limit is the whole screen.
+    expect(document.querySelector('[data-slot="dialog-content"]')).toHaveClass(
+      'data-keyboard:[--dialog-zoomed:min(100dvh,calc(max(0px,100vw-var(--visual-viewport-width)-1px)*99))]',
+      'data-keyboard:top-[clamp(calc(var(--dialog-middle)-var(--dialog-zoomed)),50%,calc(var(--dialog-middle)+var(--dialog-zoomed)))]',
+      'data-keyboard:max-h-[calc(min(100dvh,var(--visual-viewport-height)+var(--dialog-zoomed))-var(--spacing)*8)]'
+    )
+  })
+})
+
+describe('where the focus goes as it opens', () => {
+  const tree = (isOpen: boolean) => (
+    <ResponsiveDialog open={isOpen}>
+      <ResponsiveDialogContent closeLabel='Schließen' initialFocus='content'>
+        <ResponsiveDialogTitle>Submit</ResponsiveDialogTitle>
+        <ResponsiveDialogBody>
+          <input aria-label='Address' />
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+
+  it('a sheet told to keep the focus has it itself, so no keyboard comes under it on its way up', async () => {
+    stubScreen({ width: PHONE })
+    const view = render(tree(false))
+    view.rerender(tree(true))
+
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+  })
+
+  it('a dialog has no way up, and its first field has the focus at once whatever a sheet is told', async () => {
+    stubScreen({ width: DESKTOP })
+    const focused: (string | null)[] = []
+    const note = (event: FocusEvent) => focused.push((event.target as Element).getAttribute('aria-label'))
+    document.addEventListener('focusin', note)
+    const view = render(tree(false))
+    view.rerender(tree(true))
+
+    await waitFor(() => expect(screen.getByLabelText('Address')).toHaveFocus())
+    document.removeEventListener('focusin', note)
+    expect(focused).toEqual(['Address'])
   })
 })
 

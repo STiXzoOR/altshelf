@@ -57,14 +57,21 @@ export const sourceSchema = z.object({
   appCount: z.number().int().min(0)
 })
 
+/** What else is in a source, because most clients refuse the whole of it for one app that is not for them. */
+const sourceContents = {
+  /** Whether any app in it has a marketplace identifier. AltStore Classic, SideStore and Feather refuse it then. */
+  hasPalApp: z.boolean(),
+  /** Whether any app in it has none. AltStore PAL refuses it then. */
+  hasOtherApp: z.boolean()
+}
+
 /** One publisher and everything a client needs to add it, which the list deliberately leaves out. */
 export const sourceDetailSchema = sourceSchema.extend({
   subtitle: z.string().optional(),
   description: z.string().optional(),
   /** Where the feed is. Every download AltShelf points at comes from here rather than from us. */
   feedUrl: z.string(),
-  /** Whether any app in it comes from the marketplace, because Feather refuses a source that has one. */
-  hasPalApp: z.boolean(),
+  ...sourceContents,
   apps: z.array(listingSchema)
 })
 
@@ -77,6 +84,7 @@ export const carrierSchema = z.object({
   canonical: z.boolean(),
   /** The carrier's feed address, so a client can install from that source. */
   feedUrl: z.string(),
+  ...sourceContents,
   /** What this carrier's copy installs with. The app's own `kinds` are every carrier's between them. */
   kinds: z.array(kindSchema),
   /** The publisher's own archive of the newest version, for a client that installs the app itself. */

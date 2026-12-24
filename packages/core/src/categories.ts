@@ -23,17 +23,17 @@ export type Category = (typeof CATEGORIES)[number]
 const DOCUMENTED = new Set<string>(CATEGORIES)
 
 /** Spellings observed in the corpus that mean a documented category. */
-const SYNONYMS: Record<string, Category> = {
-  utilites: 'utilities',
-  utility: 'utilities',
-  'photo & video': 'photo-video',
-  'photo and video': 'photo-video',
-  photovideo: 'photo-video',
-  photo_video: 'photo-video',
-  game: 'games',
-  developers: 'developer',
-  'developer tools': 'developer'
-}
+const SYNONYMS = new Map<string, Category>([
+  ['utilites', 'utilities'],
+  ['utility', 'utilities'],
+  ['photo & video', 'photo-video'],
+  ['photo and video', 'photo-video'],
+  ['photovideo', 'photo-video'],
+  ['photo_video', 'photo-video'],
+  ['game', 'games'],
+  ['developers', 'developer'],
+  ['developer tools', 'developer']
+])
 
 /** A documented category, or `other`. Never throws, and never returns something not in `CATEGORIES`. */
 export function normalizeCategory(value: unknown): Category {
@@ -46,5 +46,5 @@ export function normalizeCategory(value: unknown): Category {
     return cleaned as Category
   }
 
-  return SYNONYMS[cleaned] ?? 'other'
+  return SYNONYMS.get(cleaned) ?? 'other'
 }

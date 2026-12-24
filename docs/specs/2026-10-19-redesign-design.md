@@ -459,9 +459,11 @@ What AltShelf does with them (my calls, from that research):
 - **Get on an app.**
   - AltStore PAL, AltStore Classic and SideStore keep today's behaviour: add the source, so updates keep flowing.
   - Feather and LiveContainer get the app directly through their `install` links. A source link would land the reader on
-    a list, not the app. For Feather, any source holding one PAL app would also fail to load.
-- **Add on a source page.** LiveContainer always. Feather only when no app in the source has a `marketplace_id`; the
-  column already exists. Otherwise Add is not offered for Feather.
+    a list, not the app. A source holding one PAL app would also fail to load in Feather.
+- **Add on a source page, and a Get that adds the source.** LiveContainer always. AltStore Classic, SideStore and
+  Feather only when no app in the source has a `marketplace_id`, and AltStore PAL only when every app has one: each
+  refuses the whole source otherwise (ADR 0046 names the versions this was read in). A reader whose store refuses it is
+  told "Not available on …", with a switch to each store that takes it.
 - **`deep-links.ts`.**
   - Gains an `installLink` builder beside `addSourceLink`.
   - Gains Feather's path-style, unencoded form.

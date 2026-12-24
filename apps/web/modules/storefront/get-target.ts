@@ -51,6 +51,8 @@ async function resolveApp(target: AppTarget): Promise<ResolvedApp> {
       sourceName: carrier.name,
       canonical: carrier.canonical,
       feedUrl: carrier.feedUrl,
+      hasPalApp: carrier.hasPalApp,
+      hasOtherApp: carrier.hasOtherApp,
       kinds: carrier.kinds,
       ...(carrier.version === undefined ? {} : { version: carrier.version }),
       ...(carrier.downloadUrl === undefined ? {} : { downloadUrl: carrier.downloadUrl }),
@@ -71,6 +73,7 @@ async function resolveSource(target: SourceTarget): Promise<ResolvedSource> {
     ...(source.sensitive === undefined ? {} : { sensitive: source.sensitive }),
     feedUrl: source.feedUrl,
     hasPalApp: source.hasPalApp,
+    hasOtherApp: source.hasOtherApp,
     appCount: source.appCount,
     trust: source.trust
   }
