@@ -83,7 +83,7 @@ export function Permissions(props: PermissionsProps) {
         }}
       >
         <DialogContent showCloseButton={false} className='max-w-72 gap-0 p-0 text-center'>
-          <div className='px-4 pt-5 pb-4'>
+          <div className='min-h-0 overflow-y-auto px-4 pt-5 pb-4'>
             <DialogTitle className='text-base font-semibold'>{opened?.name}</DialogTitle>
             {/* `break-all` because a collapsed row's body is a list of keys with no spaces to break at — the one
                 place an identifier is shown, and only because the reader asked what the row stood for. */}

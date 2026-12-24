@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -68,6 +68,16 @@ describe('permissions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Camera' }))
 
     expect(await screen.findByRole('button', { name: 'OK' })).not.toHaveClass('text-primary')
+  })
+
+  it('scrolls a long explanation over its answer, which a phone on its side has no room for', async () => {
+    render(<Permissions cards={CARDS} okLabel='OK' />)
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }))
+    const dialog = await screen.findByRole('dialog')
+
+    const scroller = within(dialog).getByText('Scan a game cartridge label.').parentElement
+    expect(scroller).toHaveClass('min-h-0', 'overflow-y-auto')
+    expect(scroller).not.toContainElement(screen.getByRole('button', { name: 'OK' }))
   })
 
   it('renders a card with no items as its explanation alone', () => {
