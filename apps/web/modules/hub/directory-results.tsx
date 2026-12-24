@@ -34,10 +34,10 @@ export interface DirectoryResultsProps {
   health: HealthReport
 }
 
-/** The address of one page of the directory, with nothing at its default in it. */
 /** The directory as it opens, with nothing narrowed. */
 const EVERY_SOURCE: DirectoryState = { trust: 'all', q: '', page: 1 }
 
+/** The address of one page of the directory, with nothing at its default in it. */
 function directoryHref(state: DirectoryState, page: number): string {
   const query = new URLSearchParams()
   if (state.trust !== 'all') {

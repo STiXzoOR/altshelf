@@ -69,6 +69,7 @@ async function resolveSource(target: SourceTarget): Promise<ResolvedSource> {
     name: target.name,
     pagePath: `/sources/${target.slug}`,
     ...(source.iconUrl === undefined ? {} : { iconUrl: source.iconUrl }),
+    ...(source.sensitive === undefined ? {} : { sensitive: source.sensitive }),
     feedUrl: source.feedUrl,
     hasPalApp: source.hasPalApp,
     appCount: source.appCount,

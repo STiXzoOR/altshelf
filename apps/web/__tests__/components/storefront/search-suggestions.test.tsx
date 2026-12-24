@@ -375,6 +375,17 @@ describe('search suggestions', () => {
     expect(hits.getAllByRole('option')[0]).not.toHaveAccessibleName(/Beta/)
   })
 
+  it('has the initial of a mature source, as its row in the directory does', async () => {
+    const pictured = { ...STIX, iconUrl: 'https://cdn.example/stix.png' }
+    body = answer({ sources: [toApiSource({ ...pictured, sensitive: true })] })
+    render(field)
+    await type('stix')
+    const group = await screen.findByRole('group', { name: 'Sources' })
+
+    expect(group.querySelector('[data-slot="source-icon-fallback"]')).toHaveTextContent('S')
+    expect(group.querySelector('img')).toBeNull()
+  })
+
   it('has a source’s name once, and the next one in its place', async () => {
     const named = (slug: string, name: string) => ({ ...toApiSource(STIX), slug, name })
     body = answer({

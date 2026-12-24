@@ -66,7 +66,8 @@ describe('ribbon', () => {
     // A source may be called anything, and gets no more than this of it.
     expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass(
       'truncate',
-      'max-w-60',
+      'max-w-44',
+      'min-[1200px]:max-w-60',
       'phone:max-w-46'
     )
   })

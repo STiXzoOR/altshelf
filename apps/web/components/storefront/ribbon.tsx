@@ -53,12 +53,15 @@ export function Ribbon(props: RibbonProps) {
             </dt>
             <dd
               data-slot='ribbon-value'
-              className='max-w-60 truncate text-lg/6 font-bold text-ribbon-foreground tabular-nums phone:max-w-46 desktop:text-xl/7'
+              className='max-w-44 min-[1200px]:max-w-60 truncate text-lg/6 font-bold text-ribbon-foreground tabular-nums phone:max-w-46 desktop:text-xl/7'
             >
               {item.href === undefined ? item.value : <IntentLink href={item.href}>{item.value}</IntentLink>}
             </dd>
             {item.sub === undefined ? null : (
-              <dd data-slot='ribbon-sub' className='max-w-60 truncate text-xs text-muted-foreground phone:max-w-46'>
+              <dd
+                data-slot='ribbon-sub'
+                className='max-w-44 min-[1200px]:max-w-60 truncate text-xs text-muted-foreground phone:max-w-46'
+              >
                 {item.sub}
               </dd>
             )}

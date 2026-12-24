@@ -68,6 +68,8 @@ export function StoreIcon(props: StoreIconProps) {
         height={props.size}
         // A few KB, served as it is.
         unoptimized
+        // The script in the head marks a picture before React comes.
+        suppressHydrationWarning
         className='absolute inset-0 size-full data-broken:invisible'
       />
     </span>
