@@ -20,6 +20,7 @@ describe('the hub repository', () => {
       'shelves',
       'sourceChanges',
       'sourceIds',
+      'sourceNewsChanges',
       'stats',
       'story',
       'storyChanges',

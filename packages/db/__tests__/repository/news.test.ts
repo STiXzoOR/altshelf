@@ -249,6 +249,38 @@ describe('news.recent and mirrors (redesign spec §7.6)', () => {
   })
 })
 
+describe('news.newestOfEach', () => {
+  it('names each source with news, with the day of its newest that is not pinned', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await db.insert(sourcesTable).values(
+        ['bravo', 'quiet', 'gone'].map((slug) => ({
+          id: slug,
+          slug,
+          url: `https://${slug}.example`,
+          trust: 'community' as const,
+          blocked: slug === 'gone'
+        }))
+      )
+      const now = new Date('2026-09-02T00:00:00.000Z')
+      const newest = new Date('2026-08-20T00:00:00.000Z')
+      const pinned = new Date('2050-01-01T00:00:00.000Z')
+      await db.insert(newsTable).values([
+        { sourceId: SOURCE, identifier: 'old', title: 'Old', date: new Date('2026-01-01T00:00:00.000Z') },
+        { sourceId: SOURCE, identifier: 'new', title: 'New', date: newest },
+        { sourceId: SOURCE, identifier: 'pinned', title: 'Pinned', date: pinned },
+        { sourceId: 'bravo', identifier: 'pinned', title: 'Pinned here', date: pinned },
+        { sourceId: 'gone', identifier: 'x', title: 'X', date: newest }
+      ])
+
+      expect(await news.newestOfEach(db, now)).toEqual([
+        { sourceSlug: 'alpha', date: newest },
+        { sourceSlug: 'bravo', date: null }
+      ])
+    })
+  })
+})
+
 describe('news.recent with one item of each source', () => {
   it('takes the newest of each, before the limit, and an undated one only where there is nothing else', async () => {
     await withTestDb(async (db) => {

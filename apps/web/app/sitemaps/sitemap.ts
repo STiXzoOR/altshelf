@@ -79,9 +79,10 @@ export async function generateSitemaps(): Promise<SitemapFile[]> {
 async function pages(): Promise<MetadataRoute.Sitemap> {
   const own = OWN.flatMap((path) => entries(path))
   try {
-    const [categories, sources, stories] = await Promise.all([
+    const [categories, sources, sourceNews, stories] = await Promise.all([
       hub().categories('all'),
       hub().sourceChanges(),
+      hub().sourceNewsChanges(),
       hub().storyChanges()
     ])
 
@@ -89,6 +90,7 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
       ...own,
       ...listedCategories(categories).flatMap((category) => entries(categoryHref(category))),
       ...entriesUnder('/sources', sources),
+      ...sourceNews.flatMap((source) => entries(`/sources/${encodeURIComponent(source.id)}/news`, source.changed)),
       ...stories.flatMap((story) => entries(storyHref(story.slug, story.id), story.changed))
     ]
   } catch {

@@ -193,6 +193,13 @@ describe('one item of the news', () => {
     expect((await generateMetadata(at())).openGraph).not.toHaveProperty('publishedTime')
   })
 
+  it('gives no day that is still to come, which a pinned story has', async () => {
+    stubHub({ story: () => Promise.resolve({ ...ITEM, date: '2050-01-01T00:00:00.000Z' }) })
+
+    expect((await generateMetadata(at())).openGraph).toMatchObject({ type: 'article' })
+    expect((await generateMetadata(at())).openGraph).not.toHaveProperty('publishedTime')
+  })
+
   it('leads down to the one address of a story that several carry', async () => {
     const view = await show({ ...ITEM, original: { slug: 'fringe', id: 'first' } })
     const data = view.container.querySelector('script[type="application/ld+json"]')?.textContent

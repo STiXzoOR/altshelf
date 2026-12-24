@@ -26,14 +26,16 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/news/
   if (item === null) {
     return {}
   }
-  const t = await getTranslations('hub')
+  const [t, now] = await Promise.all([getTranslations('hub'), hub().instant()])
+  // A pinned story's day is still to come, and says nothing of when it was written.
+  const isPinned = item.date !== undefined && now !== null && new Date(item.date) > now
 
   return pageMetadata({
     title: item.title,
     description: item.caption ?? t('featureEyebrow', { source: item.sourceName }),
     // Mirrors repeat a story, and it has one address: where the source News credits has it.
     canonical: storyHref(item.original.slug, item.original.id),
-    article: { published: item.date },
+    article: { published: isPinned ? undefined : item.date },
     isMature: item.sensitive === true
   })
 }
