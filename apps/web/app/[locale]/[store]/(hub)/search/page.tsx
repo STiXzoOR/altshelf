@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { HubChrome } from '@/modules/hub/chrome'
 import { HubSearchField } from '@/modules/hub/hub-search-field'
 import { SearchTab } from '@/modules/hub/search-tab'
+import { breadcrumbs } from '@/modules/seo/structured-data'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { SEARCH_HREF } from '@/modules/shell/tabs'
@@ -41,6 +43,7 @@ export default async function SearchPage(props: PageProps<'/[locale]/[store]/sea
       <div data-slot='search-body' className='mx-auto max-w-(--measure) px-(--gutter) pt-4 pb-6 lg:pb-8'>
         {await SearchTab({ store })}
       </div>
+      <JsonLd data={[breadcrumbs([{ name: t('searchTitle'), path: SEARCH_HREF }])]} />
     </HubChrome>
   )
 }
