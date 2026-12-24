@@ -23,10 +23,15 @@ test('the translated words are translated', async ({ page }) => {
 })
 
 test('a missing key falls back to the default rather than showing the key', async ({ page }) => {
-  // The form a source is submitted with is English in every language still.
-  await page.goto('/de/sources?submit=true')
+  // The directory's own words are translated in part: the line that asks for a new source is read on the server, and
+  // the form it opens is read in the browser. Both are English in every language still.
+  await page.goto('/de/sources')
 
-  // A key that reached the screen would read as `submit.` followed by its name.
+  // A key that reached the screen would read as `hub.` or `submit.` followed by its name.
+  await expect(page.getByText('Know a feed that is not on the shelf yet?')).toBeVisible()
+  await expect(page.getByText(/hub\./)).toHaveCount(0)
+
+  await page.goto('/de/sources?submit=true')
   await expect(page.getByLabel('GitHub username')).toBeVisible()
   await expect(page.getByText(/submit\./)).toHaveCount(0)
 })

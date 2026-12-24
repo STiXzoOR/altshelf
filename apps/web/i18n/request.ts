@@ -1,16 +1,8 @@
 import { hasLocale } from 'next-intl'
 import { getRequestConfig } from 'next-intl/server'
+import { mergeCatalogues } from './catalogue.ts'
 import { FORMATS } from './formats.ts'
 import { routing } from './routing.ts'
-
-/** One namespace of the default catalogue, overlaid with whatever the translation actually has. */
-type Catalogue = Record<string, Record<string, string>>
-
-function mergeCatalogues(fallback: Catalogue, translated: Catalogue): Catalogue {
-  return Object.fromEntries(
-    Object.entries(fallback).map((entry) => [entry[0], { ...entry[1], ...translated[entry[0]] }])
-  )
-}
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale
@@ -20,13 +12,10 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const messages =
     locale === routing.defaultLocale
       ? (await import(`../messages/${routing.defaultLocale}.json`)).default
-      : {
-          ...(await import(`../messages/${routing.defaultLocale}.json`)).default,
-          ...mergeCatalogues(
-            (await import(`../messages/${routing.defaultLocale}.json`)).default,
-            (await import(`../messages/${locale}.json`)).default
-          )
-        }
+      : mergeCatalogues(
+          (await import(`../messages/${routing.defaultLocale}.json`)).default,
+          (await import(`../messages/${locale}.json`)).default
+        )
 
   return {
     locale,
