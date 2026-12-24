@@ -253,7 +253,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
             />
           )}
 
-          <section data-slot='source-apps' aria-label={t('apps')} tabIndex={-1} className='outline-none'>
+          <section data-slot='source-apps' aria-label={t('apps')} tabIndex={-1} className='scroll-mt-24 outline-none'>
             <SectionHeader
               title={t('apps')}
               level={2}

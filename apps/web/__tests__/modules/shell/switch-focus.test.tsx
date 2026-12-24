@@ -51,6 +51,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   Reflect.deleteProperty(Element.prototype, 'checkVisibility')
 })
 
@@ -86,16 +88,23 @@ describe('the focus after a store switch', () => {
         </>
       )
     }
+    // The page that comes starts at its top, and what was pressed stood under a list.
+    const shown = vi.fn<(this: Element, options?: boolean | ScrollIntoViewOptions) => void>()
+    Element.prototype.scrollIntoView = shown
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 2000, 100, 30))
     const first = render(<Apps left={[pal, every]} />)
     await user.click(screen.getByRole('button', { name: 'Switch to AltStore PAL' }))
     first.unmount()
     const second = render(<Apps left={[every]} />)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Show every store' })).toHaveFocus())
+    expect(shown).toHaveBeenLastCalledWith({ block: 'center' })
 
     await user.click(screen.getByRole('button', { name: 'Show every store' }))
     second.unmount()
     render(<Apps />)
     await waitFor(() => expect(screen.getByRole('region', { name: 'Apps' })).toHaveFocus())
+    expect(shown).toHaveBeenLastCalledWith({ block: 'start' })
+    expect(shown).toHaveBeenCalledTimes(2)
   })
 
   it('returns to the button of the settings, where the picker was opened in them', async () => {

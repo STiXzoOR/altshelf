@@ -3223,7 +3223,7 @@ of the sources in it are unverified. A card says "Featured by" only where the pu
 **Interfaces.**
 
 - Produces:
-  - `DirectoryQuery.query` and `isOfficialFirst`, and the address `/sources?trust=&q=&page=`.
+  - `DirectoryQuery.query` and `isTiered`, and the address `/sources?trust=&q=&page=`.
   - `SourceRow`, whose Add is beside its link and never in it.
 
 - [ ] Failing tests, then the directory: how many sources there are, a search that is a form before the page is ready,

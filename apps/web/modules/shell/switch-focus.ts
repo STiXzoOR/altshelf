@@ -18,6 +18,9 @@ let remembered: { slot: string; name: string | null; pathname: string } | undefi
  */
 const SUCCESSORS: Readonly<Record<string, string>> = { 'store-switch': 'get-button', 'left-out-switch': 'source-apps' }
 
+/** What stands far down a page, where the page that comes doesn't start. */
+const IN_THE_PAGE: ReadonlySet<string | undefined> = new Set(['left-out-switch', 'source-apps'])
+
 /** What opened the overlay an element is in, and what opened the one that is in, until one that stands on the page. */
 function openerOf(element: Element): Element | undefined {
   const overlay = element.closest('[role="dialog"], [role="menu"]')
@@ -67,6 +70,16 @@ function returnFocus(): void {
   const control = drawn.find((candidate) => candidate.getAttribute('aria-label') === place.name) ?? drawn[0]
   // The reader may have read on while the page was on its way.
   control?.focus({ preventScroll: true })
+
+  if (
+    control !== undefined &&
+    IN_THE_PAGE.has(control.dataset['slot']) &&
+    window.scrollY === 0 &&
+    control.getBoundingClientRect().top > window.innerHeight / 2
+  ) {
+    // A list from its heading on, and a button with what it belongs to around it.
+    control.scrollIntoView({ block: control.tabIndex < 0 ? 'start' : 'center' })
+  }
 }
 
 /**

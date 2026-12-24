@@ -77,7 +77,7 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
             <UnknownKindLine line={t('appsUnknownKind', { count: shelf.listings.length })} />
           </div>
         ) : null}
-        <section data-slot='source-apps' aria-label={nav('apps')} tabIndex={-1} className='outline-none'>
+        <section data-slot='source-apps' aria-label={nav('apps')} tabIndex={-1} className='scroll-mt-24 outline-none'>
           <AppList
             label={nav('apps')}
             listings={shelf.listings}
