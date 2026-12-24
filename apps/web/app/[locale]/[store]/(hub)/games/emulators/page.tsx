@@ -39,7 +39,7 @@ export default async function EmulatorsPage(props: PageProps<'/[locale]/[store]/
     <HubChrome
       section='games'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle
             title={t('emulators')}
             back={{ href: GAMES_HREF, label: words('back') }}
@@ -48,7 +48,7 @@ export default async function EmulatorsPage(props: PageProps<'/[locale]/[store]/
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-(--gutter) pb-6 lg:pb-8'>
+      <div className='mx-auto max-w-(--measure) px-(--gutter) pb-6 lg:pb-8'>
         {emulators.length === 0 ? (
           <EmptyState title={t('categoryEmptyTitle')} body={t('categoryEmptyBody', { category: t('emulators') })} />
         ) : (

@@ -30,9 +30,9 @@ const NEWS_ITEMS = 6
 
 /**
  * Every shelf below the hero skips its layout and paint until it comes near the viewport, as on the front. What skips its
- * paint also clips it, so the section has the gutter inside it: a shelf runs to the screen's edge, and not to the column's.
+ * paint also clips it, so the section bleeds as its shelf does: a shelf runs to the screen's edge, and not to the column's.
  */
-const BELOW_FOLD = '-mx-(--gutter) px-(--gutter) [content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
+const BELOW_FOLD = 'bleed [content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
 /** §20.6: chart cards two across below `lg`, four from it and five from `xl`; event cards three across from `lg`. */
 const CHART_COLUMNS = 'shelf-cols-2 lg:shelf-cols-4 xl:shelf-cols-5'

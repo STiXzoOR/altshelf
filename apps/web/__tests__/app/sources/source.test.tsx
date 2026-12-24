@@ -427,3 +427,11 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     expect(hrefs).toEqual([add, add, add])
   })
 })
+
+describe('the room a source page is laid out in', () => {
+  it('keeps its body to the measure, which its shelves count on to reach the edges of a wide screen', async () => {
+    const view = render(await SourcePage(params()))
+
+    expect(view.container.querySelector('[data-slot="source-detail"]')).toHaveClass('mx-auto', 'max-w-(--measure)')
+  })
+})

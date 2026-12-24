@@ -31,12 +31,12 @@ export default async function GamesPage(props: PageProps<'/[locale]/[store]/game
     <HubChrome
       section='games'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle title={t('games')} accessory={<StorePill known={store} />} />
         </div>
       }
     >
-      <div data-slot='games-body' className='mx-auto flex max-w-7xl flex-col gap-6 px-(--gutter) pb-6 lg:pb-8'>
+      <div data-slot='games-body' className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pb-6 lg:pb-8'>
         {await AppsFront({ scope: { only: 'games' }, store })}
       </div>
     </HubChrome>

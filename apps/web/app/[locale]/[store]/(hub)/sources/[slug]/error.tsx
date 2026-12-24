@@ -20,7 +20,7 @@ export default function StorefrontError(props: StorefrontErrorProps) {
   const words = useTranslations('source')
 
   return (
-    <div className='mx-auto max-w-7xl px-(--gutter) py-16'>
+    <div className='mx-auto max-w-(--measure) px-(--gutter) py-16'>
       <EmptyState
         title={words('errorTitle')}
         body={t('errorBody')}

@@ -56,7 +56,7 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
     <HubChrome
       section='games'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle
             title={t('games')}
             back={{ href: GAMES_HREF, label: words('back') }}
@@ -65,7 +65,7 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
         </div>
       }
     >
-      <div className='mx-auto max-w-7xl px-(--gutter) pt-1.25 pb-6 lg:pb-8'>
+      <div className='mx-auto max-w-(--measure) px-(--gutter) pt-1.25 pb-6 lg:pb-8'>
         {apps.total === 0 ? (
           <EmptyState title={t('categoryEmptyTitle')} body={t('categoryEmptyBody', { category: t('games') })} />
         ) : (

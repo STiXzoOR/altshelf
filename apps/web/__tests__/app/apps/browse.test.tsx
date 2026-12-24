@@ -124,7 +124,7 @@ describe('/apps', () => {
 
     expect(sections.length).toBeGreaterThan(3)
     for (const section of sections) {
-      expect(section).toHaveClass('[content-visibility:auto]', '-mx-(--gutter)', 'px-(--gutter)')
+      expect(section).toHaveClass('[content-visibility:auto]', 'bleed')
     }
   })
 
@@ -308,7 +308,7 @@ describe('an empty query', () => {
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).toHaveClass('sm:pb-3.75')
     // The strip keeps the gutter on a phone, as every other does, with 16 between cards.
     const strip = view.container.querySelector('[data-slot="hero-carousel"] [data-slot="shelf-list"]')
-    expect(strip).toHaveClass('px-6.25', 'shelf-gap-4')
+    expect(strip).toHaveClass('bleed', 'shelf-gap-4')
   })
 
   it('shows the list instead the moment the reader asks for a sort, a category or a word', async () => {

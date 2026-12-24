@@ -63,7 +63,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
     <HubChrome
       section='apps'
       hero={
-        <div className={cn('mx-auto flex max-w-7xl flex-col gap-4', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto flex max-w-(--measure) flex-col gap-4', PAGE_TITLE_INSET)}>
           <PageTitle title={t('versionHistory')} />
           <Lockup
             size={64}
@@ -77,7 +77,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
         </div>
       }
     >
-      <div className='mx-auto flex max-w-7xl flex-col gap-6 px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
+      <div className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         <VersionList versions={versions} />
       </div>
     </HubChrome>

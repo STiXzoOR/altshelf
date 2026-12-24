@@ -90,7 +90,7 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
     <HubChrome category={category}>
       {/* Not positioned: the wash measures against the chrome's root, and a positioned body would clip it to the centred
           column. */}
-      <div data-slot='category-body' className='mx-auto max-w-7xl px-(--gutter) pb-6 lg:pb-8'>
+      <div data-slot='category-body' className='mx-auto max-w-(--measure) px-(--gutter) pb-6 lg:pb-8'>
         <div data-slot='category-title'>
           <PageTitle title={title} accessory={<StorePill known={store} />} back={{ href: '/apps', label: t('back') }} />
         </div>

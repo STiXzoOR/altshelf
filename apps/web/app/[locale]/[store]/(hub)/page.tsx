@@ -55,9 +55,10 @@ const CATEGORY_SHELVES = 3
 /**
  * Every shelf below the fold skips its layout and paint until it comes near the viewport. The front is the one
  * page with sixteen hundred elements, and style and layout were a third of its blocking time on the preview; the
- * intrinsic size keeps the scrollbar honest while a shelf is skipped. The accessibility tree is unaffected.
+ * intrinsic size keeps the scrollbar honest while a shelf is skipped. The accessibility tree is unaffected. What
+ * skips its paint also clips it, so the section bleeds as its shelf does.
  */
-const BELOW_FOLD = '[content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
+const BELOW_FOLD = 'bleed [content-visibility:auto] [contain-intrinsic-size:auto_40rem]'
 
 /**
  * §19.3: whole cards across the column, as apps.apple.com fits them — one Today card on a phone, two on a tablet,
@@ -354,14 +355,14 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
     <HubChrome
       section='today'
       hero={
-        <div className={cn('mx-auto max-w-7xl', PAGE_TITLE_INSET)}>
+        <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle title={t('today')} accessory={<StorePill known={storeOf(params.store)} />} />
         </div>
       }
     >
       <div
         data-slot='front-stack'
-        className='mx-auto flex max-w-7xl flex-col gap-8 px-(--gutter) pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:pt-4 lg:pb-8'
+        className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-2 pb-6 sm:gap-7.5 sm:pt-6 lg:pt-4 lg:pb-8'
       >
         {await Front({ store: storeOf(params.store) })}
       </div>

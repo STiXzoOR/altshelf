@@ -496,9 +496,8 @@ describe("the token vocabulary is shadcn's", () => {
   })
 
   it('declares the utilities §20 names and no other', () => {
-    // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows, the 15px bleed
-    // that keeps a card's shadow out of the clip and the mask that fades the strip's edges — and the Today row,
-    // two cards with the first stretched beside a 400px one at 400px from `xl` (§20.6). `bleed` and `flood` take a
+    // The shelf utilities are a layout no step can express (§19.3, §20.6): the columns, the rows — and the Today
+    // row, two cards with the first stretched beside a 400px one at 400px from `xl` (§20.6). `bleed` and `flood` take a
     // shelf and a colour to the edges of the screen (redesign, amended 2026-12-23). The eleven type roles are iOS's
     // sizes, and the desktop's under `desktop` (redesign §4.2), one class per role so a component never names a size.
     // The artwork stroke is the 0.5px inset hairline every App Store icon carries (§20.3). The six materials are the glass control layer
@@ -509,8 +508,6 @@ describe("the token vocabulary is shadcn's", () => {
       'shelf-gap-*',
       'shelf-cols-*',
       'shelf-rows-*',
-      'shelf-bleed',
-      'shelf-mask',
       'bleed',
       'flood',
       'today-row',
