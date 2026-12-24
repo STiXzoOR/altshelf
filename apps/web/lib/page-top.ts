@@ -6,9 +6,10 @@ import { tintPair } from '@/lib/tint'
  * The colour at a page's very top, for `PageTop` to give to the body: Safari on an iPhone paints that behind the clock
  * while the page is at its top.
  *
- * A page cannot read its own pixels, so this lays the layers a header or a wash is painted from over each other, the way
- * the browser does. An icon's colours are the one thing it does not know: it takes the publisher's colour for them, and a
- * middle grey where there is none. A wash is nearly right for any icon. A header is brought to this colour at its edge.
+ * A page cannot read its own pixels, so this lays the layers a header or a wash is painted from over each other, the
+ * way the browser does. An icon's colours are the one thing it does not know: it takes the publisher's colour for them,
+ * and a middle grey where there is none. A wash is nearly right for any icon. A header is brought to this colour at its
+ * edge.
  *
  * It runs on the server, once for each header or card.
  */

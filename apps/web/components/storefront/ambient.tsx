@@ -14,7 +14,7 @@ interface Wash {
   art?: string | undefined
   /** The publisher's colour as the `--tint` pair, from `tintStyle`. The stylesheet's own where there is none. */
   tint?: React.CSSProperties | undefined
-  /** The colour at the wash's top edge in each scheme, from `washTop`, for the page to go on in behind an iPhone's clock. */
+  /** The colour at the wash's top edge in each scheme, from `washTop`, for behind an iPhone's clock. */
   top?: WashTop | undefined
 }
 
