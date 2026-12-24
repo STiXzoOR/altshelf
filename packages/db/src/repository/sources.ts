@@ -263,6 +263,18 @@ export const sources = {
       .orderBy(asc(sourcesTable.slug))
   },
 
+  /** When one source last answered with something that could be read, which its newest attempt may not have. */
+  async lastReachedAt(db: Db, sourceId: string): Promise<Date | null> {
+    const rows = await db
+      .select({ at: fetchLogTable.at })
+      .from(fetchLogTable)
+      .where(and(eq(fetchLogTable.sourceId, sourceId), inArray(fetchLogTable.status, REACHED)))
+      .orderBy(desc(fetchLogTable.at))
+      .limit(1)
+
+    return rows[0]?.at ?? null
+  },
+
   /** How many rows `directory` would list in total. A count is a different query from a page of rows. */
   async directoryTotal(db: Db, filter: DirectoryFilter): Promise<number> {
     const rows = await db

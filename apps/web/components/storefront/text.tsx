@@ -60,6 +60,13 @@ function linkify(text: string): React.ReactNode[] {
   )
 }
 
+/** Paragraphs, each without the empty lines around it. */
+const paragraphsOf = (text: string): readonly string[] =>
+  text
+    .replaceAll(/\r\n?/g, '\n')
+    .trim()
+    .split(/\n(?:[^\S\n]*\n)+/)
+
 export function Text(props: TextProps) {
   const bodyRef = React.useRef<HTMLParagraphElement>(null)
   const [isExpanded, setIsExpanded] = React.useState(false)
@@ -80,12 +87,23 @@ export function Text(props: TextProps) {
   const clamp = isExpanded ? 'none' : (props.clamp ?? 'none')
 
   return (
-    <div data-slot='text' data-expanded={isExpanded ? 'true' : undefined} className={cn('relative', props.className)}>
+    <div data-slot='text' data-expanded={isExpanded ? 'true' : undefined} className={cn(props.className)}>
       {/* On the prose rather than on the wrapper: the wrapper also holds the "more" control, which is our words
           in the reader's language, and marking it as the publisher's would have a screen reader say it in the
           wrong voice. */}
       <p ref={bodyRef} data-slot='text-body' lang={props.lang} className={textVariants({ clamp })}>
-        {linkify(props.children)}
+        {/* An empty line between two is a margin. As a line it would count towards the clamp, and a fold that fell on one
+            ended in an ellipsis alone. */}
+        {paragraphsOf(props.children).map((paragraph, index) => (
+          <span
+            // Positional by nature, as the links in it are.
+            key={`${index}-${paragraph}`}
+            data-slot='text-paragraph'
+            className={cn('block', index > 0 && 'mt-[1lh]')}
+          >
+            {linkify(paragraph)}
+          </span>
+        ))}
       </p>
       {clamp !== 'none' && doesOverflow && props.moreLabel !== undefined ? (
         <Button
@@ -93,7 +111,7 @@ export function Text(props: TextProps) {
           variant='link'
           size='sm'
           onClick={() => setIsExpanded(true)}
-          className='absolute end-0 bottom-0 bg-background'
+          className='relative mt-1 h-auto p-0 text-body font-normal after:absolute after:-inset-2'
         >
           {props.moreLabel}
         </Button>

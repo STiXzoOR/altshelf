@@ -1,64 +1,69 @@
 import { useFormatter, useTranslations } from 'next-intl'
-import { Item, ItemContent, ItemGroup } from '@altshelf/ui/components/item'
+import { Badge } from '@altshelf/ui/components/badge'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { Text } from '@/components/storefront/text'
 import type { VersionView } from '@/data/types'
 import { formatSize } from '@/i18n/size'
 
+/** What the list shows of a version. */
+export type VersionEntry = Pick<VersionView, 'version' | 'build' | 'date' | 'notes' | 'size'>
+
 /**
- * Everything a source has offered for one app, newest first (§19.7).
+ * Everything a source has offered for one app, newest first: on the page of its own, and in a desktop's dialog.
  *
- * Each release is the version and the date on one line, as apps.apple.com's Version History lays them, with the
- * notes beneath clamped to three lines behind a "more" control, and the size as a footnote. The build number is
- * never on screen — constraint 11 — but it keeps two entries with one version apart.
+ * Each release is the version and the date on one line, then its notes, folded after five lines, and the size as a
+ * footnote. The build number is never on screen — constraint 11 — but it keeps two entries with one version apart.
  *
- * The notes are the publisher's own words and carry no `lang`, because the feed format has no locale for them —
- * `docs/patterns/localisation.md` says to prefer the `localized*` bag where it matches and the parser has already
- * resolved that upstream.
+ * The notes are the publisher's own words and carry no `lang`, because the feed format has no locale for them.
  */
 interface VersionListProps {
-  versions: readonly VersionView[]
+  versions: readonly VersionEntry[]
+  /** Under the page's title, or under a dialog's, which is itself a second. */
+  level?: 2 | 3 | undefined
 }
 
 export function VersionList(props: VersionListProps) {
   const t = useTranslations('source')
+  const app = useTranslations('app')
   const format = useFormatter()
+  const Heading = `h${props.level ?? 2}` as const
 
   if (props.versions.length === 0) {
     return <EmptyState title={t('versionsEmptyTitle')} body={t('versionsEmptyBody')} />
   }
 
   return (
-    <ItemGroup data-slot='version-list' className='gap-3 lg:max-w-4xl lg:gap-0 lg:divide-y lg:divide-border/60'>
-      {props.versions.map((version) => (
-        <div key={`${version.version}-${version.build ?? ''}`} role='listitem'>
-          <Item
-            variant='outline'
-            className='items-start bg-card lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-5'
-          >
-            <ItemContent className='gap-2'>
-              <div className='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
-                <h2 className='text-title-3 font-semibold tabular-nums'>{version.version}</h2>
-                {version.date === undefined ? null : (
-                  <p data-slot='version-date' className='text-callout text-muted-foreground tabular-nums'>
-                    {format.dateTime(new Date(version.date), 'short')}
-                  </p>
-                )}
-              </div>
-              {version.notes === undefined ? null : (
-                <div data-slot='version-notes' className='text-body text-muted-foreground'>
-                  <Text clamp={3} moreLabel={t('more')}>
-                    {version.notes}
-                  </Text>
-                </div>
-              )}
-              {version.size === undefined ? null : (
-                <p className='text-callout text-muted-foreground tabular-nums'>{formatSize(format, version.size)}</p>
-              )}
-            </ItemContent>
-          </Item>
-        </div>
+    <ol data-slot='version-list' className='max-w-4xl'>
+      {props.versions.map((version, index) => (
+        <li
+          key={`${version.version}-${version.build ?? ''}`}
+          className='flex flex-col gap-1.5 border-b-[0.5px] border-border py-4 first:pt-0 last:border-0'
+        >
+          <div className='flex items-center gap-2'>
+            <Heading className='min-w-0 text-title-3 font-semibold wrap-anywhere tabular-nums'>
+              {version.version}
+            </Heading>
+            {index === 0 ? <Badge variant='trust'>{t('newest')}</Badge> : null}
+            {version.date === undefined ? null : (
+              <p data-slot='version-date' className='ms-auto shrink-0 text-callout text-muted-foreground tabular-nums'>
+                {format.dateTime(new Date(version.date), 'short')}
+              </p>
+            )}
+          </div>
+          <div data-slot='version-notes' className='text-body'>
+            {version.notes === undefined ? (
+              <p className='text-muted-foreground'>{app('whatsNewEmpty')}</p>
+            ) : (
+              <Text clamp={5} moreLabel={t('more')}>
+                {version.notes}
+              </Text>
+            )}
+          </div>
+          {version.size === undefined ? null : (
+            <p className='text-callout text-muted-foreground tabular-nums'>{formatSize(format, version.size)}</p>
+          )}
+        </li>
       ))}
-    </ItemGroup>
+    </ol>
   )
 }

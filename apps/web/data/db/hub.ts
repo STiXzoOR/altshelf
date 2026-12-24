@@ -48,6 +48,7 @@ import {
   type VersionView
 } from '../types.ts'
 import { instantOf } from './instant.ts'
+import { lastReachedOf } from './last-reached.ts'
 import { scopeOf } from './store-scope.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
@@ -219,6 +220,9 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
   return { sources: rows.map(toSourceView), total }
 }
 
+/** As Games lists them: an emulator is a game first. */
+const isEmulator = (entry: CatalogRow): boolean => entry.emulator && entry.category === 'games'
+
 export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | null> {
   const db = handle()
   const entry = await catalog.byBundleId(db, bundleId)
@@ -241,11 +245,16 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
       listing: toCatalogListing(entry),
       localized: {},
       screenshots: [],
+      versionCount: 0,
+      privacy: {},
+      isEmulator: isEmulator(entry),
       carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
     }
   }
 
   const detail = toAppDetail(row, canonical.source, await versions.forApp(db, canonical.source.id, bundleId))
+
+  const lastReachedAt = await lastReachedOf(db, canonical.source)
 
   return {
     listing: withRowBlur(detail.listing, entry),
@@ -254,6 +263,10 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
     localized: detail.localized,
     screenshots: detail.screenshots,
+    versionCount: detail.versionCount,
+    privacy: detail.privacy,
+    isEmulator: isEmulator(entry),
+    ...(lastReachedAt === undefined ? {} : { lastReachedAt }),
     carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
   }
 }

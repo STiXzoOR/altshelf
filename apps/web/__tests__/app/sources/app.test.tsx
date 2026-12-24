@@ -69,14 +69,17 @@ describe('an app page', () => {
     expect(screen.queryByText('games')).toBeNull()
   })
 
-  it('explains what the app asked for rather than listing keys', async () => {
+  it('names what the app may ask for rather than listing keys', async () => {
     render(await AppPage(params()))
-    expect(screen.getByRole('heading', { name: 'Privacy and permissions' })).toBeInTheDocument()
+    const information = within(screen.getByRole('region', { name: 'Information' }))
+
+    expect(information.getByText('May ask for').nextElementSibling).toHaveTextContent('Camera')
+    expect(document.body).not.toHaveTextContent('UsageDescription')
   })
 
   it('links to the rest of the version history', async () => {
     render(await AppPage(params()))
-    expect(screen.getByRole('link', { name: /Version history/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Version History/ })).toHaveAttribute(
       'href',
       `/sources/${SLUG}/apps/${BUNDLE_ID}/versions`
     )
@@ -96,7 +99,7 @@ describe('an app page', () => {
 
 /** Milestone 4b (§19.7): the source's app page is the canonical product page, with Get from this source. */
 describe("the source's app page as the product page", () => {
-  it('opens with the hero as the chrome’s large title, with Get from this source and Share, and no carriers', async () => {
+  it('opens with the hero as the chrome’s large title, with Get from this source and the link to copy, and no carriers', async () => {
     const view = render(await AppPage(params()), { device: 'phone' })
     const hero = view.container.querySelector<HTMLElement>('[data-slot="hero"]')
     const body = view.container.querySelector<HTMLElement>('[data-slot="app-detail"]')
@@ -107,7 +110,7 @@ describe("the source's app page as the product page", () => {
       'aria-haspopup',
       'dialog'
     )
-    expect(within(hero as HTMLElement).getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(within(hero as HTMLElement).getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
     expect(within(hero as HTMLElement).getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/sources/${SLUG}`)
     // The hero is the chrome's large title, so the sentinel under it decides when the nav bar takes the name over.
     expect(

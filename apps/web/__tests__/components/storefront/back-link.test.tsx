@@ -21,6 +21,12 @@ function press(init: MouseEventInit = {}) {
 }
 
 describe('back-link', () => {
+  it('draws its arrow at 22, which a button around it would make 16 without a size class', () => {
+    render(<BackLink href='/apps' label='Back' />)
+
+    expect(screen.getByRole('link', { name: 'Back' }).querySelector('svg')).toHaveClass('size-5.5')
+  })
+
   it('is a link to the page above, so it works before any script does', () => {
     render(<BackLink href='/apps' label='Back' />)
 

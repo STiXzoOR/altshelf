@@ -24,13 +24,12 @@ test('the region the toasts stand in is off the screen until there is one, and w
 })
 
 test('a toast stands at the top of an app page, and under the product bar once that has come', async ({ page }) => {
-  // No share sheet and a clipboard that says yes, so that Share copies and says so, on any browser.
+  // A clipboard that says yes, on any browser.
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', { value: undefined })
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } })
   })
   await page.goto('/sources/stix')
-  await page.getByRole('main').getByRole('button', { name: 'Share' }).first().tap()
+  await page.getByRole('main').getByRole('button', { name: 'Copy link' }).first().tap()
   await expect(page.locator('[data-slot="toast"]')).toBeVisible()
   // A finger on it, which keeps it for as long as the test looks.
   await page.locator('[data-slot="toast"]').dispatchEvent('pointerenter', { pointerType: 'mouse' })

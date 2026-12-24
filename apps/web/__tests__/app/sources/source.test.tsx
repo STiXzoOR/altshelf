@@ -123,7 +123,7 @@ describe('the source page as the product page', () => {
     return within(hero)
   }
 
-  it("opens as the App Store's product page: the tinted hero with its icon at hero size, the name at the header role, the subtitle, the meta line, Add and Share on the tint", async () => {
+  it("opens as the App Store's product page: the tinted hero with its icon at hero size, the name at the header role, the subtitle, the meta line, Add and the link to copy on the tint", async () => {
     const view = render(await SourcePage(params()), { device: 'phone' })
     const hero = heroOf(view)
 
@@ -136,7 +136,7 @@ describe('the source page as the product page', () => {
       view.container.querySelector('[data-slot="hero"] [data-slot="source-icon"][data-size="hero"]')
     ).not.toBeNull()
     expect(hero.getByRole('button', { name: 'Add STiX Apps' })).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(hero.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(hero.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="source-title"]')).toBeNull()
     // The way back is the directory, and the bar a phone gets once the header has gone offers the same Add.
     expect(hero.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources')

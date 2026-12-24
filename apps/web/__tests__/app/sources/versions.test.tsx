@@ -30,7 +30,7 @@ afterEach(() => {
 describe('the version history', () => {
   it('titles the page for the app it is about', async () => {
     render(await VersionsPage(params()))
-    expect(screen.getByRole('heading', { level: 1, name: 'Version history' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Version History' })).toBeInTheDocument()
   })
 
   it('lists every version the feed offered, newest first', async () => {

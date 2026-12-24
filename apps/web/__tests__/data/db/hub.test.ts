@@ -336,6 +336,37 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
+  it('says what a canonical app may ask for, whether it is an emulator, and how many versions there are', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedVersion(db, { version: '1.7', position: 0 })
+      await seedVersion(db, { version: '1.6', position: 1 })
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      const app = await canonicalAppOf(BUNDLE_ID)
+
+      expect(app?.privacy).toEqual({ NSCameraUsageDescription: 'To scan.' })
+      expect(app?.isEmulator).toBe(true)
+      expect(app?.versionCount).toBe(2)
+      expect(app).not.toHaveProperty('lastReachedAt')
+    })
+  })
+
+  it('says when the recommended source was last read, once it no longer can be', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { status: 'error', consecutiveFailures: 2 })
+      await seedApp(db)
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'stix.example', at: new Date('2026-09-01T00:00:00.000Z'), status: 'unchanged' },
+        { sourceId: 'stix.example', at: new Date('2026-09-03T00:00:00.000Z'), status: 'http-error' }
+      ])
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      expect((await canonicalAppOf(BUNDLE_ID))?.lastReachedAt).toBe('2026-09-01T00:00:00.000Z')
+    })
+  })
+
   // YouTube stood under Photo & Video while its own page said Other and linked to it.
   it('gives a canonical app the category its shelf has, not the one its feed declared', async () => {
     await withCatalogDb(async (db) => {

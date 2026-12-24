@@ -112,7 +112,6 @@ describe('appOf', () => {
       const detail = await appOf(SLUG, BUNDLE_ID)
       expect(detail?.latest?.version).toBe('1.7')
       expect(detail?.description).toBe('An all-in-one emulator.')
-      expect(detail?.entitlements).toEqual(['com.apple.developer.jit'])
       expect(detail?.privacy).toEqual({ NSCameraUsageDescription: 'To scan.' })
       expect(detail?.screenshots).toHaveLength(1)
     })

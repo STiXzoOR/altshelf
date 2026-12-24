@@ -27,6 +27,8 @@ interface SensitiveProps {
   revealLabel: string
   /** Show the words beside the glyph. For a surface with room: a hero, an editorial card. */
   labelled?: boolean | undefined
+  /** Told when the reader lifts it, for the same picture shown again beside it. */
+  onReveal?: (() => void) | undefined
   className?: string | undefined
 }
 
@@ -49,7 +51,10 @@ export function Sensitive(props: SensitiveProps) {
         <Button
           data-slot='sensitive-reveal'
           variant='secondary'
-          onClick={revealed.setTrue}
+          onClick={() => {
+            revealed.setTrue()
+            props.onReveal?.()
+          }}
           className='absolute inset-0 hidden size-full rounded-none in-data-[nsfw=blur]:inline-flex'
         >
           <Icon icon={ViewOffSlashIcon} size={20} strokeWidth={2} />

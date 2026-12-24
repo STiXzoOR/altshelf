@@ -53,10 +53,13 @@ export async function getActions(options: GetActionsOptions): Promise<GetActions
 
   const isApp = options.target.kind === 'app'
   const label = isApp ? source('get') : t('add')
+  const [only, ...others] = storesOf(resolved)
   const note =
-    store === 'all'
-      ? t(isApp ? 'opensInAny' : 'addsToAny')
-      : t(isApp ? 'opensIn' : 'addsTo', { store: app(STORE_NAME_KEYS[store]) })
+    isApp && store === 'all' && only !== undefined && others.length === 0
+      ? t('needs', { store: app(STORE_NAME_KEYS[only]) })
+      : store === 'all'
+        ? t(isApp ? 'opensInAny' : 'addsToAny')
+        : t(isApp ? 'opensIn' : 'addsTo', { store: app(STORE_NAME_KEYS[store]) })
 
   return {
     actions: <GetButton target={options.target} resolved={resolved} label={label} tone='header' />,

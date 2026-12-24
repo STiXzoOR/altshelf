@@ -456,3 +456,29 @@ describe('sources.withLastReached', () => {
     })
   })
 })
+
+describe('sources.lastReachedAt', () => {
+  it('is the newest fetch that was answered, changed or not, and not the newest attempt', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await seed(db, { id: 'b.example', slug: 'beta' })
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'a.example', at: new Date(Date.UTC(2026, 11, 1)), status: 'ok' },
+        { sourceId: 'a.example', at: new Date(Date.UTC(2026, 11, 5)), status: 'unchanged' },
+        { sourceId: 'a.example', at: new Date(Date.UTC(2026, 11, 9)), status: 'http-error' },
+        { sourceId: 'b.example', at: new Date(Date.UTC(2026, 11, 8)), status: 'ok' }
+      ])
+
+      expect(await sources.lastReachedAt(db, 'a.example')).toEqual(new Date(Date.UTC(2026, 11, 5)))
+    })
+  })
+
+  it('is null for a source that never was', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'a.example', slug: 'alpha' })
+      await db.insert(fetchLogTable).values({ sourceId: 'a.example', at: new Date(), status: 'dns' })
+
+      expect(await sources.lastReachedAt(db, 'a.example')).toBeNull()
+    })
+  })
+})

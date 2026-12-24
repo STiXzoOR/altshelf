@@ -313,10 +313,10 @@ describe('hero', () => {
     expect(heroIn(view.container)).toHaveClass('bg-tint')
   })
 
-  it('says which build it is when the listing is a beta', () => {
-    render(<Hero variant='app' title='Delta' badge='Beta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
+  it('gives a phone’s words the room its icon leaves, so the icon stands under the buttons and not lower', () => {
+    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' />} />)
 
-    expect(screen.getByText('Beta')).toBeInTheDocument()
+    expect(view.container.querySelector('[data-slot="hero-words"]')).toHaveClass('grid', 'flex-1')
   })
 
   it('puts the subtitle and the meta line under the name, and the actions in their own row', () => {
@@ -391,7 +391,6 @@ describe('hero', () => {
             subtitle='Classic games, one app'
             tint='oklch(0.4 0.15 260)'
             art={ART}
-            badge='Beta'
             actions={<button type='button'>Get</button>}
             icon={<AppIcon app={DELTA.app} size='hero' />}
           />

@@ -41,6 +41,8 @@ export interface SourceDetail extends SourceView {
   sensitive: boolean
   /** When the indexer last read the feed, as an ISO instant. Absent for a source no run has reached. */
   lastIndexedAt?: string
+  /** When it last answered with something that could be read. Only for one that no longer does, and once did. */
+  lastReachedAt?: string
 }
 
 /** One entry in an app's version history. */
@@ -75,9 +77,10 @@ export interface AppDetail {
   tint?: string
   beta: boolean
   latest?: VersionView
+  /** How many versions its source lists. With one there is no history to read. */
+  versionCount: number
   screenshots: readonly Screenshot[]
-  /** The keys the feed declared. `@altshelf/core/permissions` turns them into sentences. */
-  entitlements: readonly string[]
+  /** What it may ask its reader for, by key. `@altshelf/core/permissions` turns them into words. */
   privacy: Readonly<Record<string, string>>
   localized: LocalizedBag
 }
@@ -147,12 +150,7 @@ function toLocalizedBag(value: unknown): LocalizedBag {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** The parser stores `{ entitlements, privacy }` in one column, so both readers start from the same object. */
-const asEntitlements = (permissions: unknown): readonly string[] =>
-  isRecord(permissions) && Array.isArray(permissions['entitlements'])
-    ? permissions['entitlements'].filter((entry): entry is string => typeof entry === 'string')
-    : []
-
+/** The parser stores `{ entitlements, privacy }` in one column. What the system grants an app is not shown. */
 function asPrivacy(permissions: unknown): Readonly<Record<string, string>> {
   const privacy = isRecord(permissions) ? permissions['privacy'] : undefined
   if (!isRecord(privacy)) {
@@ -178,7 +176,7 @@ export function toSourceView(row: SourceRow): SourceView {
   }
 }
 
-export function toSourceDetail(row: SourceDetailRow): SourceDetail {
+export function toSourceDetail(row: SourceDetailRow, lastReachedAt?: string): SourceDetail {
   return {
     ...toSourceView(row),
     ...(row.subtitle === null ? {} : { subtitle: row.subtitle }),
@@ -189,7 +187,8 @@ export function toSourceDetail(row: SourceDetailRow): SourceDetail {
     feedUrl: row.url,
     hasPalApp: row.hasPalApp,
     sensitive: row.feedNsfw || row.flags.includes('nsfw'),
-    ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() })
+    ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() }),
+    ...(lastReachedAt === undefined ? {} : { lastReachedAt })
   }
 }
 
@@ -241,8 +240,8 @@ export function toAppDetail(app: AppRow, source: LabellingSource, versions: read
     ...(app.tint === null ? {} : { tint: app.tint }),
     beta: app.beta,
     ...(latest === undefined ? {} : { latest: toVersionView(latest) }),
+    versionCount: versions.length,
     screenshots: asScreenshots(app.screenshots),
-    entitlements: asEntitlements(app.permissions),
     privacy: asPrivacy(app.permissions),
     localized: toLocalizedBag(app.localized)
   }

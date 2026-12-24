@@ -1,133 +1,140 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import type { Screenshot } from '@altshelf/constants/catalog'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
+import { DESKTOP_QUERY } from '@altshelf/ui/lib/device-class'
 import { Screenshots } from '@/components/storefront/screenshots'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
-/**
- * Replaces about twenty-five lines of hand-written tablist keyboard handling with UI SDK `Tabs`. The arrow keys
- * and Home/End come with the primitive; the Astro version supported none of them.
- */
+/** Preview: one shelf of a publisher's screenshots, in which every picture keeps its own shape. */
 
-const SHOTS = DELTA.app.screenshots ?? []
-const ONE_DEVICE = SHOTS.filter((shot) => shot.device === 'iphone')
-
-const LABELS = { iphone: 'iPhone', ipad: 'iPad' }
+const HOST = 'https://raw.githubusercontent.com/example/altsource/main'
+const PORTRAIT: Screenshot = { url: `${HOST}/tall.png`, width: 1000, height: 2000, device: 'iphone' }
+const LANDSCAPE: Screenshot = { url: `${HOST}/wide.png`, width: 2000, height: 1000, device: 'iphone' }
+const UNMEASURED: Screenshot = { url: `${HOST}/unknown.png` }
 
 beforeEach(() => stubMatchMediaAtWidth(1280))
 afterEach(() => vi.unstubAllGlobals())
 
-function renderShots(shots = SHOTS) {
-  return render(
-    <Screenshots screenshots={shots} appName='Delta' label='Screenshots' deviceLabels={LABELS} closeLabel='Close' />
+const show = (screenshots: readonly Screenshot[] = DELTA.app.screenshots ?? [], sensitive = false) =>
+  render(
+    <Screenshots
+      screenshots={screenshots}
+      title='Preview'
+      names={screenshots.map((_, index) => `Delta, screenshot ${index + 1}`)}
+      closeLabel='Close'
+      sensitive={sensitive}
+      revealLabel='Show this artwork'
+    />
   )
+
+const imageOf = (view: ReturnType<typeof show>): HTMLImageElement => {
+  const image = view.container.querySelector<HTMLImageElement>('[data-slot="screenshot-image"]')
+  expect(image).not.toBeNull()
+  return image as HTMLImageElement
 }
 
 describe('screenshots', () => {
-  it('offers a tab per device family when the publisher shipped both', () => {
-    renderShots()
+  it('is one shelf under its title, an iPad’s after an iPhone’s, with no tabs to choose between them', () => {
+    show([{ ...PORTRAIT, url: `${HOST}/ipad.png`, device: 'ipad' }, PORTRAIT])
 
-    expect(screen.getByRole('tab', { name: 'iPhone' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'iPad' })).toBeInTheDocument()
-  })
-
-  it('offers no tablist at all when there is only one family', () => {
-    // A tablist with one tab is a control that chooses between one thing.
-    renderShots(ONE_DEVICE)
-
+    expect(screen.getByRole('heading', { level: 2, name: 'Preview' })).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).toBeNull()
-    expect(screen.getAllByRole('img')).toHaveLength(ONE_DEVICE.length)
+    const shelf = screen.getByRole('group', { name: 'Preview' })
+    const pictures = [...shelf.querySelectorAll('img')].map((image) => image.getAttribute('src') ?? '')
+    expect(pictures).toHaveLength(2)
+    expect(decodeURIComponent(pictures[0]!)).toContain('tall.png')
   })
 
-  it('moves between tabs with the arrow keys, which the original could not', async () => {
-    renderShots()
-    await userEvent.click(screen.getByRole('tab', { name: 'iPhone' }))
-    await userEvent.keyboard('{ArrowRight}')
+  it('names each picture once, on what opens it', () => {
+    show([PORTRAIT, LANDSCAPE])
 
-    expect(screen.getByRole('tab', { name: 'iPad' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Delta, screenshot 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delta, screenshot 2' })).toBeInTheDocument()
+    // Words in the image would be painted in an empty box while it loads, and where it never does.
+    expect(screen.queryByAltText(/screenshot/)).toBeNull()
   })
 
-  it('describes each shot rather than leaving a reader a row of blank images', () => {
-    renderShots(ONE_DEVICE)
+  it('keeps a tall one at the shelf’s height and a wide one at its own width', () => {
+    const tall = show([PORTRAIT])
+    expect(tall.container.querySelector('[data-slot="screenshot"]')).toHaveClass(
+      'h-[min(433px,58dvh)]',
+      'desktop:h-125'
+    )
+    tall.unmount()
 
-    expect(screen.getByAltText('Delta iPhone screenshot 1')).toBeInTheDocument()
-    expect(screen.getByAltText('Delta iPhone screenshot 2')).toBeInTheDocument()
+    const wide = show([LANDSCAPE]).container.querySelector<HTMLElement>('[data-slot="screenshot"]')
+    expect(wide).toHaveClass('w-[min(80vw,480px)]', 'desktop:w-140')
+    expect(wide?.style.aspectRatio).toBe('2000 / 1000')
   })
 
-  it('declares the width every shot will be painted at', () => {
-    const view = renderShots(ONE_DEVICE)
+  it.each([
+    ['a tall one', PORTRAIT, `${DESKTOP_QUERY} 250px, 217px`],
+    ['a wide one', LANDSCAPE, `${DESKTOP_QUERY} 560px, (width >= 600px) 480px, 80vw`]
+  ])('asks for %s at the width it is drawn at', (_shape, shot, sizes) => {
+    expect(imageOf(show([shot]))).toHaveAttribute('sizes', sizes)
+  })
 
-    for (const image of view.container.querySelectorAll('img')) {
-      expect(image).toHaveAttribute('sizes')
+  it('draws one of no known size without guessing at its shape', () => {
+    expect(imageOf(show([UNMEASURED]))).toHaveAttribute('src', UNMEASURED.url)
+  })
+
+  it('takes a picture that failed off the shelf, and the section with the last of them', () => {
+    const view = show([PORTRAIT, LANDSCAPE])
+    const section = view.container.querySelector('[data-slot="screenshots"]')
+
+    for (const item of view.container.querySelectorAll('[data-slot="screenshot-item"]')) {
+      expect(item).toHaveClass('has-[img[data-broken]]:hidden')
     }
+    expect(section).toHaveClass('not-has-[img:not([data-broken])]:hidden')
   })
 
   it('opens the one that was pressed', async () => {
-    renderShots(ONE_DEVICE)
-    await userEvent.click(screen.getByRole('button', { name: 'Delta iPhone screenshot 2' }))
+    show([PORTRAIT, LANDSCAPE])
+    await userEvent.click(screen.getByRole('button', { name: 'Delta, screenshot 2' }))
 
-    expect(await screen.findByRole('dialog')).toHaveAccessibleName('Delta iPhone screenshot 2')
+    const dialog = await screen.findByRole('dialog', { name: 'Delta, screenshot 2' })
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', LANDSCAPE.url)
+  })
+
+  it('blurs a mature app’s until the reader lifts it, one by one', async () => {
+    const view = show([PORTRAIT, LANDSCAPE], true)
+
+    expect(view.container.querySelectorAll('[data-slot="screenshot"]')).toHaveLength(2)
+    for (const shot of view.container.querySelectorAll('[data-slot="screenshot"]')) {
+      expect(shot.closest('[data-slot="sensitive-content"]')).not.toBeNull()
+    }
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Show this artwork' })[0]!)
+    expect(screen.getAllByRole('button', { name: 'Show this artwork' })).toHaveLength(1)
+  })
+
+  it('blurs one in the lightbox too, unless the reader has lifted it already', async () => {
+    show([PORTRAIT, LANDSCAPE], true)
+
+    // A keyboard reaches a picture under its blur.
+    screen.getByRole('button', { name: 'Delta, screenshot 2' }).focus()
+    await userEvent.keyboard('{Enter}')
+    const blurred = await screen.findByRole('dialog')
+    expect(within(blurred).getByRole('button', { name: 'Show this artwork' })).toBeInTheDocument()
+    await userEvent.click(within(blurred).getByRole('button', { name: 'Close' }))
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Show this artwork' })[0]!)
+    await userEvent.click(screen.getByRole('button', { name: 'Delta, screenshot 1' }))
+    const lifted = await screen.findByRole('dialog', { name: 'Delta, screenshot 1' })
+    expect(within(lifted).queryByRole('button', { name: 'Show this artwork' })).toBeNull()
   })
 
   it('renders nothing at all when the publisher shipped none', () => {
-    const view = renderShots([])
-
-    expect(view.container).toBeEmptyDOMElement()
+    expect(show([]).container).toBeEmptyDOMElement()
   })
 
   it('has no axe violations', async () => {
-    const view = renderShots()
-    const results = await axe(view.container)
+    const view = show([PORTRAIT, LANDSCAPE], true)
 
-    expect(results.violations.map((violation) => violation.id)).toEqual([])
-  })
-})
-
-/** Milestone 4b (§19.3): the App Store's sizes, and the device line under the strip. */
-describe('screenshots at the App Store’s sizes', () => {
-  it('fixes the strip’s height and lets each shot keep its own width, as the App Store does', () => {
-    // apps.apple.com sizes every screenshot in a strip to one height — 563px at 1440 — and a landscape shot is
-    // simply wider. Sized by width, a landscape shot became a short tile beside tall ones.
-    const view = renderShots(ONE_DEVICE)
-    const tile = view.container.querySelector('[data-slot="screenshot"]')
-
-    // apps.apple.com at 1440: 260 × 563 for a portrait shot, rounded at 17; the phone keeps 312.
-    expect(tile).toHaveClass('h-78', 'lg:h-140.75', 'w-auto')
-    expect(tile).not.toHaveClass('w-36', 'lg:w-64', 'lg:h-136')
-    expect(tile?.querySelector('img')).toHaveClass('h-full', 'w-auto', 'rounded-xl', 'artwork-stroke')
-    expect(tile?.querySelector('img')).not.toHaveClass('lg:rounded-2xl', 'ring-1')
-  })
-
-  it('holds a portrait shot’s width for an image that has not loaded, and never grows past the column', () => {
-    // A lazy image has no width until it loads, and a tile sized by its image would be two pixels wide — the strip
-    // lost its length and the shots past the fold never scrolled into view to load. A landscape shot at the strip's
-    // height would be wider than the column; it is clipped at the column instead.
-    const view = renderShots(ONE_DEVICE)
-    const tile = view.container.querySelector('[data-slot="screenshot"]')
-
-    expect(tile).toHaveClass('min-w-32', 'lg:min-w-65', 'max-w-full', 'bg-muted')
-    expect(tile).not.toHaveClass('lg:min-w-60')
-    expect(tile?.querySelector('img')).toHaveClass('max-w-full', 'object-cover')
-  })
-
-  it('names the devices under the strip, as the App Store does', () => {
-    const both = renderShots()
-    expect(both.container.querySelector('[data-slot="screenshots-devices"]')).toHaveTextContent('iPhone, iPad')
-    both.unmount()
-
-    const one = renderShots(ONE_DEVICE)
-    expect(one.container.querySelector('[data-slot="screenshots-devices"]')).toHaveTextContent('iPhone')
-    expect(one.container.querySelector('[data-slot="screenshots-devices"]')).not.toHaveTextContent('iPad')
-  })
-
-  it('draws the device line as the App Store does: body size in the secondary label over a hairline, 15px under the strip', () => {
-    const view = renderShots(ONE_DEVICE)
-    const line = view.container.querySelector('[data-slot="screenshots-devices"]')
-
-    expect(line).toHaveClass('mt-3.75', 'pb-2.5', 'border-b', 'border-border', 'text-body', 'text-muted-foreground')
-    expect(line).not.toHaveClass('text-sm', 'border-border/60')
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
   })
 })

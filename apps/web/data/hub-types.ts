@@ -91,6 +91,14 @@ export interface CanonicalApp {
   /** The publisher's words by locale, so the page can render the one matching the request and say which it is. */
   localized: LocalizedBag
   screenshots: readonly Screenshot[]
+  /** How many versions the canonical source lists. */
+  versionCount: number
+  /** What it may ask for, as in `AppDetail`. */
+  privacy: Readonly<Record<string, string>>
+  /** Whether Games lists it among the emulators (CONTEXT.md). */
+  isEmulator: boolean
+  /** When the canonical source was last read, as an ISO instant. Only where it no longer can be, and once was. */
+  lastReachedAt?: string
   carriers: readonly CarrierView[]
 }
 

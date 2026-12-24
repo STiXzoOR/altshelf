@@ -43,7 +43,7 @@ export function BackLink(props: BackLinkProps) {
       onClick={goBack}
       className={props.className}
     >
-      <Icon icon={ArrowLeft01Icon} size={22} strokeWidth={2.4} />
+      <Icon icon={ArrowLeft01Icon} size={22} strokeWidth={2.4} className='size-5.5' />
     </IntentLink>
   )
 }

@@ -18,3 +18,15 @@ export function formatSize(formatter: Formatter, bytes: number): string {
 
   return formatter.number(bytes / (isLarge ? 1_000_000_000 : 1_000_000), isLarge ? 'sizeLarge' : 'size')
 }
+
+interface SizeParts {
+  figure: string
+  unit?: string | undefined
+}
+
+/** A worded size as its figure and its unit, for a place that puts one over the other. */
+export function splitSize(size: string): SizeParts {
+  const [figure, unit] = size.split(/\s/u)
+
+  return { figure: figure ?? size, unit }
+}

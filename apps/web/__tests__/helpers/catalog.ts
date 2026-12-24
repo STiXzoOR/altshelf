@@ -52,8 +52,8 @@ export const APP: AppDetail = {
   tint: 'oklch(0.6 0.2 20)',
   beta: false,
   latest: LATEST,
+  versionCount: 3,
   screenshots: DELTA.app.screenshots ?? [],
-  entitlements: ['com.apple.developer.jit'],
   privacy: { NSCameraUsageDescription: 'To scan a controller pairing code.' }
 }
 

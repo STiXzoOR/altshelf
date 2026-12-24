@@ -115,8 +115,6 @@
     "ribbonTrust": "Vertrauen",
     "get": "Laden",
     "back": "Zurück",
-    "share": "Teilen",
-    "copiedLink": "Link kopiert",
     "featured": "Empfohlen",
     "news": "Neuigkeiten",
     "apps": "Apps",
@@ -151,7 +149,10 @@
     "metaNews": "Ankündigungen von {name}.",
     "metaVersions": "Alle Versionen von {app}, die {name} veröffentlicht hat.",
     "metaVersionsTitle": "Versionsverlauf — {app}",
-    "addAnyway": "Diese Quelle trotzdem hinzufügen"
+    "addAnyway": "Diese Quelle trotzdem hinzufügen",
+    "newest": "Neueste",
+    "versionsEmptyTitle": "Kein Versionsverlauf",
+    "versionsEmptyBody": "Diese Quelle nennt nur die aktuelle Version."
   },
   "labels": {
     "mature": "Nur für Erwachsene",
@@ -164,18 +165,13 @@
   "app": {
     "beta": "Beta",
     "back": "Zurück",
-    "share": "Teilen",
-    "copiedLink": "Link kopiert",
-    "metaFree": "Gratis",
     "whatsNew": "Neue Funktionen",
     "information": "Informationen",
     "compatibility": "Kompatibilität",
-    "availableOn": "Verfügbar auf",
     "version": "Version",
     "size": "Größe",
     "developer": "Entwickler",
     "category": "Kategorie",
-    "updated": "Aktualisiert",
     "unavailableOn": "Nicht verfügbar für {store}",
     "clientFeather": "Feather",
     "clientLivecontainer": "LiveContainer",
@@ -190,7 +186,32 @@
     "categoryUtilities": "Dienstprogramme",
     "getFrom": "{name} von {source} laden",
     "unavailable": "AltShelf weiß nicht, welcher Store diese App installiert",
-    "switchTo": "Zu {store} wechseln"
+    "switchTo": "Zu {store} wechseln",
+    "sourceUnreadSince": "AltShelf konnte {name} seit dem {date} nicht lesen. Zu sehen ist, was dort zuletzt stand.",
+    "sourceUnreadYet": "AltShelf hat {name} noch nicht gelesen.",
+    "whatsNewEmpty": "Zu dieser Version gibt es keine Angaben.",
+    "versionLabel": "Version {version}",
+    "requires": "Erfordert",
+    "requiresOs": "iOS {version}",
+    "orLater": "oder neuer",
+    "emulator": "Emulator",
+    "sideloaded": "Sideload",
+    "preview": "Vorschau",
+    "screenshotName": "{name}, Bildschirmfoto {position}",
+    "source": "Quelle",
+    "compatibilityValue": "Erfordert iOS {version} oder neuer.",
+    "installsWith": "Installierbar mit",
+    "mayAskFor": "Fragt eventuell nach",
+    "moreFrom": "Mehr von {name}",
+    "moreEmulators": "Weitere Emulatoren",
+    "report": "Diese App melden",
+    "availableFrom": "Verfügbar in",
+    "recommended": "Empfohlen",
+    "otherCarriers": "{count, plural, one {In # weiteren Quelle gelistet} other {In # weiteren Quellen gelistet}}",
+    "carriersTitle": "{name} gibt es in {count, plural, one {# Quelle} other {# Quellen}}",
+    "carriersLine": "„Laden“ nimmt die empfohlene, außer dein Store kann sie nicht installieren.",
+    "whyRecommended": "Die Hinweise gelten für die Kopie der jeweiligen Quelle und nicht für {name} selbst. AltShelf empfiehlt die Kopie der Quelle mit dem höchsten Vertrauen, dann die neueste, dann die der Quelle mit den meisten Apps.",
+    "atAGlance": "Auf einen Blick"
   },
   "about": {
     "title": "Über AltShelf",
@@ -332,6 +353,7 @@
     "download": "App-Datei laden",
     "downloadLine": "Für AltServer oder Sideloadly",
     "misfit": "{name} lässt sich nicht mit {store} installieren. Wähle unten einen anderen Installer.",
-    "misfitOne": "{name} lässt sich nicht mit {store} installieren. Dafür brauchst du {only}."
+    "misfitOne": "{name} lässt sich nicht mit {store} installieren. Dafür brauchst du {only}.",
+    "needs": "Benötigt {store}"
   }
 }

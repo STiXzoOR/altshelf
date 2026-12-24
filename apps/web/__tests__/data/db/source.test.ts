@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourceOf } from '@/data/db/source'
 import { seedSource, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
 
@@ -28,6 +29,18 @@ describe('sourceOf', () => {
         hasPalApp: false,
         sensitive: false
       })
+    })
+  })
+
+  it('says when it was last read once it no longer can be, and not when it was last asked', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { status: 'error', lastFetchedAt: new Date('2026-09-03T00:00:00.000Z') })
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'stix.example', at: new Date('2026-09-01T00:00:00.000Z'), status: 'ok' },
+        { sourceId: 'stix.example', at: new Date('2026-09-03T00:00:00.000Z'), status: 'dns' }
+      ])
+
+      expect((await sourceOf(SLUG))?.lastReachedAt).toBe('2026-09-01T00:00:00.000Z')
     })
   })
 

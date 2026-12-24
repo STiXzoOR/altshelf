@@ -9,7 +9,9 @@ import type { Formats } from 'next-intl'
  */
 export const FORMATS = {
   dateTime: {
-    short: { day: 'numeric', month: 'long', year: 'numeric' }
+    short: { day: 'numeric', month: 'long', year: 'numeric' },
+    // The same date where it stands under a figure, in a column that is narrow on a phone.
+    brief: { day: 'numeric', month: 'short', year: 'numeric' }
   },
   number: {
     // A download size beside a Get button, not a figure anyone checks. `size` is what `formatSize` reaches for

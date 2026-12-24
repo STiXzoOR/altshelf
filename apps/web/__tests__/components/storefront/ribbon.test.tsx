@@ -63,12 +63,28 @@ describe('ribbon', () => {
     expect(view.container.querySelectorAll('dt')).toHaveLength(ITEMS.length)
   })
 
-  it('runs under the gutter to the screen edge on a phone, and snaps back to it', () => {
-    const view = render(<Ribbon items={ITEMS} />)
+  it('runs to the screen’s edge on a phone and is one row of equal columns elsewhere', () => {
+    const view = render(<Ribbon items={ITEMS} label='At a glance' />)
     const strip = view.container.querySelector('[data-slot="ribbon"]')
 
-    expect(strip).toHaveClass('-mx-6.25', 'px-6.25', 'scroll-px-6.25', 'lg:mx-0', 'lg:px-0')
-    expect(strip).not.toHaveClass('-mx-6')
+    expect(strip).toHaveClass('bleed', 'overflow-x-auto', 'tablet:mx-0', 'desktop:mx-0')
+    expect(view.container.querySelector('dl')).toHaveClass('tablet:auto-cols-fr', 'desktop:auto-cols-fr')
+    // A strip that scrolls has to be reachable from a keyboard, and to say what it is.
+    expect(screen.getByRole('group', { name: 'At a glance' })).toHaveAttribute('tabindex', '0')
+  })
+
+  it('draws a hairline between two facts and none before the first', () => {
+    const view = render(<Ribbon items={ITEMS} />)
+
+    for (const item of view.container.querySelectorAll('[data-slot="ribbon-item"]')) {
+      expect(item).toHaveClass('border-s-[0.5px]', 'first:border-s-0')
+    }
+  })
+
+  it('ends a long name in an ellipsis, so one source cannot push the others off the row', () => {
+    const view = render(<Ribbon items={[{ label: 'Source', value: 'A source with a very long name indeed' }]} />)
+
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('truncate')
   })
 
   it('has no axe violations', async () => {
@@ -79,37 +95,22 @@ describe('ribbon', () => {
   })
 })
 
-/** Milestone 4b (§19.2): the label, value and sub roles, and the on-tint variant inside a hero. */
 describe('ribbon roles', () => {
-  it('sets the three roles on every item, at the width §19.3 gives a phone item', () => {
+  it('sets the label and the line under it small and quiet, and the figure large', () => {
     const view = render(<Ribbon items={ITEMS} />)
 
-    // §20.9's information ribbon: the label at subhead semibold in capitals, the value at title-1 bold, the sub
-    // at subhead, each 4px apart.
-    expect(view.container.querySelector('[data-slot="ribbon-item"]')).toHaveClass('min-w-24', 'gap-1')
+    expect(view.container.querySelector('[data-slot="ribbon-item"]')).toHaveClass('min-w-24', 'gap-0.5')
     expect(view.container.querySelector('[data-slot="ribbon-label"]')).toHaveClass(
       'text-subhead',
       'font-semibold',
       'uppercase',
       'text-muted-foreground'
     )
-    expect(view.container.querySelector('[data-slot="ribbon-label"]')).not.toHaveClass('text-xs', 'tracking-wide')
-    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass('text-title-1', 'font-bold')
-    expect(view.container.querySelector('[data-slot="ribbon-value"]')).not.toHaveClass('text-xl')
-    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass(
-      'text-subhead',
-      'text-muted-foreground'
+    expect(view.container.querySelector('[data-slot="ribbon-value"]')).toHaveClass(
+      'text-lg/6',
+      'desktop:text-xl/7',
+      'font-bold'
     )
-  })
-
-  it('reads on a tinted ground when it sits inside a hero', () => {
-    const view = render(<Ribbon items={ITEMS} onTint />)
-    const label = view.container.querySelector('[data-slot="ribbon-label"]')
-
-    // Solid, never dimmed: the tint pair guarantees AA for solid white only.
-    expect(label).toHaveClass('text-tint-foreground')
-    expect(label).not.toHaveClass('text-muted-foreground')
-    expect(label?.className ?? '').not.toMatch(/opacity|foreground\//)
-    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-tint-foreground')
+    expect(view.container.querySelector('[data-slot="ribbon-sub"]')).toHaveClass('text-xs', 'text-muted-foreground')
   })
 })

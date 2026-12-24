@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Listing } from '@altshelf/constants/catalog'
+import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
 import { NoticeGate } from '@/components/storefront/notice-gate'
-import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
@@ -89,6 +89,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
   const t = await getTranslations('source')
   const words = await getTranslations('notices')
+  const panel = await getTranslations('get')
   const format = await getFormatter()
 
   /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
@@ -130,15 +131,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
           actions={add.actions}
           note={add.note}
           barAction={add.barAction}
-          share={
-            <ShareButton
-              tone='tint'
-              url={siteUrl(home)}
-              title={source.name}
-              label={t('share')}
-              copiedLabel={t('copiedLink')}
-            />
-          }
+          share={<CopyLinkButton url={siteUrl(home)} label={panel('copyLink')} copiedLabel={panel('copied')} />}
         />
       }
     >

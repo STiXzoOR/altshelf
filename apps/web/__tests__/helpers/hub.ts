@@ -61,6 +61,9 @@ export const CANONICAL: CanonicalApp = {
   latest: { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, minOs: '15.0' },
   localized: {},
   screenshots: [],
+  versionCount: 2,
+  privacy: {},
+  isEmulator: true,
   carriers: [
     {
       source: STIX,

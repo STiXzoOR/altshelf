@@ -5,6 +5,7 @@ import { Button } from '@altshelf/ui/components/button'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@altshelf/ui/components/dialog'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
+import { Sensitive } from '@/components/storefront/sensitive'
 
 /**
  * One screenshot, as large as the viewport allows.
@@ -23,10 +24,21 @@ interface LightboxProps {
   /** What the picture shows. It is also the dialog's name. */
   alt: string
   closeLabel: string
+  /** What lifts the blur, for a picture from a mature app that the reader has not lifted yet. */
+  revealLabel?: string | undefined
   className?: string
 }
 
 export function Lightbox(props: LightboxProps) {
+  const picture = (
+    <img
+      data-slot='lightbox-image'
+      src={props.src}
+      alt={props.alt}
+      className='max-h-[92svh] max-w-[92vw] rounded-2xl object-contain'
+    />
+  )
+
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
@@ -41,16 +53,17 @@ export function Lightbox(props: LightboxProps) {
         <DialogClose
           data-slot='lightbox-close'
           aria-label={props.closeLabel}
-          render={<Button variant='ghost' size='icon-sm' className='absolute top-2 end-2 bg-black/60 text-white' />}
+          render={<Button variant='ghost' size='icon-sm' className='absolute top-2 end-2 z-1 bg-black/60 text-white' />}
         >
           <Icon icon={Cancel01Icon} size={16} strokeWidth={2} />
         </DialogClose>
-        <img
-          data-slot='lightbox-image'
-          src={props.src}
-          alt={props.alt}
-          className='max-h-[92svh] max-w-[92vw] rounded-2xl object-contain'
-        />
+        {props.revealLabel === undefined ? (
+          picture
+        ) : (
+          <Sensitive revealLabel={props.revealLabel} labelled className='rounded-2xl'>
+            {picture}
+          </Sensitive>
+        )}
       </DialogContent>
     </Dialog>
   )

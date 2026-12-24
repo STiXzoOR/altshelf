@@ -1,14 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { storesFor } from '@altshelf/constants/stores'
-import { ShareButton } from '@/components/storefront/share-button'
+import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { storeOf } from '@/modules/shell/store-cookie'
-import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { getActions } from '@/modules/storefront/get-actions'
@@ -66,9 +64,8 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
   }
 
   const t = await getTranslations('app')
-  const words = await getTranslations('source')
+  const panel = await getTranslations('get')
   const described = publisherText(detail.description, detail.localized, 'description', params.locale)
-  const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(STORE_NAME_KEYS[store]))].join(' · ')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
   // This source's copy and no other's.
@@ -98,39 +95,37 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
       hero={
         <AppHero
           listing={detail.listing}
-          meta={meta}
+          source={source}
           backHref={`/sources/${source.slug}`}
           actions={get.actions}
           note={get.note}
           barAction={get.barAction}
-          share={
-            <ShareButton
-              tone='tint'
-              url={siteUrl(href)}
-              title={detail.listing.app.name}
-              label={t('share')}
-              copiedLabel={t('copiedLink')}
-            />
-          }
+          share={<CopyLinkButton url={siteUrl(href)} label={panel('copyLink')} copiedLabel={panel('copied')} />}
         />
       }
     >
       <AppDetailView
         listing={detail.listing}
+        source={source}
+        lastReachedAt={source.lastReachedAt}
+        labels={detail.listing.app.labels}
         description={described === undefined ? undefined : { text: described.text, locale: described.locale }}
         latest={detail.latest}
         screenshots={detail.screenshots}
-        entitlements={detail.entitlements}
         privacy={detail.privacy}
-        versionsHref={`${href}/versions`}
-        moreFrom={{
-          title: t('moreFrom', { name: source.name }),
-          listings,
-          sourceSlug: source.slug,
-          hrefFor: (id) => `/sources/${source.slug}/apps/${encodeURIComponent(id)}`
-        }}
+        versionCount={detail.versionCount}
+        href={href}
+        historySource={source.slug}
+        more={[
+          {
+            title: t('moreFrom', { name: source.name }),
+            href: `/sources/${source.slug}/apps`,
+            listings,
+            sourceSlug: source.slug,
+            hrefFor: (id) => `/sources/${source.slug}/apps/${encodeURIComponent(id)}`
+          }
+        ]}
         reportHref={reportHref(source.slug, source.feedUrl)}
-        reportLabel={t('report')}
       />
     </StorefrontChrome>
   )
