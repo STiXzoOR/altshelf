@@ -71,12 +71,16 @@ test('the product bar takes no press and no focus until the header has left', as
     return element.contains(under) ? 'the bar' : 'the page'
   })
   expect(taker).toBe('the page')
-  expect(
-    await bar.getByRole('link', { includeHidden: true }).evaluate((link) => {
-      link.focus()
-      return document.activeElement === link
-    })
-  ).toBe(false)
+  // Asked again until it is so: the link's own transition takes 150ms to hide it with the bar as the page loads.
+  await expect
+    .poll(() =>
+      bar.getByRole('link', { includeHidden: true }).evaluate((link) => {
+        link.blur()
+        link.focus()
+        return document.activeElement === link
+      })
+    )
+    .toBe(false)
 
   await scrollTo(page, 600)
   await expect(bar).toBeVisible()

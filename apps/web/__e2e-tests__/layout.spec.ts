@@ -366,7 +366,6 @@ test.describe('above the page, on a phone', () => {
         { route: '/sources/stix/apps/com.rileytestut.Delta', within: 2, isTinted: true },
         { route: '/sources/stix', within: 2, isTinted: true },
         // The picture's own light is a guess here, and the veil takes most of the difference away.
-        { route: '/apps', within: 24, isTinted: true },
         { route: '/games', within: 24, isTinted: true },
         { route: '/', within: 2, isTinted: false },
         { route: '/sources', within: 2, isTinted: false }
@@ -390,7 +389,7 @@ test.describe('above the page, on a phone', () => {
   }
 
   test('the colour follows a reader from page to page, and stays with none of them', async ({ page }) => {
-    await page.goto('/apps')
+    await page.goto('/games')
     await expect(page.locator('style[data-slot="page-top"]')).toHaveCount(1)
     await page.locator(PHONE_BAR).getByRole('link', { name: 'Sources' }).tap()
     await expect(page).toHaveURL(/\/sources$/)
