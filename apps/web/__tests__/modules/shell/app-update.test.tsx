@@ -24,7 +24,7 @@ class FakeWorker extends EventTarget {
   state = 'installed'
   told: Message[] = []
   isKept = false
-  hasNewer: () => boolean | Promise<boolean> = () => false
+  hasNewer: () => boolean | 'unanswered' | Promise<boolean> = () => false
   revision: string
   constructor(revision: string) {
     super()
@@ -454,6 +454,22 @@ describe('a kept page that was shown', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('is taken by itself though the site’s own notice came first, which nobody has touched either', async () => {
+    let answer: (isNewer: boolean) => void = () => undefined
+    registration.waiting = new FakeWorker(NEXT)
+    worker().isKept = true
+    worker().hasNewer = () =>
+      new Promise((resolve) => {
+        answer = resolve
+      })
+    await show()
+    expect(await screen.findByText(UPDATED, IN_TOAST)).toBeInTheDocument()
+    answer(true)
+    await settle()
+
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
   it('stays where there is nothing newer', async () => {
     worker().isKept = true
     await show()
@@ -529,6 +545,43 @@ describe('a kept page that was shown', () => {
     online(true)
     await settle()
     expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('is asked for until the network answers, which can be a while after it is back', async () => {
+    vi.useFakeTimers()
+    try {
+      worker().isKept = true
+      worker().hasNewer = () => (worker().was('RENEW') < 4 ? 'unanswered' : true)
+      render(at('/'))
+      await act(async () => await vi.advanceTimersByTimeAsync(0))
+      expect(worker().was('RENEW')).toBe(1)
+      await act(async () => await vi.advanceTimersByTimeAsync(60_000))
+
+      expect(worker().was('RENEW')).toBe(4)
+      expect(reload).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each([
+    ['the network has gone again', () => void vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)],
+    ['the reader has gone to another page', (view: ReturnType<typeof render>) => view.rerender(at('/apps'))]
+  ])('is not asked for any more once %s', async (_, leave) => {
+    vi.useFakeTimers()
+    try {
+      worker().isKept = true
+      worker().hasNewer = () => 'unanswered'
+      const view = render(at('/'))
+      await act(async () => await vi.advanceTimersByTimeAsync(0))
+      expect(worker().was('RENEW')).toBe(1)
+      leave(view)
+      await act(async () => await vi.advanceTimersByTimeAsync(60_000))
+
+      expect(worker().was('RENEW')).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('is forgotten once the reader has gone to another page', async () => {

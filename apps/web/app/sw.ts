@@ -91,26 +91,35 @@ const pages = new NetworkFirst({
   plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })]
 })
 
-/** For a page that is on the screen already, which has no use for the copy it has. */
+/** For a page that is on the screen already, which has no use for the copy it has: without the network it fails. */
 const renewal = new NetworkFirst({
   cacheName: PAGES_CACHE,
   matchOptions: { ignoreVary: true },
-  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })]
+  plugins: [
+    keptPages,
+    { cachedResponseWillBeUsed: async () => null },
+    new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })
+  ]
 })
 
 /** The pages renewed under a reader, until the reload that shows them. */
 const renewed = new Set<string>()
 
-/** Has a page asked for again, and answers whether there is now one of another deployment than the reader's. */
-async function renew(address: string, deployment: string, event: ExtendableEvent): Promise<boolean> {
+/**
+ * Has a page asked for again, and answers whether there is now one of another deployment than the reader's. A network
+ * that did not answer has not said that there is none, and the page asks once more.
+ */
+async function renew(address: string, deployment: string, event: ExtendableEvent): Promise<boolean | 'unanswered'> {
+  let isAnswered = true
   // The answer that was too slow can have come by now.
   if ((await keptPages.newerThan(address, deployment)) === undefined) {
     const request = new Request(address, { cache: 'no-cache' })
     // Both: the answer, and the moment it is in the cache.
-    await Promise.allSettled(renewal.handleAll({ request, event }))
+    const [answer] = await Promise.allSettled(renewal.handleAll({ request, event }))
+    isAnswered = answer.status === 'fulfilled'
   }
   if ((await keptPages.newerThan(address, deployment)) === undefined) {
-    return false
+    return isAnswered ? false : 'unanswered'
   }
   renewed.add(address)
   return true

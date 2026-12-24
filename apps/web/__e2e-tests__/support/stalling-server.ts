@@ -8,9 +8,11 @@ export interface StallingServer {
   stall: (pathname: string) => void
   /** Answers an address with an error from here on. */
   refuse: (pathname: string) => void
+  /** Breaks off every request for an address from here on, as a network does that has only just come back. */
+  hangUp: (pathname: string) => void
   /** The documents a browser asked for, each once for every time a reader's page was loaded. */
   documents: string[]
-  /** Answers what was left waiting, and everything after it. */
+  /** Answers what was left waiting, and everything after it, and breaks nothing off any more. */
   resume: () => void
   /** From here on the site is another deployment, of another version of itself. */
   deploy: (name: string) => void
@@ -42,6 +44,7 @@ export async function stallingServer(site: string): Promise<StallingServer> {
   const asked: string[] = []
   const documents: string[] = []
   const refused = new Set<string>()
+  const broken = new Set<string>()
   let waiting: (() => void)[] = []
   let deployment: string | undefined
   const revision = await revisionOf(target)
@@ -60,6 +63,10 @@ export async function stallingServer(site: string): Promise<StallingServer> {
     asked.push(incoming.url ?? '/')
     if (incoming.headers['sec-fetch-dest'] === 'document') {
       documents.push(incoming.url ?? '/')
+    }
+    if (broken.has(new URL(incoming.url ?? '/', site).pathname)) {
+      incoming.socket.destroy()
+      return
     }
     if (refused.has(new URL(incoming.url ?? '/', site).pathname)) {
       outgoing.writeHead(503).end()
@@ -115,8 +122,12 @@ export async function stallingServer(site: string): Promise<StallingServer> {
     refuse: (pathname) => {
       refused.add(pathname)
     },
+    hangUp: (pathname) => {
+      broken.add(pathname)
+    },
     documents,
     resume: () => {
+      broken.clear()
       silent.clear()
       const answers = waiting
       waiting = []

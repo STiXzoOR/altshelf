@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { withoutLocale } from '@/i18n/paths'
 import { reload } from '@/lib/reload'
 import { loadToast } from '@/lib/toaster'
-import { isBusy } from '@/modules/shell/quiet'
+import { isBusy, isOccupied } from '@/modules/shell/quiet'
 import { whenNotTyping } from '@/modules/shell/typing'
 
 /**
@@ -20,8 +20,9 @@ import { whenNotTyping } from '@/modules/shell/typing'
  * it. None reloads without a network, which could leave it with less than it has.
  *
  * **The page.** The worker shows a kept page where the network is slow or gone, and that one can be a month old. It is
- * renewed as soon as the network answers. The page then takes the new one by itself where the reader has touched
- * nothing, because there is nothing to lose, and otherwise says "This page has been updated" with "Reload".
+ * renewed as soon as the network answers, which can be a while after the browser says that there is one. The page then
+ * takes the new one by itself where the reader has touched nothing, because there is nothing to lose, and otherwise says
+ * "This page has been updated" with "Reload".
  *
  * Either is said once nothing else is open, on no timer. The functions are outside the hooks because the React Compiler
  * has no part in them, and in the first load because a kept page cannot fetch a late file without a network.
@@ -271,6 +272,10 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
   await consider()
 }
 
+/** A network that is back can take a moment to carry anything, or be one that leads nowhere for an hour. */
+const ASK_AGAIN_MS = 1000
+const ASK_AGAIN_AT_MOST_MS = 60 * 1000
+
 /** `focusin` for a screen reader, which moves the focus without a key the page hears. */
 const TOUCHES = ['scroll', 'pointerdown', 'keydown', 'focusin'] as const
 
@@ -291,16 +296,29 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
   }
 
   let isSaid = false
-  async function renew(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  signal.addEventListener('abort', () => clearTimeout(timer))
+
+  async function renew(wait: number): Promise<void> {
+    clearTimeout(timer)
     if (!navigator.onLine || container.controller === null || isSaid) {
       return
     }
-    const isNewer = await ask(container.controller, { type: 'RENEW', page, deployment })
-    if (isNewer !== true || isSaid || signal.aborted) {
+    const answer = await ask(container.controller, { type: 'RENEW', page, deployment })
+    if (isSaid || signal.aborted) {
+      return
+    }
+    if (answer === 'unanswered') {
+      clearTimeout(timer)
+      timer = setTimeout(() => void renew(Math.min(wait * 2, ASK_AGAIN_AT_MOST_MS)), wait)
+      return
+    }
+    if (answer !== true) {
       return
     }
     isSaid = true
-    if (!isTouched && !isBusy()) {
+    // A toast on a page that nobody has touched is the site's own notice, and what it offers comes with this.
+    if (!isTouched && !isOccupied()) {
       reload()
       return
     }
@@ -308,8 +326,8 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
     await say(notice, { onAction: reload, signal }).catch(() => reloadWhenFree())
   }
 
-  window.addEventListener('online', () => void renew(), { signal })
-  await renew()
+  window.addEventListener('online', () => void renew(ASK_AGAIN_MS), { signal })
+  await renew(ASK_AGAIN_MS)
 }
 
 interface AppUpdateProps {

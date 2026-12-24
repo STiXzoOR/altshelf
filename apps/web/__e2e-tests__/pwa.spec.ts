@@ -726,6 +726,25 @@ test.describe('a new deployment', () => {
     await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
   })
 
+  test('takes the place of a kept page though the network was back before anything came through it', async ({
+    page,
+    context
+  }) => {
+    server.deploy('next')
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByText('Showing what you saw last')).toBeVisible()
+
+    server.hangUp(DELTA)
+    const before = server.asked.length
+    await context.setOffline(false)
+    await expect.poll(() => server.asked.slice(before)).toContain(DELTA)
+    expect(await deploymentOf(page)).not.toBe('next')
+
+    server.resume()
+    await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+  })
+
   test('leaves a kept page alone that is still the same', async ({ page, context }) => {
     await context.setOffline(true)
     await page.reload()
