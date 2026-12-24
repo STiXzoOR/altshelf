@@ -84,6 +84,14 @@ const field = (
   />
 )
 
+const write = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+
+/** One key, as the browser tells of it: the letter is in the field, and then the event. No `act`, which would commit. */
+const press = (input: HTMLInputElement) => {
+  write.call(input, `${input.value}x`)
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'x' }))
+}
+
 const plain = () => screen.getByRole('searchbox', { name: 'Search apps' })
 const loaded = () => screen.findByRole('combobox', { name: 'Search apps' })
 const remember = (...queries: string[]) => localStorage.setItem('recent-searches', JSON.stringify(queries.join('\n')))
@@ -217,7 +225,7 @@ describe('search suggestions', () => {
     // Many letters between any two tasks, and enough tasks for the module to arrive in.
     for (let task = 0; task < 60; task++) {
       for (let letter = 0; letter < 20; letter++) {
-        input().value += 'x'
+        press(input())
         typed++
         await Promise.resolve()
       }
