@@ -58,9 +58,19 @@ describe('the row', () => {
       'Tap Share. It may be in the menu beside the address.',
       'Tap View More, or scroll down',
       'Choose Add to Home Screen',
-      'Tap Add'
+      'Leave Open as Web App on, then tap Add'
     ])
     expect(wasOffered()).toBe(true)
+  })
+
+  it('names Share alone before iOS 26, where it is under the page, and no switch that came later', async () => {
+    browse(SAFARI.replace('Version/27.0', 'Version/18.6'))
+    render(<InstallRow />)
+    await userEvent.click(screen.getByRole('button', { name: ROW }))
+    const steps = within(await screen.findByRole('dialog', { name: TITLE })).getAllByRole('listitem')
+
+    expect(steps[0]?.textContent).toBe('Tap Share')
+    expect(steps.at(-1)?.textContent).toBe('Tap Add')
   })
 
   it('is not in the server’s markup, and comes once the page is idle', async () => {
@@ -151,6 +161,25 @@ describe('the offer', () => {
     render(<InstallRow isOffered />)
     await pass()
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('waits until nobody has scrolled for a few seconds, the page or a shelf on it', async () => {
+    longAgo()
+    render(
+      <>
+        <ul data-testid='shelf' />
+        <InstallRow isOffered />
+      </>
+    )
+    await pass(OFFER_AFTER_MS - 1000)
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    await pass(OFFER_AFTER_MS - 1000)
+    act(() => void screen.getByTestId('shelf').dispatchEvent(new Event('scroll')))
+    await pass(OFFER_AFTER_MS - 1000)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await pass(2000)
+    expect(screen.getByRole('dialog', { name: TITLE })).toBeInTheDocument()
   })
 
   it('gives way to what is open, and is made another time', async () => {

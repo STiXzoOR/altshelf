@@ -155,29 +155,39 @@ describe('a kept page', () => {
 })
 
 describe('a kept page that was shown', () => {
-  const HERE = 'https://altshelf.app/apps'
-  const shown = async (pages: KeptPages, destination: string) => {
+  /** One navigation: the kept copy is found, and the reader is given it or the network's answer. */
+  async function navigate(pages: KeptPages, resultingClientId: string, given: 'kept' | 'network'): Promise<void> {
     const state = {}
-    pages.handlerWillStart({ state })
-    const request = new Request(HERE)
-    Object.defineProperty(request, 'destination', { value: destination })
-    await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state, request })
+    const event = Object.assign(new Event('fetch'), { resultingClientId })
+    await pages.handlerWillStart({ state })
+    const kept = await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state })
+    const response = given === 'kept' && kept !== null ? kept : page()
+    expect(await pages.handlerWillRespond({ event, response, state })).toBe(response)
   }
 
-  it('is known by its address, once', async () => {
+  it('is known to the tab it was shown in, once, though another has the same address', async () => {
     const pages = kept()
-    await shown(pages, 'document')
+    await navigate(pages, 'one', 'kept')
+    await navigate(pages, 'two', 'kept')
 
-    expect(pages.shownAt('https://altshelf.app/')).toBeUndefined()
-    expect(pages.shownAt(HERE)).toBe('run-1')
-    expect(pages.shownAt(HERE)).toBeUndefined()
+    expect(pages.shownIn('three')).toBeUndefined()
+    expect(pages.shownIn('one')).toBe('run-1')
+    expect(pages.shownIn('one')).toBeUndefined()
+    expect(pages.shownIn('two')).toBe('run-1')
   })
 
-  it('is not one that was only asked for by the page itself', async () => {
+  it('is not one that was found while the network answered after all', async () => {
     const pages = kept()
-    await shown(pages, '')
+    await navigate(pages, 'one', 'network')
 
-    expect(pages.shownAt(HERE)).toBeUndefined()
+    expect(pages.shownIn('one')).toBeUndefined()
+  })
+
+  it('is not one that was only asked for by a page', async () => {
+    const pages = kept()
+    await navigate(pages, '', 'kept')
+
+    expect(pages.shownIn('')).toBeUndefined()
   })
 })
 

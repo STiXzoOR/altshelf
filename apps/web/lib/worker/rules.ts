@@ -8,8 +8,13 @@ const ASSETS = '/_next/static/'
 /** What is never a page: the API, the framework's and the platform's own addresses, and the worker itself. */
 const NEVER = ['/api/', '/_next/', '/_vercel/', '/serwist/']
 
-/** The submit flow: its address, and the directory with its dialog open. */
-const SUBMIT = new Set(['/submit', ...routing.locales.map((locale) => `/${locale}/submit`)])
+/**
+ * The submit flow at its own address, and the page that opens a link shared to the app. That one reads the link once: a
+ * kept copy that is renewed would be a second reader, and find none.
+ */
+const NOT_KEPT = new Set(
+  ['/submit', '/share'].flatMap((path) => [path, ...routing.locales.map((locale) => `/${locale}${path}`)])
+)
 
 /**
  * Whether an address of ours may be kept as a page. What answers it decides the rest.
@@ -20,7 +25,7 @@ const SUBMIT = new Set(['/submit', ...routing.locales.map((locale) => `/${locale
 export function isPage(url: URL): boolean {
   return (
     !NEVER.some((prefix) => url.pathname.startsWith(prefix)) &&
-    !SUBMIT.has(url.pathname) &&
+    !NOT_KEPT.has(url.pathname) &&
     !url.searchParams.has('submit') &&
     !url.searchParams.has('q')
   )
@@ -67,10 +72,11 @@ export function assetsOf(html: string): string[] {
   return [...new Set([...named].map((match) => match[1] ?? ''))]
 }
 
-/** The page a flight request is about: its address without the mark the router adds. */
-export function addressOf(flight: string): string {
-  const url = new URL(flight)
+/** The page a request is about: its address without the mark the router adds, and without a place on the page. */
+export function addressOf(request: string): string {
+  const url = new URL(request)
   url.searchParams.delete('_rsc')
+  url.hash = ''
 
   return url.href
 }

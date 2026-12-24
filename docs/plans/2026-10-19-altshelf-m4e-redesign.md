@@ -3918,6 +3918,17 @@ messages in both catalogues; tests beside each, and `pwa.spec.ts`.
   when they have finished.
 - An installed app is seldom opened anew, so it looks for a new version when it comes back, at most once an hour.
 
+**After the review (2026-12-24).**
+
+- `/share` is never kept, because it reads the shared link once. A tab that is on it waits to reload until it has gone
+  on.
+- "Reload" without a network waits for one and says so. Every tab waits until nothing is open in it.
+- A version is spoken of once. Closed is closed until the next one, in that tab.
+- The worker knows a kept page by the tab it was given to and not by its address.
+- The store apps' icons and the site's own are kept from the worker's installation (`lib/shell-pictures.ts`).
+- The notice stays at the top on a phone. UI SDK's region has one side for all its toasts, and their way in and the
+  swipe that puts them away follow from it.
+
 Push notifications are not part of this. They need AltShelf to keep a record of each reader's device, and it keeps
 nothing about readers. That is the maintainer's decision, and it is on the main spec's §17 list.
 

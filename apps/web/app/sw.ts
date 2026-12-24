@@ -4,7 +4,7 @@
  *
  * | Cache      | Holds                                 | Strategy                                   | Bound               |
  * | ---------- | ------------------------------------- | ------------------------------------------ | ------------------- |
- * | precache   | the offline page, in every language   | with the worker's installation             | one version         |
+ * | precache   | the offline page, the shell's pictures | with the worker's installation             | one version         |
  * | `pages`    | documents, all of the reader's store  | network first, a kept one after 3 seconds  | 40, 30 days         |
  * | `assets`   | scripts, styles and fonts, by name    | cache first: a name is its content        | 200, 30 days unused |
  * | `artwork`  | what `/_next/image` answers           | the kept one, and asks for the next time  | 150, 30 days unused |
@@ -116,9 +116,10 @@ async function renew(address: string, deployment: string, event: ExtendableEvent
 
 /** The reload that shows a renewed page. It has the copy that has just come, and no wait for the network. */
 const showRenewed: RouteHandlerCallback = async (options) => {
-  renewed.delete(options.request.url)
+  const address = addressOf(options.request.url)
+  renewed.delete(address)
 
-  return (await keptPages.find(options.request.url)) ?? pages.handle(options)
+  return (await keptPages.find(address)) ?? pages.handle(options)
 }
 
 const artwork = new StaleWhileRevalidate({
@@ -170,8 +171,13 @@ const revision = precached.map((entry) => (typeof entry === 'string' ? undefined
 
 const serwist = new Serwist({
   precacheEntries: precached,
-  // The offline page has to be whole, too.
-  precacheOptions: { cleanupOutdatedCaches: true, plugins: [{ cacheDidUpdate: keptPages.cacheDidUpdate }] },
+  precacheOptions: {
+    cleanupOutdatedCaches: true,
+    // Next writes the deployment's name on a picture's address, and the picture is the same.
+    ignoreURLParametersMatching: [/^dpl$/],
+    // The offline page has to be whole, too.
+    plugins: [{ cacheDidUpdate: keptPages.cacheDidUpdate }]
+  },
   // Serwist then waits for a page to say `SKIP_WAITING`.
   skipWaiting: false,
   clientsClaim: true,
@@ -184,7 +190,7 @@ const serwist = new Serwist({
     },
     { matcher: isFlight, handler: flight },
     // A route of its own: Serwist gives the offline page only to a strategy that it is handed itself, as `pages` is below.
-    { matcher: (options) => isKeptPage(options) && renewed.has(options.request.url), handler: showRenewed },
+    { matcher: (options) => isKeptPage(options) && renewed.has(addressOf(options.request.url)), handler: showRenewed },
     { matcher: isKeptPage, handler: pages },
     // A document that is not kept still has the offline page to stand in for it.
     { matcher: (options) => options.sameOrigin && options.request.destination === 'document', handler: network },
@@ -212,10 +218,10 @@ self.addEventListener('message', (event) => {
     answer(revision)
   }
   if (message?.type === 'KEPT_FROM') {
-    answer(keptPages.shownAt(new URL(message.page, location.origin).href))
+    answer(event.source !== null && 'id' in event.source ? keptPages.shownIn(event.source.id) : undefined)
   }
   if (message?.type === 'RENEW') {
-    const address = new URL(message.page, location.origin).href
+    const address = addressOf(new URL(message.page, location.origin).href)
     event.waitUntil(renew(address, message.deployment, event).then(answer))
   }
 })

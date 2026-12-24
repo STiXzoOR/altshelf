@@ -40,14 +40,16 @@ export function InstallPanel(props: InstallPanelProps) {
     const share = {
       menu: { icon: Menu02Icon, label: t('stepMenu') },
       more: { icon: MoreHorizontalIcon, label: t('stepMenu') },
-      share: { icon: Share03Icon, label: t('stepShare') }
+      share: { icon: Share03Icon, label: t('stepShare') },
+      toolbar: { icon: Share03Icon, label: t('stepShareToolbar') }
     }[guide]
 
     return [
       share,
       { icon: ArrowDown01Icon, label: t('stepMore') },
       { icon: PlusSignSquareIcon, label: t('stepAdd') },
-      { icon: Tick02Icon, label: t('stepConfirm') }
+      // The switch for a web app came with iOS 26. Without it the reader gets a bookmark.
+      { icon: Tick02Icon, label: guide === 'toolbar' ? t('stepConfirm') : t('stepConfirmApp') }
     ]
   }
 

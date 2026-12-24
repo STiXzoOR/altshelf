@@ -33,7 +33,7 @@ describe('installGuideOf', () => {
   it.each([
     ['an iPhone from iOS 27', 'menu', `${IOS} Version/27.0 Mobile/15E148 Safari/604.1`, 5],
     ['an iPhone on iOS 26', 'more', `${IOS} Version/26.2 Mobile/15E148 Safari/604.1`, 5],
-    ['an iPhone before it, with Share in its bar', 'share', `${IOS} Version/18.6 Mobile/15E148 Safari/604.1`, 5],
+    ['an iPhone before it, with Share in its bar', 'toolbar', `${IOS} Version/18.6 Mobile/15E148 Safari/604.1`, 5],
     ['an iPad, which says that it is a Mac', 'share', `${MAC} Version/27.0 Safari/605.1.15`, 5],
     ['Chrome on an iPhone', 'share', `${IOS} CriOS/143.0.7499.38 Mobile/15E148 Safari/604.1`, 5],
     ['Safari on a Mac', 'dock', `${MAC} Version/26.1 Safari/605.1.15`, 0],

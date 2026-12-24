@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { KEPT_PICTURES } from '../lib/shell-pictures.ts'
 import { type StallingServer, stallingServer } from './support/stalling-server.ts'
 
 /**
@@ -96,6 +97,41 @@ test('a Get waits for the network, says why, and is itself again without a reloa
   await expect(get).toHaveAttribute('data-seen', 'yes')
   await get.click()
   await expect(page.getByRole('dialog', { name: 'Get Delta' })).toBeVisible()
+})
+
+test('the icons a page can need are there without a network, though none was drawn before', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await context.setOffline(true)
+
+  // As Next writes them, with the deployment's name, and as they are.
+  const drawn = await page.evaluate(
+    (paths) =>
+      Promise.all(
+        paths.map(async (path) => {
+          const picture = new Image()
+          picture.src = path
+          await picture.decode().catch(() => undefined)
+          return picture.naturalWidth > 0
+        })
+      ),
+    KEPT_PICTURES.flatMap((path) => [path, `${path}?dpl=another`])
+  )
+  expect(drawn).not.toContain(false)
+  // The first look at this would pass on the browser's own cache, if the worker had not asked for them itself.
+  await expect(page.locator('[data-slot="store-icon-image"]')).toHaveCount(0)
+})
+
+test('a link shared to the app is read by a page that is never kept', async ({ page }) => {
+  await install(page)
+  await shareTo(page, { text: 'https://nobody-7431.example/apps.json' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Not on AltShelf yet' })).toBeVisible()
+  await page.goto('/de/share')
+  await open(page, '/about')
+
+  expect((await keptPages(page)).filter((path) => path.endsWith('/share'))).toEqual([])
 })
 
 test('on a phone the banner stands under the bar an app’s page has once it is scrolled', async ({ page, context }) => {
@@ -501,7 +537,7 @@ test.describe('a new deployment', () => {
     context
   }) => {
     const other = await context.newPage()
-    await other.goto(`${server.url}/about`)
+    await other.goto(server.url + DELTA)
     await mark(page)
     await mark(other)
     await page.locator('main [data-slot="get-button"]:visible').first().click()
@@ -521,9 +557,15 @@ test.describe('a new deployment', () => {
     await expect(page.getByRole('dialog', { name: 'Get Delta' })).toBeVisible()
     await page.keyboard.press('Escape')
 
+    // The other tab has a sheet open, and keeps it until the reader closes it.
+    await other.locator('main [data-slot="get-button"]:visible').first().click()
+    await expect(other.getByRole('dialog', { name: 'Get Delta' })).toBeVisible()
     await toast(page, 'AltShelf has been updated').getByRole('button', { name: 'Reload' }).click()
 
     await expect(page.locator('body:not([data-seen])')).toBeVisible()
+    await expect(toast(other, 'AltShelf has been updated')).toHaveCount(0)
+    await expect(other.getByRole('dialog', { name: 'Get Delta' })).toBeVisible()
+    await other.keyboard.press('Escape')
     await expect(other.locator('body:not([data-seen])')).toBeVisible()
     expect(await deploymentOf(page)).toBe('next')
     expect(await deploymentOf(other)).toBe('next')
@@ -578,10 +620,48 @@ test.describe('a new deployment', () => {
     expect(await deploymentOf(page)).not.toBe('next')
     // The network is slow again, and the page that was offered is here.
     server.stall(DELTA)
-    const started = Date.now()
     await toast(page, 'This page has been updated').getByRole('button', { name: 'Show' }).click()
     await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
-    expect(Date.now() - started).toBeLessThan(2500)
+    // By the browser's own clock, which a busy machine does not hold up: the other way here is the kept page after three
+    // seconds of silence, and those are the least it can take.
+    const waited = await page.evaluate(() => {
+      const [opened] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+      return opened === undefined ? Infinity : opened.responseStart - opened.startTime
+    })
+    expect(waited).toBeLessThan(3000)
+  })
+
+  test('takes the place of a kept page that was opened at a place on it', async ({ page }) => {
+    server.deploy('next')
+    server.stall(DELTA)
+    await page.goto(`${server.url}/about`)
+    await page.goto(`${server.url}${DELTA}#main`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+    server.resume()
+
+    // The browser may have moved to the place, which is a touch: then it is offered.
+    await expect
+      .poll(async () => {
+        const isOffered = (await toast(page, 'This page has been updated').count()) > 0
+        return isOffered || (await deploymentOf(page).catch(() => 'on its way')) === 'next'
+      })
+      .toBe(true)
+  })
+
+  test('waits for the network when it is asked for without one', async ({ page, context }) => {
+    server.deploy('next')
+    await lookForUpdate(page)
+    await expect(toast(page, 'AltShelf has been updated')).toBeVisible()
+    await mark(page)
+    await context.setOffline(true)
+    await toast(page, 'AltShelf has been updated').getByRole('button', { name: 'Reload' }).click()
+    await expect(toast(page, 'Reloads when you’re back online')).toBeVisible()
+    await page.waitForTimeout(1500)
+    await expect(page.locator('body')).toHaveAttribute('data-seen', 'yes')
+
+    await context.setOffline(false)
+    await expect(page.locator('body:not([data-seen])')).toBeVisible()
+    expect(await deploymentOf(page)).toBe('next')
   })
 
   test('takes the place of a page that was kept, when the network is back', async ({ page, context }) => {

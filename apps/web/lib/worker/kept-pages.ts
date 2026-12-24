@@ -11,6 +11,8 @@ interface KeptPagesOptions {
 /** What a request remembers from its start to its answer. Serwist makes one for each. */
 interface RequestState {
   switches?: number
+  /** The kept page that was found for it, which the network's answer can still overtake. */
+  found?: Response
 }
 
 interface Started {
@@ -22,8 +24,11 @@ interface Answered extends Started {
 }
 
 interface Found extends Started {
-  request?: Request
   cachedResponse?: Response | undefined
+}
+
+interface Responded extends Answered {
+  event: Event
 }
 
 interface Updated {
@@ -45,7 +50,7 @@ export class KeptPages {
   readonly #keepAsset: KeptPagesOptions['keepAsset']
   #switches = 0
   #dropped: Promise<unknown> = Promise.resolve()
-  /** Where a reader has just been shown a kept page, and of which deployment, until the page asks. */
+  /** The tabs that were just given a kept page, and of which deployment, until the page in them asks. */
   readonly #shown = new Map<string, string>()
 
   constructor(options: KeptPagesOptions) {
@@ -69,12 +74,12 @@ export class KeptPages {
   }
 
   /**
-   * The deployment of the page at an address, where that was just shown from here and not from the network. It answers
-   * once, to the page itself, which cannot tell: both are the same document to it, and Next takes the name out of it.
+   * The deployment of the page in a tab, where that was given from here and not from the network. It answers once, to the
+   * page itself, which cannot tell: both are the same document to it, and Next takes the name out of it.
    */
-  shownAt(address: string): string | undefined {
-    const deployment = this.#shown.get(address)
-    this.#shown.delete(address)
+  shownIn(clientId: string): string | undefined {
+    const deployment = this.#shown.get(clientId)
+    this.#shown.delete(clientId)
 
     return deployment
   }
@@ -109,10 +114,19 @@ export class KeptPages {
     if (page === undefined || !this.#isCurrent(found) || !(await this.#isWhole(page))) {
       return null
     }
-    if (found.request?.destination === 'document') {
-      this.#shown.set(found.request.url, deploymentOf(await page.clone().text()))
+    if (found.state !== undefined) {
+      found.state.found = page
     }
     return page
+  }
+
+  /** Notes which tab gets a kept page. Only here is it known that the network did not answer while that was looked at. */
+  readonly handlerWillRespond = async (responded: Responded): Promise<Response> => {
+    const clientId = (responded.event as Partial<FetchEvent>).resultingClientId ?? ''
+    if (clientId !== '' && responded.response === responded.state?.found) {
+      this.#shown.set(clientId, deploymentOf(await responded.response.clone().text()))
+    }
+    return responded.response
   }
 
   /** The page kept for an address, if it is whole. */

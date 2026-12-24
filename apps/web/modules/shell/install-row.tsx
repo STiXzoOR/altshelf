@@ -20,7 +20,7 @@ import {
 import type { InstallPanelProps, InstallPlace } from '@/modules/shell/install-panel'
 import { isBusy } from '@/modules/shell/quiet'
 
-/** How long the page is left alone. This file comes when the page is idle. */
+/** How long nobody has scrolled. This file comes when the page is idle. */
 export const OFFER_AFTER_MS = 4000
 
 const never = () => () => {}
@@ -80,9 +80,9 @@ export interface InstallRowProps {
 /**
  * The way to the steps, for a reader who looks for them. Nothing where there is no way.
  *
- * With `isOffered` the sheet also opens by itself, once: from the second visit, a few seconds after the page is idle, and
- * only over a page that nobody is doing anything with. Where it has to give way it is not made, and the next visit to
- * Today tries again.
+ * With `isOffered` the sheet also opens by itself, once: from the second visit, when the page is idle and neither it nor a
+ * shelf on it has been scrolled for a few seconds. It gives way to anything open, a Get on its way and a field in use. It
+ * is then not made, and the next visit to Today tries again.
  */
 export function InstallRow(props: InstallRowProps) {
   const t = useTranslations('pwa')
@@ -106,11 +106,19 @@ export function InstallRow(props: InstallRowProps) {
     let isGone = false
     // Asked again once the sheet's file is here: a reader can have pressed something while it came.
     const isFree = () => !isGone && document.visibilityState === 'visible' && !isBusy() && !wasOffered()
-    const timer = window.setTimeout(() => (isFree() ? offer(isFree) : undefined), OFFER_AFTER_MS)
+    const wait = () => window.setTimeout(() => (isFree() ? offer(isFree) : undefined), OFFER_AFTER_MS)
+    let timer = wait()
+    const startAgain = () => {
+      window.clearTimeout(timer)
+      timer = wait()
+    }
+    // Captured, because a shelf's own scrolling does not reach the window by itself.
+    window.addEventListener('scroll', startAgain, { capture: true, passive: true })
 
     return () => {
       isGone = true
       window.clearTimeout(timer)
+      window.removeEventListener('scroll', startAgain, { capture: true })
     }
   }, [isOffered, way.path])
 

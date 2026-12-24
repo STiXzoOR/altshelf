@@ -1,9 +1,9 @@
 import Image from 'next/image'
-import type { StoreId } from '@altshelf/constants/catalog'
 import { LogoMark } from '@altshelf/ui/brand/logo-mark'
 import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
+import { STORE_PICTURES } from '@/lib/shell-pictures'
 import type { StoreOption } from '@/modules/shell/store-options'
 
 /**
@@ -18,15 +18,6 @@ interface StoreIconProps {
   option: StoreOption
   size: 24 | 36
   className?: string | undefined
-}
-
-/** AltStore PAL and AltStore Classic have one icon. A new picture takes a new name: browsers keep these for a year. */
-const PICTURES: Readonly<Record<StoreId, string>> = {
-  pal: '/icons/stores/altstore.webp',
-  classic: '/icons/stores/altstore.webp',
-  sidestore: '/icons/stores/sidestore.webp',
-  feather: '/icons/stores/feather.webp',
-  livecontainer: '/icons/stores/livecontainer.webp'
 }
 
 /** The icon's ground, as `brandIconSvg` draws it. */
@@ -62,7 +53,7 @@ export function StoreIcon(props: StoreIconProps) {
       <Icon icon={props.option.icon} size={Math.round(props.size * 0.62)} strokeWidth={2} />
       <Image
         data-slot='store-icon-image'
-        src={PICTURES[store]}
+        src={STORE_PICTURES[store]}
         alt=''
         width={props.size}
         height={props.size}

@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import sitemap from '@/app/sitemaps/sitemap'
 import { routing } from '@/i18n/routing'
 import { OFFLINE_PATHS } from '@/lib/offline-paths'
+import { KEPT_PICTURES, STORE_PICTURES } from '@/lib/shell-pictures'
 import nextConfig from '../../next.config.ts'
 import { resetHub } from '../helpers/hub.ts'
 
@@ -24,6 +25,7 @@ interface Options {
   skipWaiting: boolean
   clientsClaim: boolean
   navigationPreload: boolean
+  precacheOptions: { ignoreURLParametersMatching: RegExp[] }
   fallbacks: { entries: Fallback[] }
 }
 
@@ -78,6 +80,19 @@ describe('the offline page', () => {
     expect((await sitemap({ id: Promise.resolve('pages') })).filter((entry) => entry.url.includes('offline'))).toEqual(
       []
     )
+  })
+})
+
+describe('the pictures every page draws', () => {
+  it('are kept from the start, under the deployment’s name or without it', async () => {
+    const pictures = [...new Set(Object.values(STORE_PICTURES)), '/icons/icon-192.png']
+
+    expect(KEPT_PICTURES.toSorted()).toEqual(pictures.toSorted())
+    for (const picture of KEPT_PICTURES) {
+      expect(existsSync(join(import.meta.dirname, '../../public', picture)), picture).toBe(true)
+    }
+    const ignored = (await worker()).precacheOptions.ignoreURLParametersMatching
+    expect(ignored.some((pattern) => pattern.test('dpl'))).toBe(true)
   })
 })
 

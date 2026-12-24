@@ -12,7 +12,8 @@ describe('the addresses a page is kept for', () => {
     '/apps/com.rileytestut.Delta',
     '/de/sources/stix/news',
     // Only the flow itself: a source may be called that.
-    '/sources/submit'
+    '/sources/submit',
+    '/sources/share'
   ])('%s', (path) => {
     expect(isPage(at(path))).toBe(true)
   })
@@ -26,6 +27,9 @@ describe('the addresses a page is kept for', () => {
     '/apps?q=',
     '/submit',
     '/de/submit',
+    // It reads the link that was shared once, so a second copy of it finds none.
+    '/share',
+    '/de/share',
     '/sources?submit=true',
     '/de/sources?page=2&submit=true',
     '/_next/static/chunks/a.js',
@@ -113,5 +117,11 @@ describe('the deployment of a page', () => {
 
   it('is nothing where the document says nothing', () => {
     expect(deploymentOf('<html lang="en-GB"><p data-dpl-id="run-2">')).toBe('')
+  })
+})
+
+describe('the page a request is about', () => {
+  it('is its address without the router’s mark, and without the place on it', () => {
+    expect(addressOf('https://altshelf.app/apps?page=2&_rsc=1a2b#main')).toBe('https://altshelf.app/apps?page=2')
   })
 })

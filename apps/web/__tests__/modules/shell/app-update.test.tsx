@@ -1,10 +1,13 @@
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
+import { NextIntlClientProvider } from 'next-intl'
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/toaster'
 import * as toaster from '@/lib/toaster'
+import german from '@/messages/de.json' with { type: 'json' }
 import { AppUpdate } from '@/modules/shell/app-update'
+import { useTyping } from '@/modules/shell/typing'
 import { render } from '../../helpers/render'
 
 /** What the site tells a reader about a newer version of itself, and what it does without a word. */
@@ -75,6 +78,12 @@ function takeOver(worker: FakeWorker) {
   container.dispatchEvent(new Event('controllerchange'))
 }
 
+/** Somebody is filling in the form. */
+function Form() {
+  useTyping(true)
+  return null
+}
+
 const settle = async (milliseconds = 30) =>
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, milliseconds))
@@ -102,9 +111,37 @@ const online = (isOnline: boolean) => {
 }
 
 const UPDATED = 'AltShelf has been updated'
+const LATER = 'Reloads when you’re back online'
 const PAGE_UPDATED = 'This page has been updated'
 /** The toast and not the region that reads it out, which has the same words. */
 const IN_TOAST = { selector: '[data-slot="toast-title"]' }
+
+/** What another tab says once the reader has pressed "Reload" there. */
+async function hear(version: string): Promise<void> {
+  const other = new BroadcastChannel('altshelf-update')
+  other.postMessage(version)
+  await settle()
+  other.close()
+}
+
+/** A new worker that is being installed. `settle` has it wait, in place of the one that did. */
+function arrives(version: string, isSound = true) {
+  const worker = new FakeWorker(version)
+  worker.state = 'installing'
+  registration.installing = worker
+  registration.dispatchEvent(new Event('updatefound'))
+
+  return {
+    worker,
+    settle: () => {
+      if (isSound) {
+        worker.state = 'installed'
+        registration.waiting = worker
+        worker.dispatchEvent(new Event('statechange'))
+      }
+    }
+  }
+}
 
 beforeEach(() => {
   registration = new Registration()
@@ -113,6 +150,7 @@ beforeEach(() => {
   holdsBack = false
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container })
   window.history.replaceState(null, '', '/')
+  sessionStorage.clear()
 })
 
 afterEach(async () => {
@@ -162,8 +200,157 @@ describe('a new version of the site', () => {
 
     holdsBack = false
     takeOver(next)
-    await settle()
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
+  it('reloads after a while where the new worker does not take over', async () => {
+    registration.waiting = new FakeWorker(NEXT)
+    holdsBack = true
+    await show()
+    const button = await screen.findByRole('button', { name: 'Reload' })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(button)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(reload).not.toHaveBeenCalled()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    vi.useRealTimers()
+
     expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('waits for the network when it is asked for without one, and says so', async () => {
+    const next = new FakeWorker(NEXT)
+    registration.waiting = next
+    await show()
+    const button = await screen.findByRole('button', { name: 'Reload' })
+    online(false)
+    await userEvent.click(button)
+
+    expect(await screen.findByText(LATER, IN_TOAST)).toBeInTheDocument()
+    await settle(400)
+    expect(next.was('SKIP_WAITING')).toBe(0)
+    expect(reload).not.toHaveBeenCalled()
+
+    online(true)
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+    expect(next.was('SKIP_WAITING')).toBe(1)
+  })
+
+  it('reloads no tab without a network, whichever was pressed', async () => {
+    await show()
+    online(false)
+    await hear(NEXT)
+    await settle(400)
+    expect(reload).not.toHaveBeenCalled()
+
+    online(true)
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
+  it('waits for a sheet in a tab that was not pressed, and takes its own notice away', async () => {
+    registration.waiting = new FakeWorker(NEXT)
+    const view = await show()
+    expect(await screen.findByText(UPDATED, IN_TOAST)).toBeInTheDocument()
+    view.rerender(at('/', <div role='dialog' />))
+    await hear(NEXT)
+    await settle(500)
+    expect(reload).not.toHaveBeenCalled()
+    expect(screen.queryByText(UPDATED, IN_TOAST)).toBeNull()
+
+    view.rerender(at('/'))
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
+  it('leaves the page alone that is opening a shared link, until it has gone on', async () => {
+    window.history.replaceState(null, '', '/de/share')
+    await show()
+    await hear(NEXT)
+    await settle(400)
+    expect(reload).not.toHaveBeenCalled()
+
+    window.history.replaceState(null, '', '/de/apps')
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
+  it('is said once: one that was closed stays closed, and the next one speaks', async () => {
+    const second = arrives(NEXT)
+    await show()
+    second.settle()
+    expect(await screen.findByText(UPDATED, IN_TOAST)).toBeInTheDocument()
+    const third = arrives('site-3')
+    second.worker.state = 'redundant'
+    second.worker.dispatchEvent(new Event('statechange'))
+    third.settle()
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await settle(1500)
+    expect(screen.queryByText(UPDATED, IN_TOAST)).toBeNull()
+
+    // One that fails to install changes nothing about the one that waits.
+    const failed = arrives('site-4', false)
+    failed.worker.state = 'redundant'
+    failed.worker.dispatchEvent(new Event('statechange'))
+    await settle(1500)
+    expect(screen.queryByText(UPDATED, IN_TOAST)).toBeNull()
+
+    arrives('site-5').settle()
+    expect(await screen.findByText(UPDATED, IN_TOAST)).toBeInTheDocument()
+  })
+
+  it('stays closed in a page that is opened after it', async () => {
+    registration.waiting = new FakeWorker(NEXT)
+    const view = await show()
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    await settle(400)
+    view.unmount()
+    await show()
+    await settle(400)
+
+    expect(screen.queryByText(UPDATED, IN_TOAST)).toBeNull()
+  })
+
+  it('is taken back when the site goes back to the version the page has', async () => {
+    registration.waiting = new FakeWorker(NEXT)
+    await show()
+    expect(await screen.findByText(UPDATED, IN_TOAST)).toBeInTheDocument()
+    const back = arrives(HERE)
+    back.settle()
+    await settle(500)
+
+    expect(back.worker.was('SKIP_WAITING')).toBe(1)
+    expect(screen.queryByText(UPDATED, IN_TOAST)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('hears the other tabs again after the page was put away and brought back', async () => {
+    await show()
+    act(() => void window.dispatchEvent(new Event('pagehide')))
+    await hear(NEXT)
+    expect(reload).not.toHaveBeenCalled()
+
+    act(() => void window.dispatchEvent(new Event('pageshow')))
+    await hear(NEXT)
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
+  it('speaks German to a German reader', async () => {
+    registration.waiting = new FakeWorker(NEXT)
+    render(
+      <NextIntlClientProvider locale='de' messages={german}>
+        {at('/de')}
+      </NextIntlClientProvider>
+    )
+    expect(await screen.findByText('AltShelf wurde aktualisiert', IN_TOAST)).toBeInTheDocument()
+    online(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Neu laden' }))
+
+    expect(await screen.findByText('Wird neu geladen, sobald du wieder online bist', IN_TOAST)).toBeInTheDocument()
+    online(true)
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
   })
 
   it('reloads with another tab that is of the old version, and not one that is of the new', async () => {
@@ -174,8 +361,7 @@ describe('a new version of the site', () => {
     expect(reload).not.toHaveBeenCalled()
 
     other.postMessage(NEXT)
-    await settle()
-    expect(reload).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
     other.close()
   })
 
@@ -244,6 +430,8 @@ describe('a kept page that was shown', () => {
 
   it.each([
     ['scrolled', () => window.dispatchEvent(new Event('scroll'))],
+    ['moved a shelf', () => screen.getByTestId('shelf').dispatchEvent(new Event('scroll'))],
+    ['gone to a control with a screen reader', () => screen.getByTestId('shelf').focus()],
     ['pressed something', () => window.dispatchEvent(new Event('pointerdown'))],
     ['typed', () => window.dispatchEvent(new Event('keydown'))]
   ])('says so to a reader who has %s, and is shown when they ask', async (_, touch) => {
@@ -253,14 +441,33 @@ describe('a kept page that was shown', () => {
       new Promise((resolve) => {
         answer = resolve
       })
-    await show()
+    await show(<ul data-testid='shelf' tabIndex={-1} />)
     act(() => void touch())
     answer(true)
 
     expect(await screen.findByText(PAGE_UPDATED, IN_TOAST)).toBeInTheDocument()
     expect(reload).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Show' }))
-    expect(reload).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
+  })
+
+  it('is not held up by the site’s own notice, which was waiting for its turn', async () => {
+    worker().isKept = true
+    worker().hasNewer = () => {
+      window.dispatchEvent(new Event('scroll'))
+      return true
+    }
+    const view = await show(<Form />)
+    expect(await screen.findByText(PAGE_UPDATED, IN_TOAST)).toBeInTheDocument()
+    arrives(NEXT).settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
+    // The form holds the reload back, and nothing holds the other notice back.
+    await settle(1500)
+    expect(reload).not.toHaveBeenCalled()
+    expect(screen.queryByText(UPDATED, IN_TOAST)).toBeNull()
+
+    view.rerender(at('/'))
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 3000 })
   })
 
   it('is asked for again when the network is back', async () => {

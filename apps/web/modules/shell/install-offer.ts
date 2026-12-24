@@ -10,13 +10,14 @@ export type InstallPath = 'prompt' | 'instructions' | 'none'
  *
  * - `menu` and `more`: an iPhone's Safari, from iOS 27 and on iOS 26. Share is in the menu beside the address, which is
  *   drawn as three lines and as three dots. A reader who moved the tabs has Share in the bar, and nothing tells a page.
- * - `share`: an iPad's Safari, an iPhone's before iOS 26, and Chrome on either, with Share in the bar.
+ * - `share`: an iPad's Safari, and Chrome on either, with Share beside the address.
+ * - `toolbar`: an iPhone's Safari before iOS 26, with Share in the bar under the page.
  * - `dock`: Safari on a Mac, from macOS 14.
  *
  * Checked on 2026-12-24 in the iPhone and iPad User Guides ("Turn a website into an app in Safari"), Apple's article
  * 104996 for the Mac and Google's "Use web apps" for Chrome. No other browser on iOS documents a way, so none is given.
  */
-export type InstallGuide = 'menu' | 'more' | 'share' | 'dock'
+export type InstallGuide = 'menu' | 'more' | 'share' | 'toolbar' | 'dock'
 
 interface Browser {
   userAgent: string
@@ -47,7 +48,7 @@ export function installGuideOf(browser: Browser): InstallGuide | undefined {
     return 'share'
   }
   if (isPhone) {
-    return version >= FIRST_MENU_SAFARI ? 'menu' : version >= FIRST_MORE_SAFARI ? 'more' : 'share'
+    return version >= FIRST_MENU_SAFARI ? 'menu' : version >= FIRST_MORE_SAFARI ? 'more' : 'toolbar'
   }
 
   return isMac && version >= FIRST_DOCK_SAFARI ? 'dock' : undefined
