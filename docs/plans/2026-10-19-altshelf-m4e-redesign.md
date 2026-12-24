@@ -3958,6 +3958,10 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
 
 - [ ] Run `pnpm --filter @altshelf/web build && pnpm size-limit` and read the total against the 550 KB limit (549 KB
       measured on 2026-09-07).
+- [ ] Look again at `minChunkSize` in `next.config.ts` and at each page's first load. It went from 10 KB to 5 on
+      2026-12-24 for the search suggestions, and up to 10 KB above that day's first load was accepted for a page. The
+      table is in that commit's message: with everything in, Today 382.9 KB in 32 files, Apps 400.3 in 35, an app 397.8
+      in 35, a source 391.9 in 36, Sources 401.4 in 32, and 544.3 KB in all.
 - [ ] If it is over, load what only a tap needs on the tap:
   - the Get flow's sheet and QR (`next/dynamic` inside `GetFlowProvider`);
   - the install sheet;
