@@ -9,7 +9,7 @@ import { StorePill } from '@/modules/shell/store-pill'
 import { AppList } from '@/modules/storefront/app-list'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { pageMetadata } from '@/modules/storefront/metadata'
-import { emptyWords, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
+import { emptyWords, leftOutLine, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
 
 /** The address is the page's state, so it is rendered per query, and the edge keeps each (ADR 0048). */
 export const dynamic = 'force-dynamic'
@@ -66,7 +66,7 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       <div className='mx-auto max-w-(--measure) px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
         {shelf.isUnknown ? (
           <div className='mb-4'>
-            <UnknownKindLine line={t('appsUnknownKind')} />
+            <UnknownKindLine line={t('appsUnknownKind', { count: shelf.listings.length })} />
           </div>
         ) : null}
         <AppList
@@ -76,6 +76,7 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
           hrefBase={`/sources/${source.slug}/apps`}
           sourceSlug={source.slug}
         />
+        {await leftOutLine(source, shelf, store)}
       </div>
     </StorefrontChrome>
   )

@@ -158,7 +158,11 @@
     "fromSource": "From {name}",
     "appsElsewhereTitle": "Nothing here for {store}",
     "appsElsewhereBody": "{count, plural, one {This source has # app, and {store} can’t install it.} other {This source has # apps, and {store} can’t install any of them.}}",
-    "appsUnknownKind": "AltShelf can’t tell which store installs these apps"
+    "appsUnknownKind": "{count, plural, one {AltShelf can’t tell which store installs this app} other {AltShelf can’t tell which store installs these apps}}",
+    "showEveryStore": "Show every store",
+    "appsLeftUnknown": "AltShelf can’t tell which store installs {count, number} more",
+    "appsLeftOthers": "{count, plural, one {# more is for other stores} other {# more are for other stores}}",
+    "appsLeftBoth": "{others, plural, one {# more is for other stores} other {# more are for other stores}}, and AltShelf can’t tell which store installs {unknown, plural, one {# other} other {# others}}"
   },
   "labels": {
     "mature": "Mature",

@@ -225,6 +225,28 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(slotIn(mature.container, 'editorial-card-words')).toHaveClass('relative')
   })
 
+  it('has its icon behind its pictures, which stands there once none of them loads', () => {
+    const view = render(<EditorialCard {...props} variant={variant} />)
+    const shots = slotIn(view.container, 'editorial-card-shots')
+    const icon = slotIn(view.container, 'editorial-card-icon')
+
+    expect(shots).toHaveClass('peer', 'not-has-[img:not([data-broken])]:hidden')
+    expect(shots.nextElementSibling).toBe(icon)
+    expect(icon).toHaveClass('hidden', 'peer-not-has-[img:not([data-broken])]:flex')
+    expect(icon).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('has it behind a story’s own picture too, and under a mature app’s one blur', () => {
+    const story = render(<EditorialCard {...props} variant={variant} image='https://cdn.example.invalid/story.png' />)
+    expect(slotIn(story.container, 'editorial-card-image')).toHaveClass('peer')
+    expect(slotIn(story.container, 'editorial-card-icon')).toHaveClass('hidden')
+    story.unmount()
+
+    const mature = render(<EditorialCard {...props} variant={variant} listing={MATURE} revealLabel='Show it' />)
+    expect(slotIn(mature.container, 'editorial-card-icon').closest('[data-slot="sensitive"]')).not.toBeNull()
+    expect(slotIn(mature.container, 'editorial-card-icon').querySelector('[data-slot="sensitive"]')).toBeNull()
+  })
+
   it('when its art fails to load, it shows its tint ground and no broken image', () => {
     const view = render(<EditorialCard {...props} variant={variant} />)
     for (const shot of slotsIn(view.container, 'editorial-card-shot')) {

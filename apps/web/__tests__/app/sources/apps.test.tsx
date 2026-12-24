@@ -128,11 +128,28 @@ describe("a source's apps, searched in place", () => {
 
   it('shows apps of no known kind under a store too, and says that nobody knows', async () => {
     const unknown = { ...DELTA, kinds: [] }
-    stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [unknown] : []) })
+    stubCatalog({
+      listings: (_slug: string, store: string) =>
+        Promise.resolve(
+          store === 'all' ? [unknown, { ...unknown, app: { ...DELTA.app, bundleId: 'com.two', name: 'Two' } }] : []
+        )
+    })
     render(await AppsPage(params(SLUG, 'sidestore')))
 
     expect(screen.getByText('AltShelf can’t tell which store installs these apps')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+  })
+
+  it('says under the list how many it left out because nobody knows which store installs them', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    const unknown = { ...DELTA, kinds: [], app: { ...DELTA.app, bundleId: 'com.one', name: 'One' } }
+    stubCatalog({
+      listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa, unknown] : [ipa])
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')))
+
+    expect(screen.getByText('AltShelf can’t tell which store installs 1 more')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show every store' })).toBeInTheDocument()
   })
 
   it('says that nothing is for the reader’s store, and not that nothing was published', async () => {

@@ -73,6 +73,8 @@ interface SourceDetailViewProps {
   home: string
   /** What is said over the apps, when none has a Get. */
   appsNote?: React.ReactNode
+  /** What is said under them, when some were left out. */
+  leftOut?: React.ReactNode
   /** What a source with nothing in it shows in place of its shelves. */
   empty: React.ReactNode
   reportHref: string
@@ -275,6 +277,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
               revealLabel={notices('reveal')}
               hrefFor={props.hrefFor}
             />
+            {props.leftOut}
           </section>
         </>
       )}

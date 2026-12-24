@@ -69,6 +69,10 @@ function shotsOf(app: AppView): readonly Screenshot[] {
   return upright.length > 0 ? upright : shots.slice(0, 1)
 }
 
+/** Pictures that go once none of them loads. The icon comes next to them in the markup, and shows then. */
+const UNTIL_BROKEN = 'peer not-has-[img:not([data-broken])]:hidden'
+const ONCE_BROKEN = 'hidden peer-not-has-[img:not([data-broken])]:flex'
+
 /** A phone's screen, which is what a feed that gave no measurements sent, and as tall as a picture may stand. */
 const PHONE = { width: 1170, height: 2532 }
 
@@ -107,6 +111,7 @@ function Shots(props: ShotsProps) {
       // It runs under the words' empty top, and is cut there: no word ever lies on a screenshot.
       // Beside the words there is nothing to cut, and a cut would show in the pictures' shadow.
       className={cn(
+        UNTIL_BROKEN,
         'flex min-h-0 min-w-0 flex-1 items-start justify-center gap-4 overflow-hidden px-5 pt-6 phone:gap-3',
         props.isStretched ? 'overflow-visible phone:-mb-6 phone:overflow-hidden' : '-mb-6'
       )}
@@ -134,38 +139,34 @@ function Shots(props: ShotsProps) {
   )
 }
 
-function Art(props: EditorialCardProps) {
-  const app = props.listing.app
-  const isFirst = props.priority === true
-  const shots = shotsOf(app)
+interface IconArtProps {
+  app: AppView
+  isStretched: boolean
+  revealLabel?: string | undefined
+  /** Behind pictures, and shown when none of them loads. The pictures' own blur covers it too. */
+  isBehind?: boolean
+}
 
-  if (props.image !== undefined) {
-    return (
-      <div
-        data-slot='editorial-card-image'
-        className={cn('relative aspect-3/2 min-h-0 w-full', props.stretch === true && 'h-full phone:h-auto')}
-      >
-        <ArtImage src={props.image} sizes={IMAGE_SIZES} priority={isFirst} className='object-cover' />
-      </div>
-    )
-  }
-  if (shots.length > 0) {
-    return <Shots shots={shots} priority={isFirst} isStretched={props.stretch === true} />
-  }
+/**
+ * It runs under the words' empty top, as the pictures do. Where the words need more room its top is what goes: a word
+ * never lies on it, and nothing at the card's foot is cut.
+ */
+function IconArt(props: IconArtProps) {
+  const isBehind = props.isBehind === true
 
   return (
-    // It runs under the words' empty top, as the pictures do. Where the words need more room its top is what goes: a word
-    // never lies on it, and nothing at the card's foot is cut.
     <div
       data-slot='editorial-card-icon'
+      aria-hidden={isBehind ? 'true' : undefined}
       className={cn(
-        'relative -z-1 flex min-h-0 items-end justify-end px-7 pt-7 pb-2',
-        props.stretch === true ? 'phone:-mb-10' : '-mb-12 phone:-mb-10'
+        'relative -z-1 min-h-0 items-end justify-end px-7 pt-7 pb-2',
+        isBehind ? ONCE_BROKEN : 'flex',
+        props.isStretched ? 'phone:-mb-10' : '-mb-12 phone:-mb-10'
       )}
     >
       <span className='block rotate-6'>
         <AppIcon
-          app={app}
+          app={isBehind ? { ...props.app, sensitive: false } : props.app}
           size='hero'
           className='size-36 shadow-[0_24px_50px_rgb(0_0_0/0.35)] tablet:size-44 desktop:size-44'
           {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
@@ -173,6 +174,37 @@ function Art(props: EditorialCardProps) {
       </span>
     </div>
   )
+}
+
+function Art(props: EditorialCardProps) {
+  const app = props.listing.app
+  const isFirst = props.priority === true
+  const isStretched = props.stretch === true
+  const shots = shotsOf(app)
+
+  if (props.image !== undefined) {
+    return (
+      <>
+        <div
+          data-slot='editorial-card-image'
+          className={cn(UNTIL_BROKEN, 'relative aspect-3/2 min-h-0 w-full', isStretched && 'h-full phone:h-auto')}
+        >
+          <ArtImage src={props.image} sizes={IMAGE_SIZES} priority={isFirst} className='object-cover' />
+        </div>
+        <IconArt app={app} isStretched={isStretched} isBehind />
+      </>
+    )
+  }
+  if (shots.length > 0) {
+    return (
+      <>
+        <Shots shots={shots} priority={isFirst} isStretched={isStretched} />
+        <IconArt app={app} isStretched={isStretched} isBehind />
+      </>
+    )
+  }
+
+  return <IconArt app={app} isStretched={isStretched} revealLabel={props.revealLabel} />
 }
 
 export function EditorialCard(props: EditorialCardProps) {

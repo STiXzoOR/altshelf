@@ -524,7 +524,7 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     chooseStore('sidestore')
     const view = render(await SourcePage(params(SLUG, 'sidestore')))
 
-    expect(screen.getByText('AltShelf can’t tell which store installs these apps')).toBeInTheDocument()
+    expect(screen.getByText('AltShelf can’t tell which store installs this app')).toBeInTheDocument()
     const apps = within(screen.getByRole('region', { name: 'Apps' }))
     expect(apps.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
     expect(apps.queryByRole('button', { name: /^Get/ })).toBeNull()
@@ -536,17 +536,85 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     ).toEqual(['Apps', '1', 'on the shelf'])
   })
 
-  it('claims nothing for a source whose other apps are of no known kind', async () => {
-    const other = { ...CLIP, kinds: ['pal'] as const }
-    stubCatalog({
-      listings: (_slug: string, store: string) =>
-        Promise.resolve(store === 'all' ? [other, { ...DELTA, kinds: [] }] : [])
+  describe('what the reader’s store leaves out', () => {
+    const app = (name: string, kinds: readonly ('ipa' | 'pal')[]) => ({
+      ...DELTA,
+      kinds,
+      app: { ...DELTA.app, bundleId: `com.${name}`, name }
     })
-    render(await SourcePage(params(SLUG, 'sidestore')))
+    const show = async (
+      all: readonly ReturnType<typeof app>[],
+      store: 'pal' | 'sidestore' | 'all',
+      hasPalApp = false
+    ) => {
+      const kind = store === 'pal' ? 'pal' : 'ipa'
+      stubCatalog({
+        source: () => Promise.resolve({ ...SOURCE, appCount: all.length, hasPalApp }),
+        listings: (_slug: string, asked: string) =>
+          Promise.resolve(asked === 'all' ? all : all.filter((listing) => listing.kinds.includes(kind)))
+      })
+      if (store !== 'all') {
+        chooseStore(store)
+      }
+      render(await SourcePage(params(SLUG, store)))
+      const apps = within(screen.getByRole('region', { name: 'Apps' }))
+      const switches = apps.queryAllByRole('button').map((button) => button.getAttribute('aria-label') ?? '')
 
-    const apps = within(screen.getByRole('region', { name: 'Apps' }))
-    expect(apps.getAllByRole('listitem')).toHaveLength(1)
-    expect(apps.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+      return { apps, switches: switches.filter((label) => /^(Switch|Show)/.test(label)) }
+    }
+
+    it('counts what nobody can tell about, with the switch to every store', async () => {
+      const page = await show([app('a', ['ipa']), app('b', []), app('c', [])], 'sidestore')
+      const line = page.apps.getByText('AltShelf can’t tell which store installs 2 more')
+
+      expect(page.apps.getAllByRole('listitem')).toHaveLength(1)
+      expect(page.apps.getByRole('list').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(page.switches).toEqual(['Show every store'])
+    })
+
+    it('counts what is for other stores, with the switch to each of them', async () => {
+      const page = await show([app('a', ['pal']), app('b', ['ipa'])], 'pal', true)
+
+      expect(page.apps.getByText('1 more is for other stores')).toBeInTheDocument()
+      // Feather takes no source with a PAL app in it.
+      expect(page.switches).toEqual(['Switch to AltStore Classic', 'Switch to SideStore', 'Switch to LiveContainer'])
+    })
+
+    it('says both in one line, with one row of switches', async () => {
+      const page = await show(
+        [app('a', ['ipa']), app('b', ['pal']), app('c', ['pal']), app('d', [])],
+        'sidestore',
+        true
+      )
+
+      expect(
+        page.apps.getByText('2 more are for other stores, and AltShelf can’t tell which store installs 1 other')
+      ).toBeInTheDocument()
+      expect(page.switches).toEqual(['Switch to AltStore PAL', 'Show every store'])
+    })
+
+    it('still leads to the stores that work when the one app it shows is of no known kind', async () => {
+      const page = await show([app('a', []), app('b', ['ipa']), app('c', ['ipa'])], 'pal')
+
+      expect(page.apps.getByText('AltShelf can’t tell which store installs this app')).toBeInTheDocument()
+      expect(page.apps.getAllByRole('listitem')).toHaveLength(1)
+      expect(page.apps.getByText('2 more are for other stores')).toBeInTheDocument()
+      expect(page.switches).toEqual([
+        'Switch to AltStore Classic',
+        'Switch to SideStore',
+        'Switch to Feather',
+        'Switch to LiveContainer'
+      ])
+      expect(screen.getByRole('button', { name: 'Add STiX Apps' })).toBeInTheDocument()
+    })
+
+    it('leaves nothing out under every store', async () => {
+      const page = await show([app('a', ['ipa']), app('b', ['pal']), app('c', [])], 'all')
+
+      expect(page.apps.getAllByRole('listitem')).toHaveLength(3)
+      expect(page.switches).toEqual([])
+      expect(screen.queryByText(/more|other stores/)).toBeNull()
+    })
   })
 
   it('adds the source to LiveContainer from the header, from a phone’s bar and from the empty state', async () => {

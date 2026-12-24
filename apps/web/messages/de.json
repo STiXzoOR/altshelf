@@ -180,7 +180,11 @@
     "fromSource": "Von {name}",
     "appsElsewhereTitle": "Hier ist nichts für {store}",
     "appsElsewhereBody": "{count, plural, one {Diese Quelle hat # App, und {store} kann sie nicht installieren.} other {Diese Quelle hat # Apps, und {store} kann keine davon installieren.}}",
-    "appsUnknownKind": "AltShelf weiß nicht, welcher Store diese Apps installiert"
+    "appsUnknownKind": "{count, plural, one {AltShelf weiß nicht, welcher Store diese App installiert} other {AltShelf weiß nicht, welcher Store diese Apps installiert}}",
+    "showEveryStore": "Jeden Store anzeigen",
+    "appsLeftUnknown": "{count, plural, one {Bei # weiteren App weiß AltShelf nicht, welcher Store sie installiert} other {Bei # weiteren Apps weiß AltShelf nicht, welcher Store sie installiert}}",
+    "appsLeftOthers": "{count, plural, one {# weitere App ist für andere Stores} other {# weitere Apps sind für andere Stores}}",
+    "appsLeftBoth": "{others, plural, one {# weitere App ist für andere Stores} other {# weitere Apps sind für andere Stores}}, und bei {unknown, plural, one {# App} other {# Apps}} weiß AltShelf nicht, welcher Store sie installiert"
   },
   "labels": {
     "mature": "Nur für Erwachsene",
