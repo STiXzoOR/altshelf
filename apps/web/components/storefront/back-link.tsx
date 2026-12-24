@@ -44,7 +44,6 @@ export function BackLink(props: BackLinkProps) {
     <IntentLink
       data-slot='back-link'
       href={props.href}
-      transitionTypes={['back']}
       aria-label={props.isNamed === true ? undefined : props.label}
       onClick={props.isNamed === true ? undefined : goBack}
       className={props.className}

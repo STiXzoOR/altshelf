@@ -45,15 +45,6 @@ describe('sidebar-panel', () => {
     expect(toggle).toHaveAttribute('aria-haspopup', 'dialog')
   })
 
-  it('keeps that button where it is while the page changes', () => {
-    renderPanel()
-
-    expect(screen.getByRole('button', { name: 'Show sidebar' })).toHaveClass(
-      'pushed:[view-transition-name:sidebar-toggle]',
-      '[view-transition-class:bar]'
-    )
-  })
-
   it('opens the sidebar as a floating glass panel from the start edge', async () => {
     renderPanel()
     const opened = await open()

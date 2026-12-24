@@ -67,8 +67,6 @@ const SIZES = {
 
 interface AppIconProps extends VariantProps<typeof appIconVariants> {
   app: AppView
-  /** Name the icon for the cross-page view transition. One row per page may. */
-  morph?: boolean
   /**
    * What the control that lifts the blur is called, for an app from a flagged source.
    *
@@ -77,11 +75,6 @@ interface AppIconProps extends VariantProps<typeof appIconVariants> {
    */
   revealLabel?: string
   className?: string | undefined
-}
-
-/** A view-transition name has to be a CSS identifier, and a bundle identifier is full of dots. */
-function transitionName(bundleId: string): string {
-  return `icon-${bundleId.replaceAll(/[^a-zA-Z0-9-]/g, '-')}`
 }
 
 /** The default the reveal control carries when a caller has not given it words. */
@@ -101,12 +94,6 @@ export function AppIcon(props: AppIconProps) {
     <span
       data-slot='app-icon'
       data-size={size}
-      style={
-        // Not a blurred one: the browser draws what has a name apart from what is around it, and the blur is around it.
-        props.morph === true && app.sensitive !== true
-          ? { viewTransitionName: transitionName(app.bundleId), viewTransitionClass: 'app-icon' }
-          : undefined
-      }
       className={cn('group/icon', appIconVariants({ size }), props.className)}
     >
       {/* The name is beside it, so a reader told "D Delta" has been told the same thing twice. */}

@@ -120,6 +120,7 @@ the simulator. Measured on 2026-12-24, on iOS 27.0:
 - Above a page at its top there is only the body's colour, and a colour on `html` is ignored. `PageTop` hands the
   header's or the wash's top colour to the body as `--page-top`, and `page-edge` turns it back to the ground as the
   header leaves. An iPad's Safari gives the same colour to its toolbar.
+- A view transition that pictures the page does it for as long as it runs, so a page has none (2026-12-24, iOS 27).
 
 ### GOOD
 

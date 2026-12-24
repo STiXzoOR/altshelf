@@ -153,10 +153,7 @@ function NavGroup(props: NavGroupProps) {
         {props.items.map((item) => (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
-              render={
-                // The page beside the sidebar changes. It is not pushed.
-                <Row href={item.href} transitionTypes={[]} aria-current={item.current === true ? 'page' : undefined} />
-              }
+              render={<Row href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
               isActive={item.current === true}
               className={cn(ROW, props.primary === true ? PRIMARY_ROW : QUIET_ROW)}
             >
@@ -287,7 +284,7 @@ export function SidebarSettingsRow({ label, className, ...props }: SidebarSettin
 
 const SHELL = {
   // 236px and its two margins are the 260 of `--dock`. Over the page, whose own controls are positioned as well.
-  rail: 'sticky top-3 z-40 m-3 hidden h-[calc(100dvh-var(--spacing)*6)] w-59 shrink-0 self-start rounded-3xl [view-transition-class:bar] pushed:[view-transition-name:sidebar] material-bar desktop:flex',
+  rail: 'sticky top-3 z-40 m-3 hidden h-[calc(100dvh-var(--spacing)*6)] w-59 shrink-0 self-start rounded-3xl material-bar desktop:flex',
   // The pane starts 12px down, under an iPad's clock, and its first row 8 below that.
   panel: 'flex h-full w-full bg-transparent pt-[max(var(--spacing)*4,calc(env(safe-area-inset-top)-var(--spacing)))]'
 }

@@ -37,8 +37,6 @@ interface LockupProps {
   labelWords: Readonly<Record<Label, string>>
   /** What lifts the blur on a mature icon. An English default lives beside `AppIcon`. */
   revealLabel?: string | undefined
-  /** Name the icon for the cross-page view transition. One row per page may. */
-  morph?: boolean | undefined
   /** A hairline under the words, between this row and the next one in a list. */
   rule?: boolean | undefined
   className?: string | undefined
@@ -98,7 +96,6 @@ export function Lockup(props: LockupProps) {
     <AppIcon
       app={app}
       size={ICON[props.size]}
-      morph={props.morph === true}
       className={isOnColour ? 'ring-1 ring-white/14' : undefined}
       {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
     />

@@ -155,10 +155,10 @@ task below that says otherwise is out of date: follow this section.
     and is there without one where the browser has none. Task 34 builds it.
 26. **The desktop Get** also offers "Download the app file" ("For AltServer or Sideloadly", with the size) when the
     recommended copy has an https archive, and "Copy link". A PAL app has no file to offer.
-27. **Motion.** A pushed page glides in from 28 px over 380 ms on `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the
-    other side on the way back. It never fades, because fading a parent switches its glass off. The animation fills
-    backwards only: a finished `translate` would still contain the page's fixed bars. Reduced motion shows the page at
-    once.
+27. **Motion** (withdrawn by amendment 42). A pushed page glides in from 28 px over 380 ms on
+    `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the other side on the way back. It never fades, because fading a
+    parent switches its glass off. The animation fills backwards only: a finished `translate` would still contain the
+    page's fixed bars. Reduced motion shows the page at once.
 28. **A floating sheet** is lifted 8 px with `transform`; UI SDK drives `translate` and leaves a bottom margin out of
     the sheet's resting place.
 29. **Icons**, all Hugeicons: Today `News01Icon`, Apps `Layers01Icon`, Games `GameController03Icon`, Sources
@@ -221,6 +221,11 @@ task below that says otherwise is out of date: follow this section.
     registry's feeds, and icons and screenshots mostly live elsewhere: 27.6 % of the catalogue's icons and 6.7 % of its
     first screenshots went through the image route, and the rest arrived at full size from their own hosts. It ranks the
     hosts of the catalogue's own artwork now, which covers 98.5 % and 98.6 % within the same fifty patterns.
+42. **A page has no transition** (2026-12-24, after Task 38a). It is there at once, on every device. A page that slid
+    lost what lies behind the clock and the address bar in Safari on iOS 27, on every push, and an app's page was empty
+    until it ended. The slide also needed names on the bars and a way to hand on presses, covered toasts, and left an
+    icon behind on a desktop. The tab bar's selection still moves from tab to tab, and is all that is pictured. This
+    withdraws amendment 27, and redesign §4.4 says so. The app icon has no view-transition name any more.
 
 ## Global Constraints
 
@@ -309,7 +314,7 @@ Moved here from Task 63, so nothing is migrated only to be deleted.
 **Files.** Delete from `packages/ui/src/components/`: `aspect-ratio`, `avatar`, `checkbox`, `collapsible`, `command`,
 `confirm-dialog`, `direction`, `scroll-area`, `select` and `sonner`, with their stories, tests and `docs/ui-drift`
 entries, and the dependencies only they used (`cmdk`, `sonner`). Keep `popover`, `spinner`, `switch` and
-`view-transition`: later tasks use them.
+`view-transition`: later tasks use them. (Task 38a removed `view-transition`: nothing had come to use it.)
 
 - [x] Confirm each has no importer outside itself (`rg "components/<name>'"`, the stories and the app). One that has an
       importer stays, and is migrated in Task 1b or 1c.
@@ -2560,6 +2565,7 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 - A pane inside an element with a `clip-path` fails without a picture: Chromium puts its frost out in most frames, not
   in all.
 - What is in a pane goes by its opacity. Hidden, a field loses the focus and its suggestions close.
+- A view names the panes that may go unjudged, and any other that does fails. Glass on a pseudo-element fails too.
 - The spec tests the measure as well, on panes put out in each of these ways. An iPad is among the screens.
 - It found no fault in the pages of this date. An app's page and Sources are to be run again once `m4e/product` is in.
 
@@ -2597,13 +2603,9 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 
 **As built (2026-12-24),** where the amended section or the browser asked for something else:
 
-- React leaves `root` out of a transition, so what slides is the page (`page-transition.tsx`), by the class `page`. It
-  comes from 28 px, over the page it came from, and never fades (amendment 27). Reduced motion shows it at once.
-- `IntentLink` says `push`, a link back says `back`. The browser's own way back runs nothing: React skips `popstate`,
-  and nothing tells an iPhone's swipe from its Back button before the page has moved.
-- The bars have their names only while a page slides, and on the glass itself. The product bar has none: hidden at the
-  top of a new page, it would still show its frost.
-- `press-through.tsx` hands on a press made during a slide, which the browser gives to nothing.
+- Pages slid at first. That is gone (amendment 42), and with it the first test below and what it asks of `globals.css`.
+- The tab bar's selection is all that moves, by a `ViewTransition` of its own in `tab-selection.tsx`. React names it for
+  as long as it moves, and a press ends the move.
 - `packages/ui`'s `view-transition` wrapper asked React for a name it no longer has, and nothing used it. It is gone.
 
 - [x] Failing tests:

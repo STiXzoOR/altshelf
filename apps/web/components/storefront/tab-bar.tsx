@@ -3,6 +3,7 @@ import { Search01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
+import { TabSelection } from '@/components/storefront/tab-selection'
 import { Link } from '@/i18n/navigation'
 
 /**
@@ -13,9 +14,6 @@ import { Link } from '@/i18n/navigation'
  * The current tab is a plain fill inside the capsule, never a second pane of glass. Its word stays in the label colour
  * and says it is current in its weight, because the key colour is short of AA as a word on glass; the glyph carries the
  * key colour.
- *
- * While a page slides the bar holds still, and the fill moves from tab to tab, each by a view-transition name
- * (`globals.css`). The names are on the glass and never around it, where they would put its frost out.
  *
  * It places itself and nothing more. Which device it is on is the caller's to say, through `className`.
  */
@@ -84,10 +82,7 @@ export function TabBar(props: TabBarProps) {
 
       <ul
         data-slot='tab-bar-tabs'
-        className={cn(
-          'flex items-center rounded-full px-1 [view-transition-class:bar] pushed:[view-transition-name:tab-bar] material-bar',
-          CAPSULE[props.placement]
-        )}
+        className={cn('flex items-center rounded-full px-1 material-bar', CAPSULE[props.placement])}
       >
         {props.tabs.map((tab) => (
           <li key={tab.href} className={cn(isBottom && 'min-w-0 flex-1')}>
@@ -102,13 +97,7 @@ export function TabBar(props: TabBarProps) {
                 FOCUS
               )}
             >
-              {tab.current ? (
-                <span
-                  data-slot='tab-bar-selection'
-                  aria-hidden='true'
-                  className='absolute inset-0 -z-10 rounded-full bg-foreground/10 [view-transition-name:tab-selection] motion-reduce:transition-none'
-                />
-              ) : null}
+              {tab.current ? <TabSelection placement={props.placement} /> : null}
               {isBottom ? (
                 <Icon
                   icon={tab.icon}
@@ -129,7 +118,7 @@ export function TabBar(props: TabBarProps) {
         aria-current={props.search.current ? 'page' : undefined}
         data-slot='tab-bar-search'
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-full [view-transition-class:bar] pushed:[view-transition-name:tab-search] material-bar',
+          'flex shrink-0 items-center justify-center rounded-full material-bar',
           isBottom ? 'size-15.5' : 'size-12',
           props.search.current ? 'text-primary' : 'text-foreground',
           FOCUS

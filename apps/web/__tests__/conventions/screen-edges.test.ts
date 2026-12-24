@@ -23,20 +23,8 @@ describe('the edges of an iPhone’s screen', () => {
    * None at all, so that it does not matter where or how a class is written. Whoever needs one has to look at its
    * element in Safari first, and name it here if it is nowhere near a fixed element at an edge.
    */
-  it('has no keyframes of ours that move anything but the picture of a page', () => {
-    // Task 38a, 2026-12-24. Still to be looked at in Safari: until it has been, these two are here on trust.
-    expect(moving).toEqual(['page-push', 'page-back'])
-  })
-
-  it('moves only the picture of a page with them, and no element', () => {
-    const users = [...css.matchAll(/([^{}]+)\{[^{}]*\banimation(?:-name)?:[^;{}]*\bpage-(?:push|back)\b/g)].flatMap(
-      (match) => (match[1] ?? '').split(',').map((selector) => selector.trim())
-    )
-
-    expect(users).toHaveLength(4)
-    for (const selector of users) {
-      expect(selector).toMatch(/::view-transition-new\((?:\.page|\.app-icon)\)(?::only-child)?$/)
-    }
+  it('has no keyframes of ours that move anything', () => {
+    expect(moving).toEqual([])
   })
 
   /**

@@ -276,9 +276,10 @@ index time becomes a separate decision for the user.
 ### 4.4 Motion
 
 Spring-like and short. Sheets and popovers scale from their trigger and fade their content; the tab bar's selection pill
-slides between tabs; a pushed page slides in on the phone and iPad through the View Transitions API where the browser
-supports it (`view-transition` is already a house component). Everything honours `prefers-reduced-motion: reduce` by
-cross-fading instead. The exact curves are the builder's.
+slides between tabs where the browser has the View Transitions API. A page is there at once, on every device (amended
+2026-12-24: a pushed page was to slide in, and Safari drops what lies behind the clock and the address bar while one
+does). Everything honours `prefers-reduced-motion: reduce`; the selection then does not move. The exact curves are the
+builder's.
 
 ## 5. Pages and states
 

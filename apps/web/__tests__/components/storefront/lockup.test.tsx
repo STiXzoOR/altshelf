@@ -230,14 +230,6 @@ describe('lockup', () => {
         view.unmount()
       }
     })
-
-    it('names the icon for the view transition only when asked to', () => {
-      const named = render(<Lockup listing={DELTA} size={64} labelWords={LABEL_WORDS} morph />)
-      const plain = render(<Lockup listing={DELTA} size={64} labelWords={LABEL_WORDS} />)
-
-      expect(slotIn(named.container, 'app-icon').style.viewTransitionName).toBeTruthy()
-      expect(slotIn(plain.container, 'app-icon').style.viewTransitionName).toBe('')
-    })
   })
 
   it('on colour, its words are white and its labels translucent white', () => {

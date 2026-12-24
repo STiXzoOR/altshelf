@@ -20,7 +20,6 @@ import { TAB_TITLE } from '@/lib/tab-title'
 import { QueryProvider } from '@/modules/hub/query-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
-import { PressThrough } from '@/modules/shell/press-through'
 import { StoreNews } from '@/modules/shell/store-news'
 import { Get } from '@/modules/storefront/get'
 import '../../styles/globals.css'
@@ -135,7 +134,6 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
                 </SerwistProvider>
                 <StoreNews />
                 <DeferredImages />
-                <PressThrough />
                 <Toaster label={nav('notifications')} closeLabel={nav('close')} />
               </ThemeProvider>
             </QueryProvider>

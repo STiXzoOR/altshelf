@@ -112,7 +112,7 @@ export function AppHero(props: AppHeroProps) {
         tint={app.tint}
         art={app.iconHealthy === false || app.iconUrl === '' ? undefined : app.iconUrl}
         sensitive={app.sensitive}
-        icon={<AppIcon app={app} size='hero' morph revealLabel={notices('reveal')} />}
+        icon={<AppIcon app={app} size='hero' revealLabel={notices('reveal')} />}
         actions={props.actions}
         note={props.note}
         share={props.share}

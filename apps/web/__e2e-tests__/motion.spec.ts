@@ -2,22 +2,19 @@ import { expect, type Page, test } from '@playwright/test'
 import { DEVICE_CLASSES } from './support/device-classes'
 
 /**
- * One page to the next (redesign §4.4). A component test sees the names; only a browser says whether a transition ran,
- * what it moved, and whether the reader could still press something.
+ * One page to the next (redesign §4.4): the page is there at once, and the tab bar's selection alone moves. Only a browser
+ * says what a transition pictured, and whether the page under it was still the reader's.
  *
  * Chromium alone: what is measured is the list of animations, and Playwright's WebKit is not the Safari a reader has.
  */
 test.skip(({ browserName }) => browserName !== 'chromium', 'the motion is read from Chromium’s own list')
 
-interface Seen {
-  types: string[]
-  /** Each animation of the transition, as `pseudo-element name`. */
-  animations: string[]
-}
-
 declare global {
   interface Window {
-    seen: Seen[]
+    /** Each transition the page has run, as the animations it made: `pseudo-element name`. */
+    seen: string[][]
+    /** Set by a test that wants each transition to stop where it is. */
+    holds?: boolean
   }
 }
 
@@ -29,24 +26,27 @@ const screenOf = (name: string) => {
   return { viewport: found.viewport, hasTouch: found.hasTouch, isMobile: found.isMobile }
 }
 
-/** Writes down every transition the page starts. */
+/** Writes down every transition the page runs. */
 async function watch(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.seen = []
     const start = Document.prototype.startViewTransition
     Document.prototype.startViewTransition = function (options) {
       const transition = start.call(this, options)
-      const entry: Seen = { types: [...(transition.types ?? [])], animations: [] }
-      window.seen.push(entry)
-      void transition.ready.then(() => {
-        entry.animations = document.documentElement.getAnimations({ subtree: true }).flatMap((animation) => {
-          const effect = animation.effect
-          const pseudo = effect instanceof KeyframeEffect ? effect.pseudoElement : null
-          return pseudo?.startsWith('::view-transition') === true && animation instanceof CSSAnimation
-            ? [`${pseudo} ${animation.animationName}`]
-            : []
+      const note = () => {
+        const made = document.documentElement.getAnimations({ subtree: true }).flatMap((animation) => {
+          const pseudo = animation.effect instanceof KeyframeEffect ? animation.effect.pseudoElement : null
+          if (pseudo?.startsWith('::view-transition') !== true || !(animation instanceof CSSAnimation)) {
+            return []
+          }
+          if (window.holds === true) {
+            animation.pause()
+          }
+          return [`${pseudo} ${animation.animationName}`]
         })
-      })
+        window.seen.push(made)
+      }
+      void transition.ready.then(note, note)
       return transition
     }
   })
@@ -56,56 +56,88 @@ const seen = (page: Page) => page.evaluate(() => window.seen)
 const appRow = (page: Page) => page.getByRole('main').locator('a[href="/apps/com.rileytestut.Delta"]').first()
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Tabs' }).getByRole('link', { name })
 
+/** What a press in the middle of an element would reach, by its slot. */
+const slotUnder = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const under = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      return under !== null && element.contains(under)
+    })
+
 for (const device of ['phone', 'tablet'] as const) {
   test.describe(`on a ${device}`, () => {
     test.use(screenOf(device))
 
-    test('a pushed page slides in and the bars stay, and the browser’s way back has no slide', async ({ page }) => {
+    test('the selection moves from tab to tab, and nothing else is pictured', async ({ page }) => {
       await watch(page)
       await page.goto('/')
-      await appRow(page).click()
-      await expect(page).toHaveURL(/com\.rileytestut\.Delta$/)
-      await expect.poll(async () => (await seen(page)).length).toBe(1)
-      await expect.poll(async () => (await seen(page))[0]?.animations.length).toBeGreaterThan(0)
-
-      const push = (await seen(page))[0]
-      expect(push?.types).toEqual(['push'])
-      // React names the page itself, afresh each time.
-      expect(push?.animations.filter((name) => name.endsWith(' page-push')).length).toBeGreaterThanOrEqual(2)
-      expect(
-        push?.animations.filter((name) => /\((?:tab-bar|tab-search|sidebar|sidebar-toggle|product-bar)\)/.test(name))
-      ).toEqual([])
-
-      // The swipe of an iPhone moves the page itself, and arrives as this does.
-      await page.goBack()
-      await expect(page).toHaveURL(/\/$/)
-      await expect(appRow(page)).toBeVisible()
-      expect(await seen(page)).toHaveLength(1)
-    })
-
-    test('the selection moves from tab to tab, and the page is there at once', async ({ page }) => {
-      await watch(page)
-      await page.goto('/')
-      await tab(page, 'Games').click()
+      await tab(page, 'Games').tap()
       await expect(page).toHaveURL(/\/games$/)
-      await expect.poll(async () => (await seen(page))[0]?.animations.length).toBeGreaterThan(0)
+      await expect.poll(() => seen(page)).toHaveLength(1)
 
-      const change = (await seen(page))[0]
-      expect(change?.types).toEqual([])
-      expect(change?.animations).toHaveLength(1)
-      expect(change?.animations[0]).toMatch(/^::view-transition-group\(tab-selection\)/)
+      const made = (await seen(page))[0] ?? []
+      expect(made).toHaveLength(1)
+      expect(made[0]).toMatch(/^::view-transition-group\(tab-selection-/)
     })
 
-    test('a press while the page slides is a press on what is there', async ({ page }) => {
+    test('while it moves the page is there and takes a press, and the next tab does not wait for it', async ({
+      page
+    }) => {
+      await watch(page)
       await page.goto('/')
-      const games = await tab(page, 'Games').boundingBox()
-      await appRow(page).click()
-      await page.waitForFunction(() => document.documentElement.matches(':active-view-transition'), undefined, {
-        polling: 'raf'
+      await page.evaluate(() => {
+        window.holds = true
       })
-      await page.touchscreen.tap(games!.x + games!.width / 2, games!.y + games!.height / 2)
+      await tab(page, 'Games').tap()
+      await expect.poll(() => seen(page)).toHaveLength(1)
+      expect(await page.evaluate(() => document.documentElement.matches(':active-view-transition'))).toBe(true)
 
-      await expect(page).toHaveURL(/\/games$/)
+      expect(await slotUnder(page, 'main h1')).toBe(true)
+      expect(await slotUnder(page, '[data-slot="tab-bar-search"]:visible')).toBe(true)
+      // The selection is held where it is, so this arrives only if the press ends it.
+      await tab(page, 'Sources').tap()
+      await expect(page).toHaveURL(/\/sources$/)
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Sources')
+    })
+
+    test('a toast stays where it is while the selection moves', async ({ page }) => {
+      await watch(page)
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', { value: undefined })
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } })
+      })
+      await page.goto('/sources/stix')
+      const toast = page.locator('[data-slot="toast"]')
+      await expect(async () => {
+        await page.getByRole('main').getByRole('button', { name: 'Share' }).first().tap()
+        await expect(toast).toBeVisible({ timeout: 2000 })
+      }).toPass({ timeout: 20_000 })
+      await toast.dispatchEvent('pointerenter', { pointerType: 'mouse' })
+      await page.evaluate(() => {
+        window.holds = true
+      })
+      await tab(page, 'Games').tap()
+      await expect.poll(() => seen(page)).toHaveLength(1)
+
+      await expect(toast).toBeVisible()
+      expect(await slotUnder(page, '[data-slot="toast"]')).toBe(true)
+    })
+
+    test('a page that is pushed is there at once, and so is the one before it', async ({ page }) => {
+      await watch(page)
+      await page.goto('/')
+      await appRow(page).tap()
+      await expect(page).toHaveURL(/com\.rileytestut\.Delta$/)
+      await expect(page.locator('[data-slot="hero"]')).toBeVisible()
+      await page.goBack()
+      await expect(page).toHaveURL('/')
+      await expect(appRow(page)).toBeVisible()
+
+      const made = (await seen(page)).flat()
+      expect(made.filter((name) => !name.startsWith('::view-transition-group(tab-selection-'))).toEqual([])
     })
   })
 }
@@ -132,34 +164,31 @@ test.describe('on a phone', () => {
 
     release()
     await expect(page).toHaveURL(/com\.rileytestut\.Delta$/)
-    await expect.poll(async () => (await seen(page)).length).toBe(1)
   })
 
   test.describe('with less motion', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-    test('a pushed page is there at once', async ({ page }) => {
+    test('the selection does not move', async ({ page }) => {
       await watch(page)
       await page.goto('/')
-      await appRow(page).click()
-      await expect(page).toHaveURL(/com\.rileytestut\.Delta$/)
-      await expect(page.locator('[data-slot="hero"]')).toBeVisible()
+      await tab(page, 'Games').tap()
+      await expect(page).toHaveURL(/\/games$/)
+      await expect(tab(page, 'Games')).toHaveAttribute('aria-current', 'page')
 
-      expect((await seen(page)).flatMap((change) => change.animations)).toEqual([])
+      expect(await seen(page)).toEqual([])
     })
   })
 })
 
-test('a desktop fades from one page to the next, and moves nothing', async ({ page }) => {
+test('a desktop, which has no tab bar, runs no transition', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await watch(page)
   await page.goto('/')
   await appRow(page).click()
   await expect(page).toHaveURL(/com\.rileytestut\.Delta$/)
-  await expect.poll(async () => (await seen(page))[0]?.animations.length).toBeGreaterThan(0)
+  await page.locator('[data-slot="storefront-sidebar"]').getByRole('link', { name: 'Games', exact: true }).click()
+  await expect(page).toHaveURL(/\/games$/)
 
-  const names = (await seen(page))[0]?.animations ?? []
-  expect(names.some((name) => name.endsWith('-ua-view-transition-fade-out'))).toBe(true)
-  expect(names.some((name) => name.endsWith('-ua-view-transition-fade-in'))).toBe(true)
-  expect(names.join()).not.toMatch(/page-push|sidebar/)
+  expect(await seen(page)).toEqual([])
 })

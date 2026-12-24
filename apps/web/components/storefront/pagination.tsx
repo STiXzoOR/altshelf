@@ -59,13 +59,7 @@ function Step(props: StepProps) {
   }
 
   return (
-    <IntentLink
-      data-slot='pagination-step'
-      data-side={props.side}
-      href={props.href}
-      transitionTypes={props.side === 'previous' ? ['back'] : ['push']}
-      className={className}
-    >
+    <IntentLink data-slot='pagination-step' data-side={props.side} href={props.href} className={className}>
       {content}
     </IntentLink>
   )

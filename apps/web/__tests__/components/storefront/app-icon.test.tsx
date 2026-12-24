@@ -70,29 +70,9 @@ describe('app-icon', () => {
     expect(view.container.querySelector('img')?.getAttribute('style')).toContain(DELTA.app.iconBlur)
   })
 
-  it('names the icon for the view transition only when asked to', () => {
-    const named = render(<AppIcon app={DELTA.app} morph />)
-    const plain = render(<AppIcon app={DELTA.app} />)
-
-    expect(iconIn(named.container).style.viewTransitionName).toBeTruthy()
-    expect(iconIn(plain.container).style.viewTransitionName).toBe('')
-  })
-
-  it('comes with the page it is on, rather than fading in where it will stand', () => {
-    const view = render(<AppIcon app={DELTA.app} morph />)
-
-    expect(iconIn(view.container).style.getPropertyValue('view-transition-class')).toBe('app-icon')
-  })
-
-  it('has no name of its own where it is blurred, because the browser would draw it without the blur', () => {
-    const view = render(<AppIcon app={{ ...DELTA.app, sensitive: true }} morph />)
-
-    expect(iconIn(view.container).style.viewTransitionName).toBe('')
-  })
-
   it('never puts the bundle identifier where a reader could see it', () => {
-    // Constraint 11. The identifier names the transition, which is a style property, and nothing else.
-    const view = render(<AppIcon app={DELTA.app} morph />)
+    // Constraint 11.
+    const view = render(<AppIcon app={DELTA.app} />)
 
     expect(view.container.textContent).not.toContain(DELTA.app.bundleId)
   })

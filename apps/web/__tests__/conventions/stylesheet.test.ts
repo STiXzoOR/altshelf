@@ -818,78 +818,42 @@ describe('the toasts', () => {
 })
 
 /**
+ * The one view transition there is: the fill in the tab bar goes from tab to tab (redesign §4.4, amended 2026-12-24).
+ * `motion.spec.ts` holds the rest of it, that the page is there at once and stays the reader's.
+ */
+describe('the tab bar’s selection, from one page to the next', () => {
+  it('moves over 380 ms on iOS’s curve, as one fill that does not fade', () => {
+    expect(flat(declarations)).toContain(
+      '::view-transition-group(.tab-selection) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }'
+    )
+    expect(flat(declarations)).toContain('::view-transition-old(.tab-selection) { display: none; }')
+    expect(flat(declarations)).toContain('::view-transition-new(.tab-selection) { animation: none; }')
+  })
+
+  it('does not move over an open sheet, which it would be drawn above', () => {
+    expect(flat(declarations)).toContain(
+      ":root:has([data-slot$='-overlay'])::view-transition-group(.tab-selection) { animation: none; }"
+    )
+  })
+
+  it('is all that is pictured: the page has no name, and neither has anything on it', () => {
+    expect(flat(declarations)).toContain(':root { view-transition-name: none; }')
+    expect(declarations.match(/view-transition-name/g)).toHaveLength(1)
+
+    const written = ['apps/web/components', 'apps/web/modules', 'apps/web/app', 'packages/ui/src'].flatMap((tree) =>
+      readdirSync(join(root, tree), { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.tsx?$/.test(file))
+        .filter((file) => /viewTransitionName|view-transition-name/.test(readFileSync(join(root, tree, file), 'utf8')))
+    )
+    expect(written).toEqual([])
+  })
+})
+
+/**
  * An iPhone's own text size (the plan's amendment 37). `-apple-system-body` makes the root 17px at the default
  * setting, so a plain rem paints 6 % larger there than the approved design, which was drawn on a root of 16. A browser
  * under test skips the block that says so, so what a rem comes to is worked out here instead.
  */
-/**
- * One page to the next (redesign §4.4, amended 2026-12-23). React starts the transition once the new page is there and
- * the browser draws it, so what is here is all the motion there is.
- */
-describe('the way from one page to the next', () => {
-  /** iOS and iPadOS: the desktop class negated, as the dark page's ground is. */
-  const touch = () => {
-    const opener = '@media (not ((width >= 1000px) and (hover: hover) and (pointer: fine)))'
-    const after = declarations.slice(declarations.indexOf('@keyframes page-push'))
-    return flat(blockIn(after, opener))
-  }
-  const still = () => {
-    const after = declarations.slice(declarations.indexOf('@keyframes page-push'))
-    return flat(blockIn(after, '@media (prefers-reduced-motion: reduce)'))
-  }
-
-  it('pushed pages slide on phone and tablet, and are there at once with reduced motion', () => {
-    // 28px over 380 ms on iOS's curve, never fading, from the other side on the way back.
-    expect(touch()).toContain(
-      ':root:active-view-transition-type(push)::view-transition-new(.page), :root:active-view-transition-type(push)::view-transition-new(.app-icon):only-child { animation: page-push 380ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }'
-    )
-    expect(touch()).toContain(
-      ':root:active-view-transition-type(back)::view-transition-new(.page), :root:active-view-transition-type(back)::view-transition-new(.app-icon):only-child { animation: page-back 380ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }'
-    )
-    expect(flat(blockAt('@keyframes page-push'))).toBe('from { translate: 28px; }')
-    expect(flat(blockAt('@keyframes page-back'))).toBe('from { translate: -28px; }')
-    expect(still()).toBe(
-      '::view-transition-group(*), ::view-transition-new(*) { animation: none !important; } ::view-transition-old(*) { display: none; }'
-    )
-  })
-
-  it('slides it over the page it came from, as iOS does, which stands still under it', () => {
-    expect(touch()).toContain('::view-transition-old(.page) { display: block; animation: none; }')
-  })
-
-  it('shows any other page at once there, and what leaves is gone', () => {
-    expect(touch()).toContain('::view-transition-old(*) { display: none; }')
-    expect(touch()).toContain('::view-transition-new(*) { animation: none; }')
-  })
-
-  it('cross-fades on a desktop, and briefly', () => {
-    expect(flat(declarations)).toContain(
-      '::view-transition-old(*), ::view-transition-new(*) { animation-duration: 210ms; }'
-    )
-  })
-
-  it('leaves the bars where they are, in the shape their frost is cut to', () => {
-    expect(flat(declarations)).toContain(
-      '::view-transition-group(.bar) { @apply rounded-full; z-index: 1; animation: none; }'
-    )
-    // Over the page: a new page's picture is laid on top of everything the old one had, the bars among it.
-    expect(flat(declarations)).toContain('::view-transition-group(tab-selection) { z-index: 2; }')
-    expect(flat(declarations)).toContain('::view-transition-group(sidebar) { @apply rounded-3xl; }')
-  })
-
-  it('names the bars only while a page moves, because one drawn apart from a page that is there frosts nothing', () => {
-    expect(flat(declarations)).toContain(
-      '@custom-variant pushed { &:where(:root:active-view-transition-type(push, back) *) { @slot; } }'
-    )
-  })
-
-  it('does not animate over an open sheet, which the bars would be drawn above', () => {
-    expect(flat(declarations)).toContain(
-      ":root:has([data-slot$='-overlay'])::view-transition-group(*), :root:has([data-slot$='-overlay'])::view-transition-new(*) { animation: none !important; }"
-    )
-  })
-})
-
 describe("the root's scale", () => {
   const dynamicType = flat(blockAt('@supports (font: -apple-system-body) and (-webkit-touch-callout: none)'))
 
