@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   title: { default: 'AltShelf', template: TAB_TITLE },
   description: 'Every AltStore source, on one shelf.',
   // `default` keeps the clock readable in both schemes: `black-translucent` draws it white over a light page. Next writes
-  // `capable` without the older `apple-` prefix, and iOS needs neither: the manifest's `standalone` says the same.
+  // `capable` without `apple-`, which iOS wants for the launch screens: `LaunchScreens` has that one.
   appleWebApp: { capable: true, title: 'AltShelf', statusBarStyle: 'default' }
 }
 

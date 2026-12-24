@@ -494,6 +494,7 @@ with three screenshots, then sources.
   "Reload", which reloads every open tab. A kept page that is behind is renewed once the network answers: it is replaced
   by itself where the reader has touched nothing, and otherwise a toast says "This page has been updated" with "Show".
   Neither toast is on a timer, and neither comes over anything that is open.
+- **Launch screens** (2026-12-24): iOS shows them only where the page has `apple-mobile-web-app-capable` as well.
 - **Launch**: standalone launch shows the Today page with the tab bar, safe areas respected (`viewport-fit=cover`).
 
 ### 7.5 Navigation beyond the tabs

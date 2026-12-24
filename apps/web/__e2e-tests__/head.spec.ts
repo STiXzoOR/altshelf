@@ -19,6 +19,18 @@ test('the head carries the icons, the colour of the bars and the whole screen', 
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
 })
 
+test('the head says in the old words too that the site is an app, on which iOS shows its launch screen', async ({
+  request
+}) => {
+  // From the text: iOS reads it as the document came. In both languages, and once.
+  for (const path of ['/', '/de', '/apps/com.rileytestut.Delta', '/sources/stix']) {
+    const html = await (await request.get(path)).text()
+    const head = html.slice(0, html.indexOf('</head>'))
+
+    expect(head.match(/<meta name="apple-mobile-web-app-capable" content="yes"/g), path).toHaveLength(1)
+  }
+})
+
 test('every icon the manifest lists is there', async ({ request }) => {
   const manifest = await request.get('/manifest.webmanifest')
   expect(manifest.status()).toBe(200)
