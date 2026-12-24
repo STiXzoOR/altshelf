@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { toast, ToastProvider } from '@altshelf/ui/components/toast'
 import { SourceUrlChip } from '@/components/storefront/source-url-chip'
 import { render } from '../../helpers/render'
 
@@ -15,7 +16,10 @@ function stubClipboard() {
   return writeText
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  act(() => toast.dismiss())
+  vi.unstubAllGlobals()
+})
 
 describe('source-url-chip', () => {
   it('shows the address it will copy, so the two cannot disagree', () => {
@@ -42,16 +46,20 @@ describe('source-url-chip', () => {
     expect(writeText).toHaveBeenCalledWith(URL)
   })
 
-  it('says so afterwards, politely, in the words it was given', async () => {
+  it('says so afterwards in a toast, in the words it was given', async () => {
     stubClipboard()
-    const view = render(<SourceUrlChip label='PAL' url={URL} copyLabel='Copy PAL source URL' copiedLabel='Copié' />)
+    render(
+      <>
+        <SourceUrlChip label='PAL' url={URL} copyLabel='Copy PAL source URL' copiedLabel='Copié' />
+        <ToastProvider label='Notifications' closeLabel='Close' />
+      </>
+    )
 
-    await userEvent.click(screen.getByRole('button'))
+    await userEvent.click(screen.getByRole('button', { name: /Copy PAL/ }))
 
-    const status = view.container.querySelector('[data-slot="source-url-chip-status"]')
-
-    expect(status).toHaveAttribute('aria-live', 'polite')
-    expect(status).toHaveTextContent('Copié')
+    const region = await screen.findByRole('region', { name: 'Notifications' })
+    expect(within(region).getByText('Copié')).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="source-url-chip-status"]')).toBeNull()
   })
 
   it('names the control for a reader, since the address alone is not a purpose', () => {

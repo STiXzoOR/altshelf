@@ -31,6 +31,20 @@ if (typeof document !== 'undefined') {
     disconnect(): void {}
   }
 
+  // Asked for by a sheet on a touch screen, which moves by scrolling.
+  globalThis.IntersectionObserver ??= class {
+    root = null
+    rootMargin = ''
+    scrollMargin = ''
+    thresholds = []
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return []
+    }
+  }
+
   const open = document.createElement('style')
   open.textContent = '[popover]:not([hidden]) { display: block !important }'
   document.head.append(open)

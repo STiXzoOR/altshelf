@@ -118,7 +118,8 @@ Everything in `CLAUDE.md` binds this work. The ones a designer is most likely to
   - the exact list of `@utility` names;
   - radii and shadows from the scale only;
   - no `light-dark()`;
-  - only five names of our own (`tint`, `tint-foreground`, `footer`, `ribbon-foreground`, `chip`);
+  - only five names of our own (`tint`, `tint-foreground`, `footer`, `ribbon-foreground`, `chip`; `scrim` since
+    2026-12-24);
   - type roles with no media query;
   - one page ground per scheme.
 
@@ -792,9 +793,9 @@ Asked of the user on 2026-10-19, after an independent builder check of this docu
 ## Appendix A: the canvas's values
 
 The light and dark values the canvas uses, names the canvas's own. **These are reference only for the grounds and
-labels**: several differ from the measured tokens in `globals.css` (separators, fills, the tertiary label, the scrim,
-the Get pill's tint, the dark card), and the measured tokens win (§4.2). The glass table is authoritative, because
-nothing like it exists yet.
+labels**: several differ from the measured tokens in `globals.css` (separators, fills, the tertiary label, the Get
+pill's tint, the dark card), and the measured tokens win (§4.2). The glass table is authoritative, because nothing like
+it exists yet.
 
 | Canvas name          | Light                              | Dark (phone and iPad)                              | Meaning                              |
 | -------------------- | ---------------------------------- | -------------------------------------------------- | ------------------------------------ |
@@ -803,10 +804,13 @@ nothing like it exists yet.
 | `fg` / `fg2` / `fg3` | black at 88 / 56 / 32 %            | white at 92 / 64 / 36 %                            | labels                               |
 | `sep`                | black at 12 %                      | white at 12 %                                      | hairlines                            |
 | `fill` / `fill2`     | black at 6 / 10 %                  | white at 10 / 16 %                                 | quiet fills, inner controls in glass |
-| `scrim`              | black at 32 %                      | black at 50 %                                      | behind sheets and dialogs            |
+| `scrim`              | black at 32 %                      | black at 55 % (50 until 2026-12-24)                | behind sheets and dialogs            |
 | `key` / `keyfg`      | `oklch(0.5 0.0888 198.88)` / white | `oklch(0.7179 0.077 172.68)` / black               | the key colour                       |
 | `keytint`            | key at 12 %                        | key at 16 %                                        | the list Get pill                    |
 | `veil`               | `oklch(0.95 0 0 / 0.65)`           | `oklch(0 0 0 / 0.5)`                               | recipe A                             |
+
+On 2026-12-24 the scrim became the token `--scrim` with this table's values, behind every overlay. It dims the page and
+does not blur it: the glass frosts for itself, and a phone need not blur a whole page.
 
 Glass:
 

@@ -19,7 +19,7 @@ import {
   DialogTrigger
 } from '@altshelf/ui/components/dialog'
 import { useBody } from '@altshelf/ui/hooks/use-body'
-import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
+import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
 import {
   SHEET_BODY_CLASSNAME,
@@ -34,8 +34,8 @@ import { slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
- * One modal, two shells: a centred dialog from 640 px, a drawer below it. Underneath it is one UI SDK dialog, told
- * how to present itself.
+ * One modal, two shells: a drawer on a phone, a centred dialog on everything else. Underneath it is one UI SDK dialog,
+ * told how to present itself.
  *
  * The caller writes one tree and never branches. That is the point — a version sheet written twice is a version
  * sheet that diverges, and the divergence shows up as a phone-only bug months later.
@@ -116,7 +116,7 @@ interface ResponsiveDialogProps {
 }
 
 export function ResponsiveDialog(props: ResponsiveDialogProps) {
-  const isDrawer = useIsMobile()
+  const isDrawer = useDeviceClass() === 'phone'
 
   /**
    * Under `preventOutsideClose` every close the primitive proposes is dropped — Escape, a backdrop press, a swipe
@@ -135,7 +135,7 @@ export function ResponsiveDialog(props: ResponsiveDialogProps) {
   return (
     <DialogStateProvider open={props.open} onOpenChange={props.onOpenChange} isDrawer={isDrawer}>
       <Dialog
-        // An open dialog keeps the shell it opened in, so crossing the breakpoint starts it again in the other.
+        // An open dialog keeps the shell it opened in, so becoming a phone, or no longer one, starts it again in the other.
         key={isDrawer ? 'drawer' : 'dialog'}
         presentation={isDrawer ? 'sheet' : 'dialog'}
         dismissible={props.preventOutsideClose !== true}
@@ -191,7 +191,7 @@ export function PhoneSheet(props: PhoneSheetProps) {
         }
         data-side='bottom'
         className={cn(SHEET_CLASSNAME, props.className)}
-        style={{ '--drawer-content-max-height': '92dvh' } as React.CSSProperties}
+        style={{ '--drawer-content-max-height': 'round(down, 92dvh, 1px)' } as React.CSSProperties}
       >
         {props.closeLabel === undefined ? null : (
           <div data-slot='drawer-grabber' aria-hidden='true' className={SHEET_GRABBER_CLASSNAME} />
@@ -248,8 +248,8 @@ interface ResponsiveDialogContentProps extends ResponsiveContentProps {
 /**
  * The shell's own popup, and nothing else.
  *
- * No width: a dialog that wants one says so in its own `className` with `sm:max-w-*`, which is inert in the
- * drawer's range and therefore safe to write once. The height cap is set as `--drawer-content-max-height`, the
+ * No width: a dialog that wants one says so in its own `className` with `sm:max-w-*`, which the sheet's surface undoes
+ * on a phone and is therefore safe to write once. The height cap is set as `--drawer-content-max-height`, the
  * variable the sheet's surface already reads, rather than as a `max-h-*` class that would fight it.
  */
 export function ResponsiveDialogContent(props: ResponsiveDialogContentProps) {

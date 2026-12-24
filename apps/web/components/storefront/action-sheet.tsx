@@ -10,6 +10,7 @@ import {
   ResponsiveDialogTitle
 } from '@altshelf/ui/components/responsive-dialog'
 import { useCopy } from '@/hooks/use-copy'
+import { confirmCopy } from '@/lib/confirm-copy'
 
 /**
  * The iOS action sheet: a grouped list of things a reader can do, under a title with a Close.
@@ -39,7 +40,7 @@ interface ActionSheetProps {
   title: string
   actions: readonly SheetAction[]
   closeLabel: string
-  /** What a copy action says once it has copied. */
+  /** What the toast says once a copy action has copied. */
   copiedLabel: string
   /** The page's own tile beside the actions — a QR code, from 640px. */
   aside?: React.ReactNode
@@ -47,14 +48,14 @@ interface ActionSheetProps {
 
 export function ActionSheet(props: ActionSheetProps) {
   const clipboard = useCopy()
-  const [copiedId, setCopiedId] = React.useState<string | undefined>(undefined)
 
   async function copy(action: SheetAction): Promise<void> {
     if (action.copyValue === undefined) {
       return
     }
-    await clipboard.copy(action.copyValue)
-    setCopiedId(action.id)
+    if (await clipboard.copy(action.copyValue)) {
+      await confirmCopy(props.copiedLabel)
+    }
   }
 
   return (
@@ -93,11 +94,6 @@ export function ActionSheet(props: ActionSheetProps) {
                 <ItemContent>
                   <span className='text-primary'>{action.label}</span>
                 </ItemContent>
-                {copiedId === action.id && clipboard.copied ? (
-                  <span aria-live='polite' className='text-muted-foreground'>
-                    {props.copiedLabel}
-                  </span>
-                ) : null}
               </Item>
             ))}
           </div>

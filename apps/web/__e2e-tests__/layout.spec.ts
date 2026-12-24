@@ -219,7 +219,7 @@ test('a sheet is a drawer on a phone', async ({ page }) => {
 })
 
 test('a sheet is a centred dialog on a tablet, where a drawer would be wrong', async ({ page }) => {
-  // 768px is an iPad in portrait, and the registry's `use-mobile` would put a phone drawer here. §8.2 records why
+  // 768px is an iPad in portrait, and the registry's hook would put a phone drawer here. §8.2 records why
   // this project replaced it, so this is the test that keeps the replacement.
   await settle(page, 768)
   await page.goto('/sources/stix')

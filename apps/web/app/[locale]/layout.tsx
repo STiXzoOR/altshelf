@@ -11,6 +11,7 @@ import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { DeferredImages } from '@/components/storefront/deferred-images'
 import { ThemeProvider } from '@/components/theme-provider'
+import { Toaster } from '@/components/toaster'
 import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
 import { QueryProvider } from '@/modules/hub/query-provider'
@@ -124,6 +125,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
                   {props.children}
                 </SerwistProvider>
                 <DeferredImages />
+                <Toaster label={nav('notifications')} closeLabel={nav('close')} />
               </ThemeProvider>
             </QueryProvider>
           </NuqsAdapter>

@@ -12,7 +12,7 @@ nothing about apps, sources or listings; it cannot import Next, so it holds noth
 `next/link`. The storefront components that compose these primitives into the App Store's anatomy live in
 `apps/web/components/storefront/`, and the hooks that describe storefront behaviour live beside them.
 
-A hook belongs here when it describes no product — `use-mobile`, `use-preference`, `use-copy`. One that names a
+A hook belongs here when it describes no product — `use-device-class`, `use-preference`, `use-copy`. One that names a
 domain concept — `use-store` — belongs to the app.
 
 ## Public surface

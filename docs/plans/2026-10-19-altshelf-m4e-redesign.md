@@ -541,7 +541,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
     `rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95`.
 - [x] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
 - [ ] Run both again. They pass. Also run `pnpm --filter @altshelf/web test __tests__/conventions/one-scrim.test.ts`:
-      the scrim's `backdrop-blur-sm` is not a material and stays.
+      the scrim's `backdrop-blur-sm` is not a material and stays (until 2026-12-24, when the scrim stopped blurring).
 - [ ] `pnpm check`, `pnpm design:sync`, then commit
       `feat(ui): the glass materials, clear and tinted, replace the App Store's material utilities`.
 - [ ] Run `pnpm plan:status`.
@@ -2374,6 +2374,13 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
 
 ### Task 35: overlays are glass in the top layer, and the toast arrives
 
+**As built (2026-12-24).** The toast is UI SDK's and not the registry's, which stands on Base UI (ADR 0049); its names
+are the registry's. `ResponsivePopoverContent` also takes `closeLabel`, because every sheet has a Close. It has no
+`anchor`: UI SDK's controller lets many triggers share one popover, and gives the toggle, the take-over, the focus and
+the ARIA that an anchor had to imitate. A popover closes when the row that opened it leaves the page. `use-device-class`
+replaces `use-mobile`. Sonner was gone already. The alert dialog is glass with the rest. For Task 40: the action sheet's
+rows are key-coloured words on glass and run to the sheet's edge on a phone on its side; both go with it.
+
 **Files.**
 
 - Create:
@@ -2400,22 +2407,26 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
 - Produces:
   - `PHONE_QUERY`, `TABLET_QUERY` and `DESKTOP_QUERY` (the Task 2 strings without `@media`);
     `type DeviceClass = 'phone' | 'tablet' | 'desktop'`; `useDeviceClass(): DeviceClass`.
-  - `ResponsivePopover({ open?, onOpenChange?, children })`, with `ResponsivePopoverTrigger`,
-    `ResponsivePopoverContent({ anchor?: Element | null; side?; align?; className; children })`,
-    `ResponsivePopoverTitle`, `ResponsivePopoverDescription`, `ResponsivePopoverBody` and `ResponsivePopoverClose`. It
-    is a Base UI Popover except on a phone, where it is a Base UI Drawer with `snapPoints={[0.5, 1]}`.
-  - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, as the registry ships them.
+  - `createPopoverController<Payload>()`, once per page, in a `useState`;
+  - `ResponsivePopover({ controller?, onOpenChange?, children })`: UI SDK's popover, and on a phone its sheet;
+  - `ResponsivePopoverTrigger({ controller?, payload?, render?, …button props })`, anywhere on the page;
+  - `ResponsivePopoverContent<Payload>({ closeLabel, side?, align?, className?, children })`, whose `children` are a
+    tree or `(state: { payload?: Payload; … }) => ReactNode`;
+  - `ResponsivePopoverTitle`, `ResponsivePopoverDescription`, `ResponsivePopoverBody` and `ResponsivePopoverClose`.
+  - `toast` and `ToastProvider` from `packages/ui/src/components/toast.tsx`, which the site reaches through
+    `loadToast()` in `apps/web/lib/toaster.ts` and `Toaster` in the root layout, once the page is idle or a press needs
+    one.
 
-- [ ] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
+- [x] A dialog that opens over another one dims it and hides what would show past its edges: on an iPad, Settings over
       the store picker shows the picker behind it today. Phone sheets float at the approved 8 px, clear of the home
       indicator.
-- [ ] Failing tests:
+- [x] Failing tests:
   - `device-class.test.ts`, `'states the same three conditions as the stylesheet's custom variants'`: it reads
     `globals.css` and asserts each `@custom-variant` body contains the exported query.
   - `responsive-popover.test.tsx`:
     - `'is a drawer on a phone'`;
     - `'is a popover anchored to its trigger on a tablet and a desktop'`;
-    - `'anchors to a given element when told to'`;
+    - `'closes when the button that opened it is pressed again'`, and the rest of "one popover for many triggers";
     - `'renders into a portal, never inside its trigger's tree'`: the popup's `closest('[data-testid=host]')` is null;
     - `'has no axe violations'`.
   - `responsive-dialog.test.tsx`: `'is a drawer below 484px'` becomes
@@ -2430,16 +2441,16 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
       `--drawer-inset: --spacing(2)`.
     - `'dialogs take 32px corners and popovers and menus 28'`.
   - `share-button.test.tsx`, `'confirms a copy with a toast, not a hidden live region'`.
-- [ ] Run them; they fail.
-- [ ] Implement:
+- [x] Run them; they fail.
+- [x] Implement:
   - The device-class module and hook, through `useSyncExternalStore` over `matchMedia`.
   - `ResponsivePopover`.
   - Swap the overlay surfaces' `bg-popover` for `material-glass`.
   - Move each surface's fade onto an inner `[data-slot=*-body]` wrapper; the surface keeps its zoom or slide.
   - `pnpm ui:add toast`: restyle it to a glass capsule (the fade on its inner wrapper) and mount the provider.
   - Remove `sonner`.
-- [ ] The tests pass. Run `pnpm ui:diff` and write the drift entries. `pnpm --filter @altshelf/ui test` passes.
-- [ ] `pnpm check`; commit `feat(ui): glass overlays in the top layer, the responsive popover and the toast`;
+- [x] The tests pass. Run `pnpm ui:diff` and write the drift entries. `pnpm --filter @altshelf/ui test` passes.
+- [x] `pnpm check`; commit `feat(ui): glass overlays in the top layer, the responsive popover and the toast`;
       `pnpm plan:status`.
 
 ### Task 36: search suggests as you type
@@ -2627,7 +2638,11 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - Task 29: the store one-liners that `StorePicker` takes as `lines`.
   - Task 16: `Carrier.downloadUrl` and `SourceDetail.hasPalApp`.
   - Task 31: `Lockup`'s `action` slot.
-  - Task 35: `ResponsivePopover` and `useDeviceClass`.
+  - Task 35: `ResponsivePopover` and `useDeviceClass`. Every Get that opens it is a `ResponsivePopoverTrigger` with the
+    provider's `controller` and the `GetTarget` as its `payload`. It opens on the press and loads inside, and has a
+    `ResponsivePopoverTitle` while it loads too. A Get that goes straight to its store is a plain button. So
+    `useGetFlow` hands out the controller, and the `open(target, anchor)` below falls away (2026-12-24): opened from
+    code beside an element, the popover knows no trigger, so it neither toggles nor marks the right row.
 - Produces, all from `get-flow.tsx`:
   - `GetFlowProvider(props: { words: GetWords; children: ReactNode })`.
   - `GetButton(props: { target: GetTarget; label: string; resolved?: ResolvedTarget; tone?: 'list' | 'clear' | 'tinted'; className?: string })`.
@@ -2674,7 +2689,7 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
     `resolved` was given; the app and source pages pass `resolved`.
   - The device class decides what opens. On the desktop it is always the popover (Task 42). On a phone or tablet, a
     chosen store goes straight to `linkFor`, with `location.assign` and Task 41's Opening state; with every store, the
-    `ResponsivePopover` opens anchored to the pill.
+    `ResponsivePopover` opens from the pill, its trigger.
   - The sheet lists the installable stores as a radio group, each row its glyph, name and one-liner. Below are "Remember
     my choice" (shadcn `switch`), the tinted primary "Open in <store>" (an `<a href>` to the deep link, never routed)
     and "Copy link" (the AltShelf page address, `siteUrl(pagePath)`).
@@ -2706,12 +2721,17 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
 
 **Interfaces.**
 
-- Consumes: the toast Task 35 vendors (`packages/ui/src/components/toast.tsx`), through its manager's `add`.
+- Consumes: Task 35's toast, which is not in the first load: `const { toast } = await loadToast()` from
+  `apps/web/lib/toaster.ts`. There is no manager and no `add`: it is `toast(title, options)`, which returns an id, and
+  `toast.dismiss(id)`. Call `location.assign` without waiting for it, so that the store opens within the press.
 - Produces: `homeOf(store: StoreId): string` in `packages/constants/src/stores.ts`.
 
 - [ ] Failing tests:
   - "opening with a store chosen shows a toast `Opening SideStore…` with `Didn't open? Get SideStore` linking to
-    `homeOf('sidestore')`".
+    `homeOf('sidestore')`". From Task 35's review: "UI SDK announces the title and the description, not the action. With
+    'Didn't open? Get SideStore' as the action, a listener hears only 'Opening SideStore…'. Fix in Task 41: 'Didn't
+    open?' as the `description`, 'Get SideStore' as the action." So `get.didntOpen` below is two messages, and a press
+    on the action closes the toast unless it says `dismiss: false`.
   - "the pill shows a spinner, with `aria-busy`, until the page is hidden or four seconds pass".
   - "when the store's app is not installed, the page stays visible and the toast stays": after two seconds with
     `document.visibilityState` still `visible`, the toast is still open and its `Didn't open? Get SideStore` link is
@@ -2722,8 +2742,7 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
       `https://github.com/claration/feather`; livecontainer → `https://github.com/LiveContainer/LiveContainer`. Open
       each address once to confirm it before writing it.
 - [ ] The Opening state is a `useState` in `GetButton`: the spinner clears on `visibilitychange` to hidden or after 4 s;
-      the toast closes only on hidden or dismissal. The spinner is shadcn `spinner`. The toast comes from Task 35's
-      toast manager.
+      the toast closes only on hidden or dismissal. The spinner is shadcn `spinner`. The toast is Task 35's.
 - [ ] Messages: `get.opening` "Opening {store}…" and `get.didntOpen` "Didn't open? Get {store}".
 - [ ] Run them and see them pass; `pnpm check`.
 - [ ] Commit: `feat(web): Get says it is opening the store, and how to get the store if it did not open`, then run

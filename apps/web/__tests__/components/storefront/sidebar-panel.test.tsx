@@ -58,8 +58,6 @@ describe('sidebar-panel', () => {
       'data-[side=left]:left-3',
       'data-[side=left]:w-75'
     )
-    // The sheet's own surface goes with its shadow, and its one-sided border would beat the glass's.
-    expect(opened.panel).not.toHaveClass('shadow-xl', 'data-[side=left]:border-e')
     expect(opened.panel.closest('[data-slot="hub-chrome"]')).toBeNull()
   })
 
@@ -71,10 +69,9 @@ describe('sidebar-panel', () => {
     expect(opened.panel).toHaveClass(
       'data-[side=left]:data-starting-style:-translate-x-85',
       'data-[side=left]:data-ending-style:-translate-x-85',
-      'data-starting-style:opacity-100',
-      'data-ending-style:opacity-100',
       'motion-reduce:transition-none'
     )
+    expect(opened.panel.className).not.toMatch(/opacity/)
   })
 
   it('has a Close, for a reader with no Escape, no swipe and no backdrop to press', async () => {

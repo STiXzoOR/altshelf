@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { stubScreen } from '@altshelf/vitest-config/match-media'
 import { Sidebar, SidebarProvider, SidebarTrigger } from '../../src/components/sidebar'
 
 /**
@@ -19,25 +20,6 @@ import { Sidebar, SidebarProvider, SidebarTrigger } from '../../src/components/s
  */
 
 const source = readFileSync(join(import.meta.dirname, '../../src/components/sidebar.tsx'), 'utf8')
-
-function stubWidth(width: number) {
-  vi.stubGlobal('matchMedia', (query: string) => {
-    const clauses = [...query.matchAll(/\((min|max)-width:\s*([\d.]+)px\)/g)]
-
-    return {
-      matches:
-        clauses.length > 0 &&
-        clauses.every(([, bound, value]) => (bound === 'min' ? width >= Number(value) : width <= Number(value))),
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn()
-    }
-  })
-}
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -72,7 +54,7 @@ describe('the width', () => {
 
 describe('rendering', () => {
   it('leaves the cookie jar alone', async () => {
-    stubWidth(1280)
+    stubScreen({ width: 1280 })
     document.cookie = 'consent=given; path=/'
     render(
       <SidebarProvider>
@@ -87,7 +69,7 @@ describe('rendering', () => {
   })
 
   it('hands the state to the caller rather than storing it anywhere', async () => {
-    stubWidth(1280)
+    stubScreen({ width: 1280 })
     const onOpenChange = vi.fn()
     render(
       <SidebarProvider open onOpenChange={onOpenChange}>

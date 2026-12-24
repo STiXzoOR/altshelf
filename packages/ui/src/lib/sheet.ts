@@ -3,20 +3,26 @@
  *
  * `Drawer` is UI SDK's drawer and `ResponsiveDialog` is its dialog presented as a sheet, and a reader must not be able
  * to tell. UI SDK places either in a full-screen viewport and drives its `translate` and its backdrop's opacity
- * itself, so there is no transition here, no position, and no `translate`: a class that set one would fight it.
+ * itself, so there is no transition here, no position, and no `translate`: a class that set one would fight it. It fades
+ * nothing, because the surface is glass and comes in whole.
  */
 
 /** The surface. It reads `data-side`, which the drawer writes and a dialog is given. */
 export const SHEET_CLASSNAME = [
-  'group/drawer-popup relative mx-(--drawer-inset) flex min-h-0 w-auto flex-col rounded-2xl border border-popover bg-popover text-sm text-popover-foreground shadow-xl outline-none select-none [--drawer-inset:0px] dark:border-border',
-  // A bottom sheet runs to the screen's foot, square there, as iOS draws it.
-  'data-[side=bottom]:rounded-b-none',
-  // What stands at its foot pads itself by 16 at least; this is what the home indicator needs over that.
-  'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*4))]',
+  'group/drawer-popup relative mx-(--drawer-inset) flex min-h-0 w-auto flex-col rounded-5xl text-sm text-popover-foreground outline-none select-none material-glass-thick [--drawer-inset:--spacing(2)]',
+  // It stands 8 over the screen's foot, and what is at its own foot pads itself by 16 at least; this is what the home
+  // indicator needs over both.
+  'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*6))]',
   'data-[side=bottom]:max-h-(--drawer-content-max-height) data-[side=top]:max-h-(--drawer-content-max-height) [--drawer-content-max-height:calc(100dvh-var(--spacing)*24)]',
   'data-[side=left]:w-3/4 data-[side=left]:flex-row data-[side=left]:sm:w-96 data-[side=right]:w-3/4 data-[side=right]:flex-row data-[side=right]:sm:w-96',
-  // A sheet with another open above it steps back: a twentieth smaller for each, and four steps higher.
-  'origin-top transform-[translateY(calc(var(--drawer-stack,0)*var(--spacing)*-4))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:brightness-95'
+  // As wide as a phone, whatever width the dialog it is elsewhere asks for.
+  'phone:w-auto phone:max-w-none',
+  // The 8 under it. UI SDK leaves a bottom margin out of the resting place, so it is a `transform`, and it grows with the
+  // sheet's own progress, or the last of a sheet that has left would still be on the screen.
+  '[--drawer-lift:0px] data-[side=bottom]:[--drawer-lift:calc(var(--drawer-inset)*-1)]',
+  // A sheet with another open above it steps back: a twentieth smaller for each, and four steps higher. A layer over it
+  // dims it, because a filter would put its glass out.
+  'origin-top transform-[translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)-var(--drawer-stack,0)*var(--spacing)*4))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:after:pointer-events-none data-nested-open:after:absolute data-nested-open:after:inset-0 data-nested-open:after:rounded-[inherit] data-nested-open:after:bg-black/15'
 ].join(' ')
 
 /**

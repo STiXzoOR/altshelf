@@ -84,3 +84,5 @@ deleted rather than rewritten.
 - **2026-12-24:** `--warning` and `--warning-tint` join the names. shadcn has one for what destroys and none for what
   only warns, and the approved design says Mature, Tweaked build and Needs a jailbreak in amber. Beta, AltStore PAL only
   and Patreon are facts, and stay on `--muted`. On a publisher's colour every label stays translucent white.
+- **2026-12-24:** `--scrim` joins them, the colour behind every overlay. shadcn types it out in each component, and the
+  approved design gives it a value for each scheme: black at 32 % in light and at 55 % in dark.

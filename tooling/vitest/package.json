@@ -6,6 +6,7 @@
   "exports": {
     "./node": "./node.ts",
     "./jsdom": "./jsdom.ts",
+    "./match-media": "./match-media.ts",
     "./setup-jsdom": "./setup-jsdom.ts"
   },
   "scripts": {

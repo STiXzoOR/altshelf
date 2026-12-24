@@ -12,13 +12,21 @@ import {
 } from '@ui-sdk/react/alert-dialog'
 import { Button } from '@altshelf/ui/components/button'
 import { useBody } from '@altshelf/ui/hooks/use-body'
-import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
+import {
+  OVERLAY_BODY_CLASSNAME,
+  OVERLAY_CLASSNAME,
+  OVERLAY_UNDER_CLASSNAME,
+  OVERLAY_ZOOM_CLASSNAME
+} from '@altshelf/ui/lib/overlay'
 import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /** Shared with `ResponsiveAlertDialog`, which asks the same question through a dialog that can present as a sheet. */
-const ALERT_CONTENT_CLASSNAME =
-  'group/alert-dialog-content fixed top-1/2 start-1/2 z-50 grid w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl bg-popover p-6 text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95'
+const ALERT_CONTENT_CLASSNAME = cn(
+  'group/alert-dialog-content fixed top-1/2 start-1/2 z-50 flex max-h-[calc(100dvh-var(--spacing)*8)] w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-4xl p-6 text-popover-foreground outline-none material-glass-thick data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md',
+  OVERLAY_ZOOM_CLASSNAME,
+  OVERLAY_UNDER_CLASSNAME
+)
 const ALERT_TITLE_CLASSNAME =
   'text-lg font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2'
 const ALERT_DESCRIPTION_CLASSNAME =
@@ -59,13 +67,15 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   size = 'default',
   overlayProps,
   render,
   'data-slot': slot = 'alert-dialog-content',
   ...props
-}: React.ComponentProps<typeof AlertDialogContentPrimitive> &
+}: Omit<React.ComponentProps<typeof AlertDialogContentPrimitive>, 'children'> &
   SlotProps & {
+    children?: React.ReactNode
     size?: 'default' | 'sm'
     /** Passed through to the backdrop, so a nested question can force its own. */
     overlayProps?: React.ComponentProps<typeof AlertDialogOverlay> | undefined
@@ -82,7 +92,14 @@ function AlertDialogContent({
         data-size={size}
         className={cn(ALERT_CONTENT_CLASSNAME, className)}
         {...props}
-      />
+      >
+        <div
+          data-slot='alert-dialog-body'
+          className={cn('flex min-h-0 flex-1 flex-col gap-[inherit]', OVERLAY_BODY_CLASSNAME)}
+        >
+          {children}
+        </div>
+      </AlertDialogContentPrimitive>
     </>
   )
 }

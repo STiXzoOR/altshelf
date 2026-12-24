@@ -26,7 +26,13 @@ const repoRoot = new URL('../../../', import.meta.url).pathname
  * Components we author rather than install; the registry knows nothing about them, and asking it would fail.
  * `vendored-components.test.ts` holds the same list and asserts the two agree.
  */
-const HAND_WRITTEN = new Set(['icon', 'responsive-alert-dialog', 'responsive-dialog', 'view-transition'])
+const HAND_WRITTEN = new Set([
+  'icon',
+  'responsive-alert-dialog',
+  'responsive-dialog',
+  'responsive-popover',
+  'view-transition'
+])
 
 const ANSI = /\[[0-9;]*m/g
 

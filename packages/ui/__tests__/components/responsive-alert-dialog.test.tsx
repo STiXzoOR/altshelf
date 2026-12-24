@@ -11,26 +11,7 @@ import {
   ResponsiveAlertDialogHeader,
   ResponsiveAlertDialogTitle
 } from '@altshelf/ui/components/responsive-alert-dialog'
-
-/** Width queries only, for the reason `responsive-dialog.test.tsx` gives. */
-function stubWidth(width: number) {
-  vi.stubGlobal('matchMedia', (query: string) => {
-    const clauses = [...query.matchAll(/\((min|max)-width:\s*([\d.]+)px\)/g)]
-
-    return {
-      matches:
-        clauses.length > 0 &&
-        clauses.every(([, bound, value]) => (bound === 'min' ? width >= Number(value) : width <= Number(value))),
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn()
-    }
-  })
-}
+import { stubScreen } from '@altshelf/vitest-config/match-media'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -60,7 +41,7 @@ describe.each([
   ['a desktop', 1024, 'alert-dialog-content', 'alert-dialog-overlay']
 ])('a question on %s', (_size, width, popup, overlay) => {
   it('is an alert dialog, named and described, in the shell of that size', async () => {
-    stubWidth(width)
+    stubScreen({ width })
     const question = await ask()
 
     expect(question).toHaveAttribute('data-slot', popup)
@@ -68,7 +49,7 @@ describe.each([
   })
 
   it('refuses a press outside, and takes Cancel for an answer', async () => {
-    stubWidth(width)
+    stubScreen({ width })
     const onOpenChange = vi.fn()
     await ask(onOpenChange)
 
@@ -80,7 +61,7 @@ describe.each([
   })
 
   it("takes Escape for the keyboard's Cancel", async () => {
-    stubWidth(width)
+    stubScreen({ width })
     const onOpenChange = vi.fn()
     await ask(onOpenChange)
 

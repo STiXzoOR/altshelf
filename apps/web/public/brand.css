@@ -35,6 +35,7 @@
   --sidebar-ring: oklch(0.48 0.0855 198.88);
   --footer: oklch(0.9612 0 0);
   --ribbon-foreground: oklch(0.4024 0.0033 286.25);
+  --scrim: oklch(0 0 0 / 0.32);
   --tint: oklch(0.48 0.0855 198.88);
   --tint-foreground: oklch(1 0 0);
   --radius: 17px;
@@ -71,6 +72,7 @@
   --sidebar-ring: oklch(0.7579 0.082 172.68);
   --footer: oklch(0.3171 0 0);
   --ribbon-foreground: oklch(0.8312 0.0069 286.25);
+  --scrim: oklch(0 0 0 / 0.55);
   --tint: oklch(0.48 0.0855 198.88);
   --tint-foreground: oklch(1 0 0);
 }
