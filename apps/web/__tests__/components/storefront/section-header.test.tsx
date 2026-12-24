@@ -32,7 +32,7 @@ describe('section-header', () => {
     // come first in the name, as axe's label-content-name-mismatch asks.
     const link = screen.getByRole('link', { name: 'See All, New and updated' })
     expect(link).toHaveAttribute('href', '/apps')
-    expect(link).toHaveClass('text-primary', 'text-body', 'shrink-0')
+    expect(link).toHaveClass('text-primary', 'text-title-3', 'shrink-0')
     expect(view.container.querySelector('[data-slot="section-header-row"]')).toHaveClass(
       'justify-between',
       'items-baseline'
