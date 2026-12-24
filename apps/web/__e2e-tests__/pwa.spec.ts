@@ -1,0 +1,375 @@
+import { expect, type Page, test } from '@playwright/test'
+import { type StallingServer, stallingServer } from './support/stalling-server.ts'
+
+/**
+ * The site without a network (redesign spec §7.4): what the service worker keeps, for whom, and what it never does.
+ *
+ * Chromium only: Playwright lets a test see and stop a worker's requests in no other browser. What is left for an
+ * iPhone is in the plan's Task 59.
+ */
+test.use({ serviceWorkers: 'allow' })
+test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright drives a service worker in Chromium alone')
+
+const DELTA = '/apps/com.rileytestut.Delta'
+
+/** Opens a page and waits until the worker has it. */
+async function open(page: Page, path: string): Promise<void> {
+  await page.goto(path)
+  await kept(page, path)
+}
+
+const keptPages = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const cache = await caches.open('pages')
+    return (await cache.keys()).map((request) => request.url.slice(location.origin.length))
+  })
+
+async function kept(page: Page, path: string): Promise<void> {
+  await expect.poll(() => keptPages(page), { message: `${path} is kept` }).toContain(path)
+}
+
+/** The first visit, up to the moment the worker serves the page. */
+async function install(page: Page): Promise<void> {
+  await page.goto('/about')
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+}
+
+async function chooseStore(page: Page, store: string): Promise<void> {
+  await page.locator('[data-slot="store-menu-trigger"]').click()
+  await page.getByRole('menuitemradio', { name: store, exact: true }).click()
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText(store)
+}
+
+const offline = (page: Page) => page.getByRole('heading', { level: 1, name: 'You’re offline' })
+
+test('the worker takes the whole site on the first visit, and keeps the page that visit opened', async ({
+  page,
+  baseURL
+}) => {
+  await install(page)
+
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)).toBe(`${baseURL}/`)
+  await kept(page, '/about')
+
+  await page.reload()
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
+})
+
+test('a page the reader opened is there without a network, and says so', async ({ page, context }) => {
+  await install(page)
+  await open(page, DELTA)
+
+  await context.setOffline(true)
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Showing what you saw last' })).toBeVisible()
+  // Mature artwork is blurred by the document itself, and the kept one is the same document.
+  await expect(page.locator('html')).toHaveAttribute('data-nsfw', 'blur')
+
+  await context.setOffline(false)
+  await expect(page.getByText('Showing what you saw last')).toHaveCount(0)
+})
+
+test('on a phone the banner stands under the bar an app’s page has once it is scrolled', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(DELTA)
+  await context.setOffline(true)
+  const banner = page.locator('[data-slot="offline-banner-capsule"]')
+  await expect(banner).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 900))
+  const bar = page.locator('[data-slot="product-bar"]')
+
+  // The reader's own text size is the root's, and an iPhone goes to about twice the usual one.
+  for (const size of ['16px', '23px', '32px']) {
+    await page.evaluate((fontSize) => {
+      document.documentElement.style.fontSize = fontSize
+    }, size)
+    await expect(bar).toBeInViewport({ ratio: 1 })
+    const barBox = await bar.boundingBox()
+    const bannerBox = await banner.boundingBox()
+    const gap = (bannerBox?.y ?? 0) - ((barBox?.y ?? 0) + (barBox?.height ?? 0))
+    expect(gap, size).toBeGreaterThanOrEqual(4)
+    expect(gap, size).toBeLessThanOrEqual(28)
+  }
+})
+
+test('a page the router brought is kept as a page, and is there after a reload and by a link', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await open(page, '/')
+  const sources = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Sources' })
+  await sources.click()
+  await expect(page).toHaveURL(/\/sources$/)
+  await kept(page, '/sources')
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sources' })).toBeVisible()
+
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Today' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+})
+
+test('a page never opened is the offline page, in the language of its address, with a way on', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await open(page, '/')
+  await context.setOffline(true)
+
+  await page.goto('/sources/stix/news')
+  await expect(offline(page)).toBeVisible()
+  await expect(page.getByText('Showing what you saw last')).toHaveCount(0)
+  // Whole: its styles are there, and it answers a press.
+  expect(await page.evaluate(() => document.styleSheets.length)).toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'Go to Today' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+
+  await page.goto('/de/sources/stix/news')
+  await expect(page.getByRole('heading', { level: 1, name: 'Du bist offline' })).toBeVisible()
+})
+
+test('the offline page gives way to the page that was asked for once the network is back', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await context.setOffline(true)
+  await page.goto(DELTA)
+  await expect(offline(page)).toBeVisible()
+
+  await context.setOffline(false)
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`${DELTA}$`))
+})
+
+test('after a store switch no page of the old store is shown', async ({ page, context }) => {
+  await install(page)
+  await open(page, '/sources/stix/apps')
+  await open(page, '/')
+  const delta = page.locator(`main a[href$="${DELTA}"]`)
+  await expect(delta.first()).toBeVisible()
+
+  await chooseStore(page, 'PAL')
+  await expect(delta).toHaveCount(0)
+  // The other page went with the switch, and this one is kept again as the new store's.
+  await expect.poll(() => keptPages(page)).toEqual(['/'])
+  await context.setOffline(true)
+
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await expect(delta).toHaveCount(0)
+
+  await page.goto('/sources/stix/apps')
+  await expect(offline(page)).toBeVisible()
+})
+
+/** Safari ends a cookie that a script wrote after seven days. The record of the choice stays. */
+test('a store whose cookie is gone comes back, with the pages kept for it', async ({ page, context }) => {
+  await install(page)
+  await open(page, '/')
+  await chooseStore(page, 'PAL')
+  await expect.poll(() => keptPages(page)).toEqual(['/'])
+  await open(page, '/sources/stix')
+  await context.clearCookies({ name: 'altshelf-store' })
+
+  // Safari brings several tabs back at once. This one is asked for without the cookie, and runs after the other.
+  const second = await context.newPage()
+  const debug = await context.newCDPSession(second)
+  await debug.send('Debugger.enable')
+  const isHeld = new Promise<void>((resolve) => {
+    debug.once('Debugger.paused', () => resolve())
+  })
+  // With the debugger on, the document stops here, before any script of its own. Without it this is nothing.
+  await second.addInitScript('debugger')
+  await second.goto('/apps', { waitUntil: 'commit' })
+  await isHeld
+
+  await page.goto('/')
+
+  // Not a word of the page that came without the cookie is left, on the screen or in what is kept.
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await expect(page.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+  const cookies = await context.cookies()
+  expect(cookies.find((cookie) => cookie.name === 'altshelf-store')?.value).toBe('pal')
+
+  await debug.send('Debugger.resume')
+  await debug.detach()
+  await expect(second.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await expect(second.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+  await expect(second.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+  await expect.poll(async () => (await keptPages(page)).toSorted()).toEqual(['/', '/apps', '/sources/stix'])
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  await expect(page.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+  await second.reload()
+  await expect(second.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+  await expect(second.locator(`main a[href$="${DELTA}"]`)).toHaveCount(0)
+})
+
+test('the offline page stands still for a reader with a store, where the browser takes itself to be online', async ({
+  page,
+  baseURL
+}) => {
+  const server = await stallingServer(baseURL ?? '')
+  await page.goto(`${server.url}/about`)
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await chooseStore(page, 'PAL')
+  await kept(page, '/about')
+  await server.close()
+  let opened = 0
+  page.on('domcontentloaded', () => {
+    opened += 1
+  })
+  await page.goto(server.url + DELTA)
+  await expect(offline(page)).toBeVisible()
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+
+  // Long enough for a page that asks for itself to have come round again.
+  await page.waitForTimeout(2000)
+  expect(opened).toBe(1)
+})
+
+test('a page reached by the pagination’s kind of link is kept, though only its query changed', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await open(page, '/sources')
+  await page.evaluate(() => window.history.pushState(null, '', '/sources?page=2'))
+  await kept(page, '/sources?page=2')
+  await context.setOffline(true)
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Sources' })).toBeVisible()
+})
+
+test('a store chosen without a network shows the offline page, and not the old store’s', async ({ page, context }) => {
+  await install(page)
+  await open(page, '/')
+  await context.setOffline(true)
+
+  await page.locator('[data-slot="store-menu-trigger"]').click()
+  await page.getByRole('menuitemradio', { name: 'PAL', exact: true }).click()
+
+  await expect(offline(page)).toBeVisible()
+  await page.reload()
+  await expect(offline(page)).toBeVisible()
+})
+
+test('nothing is kept but pages that went well: no error, no API, no submit flow, no other origin', async ({
+  page
+}) => {
+  await install(page)
+  await page.goto('/apps/there.is.no.such.app')
+  await page.goto('/api/v1/sources')
+  await page.goto('/sources?submit=true')
+  await page.goto('/submit')
+  await open(page, '/apps?q=delta')
+  // Typed, one address a letter: none of them is asked for as a page.
+  await page.getByRole('searchbox').first().fill('clip')
+  await page.waitForTimeout(1000)
+
+  expect((await keptPages(page)).toSorted()).toEqual(['/about', '/apps?q=delta'])
+  const everything = await page.evaluate(async () => {
+    const names = await caches.keys()
+    const requests = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()))
+    return requests.flat().map((request) => request.url)
+  })
+  expect(everything.filter((url) => new URL(url).origin !== new URL(page.url()).origin)).toEqual([])
+  expect(everything.filter((url) => url.includes('/api/') || url.includes('_rsc='))).toEqual([])
+})
+
+test('while there is a network the page is the network’s, however new the kept one is', async ({ page }) => {
+  await install(page)
+  await open(page, DELTA)
+  await page.evaluate(async (path) => {
+    const cache = await caches.open('pages')
+    await cache.put(path, new Response('<h1>An old page</h1>', { headers: { 'content-type': 'text/html' } }))
+  }, DELTA)
+
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+})
+
+test.describe('a network that does not answer', () => {
+  let server: StallingServer
+
+  test.beforeEach(async ({ page, baseURL }) => {
+    server = await stallingServer(baseURL ?? '')
+    await page.goto(`${server.url}/about`)
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+    await page.goto(server.url + DELTA)
+    await kept(page, DELTA)
+    await page.goto(server.url)
+    await kept(page, '/')
+    server.stall(DELTA)
+  })
+
+  test.afterEach(async () => {
+    await server.close()
+  })
+
+  test('gives way to the kept page after three seconds', async ({ page }) => {
+    const started = Date.now()
+    await page.goto(server.url + DELTA, { waitUntil: 'commit' })
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+    expect(Date.now() - started).toBeGreaterThan(2500)
+  })
+
+  test('gives way by a link too, where the router asks first and the browser after it', async ({ page }) => {
+    await page.locator(`main a[href$="${DELTA}"]`).first().click()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible({ timeout: 12_000 })
+  })
+})
+
+test('a first visit downloads no script and no style twice, though the worker keeps them all', async ({
+  page,
+  baseURL
+}) => {
+  const server = await stallingServer(baseURL ?? '')
+  await page.goto(server.url)
+  await kept(page, '/')
+  // What the two offline pages name is kept with them.
+  await expect
+    .poll(() => page.evaluate(async () => (await (await caches.open('assets')).keys()).length))
+    .toBeGreaterThan(5)
+  await page.waitForLoadState('networkidle')
+
+  const files = server.asked.filter((address) => /^\/_next\/static\/.+\.(?:js|css)/.test(address))
+  const names = files.map((address) => address.replace(/\?.*/, ''))
+  expect(names.length).toBeGreaterThan(5)
+  expect(names.toSorted()).toEqual([...new Set(names)].toSorted())
+  await server.close()
+})
+
+test('a kept page whose scripts are gone gives way to the offline page, and never to a blank one', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await open(page, DELTA)
+  // An older deployment's page: it names a script that nobody has any more.
+  await page.evaluate(async (path) => {
+    const cache = await caches.open('pages')
+    const html = await (await cache.match(path))?.text()
+    const old = html?.replace(/\/_next\/static\/chunks\/[^"?]+\.js/, '/_next/static/chunks/gone.js') ?? ''
+    await cache.put(path, new Response(old, { headers: { 'content-type': 'text/html' } }))
+  }, DELTA)
+  await context.setOffline(true)
+
+  await page.reload()
+
+  await expect(offline(page)).toBeVisible()
+})

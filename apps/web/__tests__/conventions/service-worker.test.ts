@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import sitemap from '@/app/sitemap'
+import { routing } from '@/i18n/routing'
+import { OFFLINE_PATHS } from '@/lib/offline-paths'
+import nextConfig from '../../next.config.ts'
+import { resetHub } from '../helpers/hub.ts'
+
+vi.mock('@/data/hub', async () => {
+  const helpers = await import('../helpers/hub.ts')
+  return { hub: helpers.currentHub }
+})
+
+/**
+ * What the service worker is told, read from what it hands Serwist. What it then does is `pwa.spec.ts`'s, in a browser.
+ */
+interface Fallback {
+  url: string
+  matcher: (param: { request: { destination: string; url: string } }) => boolean
+}
+
+interface Options {
+  skipWaiting: boolean
+  clientsClaim: boolean
+  navigationPreload: boolean
+  fallbacks: { entries: Fallback[] }
+}
+
+const given: Options[] = []
+
+vi.mock('serwist', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('serwist')>()),
+  Serwist: class {
+    constructor(options: Options) {
+      given.push(options)
+    }
+    addEventListeners() {}
+  }
+}))
+
+const worker = async (): Promise<Options> => {
+  await import('@/app/sw')
+  const options = given.at(-1)
+  if (options === undefined) {
+    throw new Error('app/sw.ts made no Serwist')
+  }
+  return options
+}
+
+afterEach(() => {
+  resetHub()
+})
+
+describe('the offline page', () => {
+  it('is kept in every language, at the address that language has', () => {
+    expect(OFFLINE_PATHS).toEqual(
+      routing.locales.map((locale) => (locale === routing.defaultLocale ? '/offline' : `/${locale}/offline`))
+    )
+  })
+
+  it('stands in for a document that cannot be had, in the language of its address', async () => {
+    const entries = (await worker()).fallbacks.entries
+    const standIn = (path: string, destination = 'document') =>
+      entries.find((entry) => entry.matcher({ request: { destination, url: `https://altshelf.app${path}` } }))?.url
+
+    expect(standIn('/sources/stix/news')).toBe('/offline')
+    expect(standIn('/')).toBe('/offline')
+    expect(standIn('/de/sources/stix/news')).toBe('/de/offline')
+    expect(standIn('/de')).toBe('/de/offline')
+    // An app may be called something that begins like a language.
+    expect(standIn('/demo')).toBe('/offline')
+    expect(standIn('/apps', 'image')).toBeUndefined()
+    expect(standIn('/apps', '')).toBeUndefined()
+  })
+
+  it('is no page to find: the sitemap leaves it out', async () => {
+    expect((await sitemap()).filter((entry) => entry.url.includes('offline'))).toEqual([])
+  })
+})
+
+describe('the worker', () => {
+  it('takes over at once, until an update asks first', async () => {
+    expect(await worker()).toMatchObject({ skipWaiting: true, clientsClaim: true, navigationPreload: true })
+  })
+
+  it('does not take Serwist’s own list of caches, which keeps the API and other origins’ files', () => {
+    expect(readFileSync(join(import.meta.dirname, '../../app/sw.ts'), 'utf8')).not.toContain('defaultCache')
+  })
+
+  it('is built by Node, with the bundler left out of Next’s', () => {
+    expect(nextConfig.serverExternalPackages).toEqual(expect.arrayContaining(['esbuild', '@takumi-rs/core']))
+  })
+})

@@ -17,6 +17,7 @@
     "sidebar": "Seitenleiste",
     "sidebarShow": "Seitenleiste einblenden",
     "sections": "Bereiche",
+    "offlineBanner": "Du bist offline. Du siehst, was du zuletzt geöffnet hast.",
     "skip": "Zum Inhalt springen",
     "view": "Ansehen",
     "resultsFor": "Ergebnisse für „{query}“",
@@ -189,5 +190,10 @@
   "about": {
     "title": "Über AltShelf",
     "lede": "AltShelf ist ein Verzeichnis von AltStore-Quellen anderer Anbieter. Es liest, was diese Quellen veröffentlichen, und zeigt es an einem Ort."
+  },
+  "pwa": {
+    "offlineTitle": "Du bist offline",
+    "offlineBody": "Die Seiten, die du geöffnet hast, sind noch da.",
+    "offlineToday": "Zu Heute"
   }
 }

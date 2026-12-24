@@ -3,8 +3,10 @@
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import { useRouter } from '@/i18n/navigation'
+import { forgetPages } from '@/modules/shell/kept-pages'
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
-import { storeCookie, storeFromCookies, storeOf } from '@/modules/shell/store-cookie'
+import { storeFromCookies, storeOf } from '@/modules/shell/store-cookie'
+import { rememberStore, subscribeToStore } from '@/modules/shell/store-memory'
 import { rememberOpener } from '@/modules/shell/switch-focus'
 
 export { STORE_FILTERS, type StoreFilter }
@@ -18,15 +20,6 @@ export { STORE_FILTERS, type StoreFilter }
  * again: the cookie decides at the edge which store's page the same address means (ADR 0048), so the answer is another
  * page. The refresh also empties the router's cache, or a link prefetched before the choice would open the old store.
  */
-const listeners = new Set<() => void>()
-
-const subscribe = (listener: () => void): (() => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
 const read = (): StoreFilter => storeFromCookies(document.cookie)
 
 /**
@@ -42,15 +35,13 @@ export function useStore(known?: StoreFilter): [StoreFilter, (value: StoreFilter
   const router = useRouter()
   const segment = useParams<{ store?: string }>()?.store
   const onServer = React.useCallback((): StoreFilter => known ?? storeOf(segment), [known, segment])
-  const store = React.useSyncExternalStore(subscribe, read, onServer)
+  const store = React.useSyncExternalStore(subscribeToStore, read, onServer)
 
   const setStore = React.useCallback(
     (value: StoreFilter) => {
       rememberOpener()
-      document.cookie = storeCookie(value, { secure: window.location.protocol === 'https:' })
-      for (const listener of listeners) {
-        listener()
-      }
+      rememberStore(value)
+      forgetPages()
       router.refresh()
     },
     [router]

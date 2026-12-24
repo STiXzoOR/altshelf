@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STORE_COOKIE, storeCookie, storeFromCookies, storeOf } from '@/modules/shell/store-cookie'
+import { STORE_COOKIE, storeCookie, storeFromCookies, storeNamedIn, storeOf } from '@/modules/shell/store-cookie'
 
 /**
  * The reader's store as a cookie (ADR 0043). One module names the cookie, reads a value out of it and writes one
@@ -31,6 +31,15 @@ describe('storeFromCookies', () => {
   it('reads every store when the cookie is absent', () => {
     expect(storeFromCookies('')).toBe('all')
     expect(storeFromCookies('theme=dark')).toBe('all')
+  })
+})
+
+describe('storeNamedIn', () => {
+  it('tells a reader who chose every store from one whose cookie is gone', () => {
+    expect(storeNamedIn(`${STORE_COOKIE}=all`)).toBe('all')
+    expect(storeNamedIn(`theme=dark; ${STORE_COOKIE}=pal`)).toBe('pal')
+    expect(storeNamedIn('theme=dark')).toBeUndefined()
+    expect(storeNamedIn(`${STORE_COOKIE}=nonsense`)).toBeUndefined()
   })
 })
 

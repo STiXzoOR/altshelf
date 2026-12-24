@@ -19,6 +19,8 @@ catalog:
   '@lhci/cli': 0.18.0
   '@octokit/auth-app': 8.3.1
   '@playwright/test': 1.66.1
+  # The service worker (redesign spec §7.4). The two move together: the first bundles the second into the worker.
+  '@serwist/turbopack': 9.6.0
   '@size-limit/file': 14.3.0
   '@storybook/addon-a11y': 11.1.0
   '@storybook/addon-docs': 11.1.0
@@ -62,6 +64,8 @@ catalog:
   culori: 4.0.2
   dayjs: 1.11.23
   drizzle-orm: 0.45.4
+  # What `@serwist/turbopack` builds the worker with.
+  esbuild: 0.28.2
   eslint-plugin-simple-import-sort: 14.0.0
   eslint-plugin-turbo: 2.11.17
   fflate: 0.8.4
@@ -84,6 +88,7 @@ catalog:
   react-dom: 19.3.1
   react-hook-form: 7.94.0
   react: 19.3.1
+  serwist: 9.6.0
   shadcn: 4.24.1
   size-limit: 14.3.0
   storybook: 11.1.0

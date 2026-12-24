@@ -19,15 +19,20 @@ export function storeOf(value: string | null | undefined): StoreFilter {
   return STORE_FILTERS.find((store) => store === value) ?? DEFAULT
 }
 
-/** The store out of a `Cookie` header or `document.cookie`, or every store when it is not there. */
-export function storeFromCookies(header: string): StoreFilter {
+/** The store a `Cookie` header or `document.cookie` names, if it names one. */
+export function storeNamedIn(header: string): StoreFilter | undefined {
   const prefix = `${STORE_COOKIE}=`
   const pair = header
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(prefix))
 
-  return storeOf(pair?.slice(prefix.length))
+  return STORE_FILTERS.find((store) => store === pair?.slice(prefix.length))
+}
+
+/** The same, or every store when it names none. */
+export function storeFromCookies(header: string): StoreFilter {
+  return storeNamedIn(header) ?? DEFAULT
 }
 
 interface StoreCookieOptions {
