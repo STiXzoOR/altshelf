@@ -5,13 +5,15 @@ import { useParams } from 'next/navigation'
 import { useRouter } from '@/i18n/navigation'
 import { forgetPages } from '@/modules/shell/kept-pages'
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
-import { storeFromCookies, storeOf } from '@/modules/shell/store-cookie'
-import { rememberStore, subscribeToStore } from '@/modules/shell/store-memory'
+import { storeOf } from '@/modules/shell/store-cookie'
+import { readStore, rememberStore, subscribeToStore } from '@/modules/shell/store-memory'
 import { rememberOpener } from '@/modules/shell/switch-focus'
 
 export { STORE_FILTERS, type StoreFilter }
 
 /**
+ * The reader's store, and a way to change it.
+ *
  * Which client's apps a reader wants to see: the browser's half of ADR 0043.
  *
  * The value is the cookie's, read through `useSyncExternalStore` so the first client render agrees with the server's
@@ -19,11 +21,6 @@ export { STORE_FILTERS, type StoreFilter }
  * the cheap render and not a hydration error. Choosing a store writes the cookie and asks the server for the page
  * again: the cookie decides at the edge which store's page the same address means (ADR 0048), so the answer is another
  * page. The refresh also empties the router's cache, or a link prefetched before the choice would open the old store.
- */
-const read = (): StoreFilter => storeFromCookies(document.cookie)
-
-/**
- * The reader's store, and a way to change it.
  *
  * `known` is the store in the path the server rendered at. There is no `document.cookie` on the server, so
  * without it the server snapshot answered "every store" while the page it is inside was already the reader's
@@ -35,7 +32,7 @@ export function useStore(known?: StoreFilter): [StoreFilter, (value: StoreFilter
   const router = useRouter()
   const segment = useParams<{ store?: string }>()?.store
   const onServer = React.useCallback((): StoreFilter => known ?? storeOf(segment), [known, segment])
-  const store = React.useSyncExternalStore(subscribeToStore, read, onServer)
+  const store = React.useSyncExternalStore(subscribeToStore, readStore, onServer)
 
   const setStore = React.useCallback(
     (value: StoreFilter) => {

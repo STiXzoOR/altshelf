@@ -1,5 +1,5 @@
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
-import { STORE_COOKIE, storeCookie, storeNamedIn, storeOf } from '@/modules/shell/store-cookie'
+import { STORE_COOKIE, storeCookie, storeFromCookies, storeNamedIn, storeOf } from '@/modules/shell/store-cookie'
 
 /**
  * The reader's store, held twice in the browser.
@@ -24,6 +24,22 @@ function announce(): void {
   for (const listener of listeners) {
     listener()
   }
+}
+
+/**
+ * What another tab has chosen, until the cookie says the same here. WebKit tells a tab of the record some milliseconds
+ * before the tab can read the cookie, and of the cookie it tells nothing: read then, it is the old store's for good.
+ */
+let heard: StoreFilter | undefined
+
+/** The reader's store: the cookie's, or one that was just chosen in another tab. */
+export function readStore(): StoreFilter {
+  const named = storeFromCookies(document.cookie)
+  if (named === heard) {
+    heard = undefined
+  }
+
+  return heard ?? named
 }
 
 /** A browser that refuses the storage throws at every touch of it. The site then has the cookie alone. */
@@ -53,6 +69,7 @@ function writeCookie(store: StoreFilter): void {
 
 /** Holds a store the reader has just chosen. */
 export function rememberStore(store: StoreFilter): void {
+  heard = undefined
   writeCookie(store)
   writeRecord(store)
   announce()
@@ -93,6 +110,7 @@ export function settleStore(): SettledStore {
 export function onStoreChosenElsewhere(listener: () => void): () => void {
   function onStorage(event: StorageEvent): void {
     if (event.key === RECORD) {
+      heard = event.newValue === null ? undefined : storeOf(event.newValue)
       announce()
       listener()
     }
