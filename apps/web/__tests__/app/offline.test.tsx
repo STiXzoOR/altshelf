@@ -24,6 +24,7 @@ describe('/offline', () => {
     expect(main.getByRole('heading', { level: 1, name: 'You’re offline' })).toBeInTheDocument()
     expect(main.getByText('The pages you’ve opened are still here.')).toBeInTheDocument()
     expect(main.getByRole('link', { name: 'Go to Today' })).toHaveAttribute('href', '/')
+    expect(main.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(main.queryByRole('status')).toBeNull()
   })
 

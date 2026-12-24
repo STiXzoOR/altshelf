@@ -4,6 +4,7 @@ import { LogoMark } from '@altshelf/ui/brand/logo-mark'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { HubChrome } from '@/modules/hub/chrome'
+import { OfflineRetry } from '@/modules/shell/offline-retry'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -26,6 +27,7 @@ export default async function Offline(props: PageProps<'/[locale]/[store]/offlin
   const params = await props.params
   setRequestLocale(params.locale)
   const t = await getTranslations('pwa')
+  const hub = await getTranslations('hub')
 
   return (
     <HubChrome isOfflinePage>
@@ -33,16 +35,19 @@ export default async function Offline(props: PageProps<'/[locale]/[store]/offlin
         <LogoMark size={72} />
         <h1 className='mt-6 text-large-title font-bold'>{t('offlineTitle')}</h1>
         <p className='mt-1 text-body text-muted-foreground'>{t('offlineBody')}</p>
-        <IntentLink
-          href='/'
-          className={buttonVariants({
-            variant: 'filled',
-            size: 'lg',
-            className: 'relative mt-6 after:absolute after:-inset-1'
-          })}
-        >
-          {t('offlineToday')}
-        </IntentLink>
+        <div className='mt-6 flex flex-wrap justify-center gap-3'>
+          <IntentLink
+            href='/'
+            className={buttonVariants({
+              variant: 'filled',
+              size: 'lg',
+              className: 'relative after:absolute after:-inset-1'
+            })}
+          >
+            {t('offlineToday')}
+          </IntentLink>
+          <OfflineRetry label={hub('retry')} />
+        </div>
       </div>
     </HubChrome>
   )
