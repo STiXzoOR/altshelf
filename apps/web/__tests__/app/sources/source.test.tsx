@@ -421,6 +421,7 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     expect(view.container.querySelector('[aria-label="Add STiX Apps"]')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add this source anyway' })).toBeNull()
     expect(view.container.querySelector('[data-slot="hero"]')).toHaveTextContent('Not available on Feather')
+    expect(screen.getByRole('button', { name: 'Switch to AltStore Classic' })).toBeInTheDocument()
   })
 
   it('adds the source to LiveContainer from the header, from a phone’s bar and from the empty state', async () => {

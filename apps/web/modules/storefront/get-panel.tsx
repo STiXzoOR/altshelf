@@ -8,7 +8,7 @@ import { ResponsivePopoverContent } from '@altshelf/ui/components/responsive-pop
 import { Spinner } from '@altshelf/ui/components/spinner'
 import { AppIcon } from '@/components/storefront/app-icon'
 import type { GetEngine, GetPanelProps, GetRequest } from '@/components/storefront/get-flow'
-import { ComputerPanel, GetHead, GetWaiting, StoreChoice } from '@/components/storefront/get-panel'
+import { ComputerPanel, GetHead, GetWaiting, StoreChoice, Warning } from '@/components/storefront/get-panel'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { useStore } from '@/hooks/use-store'
 import { getPathname } from '@/i18n/navigation'
@@ -183,16 +183,27 @@ function useFacts(): Facts {
 function OnDevice(props: OnDeviceProps) {
   const t = useTranslations('get')
   const names = useTranslations('app')
-  const [, setStore] = useStore()
+  const [own, setStore] = useStore()
   const [picked, setPicked] = React.useState<StoreId>()
-  const [isKept, setIsKept] = React.useState(true)
+  // Somebody who has a store is only here because it cannot install this one, and keeps it.
+  const [isKept, setIsKept] = React.useState(own === 'all')
   const facts = useFacts()
 
   const resolved = props.resolved
   const stores = storesOf(resolved)
-  const store = picked ?? stores[0]
+  const store = picked ?? stores.find((id) => id === own) ?? stores[0]
   const href = store === undefined ? null : linkFor(store, resolved)
   const copy = store === undefined || resolved.kind === 'source' ? null : copyFor(store, resolved)
+
+  const only = stores.length === 1 ? stores[0] : undefined
+  const warning =
+    own === 'all' || stores.includes(own)
+      ? undefined
+      : t(only === undefined ? 'misfit' : 'misfitOne', {
+          name: resolved.name,
+          store: names(STORE_NAME_KEYS[own]),
+          only: only === undefined ? '' : names(STORE_NAME_KEYS[only])
+        })
 
   function follow(to: StoreId, link: string): void {
     if (isKept) {
@@ -204,8 +215,11 @@ function OnDevice(props: OnDeviceProps) {
   return (
     <>
       <GetHead title={props.title} detail={facts.detailOf(resolved, copy)} icon={<PanelIcon resolved={resolved} />} />
-      {store === undefined || href === null ? null : (
+      {store === undefined || href === null ? (
+        <Warning>{names('unavailable')}</Warning>
+      ) : (
         <StoreChoice
+          warning={warning}
           label={t(resolved.kind === 'app' ? 'installWith' : 'addTo')}
           options={stores.map((id) => ({
             store: id,

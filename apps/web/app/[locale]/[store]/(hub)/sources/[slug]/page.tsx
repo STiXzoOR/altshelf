@@ -10,8 +10,8 @@ import { repository } from '@/data/repository'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { storeOf } from '@/modules/shell/store-cookie'
-import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
+import { getActions } from '@/modules/storefront/get-actions'
 import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
@@ -112,8 +112,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
   const target: GetTarget = { kind: 'source', slug: source.slug, name: source.name }
   const resolved = resolvedSource(source)
-  const get = await getTranslations('get')
-  const app = await getTranslations('app')
+  const add = await getActions({ target, resolved, store })
   const isAddable = isForStore(resolved, store)
 
   return (
@@ -128,23 +127,9 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
           source={source}
           listings={listings}
           appCount={appCount}
-          actions={
-            isAddable ? (
-              <GetButton target={target} resolved={resolved} label={get('add')} tone='header' />
-            ) : store === 'all' ? null : (
-              <span data-slot='unavailable' className='text-body'>
-                {app('unavailableOn', { store: app(STORE_NAME_KEYS[store]) })}
-              </span>
-            )
-          }
-          note={
-            !isAddable
-              ? undefined
-              : store === 'all'
-                ? get('addsToAny')
-                : get('addsTo', { store: app(STORE_NAME_KEYS[store]) })
-          }
-          barAction={isAddable ? <GetButton target={target} resolved={resolved} label={get('add')} /> : undefined}
+          actions={add.actions}
+          note={add.note}
+          barAction={add.barAction}
           share={
             <ShareButton
               tone='tint'

@@ -18,9 +18,9 @@ import { HubChrome } from '@/modules/hub/chrome'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
-import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
-import { appTarget, isForStore, resolvedApp } from '@/modules/storefront/get-links'
+import { getActions } from '@/modules/storefront/get-actions'
+import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 
@@ -86,19 +86,10 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   const words = await getTranslations('source')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
-  const preferences = await getTranslations('settings')
-  const get = await getTranslations('get')
-  // The reader's store (ADR 0048): Get goes straight to it, or the note stands where it cannot install the app.
+  // The reader's store (ADR 0048).
   const store = storeOf(params.store)
   const resolved = resolvedApp(app.listing.app, `/apps/${params.bundleId}`, app.carriers)
-  const installable = isForStore(resolved, store)
-  const unavailable =
-    store === 'all' ? null : (
-      <span data-slot='unavailable' className='text-body'>
-        {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
-      </span>
-    )
-
+  const get = await getActions({ target: appTarget(app.listing), resolved, store })
   const format = await getFormatter()
 
   const healthLabels: HealthLabels = {
@@ -135,25 +126,9 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
           listing={app.listing}
           meta={meta}
           backHref='/apps'
-          actions={
-            installable ? (
-              <GetButton target={appTarget(app.listing)} resolved={resolved} label={words('get')} tone='header' />
-            ) : (
-              unavailable
-            )
-          }
-          note={
-            !installable
-              ? undefined
-              : store === 'all'
-                ? get('opensInAny')
-                : get('opensIn', { store: t(STORE_NAME_KEYS[store]) })
-          }
-          barAction={
-            installable ? (
-              <GetButton target={appTarget(app.listing)} resolved={resolved} label={words('get')} />
-            ) : undefined
-          }
+          actions={get.actions}
+          note={get.note}
+          barAction={get.barAction}
           share={
             <ShareButton
               tone='tint'

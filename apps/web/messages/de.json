@@ -174,7 +174,9 @@
     "categoryPhotoVideo": "Foto und Video",
     "categorySocial": "Soziale Netze",
     "categoryUtilities": "Dienstprogramme",
-    "getFrom": "{name} von {source} laden"
+    "getFrom": "{name} von {source} laden",
+    "unavailable": "AltShelf weiß nicht, welcher Store diese App installiert",
+    "switchTo": "Zu {store} wechseln"
   },
   "about": {
     "title": "Über AltShelf",
@@ -223,6 +225,8 @@
     "scanLineAdd": "Öffnet {name} auf AltShelf, bereit zum Hinzufügen zu {store}.",
     "anyInstaller": "deinem Installer",
     "download": "App-Datei laden",
-    "downloadLine": "Für AltServer oder Sideloadly"
+    "downloadLine": "Für AltServer oder Sideloadly",
+    "misfit": "{name} lässt sich nicht mit {store} installieren. Wähle unten einen anderen Installer.",
+    "misfitOne": "{name} lässt sich nicht mit {store} installieren. Dafür brauchst du {only}."
   }
 }

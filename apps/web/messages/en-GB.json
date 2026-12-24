@@ -177,7 +177,9 @@
     "carriedBy": "{count, plural, one {Carried by # source} other {Carried by # sources}}",
     "ogCarriers": "{count, plural, one {Available from # source} other {Available from # sources}}",
     "unavailableOn": "Not available on {store}",
-    "getFrom": "Get {name} from {source}"
+    "getFrom": "Get {name} from {source}",
+    "unavailable": "AltShelf can’t tell which store installs this app",
+    "switchTo": "Switch to {store}"
   },
   "settings": {
     "close": "Close",
@@ -342,6 +344,8 @@
     "scanLineAdd": "It opens {name} on AltShelf, ready to Add to {store}.",
     "anyInstaller": "the installer you use",
     "download": "Download the app file",
-    "downloadLine": "For AltServer or Sideloadly"
+    "downloadLine": "For AltServer or Sideloadly",
+    "misfit": "{name} can’t be installed with {store}. Pick another installer below.",
+    "misfitOne": "{name} can’t be installed with {store}. It needs {only}."
   }
 }

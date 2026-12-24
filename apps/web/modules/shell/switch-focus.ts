@@ -50,7 +50,9 @@ function returnFocus(): void {
     return
   }
   // A sidebar is in the page on every device and drawn on one, so the first by that name may not be the reader's.
-  const controls = document.querySelectorAll<HTMLElement>(`[data-slot="${place.slot}"]`)
+  // The switch that stood where Get could not is gone from the page it brings, and Get is there.
+  const slot = place.slot === 'store-switch' ? 'get-button' : place.slot
+  const controls = document.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`)
   const drawn = [...controls].filter((candidate) => candidate.checkVisibility())
   // A list has a Get in every row. A switcher's name says the store, which has just changed, so its slot has to do.
   const control = drawn.find((candidate) => candidate.getAttribute('aria-label') === place.name) ?? drawn[0]

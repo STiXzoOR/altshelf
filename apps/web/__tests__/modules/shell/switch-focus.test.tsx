@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CARRIERS, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import { SidebarProvider } from '@altshelf/ui/components/sidebar'
 import { GetButton } from '@/components/storefront/get-flow'
+import { NotForYourStore } from '@/components/storefront/not-for-your-store'
 import { SidebarSettingsRow } from '@/components/storefront/sidebar'
 import { StoreMenu } from '@/components/storefront/store-menu'
 import { Settings } from '@/modules/shell/settings'
@@ -123,6 +124,29 @@ describe('the focus after a store switch', () => {
     render(rows)
 
     await waitFor(() => expect(screen.getByRole('button', { name })).toHaveFocus())
+  })
+
+  it('goes to the Get that takes the place of the switch it was made with', async () => {
+    const store = { id: 'classic', name: 'AltStore Classic', switchLabel: 'Switch to AltStore Classic' } as const
+    const user = userEvent.setup()
+    const page = render(
+      <>
+        <NotForYourStore line='Not available on AltStore PAL' stores={[store]} />
+        <Page />
+      </>
+    )
+    // This page looks for a place to give back in its own first frame.
+    await frame()
+    await user.click(screen.getByRole('button', { name: 'Switch to AltStore Classic' }))
+    page.unmount()
+    render(
+      <>
+        <GetButton target={appTarget(DELTA)} label='Get' />
+        <Page />
+      </>
+    )
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Get Delta' })).toHaveFocus())
   })
 
   it('scrolls nothing: a reader who has read on meanwhile is not pulled back up', async () => {

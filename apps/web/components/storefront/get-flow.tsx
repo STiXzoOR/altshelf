@@ -4,6 +4,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import type { StoreId } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
+import type { Kind } from '@altshelf/core/kinds'
 import { Button } from '@altshelf/ui/components/button'
 import {
   createPopoverController,
@@ -173,6 +174,12 @@ async function sayFailed(words: string): Promise<void> {
   }
 }
 
+/** Whether a store installs any of these kinds, which for every store means that some store does. */
+function isInstalledBy(kinds: readonly Kind[], store: StoreFilter): boolean {
+  const stores = storesFor(kinds)
+  return store === 'all' ? stores.length > 0 : stores.includes(store)
+}
+
 const FAILED_MS = 4000
 
 /** How long a Get turns where nothing opens. The toast stays. */
@@ -258,7 +265,7 @@ export function GetButton(props: GetButtonProps) {
   }
 
   // A row says nothing about a store that cannot install it: its app's page does.
-  if (props.target.kind === 'app' && store !== 'all' && !storesFor(props.target.kinds).includes(store)) {
+  if (props.target.kind === 'app' && !isInstalledBy(props.target.kinds, store)) {
     return null
   }
 

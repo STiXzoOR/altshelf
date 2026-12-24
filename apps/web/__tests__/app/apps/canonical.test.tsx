@@ -331,10 +331,35 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
     const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
 
     expect(within(hero).queryByRole('button', { name: /^Get/ })).toBeNull()
-    expect(within(hero).getByText('Not available on Classic')).toBeInTheDocument()
+    expect(within(hero).getByText('Not available on AltStore Classic')).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: 'Switch to AltStore PAL' })).toBeInTheDocument()
+    expect(within(hero).getAllByRole('button', { name: /^Switch/ })).toHaveLength(1)
     const available = screen.getByRole('region', { name: 'Available from' })
     expect(within(available).queryByRole('button', { name: /^Get/ })).toBeNull()
   })
+
+  it.each(['all', 'classic'] as const)(
+    'says that nobody can tell where the feed does not say what the app is: %s',
+    async (store) => {
+      chooseStore(store)
+      const [carrier] = CANONICAL.carriers
+      stubHub({
+        canonicalApp: async () => ({
+          ...CANONICAL,
+          listing: { ...CANONICAL.listing, kinds: [] },
+          carriers: [{ ...carrier!, kinds: [] }]
+        })
+      })
+      const view = render(await AppPage(paramsFor(BUNDLE_ID, store)))
+      const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+
+      expect(within(hero).getByText('AltShelf can’t tell which store installs this app')).toBeInTheDocument()
+      expect(within(hero).queryByRole('button', { name: /^(Get|Switch)/ })).toBeNull()
+      expect(
+        within(screen.getByRole('region', { name: 'Available from' })).queryByRole('button', { name: /^Get/ })
+      ).toBeNull()
+    }
+  )
 
   it('hands Feather the recommended source’s app, and each carrier’s own under Available from', async () => {
     chooseStore('feather')

@@ -15,6 +15,7 @@ import { openLink } from '@/lib/open-link'
 import * as toaster from '@/lib/toaster'
 import { getQueryClient } from '@/modules/hub/query-client'
 import { storeNamedIn } from '@/modules/shell/store-cookie'
+import { rememberStore } from '@/modules/shell/store-memory'
 import { appTarget, type GetTarget, type ResolvedApp, type ResolvedSource } from '@/modules/storefront/get-links'
 import { getEngine } from '@/modules/storefront/get-panel'
 import { render } from '../../helpers/render'
@@ -354,6 +355,64 @@ describe('a Get with a store chosen', () => {
 
     expect(await within(await sheet()).findByRole('button', { name: 'Try again' })).toBeVisible()
     expect(openLink).not.toHaveBeenCalled()
+  })
+})
+
+describe('a store that cannot install it', () => {
+  // An archive over http, which Feather refuses. The row's kinds say that it could.
+  const overHttp = { ...CARRIER, downloadUrl: 'http://cdn.example/delta.ipa' }
+  const refused = 'Delta can’t be installed with Feather. Pick another installer below.'
+
+  beforeEach(() => {
+    server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.json({ app: { ...APP, carriers: [overHttp] } })))
+  })
+
+  it('opens the panel to say so, with the stores that can, and never a dead link', async () => {
+    choose('feather')
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+
+    expect(dialog).toHaveTextContent(refused)
+    expect(openLink).not.toHaveBeenCalled()
+    expect(within(dialog).queryByRole('radio', { name: 'Feather' })).toBeNull()
+    // Their own store stays theirs: this is one app.
+    expect(within(dialog).getByRole('switch', { name: 'Remember my choice' })).not.toBeChecked()
+    await userEvent.click(within(dialog).getByRole('link', { name: 'Open in AltStore Classic' }))
+    expect(openLink).toHaveBeenCalledExactlyOnceWith(`altstore-classic://${ADD}`)
+    expect(storeNamedIn(document.cookie)).toBe('feather')
+  })
+
+  it('says so as soon as the store becomes such a one while the panel is open', async () => {
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+    expect(dialog).not.toHaveTextContent('can’t be installed')
+
+    act(() => rememberStore('feather'))
+    await waitFor(() => expect(dialog).toHaveTextContent(refused))
+    act(() => rememberStore('sidestore'))
+    await waitFor(() => expect(dialog).not.toHaveTextContent('can’t be installed'))
+    expect(within(dialog).getByRole('radio', { name: 'SideStore' })).toBeChecked()
+  })
+
+  it.each(['pal', 'all'])('has no Get on a row it cannot install: %s', (store) => {
+    choose(store)
+    show(<GetButton target={{ ...appTarget(DELTA), kinds: store === 'all' ? [] : ['ipa'] }} label='Get' />)
+
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('has no axe violations', async () => {
+    choose('feather')
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+
+    expect((await axe(dialog)).violations).toEqual([])
   })
 })
 

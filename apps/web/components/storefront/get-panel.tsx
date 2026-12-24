@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import Image from 'next/image'
-import { Copy01Icon, Download01Icon } from '@hugeicons/core-free-icons'
+import { Copy01Icon, Download01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
 import type { StoreId } from '@altshelf/constants/catalog'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
@@ -120,6 +120,20 @@ export function GetWaiting(props: GetWaitingProps) {
   )
 }
 
+interface WarningProps {
+  children: string
+}
+
+/** Amber on its own tint, on a solid ground: on bare glass it falls below what can be read. */
+export const Warning = (props: WarningProps) => (
+  <div data-slot='get-warning' className={GROUP}>
+    <p className='flex gap-2.5 bg-warning-tint px-4 py-3 text-callout text-warning'>
+      <Icon icon={InformationCircleIcon} size={17} strokeWidth={2} className='shrink-0' />
+      {props.children}
+    </p>
+  </div>
+)
+
 interface StoreChoiceOption {
   store: StoreId
   name: string
@@ -128,6 +142,8 @@ interface StoreChoiceOption {
 }
 
 interface StoreChoiceProps {
+  /** That the reader's own store is not among them, and why they are asked. */
+  warning?: string | undefined
   /** "Install with", over the stores. */
   label: string
   options: readonly StoreChoiceOption[]
@@ -149,6 +165,7 @@ export function StoreChoice(props: StoreChoiceProps) {
 
   return (
     <ResponsivePopoverBody data-slot='store-choice' className={BODY}>
+      {props.warning === undefined ? null : <Warning>{props.warning}</Warning>}
       <div>
         <p id={`${id}-label`} className={cn(HEADING, 'px-4')}>
           {props.label}

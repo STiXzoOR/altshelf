@@ -2819,7 +2819,7 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   `NotForYourStore(props: { current: string; stores: readonly { id: StoreId; name: string }[]; switchLabel: (name: string) => string })`,
   a client component, because it sets the store through `useStore`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "with SideStore chosen, a PAL-only app shows no Get, the line `Not available on SideStore`, and one button,
     `Switch to AltStore PAL`, which sets the store".
   - "when the remembered store cannot install the target, a Get tap opens this content with the switch, never a deep
@@ -2829,13 +2829,13 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - "a lockup whose kinds the chosen store cannot install renders no Get". This happens on the canonical page's "More
     from" and in Available from, the places a store-scoped read does not already filter.
   - axe clean.
-- [ ] Run them and see them fail.
-- [ ] Replace the app page's `unavailable` span with `NotForYourStore`. Its stores are `storesFor(app.listing.kinds)`,
+- [x] Run them and see them fail.
+- [x] Replace the app page's `unavailable` span with `NotForYourStore`. Its stores are `storesFor(app.listing.kinds)`,
       named from `settings`' store words; the switch is `useStore().set(id)`. `GetButton` renders nothing when the store
       is not `all` and is not in `storesFor(kinds)`.
-- [ ] Messages: `app.switchTo` "Switch to {store}".
-- [ ] Run them and see them pass; the story; `pnpm check`.
-- [ ] Commit: `feat(web): an app the store cannot install says which stores can, one tap away`, then run
+- [x] Messages: `app.switchTo` "Switch to {store}".
+- [x] Run them and see them pass; the story; `pnpm check`.
+- [x] Commit: `feat(web): an app the store cannot install says which stores can, one tap away`, then run
       `pnpm plan:status`.
 
 ### Task 44: Phase H gate

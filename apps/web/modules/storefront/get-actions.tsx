@@ -1,0 +1,66 @@
+import type * as React from 'react'
+import { getTranslations } from 'next-intl/server'
+import { GetButton } from '@/components/storefront/get-flow'
+import { NotForYourStore } from '@/components/storefront/not-for-your-store'
+import type { StoreFilter } from '@/modules/shell/preferences'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
+import { type GetTarget, isForStore, type ResolvedTarget, storesOf } from '@/modules/storefront/get-links'
+
+interface GetActionsOptions {
+  target: GetTarget
+  /** What the page has read of it. */
+  resolved: ResolvedTarget
+  /** The store the page is rendered for (ADR 0048). */
+  store: StoreFilter
+}
+
+interface GetActions {
+  /** On the header. */
+  actions: React.ReactNode
+  /** What Get opens, beside it. */
+  note?: string
+  /** On a phone's bar, once the header has gone. */
+  barAction?: React.ReactNode
+}
+
+/** The Get or the Add of a page about one thing, or what says that the reader's store has none (ADR 0043). */
+export async function getActions(options: GetActionsOptions): Promise<GetActions> {
+  const t = await getTranslations('get')
+  const app = await getTranslations('app')
+  const source = await getTranslations('source')
+  const resolved = options.resolved
+  const store = options.store
+
+  if (!isForStore(resolved, store)) {
+    const stores = storesOf(resolved)
+    const line =
+      store === 'all' || stores.length === 0
+        ? app('unavailable')
+        : app('unavailableOn', { store: app(STORE_NAME_KEYS[store]) })
+
+    return {
+      actions: (
+        <NotForYourStore
+          line={line}
+          stores={stores.map((id) => {
+            const name = app(STORE_NAME_KEYS[id])
+            return { id, name, switchLabel: app('switchTo', { store: name }) }
+          })}
+        />
+      )
+    }
+  }
+
+  const isApp = options.target.kind === 'app'
+  const label = isApp ? source('get') : t('add')
+  const note =
+    store === 'all'
+      ? t(isApp ? 'opensInAny' : 'addsToAny')
+      : t(isApp ? 'opensIn' : 'addsTo', { store: app(STORE_NAME_KEYS[store]) })
+
+  return {
+    actions: <GetButton target={options.target} resolved={resolved} label={label} tone='header' />,
+    note,
+    barAction: <GetButton target={options.target} resolved={resolved} label={label} />
+  }
+}

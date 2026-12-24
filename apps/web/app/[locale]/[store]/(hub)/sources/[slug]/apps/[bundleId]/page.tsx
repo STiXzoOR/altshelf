@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { storesFor } from '@altshelf/constants/stores'
-import { GetButton } from '@/components/storefront/get-flow'
 import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
@@ -10,10 +9,10 @@ import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
-import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
-import { appTarget, isForStore, resolvedApp } from '@/modules/storefront/get-links'
+import { getActions } from '@/modules/storefront/get-actions'
+import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 
@@ -68,7 +67,6 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
 
   const t = await getTranslations('app')
   const words = await getTranslations('source')
-  const preferences = await getTranslations('settings')
   const described = publisherText(detail.description, detail.localized, 'description', params.locale)
   const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(STORE_NAME_KEYS[store]))].join(' · ')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
@@ -88,9 +86,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
       ...(detail.latest?.size === undefined ? {} : { size: detail.latest.size })
     }
   ])
-  // Get goes straight to the reader's store, or the note stands where it cannot install this listing (ADR 0043).
-  const installable = isForStore(resolved, store)
-  const get = await getTranslations('get')
+  const get = await getActions({ target, resolved, store })
 
   return (
     <StorefrontChrome
@@ -104,23 +100,9 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
           listing={detail.listing}
           meta={meta}
           backHref={`/sources/${source.slug}`}
-          actions={
-            installable ? (
-              <GetButton target={target} resolved={resolved} label={words('get')} tone='header' />
-            ) : store === 'all' ? null : (
-              <span data-slot='unavailable' className='text-body'>
-                {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
-              </span>
-            )
-          }
-          note={
-            !installable
-              ? undefined
-              : store === 'all'
-                ? get('opensInAny')
-                : get('opensIn', { store: t(STORE_NAME_KEYS[store]) })
-          }
-          barAction={installable ? <GetButton target={target} resolved={resolved} label={words('get')} /> : undefined}
+          actions={get.actions}
+          note={get.note}
+          barAction={get.barAction}
           share={
             <ShareButton
               tone='tint'
