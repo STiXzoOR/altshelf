@@ -953,3 +953,30 @@ button:not(:disabled),
     }
   }
 }
+
+/*
+ * The tab bar's selection, from one page to the next (redesign §4.4, amended 2026-12-24). It is the only thing a view
+ * transition pictures, and `tab-selection.tsx` names it for as long as it moves. The page has no name, so it is there at
+ * once and stays the reader's: pictured, a page loses what lies behind the clock and the address bar in Safari.
+ */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition-group(.tab-selection) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(.tab-selection) {
+  display: none;
+}
+
+::view-transition-new(.tab-selection) {
+  animation: none;
+}
+
+/* A sheet still on its way out is under the picture. */
+:root:has([data-slot$='-overlay'])::view-transition-group(.tab-selection) {
+  animation: none;
+}

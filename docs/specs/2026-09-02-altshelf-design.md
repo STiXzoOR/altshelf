@@ -661,10 +661,8 @@ destination's heading in 111 ms with no intermediate state, where `apps.apple.co
 391 ms behind seventeen skeletons the day before.
 
 Navigation: the tab bar and the sidebar's own destinations prefetch on sight; every other link prefetches when a
-pointer, a finger or the focus reaches it. React's `ViewTransition`, enabled through Next's
-`experimental.viewTransition` flag while it is experimental and reached through the `view-transition` wrapper in §8.2,
-wraps the icon and title on rows and the hero so list to detail animates where supported, with the document View
-Transitions API that today's Astro site uses as the fallback; `prefers-reduced-motion` turns it off, as in M8.
+pointer, a finger or the focus reaches it. A page has no transition, on any device (amended 2026-12-24): it is there at
+once. React's `ViewTransition` is around the tab bar's selection alone (§20.7).
 
 ### 7.3 Client state contract
 
@@ -909,9 +907,6 @@ width; a dialog that wants one says so in its own `className` with `sm:max-w-*`,
 `Footer` adds `flex-col-reverse` on the drawer so buttons stack in the same order in both shells. `Close` routes through
 the shared context. `preventOutsideClose` lets a dirty form route every close through one confirmation. The sheet's
 motion is UI SDK's, a spring that follows the finger.
-
-`components/view-transition` delegates to React's `ViewTransition` when present and renders children through when it is
-not, so jsdom suites never see an invalid element type.
 
 Storefront components live in `apps/web/components/storefront/<name>` (ADR 0037), not in the package: they use
 `next/image`, `next/link` and server rendering, none of which a component inside `packages/ui` can reach. The Astro
@@ -1899,9 +1894,16 @@ px chevron; it opens a UI SDK menu.
 | Artwork                 | `opacity` 100 ms ease-in once loaded, from the placeholder `#ebebeb` / `#323232` |
 | Sidebar row, chip, tile | nothing; the ground is instant, as the App Store's is                            |
 | Nav bar title (phone)   | `opacity` 200 ms                                                                 |
+| Page                    | nothing; it is there at once, on every device                                    |
+| Tab bar's selection     | from tab to tab, 380 ms `cubic-bezier(0.32, 0.72, 0, 1)`; a press ends it        |
 | Everything              | `motion-reduce:transition-none`; shelves `scroll-behavior: auto`                 |
 
 Nothing scales, lifts or translates on press; the App Store's press is a darker ground.
+
+A page slid in on a phone and an iPad until 2026-12-24. For the length of a view transition that pictures the page,
+Safari on iOS 27 drops what lies behind the clock and the address bar. The selection is a view transition as well,
+because each page has a tab bar of its own, but the page has no name in it, so the page stays live. With reduced motion
+the selection does not move.
 
 ### 20.8 Pages
 

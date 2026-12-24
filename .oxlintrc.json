@@ -195,8 +195,7 @@
         "packages/ui/src/components/responsive-alert-dialog.tsx",
         "packages/ui/src/components/responsive-dialog.tsx",
         "packages/ui/src/components/responsive-popover-content.tsx",
-        "packages/ui/src/components/responsive-popover.tsx",
-        "packages/ui/src/components/view-transition.tsx"
+        "packages/ui/src/components/responsive-popover.tsx"
       ],
       "rules": {
         "altshelf-style/no-inline-object-type": "error",

@@ -366,13 +366,6 @@ describe('hero', () => {
     expect(back).toHaveClass('hidden', 'phone:inline-flex', 'material-clear', 'size-11', 'product-corner', 'absolute')
   })
 
-  it('names the icon for the cross-page morph when the caller says so', () => {
-    const view = render(<Hero variant='app' title='Delta' icon={<AppIcon app={DELTA.app} size='hero' morph />} />)
-    const icon = view.container.querySelector('[data-slot="app-icon"]') as HTMLElement
-
-    expect(icon.style.viewTransitionName).toBe('icon-com-rileytestut-Delta')
-  })
-
   it("loads its art eagerly, since it is the page's largest paint above the fold", () => {
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<span />} />)
 

@@ -384,7 +384,7 @@ describe('shelf', () => {
       )
     })
 
-    it("draws the App Store's paddles: 28 × 64, rounded at 6, 6px in from the column, on glass, from lg", () => {
+    it("draws the App Store's paddles: 28 × 64, rounded at 6, 6px in from the column, on glass", () => {
       render(
         <Shelf label='Top sources' columns='shelf-cols-2'>
           <div>Delta</div>
@@ -396,7 +396,6 @@ describe('shelf', () => {
       for (const paddle of [back, forward]) {
         expect(paddle).toHaveClass(
           'hidden',
-          'lg:flex',
           'h-16',
           'w-7',
           'rounded-sm',
@@ -411,6 +410,20 @@ describe('shelf', () => {
       }
       expect(back).toHaveClass('left-1.5')
       expect(forward).toHaveClass('right-1.5')
+    })
+
+    it('shows paddles only where there is a mouse', () => {
+      render(
+        <Shelf label='Top sources' columns='shelf-cols-2'>
+          <div>Delta</div>
+        </Shelf>
+      )
+
+      for (const paddle of screen.getAllByRole('button')) {
+        expect(paddle).toHaveClass('hidden', 'desktop:flex')
+        // An iPad on its side is wider than `lg`, so no width shows them either.
+        expect(paddle.className).not.toMatch(/(?:phone|tablet|sm|md|lg|xl):flex/)
+      }
     })
 
     it("keeps the paddles invisible until the pointer or focus is on the shelf, as the App Store's on-hover shelf does", () => {

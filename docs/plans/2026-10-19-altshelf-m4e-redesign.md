@@ -155,10 +155,10 @@ task below that says otherwise is out of date: follow this section.
     and is there without one where the browser has none. Task 34 builds it.
 26. **The desktop Get** also offers "Download the app file" ("For AltServer or Sideloadly", with the size) when the
     recommended copy has an https archive, and "Copy link". A PAL app has no file to offer.
-27. **Motion.** A pushed page glides in from 28 px over 380 ms on `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the
-    other side on the way back. It never fades, because fading a parent switches its glass off. The animation fills
-    backwards only: a finished `translate` would still contain the page's fixed bars. Reduced motion shows the page at
-    once.
+27. **Motion** (withdrawn by amendment 42). A pushed page glides in from 28 px over 380 ms on
+    `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the other side on the way back. It never fades, because fading a
+    parent switches its glass off. The animation fills backwards only: a finished `translate` would still contain the
+    page's fixed bars. Reduced motion shows the page at once.
 28. **A floating sheet** is lifted 8 px with `transform`; UI SDK drives `translate` and leaves a bottom margin out of
     the sheet's resting place.
 29. **Icons**, all Hugeicons: Today `News01Icon`, Apps `Layers01Icon`, Games `GameController03Icon`, Sources
@@ -221,6 +221,11 @@ task below that says otherwise is out of date: follow this section.
     registry's feeds, and icons and screenshots mostly live elsewhere: 27.6 % of the catalogue's icons and 6.7 % of its
     first screenshots went through the image route, and the rest arrived at full size from their own hosts. It ranks the
     hosts of the catalogue's own artwork now, which covers 98.5 % and 98.6 % within the same fifty patterns.
+42. **A page has no transition** (2026-12-24, after Task 38a). It is there at once, on every device. A page that slid
+    lost what lies behind the clock and the address bar in Safari on iOS 27, on every push, and an app's page was empty
+    until it ended. The slide also needed names on the bars and a way to hand on presses, covered toasts, and left an
+    icon behind on a desktop. The tab bar's selection still moves from tab to tab, and is all that is pictured. This
+    withdraws amendment 27, and redesign §4.4 says so. The app icon has no view-transition name any more.
 
 ## Global Constraints
 
@@ -309,7 +314,7 @@ Moved here from Task 63, so nothing is migrated only to be deleted.
 **Files.** Delete from `packages/ui/src/components/`: `aspect-ratio`, `avatar`, `checkbox`, `collapsible`, `command`,
 `confirm-dialog`, `direction`, `scroll-area`, `select` and `sonner`, with their stories, tests and `docs/ui-drift`
 entries, and the dependencies only they used (`cmdk`, `sonner`). Keep `popover`, `spinner`, `switch` and
-`view-transition`: later tasks use them.
+`view-transition`: later tasks use them. (Task 38a removed `view-transition`: nothing had come to use it.)
 
 - [x] Confirm each has no importer outside itself (`rg "components/<name>'"`, the stories and the app). One that has an
       importer stays, and is migrated in Task 1b or 1c.
@@ -2553,7 +2558,18 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 - Produces: `auditGlass(page: Page): Promise<readonly GlassFinding[]>`, with
   `GlassFinding { selector: string; agreement: number; excused?: 'self-masked' | 'covered' }`.
 
-- [ ] Write the audit:
+**As built (2026-12-24),** where the measure asked for more than the steps below:
+
+- What lies over a pane is asked every 16 px and not at nine points, between which a small menu fits.
+- A pixel that is nearly its own opposite does not count, and a pane over middle grey is asked for black instead.
+- A pane inside an element with a `clip-path` fails without a picture: Chromium puts its frost out in most frames, not
+  in all.
+- What is in a pane goes by its opacity. Hidden, a field loses the focus and its suggestions close.
+- A view names the panes that may go unjudged, and any other that does fails. Glass on a pseudo-element fails too.
+- The spec tests the measure as well, on panes put out in each of these ways. An iPad is among the screens.
+- It found no fault in the pages of this date. An app's page and Sources are to be run again once `m4e/product` is in.
+
+- [x] Write the audit:
   - Mark every element whose computed `backdrop-filter` is not `none`.
   - For each element, hide its children, make its own ground, border and shadow transparent, and capture its inner box
     twice: once with `backdrop-filter: none` and once with `invert(1)`. The inner box is inset by
@@ -2561,15 +2577,15 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `agreement` is the share of pixels where the second capture equals 255 minus the first, per channel, within 28.
   - **Self-masked** means the element's own `mask-image` is not `none`. **Covered** means `elementFromPoint` at nine
     interior points does not always land inside it.
-- [ ] Write `glass.spec.ts`, Chromium only:
+- [x] Write `glass.spec.ts`, Chromium only:
       `test.skip(({ browserName }) => browserName !== 'chromium', 'WebKit does not paint backdrop-filter in screenshots')`.
   - It visits `/apps`, `/sources`, an app page, a source page and `/`.
   - It runs at 1440×900 (mouse) and at 390×844 (touch) in both schemes.
   - Overlays are opened: the store menu, the settings sheet, and the suggestions with "emu" typed.
   - It asserts every unexcused finding has `agreement >= 0.9`, naming the selector on failure.
-- [ ] Run `pnpm e2e glass.spec.ts`. Any failure is a layering bug: fix it in the component that owns it, by rule 1, 2 or
+- [x] Run `pnpm e2e glass.spec.ts`. Any failure is a layering bug: fix it in the component that owns it, by rule 1, 2 or
       3, until it passes. The spec says the audit caught every broken element in the canvas.
-- [ ] `pnpm check`; commit `test(web): every glass element frosts what is behind it`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `test(web): every glass element frosts what is behind it`; `pnpm plan:status`.
 
 ### Task 38a: motion, and the affordances that need a mouse
 
@@ -2585,7 +2601,14 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `apps/web/__tests__/components/storefront/tab-bar.test.tsx`;
   - `apps/web/__tests__/components/storefront/shelf.test.tsx`.
 
-- [ ] Failing tests:
+**As built (2026-12-24),** where the amended section or the browser asked for something else:
+
+- Pages slid at first. That is gone (amendment 42), and with it the first test below and what it asks of `globals.css`.
+- The tab bar's selection is all that moves, by a `ViewTransition` of its own in `tab-selection.tsx`. React names it for
+  as long as it moves, and a press ends the move.
+- `packages/ui`'s `view-transition` wrapper asked React for a name it no longer has, and nothing used it. It is gone.
+
+- [x] Failing tests:
   - `stylesheet.test.ts`, `'pushed pages slide on phone and tablet and cross-fade with reduced motion'`. Under `phone:`
     and `tablet:`, `::view-transition-old(root)` and `::view-transition-new(root)` run a horizontal slide. Under
     `desktop:` and in `@media (prefers-reduced-motion: reduce)` they run a plain cross-fade.
@@ -2594,19 +2617,19 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
     (spec §4.2 rule 4 binds glass only).
   - `shelf.test.tsx`, `'shows paddles only where there is a mouse'`. The paddles' wrapper is `hidden desktop:flex`, so
     it has no `tablet:` or `phone:` display class, and an iPad never shows paddles (spec §4.1).
-- [ ] Run
+- [x] Run
       `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront/tab-bar.test.tsx __tests__/components/storefront/shelf.test.tsx`;
       they fail.
-- [ ] Implement:
+- [x] Implement:
   - the view-transition rules in `globals.css`, with the durations and curves of spec §20.7;
   - the selection's transition name in `TabBar`;
   - the paddles' device class in `Shelf`.
 
   Sheets and popovers already scale from their trigger without fading their glass (Task 35).
 
-- [ ] Run them and see them pass. Then check the phone and tablet push and the tab morph in Chromium with reduced motion
+- [x] Run them and see them pass. Then check the phone and tablet push and the tab morph in Chromium with reduced motion
       on and off.
-- [ ] `pnpm check`. Commit:
+- [x] `pnpm check`. Commit:
       `feat(web): pushed pages slide and the tab selection morphs, and only a mouse gets     paddles`. Then run
       `pnpm plan:status`.
 

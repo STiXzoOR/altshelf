@@ -3,6 +3,7 @@ import { Search01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
+import { TabSelection } from '@/components/storefront/tab-selection'
 import { Link } from '@/i18n/navigation'
 
 /**
@@ -96,13 +97,7 @@ export function TabBar(props: TabBarProps) {
                 FOCUS
               )}
             >
-              {tab.current ? (
-                <span
-                  data-slot='tab-bar-selection'
-                  aria-hidden='true'
-                  className='absolute inset-0 -z-10 rounded-full bg-foreground/10'
-                />
-              ) : null}
+              {tab.current ? <TabSelection placement={props.placement} /> : null}
               {isBottom ? (
                 <Icon
                   icon={tab.icon}

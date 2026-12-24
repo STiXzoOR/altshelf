@@ -24,8 +24,7 @@ const HAND_WRITTEN = [
   'responsive-alert-dialog.tsx',
   'responsive-dialog.tsx',
   'responsive-popover-content.tsx',
-  'responsive-popover.tsx',
-  'view-transition.tsx'
+  'responsive-popover.tsx'
 ]
 
 const HOUSE_RULES = ['altshelf-style/no-inline-object-type', 'altshelf-style/no-object-destructuring']
