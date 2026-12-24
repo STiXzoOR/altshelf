@@ -14,5 +14,5 @@ export async function askSearch(query: SearchQuery, signal?: AbortSignal): Promi
   if (!response.ok) {
     throw new Error(`search failed with ${response.status}`)
   }
-  return response.json()
+  return (await response.json()) as SearchResponse
 }

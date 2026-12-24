@@ -78,7 +78,7 @@ function readParts(lines: Iterable<string>): Map<string, Found> {
     if (!line.startsWith('{"type":"part"')) {
       continue
     }
-    const part: AnalysisPart = JSON.parse(line)
+    const part = JSON.parse(line) as AnalysisPart
     const chunk = CLIENT_CHUNK.exec(part.filename)?.[1]
     if (chunk === undefined) {
       continue
@@ -144,7 +144,7 @@ export function firstLoadsOf(stats: readonly RouteStats[], gzipOf: (path: string
 const kilobytes = (bytes: number): string => (bytes / 1000).toFixed(1).padStart(7)
 
 function main(): void {
-  const stats: RouteStats[] = JSON.parse(readFileSync(statsPath, 'utf8'))
+  const stats = JSON.parse(readFileSync(statsPath, 'utf8')) as RouteStats[]
   const lines = execFileSync(process.execPath, ['node_modules/next/dist/bin/next', 'analyze', 'export'], {
     cwd: root,
     encoding: 'utf8',

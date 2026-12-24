@@ -170,11 +170,6 @@ const config: OxlintConfig = defineConfig({
     'no-useless-assignment': 'warn',
     'react/button-has-type': 'warn',
     'typescript/no-import-type-side-effects': 'warn',
-    'typescript/no-unsafe-argument': 'warn',
-    'typescript/no-unsafe-assignment': 'warn',
-    'typescript/no-unsafe-call': 'warn',
-    'typescript/no-unsafe-member-access': 'warn',
-    'typescript/no-unsafe-return': 'warn',
     'typescript/require-array-sort-compare': 'warn',
     'typescript/unbound-method': 'warn',
     'unicorn/no-useless-spread': 'warn',
@@ -255,6 +250,11 @@ const config: OxlintConfig = defineConfig({
       // A warning until what it finds is fixed. The preset sets it for these files, and only an override answers that.
       files: ['**/*.{ts,tsx,mts,cts}'],
       rules: { 'typescript/no-floating-promises': 'warn' }
+    },
+    {
+      // The preset lets a test use an untyped value, such as a mock's calls or a parsed file. These two are the rest of it.
+      files: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**/*.{ts,tsx}'],
+      rules: { 'typescript/no-unsafe-call': 'off', 'typescript/no-unsafe-return': 'off' }
     },
     {
       // Next reads the matcher as text while it builds, and does not know a tagged template.

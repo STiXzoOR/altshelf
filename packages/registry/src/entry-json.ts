@@ -19,19 +19,22 @@ const PRINT_WIDTH = 120
  * is measured with the trailing comma, since that is what the formatter measures.
  */
 function collapseShortArrays(json: string): string {
-  return json.replace(/^(\s*)("[^"\n]*": )?\[\n((?:\s+[^\n[\]{}]+,?\n)+)(\s*)\]/gm, (whole, indent, key, items) => {
-    const values = items
-      .split('\n')
-      .map((line: string) => line.trim())
-      .filter((line: string) => line !== '')
-      .map((line: string) => line.replace(/,$/, ''))
-    const oneLine = `${indent}${key ?? ''}[${values.join(', ')}]`
-    return `${oneLine},`.length <= PRINT_WIDTH ? oneLine : whole
-  })
+  return json.replaceAll(
+    /^(\s*)("[^"\n]*": )?\[\n((?:\s+[^\n[\]{}]+,?\n)+)(\s*)\]/gm,
+    (whole: string, indent: string, key: string | undefined, items: string) => {
+      const values = items
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '')
+        .map((line) => line.replace(/,$/, ''))
+      const oneLine = `${indent}${key ?? ''}[${values.join(', ')}]`
+      return `${oneLine},`.length <= PRINT_WIDTH ? oneLine : whole
+    }
+  )
 }
 
 export function entryJson(entry: Record<string, unknown>): string {
   const expanded = JSON.stringify(entry, null, 2)
-  const collapsed = collapseShortArrays(expanded.replace(/\[\]/g, '[]'))
+  const collapsed = collapseShortArrays(expanded.replaceAll('[]', '[]'))
   return `${collapsed}\n`
 }
