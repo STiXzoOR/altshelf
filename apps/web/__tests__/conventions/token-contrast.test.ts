@@ -344,6 +344,32 @@ describe('a card over white art', () => {
     }
   })
 
+  it("a wide card's shade starts from nothing beside the picture, and is whole where the words start", () => {
+    const shade = /slot='editorial-card-shade'[^>]*className='([^']*)'/.exec(card)?.[1] ?? ''
+    const mask = /mask-\[linear-gradient\(90deg,transparent_(\d+)%,black_(\d+)%\)\]/.exec(shade)
+    const columns = /grid-cols-\[([\d.]+)fr_1fr\]/.exec(card)
+    const picture = Number(columns?.[1])
+    const [from, to] = [Number(mask?.[1]), Number(mask?.[2])]
+
+    expect(to).toBeLessThanOrEqual((100 * picture) / (picture + 1))
+    // Over a quarter of the card at least, or the fade is an edge again.
+    expect(to - from).toBeGreaterThanOrEqual(25)
+
+    // The same shade as every other card's, over a whole Today card: what is left of it at a height, 0 at the foot.
+    const stops =
+      /bg-\[linear-gradient\(0deg,oklch\(0_0_0\/([\d.]+)\),oklch\(0_0_0\/([\d.]+)\)_(\d+)%,transparent\)\]/.exec(shade)
+    const [foot, middle, at] = [Number(stops?.[1]), Number(stops?.[2]), Number(stops?.[3]) / 100]
+    const left = (height: number): number =>
+      height < at ? foot + ((middle - foot) * height) / at : (middle * (1 - height)) / (1 - at)
+
+    // The tallest words, two lines of each and a row of labels, reach 280 of the card's 400, and their line 180.
+    for (const tint of TINTS) {
+      expect(contrast(wordsOf('editorial-card-eyebrow'), underWords(tint, left(0.7))), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(wordsOf('editorial-card-blurb'), underWords(tint, left(0.45))), tint).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('oklch(1 0 0)', underWords(tint, left(0.25))), tint).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it("its lockup's labels and its clear pill reach AA at the foot", () => {
     const clear = blockIn(stripComments(css), '@utility material-clear')
     const shade = /--material-shade:\s*([^;]+);/.exec(clear)?.[1] ?? ''

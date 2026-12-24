@@ -129,14 +129,14 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | G | 38. every glass element frosts what is really behind it | 0/4 |
 | 4e | G | 38a. motion, and the affordances that need a mouse | 0/5 |
 | 4e | G | 39. Phase G gate | 0/4 |
-| 4e | H | 40. one Get flow per page, from any lockup | 0/11 |
+| 4e | H | 40. one Get flow per page, from any lockup | 0/12 |
 | 4e | H | 41. Opening — the toast and the pill's spinner | 0/7 |
 | 4e | H | 42. the desktop popover — a QR code drawn on the server | 0/8 |
 | 4e | H | 43. not for your store | 0/6 |
 | 4e | H | 44. Phase H gate | 0/4 |
 | 4e | I | 45. Today's data, by rule from the feeds | 9/11 |
 | 4e | I | 46. the Today page | 0/10 |
-| 4e | I | 47. Apps and Games | 0/8 |
+| 4e | I | 47. Apps and Games | 0/10 |
 | 4e | I | 48. the category page | 0/6 |
 | 4e | I | 49. the sources directory and the source page | 0/6 |
 | 4e | I | 50. the app page, and version history as a dialog or a pushed page | 0/9 |
@@ -144,7 +144,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | I | 52. How installing works, and About on its layout | 0/7 |
 | 4e | I | 53. source health | 0/6 |
 | 4e | I | 54. not found, errors, and the news pages | 0/7 |
-| 4e | I | 54b. what a search engine reads | 0/4 |
+| 4e | I | 54b. what a search engine reads | 0/5 |
 | 4e | I | 55. Phase I gate | 0/4 |
 | 4e | J | 56. Add to Home Screen | 0/11 |
 | 4e | J | 57. the service worker | 0/11 |

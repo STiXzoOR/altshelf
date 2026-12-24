@@ -310,7 +310,14 @@ describe('the two variants', () => {
     const view = render(<EditorialCard {...props} variant='today' stretch />)
 
     expect(slotIn(view.container, 'editorial-card')).toHaveClass('grid', 'grid-cols-[1.15fr_1fr]', 'phone:flex')
-    expect(slotIn(view.container, 'editorial-card-words').className).toContain('linear-gradient(90deg')
+    // The shade is the card's and not the words', so no edge of it stands beside the picture: under every picture, over
+    // the wash, and gone on a phone, where the words have their own.
+    const shade = slotIn(view.container, 'editorial-card-shade')
+    expect(shade.parentElement).toBe(slotIn(view.container, 'editorial-card'))
+    expect(shade).toHaveClass('absolute', 'inset-0', '-z-1', 'phone:hidden')
+    expect(slotIn(view.container, 'editorial-card-words')).toHaveClass('bg-none')
+    // Nothing is cut beside the words, or the pictures' shadow would end in an edge under them.
+    expect(slotIn(view.container, 'editorial-card-shots')).toHaveClass('overflow-visible', 'phone:overflow-hidden')
     // An auto margin would keep it from stretching, and its shade would start half way down the card.
     expect(slotIn(view.container, 'editorial-card-words')).toHaveClass('self-stretch', 'mt-0', 'phone:mt-auto')
     expect(slotIn(view.container, 'editorial-card-words')).not.toHaveClass('mt-auto')

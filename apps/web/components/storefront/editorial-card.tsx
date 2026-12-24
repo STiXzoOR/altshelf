@@ -104,9 +104,10 @@ function Shots(props: ShotsProps) {
       data-slot='editorial-card-shots'
       aria-hidden='true'
       // It runs under the words' empty top, and is cut there: no word ever lies on a screenshot.
+      // Beside the words there is nothing to cut, and a cut would show in the pictures' shadow.
       className={cn(
         'flex min-h-0 min-w-0 flex-1 items-start justify-center gap-4 overflow-hidden px-5 pt-6 phone:gap-3',
-        props.isStretched ? 'phone:-mb-6' : '-mb-6'
+        props.isStretched ? 'overflow-visible phone:-mb-6 phone:overflow-hidden' : '-mb-6'
       )}
     >
       {props.shots.map((shot, index) => (
@@ -217,6 +218,14 @@ export function EditorialCard(props: EditorialCardProps) {
           />
         </span>
       )}
+      {isStretched ? (
+        // Under the pictures, and across the card: a shade as wide as the words would end in an edge beside the picture.
+        <span
+          data-slot='editorial-card-shade'
+          aria-hidden='true'
+          className='absolute inset-0 -z-1 bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)] mask-[linear-gradient(90deg,transparent_10%,black_50%)] phone:hidden'
+        />
+      ) : null}
       {isMature && hasPictures ? (
         <Sensitive revealLabel={props.revealLabel ?? 'Show this artwork'} labelled>
           {art}
@@ -228,9 +237,9 @@ export function EditorialCard(props: EditorialCardProps) {
         data-slot='editorial-card-words'
         className={cn(
           'mt-auto grid shrink-0 grid-cols-1 gap-4 bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)] p-6 pt-12 phone:p-5 phone:pt-10',
-          // Beside its picture the words have the whole height, so their shade comes from the picture's side.
+          // Beside its picture the words have the whole height, and the card's own shade.
           isStretched &&
-            'mt-0 content-end self-stretch phone:mt-auto bg-[linear-gradient(90deg,transparent,oklch(0_0_0/0.34)_30%),linear-gradient(0deg,oklch(0_0_0/0.62),transparent)] phone:bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)]',
+            'mt-0 content-end self-stretch bg-none phone:mt-auto phone:bg-[linear-gradient(0deg,oklch(0_0_0/0.62),oklch(0_0_0/0.34)_60%,transparent)]',
           isMature && 'relative'
         )}
       >
