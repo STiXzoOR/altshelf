@@ -1,5 +1,5 @@
 import type * as React from 'react'
-import type { SourceView } from '@altshelf/constants/catalog'
+import type { Flag, SourceView } from '@altshelf/constants/catalog'
 import { Item, ItemContent } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
@@ -18,6 +18,8 @@ interface SourceRowProps {
   /** Worded and pluralised by the caller. */
   appCountLabel: string
   trustLabels: TrustLabels
+  /** What each content label is called. A reviewer's warning goes wherever the source is offered. */
+  flagLabels: Record<Flag, string>
   /** Its Add, beside the link. */
   action?: React.ReactNode
   /** A hairline under the words, between this row and the next one. */
@@ -31,6 +33,12 @@ const RULE = 'before:absolute before:start-17 before:end-0 before:bottom-0 befor
 export function SourceRow(props: SourceRowProps) {
   const hasAction = props.action !== undefined
   const row = cn(ROW, props.rule === true && RULE, props.className)
+
+  const line = [
+    ...(hasAction ? [props.trustLabels[props.source.trust]] : []),
+    ...props.source.flags.map((flag) => props.flagLabels[flag]),
+    props.appCountLabel
+  ].join(' · ')
 
   const link = (
     <Item
@@ -49,7 +57,7 @@ export function SourceRow(props: SourceRowProps) {
           {props.source.name}
         </span>
         <span data-slot='source-row-line' className='truncate text-callout text-muted-foreground'>
-          {hasAction ? `${props.trustLabels[props.source.trust]} · ${props.appCountLabel}` : props.appCountLabel}
+          {line}
         </span>
       </ItemContent>
       {hasAction ? null : <TrustBadge trust={props.source.trust} labels={props.trustLabels} className='shrink-0' />}

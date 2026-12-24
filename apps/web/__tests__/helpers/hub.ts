@@ -143,7 +143,7 @@ export const TODAY: TodayFront = {
     featured: [DELTA, CLIP, DOLPHIN]
   },
   app: UTM,
-  picks: { source: FRINGE, listings: [DOLPHIN, DELTA_BETA, PROVENANCE] },
+  picks: { source: FRINGE, listings: [DOLPHIN, DELTA_BETA, PROVENANCE], isOwnChoice: true },
   newAndUpdated: [DELTA, CLIP],
   popular: [DOLPHIN],
   topSources: [STIX, FRINGE],

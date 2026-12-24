@@ -9,7 +9,8 @@ const props = {
   source: STIX,
   href: '/sources/stix',
   appCountLabel: '42 apps',
-  trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' }
+  trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
+  flagLabels: { tweaked: 'Tweaked build', jailbreak: 'Needs a jailbreak', nsfw: 'Mature' }
 } as const
 
 describe('source-row', () => {
@@ -32,6 +33,20 @@ describe('source-row', () => {
     expect(view.container.querySelector('[data-slot="source-row-action"]')).toHaveClass('relative', 'z-1')
     expect(view.container.querySelector('[data-slot="source-row-line"]')).toHaveTextContent('Developer · 42 apps')
     expect(view.container.querySelector('[data-slot="trust-badge"]')).toBeNull()
+  })
+
+  it('says what a reviewer warns of before how much it carries, with its Add and without', () => {
+    const source = { ...STIX, flags: ['jailbreak', 'tweaked'] } as const
+    const view = render(<SourceRow {...props} source={source} action={<button type='button'>Add</button>} />)
+    expect(view.container.querySelector('[data-slot="source-row-line"]')).toHaveTextContent(
+      'Developer · Needs a jailbreak · Tweaked build · 42 apps'
+    )
+    view.unmount()
+
+    const plain = render(<SourceRow {...props} source={source} />)
+    expect(plain.container.querySelector('[data-slot="source-row-line"]')).toHaveTextContent(
+      'Needs a jailbreak · Tweaked build · 42 apps'
+    )
   })
 
   it('has no axe violations, with its Add and without', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inTiers, tierOf } from '../../src/repository/vouched.ts'
+import { inTiers, inTurns, tierOf } from '../../src/repository/vouched.ts'
 
 /** Whose word stands for a source, which says when it is asked wherever AltShelf chooses for a reader. */
 describe('the tier a source is asked in', () => {
@@ -38,5 +38,13 @@ describe('the tier a source is asked in', () => {
     )
 
     expect(tiers.map((tier) => tier.map((entry) => entry.slug))).toEqual([['e'], ['b', 'd'], ['a', 'c']])
+
+    // Where a card takes turns, a store's own source has a turn like the others that are vouched for.
+    expect(inTurns(tiers.flat(), (entry) => entry).map((group) => group.map((entry) => entry.slug).toSorted())).toEqual(
+      [
+        ['b', 'd', 'e'],
+        ['a', 'c']
+      ]
+    )
   })
 })

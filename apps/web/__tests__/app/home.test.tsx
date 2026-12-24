@@ -168,6 +168,15 @@ describe('the home page', () => {
     expect(slotIn(picks, 'picks-card-eyebrow')).toHaveTextContent('Fringe Repo')
   })
 
+  it('claims no choice for a source that made none', async () => {
+    stubToday({ picks: { ...TODAY.picks!, isOwnChoice: false } })
+    const view = await renderPage(await Home(params))
+
+    expect(
+      within(slotIn(view.container, 'picks-card')).getByRole('heading', { level: 2, name: 'Apps from Fringe Repo' })
+    ).toBeInTheDocument()
+  })
+
   it('ranks what the most sources carry, and leads from both shelves to a list with the games in it', async () => {
     await renderPage(await Home(params))
     const recent = screen.getByRole('group', { name: 'New and updated' })
@@ -183,7 +192,7 @@ describe('the home page', () => {
   })
 
   it('offers six sources to start with, each with its Add', async () => {
-    stubToday({ topSources: Array.from({ length: 12 }, (_, index) => ({ ...STIX, slug: `stix-${index}` })) })
+    stubToday({ topSources: Array.from({ length: 6 }, (_, index) => ({ ...STIX, slug: `stix-${index}` })) })
     await renderPage(await Home(params))
     const list = screen.getByRole('list', { name: 'Sources to start with' })
 
@@ -202,6 +211,13 @@ describe('the home page', () => {
     expect(within(news).getByText('Fringe Repo')).toBeInTheDocument()
     expect(within(news).queryByText('Delta 1.7 adds Nintendo DS')).toBeNull()
     expect(screen.getByRole('link', { name: 'See All News' })).toHaveAttribute('href', '/news')
+  })
+
+  it('does not say it again under a mirror’s name either', async () => {
+    stubToday({ news: [{ ...TODAY.feature!.item, id: 'copy', sourceSlug: 'a-mirror', sourceName: 'A mirror' }] })
+    await renderPage(await Home(params))
+
+    expect(screen.queryByRole('group', { name: 'News' })).toBeNull()
   })
 
   it('leads each of its stories to the story’s own page, the first card too', async () => {
@@ -306,6 +322,18 @@ describe('the front’s cost', () => {
 })
 
 describe('the home page under a reader’s store (ADR 0043)', () => {
+  it('says that the store has nothing, rather than that nobody published, when only the store is empty', async () => {
+    const nothing = { day: null, newAndUpdated: [], popular: [], topSources: [], news: [] }
+    stubHub({ today: () => Promise.resolve(nothing) })
+    const all = await renderPage(await Home(params))
+    expect(all.container).toHaveTextContent('No source has published anything')
+    all.unmount()
+
+    const pal = await renderPage(await Home(at('pal')))
+    expect(pal.container).not.toHaveTextContent('No source has published anything')
+    expect(pal.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
+  })
+
   it('reads the store from the path and asks for its Today', async () => {
     const today = vi.fn<HubRepository['today']>(() => Promise.resolve(TODAY))
     stubHub({ today })

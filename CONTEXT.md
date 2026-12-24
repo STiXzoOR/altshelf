@@ -123,10 +123,11 @@ about it.
 ## Vouched for
 
 A source that is a store's own (`official`), or that a store's own list recommends: its origins hold
-`altstore-pal-trusted`, `altstore-classic-trusted` or `sidestore-default`. Where AltShelf chooses for a reader — Today's
-cards and the sources to start with — a store's own source is asked first, then the others that are vouched for, and the
-rest only when those have nothing to give, or to fill up a list. It is an order and never a filter, no trust level, and
-no word on screen. _Avoid_: trusted, verified, recommended.
+`altstore-pal-trusted`, `altstore-classic-trusted` or `sidestore-default`. Where AltShelf chooses for a reader, those
+sources are asked first, and the rest only when they have nothing to give, or to fill up a list. On a card that takes
+turns by the day a store's own source has a turn like the others; it goes first only in an order or a choice between
+two: the sources to start with, two sources of one name, a story several carry, and two stories of one date. It is an
+order and never a filter, no trust level, and no word on screen. _Avoid_: trusted, verified, recommended.
 
 ## Canonical
 
@@ -173,8 +174,9 @@ announcement.
 
 The hub's front, chosen by rule from what the feeds publish and never written by AltShelf. Three of its cards change
 with the day of the last index run: the **feature**, a news item about an app; the **spotlight**, one source with the
-apps it puts first; and the **picks**, the apps a second source features. A card's **candidates** are everything its
-rule lets in, those of the sources that are vouched for first, and mature content is never one.
+apps it puts first; and the **picks**, a few apps of a second source: the ones it features, or its newest where it
+features too few, which are called its apps and not its picks. No app stands on two cards. A card's **candidates** are
+everything its rule lets in, those of the sources that are vouched for first, and mature content is never one.
 
 ## Source health
 

@@ -11,6 +11,7 @@ const meta: Meta<typeof SourceRow> = {
     href: '/sources/stix',
     appCountLabel: '42 apps',
     trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
+    flagLabels: { nsfw: 'Sensitive', tweaked: 'Tweaked', jailbreak: 'Jailbreak' },
     rule: true
   }
 }
@@ -30,4 +31,12 @@ export const WithoutAnIcon: Story = {
 
 export const WithAnAdd: Story = {
   args: { action: <GetButton target={{ kind: 'source', slug: 'stix', name: 'STiX Apps' }} label='Add' /> }
+}
+
+/** A reviewer's warning stands before how much the source carries. */
+export const Flagged: Story = {
+  args: {
+    source: { ...STIX, flags: ['jailbreak'] },
+    action: <GetButton target={{ kind: 'source', slug: 'stix', name: 'STiX Apps' }} label='Add' />
+  }
 }

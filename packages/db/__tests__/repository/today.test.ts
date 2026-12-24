@@ -93,6 +93,21 @@ describe('today.featureCandidates', () => {
     })
   })
 
+  it('credits a story that a mirror repeats to the source that is vouched for, whatever their slugs', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'a-mirror', { trust: 'unverified', contentHash: 'abc' })
+      await seedSource(db, 'store', { trust: 'unverified', contentHash: 'abc', origins: ['altstore-pal-trusted'] })
+      for (const id of ['a-mirror', 'store']) {
+        await seedApp(db, id, 'com.app')
+        await seedNews(db, id, 'story', daysBefore(2), { appBundleId: 'com.app' })
+      }
+
+      const candidates = await today.featureCandidates(db, { now: NOW })
+
+      expect(candidates.map((candidate) => candidate.source.slug)).toEqual(['store'])
+    })
+  })
+
   it('widens to 90 days only when nothing qualifies in 30', async () => {
     await withTestDb(async (db) => {
       await seedFive(db)
@@ -348,6 +363,31 @@ describe('today.spotlightCandidates', () => {
     })
   })
 
+  it('leaves out what stands on another card, and a source with nothing else', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'one', HEADER)
+      await seedApp(db, 'one', 'com.one')
+      await seedSource(db, 'two', HEADER)
+      await seedApp(db, 'two', 'com.two')
+      await seedApp(db, 'two', 'com.three')
+
+      const candidates = await today.spotlightCandidates(db, { except: ['com.one', 'com.two'] })
+
+      expect(candidates.map((candidate) => candidate.featured.map((app) => app.bundleId))).toEqual([['com.three']])
+    })
+  })
+
+  it('takes one source of each name', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'a', { ...HEADER, name: 'Shop' })
+      await seedSource(db, 'b', { ...HEADER, name: 'Shop', origins: ['sidestore-default'] })
+      await seedApp(db, 'a', 'com.a')
+      await seedApp(db, 'b', 'com.b')
+
+      expect(await slugs(db)).toEqual(['b'])
+    })
+  })
+
   it('falls back to the source’s first five apps in feed order when it lists none', async () => {
     await withTestDb(async (db) => {
       await seedSource(db, 'clean', HEADER)
@@ -401,6 +441,9 @@ describe('today.spotlightCandidates', () => {
 })
 
 describe('today.picksCandidates', () => {
+  const read = (db: TestDatabase, options: Partial<Parameters<typeof today.picksCandidates>[1]> = {}) =>
+    today.picksCandidates(db, { now: NOW, ...options })
+
   const seedPicks = async (db: TestDatabase, id: string, count: number, options: Partial<SourceInsert> = {}) => {
     const bundleIds = Array.from({ length: count }, (_, index) => `com.${id}.${index}`)
     await seedSource(db, id, { featuredApps: bundleIds, ...options })
@@ -409,7 +452,7 @@ describe('today.picksCandidates', () => {
     }
   }
   const slugs = async (db: TestDatabase, scope?: StoreScope) =>
-    (await today.picksCandidates(db, scope === undefined ? {} : { scope })).map((candidate) => candidate.source.slug)
+    (await read(db, scope === undefined ? {} : { scope })).map((candidate) => candidate.source.slug)
 
   it('requires three or more featured apps that resolve', async () => {
     await withTestDb(async (db) => {
@@ -418,10 +461,67 @@ describe('today.picksCandidates', () => {
       await seedSource(db, 'ghosts', { featuredApps: ['com.ghost.a', 'com.ghost.b', 'com.ghosts'] })
       await seedApp(db, 'ghosts', 'com.ghosts')
 
-      const candidates = await today.picksCandidates(db, {})
+      const candidates = await read(db)
 
       expect(candidates.map((candidate) => candidate.source.slug)).toEqual(['three'])
-      expect(candidates[0]?.featured.map((app) => app.bundleId)).toEqual(['com.three.0', 'com.three.1', 'com.three.2'])
+      expect(candidates[0]?.apps.map((app) => app.bundleId)).toEqual(['com.three.0', 'com.three.1', 'com.three.2'])
+      expect(candidates[0]?.isOwnChoice).toBe(true)
+    })
+  })
+
+  it('takes the five newest of a source that chose fewer than three, and says that it chose none of them', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'market', { featuredApps: ['com.old', 'com.older'] })
+      const ages = { old: 400, older: 500, a: 5, b: 1, c: 9, d: 3, undated: null, typo: -400 }
+      for (const [name, days] of Object.entries(ages)) {
+        await seedApp(db, 'market', `com.${name}`, { latestDate: days === null ? null : daysBefore(days) })
+      }
+
+      const [candidate] = await read(db)
+
+      expect(candidate?.apps.map((app) => app.bundleId)).toEqual(['com.b', 'com.d', 'com.a', 'com.c', 'com.old'])
+      expect(candidate?.isOwnChoice).toBe(false)
+    })
+  })
+
+  it('names an app and its beta once among the newest, by the finished one', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'market')
+      await seedApp(db, 'market', 'com.shop.beta', { name: 'Shop', beta: true, latestDate: daysBefore(1) })
+      await seedApp(db, 'market', 'com.shop', { name: 'Shop', latestDate: daysBefore(4) })
+      await seedApp(db, 'market', 'com.lab', { name: 'Lab', beta: true, latestDate: daysBefore(2) })
+      await seedApp(db, 'market', 'com.clip', { name: 'Clip', latestDate: daysBefore(3) })
+
+      const [candidate] = await read(db)
+
+      expect(candidate?.apps.map((app) => app.bundleId)).toEqual(['com.lab', 'com.clip', 'com.shop'])
+    })
+  })
+
+  it('leaves out what stands on another card, before it counts', async () => {
+    await withTestDb(async (db) => {
+      await seedPicks(db, 'four', 4)
+      await seedPicks(db, 'three', 3)
+
+      const candidates = await read(db, { except: ['com.four.1', 'com.three.0'] })
+
+      expect(candidates.map((candidate) => candidate.source.slug)).toEqual(['four'])
+      expect(candidates[0]?.apps.map((app) => app.bundleId)).toEqual(['com.four.0', 'com.four.2', 'com.four.3'])
+    })
+  })
+
+  it('takes one source of each name: a store’s own, then a vouched-for one, then the one with more apps', async () => {
+    await withTestDb(async (db) => {
+      const LISTED = { origins: ['altstore-pal-trusted'] }
+      await seedPicks(db, 'a-mirror', 3, { name: 'Shop', appCount: 9 })
+      await seedPicks(db, 'b-listed', 3, { name: 'shop ', appCount: 5, ...LISTED })
+      await seedPicks(db, 'c-own', 3, { name: 'Shop', appCount: 3, trust: 'official' })
+      await seedPicks(db, 'd-few', 3, { name: 'Twins', appCount: 3 })
+      await seedPicks(db, 'e-many', 3, { name: 'Twins', appCount: 4 })
+      await seedPicks(db, 'f-nameless', 3)
+      await seedPicks(db, 'g-nameless', 3)
+
+      expect(await slugs(db)).toEqual(['c-own', 'e-many', 'f-nameless', 'g-nameless'])
     })
   })
 
@@ -485,7 +585,7 @@ describe('a source that is not answering', () => {
         candidates.map((candidate) => candidate.source.slug).toSorted()
 
       expect(slugsOf(await today.spotlightCandidates(db, {}))).toEqual(['unasked', 'working'])
-      expect(slugsOf(await today.picksCandidates(db, {}))).toEqual(['unasked', 'working'])
+      expect(slugsOf(await today.picksCandidates(db, { now: NOW }))).toEqual(['unasked', 'working'])
       expect(slugsOf(await today.featureCandidates(db, { now: NOW }))).toEqual(['failing', 'unasked', 'working'])
     })
   })
@@ -514,7 +614,7 @@ describe('a source whose feed has not been read since an upgrade', () => {
       return {
         feature: (await today.featureCandidates(db, { now: NOW })).length,
         spotlight: (await today.spotlightCandidates(db, {})).length,
-        picks: (await today.picksCandidates(db, {})).length
+        picks: (await today.picksCandidates(db, { now: NOW })).length
       }
     })
 

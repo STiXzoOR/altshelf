@@ -9,6 +9,7 @@ import { decidedCategory } from './decided-category.ts'
 import { catalogLabels, isMatureSource } from './listing-labels.ts'
 import { inScope, isInScope, overlaps, type StoreScope } from './scope.ts'
 import { trustOrder } from './sources.ts'
+import { tierOrder } from './vouched.ts'
 
 /** A news item, and whether a reader has to ask for its picture. */
 export interface LabelledNews extends NewsRow {
@@ -114,8 +115,8 @@ export const news = {
    * source has something the store can install, and the app is named only when the store can install it — the
    * scope sits in the join, so an uninstallable app leaves the chin empty rather than filling it with a lie.
    *
-   * An item a mirror repeats, with the same title and the same date, is shown once, from the source a reviewer trusts
-   * most. A source's own two items are never one.
+   * An item a mirror repeats, with the same title and the same date, is shown once, from the source that is asked first
+   * where AltShelf chooses (CONTEXT.md, Vouched for), then from the one a reviewer trusts most. A source's own two items are never one.
    *
    * `now` is when the catalogue was last indexed, because a page is kept long after it is rendered (ADR 0048). Only a
    * catalogue no run has indexed has none, and then it is the moment of the read.
@@ -135,7 +136,7 @@ export const news = {
         sourceId: newsTable.sourceId,
         identifier: newsTable.identifier,
         place:
-          sql<number>`rank() over (partition by ${newsTable.title}, ${newsTable.date} order by ${trustOrder}, ${sourcesTable.slug})`.as(
+          sql<number>`rank() over (partition by ${newsTable.title}, ${newsTable.date} order by ${tierOrder}, ${trustOrder}, ${sourcesTable.slug})`.as(
             'place'
           )
       })

@@ -14,7 +14,9 @@ import type { Flag, Trust as TrustValue } from '../schema/enums.ts'
 import { fetchLogTable } from '../schema/fetch-log.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
+import { isMatureSource } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
+import { firstOfEach, readAs } from './source-name.ts'
 import { inTiers } from './vouched.ts'
 
 const visible = eq(sourcesTable.blocked, false)
@@ -122,25 +124,19 @@ export interface FlagReviewSource {
   apps: readonly FlagReviewApp[]
 }
 
-/** A name as a reader compares two. A source no run has read has none. */
-const nameOf = (source: SourceRow): string => source.name?.trim().toLowerCase() ?? ''
-
 /**
- * The sources a reader is offered first, from the directory's order: by whose word stands for them, and each name once,
- * because two rows that read the same look like a mistake. One without a name is not offered.
+ * The sources a reader is offered first, from the directory's order: a working one before a failing one, then by whose
+ * word stands for them, and each name once, because two rows that read the same look like a mistake. A mature source is
+ * not offered, and neither is one without a name.
  */
 function offered(rows: readonly SourceRow[], limit: number): SourceRow[] {
-  const seen = new Set([''])
+  const eligible = rows.filter((source) => (source.name?.trim() ?? '') !== '' && !isMatureSource(source))
+  const isWorking = (source: SourceRow): boolean => source.status === 'ok'
+  const inOrder = [eligible.filter(isWorking), eligible.filter((source) => !isWorking(source))].flatMap((group) =>
+    inTiers(group, (source) => source).flat()
+  )
 
-  return inTiers(rows, (source) => source)
-    .flat()
-    .filter((source) => {
-      const name = nameOf(source)
-      const isFirst = !seen.has(name)
-      seen.add(name)
-      return isFirst
-    })
-    .slice(0, limit)
+  return firstOfEach(inOrder, readAs).slice(0, limit)
 }
 
 export const sources = {
@@ -194,8 +190,8 @@ export const sources = {
   },
 
   /**
-   * The sources to start with, over those that have something to show: `offered` from the directory's order; or, for a category page, by how
-   * many apps each carries in that category — counted from the listings, since the row's count is the whole feed's
+   * The sources to start with, over those that have something to show: `offered` from the directory's order; or, for a
+   * category page, by how many apps each carries in that category — counted from the listings, since the row's count is the whole feed's
    * — and only those that carry any there. Under a reader's store both count only what it can install, and the
    * row's count is that number.
    */

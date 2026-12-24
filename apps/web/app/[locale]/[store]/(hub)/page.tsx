@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Listing, SourceView } from '@altshelf/constants/catalog'
+import type { Flag, Listing, SourceView } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { EmptyState } from '@/components/storefront/empty-state'
@@ -46,9 +46,6 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]'>): P
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
 
-/** How many of the top sources the page offers: two rows of three. */
-const SOURCES_SHOWN = 6
-
 /**
  * Every shelf below the fold skips its layout and paint until it comes near the viewport. Style and layout were a third
  * of this page's blocking time on the preview; the intrinsic size keeps the scrollbar honest while a shelf is skipped.
@@ -90,6 +87,12 @@ async function Front(props: FrontProps) {
     developer: source('trustDeveloper'),
     community: source('trustCommunity'),
     unverified: source('trustUnverified')
+  }
+
+  const flagLabels: Record<Flag, string> = {
+    nsfw: notices('flagNsfw'),
+    tweaked: notices('flagTweaked'),
+    jailbreak: notices('flagJailbreak')
   }
 
   // An app filed under Other, or under nothing, is Featured rather than in a category nobody chose.
@@ -170,7 +173,7 @@ async function Front(props: FrontProps) {
         {picks === undefined ? null : (
           <PicksCard
             eyebrow={picks.source.name}
-            title={t('picksFrom', { source: picks.source.name })}
+            title={t(picks.isOwnChoice ? 'picksFrom' : 'appsFrom', { source: picks.source.name })}
             href={`/sources/${picks.source.slug}`}
             listings={picks.listings}
             sourceSlug={picks.source.slug}
@@ -180,9 +183,8 @@ async function Front(props: FrontProps) {
       </div>
     )
 
-  // The item that leads the page is not said twice.
-  const news = front.news.filter((item) => item.id !== feature?.item.id || item.sourceSlug !== feature.item.sourceSlug)
-  const startWith = front.topSources.slice(0, SOURCES_SHOWN)
+  // The story that leads the page is not said twice, under a mirror's name either.
+  const news = front.news.filter((item) => item.title !== feature?.item.title || item.date !== feature.item.date)
 
   return (
     <>
@@ -228,17 +230,18 @@ async function Front(props: FrontProps) {
         </section>
       )}
 
-      {startWith.length === 0 ? null : (
+      {front.topSources.length === 0 ? null : (
         <section aria-label={t('shelfStart')} className={BELOW_FOLD}>
           <SectionHeader title={t('shelfStart')} href='/sources' linkLabel={t('seeAll')} level={2} />
           <ul aria-label={t('shelfStart')} className='grid sm:grid-cols-2 sm:gap-x-7 lg:grid-cols-3'>
-            {startWith.map((entry) => (
+            {front.topSources.map((entry) => (
               <li key={entry.slug} className='min-w-0'>
                 <SourceRow
                   source={entry}
                   href={`/sources/${entry.slug}`}
                   appCountLabel={source('appCount', { count: entry.appCount })}
                   trustLabels={trustLabels}
+                  flagLabels={flagLabels}
                   action={add(entry, 'list')}
                   rule
                 />
@@ -283,6 +286,13 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
   const front = await hub().today(store)
   const t = await getTranslations('hub')
   const format = await getFormatter()
+  const empty = (
+    <EmptyState
+      title={t('emptyTitle')}
+      // With a store chosen, the store is the reason (ADR 0043).
+      body={store === 'all' ? t('emptyBody') : t('categoryEmptyBody', { category: t('catalogueTitle') })}
+    />
+  )
 
   return (
     <HubChrome
@@ -302,7 +312,7 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
         data-slot='front-stack'
         className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-1.25 pb-6 lg:pb-8 desktop:gap-10'
       >
-        {isEmpty(front) ? <EmptyState title={t('emptyTitle')} body={t('emptyBody')} /> : await Front({ front })}
+        {isEmpty(front) ? empty : await Front({ front })}
       </div>
     </HubChrome>
   )

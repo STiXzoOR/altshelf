@@ -28,14 +28,21 @@ if (path === undefined || path === '') {
 const HOST = 'stix.example'
 const SOURCE_ID = `${HOST}/apps.json`
 
-/** A second source, whose own choice of three apps fills Today's picks, and a mature one, whose pictures are blurred. */
+/**
+ * A second source, whose own choice of three apps fills Today's picks, and a mature one, whose pictures wait to be asked
+ * for, in News as everywhere.
+ */
 const PICKS_ID = 'harbour.example/apps.json'
 const MATURE_ID = 'midnight.example/apps.json'
-/** The apps the second source features, in its order. Only the first has a picture, and so may stand on a card alone. */
-const PICKS = [
+/**
+ * The second source's apps. It features all but the first, which has a picture and so may stand on a card alone: no app
+ * stands on two of Today's cards.
+ */
+const HARBOUR = [
   { bundleId: 'example.harbour.ledger', name: 'Ledger', subtitle: 'Every bill in one place' },
   { bundleId: 'example.harbour.tides', name: 'Tides', subtitle: 'High water, wherever you are' },
-  { bundleId: 'example.harbour.lantern', name: 'Lantern', subtitle: 'A torch that dims slowly' }
+  { bundleId: 'example.harbour.lantern', name: 'Lantern', subtitle: 'A torch that dims slowly' },
+  { bundleId: 'example.harbour.logbook', name: 'Logbook', subtitle: 'Where you sailed, and when' }
 ]
 const MATURE_APP = 'example.midnight.gallery'
 
@@ -69,8 +76,8 @@ await db.insert(sourcesTable).values([
     flags: [],
     name: 'Harbour Tools',
     tint: 'oklch(0.5 0.1 160)',
-    featuredApps: PICKS.map((app) => app.bundleId),
-    appCount: PICKS.length,
+    featuredApps: HARBOUR.slice(1).map((app) => app.bundleId),
+    appCount: HARBOUR.length,
     status: 'ok',
     lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
   },
@@ -146,7 +153,7 @@ await db.insert(appsTable).values([
 ])
 
 await db.insert(appsTable).values([
-  ...PICKS.map((app, index) => ({
+  ...HARBOUR.map((app, index) => ({
     ...app,
     sourceId: PICKS_ID,
     developer: 'Harbour',
@@ -231,7 +238,7 @@ await recomputeCatalog(db, [
   'com.rileytestut.Clip',
   'org.dolphin-emu.dolphinios',
   'com.rileytestut.Delta.Beta',
-  ...PICKS.map((app) => app.bundleId),
+  ...HARBOUR.map((app) => app.bundleId),
   MATURE_APP
 ])
 

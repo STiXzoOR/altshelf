@@ -288,7 +288,10 @@ describe('an empty query', () => {
     expect(view.container.querySelector('[data-slot="ambient-glow"]')).toBeNull()
     expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
     expect(screen.getByRole('group', { name: 'New and updated' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Top sources' })).toBeInTheDocument()
+    // They are in the order AltShelf offers them, which is no ranking.
+    const sources = screen.getByRole('group', { name: 'Sources to start with' })
+    expect(sources.querySelector('[data-slot="source-card"]')).not.toBeNull()
+    expect(sources.querySelector('[data-slot$="-rank"]')).toBeNull()
     expect(
       screen.getByRole('group', { name: 'What’s happening' }).querySelector('[data-slot="news-card"]')
     ).not.toBeNull()

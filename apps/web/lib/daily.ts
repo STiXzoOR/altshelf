@@ -23,11 +23,11 @@ export function pickDaily<T>(items: readonly T[], day: string): T | undefined {
 
 /**
  * The day's turn over `items`, or the one two turns on when the day's is taken, which among four or more is neither the
- * day before's nor the day after's. With two it is the other one.
+ * day before's nor the day after's. With two it is the other one, and with more taken it is the next that is not.
  */
 export function pickDailyApart<T>(items: readonly T[], day: string, isTaken: (item: T) => boolean): T | undefined {
   const number = numberOf(day)
-  return [0, 2, 1]
+  return [0, 2, 1, ...items.keys()]
     .map((step) => items[(number + step) % items.length])
     .find((item) => item !== undefined && !isTaken(item))
 }

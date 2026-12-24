@@ -321,6 +321,28 @@ describe('sources.top and the directory’s order', () => {
     })
   })
 
+  it('never lists a mature source, though a store’s list names it', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['altstore-pal-trusted'], flags: ['nsfw'] })
+        .where(eq(sourcesTable.id, 'big.example'))
+      await db.update(sourcesTable).set({ feedNsfw: true }).where(eq(sourcesTable.id, 'dev.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual(['official.example', 'down.example'])
+    })
+  })
+
+  it('never lists a failing source before a working one, whoever vouches for it', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db.update(sourcesTable).set({ trust: 'official' }).where(eq(sourcesTable.id, 'down.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id).at(-1)).toBe('down.example')
+    })
+  })
+
   it('never lists a source with no name, which is one no run has read', async () => {
     await withTestDb(async (db) => {
       await given(db, CORPUS)

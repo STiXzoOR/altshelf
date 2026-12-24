@@ -209,6 +209,20 @@ describe('news.recent and mirrors (redesign spec §7.6)', () => {
     })
   })
 
+  it('credits a repeated item to the source that is vouched for, whatever their slugs', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db
+        .update(sourcesTable)
+        .set({ trust: 'unverified', origins: ['sidestore-default'] })
+        .where(eq(sourcesTable.id, SOURCE))
+      await db.insert(newsTable).values({ sourceId: MIRROR, identifier: 'copy', title: 'Out now', date: DATE })
+      await db.insert(newsTable).values({ sourceId: SOURCE, identifier: 'original', title: 'Out now', date: DATE })
+
+      expect((await news.recent(db, 20)).map((row) => row.identifier)).toEqual(['original'])
+    })
+  })
+
   it('keeps the same title on another date, and two of one source’s own', async () => {
     await withTestDb(async (db) => {
       await given(db)

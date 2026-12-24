@@ -12,10 +12,11 @@ import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
 import { catalogLabels } from '@altshelf/db/repository/listing-labels'
 import { news, type NewsWithSource } from '@altshelf/db/repository/news'
+import { isSameToReader } from '@altshelf/db/repository/source-name'
 import { sources } from '@altshelf/db/repository/sources'
 import { type FeatureCandidate, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
-import { inTiers } from '@altshelf/db/repository/vouched'
+import { inTiers, inTurns } from '@altshelf/db/repository/vouched'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
 import type { SourceRow } from '@altshelf/db/schema/sources'
@@ -322,7 +323,7 @@ export async function newsOf(limit: number, store: StoreFilter): Promise<readonl
 /** How many apps, sources and news items Today's shelves hold. */
 // Twelve new apps fill four columns of three, so none has one app alone.
 const NEW_AND_UPDATED_SIZE = 12
-const TOP_SOURCES_SIZE = 12
+const TOP_SOURCES_SIZE = 6
 const NEWS_SIZE = 6
 
 /** Text by its code units, which is the order SQLite gives a slug. */
@@ -337,13 +338,18 @@ type TodayCards = Pick<TodayFront, 'app' | 'feature' | 'picks' | 'spotlight'>
 /** What any store installs. A card invites a reader to get its app, so one that no store installs is not on one. */
 const INSTALLABLE = { kinds: [...new Set(STORE_IDS.flatMap((store) => kindsFor(store)))] }
 
-/** The first answer from a store's own source, then from one a store's list names, then from the rest. */
-function firstTier<T extends { source: SourceRow }>(
-  candidates: readonly T[],
-  choose: (tier: readonly T[]) => T | undefined
-): T | undefined {
-  for (const tier of inTiers(candidates, (candidate) => candidate.source)) {
-    const chosen = choose(tier)
+/** Anything a card could show, by whose it is. */
+interface OfSource {
+  source: SourceRow
+}
+
+/** What the first group with an answer gives. */
+function firstOf<T, R>(
+  groups: readonly (readonly T[])[],
+  choose: (group: readonly T[]) => R | undefined
+): R | undefined {
+  for (const group of groups) {
+    const chosen = choose(group)
     if (chosen !== undefined) {
       return chosen
     }
@@ -352,13 +358,21 @@ function firstTier<T extends { source: SourceRow }>(
   return undefined
 }
 
-/** The newest story, from candidates in that order. The day decides only between stories of one date. */
+/** The candidates of the sources that are vouched for, then the rest. */
+const byTurn = <T extends OfSource>(candidates: readonly T[]): T[][] =>
+  inTurns(candidates, (candidate) => candidate.source)
+
+/**
+ * The newest story, from candidates in that order. Between two of one date a store's own source comes first, then one
+ * that is vouched for, and the day decides the rest.
+ */
 function newestOf(candidates: readonly FeatureCandidate[], day: string): FeatureCandidate | undefined {
   const date = candidates[0]?.item.date?.getTime()
+  const newest = candidates.filter((candidate) => candidate.item.date?.getTime() === date).toSorted(featureOrder)
 
-  return pickDaily(
-    candidates.filter((candidate) => candidate.item.date?.getTime() === date).toSorted(featureOrder),
-    day
+  return firstOf(
+    inTiers(newest, (candidate) => candidate.source),
+    (tier) => pickDaily(tier, day)
   )
 }
 
@@ -381,37 +395,59 @@ export async function storyOf(slug: string, id: string, store: StoreFilter): Pro
 async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
   const db = handle()
   const scope = scopeOf(store) ?? INSTALLABLE
-  const [spotlights, recent, lists, leading] = await Promise.all([
-    today.spotlightCandidates(db, { scope }),
+  const [recent, leading] = await Promise.all([
     today.featureCandidates(db, { scope, now }),
-    today.picksCandidates(db, { scope }),
     today.appCandidates(db, { scope, now })
   ])
 
-  const feature = firstTier(recent, (tier) => newestOf(tier, day))
+  // One card after the other, because none repeats what stands on the ones before it.
+  const feature = firstOf(byTurn(recent), (tier) => newestOf(tier, day))
+  const onFeature = feature === undefined ? [] : [feature.app.bundleId]
+  const isFeatured = (candidate: OfSource): boolean =>
+    feature !== undefined && isSameToReader(candidate.source, feature.source)
 
-  const app = firstTier(leading, (tier) =>
+  const lists = await today.picksCandidates(db, { scope, now, except: onFeature })
+  const inTurn = byTurn(lists.filter((candidate) => !isFeatured(candidate)))
+  const turn = firstOf(inTurn, (group) => pickDaily(group, day))
+
+  const isPicked = (candidate: OfSource): boolean => turn !== undefined && isSameToReader(candidate.source, turn.source)
+  const inPicks = new Set(turn?.apps.map((app) => app.bundleId))
+  // What the picks show leaves the spotlight, but not from the picks' own source: only one of the two cards is its.
+  const spotlights = (await today.spotlightCandidates(db, { scope, except: onFeature }))
+    .map((candidate) =>
+      isPicked(candidate)
+        ? candidate
+        : { ...candidate, featured: candidate.featured.filter((app) => !inPicks.has(app.bundleId)) }
+    )
+    .filter((candidate) => candidate.featured.length > 0)
+  const spotlight =
+    firstOf(byTurn(spotlights), (tier) =>
+      pickDailyApart(tier, day, (candidate) => isPicked(candidate) || isFeatured(candidate))
+    ) ??
+    // Better the feature's source again than no picks.
+    spotlights.find((candidate) => !isPicked(candidate)) ??
+    spotlights[0]
+  // Differs from the turn only when the turn's source is the one source the spotlight can show.
+  const picks =
+    spotlight !== undefined && isPicked(spotlight)
+      ? firstOf(
+          inTurn.map((group) => group.filter((candidate) => candidate !== turn)),
+          (group) => pickDaily(group, day)
+        )
+      : turn
+
+  const onCards = new Set([
+    ...onFeature,
+    ...[...(picks?.apps ?? []), ...(spotlight?.featured ?? [])].map((app) => app.bundleId)
+  ])
+  // The six stay the same while the other cards change by the day, so the turn goes round all of them.
+  const app = firstOf(byTurn(leading.filter((candidate) => !onFeature.includes(candidate.row.bundleId))), (tier) =>
     pickDailyApart(
       tier.slice(0, FEATURED_SIZE).toSorted((left, right) => inOrder(left.row.bundleId, right.row.bundleId)),
       day,
-      (candidate) => candidate.row.bundleId === feature?.app.bundleId
+      (candidate) => onCards.has(candidate.row.bundleId)
     )
   )
-
-  // The picks take a plain turn, and the spotlight, which has far more to choose from, steps round them.
-  const turn = firstTier(lists, (tier) => pickDaily(tier, day))
-  const spotlight =
-    firstTier(spotlights, (tier) =>
-      pickDailyApart(tier, day, (candidate) => candidate.source.id === turn?.source.id)
-    ) ?? spotlights[0]
-  // Differs from the turn only when the turn's source is the one source the spotlight can show.
-  const picks =
-    turn !== undefined && turn.source.id === spotlight?.source.id
-      ? firstTier(
-          lists.filter((candidate) => candidate !== turn),
-          (tier) => pickDaily(tier, day)
-        )
-      : turn
 
   const headerUrl = spotlight?.source.headerUrl ?? null
   const line = spotlight?.source.subtitle ?? spotlight?.source.description ?? null
@@ -458,7 +494,8 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
       : {
           picks: {
             source: toSourceView(picks.source),
-            listings: picks.featured.map((app) => toListing(app, picks.source))
+            listings: picks.apps.map((entry) => toListing(entry, picks.source)),
+            isOwnChoice: picks.isOwnChoice
           }
         })
   }

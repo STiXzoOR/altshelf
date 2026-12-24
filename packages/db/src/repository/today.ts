@@ -14,10 +14,12 @@ import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { isSecondOfTwo, mayLead } from './catalog.ts'
 import { decidedCategory } from './decided-category.ts'
-import { isDatedByNow, newestFirst } from './latest-date.ts'
+import { datedByNow, isDatedByNow, newestFirst } from './latest-date.ts'
 import { catalogLabels, isMatureSource, isUnread, type LabelledRow } from './listing-labels.ts'
 import { inScope, type StoreScope } from './scope.ts'
+import { firstOfEach, onePerName } from './source-name.ts'
 import { trustOrder } from './sources.ts'
+import { tierOrder } from './vouched.ts'
 
 /** A news item with a picture, and the app it is about as its own source lists it. */
 export interface FeatureCandidate {
@@ -44,14 +46,26 @@ export interface SpotlightCandidate {
   featured: AppRow[]
 }
 
-/** A source that chose enough apps to fill a list. */
+/** A source with enough apps to fill a list. */
 export interface PicksCandidate {
   source: SourceRow
-  featured: AppRow[]
+  apps: AppRow[]
+  /** Whether the source chose them. Otherwise they are its newest, and the card says no more than whose they are. */
+  isOwnChoice: boolean
 }
 
 export interface TodayOptions {
   scope?: StoreScope
+}
+
+export interface CardOptions extends TodayOptions {
+  /** The apps that already stand on another card, by bundle id. */
+  except?: readonly string[]
+}
+
+export interface PicksOptions extends CardOptions {
+  /** When the catalogue was last indexed: an app dated later is no newer than an undated one. */
+  now: Date
 }
 
 export interface FeatureOptions extends TodayOptions {
@@ -75,7 +89,7 @@ const WIDER_WINDOW = 90
 /** How many of a source's apps a card carries: the five AltStore shows. */
 const FEATURED_SHOWN = 5
 
-/** How many featured apps make a list worth a card. */
+/** How many apps make a list worth a card. */
 const PICKS_MINIMUM = 3
 
 /**
@@ -89,24 +103,13 @@ const isMatureRow = (row: LabelledRow | null): boolean => row !== null && catalo
 
 const timeOf = (candidate: FeatureCandidate): number => candidate.item.date?.getTime() ?? 0
 
-/** The first candidate of each key, in order. */
-function firstOfEach(
-  candidates: readonly FeatureCandidate[],
-  keyOf: (candidate: FeatureCandidate) => string
-): FeatureCandidate[] {
-  const seen = new Set<string>()
-  return candidates.filter((candidate) => {
-    const key = keyOf(candidate)
-    const isFirst = !seen.has(key)
-    seen.add(key)
-    return isFirst
-  })
-}
-
 /** An app a card may show, before its whole row is worth reading. */
 interface ListedApp {
   rowid: number
   bundleId: string
+  name: string
+  beta: boolean
+  latestDate: Date | null
 }
 
 /** Which of a source's listed apps a card shows, in order. */
@@ -125,6 +128,26 @@ const featuredOrFirst: Choose = (source, listed) => {
 }
 
 /**
+ * Three or more the source features, or else its newest: an undated one comes last, and a tie keeps the feed's order. An
+ * app and its beta share a name, and nobody chose both, so they are one place on the list, the finished one's.
+ */
+const featuredOrNewest =
+  (now: Date): Choose =>
+  (source, listed) => {
+    const featured = featuredOf(source, listed)
+    const dateOf = (app: ListedApp): number => datedByNow(app.latestDate, now) ?? Number.NEGATIVE_INFINITY
+
+    if (featured.length >= PICKS_MINIMUM) {
+      return featured
+    }
+
+    const finishedFirst = [...listed.filter((app) => !app.beta), ...listed.filter((app) => app.beta)]
+    return firstOfEach(finishedFirst, (app) => app.name).toSorted((left, right) =>
+      dateOf(left) === dateOf(right) ? 0 : dateOf(right) - dateOf(left)
+    )
+  }
+
+/**
  * The first five apps `choose` puts on each source's card, by source id.
  *
  * Two reads, because these sources list thousands of apps between them and a card shows five: what decides first, then
@@ -134,7 +157,7 @@ async function appsForCards(
   db: Db,
   from: readonly SourceRow[],
   choose: Choose,
-  scope: StoreScope | undefined
+  options: CardOptions
 ): Promise<Map<string, AppRow[]>> {
   const rowid = sql<number>`${appsTable}.rowid`
   const rows = await db
@@ -142,6 +165,9 @@ async function appsForCards(
       rowid,
       sourceId: appsTable.sourceId,
       bundleId: appsTable.bundleId,
+      name: appsTable.name,
+      beta: appsTable.beta,
+      latestDate: appsTable.latestDate,
       // The key leads: Drizzle calls a joined row absent when its first column is null, and `labels` may be.
       row: {
         bundleId: catalogTable.bundleId,
@@ -158,13 +184,14 @@ async function appsForCards(
           appsTable.sourceId,
           from.map((source) => source.id)
         ),
-        inScope(appsTable.kinds, scope)
+        inScope(appsTable.kinds, options.scope)
       )
     )
     .orderBy(rowid)
 
+  const isTaken = (bundleId: string): boolean => options.except?.includes(bundleId) === true
   const listed = Map.groupBy(
-    rows.filter((row) => !isMatureRow(row.row)),
+    rows.filter((row) => !isMatureRow(row.row) && !isTaken(row.bundleId)),
     (row) => row.sourceId
   )
   const chosen = from.map((source) => ({
@@ -197,8 +224,9 @@ const isAnswering = ne(sourcesTable.status, 'error')
 export const today = {
   /**
    * The news items the feature card may show, newest first: each with a picture and an app the same source lists, which
-   * the store can install from there or from the recommended source, at most one per source per week. An item dated after `now` is pinned (CONTEXT.md) and is not
-   * news. One that mirrors repeat is taken once, from the source `news.recent` credits: the most trusted, then by slug.
+   * the store can install from there or from the recommended source, at most one per source per week. An item dated after
+   * `now` is pinned (CONTEXT.md) and is not news. One that mirrors repeat is taken once, from the source `news.recent`
+   * credits.
    */
   async featureCandidates(db: Db, options: FeatureOptions): Promise<FeatureCandidate[]> {
     const since = (days: number) => new Date(options.now.getTime() - days * DAY)
@@ -227,7 +255,7 @@ export const today = {
           lte(newsTable.date, options.now)
         )
       )
-      .orderBy(desc(newsTable.date), trustOrder, asc(sourcesTable.slug), asc(newsTable.identifier))
+      .orderBy(desc(newsTable.date), tierOrder, trustOrder, asc(sourcesTable.slug), asc(newsTable.identifier))
 
     const eligible = rows
       .filter((row) => !mayBeMature(row.source) && !isMatureRow(row.row))
@@ -274,7 +302,7 @@ export const today = {
    * The sources the spotlight may show: each with a header image that is not its icon again, and at least one app the
    * store can install. By slug, because the day's turn needs an order that no update moves.
    */
-  async spotlightCandidates(db: Db, options: TodayOptions): Promise<SpotlightCandidate[]> {
+  async spotlightCandidates(db: Db, options: CardOptions): Promise<SpotlightCandidate[]> {
     const rows = await db
       .select()
       .from(sourcesTable)
@@ -288,32 +316,42 @@ export const today = {
       )
       .orderBy(asc(sourcesTable.slug))
     const eligible = rows.filter((source) => !mayBeMature(source))
-    const apps = await appsForCards(db, eligible, featuredOrFirst, options.scope)
+    const apps = await appsForCards(db, eligible, featuredOrFirst, options)
 
-    return eligible
-      .map((source) => ({ source, featured: apps.get(source.id) ?? [] }))
-      .filter((candidate) => candidate.featured.length > 0)
+    return onePerName(
+      eligible
+        .map((source) => ({ source, featured: apps.get(source.id) ?? [] }))
+        .filter((candidate) => candidate.featured.length > 0),
+      (candidate) => candidate.source
+    )
   },
 
-  /** The sources whose own choice fills a list: three or more featured apps the store can install. By slug. */
-  async picksCandidates(db: Db, options: TodayOptions): Promise<PicksCandidate[]> {
+  /**
+   * The sources with three or more apps the store can install, each with the first five it features, or with its five
+   * newest where it features fewer than three. By slug.
+   */
+  async picksCandidates(db: Db, options: PicksOptions): Promise<PicksCandidate[]> {
     const rows = await db
       .select()
       .from(sourcesTable)
-      .where(
-        and(
-          eq(sourcesTable.blocked, false),
-          isAnswering,
-          sql`json_array_length(${sourcesTable.featuredApps}) >= ${PICKS_MINIMUM}`
-        )
-      )
+      .where(and(eq(sourcesTable.blocked, false), isAnswering))
       .orderBy(asc(sourcesTable.slug))
     const eligible = rows.filter((source) => !mayBeMature(source))
-    const apps = await appsForCards(db, eligible, featuredOf, options.scope)
+    const apps = await appsForCards(db, eligible, featuredOrNewest(options.now), options)
 
-    return eligible
-      .map((source) => ({ source, featured: apps.get(source.id) ?? [] }))
-      .filter((candidate) => candidate.featured.length >= PICKS_MINIMUM)
+    return onePerName(
+      eligible
+        .map((source) => {
+          const chosen = apps.get(source.id) ?? []
+          return {
+            source,
+            apps: chosen,
+            isOwnChoice: chosen.every((app) => source.featuredApps.includes(app.bundleId))
+          }
+        })
+        .filter((candidate) => candidate.apps.length >= PICKS_MINIMUM),
+      (candidate) => candidate.source
+    )
   },
 
   /**

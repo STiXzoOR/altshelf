@@ -134,10 +134,13 @@ export interface TodayFront {
     line?: string
     featured: readonly Listing[]
   }
-  /** An app that may lead a page, with a subtitle to be its headline. Never the feature's app. */
+  /** An app that may lead a page, with a subtitle to be its headline. Never one that stands on another card. */
   app?: Listing
-  /** The apps a second source chose, three to five of them. Never mature, never the spotlight's source. */
-  picks?: { source: SourceView; listings: readonly Listing[] }
+  /**
+   * Three to five apps of another source: the ones it features, or its newest when it features too few, and then nobody
+   * chose them. Never mature, never the feature's or the spotlight's source, and none that stands on another card.
+   */
+  picks?: { source: SourceView; listings: readonly Listing[]; isOwnChoice: boolean }
   newAndUpdated: readonly Listing[]
   /** What the most sources carry. */
   popular: readonly Listing[]

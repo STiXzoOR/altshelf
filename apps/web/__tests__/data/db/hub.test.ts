@@ -941,28 +941,37 @@ describe('today (redesign spec §7.6)', () => {
           const front = await todayOf('all')
 
           expect(front.feature?.item.id).toBe('news-bravo')
-          expect([front.spotlight?.source.slug, front.picks?.source.slug].toSorted()).toEqual(['alpha', 'bravo'])
+          // Bravo's story leads, so the spotlight goes to the one source left.
+          expect(front.picks?.source.slug).toBe('alpha')
+          expect(front.spotlight?.source.slug).toBe('charlie')
           expect(front.app?.app.bundleId).toMatch(/^com\.(alpha|bravo)\./)
           expect(front.topSources.map((source) => source.slug)).toEqual(['alpha', 'bravo', 'charlie'])
         }
       })
     })
 
-    it('give way to a store’s own source on every card', async () => {
+    it('share the feature and the app card with a store’s own source, which comes first only between two', async () => {
       await withCatalogDb(async (db) => {
+        // Alpha is a store's own, and has the oldest story and the oldest apps.
         await givenThree(db, INDEXED, (index) => (index === 0 ? { trust: 'official' } : VOUCHED))
         await givenFeatured(db)
+        await db.update(sourcesTable).set({ featuredApps: [] })
 
-        for (const day of DAYS) {
-          vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const apps = new Set<string | undefined>()
+        for (let day = 18; day < 31; day += 1) {
+          vi.stubEnv('ALTSHELF_NOW', `2026-10-${day}T09:00:00Z`)
           const front = await todayOf('all')
 
-          expect(front.feature?.item.id).toBe('news-alpha')
-          expect(front.picks?.source.slug).toBe('alpha')
-          // One source is never on both cards.
-          expect(front.spotlight?.source.slug).toMatch(/^(bravo|charlie)$/)
-          expect(front.app?.app.bundleId).toMatch(/^com\.alpha\./)
+          expect(front.feature?.item.id).toBe('news-charlie')
           expect(front.topSources[0]?.slug).toBe('alpha')
+          apps.add(front.app?.app.bundleId.split('.')[1])
+        }
+        expect(apps).toContain('charlie')
+
+        await db.update(newsTable).set({ date: new Date('2026-10-17T00:00:00.000Z') })
+        for (const day of DAYS) {
+          vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+          expect((await todayOf('all')).feature?.item.id).toBe('news-alpha')
         }
       })
     })
@@ -973,13 +982,79 @@ describe('today (redesign spec §7.6)', () => {
         // The others' stories again, and none of alpha's.
         const stories = await db.select().from(newsTable)
         await db.delete(newsTable)
-        await db.insert(newsTable).values(stories.filter((story) => story.sourceId !== 'alpha'))
+        await db.insert(newsTable).values(stories.filter((story) => story.sourceId === 'charlie'))
+        // Two apps are too few for a list.
+        const listed = await db.select().from(appsTable)
+        await db.delete(appsTable)
+        await db.insert(appsTable).values(listed.filter((entry) => entry.bundleId !== 'com.alpha.three'))
 
         const front = await todayOf('all')
 
         expect(front.feature?.item.id).toBe('news-charlie')
-        expect([front.spotlight?.source.slug, front.picks?.source.slug].toSorted()).toEqual(['bravo', 'charlie'])
+        expect(front.picks?.source.slug).toBe('bravo')
+        expect(front.spotlight?.source.slug).toBe('charlie')
       })
+    })
+
+    it('take turns with a store’s own source at the picks, which would else be one source’s for good', async () => {
+      await withCatalogDb(async (db) => {
+        await givenThree(db, INDEXED, (index) => (index === 0 ? { trust: 'official' } : index === 1 ? VOUCHED : {}))
+        await db.delete(newsTable)
+        await db.update(sourcesTable).set({ headerUrl: null })
+
+        const shown = new Set<string | undefined>()
+        for (const day of DAYS) {
+          vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+          shown.add((await todayOf('all')).picks?.source.slug)
+        }
+
+        expect([...shown].toSorted()).toEqual(['alpha', 'bravo'])
+      })
+    })
+  })
+
+  it('shows no app on two of its cards, and no source on two while there are others', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await givenFeatured(db)
+      // Every source carries the others' apps too, as mirrors do.
+      for (const id of SOURCES) {
+        for (const other of SOURCES.filter((entry) => entry !== id)) {
+          await db
+            .insert(appsTable)
+            .values({ sourceId: id, bundleId: `com.${other}.two`, name: `com.${other}.two`, kinds: ['ipa'] })
+        }
+      }
+      await db
+        .update(sourcesTable)
+        .set({ featuredApps: ['alpha', 'bravo', 'charlie'].flatMap((id) => [`com.${id}.two`, `com.${id}.one`]) })
+
+      for (let day = 18; day < 31; day += 1) {
+        vi.stubEnv('ALTSHELF_NOW', `2026-10-${day}T09:00:00Z`)
+        const front = await todayOf('all')
+        const apps = [
+          front.feature?.listing,
+          front.app,
+          ...(front.picks?.listings ?? []),
+          ...(front.spotlight?.featured ?? [])
+        ].flatMap((listing) => listing?.app.bundleId ?? [])
+        const slugs = [front.feature?.item.sourceSlug, front.picks?.source.slug, front.spotlight?.source.slug]
+
+        expect(new Set(apps).size, `${day}`).toBe(apps.length)
+        expect(new Set(slugs).size, `${day}`).toBe(3)
+      }
+    })
+  })
+
+  it('says whether a source chose its picks, or they are its newest', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      expect((await todayOf('all')).picks?.isOwnChoice).toBe(true)
+
+      await db.update(sourcesTable).set({ featuredApps: [] })
+      const picks = (await todayOf('all')).picks
+      expect(picks?.isOwnChoice).toBe(false)
+      expect(picks?.listings).toHaveLength(3)
     })
   })
 
@@ -1022,17 +1097,19 @@ describe('today (redesign spec §7.6)', () => {
       await givenThree(db, INDEXED)
       const spotlights = await today.spotlightCandidates(db, {})
       expect(spotlights).toHaveLength(3)
-      expect(await today.picksCandidates(db, {})).toHaveLength(3)
+      expect(await today.picksCandidates(db, { now: INDEXED })).toHaveLength(3)
       const slugs = spotlights.map((candidate) => candidate.source.slug)
+      // Charlie's story leads the page.
+      const others = ['alpha', 'bravo']
 
       for (const day of ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']) {
         vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
         const front = await todayOf('all')
 
         expect(front.day).toBe(day)
-        expect(front.picks?.source.slug).toBe(pickDaily(slugs, day))
+        expect(front.picks?.source.slug).toBe(pickDaily(others, day))
         expect(slugs).toContain(front.spotlight?.source.slug)
-        expect(front.spotlight?.source.slug).not.toBe(front.picks?.source.slug)
+        expect([front.picks?.source.slug, front.spotlight?.source.slug].toSorted()).toEqual(others)
       }
     })
   })
@@ -1132,6 +1209,22 @@ describe('today (redesign spec §7.6)', () => {
   it('takes the app card’s turns among the six newest, so that no app of years ago has one', async () => {
     await withCatalogDb(async (db) => {
       await givenThree(db, INDEXED)
+      // Eight more, each a day older than the last, from a source that is on no other card.
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'delta', slug: 'delta', url: 'https://delta.example', trust: 'community' })
+      await db.insert(catalogTable).values(
+        Array.from({ length: 8 }, (_, index) => ({
+          bundleId: `com.delta.${index}`,
+          canonicalSourceId: 'delta',
+          sourceIds: ['delta'],
+          sourceCount: 1,
+          name: `com.delta.${index}`,
+          kinds: ['ipa'],
+          labels: [],
+          latestDate: new Date(Date.UTC(2026, 9, 9 - index))
+        }))
+      )
       await givenFeatured(db)
       const shown = new Set<string | undefined>()
       for (let day = 18; day < 31; day += 1) {
@@ -1139,14 +1232,8 @@ describe('today (redesign spec §7.6)', () => {
         shown.add((await todayOf('all')).app?.app.bundleId)
       }
 
-      // Alpha's three are the oldest of the nine. Charlie's first is the feature's app.
-      expect([...shown].toSorted()).toEqual([
-        'com.bravo.one',
-        'com.bravo.three',
-        'com.bravo.two',
-        'com.charlie.three',
-        'com.charlie.two'
-      ])
+      // Of the six newest beside the feature's app, Bravo's and Alpha's are on the other cards.
+      expect([...shown].toSorted()).toEqual(['com.charlie.three', 'com.charlie.two'])
     })
   })
 

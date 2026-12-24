@@ -204,10 +204,10 @@ export async function AppsFront(props: AppsFrontProps) {
       )}
 
       {topSources.length === 0 ? null : (
-        <section aria-label={t('shelfTopSources')} className={BELOW_FOLD}>
-          <SectionHeader title={t('shelfTopSources')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfTopSources')} columns={CHART_COLUMNS} gap={CHART_GAP}>
-            {topSources.map((entry, index) => (
+        <section aria-label={t('shelfStart')} className={BELOW_FOLD}>
+          <SectionHeader title={t('shelfStart')} href='/sources' linkLabel={t('seeAll')} level={2} />
+          <Shelf label={t('shelfStart')} columns={CHART_COLUMNS} gap={CHART_GAP}>
+            {topSources.map((entry) => (
               <div key={entry.slug}>
                 <SourceCard
                   source={entry}
@@ -216,7 +216,6 @@ export async function AppsFront(props: AppsFrontProps) {
                   trustLabels={trustLabels}
                   healthLabels={healthLabels}
                   flagLabels={flagLabels}
-                  rank={index + 1}
                   actionLabel={t('view')}
                 />
               </div>
