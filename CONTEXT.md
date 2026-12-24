@@ -50,9 +50,10 @@ operating system. A version is the unit a person actually installs, and the unit
 
 Which distribution mechanism something uses. A version is `pal` or `ipa`: PAL when the download URL is an ADP directory
 or its manifest, or when the version lists the ADP's files itself; IPA when the URL's path or its query ends in `.ipa`.
-A URL that names no file at all is PAL when the rest of its source is: at least one version known to be PAL and none
-known to be IPA. Anything else has no kind, and no Get. An app carries the set of kinds its versions have, and a source
-is `pal`, `classic` or `mixed`. Kind decides which deep-link scheme a Get button uses and which listings a store shows.
+A URL that names no file at all is PAL when the app carries a marketplace identifier, or when the rest of its source is
+PAL: at least one version known to be PAL and none known to be IPA. A feed may also say the kind of a version itself,
+and that wins. Anything else has no kind, and no Get. An app carries the set of kinds its versions have, and a source is
+`pal`, `classic` or `mixed`. Kind decides which deep-link scheme a Get button uses and which listings a store shows.
 
 ## Store
 

@@ -164,6 +164,26 @@ describe('E14 kind', () => {
   })
 })
 
+describe('what a feed says for E14 and E18', () => {
+  const codesOf = (over: Record<string, unknown>, downloadURL: string, kind?: string) => {
+    const feed = { name: 'Example', apps: [{ ...app(), ...over, versions: [version({ downloadURL, kind })] }] }
+    const parsed = parseFeed(JSON.stringify(feed), { url: 'https://example.com/source.json' })
+    return codes(parsed.source, parsed.apps)
+  }
+
+  it('takes the advice of E14: a version may set its kind', () => {
+    expect(codesOf({}, 'https://example.com/get')).toContain('E14')
+    expect(codesOf({}, 'https://example.com/get', 'ipa')).not.toContain('E14')
+  })
+
+  it('reads the marketplaceID, so E18 is only for an app without one', () => {
+    expect(codesOf({}, 'https://example.com/a/manifest.json')).toContain('E18')
+    const found = codesOf({ marketplaceID: '6448391144' }, 'https://example.com/a/1_0')
+    expect(found).not.toContain('E18')
+    expect(found).not.toContain('E14')
+  })
+})
+
 describe('E15 and W07 permissions', () => {
   it('warns when appPermissions is missing entirely', () => {
     const { appPermissions: _omitted, ...rest } = app()

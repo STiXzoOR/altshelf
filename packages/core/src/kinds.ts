@@ -20,6 +20,8 @@ export interface VersionLike {
 }
 
 export interface AppLike {
+  /** What Apple calls a notarised app. Only a PAL app has one. */
+  marketplaceID?: unknown
   versions?: readonly VersionLike[] | undefined
 }
 
@@ -51,8 +53,8 @@ const namesFile = (link: URL): boolean =>
  * The kind of one version, or `null` when the feed does not say enough to tell.
  *
  * `null` is not a failure: plenty of feeds link to a download endpoint with no extension, and the honest answer is
- * that we do not know. Callers decide what to do with that; nothing here guesses. What the rest of the source says about
- * such a link is `settleKinds`' to read.
+ * that we do not know. Callers decide what to do with that; nothing here guesses. What the app and the rest of
+ * the source say about such a link is `settleKinds`' to read.
  */
 export function versionKind(version: VersionLike | null | undefined): Kind | null {
   if (version === null || typeof version !== 'object') {
@@ -114,24 +116,33 @@ function isBareLink(version: VersionLike): boolean {
   return link !== null && !namesFile(link)
 }
 
+/** An empty identifier says nothing: feeds write one for an app that is an ipa. */
+const isMarketplaceApp = (app: AppLike): boolean =>
+  typeof app.marketplaceID === 'number' || (typeof app.marketplaceID === 'string' && app.marketplaceID.trim() !== '')
+
+const settleVersion = (version: VersionLike): VersionLike =>
+  versionKind(version) === null && isBareLink(version) ? { ...version, kind: 'pal' } : version
+
+const settleApp = <A extends AppLike>(app: A): A =>
+  app.versions === undefined ? app : { ...app, versions: app.versions.map(settleVersion) }
+
 /**
- * The same apps, with `kind` set on each version that only its source explains.
+ * The same apps, with `kind` set on each version whose link names no file and that its app or its source explains.
  *
- * AltStore PAL takes the address of an ADP's `manifest.json` or of the folder around it, and its own feed uses both:
- * `…/delta/2_0_2_b/manifest.json` beside `…/delta/2_0_2`. The second says nothing alone. In a source with a version
- * known to be `pal` and none known to be `ipa` it is `pal`. A link that names some other file stays unknown.
+ * AltStore PAL takes the address of an ADP's `manifest.json`, of the folder around it, or of the Patreon post it is
+ * attached to. Its own feed uses all three, and the last two say nothing alone. Such a version is `pal`:
+ *
+ * - in an app with a `marketplaceID`, whatever else the source has;
+ * - in a source with a version known to be `pal` and none known to be `ipa`.
+ *
+ * What a link says wins over both: an `.ipa` stays `ipa`, and a link that names some other file stays unknown.
  *
  * `parseFeed` has done this to what it returns, so only a caller with apps from elsewhere needs it.
  */
 export function settleKinds<A extends AppLike>(apps: readonly A[]): A[] {
-  if (sourceKind(apps) !== 'pal') {
-    return [...apps]
-  }
+  const explained = apps.map((app) => (isMarketplaceApp(app) ? settleApp(app) : app))
 
-  const settle = (version: VersionLike): VersionLike =>
-    versionKind(version) === null && isBareLink(version) ? { ...version, kind: 'pal' } : version
-
-  return apps.map((app) => (app.versions === undefined ? app : { ...app, versions: app.versions.map(settle) }))
+  return sourceKind(explained) === 'pal' ? explained.map(settleApp) : explained
 }
 
 /**

@@ -45,13 +45,15 @@ if (body.startsWith('﻿')) throw new Error('invalid JSON')
 A Get button offers the clients that a version's kind allows, so a wrong kind sends a person to a client that cannot
 install the app. `core/kinds` reads it in two steps, and each has a name:
 
-1. `versionKind` reads one version: `assetURLs`, `/manifest.json` and a closing slash are `pal`, and a path or a query
-   that ends in `.ipa` is `ipa`. Everything else is `null`.
-2. `settleKinds` reads the source around it. A link that names no file is `pal` in a source with a version known to be
-   `pal` and none known to be `ipa`. AltStore PAL takes the folder of an ADP as well as its manifest, and its own feed
-   uses both. `parseFeed` runs this step and writes the answer to `version.kind`, so nothing downstream repeats it.
+1. `versionKind` reads one version. A `kind` the feed sets wins. Otherwise `assetURLs`, `/manifest.json` and a closing
+   slash are `pal`, and a path or a query that ends in `.ipa` is `ipa`. Everything else is `null`.
+2. `settleKinds` reads what is around a link that names no file. It is `pal` in an app with a `marketplaceID`, whatever
+   else the source has, and in a source with a version known to be `pal` and none known to be `ipa`. AltStore PAL takes
+   the folder of an ADP, its manifest, or the Patreon post it is attached to, and its own feed uses all three.
+   `parseFeed` runs this step and writes the answer to `version.kind`, so nothing downstream repeats it.
 
-What is left stays `null`: a `.tipa`, a `.dylib`, a download endpoint in a source that says nothing.
+What the link says wins over the app and the source: an `.ipa` stays `ipa`, and a `.zip` or a `.deb` stays `null` in a
+PAL app too. A `.tipa`, a `.dylib` and a download endpoint in a source that says nothing are `null` as well.
 
 ### GOOD
 
@@ -65,6 +67,17 @@ const kind = versionKind(apps[0].versions[0])
 ```ts
 const kind = versionKind(version) ?? (version.downloadURL.includes('/adp') ? 'pal' : 'ipa')
 ```
+
+## A changed rule reaches the catalogue only when every feed is read again
+
+The snapshot holds what the parser made of a feed on the day it changed. A run asks each feed with its stored validators
+and compares its hash, so a feed that has not changed is not written again, and a new rule does not reach its rows.
+
+One thing has every feed read again today: a new column on `sources`, `apps`, `versions` or `news`. `upgradeSnapshot` in
+`packages/db/src/snapshot/upgrade.ts` adds it to the published file and clears every feed's `etag`, `last_modified` and
+`content_hash` in the same step. A change of a rule that ships with such a column needs nothing more. Nothing does it
+for a rule that changes alone: its rows then follow one by one, as each publisher edits their feed. Say in the pull
+request which of the two it is. A source that is offline keeps its old rows until it answers.
 
 ## Adding support for a new variant
 

@@ -126,6 +126,43 @@ describe('settleKinds', () => {
     expect(versionKind(settleKinds([app({}), manifest])[0]!.versions[0])).toBeNull()
   })
 
+  describe('in an app with a marketplace identifier', () => {
+    const palApp = (downloadURL: string, marketplaceID: unknown = '6448391144') => ({
+      ...app({ downloadURL }),
+      marketplaceID
+    })
+    const ipa = app({ downloadURL: 'https://example.com/Name.ipa' })
+    const kindWith = (...apps: Parameters<typeof settleKinds>[0]) => versionKind(settleKinds(apps)[0]!.versions?.[0])
+
+    it.each(['https://example.com/adp', 'https://example.com/ADPS/1.4.1', 'https://www.patreon.com/posts/name-1-0-42'])(
+      'is pal for a link that names no file, whatever else the source has: %s',
+      (downloadURL) => {
+        expect(kindWith(palApp(downloadURL))).toBe('pal')
+        expect(kindWith(palApp(downloadURL), ipa)).toBe('pal')
+      }
+    )
+
+    it('takes the identifier as a number too, as a feed may write it', () => {
+      expect(kindWith(palApp('https://example.com/adp', 6448391144))).toBe('pal')
+    })
+
+    it.each(['', ' ', null, undefined])('takes an empty identifier for none: %o', (marketplaceID) => {
+      expect(kindWith({ ...palApp('https://example.com/adp'), marketplaceID })).toBeNull()
+    })
+
+    it('lets the link win over the app', () => {
+      expect(kindWith(palApp('https://example.com/Name.ipa'))).toBe('ipa')
+      expect(kindWith(palApp('https://example.com/Name.zip'))).toBeNull()
+      expect(kindWith(palApp('https://example.com/Name.deb'), manifest)).toBeNull()
+    })
+
+    it('makes the rest of a source without an ipa pal as well', () => {
+      expect(kindWith(app({ downloadURL: 'https://example.com/b/1_0' }), palApp('https://example.com/a/1_0'))).toBe(
+        'pal'
+      )
+    })
+  })
+
   it('changes neither what it was given nor a version that says its own kind', () => {
     const folder = app({ downloadURL: 'https://example.com/a/2_0' })
     const [settled, untouched] = settleKinds([folder, manifest])

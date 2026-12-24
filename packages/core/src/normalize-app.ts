@@ -7,6 +7,7 @@
 import { normalizeCategory } from './categories.ts'
 import { parseTint } from './colors.ts'
 import { parseFeedDate } from './dates.ts'
+import { type Kind, versionKind } from './kinds.ts'
 import type { App, Patreon, Permissions, Screenshot, Version } from './schema.ts'
 import type { WarningCollector } from './warnings.ts'
 
@@ -67,8 +68,27 @@ const VERSION_KEYS = new Set([
   'buildVersion',
   'sha256',
   'assetURLs',
-  'marketplaceID'
+  'marketplaceID',
+  'kind'
 ])
+
+/** A marketplace identifier as text. An empty one is none, which is how Feather reads it. */
+function normalizeMarketplaceID(value: unknown, context: NormalizeContext, path: string): string | undefined {
+  if (typeof value === 'number') {
+    context.warnings.add('marketplace-id-number', { path: `${path}/marketplaceID` })
+    return String(value)
+  }
+  return asString(asString(value)?.trim())
+}
+
+/** What a version says of its own kind. The predecessor spelled PAL "adp". */
+function normalizeKind(value: unknown, context: NormalizeContext): Kind | undefined {
+  const kind = versionKind({ kind: value })
+  if (kind === null && value !== undefined) {
+    context.warnings.add('unknown-key', { detail: 'kind' })
+  }
+  return kind ?? undefined
+}
 
 function normalizeVersion(raw: unknown, context: NormalizeContext, path: string): Version | undefined {
   if (!isObject(raw)) {
@@ -88,11 +108,6 @@ function normalizeVersion(raw: unknown, context: NormalizeContext, path: string)
     if (!VERSION_KEYS.has(key)) {
       context.warnings.add('unknown-key', { detail: key })
     }
-  }
-
-  const marketplaceID = raw['marketplaceID']
-  if (typeof marketplaceID === 'number') {
-    context.warnings.add('marketplace-id-number', { path: `${path}/marketplaceID` })
   }
 
   const result: Version = { version, date, downloadURL, size: size ?? 0 }
@@ -117,13 +132,13 @@ function normalizeVersion(raw: unknown, context: NormalizeContext, path: string)
   if (sha !== undefined) {
     result.sha256 = sha
   }
-  if (typeof marketplaceID === 'number') {
-    result.marketplaceID = String(marketplaceID)
-  } else {
-    const asText = asString(marketplaceID)
-    if (asText !== undefined) {
-      result.marketplaceID = asText
-    }
+  const marketplaceID = normalizeMarketplaceID(raw['marketplaceID'], context, path)
+  if (marketplaceID !== undefined) {
+    result.marketplaceID = marketplaceID
+  }
+  const kind = normalizeKind(raw['kind'], context)
+  if (kind !== undefined) {
+    result.kind = kind
   }
 
   if (isObject(raw['assetURLs'])) {
@@ -453,6 +468,10 @@ export function normalizeApp(raw: unknown, context: NormalizeContext, path = '')
     app.localized = localized
   }
 
+  const marketplaceID = normalizeMarketplaceID(raw['marketplaceID'], context, path)
+  if (marketplaceID !== undefined) {
+    app.marketplaceID = marketplaceID
+  }
   const developerName = asString(raw['developerName'])
   if (developerName !== undefined) {
     app.developerName = developerName
