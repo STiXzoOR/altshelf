@@ -1,17 +1,21 @@
 /**
  * Generates the favicon, the touch icon and the install icons from the cabinet mark (spec §8).
  *
- * All six come from `brandIconSvg` in `packages/ui/src/brand/icon.ts`, so none of them is ever drawn or edited by hand.
+ * They come from `brandIconSvg` in `packages/ui/src/brand/icon.ts`, and the shortcuts' from the icons the site shows for
+ * the same places, so none of them is ever drawn or edited by hand.
  * Takumi, which already renders the share images, rasterises them. `__tests__/conventions/brand-assets.test.ts` fails
  * when the committed files are not what this builds, or when one of them outgrows its budget.
  *
  * Run with `pnpm brand:build`.
  */
+import { GameController03Icon, InternetAntenna02Icon, Search01Icon } from '@hugeicons/core-free-icons'
+import type { IconSvgElement } from '@hugeicons/react'
 import { Renderer } from '@takumi-rs/core'
 import { container, image } from '@takumi-rs/helpers'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { brandIconSvg } from '@altshelf/ui/brand/icon'
+import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
 
 const root = join(import.meta.dirname, '../../..')
 
@@ -41,11 +45,35 @@ const squircle = brandIconSvg({ appearance: 'default', shape: 'squircle' })
 /** Full bleed, for iOS and Android to cut. At 0.72 the mark stays inside the circle a maskable icon may be cut to. */
 const square = brandIconSvg({ appearance: 'default', shape: 'square', markScale: 0.72 })
 
+const attribute = (name: string): string => name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+
+/** An icon of the site's in the mark's colour on the brand's ground, for the menu of the installed app's own icon. */
+function shortcutSvg(icon: IconSvgElement): string {
+  const colours = BRAND_PALETTE.default
+  const shapes = icon.map(([tag, attributes]) => {
+    const written = Object.entries(attributes)
+      .filter(([name]) => name !== 'key')
+      .map(([name, value]) => `${attribute(name)}="${value}"`)
+    return `<${tag} ${written.join(' ')}/>`
+  })
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" color="${colours.frame.hex}" fill="none">`,
+    `<circle cx="24" cy="24" r="24" fill="${colours.groundTop.hex}"/>`,
+    `<g transform="translate(12 12)">${shapes.join('')}</g></svg>`
+  ]
+    .join('')
+    .replaceAll('currentColor', colours.frame.hex)
+}
+
 const RASTERS: readonly RasterAsset[] = [
   { path: 'apps/web/app/apple-icon.png', size: 180, svg: square },
   { path: 'apps/web/public/icons/icon-192.png', size: 192, svg: squircle },
   { path: 'apps/web/public/icons/icon-512.png', size: 512, svg: squircle },
-  { path: 'apps/web/public/icons/maskable-512.png', size: 512, svg: square }
+  { path: 'apps/web/public/icons/maskable-512.png', size: 512, svg: square },
+  { path: 'apps/web/public/icons/shortcut-search.png', size: 192, svg: shortcutSvg(Search01Icon) },
+  { path: 'apps/web/public/icons/shortcut-games.png', size: 192, svg: shortcutSvg(GameController03Icon) },
+  { path: 'apps/web/public/icons/shortcut-sources.png', size: 192, svg: shortcutSvg(InternetAntenna02Icon) }
 ]
 
 /** A tab's 32 pixels on a 2x screen, and the 48 of a Windows shortcut. The largest is first, because Next states its size. */

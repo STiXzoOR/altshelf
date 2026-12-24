@@ -202,6 +202,8 @@ export interface HubRepository {
   instant(): Promise<Date | null>
   /** Every app by its bundle id, in parts, and when each last changed. The sitemap's read, and nothing else's. */
   appChanges(part: CatalogPart): Promise<readonly Change[]>
+  /** Every source's slug by the identity of its feed's address (`@altshelf/core/source-id`). */
+  sourceIds(): Promise<Readonly<Record<string, string>>>
   /** Every source by its slug, and when its feed last changed. */
   sourceChanges(): Promise<readonly Change[]>
   /** The home page's top sources, in the directory's order (§19.7). */

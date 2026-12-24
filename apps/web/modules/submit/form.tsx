@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { Controller, type FieldError as FormFieldError, useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { Button } from '@altshelf/ui/components/button'
@@ -18,6 +18,7 @@ import { RadioGroup, RadioGroupItem } from '@altshelf/ui/components/radio-group'
 import { Textarea } from '@altshelf/ui/components/textarea'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { submitResolver } from './check.ts'
+import { forgetOffer, offeredAddress } from './prefill.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
 import { RELATIONSHIPS } from './rules.ts'
 import type { SubmitFormValues, SubmitInput } from './schema.ts'
@@ -95,9 +96,13 @@ export function SubmitForm(props: SubmitFormProps) {
   const hydrated = useHydrated()
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'form' })
 
+  // A link that was shared to the installed app and that AltShelf does not have (`modules/share/shared-link.tsx`).
+  const [offered] = useState(offeredAddress)
+  useEffect(forgetOffer, [])
+
   const form = useForm<SubmitFormValues, unknown, SubmitInput>({
     resolver: submitResolver,
-    defaultValues: { url: '', handle: '', notes: '' }
+    defaultValues: { url: offered, handle: '', notes: '' }
   })
   const errors = form.formState.errors
 

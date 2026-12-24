@@ -178,3 +178,16 @@ describe('the submit form', () => {
     }
   })
 })
+
+describe('the submit form after a link was shared to the app', () => {
+  it('has the address in it, once', () => {
+    sessionStorage.setItem('altshelf-submit-url', 'https://example.com/apps.json')
+    const first = render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('https://example.com/apps.json')
+    expect(actionSpy).not.toHaveBeenCalled()
+    first.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+  })
+})

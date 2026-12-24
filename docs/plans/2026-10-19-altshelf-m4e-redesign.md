@@ -3806,7 +3806,7 @@ describe('shouldOfferInstall', () => {
 - Test: `apps/web/__tests__/app/manifest.test.ts`, `apps/web/__tests__/app/share.test.tsx`,
   `apps/web/__e2e-tests__/pwa.spec.ts`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - the manifest has a fixed `id` and `scope`, `lang`, `dir`, `categories`, `display_override`, and `launch_handler`
     that reuses the open window;
   - `shortcuts` for Search, Games and Sources, each with its icon;
@@ -3816,9 +3816,25 @@ describe('shouldOfferInstall', () => {
     has it and offers Submit with the address filled in when it does not. It only ever reads the address: nothing is
     fetched or sent before the reader presses Submit;
   - iOS launch screens, light and dark, for every iPhone and iPad size in Task 61's list: the mark on the page's ground.
-- [ ] Check each member against the browsers' current support, and leave out one that nothing reads. Write down which
+- [x] Check each member against the browsers' current support, and leave out one that nothing reads. Write down which
       members iOS ignores.
-- [ ] Commit `feat(web): shortcuts, install screenshots, launch screens and a share target`; `pnpm plan:status`.
+- [x] Commit `feat(web): shortcuts, install screenshots, launch screens and a share target`; `pnpm plan:status`.
+
+Decided while building (2026-12-24):
+
+- The pictures of the install dialog are not taken: the pages they show are still being built. The list, the script
+  (`pnpm --filter @altshelf/web capture:install`) and their tests are there, and the manifest announces only pictures
+  that exist. Taking them is a step of Task 62a.
+- iOS reads `id`, the names, `start_url`, `scope`, `display`, `icons` and `theme_color`. It ignores `lang`, `dir`,
+  `description`, `background_color`, `categories`, `display_override`, `launch_handler`, `shortcuts`, `screenshots` and
+  `share_target` (MDN's compatibility data, 2026-12-17). No browser reads `categories`; app stores that list web apps
+  do.
+- Fifty-eight launch screens weigh 249 KB, and the links to them add 0.8 KB to a page once it is compressed. An iPhone
+  on its side has none.
+- A shared link is posted to `/share`, where the service worker keeps it on the device. The page looks it up in the
+  whole list of sources (`/api/source-ids`), so the server never learns which one it was. Without the worker the post
+  reaches the server, which reads nothing of it and answers with the page, and that says there is no link; an installed
+  app has the worker.
 
 ### Task 58b: a new version arrives politely
 
@@ -3945,6 +3961,10 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
     - Increase Contrast gives glass its 1 px edge;
     - Reduce Motion cross-fades instead of sliding.
   - **Dark mode:** a black ground under the phone and tablet chromes.
+  - **Launch screens** (Task 58a): added to the Home Screen, the app starts with the mark on the page's ground, in light
+    and in dark, and on the iPad both ways up.
+  - **Sharing to AltShelf** (Task 58a): on an Android phone, with the app installed, a source's address shared from
+    another app opens that source, and one AltShelf does not have opens the submit form with the address in it.
 - [ ] Fix every finding with a test where one can pin it, or record it with its milestone in the redesign doc's §12 (ADR
       0025: nothing deferred silently).
 - [ ] Commit: `fix(web): …` for each fix, and `docs: real-device findings for milestone 4e`. Run `pnpm plan:status`.
@@ -4006,6 +4026,8 @@ open popover for as long as the page is, and the `translate` on the fixed produc
       `pnpm --filter @altshelf/web capture --readme`. Under 1.5 MB together.
 - [ ] It says what AltShelf is, links altshelf.app, and covers adding a source, running it, the workspaces, the API and
       the licence, in that order. "Status: foundation" goes.
+- [ ] Owed by Task 58a: the seven pictures of the install dialog, from the finished site with the real catalogue, with
+      `pnpm --filter @altshelf/web capture:install`. Look at each, and commit them with the list the script writes.
 - [ ] The repository's social preview is the share card. Setting it is the maintainer's step, in GitHub's settings.
 - [ ] Commit `docs: a front page that shows the site`; `pnpm plan:status`.
 

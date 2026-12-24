@@ -18,11 +18,15 @@ const THE_FETCHER = 'packages/indexer/src/fetcher.ts'
  * Files that call `fetch` against this site's own API, never a source.
  *
  * The browse island asks `/api/v1/search` for the next page of results, and a share card asks `/_next/image` for its
- * icons, which is how it reaches a publisher's file by the image route's rules and not its own. Both are paths on our
- * origin, and the rule this test holds is about sockets to strangers. Each one is checked below to fetch a path and
+ * icons, which is how it reaches a publisher's file by the image route's rules and not its own. `/share` asks
+ * `/api/source-ids` for every source there is, and never for the address it was given. All are paths on our origin, and the rule this test holds is about sockets to strangers. Each one is checked below to fetch a path and
  * never a URL.
  */
-const SAME_ORIGIN_FETCHERS = ['apps/web/modules/hub/browse.tsx', 'apps/web/modules/hub/og-icons.ts']
+const SAME_ORIGIN_FETCHERS = [
+  'apps/web/modules/hub/browse.tsx',
+  'apps/web/modules/hub/og-icons.ts',
+  'apps/web/modules/share/shared-link.tsx'
+]
 
 /** Where product code lives. Tests, scripts and fixtures are not shipped and are not covered. */
 const TREES = [

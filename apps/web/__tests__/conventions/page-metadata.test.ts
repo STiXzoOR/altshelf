@@ -21,7 +21,7 @@ const PAGES = 'app/[locale]/[store]/(hub)/'
 const REDIRECTS = ['submit']
 
 /** A page nobody should find by searching. */
-const HIDDEN = ['offline']
+const HIDDEN = ['offline', 'share']
 
 type Query = Record<string, string>
 interface PageProps {

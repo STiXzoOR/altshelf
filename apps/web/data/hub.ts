@@ -21,6 +21,7 @@ import {
   searchOf,
   shelvesOf,
   sourceChangesOf,
+  sourceIdsOf,
   statsOf,
   todayOf,
   topSourcesOf,
@@ -51,6 +52,7 @@ export function hub(): HubRepository {
     instant: instantOf,
     appChanges: appChangesOf,
     sourceChanges: sourceChangesOf,
+    sourceIds: sourceIdsOf,
     topSources: topSourcesOf,
     stats: statsOf,
     health: healthOf

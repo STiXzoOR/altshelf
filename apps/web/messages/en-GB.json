@@ -381,5 +381,17 @@
     "reasonUnreadable": "What the address sent doesn’t read as an AltStore source.",
     "reasonUnknown": "The source couldn’t be read.",
     "lastReadOn": "Last read {date}"
+  },
+  "share": {
+    "title": "Shared link",
+    "lookingTitle": "Opening the link",
+    "lookingBody": "AltShelf is looking for it.",
+    "nothingTitle": "No link to open",
+    "nothingBody": "Share a source’s address to AltShelf, and it opens here.",
+    "unlistedTitle": "Not on AltShelf yet",
+    "unlistedBody": "If this is a source, you can submit it. Nothing has been sent.",
+    "failedTitle": "Couldn’t check this link",
+    "failedBody": "AltShelf couldn’t be reached. Share the link again in a moment.",
+    "browse": "See all sources"
   }
 }

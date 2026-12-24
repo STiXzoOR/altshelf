@@ -296,5 +296,17 @@
     "reasonUnreadable": "Was unter der Adresse ankam, lässt sich nicht als AltStore-Quelle lesen.",
     "reasonUnknown": "Die Quelle konnte nicht gelesen werden.",
     "lastReadOn": "Zuletzt gelesen am {date}"
+  },
+  "share": {
+    "title": "Geteilter Link",
+    "lookingTitle": "Link wird geöffnet",
+    "lookingBody": "AltShelf sucht danach.",
+    "nothingTitle": "Kein Link zum Öffnen",
+    "nothingBody": "Teile die Adresse einer Quelle mit AltShelf, und sie öffnet sich hier.",
+    "unlistedTitle": "Noch nicht auf AltShelf",
+    "unlistedBody": "Wenn das eine Quelle ist, kannst du sie einreichen. Es wurde nichts gesendet.",
+    "failedTitle": "Link konnte nicht geprüft werden",
+    "failedBody": "AltShelf war nicht erreichbar. Teile den Link gleich noch einmal.",
+    "browse": "Alle Quellen ansehen"
   }
 }

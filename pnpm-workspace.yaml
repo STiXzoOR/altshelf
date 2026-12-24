@@ -90,6 +90,8 @@ catalog:
   react: 19.3.1
   serwist: 9.6.0
   shadcn: 4.24.1
+  # Draws the launch screens and measures pictures in tests. The version Next brings, so there is one copy.
+  sharp: 0.35.6
   size-limit: 14.3.0
   storybook: 11.1.0
   tailwindcss: 4.3.5

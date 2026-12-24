@@ -210,3 +210,21 @@ test('the sitemap leads to every file of it, and the files to pages that are the
     }
   }
 })
+
+test('every picture the head and the manifest name is there', async ({ request }) => {
+  const html = await (await request.get('/')).text()
+  const screens = [...html.matchAll(/<link rel="apple-touch-startup-image" href="([^"]*)"/g)].map(
+    (match) => match[1] ?? ''
+  )
+  const manifest: { shortcuts: { icons: { src: string }[] }[]; screenshots?: { src: string }[] } = await (
+    await request.get('/manifest.webmanifest')
+  ).json()
+  const pictures = [...manifest.shortcuts.flatMap((shortcut) => shortcut.icons), ...(manifest.screenshots ?? [])]
+
+  expect(screens).toHaveLength(58)
+  for (const address of [...screens, ...pictures.map((picture) => picture.src)]) {
+    const answer = await request.get(address)
+    expect(answer.status(), address).toBe(200)
+    expect(answer.headers()['content-type'], address).toMatch(/^image\//)
+  }
+})

@@ -19,6 +19,7 @@ describe('the hub repository', () => {
       'search',
       'shelves',
       'sourceChanges',
+      'sourceIds',
       'stats',
       'today',
       'topSources',

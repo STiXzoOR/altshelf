@@ -431,6 +431,10 @@ export async function appChangesOf(part: CatalogPart): Promise<readonly Change[]
   return rows.map((row) => ({ id: row.bundleId, ...changedOn(row.changedAt, now) }))
 }
 
+export async function sourceIdsOf(): Promise<Readonly<Record<string, string>>> {
+  return Object.fromEntries((await sources.all(handle())).map((row) => [row.id, row.slug]))
+}
+
 export async function sourceChangesOf(): Promise<readonly Change[]> {
   const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
 

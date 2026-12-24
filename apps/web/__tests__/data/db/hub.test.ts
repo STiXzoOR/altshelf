@@ -18,6 +18,7 @@ import {
   searchOf,
   shelvesOf,
   sourceChangesOf,
+  sourceIdsOf,
   statsOf,
   todayOf,
   topSourcesOf,
@@ -1100,6 +1101,19 @@ describe('what the sitemap reads', () => {
       await seedSource(db, { blocked: true })
 
       expect(await sourceChangesOf()).toEqual([])
+      expect(await sourceIdsOf()).toEqual({})
+    })
+  })
+})
+
+describe('what a shared address is looked up in', () => {
+  it('is every source’s slug by the identity its feed’s address has', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedSecondSource(db)
+
+      expect(Object.values(await sourceIdsOf()).toSorted()).toEqual([SLUG, SECOND_SLUG].toSorted())
+      expect((await sourceIdsOf())[SECOND_ID]).toBe(SECOND_SLUG)
     })
   })
 })

@@ -18,7 +18,7 @@ const PAGES = 'app/[locale]/[store]/(hub)/'
 const SITE = 'https://altshelf.app'
 
 /** Pages that answer with another's address, and pages nobody should find by searching. */
-const LEFT_OUT = ['submit', 'offline']
+const LEFT_OUT = ['submit', 'offline', 'share']
 
 interface Thing {
   '@type': string
