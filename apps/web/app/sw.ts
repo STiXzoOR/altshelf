@@ -19,6 +19,9 @@
  * The router's own requests are never kept. Each depends on the page it was asked from, and one can be a 200 with an
  * error in it (ADR 0048). Without an answer the router asks for the document instead, and that is what is kept.
  *
+ * An address without a language is a redirect for a reader of another than the default one, and a redirect is not kept.
+ * The installed app starts at one. Where the page it leads to is kept, the worker gives the redirect itself.
+ *
  * A kept page can be of an older deployment, and the network can be there after all: it was slow, or it has come back. The
  * page then asks to have itself renewed (`modules/shell/app-update.tsx`), and the copy that comes is shown at once by the
  * reload that follows, without a second wait for the network.
@@ -44,6 +47,7 @@ import {
 import { OFFLINE_PATHS, offlinePathFor } from '../lib/offline-paths.ts'
 import { KEPT_PICTURES } from '../lib/shell-pictures.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
+import { addressInTheirLanguage } from '../lib/worker/language.ts'
 import { isAnsweredLate } from '../lib/worker/patience.ts'
 import { addressOf, assetKey, isAsset, isPage } from '../lib/worker/rules.ts'
 import { keepShared } from '../lib/worker/share.ts'
@@ -83,12 +87,29 @@ const keptPages = new KeptPages({
   }
 })
 
+/** The way to the reader's own page, where the address that was asked for only leads there. */
+const leadsToKept: SerwistPlugin = {
+  cachedResponseWillBeUsed: async (param) => {
+    if (param.cachedResponse !== undefined && param.cachedResponse !== null) {
+      return param.cachedResponse
+    }
+    const offlinePage = await serwist.matchPrecache(offlinePathFor('/'))
+    if (param.request.destination !== 'document' || offlinePage === undefined) {
+      return null
+    }
+    const kept = (await (await caches.open(PAGES_CACHE)).keys()).map((request) => request.url)
+    const theirs = addressInTheirLanguage(addressOf(param.request.url), await offlinePage.text(), kept)
+
+    return theirs !== undefined && (await keptPages.has(theirs)) ? Response.redirect(theirs) : null
+  }
+}
+
 const pages = new NetworkFirst({
   cacheName: PAGES_CACHE,
   networkTimeoutSeconds: PATIENCE_SECONDS,
   // Documents only, so nothing they vary by can tell two of them apart.
   matchOptions: { ignoreVary: true },
-  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH })]
+  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH }), leadsToKept]
 })
 
 /** For a page that is on the screen already, which has no use for the copy it has: without the network it fails. */

@@ -210,6 +210,48 @@ test('a page never opened is the offline page, in the language of its address, w
   await expect(page.getByRole('heading', { level: 1, name: 'Du bist offline' })).toBeVisible()
 })
 
+test.describe('a reader whose browser asks for German first', () => {
+  test.use({ locale: 'de-DE' })
+
+  test('opens the installed app without a network on the page they have', async ({ page, context }) => {
+    await install(page)
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/de$/)
+    await kept(page, '/de')
+
+    await context.setOffline(true)
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/de$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  })
+
+  test('has the offline page in German at an address without a language, and a way on from it', async ({
+    page,
+    context
+  }) => {
+    await install(page)
+    await open(page, '/de')
+    await context.setOffline(true)
+
+    await page.goto('/sources/stix/news')
+    await expect(page.getByRole('heading', { level: 1, name: 'Du bist offline' })).toBeVisible()
+    await page.getByRole('main').locator('a[href="/de"]').click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible()
+  })
+
+  test('has English where they read the site in English', async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en-GB', url: baseURL ?? '' }])
+    await install(page)
+    await open(page, '/apps')
+    await open(page, '/de')
+    await context.setOffline(true)
+
+    await page.goto('/')
+    await expect(offline(page)).toBeVisible()
+  })
+})
+
 test('the offline page gives way to the page that was asked for once the network is back', async ({
   page,
   context
