@@ -42,6 +42,11 @@ export interface StoryOrigin {
   identifier: string
 }
 
+export interface RecentOptions {
+  /** Each source's newest item alone, for a shelf that a source with much to say would otherwise fill. */
+  isOnePerSource?: boolean
+}
+
 /** Both tables an item's row is judged by. The catalogue's row is the named app's, and most items have none. */
 const isMature = (source: SourceRow, app: CatalogRow | null): boolean =>
   isMatureSource(source) || (app !== null && catalogLabels(app).includes('mature'))
@@ -157,7 +162,13 @@ export const news = {
    * `now` is when the catalogue was last indexed, because a page is kept long after it is rendered (ADR 0048). Only a
    * catalogue no run has indexed has none, and then it is the moment of the read.
    */
-  async recent(db: Db, limit: number, scope?: StoreScope, now: Date = new Date()): Promise<NewsWithSource[]> {
+  async recent(
+    db: Db,
+    limit: number,
+    scope?: StoreScope,
+    now: Date = new Date(),
+    options: RecentOptions = {}
+  ): Promise<NewsWithSource[]> {
     const installable =
       scope === undefined
         ? undefined
@@ -171,6 +182,7 @@ export const news = {
       .select({
         sourceId: newsTable.sourceId,
         identifier: newsTable.identifier,
+        date: newsTable.date,
         place:
           sql<number>`rank() over (partition by ${newsTable.title}, ${newsTable.date} order by ${tierOrder}, ${trustOrder}, ${sourcesTable.slug})`.as(
             'place'
@@ -181,12 +193,29 @@ export const news = {
       .where(and(notPinned, installable))
       .as('copies')
 
+    // Counted over what is left of the copies: a mirror's newest may be another source's story.
+    const stories = db
+      .select({
+        sourceId: copies.sourceId,
+        identifier: copies.identifier,
+        turn: sql<number>`row_number() over (partition by ${copies.sourceId} order by ${copies.date} is null, ${copies.date} desc, ${copies.identifier})`.as(
+          'turn'
+        )
+      })
+      .from(copies)
+      .where(eq(copies.place, 1))
+      .as('stories')
+
     const rows = await db
       .select(JOINED)
       .from(newsTable)
       .innerJoin(
-        copies,
-        and(eq(copies.sourceId, newsTable.sourceId), eq(copies.identifier, newsTable.identifier), eq(copies.place, 1))
+        stories,
+        and(
+          eq(stories.sourceId, newsTable.sourceId),
+          eq(stories.identifier, newsTable.identifier),
+          options.isOnePerSource === true ? eq(stories.turn, 1) : undefined
+        )
       )
       .innerJoin(sourcesTable, eq(sourcesTable.id, newsTable.sourceId))
       .leftJoin(appsTable, isNamedApp(scope))

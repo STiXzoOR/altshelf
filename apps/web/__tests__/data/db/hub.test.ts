@@ -1159,6 +1159,23 @@ describe('today (redesign spec §7.6)', () => {
     })
   })
 
+  it('has one story of each source, while the list of news stays whole', async () => {
+    await withCatalogDb(async (db) => {
+      await givenThree(db, INDEXED)
+      await db.insert(newsTable).values(
+        Array.from({ length: 6 }, (_, index) => ({
+          sourceId: 'charlie',
+          identifier: `more-${index}`,
+          title: `More ${index}`,
+          date: new Date(Date.UTC(2026, 9, 17, index + 1))
+        }))
+      )
+
+      expect((await todayOf('all')).news.map((item) => item.id)).toEqual(['more-5', 'news-bravo', 'news-alpha'])
+      expect(await newsOf(20, 'all')).toHaveLength(9)
+    })
+  })
+
   it('offers six sources to start with', async () => {
     await withCatalogDb(async (db) => {
       for (let index = 0; index < 8; index += 1) {

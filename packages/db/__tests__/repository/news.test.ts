@@ -249,6 +249,30 @@ describe('news.recent and mirrors (redesign spec §7.6)', () => {
   })
 })
 
+describe('news.recent with one item of each source', () => {
+  it('takes the newest of each, before the limit, and an undated one only where there is nothing else', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db)
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'b.example', slug: 'bravo', url: 'https://b.example', trust: 'community' })
+      const on = (day: number) => new Date(Date.UTC(2026, 7, day))
+      await db
+        .insert(newsTable)
+        .values([
+          ...[9, 8, 7].map((day) => ({ sourceId: SOURCE, identifier: `a${day}`, title: `A ${day}`, date: on(day) })),
+          { sourceId: SOURCE, identifier: 'undated', title: 'Undated' },
+          { sourceId: 'b.example', identifier: 'b1', title: 'B 1', date: on(1) }
+        ])
+      const read = async (limit: number, isOnePerSource: boolean) =>
+        (await news.recent(db, limit, undefined, undefined, { isOnePerSource })).map((row) => row.identifier)
+
+      expect(await read(2, true)).toEqual(['a9', 'b1'])
+      expect(await read(2, false)).toEqual(['a9', 'a8'])
+    })
+  })
+})
+
 describe('news.recent and whose clock decides what is pinned', () => {
   it('measures from the instant it is given', async () => {
     await withTestDb(async (db) => {

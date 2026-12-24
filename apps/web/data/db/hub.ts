@@ -11,7 +11,7 @@ import type { Kind } from '@altshelf/core/kinds'
 import { apps } from '@altshelf/db/repository/apps'
 import { catalog, type SearchFilters } from '@altshelf/db/repository/catalog'
 import { catalogLabels } from '@altshelf/db/repository/listing-labels'
-import { news, type NewsWithSource } from '@altshelf/db/repository/news'
+import { news, type NewsWithSource, type RecentOptions } from '@altshelf/db/repository/news'
 import { isSameToReader } from '@altshelf/db/repository/source-name'
 import { sources } from '@altshelf/db/repository/sources'
 import { type AppCandidate, type FeatureCandidate, today } from '@altshelf/db/repository/today'
@@ -330,8 +330,12 @@ function toHubNewsItem(row: NewsWithSource): HubNewsItem | null {
       }
 }
 
-export async function newsOf(limit: number, store: StoreFilter): Promise<readonly HubNewsItem[]> {
-  const rows = await news.recent(handle(), limit, scopeOf(store), (await instantOf()) ?? undefined)
+export async function newsOf(
+  limit: number,
+  store: StoreFilter,
+  options?: RecentOptions
+): Promise<readonly HubNewsItem[]> {
+  const rows = await news.recent(handle(), limit, scopeOf(store), (await instantOf()) ?? undefined, options)
 
   return rows.map(toHubNewsItem).filter((item) => item !== null)
 }
@@ -532,7 +536,7 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
     today.newAndUpdated(db, { now, limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
     catalog.shelf(db, 'popular', SHELF_SIZE, scope),
     topSourcesOf(TOP_SOURCES_SIZE, store),
-    newsOf(NEWS_SIZE, store)
+    newsOf(NEWS_SIZE, store, { isOnePerSource: true })
   ])
 
   return {
