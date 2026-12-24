@@ -102,11 +102,11 @@ const STATS: Stats = {
 }
 
 /** What a page reads when the test has not said otherwise. */
-/** A category's page: Delta featured and new, Clip the most carried, STiX the source carrying most of it. */
+/** A category's page: Delta featured, Clip the most carried, STiX the source carrying most of it. */
 export const GAMES_FRONT: CategoryFront = {
   category: 'games',
-  featured: [DELTA],
-  recent: [DELTA, CLIP],
+  total: 7,
+  featured: [DELTA, PROVENANCE],
   popular: [CLIP, DELTA],
   sources: [STIX]
 }

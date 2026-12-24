@@ -6,6 +6,7 @@ import { washArt } from '@/lib/wash-art'
 
 /**
  * The lead of Apps and of a category: the featured apps as editorial cards in a paged strip, over the page wash.
+ * A category has one, as wide as the page.
  *
  * The section is deliberately not positioned. The wash measures against the chrome's root, and a positioned section
  * would clip it to itself.
@@ -38,6 +39,8 @@ export function HeroCarousel(props: HeroCarouselProps) {
               variant='expanded'
               listing={listing}
               priority={index === 0}
+              // An only card has the whole width, and its words beside its pictures.
+              stretch={props.listings.length === 1}
               level={props.level ?? 2}
               eyebrow={props.eyebrowFor(listing)}
               pill={props.actionLabel}

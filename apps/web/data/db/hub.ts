@@ -139,7 +139,7 @@ export async function emulatorsOf(store: StoreFilter): Promise<readonly Listing[
   return (await catalog.emulators(handle(), scopeOf(store))).map(toCatalogListing)
 }
 
-/** How many lockups each of a category page's shelves holds: four columns of three at 1440, as the front's. */
+/** How many of a category's most carried apps its share image chooses from. */
 const CATEGORY_FRONT_SIZE = 12
 
 /** How many chart cards a category page's Top sources shelf holds. */
@@ -148,26 +148,27 @@ const CATEGORY_SOURCES = 10
 /**
  * One category's page, cached with the rest of the catalogue. `null` when the category has nothing in it at all,
  * which is what a wrong address looks like; a category with apps but no screenshots still has a page, without a
- * hero, and a category with nothing the reader's store can install has a page with empty shelves — the page says
+ * hero, and a category with nothing the reader's store can install has a page with an empty list — the page says
  * so, rather than answering a 404 to a preference (ADR 0043).
  */
 export async function categoryFrontOf(category: string, store: StoreFilter): Promise<CategoryFront | null> {
   const db = handle()
   const scope = scopeOf(store)
-  const [featured, recent, popular, top] = await Promise.all([
+  const inIt: SearchFilters = { match: 'all', category }
+  const [total, featured, popular, top] = await Promise.all([
+    catalog.searchTotal(db, '', { ...inIt, ...(scope === undefined ? {} : { kinds: scope.kinds }) }),
     catalog.featured(db, FEATURED_SIZE, { only: category }, scope),
-    catalog.shelf(db, { only: category }, CATEGORY_FRONT_SIZE, scope, await instantOf()),
     catalog.shelf(db, { only: category, by: 'popular' }, CATEGORY_FRONT_SIZE, scope),
     sources.top(db, CATEGORY_SOURCES, category, scope)
   ])
-  if (recent.length === 0 && (scope === undefined || (await catalog.shelf(db, { only: category }, 1)).length === 0)) {
+  if (total === 0 && (scope === undefined || (await catalog.searchTotal(db, '', inIt)) === 0)) {
     return null
   }
 
   return {
     category,
+    total,
     featured: featured.map(toCatalogListing),
-    recent: recent.map(toCatalogListing),
     popular: popular.map(toCatalogListing),
     sources: top.map(toSourceView)
   }
@@ -457,6 +458,7 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
     ...(source === undefined ? {} : { sourceId: source.id }),
     ...(query.flags === undefined || query.flags.length === 0 ? {} : { flags: query.flags }),
     ...(query.sort === undefined ? {} : { sort: query.sort }),
+    now: await instantOf(),
     limit,
     offset
   }

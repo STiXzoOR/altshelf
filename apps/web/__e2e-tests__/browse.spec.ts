@@ -196,3 +196,20 @@ test("the server renders the reader's store, so the first paint is not an empty 
   expect(markup).toContain('search-card')
   expect(markup).not.toContain('Nothing matched')
 })
+
+test('a category is one list in the order the reader picks, and a tap on the sort is an address', async ({ page }) => {
+  await page.goto('/categories/utilities')
+  const main = page.getByRole('main')
+  const sort = main.getByRole('group', { name: 'Sort' })
+  await expect(main.getByRole('heading', { level: 1, name: 'Utilities' })).toBeVisible()
+  await expect(sort.getByRole('button', { name: 'Most sources' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(main.getByRole('list', { name: 'Utilities' }).getByRole('listitem')).not.toHaveCount(0)
+
+  await sort.getByRole('button', { name: 'A–Z' }).click()
+  await expect(page).toHaveURL(/\/categories\/utilities\?sort=name$/)
+  await expect(sort.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/categories\/utilities$/)
+  await expect(sort.getByRole('button', { name: 'Most sources' })).toHaveAttribute('aria-pressed', 'true')
+})

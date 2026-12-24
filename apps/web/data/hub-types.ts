@@ -24,13 +24,14 @@ export type Shelf =
   | { kind: 'category'; category: string; listings: readonly Listing[] }
 
 /**
- * One category's page (§20.8, the grouping page): its featured apps for the hero carousel, what is new in it, what
- * the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
+ * One category's page beside its list (redesign §5): how many apps it has, its featured apps, the first of which is the
+ * hero, what the most sources carry in it, and the sources that carry the most of it. `null` for a category nothing is in.
  */
 export interface CategoryFront {
   category: string
+  /** Under the reader's store, which can be none. */
+  total: number
   featured: readonly Listing[]
-  recent: readonly Listing[]
   popular: readonly Listing[]
   sources: readonly SourceView[]
 }
@@ -121,7 +122,7 @@ export interface SearchQuery {
   source?: string
   flags?: readonly Flag[]
   trust?: Trust
-  sort?: 'relevance' | 'recent' | 'name'
+  sort?: 'relevance' | 'sources' | 'recent' | 'name'
   offset?: number
   limit?: number
 }

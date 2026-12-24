@@ -86,7 +86,7 @@ export function Ambient(props: AmbientProps) {
       ) : null}
       <Shelf
         label={props.label}
-        columns='shelf-cols-1 tablet:shelf-cols-2 desktop:shelf-cols-2'
+        columns={props.artworks.length === 1 ? 'shelf-cols-1' : 'shelf-cols-1 tablet:shelf-cols-2 desktop:shelf-cols-2'}
         gap='shelf-gap-4'
         dots
         onPageChange={setCurrent}

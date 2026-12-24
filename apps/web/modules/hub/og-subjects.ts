@@ -168,7 +168,7 @@ export async function categoryCard(locale: string, category: string): Promise<Og
   }
   const t = await getTranslations({ locale, namespace: 'hub' })
   const words = await getTranslations({ locale, namespace: 'app' })
-  const count = categories.find((entry) => entry.id === category)?.count ?? front.recent.length
+  const count = categories.find((entry) => entry.id === category)?.count ?? front.total
 
   return {
     shape: 'list',

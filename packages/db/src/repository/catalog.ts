@@ -19,7 +19,7 @@ import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { versionsTable } from '../schema/versions.ts'
-import { isDatedByNow } from './latest-date.ts'
+import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, similarBundleIds } from './similar.ts'
@@ -67,7 +67,7 @@ export interface Carrier {
 }
 
 /** How a page of results is ordered. Relevance is the default, and the only one that reads the query. */
-export type SearchSort = 'relevance' | 'recent' | 'name'
+export type SearchSort = 'relevance' | 'sources' | 'recent' | 'name'
 
 /**
  * Which half of spec §6's search to run.
@@ -91,6 +91,8 @@ export interface SearchFilters {
   sourceId?: string
   flags?: readonly string[]
   sort?: SearchSort
+  /** When the catalogue was last indexed. An app dated after it is a mistake, and sorts with the undated ones. */
+  now?: Date | null
   limit?: number
   offset?: number
   /**
@@ -100,8 +102,10 @@ export interface SearchFilters {
   bundleIds?: readonly string[]
 }
 
-/** Newest first, with an undated app last rather than first: SQLite sorts nulls high in a descending order. */
-const NEWEST_FIRST = sql`${catalogTable.latestDate} is null, ${catalogTable.latestDate} desc`
+const NEWEST_FIRST = newestFirst()
+
+/** As a reader looks a name up, whatever its capitals. */
+const BY_NAME = sql`${catalogTable.name} collate nocase asc`
 
 /** The condition a row meets inside the scope. An app no run has filed yet is in no category, so it is not excepted. */
 const inCategory = (category: CategoryScope | undefined): SQL | undefined => {
@@ -115,7 +119,12 @@ const inCategory = (category: CategoryScope | undefined): SQL | undefined => {
 }
 
 /** By how many sources carry the app, then by the most trusted of them, then by date. */
-const MOST_CARRIED = [desc(catalogTable.sourceCount), sql`${catalogTable.minTrustRank} asc`, NEWEST_FIRST]
+const mostCarried = (newest: SQL): SQL[] => [
+  desc(catalogTable.sourceCount),
+  sql`${catalogTable.minTrustRank} asc`,
+  newest
+]
+const MOST_CARRIED = mostCarried(NEWEST_FIRST)
 
 const beta = alias(appsTable, 'beta')
 const finished = alias(appsTable, 'finished')
@@ -171,13 +180,19 @@ function searchConditions(query: string, filters: SearchFilters) {
  * `recent` and `name` are what a reader asks for when relevance is not what they are choosing on, and both fall
  * back to relevance so two apps released the same day come back in a stable order.
  */
-function searchOrder(query: string, sort: SearchSort, match: SearchMatch) {
+function searchOrder(query: string, sort: SearchSort, match: SearchMatch, now?: Date | null): SQL[] {
+  const newest = newestFirst(now)
+  if (sort === 'sources') {
+    return [...mostCarried(newest), sql`${catalogTable.bundleId}`]
+  }
+
   // Without words there is no relevance to rank by: newest first is what a reader browsing a catalogue expects, and
   // the name breaks the tie so two apps released the same day come back in a stable order.
   if (match === 'all') {
-    return sort === 'name'
-      ? [sql`${catalogTable.name} asc`, NEWEST_FIRST]
-      : [NEWEST_FIRST, sql`${catalogTable.name} asc`]
+    // The id last, so a page of the list never repeats an app of the page before it.
+    const id = sql`${catalogTable.bundleId}`
+
+    return sort === 'name' ? [BY_NAME, newest, id] : [newest, BY_NAME, id]
   }
 
   const relevance = [
@@ -189,14 +204,14 @@ function searchOrder(query: string, sort: SearchSort, match: SearchMatch) {
     sql`(substr(lower(${catalogTable.name}), 1, length(${query})) = lower(${query})) desc`,
     sql`${catalogTable.minTrustRank} asc`,
     sql`length(${catalogTable.name}) asc`,
-    catalogTable.bundleId
+    sql`${catalogTable.bundleId}`
   ]
 
   if (sort === 'recent') {
-    return [NEWEST_FIRST, ...relevance]
+    return [newest, ...relevance]
   }
   if (sort === 'name') {
-    return [sql`${catalogTable.name} asc`, ...relevance]
+    return [BY_NAME, ...relevance]
   }
   return relevance
 }
@@ -384,7 +399,7 @@ export const catalog = {
       .select()
       .from(catalogTable)
       .where(and(...searchConditions(trimmed, resolved)))
-      .orderBy(...searchOrder(trimmed, resolved.sort ?? 'relevance', match))
+      .orderBy(...searchOrder(trimmed, resolved.sort ?? 'relevance', match, resolved.now))
       .limit(resolved.limit ?? 50)
       .offset(resolved.offset ?? 0)
   },

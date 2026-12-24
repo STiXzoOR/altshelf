@@ -49,6 +49,21 @@ describe('hero-carousel', () => {
     expect(view.container.querySelectorAll('[data-slot="ambient-layer"]')).toHaveLength(1)
   })
 
+  it('gives an only card the whole width, with its pictures beside its words, and no dots', () => {
+    const view = render(<HeroCarousel {...props} listings={[DELTA]} />)
+    const list = view.container.querySelector('[data-slot="shelf-list"]')
+
+    expect(list).toHaveClass('shelf-cols-1')
+    expect(list).not.toHaveClass('tablet:shelf-cols-2')
+    // As low as a card with its words beside its pictures needs, except on a phone, where they are under them.
+    expect(view.container.querySelector('[data-slot="editorial-card"]')).toHaveClass(
+      'grid-cols-[1.15fr_1fr]',
+      'h-100',
+      'phone:h-122'
+    )
+    expect(view.container.querySelector('[data-slot="shelf-dots"]')).toBeNull()
+  })
+
   it('has no axe violations', async () => {
     const view = render(<HeroCarousel {...props} />)
     const results = await axe(view.container)

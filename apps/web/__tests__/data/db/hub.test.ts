@@ -530,10 +530,37 @@ describe('the hub reads under a reader’s store (ADR 0043)', () => {
     await withCatalogDb(async (db) => {
       await givenTwoRows(db)
 
-      const games = await categoryFrontOf('games', 'pal')
-      expect(games?.recent).toEqual([])
-      expect((await categoryFrontOf('games', 'all'))?.recent.map((listing) => listing.app.name)).toEqual(['Delta'])
+      expect((await categoryFrontOf('games', 'pal'))?.total).toBe(0)
+      const games = await categoryFrontOf('games', 'all')
+      expect(games?.total).toBe(1)
+      expect(games?.popular.map((listing) => listing.app.name)).toEqual(['Delta'])
       expect(await categoryFrontOf('lifestyle', 'all')).toBeNull()
+    })
+  })
+
+  it('lists a category by how many sources carry each app, with what a feed dates in the future as undated', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { lastFetchedAt: new Date('2026-09-04T12:00:00.000Z') })
+      for (const [name, sourceCount, date] of [
+        ['Mistaken', 1, '2036-01-01'],
+        ['Carried', 9, '2026-01-01'],
+        ['New', 2, '2026-09-04']
+      ] as const) {
+        await db.insert(catalogTable).values({
+          bundleId: `com.${name}`,
+          canonicalSourceId: 'stix.example',
+          sourceIds: ['stix.example'],
+          sourceCount,
+          name,
+          category: 'utilities',
+          latestDate: new Date(date)
+        })
+      }
+      const namesBy = async (sort: 'sources' | 'recent') =>
+        (await searchOf({ q: '', category: 'utilities', sort })).listings.map((listing) => listing.app.name)
+
+      expect(await namesBy('sources')).toEqual(['Carried', 'New', 'Mistaken'])
+      expect(await namesBy('recent')).toEqual(['New', 'Carried', 'Mistaken'])
     })
   })
 

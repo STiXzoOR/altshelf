@@ -3115,24 +3115,29 @@ so cards touched below `lg`; it is 16 px now.
   - `apps/web/__tests__/app/categories/category.test.tsx`
   - `packages/db/__tests__/repository/catalog.test.ts`
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "the sort `sources` orders by `source_count` descending, then trust, then newest".
   - "the category page is the wash, the large title with a back button, the hero card, a segmented sort (Most sources ·
     Recently updated · A–Z, Most sources first) and one lockup list; `?sort=recent` and `?sort=name` reorder it".
   - "the list pages at 48 with today's `Pagination`".
   - "Sources with Utilities lists the category's sources".
   - axe clean.
-- [ ] Run them and see them fail.
-- [ ] Read the list with `hub().search({ q: '', category, sort, offset, limit: 48 })`, using the `'all'` match the
+- [x] Run them and see them fail.
+- [x] Read the list with `hub().search({ q: '', category, sort, offset, limit: 48 })`, using the `'all'` match the
       browse front already uses.
   - The sort is a nuqs parser over `sources | recent | name`, defaulting to `sources`.
   - The control is Task 33's glass `segmented`.
   - The hero is the category front's first featured listing, as today.
   - The sources shelf is `CategoryFront.sources`.
-- [ ] Messages: `hub.sortSources` "Most sources"; `hub.sortRecent` "Recently updated"; `hub.sortName` "A–Z";
+- [x] Messages: `hub.sortSources` "Most sources"; `hub.sortRecent` "Recently updated"; `hub.sortName` "A–Z";
       `hub.sourcesWith` "Sources with {category}".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a category is one list, sorted by most sources, recency or name`, then run `pnpm plan:status`.
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a category is one list, sorted by most sources, recency or name`, then run `pnpm plan:status`.
+
+**As built.** The page reads a query, so it is the fourth in `QUERY_PAGES` (ADR 0048), and `CategoryFront` lost `recent`
+and gained `total`. A page past the end shows the last one. "Recently updated" puts an app dated after the last index
+run with the undated ones, in search too, and A–Z ignores capitals. An only hero card is as wide as the page, with its
+words beside its pictures. The count is beside the sort, and on a phone a screen reader alone hears it.
 
 ### Task 49: the sources directory and the source page
 

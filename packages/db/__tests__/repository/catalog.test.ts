@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { apps } from '../../src/repository/apps.ts'
-import { catalog } from '../../src/repository/catalog.ts'
+import { catalog, type SearchSort } from '../../src/repository/catalog.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../../src/schema/catalog.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
@@ -953,6 +953,65 @@ describe('catalog.emulators', () => {
         'com.many',
         'com.few'
       ])
+    })
+  })
+})
+
+/** A category is one list, in the order its reader asks for (redesign spec §5). */
+describe('the order of a list without words', () => {
+  const RUN = new Date('2026-09-10T00:00:00.000Z')
+
+  const given = async (db: TestDatabase) => {
+    for (const [bundleId, name, sourceCount, minTrustRank, date] of [
+      ['com.few', 'Zebra', 1, 0, '2026-09-09'],
+      ['com.many', 'apple', 9, 3, '2026-01-01'],
+      ['com.trusted', 'Banana', 5, 0, '2026-01-01'],
+      ['com.newer', 'cherry', 5, 3, '2026-02-01'],
+      ['com.older', 'Date', 5, 3, '2026-01-01']
+    ] as const) {
+      await db.insert(catalogTable).values({
+        bundleId,
+        canonicalSourceId: 'a.example',
+        sourceIds: ['a.example'],
+        sourceCount,
+        name,
+        category: 'utilities',
+        minTrustRank,
+        latestDate: new Date(date)
+      })
+    }
+  }
+
+  const namesBy = async (db: TestDatabase, sort: SearchSort) =>
+    (await catalog.searchPage(db, '', { category: 'utilities', sort, now: RUN })).rows.map((row) => row.name)
+
+  it('the sort `sources` orders by `source_count` descending, then trust, then newest', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await namesBy(db, 'sources')).toEqual(['apple', 'Banana', 'cherry', 'Date', 'Zebra'])
+    })
+  })
+
+  it('A–Z reads names as a reader does, whatever their capitals', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.update(catalogTable).set({ name: 'aardvark' }).where(eq(catalogTable.bundleId, 'com.few'))
+
+      expect(await namesBy(db, 'name')).toEqual(['aardvark', 'apple', 'Banana', 'cherry', 'Date'])
+    })
+  })
+
+  it('`recent` puts a version dated after the last run with the undated ones, at the end', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const mistaken = new Date('2036-01-01T00:00:00.000Z')
+      await db.update(catalogTable).set({ latestDate: mistaken }).where(eq(catalogTable.bundleId, 'com.many'))
+
+      const names = await namesBy(db, 'recent')
+      expect(names[0]).toBe('Zebra')
+      expect(names.at(-1)).toBe('apple')
+      expect(names).toHaveLength(5)
     })
   })
 })

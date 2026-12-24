@@ -5,7 +5,7 @@ date: 2026-10-19
 decision:
   The store moves from the cookie into a hidden part of the path, so a response depends on its address alone and the
   edge can keep it until the next deployment. Config rewrites name the store, not the proxy. A page is rendered the
-  first time it is asked for and kept; the three pages that read a query are kept by a header. Links prefetch on intent.
+  first time it is asked for and kept; the four pages that read a query are kept by a header. Links prefetch on intent.
 spec: docs/specs/2026-09-02-altshelf-design.md#72-rendering
 ---
 
@@ -76,11 +76,12 @@ on a connection of its own, two requests per page after the one that filled the 
   deployment. It is not B, although B hits, because B renders a page once for every page a reader came from, and once
   more for the document. Nothing is enumerated at build, so the build stays as long as it was.
 - **B for the pages that read a query**, which cannot be kept by path: `/apps` (`q`, `sort`, `category`, `source`,
-  `trust`, `flags`), `/sources` (`trust`, `page`) and `/sources/<slug>/apps` (`q`, `page`). Splitting each into a kept
-  front and a rendered rest was considered. The two would be different pages to the router, so clearing the search field
-  would replace the field under the reader's cursor.
+  `trust`, `flags`), `/sources` (`trust`, `page`), `/sources/<slug>/apps` (`q`, `page`) and, since 2026-12-24,
+  `/categories/<category>` (`sort`, `page`). Splitting each into a kept front and a rendered rest was considered. The
+  two would be different pages to the router, so clearing the search field would replace the field under the reader's
+  cursor.
 - **An answer that can carry an error is kept for a minute.** The edge keeps a 200 and never a 500, and Next answers the
-  router's request with a 200 even when the render failed (amended 2026-12-23, after review). On the three query pages a
+  router's request with a 200 even when the render failed (amended 2026-12-23, after review). On the query pages a
   document is kept until the next deployment and anything else for 60 seconds. Every document waits for its metadata
   (`htmlLimitedBots`), because Next streams metadata after the 200. The A pages need none of this: Next answers their
   failed render with a 500.
@@ -97,9 +98,9 @@ on a connection of its own, two requests per page after the one that filled the 
 - A page is as fresh as the last deployment, which the daily index run asks for. Nothing on a page may be worded
   relative to now.
 - The first reader of a page after a deployment waits for its render, 0.4 to 0.9 s.
-- A client navigation to one of the three query pages is kept once per page it is made from, and for a minute. A second
-  reader who makes the same one within the minute gets a hit; after it, the navigation is a render, as it was before
-  this record. Their documents, and every other page, lose nothing.
+- A client navigation to one of the query pages is kept once per page it is made from, and for a minute. A second reader
+  who makes the same one within the minute gets a hit; after it, the navigation is a render, as it was before this
+  record. Their documents, and every other page, lose nothing.
 - The proxy no longer sees every request, so three things it did are gone: the `Link` header that announced each page's
   other language (the sitemap still does), the cookie that remembered a language from a link that was only followed, and
   the header that told a page its locale. Every page and every `generateMetadata` calls `setRequestLocale`.

@@ -49,7 +49,12 @@ describe('every page under [store] is cached until the next deployment', () => {
   })
 
   it.each(queryPages)('$address is kept by the edge, in both languages', async (page) => {
-    for (const address of [page.address, `/de${page.address}`, `${page.address}?q=delta`]) {
+    for (const address of [
+      page.address,
+      `/de${page.address}`,
+      `${page.address}?q=delta`,
+      `${page.address}?sort=name&page=2`
+    ]) {
       const headers = await headersFor(address)
 
       expect(headers.get('vercel-cdn-cache-control'), address).toBe('max-age=31536000')
@@ -64,7 +69,7 @@ describe('every page under [store] is cached until the next deployment', () => {
     ['a document for nobody in particular', {}],
     ['a document for an endless user agent', { 'user-agent': 'x'.repeat(1025) }]
   ])('an answer that can carry an error inside a 200 is kept for a minute: %s', async (_name, headers) => {
-    expect(queryPages).toHaveLength(3)
+    expect(queryPages).toHaveLength(4)
 
     for (const address of queryPages.flatMap((page) => [page.address, `/de${page.address}`])) {
       expect((await headersFor(address, headers)).get('vercel-cdn-cache-control'), address).toBe('max-age=60')

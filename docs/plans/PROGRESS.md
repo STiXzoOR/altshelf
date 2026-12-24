@@ -21,7 +21,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 54 | ✅ complete |
 | 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 15 | 🔨 in progress |
-| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 79 | 15 | 🔨 in progress |
+| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 79 | 16 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 16 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -64,7 +64,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4e | F — the chrome | 6 | 0 | 🔨 |
 | 4e | G — the furniture | 10 | 3 | 🔨 |
 | 4e | H — Get, from anywhere | 5 | 0 | ⬜ |
-| 4e | I — the pages | 13 | 2 | 🔨 |
+| 4e | I — the pages | 13 | 3 | 🔨 |
 | 4e | J — the PWA | 6 | 0 | ⬜ |
 | 4e | K — the review loop and the gate | 5 | 0 | ⬜ |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
@@ -137,7 +137,6 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | H | 44. Phase H gate | 0/4 |
 | 4e | I | 45. Today's data, by rule from the feeds | 9/11 |
 | 4e | I | 46. the Today page | 0/10 |
-| 4e | I | 48. the category page | 0/6 |
 | 4e | I | 49. the sources directory and the source page | 0/6 |
 | 4e | I | 50. the app page, and version history as a dialog or a pushed page | 0/9 |
 | 4e | I | 51. the Search tab, and an empty search that helps | 0/7 |
@@ -197,4 +196,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**246 of 350 tasks settled** across 13 plan documents.
+**247 of 350 tasks settled** across 13 plan documents.

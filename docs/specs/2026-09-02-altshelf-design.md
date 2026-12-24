@@ -639,8 +639,8 @@ skeleton a reader saw for a quarter of a second. There is no `use cache` around 
 no Suspense boundary over data anywhere: a page awaits its own body rather than streaming it.
 
 A page depends on its address alone (ADR 0048, 2026-12-23). An answer that can carry an error inside a 200, which is the
-router's request to one of the three pages that read a query, is kept for a minute instead. The reader's store is still
-a cookie (ADR 0043), and a rewrite in `next.config.ts` turns it into a segment under `[locale]` that the reader never
+router's request to one of the four pages that read a query, is kept for a minute instead. The reader's store is still a
+cookie (ADR 0043), and a rewrite in `next.config.ts` turns it into a segment under `[locale]` that the reader never
 sees. So each of the six choices has its own copy of a page at the edge, no `Vary` is needed, and one reader's store
 cannot be served to another. No page reads `cookies()` or `headers()`.
 
