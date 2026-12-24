@@ -101,9 +101,8 @@ test('Apps has no games', async ({ page }) => {
   await expect(page.locator('[data-slot="apps-front"] [data-slot="lockup"][href*="Delta"]')).toHaveCount(0)
 })
 
-test("the old address keeps the reader's store and their language", async ({ page, context }) => {
-  await page.goto('/')
-  await context.addCookies([{ name: 'altshelf-store', value: 'pal', url: page.url() }])
+test("the old address keeps the reader's store and their language", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'altshelf-store', value: 'pal', url: baseURL ?? '' }])
   await page.goto('/de/categories/games')
 
   await expect(page).toHaveURL(/\/de\/games$/)
@@ -230,4 +229,14 @@ test('a list has one address for each order and page, and no other', async ({ re
     expect(answer.status(), asked).toBe(status)
     expect(answer.headers()['location'], asked).toBe(address)
   }
+})
+
+test('the keyboard stays on the order it chose', async ({ page }) => {
+  await page.goto('/categories/utilities')
+  const byName = page.getByRole('navigation', { name: 'Sort' }).getByRole('link', { name: 'A–Z' })
+  await byName.focus()
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/\/categories\/utilities\/name$/)
+  await expect(byName).toBeFocused()
 })

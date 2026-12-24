@@ -1,3 +1,6 @@
+'use client'
+
+import * as React from 'react'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { PAGE_TRAY, SEGMENT, TRACK } from '@/components/storefront/segmented-style'
@@ -8,6 +11,12 @@ export interface SegmentedLink {
   label: string
   href: string
 }
+
+/**
+ * The choice just made. Its page draws the control anew, so this outlives the one it was made on, and the new one takes
+ * the focus back: without it a reader on a keyboard is sent to the top of the page by every choice.
+ */
+let chosen: string | undefined
 
 /**
  * The segmented control where each choice is a page of its own, as a list's order is.
@@ -24,6 +33,20 @@ interface SegmentedLinksProps {
 }
 
 export function SegmentedLinks(props: SegmentedLinksProps) {
+  const currentRef = React.useRef<HTMLAnchorElement>(null)
+
+  React.useEffect(() => {
+    if (chosen !== undefined && currentRef.current?.dataset.value === chosen) {
+      currentRef.current.focus({ preventScroll: true })
+    }
+    chosen = undefined
+  }, [])
+
+  function choose(event: React.MouseEvent, value: string): void {
+    const isForAnotherTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+    chosen = isForAnotherTab ? undefined : value
+  }
+
   return (
     <div data-slot='segmented-tray' className={cn('no-scrollbar overflow-x-auto', PAGE_TRAY)}>
       <nav
@@ -34,7 +57,12 @@ export function SegmentedLinks(props: SegmentedLinksProps) {
         {props.options.map((option) => (
           <IntentLink
             key={option.value}
+            ref={option.value === props.value ? currentRef : undefined}
             data-slot='segmented-item'
+            data-value={option.value}
+            onClick={(event) => {
+              choose(event, option.value)
+            }}
             href={option.href}
             scroll={false}
             aria-current={option.value === props.value ? 'page' : undefined}
