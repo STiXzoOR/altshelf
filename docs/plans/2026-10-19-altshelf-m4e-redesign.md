@@ -376,16 +376,21 @@ rendering two trees. Overlays render in the browser's top layer, never inside th
 The maintainer asked for both on 2026-12-23. The upgrade branch left them out, because each has to be measured and
 nothing is measured on the maintainer's Mac (amendment 33).
 
-- [ ] On a branch of its own, a temporary workflow runs `tsc` and `tsrs` over every workspace and prints what only one
+- [x] On a branch of its own, a temporary workflow runs `tsc` and `tsrs` over every workspace and prints what only one
       of them reports, with both times. `tsrs` replaces `tsc` in the `typecheck` scripts when they agree. From oxlint
       1.92 an installed `tsrs` also takes over type-aware linting, so the same run compares the findings of
       `lint:check`.
-- [ ] The same workflow runs Cloudflare's preset beside ours and prints its findings per rule and per workspace. Take
+- [x] The same workflow runs Cloudflare's preset beside ours and prints its findings per rule and per workspace. Take
       every rule that agrees with `docs/patterns/code-style.md`, and fix what it finds. A rule that contradicts the
       written style is listed in `oxlint.config` with the section it contradicts. The house plugin stays: the preset has
       nothing for §4 or §5. No finding is silenced with a comment.
-- [ ] Remove the workflow. Commit `chore(lint): Cloudflare's preset under the house rules, and tsrs for types`;
+- [x] Remove the workflow. Commit `chore(lint): Cloudflare's preset under the house rules, and tsrs for types`;
       `pnpm plan:status`.
+
+**2026-12-24:** done, measured on the Mac with the maintainer's leave, since Actions had no minutes. `tsrs` 7.1.0 gave
+the answers of `tsc` in half the time. The preset is at 0.3.0; sixteen of its rules are left out in `oxlint.config.ts`,
+each with its reason. `text-encoding-identifier-case` is one of them because its fix rewrites a word of GitHub's API.
+`docs/patterns/code-style.md` §12 and §13 say how to go back and how to add a rule.
 
 ---
 
