@@ -13,6 +13,7 @@ import { catalogTable } from '../schema/catalog.ts'
 import type { Flag, Trust as TrustValue } from '../schema/enums.ts'
 import { fetchLogTable } from '../schema/fetch-log.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { fold } from '../snapshot/fold.ts'
 import { decidedCategory } from './decided-category.ts'
 import { REACHED } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
@@ -52,11 +53,13 @@ const scopeOf = (filter: DirectoryFilter): StoreScope | undefined =>
 
 /** A name or a line holds it. `instr` and not `like`, so a `%` is a character. */
 const holds = (word: string): SQL =>
-  sql`instr(lower(coalesce(${sourcesTable.name}, ${sourcesTable.slug}) || ' ' || coalesce(${sourcesTable.subtitle}, '')), ${word}) > 0`
+  sql`instr(fold(coalesce(${sourcesTable.name}, ${sourcesTable.slug}) || ' ' || coalesce(${sourcesTable.subtitle}, '')), ${word}) > 0`
 
 const directoryWhere = (filter: DirectoryFilter) => {
   const scope = scopeOf(filter)
-  const words = (filter.query ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+  const words = fold(filter.query ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
   return and(
     visible,
     filter.trust === undefined ? undefined : eq(sourcesTable.trust, filter.trust),

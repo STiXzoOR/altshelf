@@ -254,6 +254,7 @@ export function EditorialCard(props: EditorialCardProps) {
           </p>
           <Heading
             data-slot='editorial-card-title'
+            dir='auto'
             // 28 on 32 on every device: the desktop's own `text-header` is 34 on 40.
             className='line-clamp-2 text-header font-bold break-words desktop:text-large-title desktop:leading-8'
           >
@@ -268,7 +269,7 @@ export function EditorialCard(props: EditorialCardProps) {
             </IntentLink>
           </Heading>
           {props.blurb === undefined || props.blurb === '' ? null : (
-            <p data-slot='editorial-card-blurb' className='line-clamp-2 text-body text-white/80'>
+            <p data-slot='editorial-card-blurb' dir='auto' className='line-clamp-2 text-body text-white/80'>
               {props.blurb}
             </p>
           )}

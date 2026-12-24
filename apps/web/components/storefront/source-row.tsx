@@ -66,14 +66,20 @@ export function SourceRow(props: SourceRowProps) {
         <span className='flex items-center gap-1.5'>
           <IntentLink
             href={props.href}
+            dir='auto'
             data-slot='source-row-name'
             className='min-w-0 truncate text-title-3 font-semibold outline-none group-hover/source:underline after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/30'
           >
             {source.name}
           </IntentLink>
-          {source.trust === 'official' ? <OfficialMark label={props.trustLabels.official} /> : null}
+          {source.trust === 'official' ? (
+            // The line under it says the same.
+            <span aria-hidden='true' className='contents'>
+              <OfficialMark label={props.trustLabels.official} />
+            </span>
+          ) : null}
         </span>
-        <p className='truncate text-callout text-muted-foreground tabular-nums'>
+        <p className={cn('text-callout text-muted-foreground tabular-nums', isCard ? 'phone:truncate' : 'truncate')}>
           {props.trustLabels[source.trust]} · {props.appCountLabel}
         </p>
         {props.healthLabels === undefined || source.health === 'healthy' ? null : (
@@ -87,7 +93,9 @@ export function SourceRow(props: SourceRowProps) {
         </div>
       )}
       {!isCard || source.subtitle === undefined ? null : (
-        <p className='line-clamp-2 basis-full text-callout text-muted-foreground phone:hidden'>{source.subtitle}</p>
+        <p dir='auto' className='line-clamp-2 basis-full text-callout text-muted-foreground phone:hidden'>
+          {source.subtitle}
+        </p>
       )}
     </div>
   )

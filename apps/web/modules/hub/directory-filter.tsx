@@ -1,11 +1,12 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import { debounce, useQueryStates } from 'nuqs'
 import { Icon } from '@altshelf/ui/components/icon'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@altshelf/ui/components/input-group'
 import { Segmented } from '@/components/storefront/segmented'
+import { localePath } from '@/i18n/paths'
 import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
 import type { SegmentedOption } from '@/modules/shell/options'
 
@@ -42,11 +43,16 @@ export function DirectoryFilter(props: DirectoryFilterProps) {
       <form
         role='search'
         aria-label={label}
-        action='/sources'
+        action={localePath(useLocale(), '/sources')}
         method='get'
         onSubmit={(event) => {
           event.preventDefault()
-          void setState({ q: state.q, page: null })
+          // What was typed is in the address already, or on its way there: this only brings it forward.
+          void setState({ q: state.q === '' ? null : state.q, page: null }, { history: 'replace' })
+          // A phone's keyboard goes with the focus, and shows what was found.
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur()
+          }
         }}
       >
         {state.trust === 'all' ? null : <input type='hidden' name='trust' value={state.trust} />}

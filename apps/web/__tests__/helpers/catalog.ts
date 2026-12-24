@@ -25,7 +25,8 @@ export const SOURCE: SourceDetail = {
   feedUrl: 'https://stix.example/apps.json',
   hasPalApp: false,
   sensitive: false,
-  lastIndexedAt: '2026-09-03T00:00:00.000Z'
+  lastIndexedAt: '2026-09-03T00:00:00.000Z',
+  lastChangedAt: '2026-08-21T00:00:00.000Z'
 }
 
 const LISTINGS: readonly Listing[] = [DELTA, CLIP, DOLPHIN]

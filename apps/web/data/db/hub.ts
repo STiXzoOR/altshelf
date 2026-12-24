@@ -222,6 +222,12 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
   return { sources: rows.map(toSourceView), total }
 }
 
+export async function directoryTotalOf(store: StoreFilter): Promise<number> {
+  const scope = scopeOf(store)
+
+  return sources.directoryTotal(handle(), scope === undefined ? {} : { kinds: scope.kinds })
+}
+
 /** As Games lists them: an emulator is a game first. */
 export const isEmulator = (entry: CatalogRow): boolean => entry.emulator && entry.category === 'games'
 

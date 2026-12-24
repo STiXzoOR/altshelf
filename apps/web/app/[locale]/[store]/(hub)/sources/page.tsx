@@ -7,6 +7,7 @@ import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { DirectoryResults } from '@/modules/hub/directory-results'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { StorePill } from '@/modules/shell/store-pill'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { SubmitDialog } from '@/modules/submit/submit-dialog'
@@ -27,7 +28,12 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
   const params = await props.params
   setRequestLocale(params.locale)
   const t = await getTranslations('hub')
-  const health = await hub().health()
+  const store = storeOf(params.store)
+  const [total, health] = await Promise.all([hub().directoryTotal(store), hub().health()])
+  const lede =
+    store === 'all'
+      ? t('sourcesLine', { count: total })
+      : t('sourcesLineStore', { count: total, store: (await getTranslations('app'))(STORE_NAME_KEYS[store]) })
 
   return (
     <HubChrome
@@ -36,14 +42,14 @@ export default async function Directory(props: PageProps<'/[locale]/[store]/sour
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle
             title={t('sourcesTitle')}
-            accessory={<StorePill known={storeOf(params.store)} />}
-            {...(health.total === 0 ? {} : { lede: t('sourcesLine', { count: health.total }) })}
+            accessory={<StorePill known={store} />}
+            {...(total === 0 ? {} : { lede })}
           />
         </div>
       }
     >
       <div className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pt-2 pb-6 lg:pt-4 lg:pb-8'>
-        {await DirectoryResults({ searchParams: props.searchParams, store: storeOf(params.store) })}
+        {await DirectoryResults({ searchParams: props.searchParams, store, total, health })}
       </div>
       {/* Submitting a source (§10) is a dialog over this page, open when the address says `?submit=true`. */}
       <SubmitDialog action={submitSource} />

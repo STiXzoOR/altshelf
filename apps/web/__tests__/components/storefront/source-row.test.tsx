@@ -10,7 +10,7 @@ const props = {
   href: '/sources/stix',
   appCountLabel: '42 apps',
   trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
-  healthLabels: { healthy: 'Online', degraded: 'Having trouble', unreachable: 'Offline' },
+  healthLabels: { healthy: 'Online', degraded: 'Couldn’t be read', unreachable: 'Couldn’t be read' },
   labelWords: LABEL_WORDS
 }
 
@@ -35,6 +35,27 @@ describe('source-row', () => {
     render(<SourceRow {...props} source={{ ...STIX, sensitive: true }} />)
 
     expect(screen.getByText('Mature')).toBeInTheDocument()
+  })
+
+  it('says once that a source is official to a reader who hears it', () => {
+    render(<SourceRow {...props} source={{ ...STIX, trust: 'official' }} />)
+
+    expect(screen.queryByRole('img', { name: 'Official' })).toBeNull()
+    expect(screen.getByText('Official · 42 apps')).toBeInTheDocument()
+  })
+
+  it('lets a publisher’s words run in the direction of their own script', () => {
+    render(<SourceRow {...props} isCard source={{ ...STIX, name: 'سەرچاوە', subtitle: 'یاریەکی خۆش' }} />)
+
+    expect(screen.getByRole('link', { name: 'سەرچاوە' })).toHaveAttribute('dir', 'auto')
+    expect(screen.getByText('یاریەکی خۆش')).toHaveAttribute('dir', 'auto')
+  })
+
+  it('says the whole count on a card, whose words are longer in German', () => {
+    render(<SourceRow {...props} isCard />)
+
+    expect(screen.getByText('Developer · 42 apps')).toHaveClass('phone:truncate')
+    expect(screen.getByText('Developer · 42 apps')).not.toHaveClass('truncate')
   })
 
   it('has a hairline as a row, and none as a card', () => {

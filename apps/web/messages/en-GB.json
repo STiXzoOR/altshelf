@@ -88,7 +88,8 @@
     "sourcesNoneBody": "There is nothing under this filter or on this page.",
     "sourcesEvery": "See every source",
     "submitCardTitle": "Know a source we don’t list?",
-    "submitCardBody": "Submit it, and a reviewer takes it from there."
+    "submitCardBody": "Submit it, and a reviewer takes it from there.",
+    "sourcesLineStore": "{count, plural, one {# public source} other {# public sources}} with apps for {store}, read every day. Browse one here, or add it."
   },
   "source": {
     "ribbonTrust": "Trust",
@@ -103,7 +104,6 @@
     "feedLabel": "Feed",
     "report": "Report this source",
     "back": "Back",
-    "featured": "Featured",
     "news": "News",
     "apps": "Apps",
     "about": "About",
@@ -120,8 +120,8 @@
     "trustCommunity": "Community",
     "trustUnverified": "Unverified",
     "healthHealthy": "Online",
-    "healthDegraded": "Having trouble",
-    "healthUnreachable": "Offline",
+    "healthDegraded": "Couldn’t be read",
+    "healthUnreachable": "Couldn’t be read",
     "appsEmptyTitle": "No apps yet",
     "appsEmptyBody": "This source has published nothing the last index run could read.",
     "newsEmptyTitle": "No news yet",
@@ -155,7 +155,9 @@
     "lastRead": "Last read",
     "unreadSince": "AltShelf couldn’t read this source since {date}. Showing what it last said.",
     "unreadYet": "AltShelf hasn’t read this source yet.",
-    "fromSource": "From {name}"
+    "fromSource": "From {name}",
+    "appsElsewhereTitle": "Nothing here for {store}",
+    "appsElsewhereBody": "{count, plural, one {This source has # app, and {store} can’t install it.} other {This source has # apps, and {store} can’t install any of them.}}"
   },
   "labels": {
     "mature": "Mature",

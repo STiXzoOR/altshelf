@@ -188,6 +188,8 @@ export interface HubRepository {
   categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
   categories(store: StoreFilter): Promise<readonly CategoryCount[]>
   directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>
+  /** How many sources the whole directory has for a store, without reading any. */
+  directoryTotal(store: StoreFilter): Promise<number>
   /** `null` when no source visible to this deployment carries the bundle id. */
   canonicalApp(bundleId: string): Promise<CanonicalApp | null>
   versions(bundleId: string): Promise<readonly VersionView[]>

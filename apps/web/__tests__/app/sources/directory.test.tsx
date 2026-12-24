@@ -1,3 +1,4 @@
+import { NextIntlClientProvider } from 'next-intl'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { OnUrlUpdateFunction } from 'nuqs/adapters/testing'
@@ -6,9 +7,11 @@ import { axe } from 'vitest-axe'
 import { FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
 import Directory from '@/app/[locale]/[store]/(hub)/sources/page'
 import type { HubRepository } from '@/data/hub-types'
+import german from '@/messages/de.json' with { type: 'json' }
+import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
-import { renderPage } from '../../helpers/render'
+import { render, renderPage } from '../../helpers/render'
 
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../../helpers/hub.ts')
@@ -64,7 +67,7 @@ describe('the sources directory', () => {
 
     expect(rowOf('STiX Apps').querySelector('[data-slot="health-dot"]')).toBeNull()
     expect(rowOf('STiX Apps').querySelector('[data-slot="lockup-labels"]')).toBeNull()
-    expect(rowOf('Fringe Repo')).toHaveTextContent('Offline')
+    expect(rowOf('Fringe Repo')).toHaveTextContent('Couldn’t be read')
     expect(within(rowOf('Fringe Repo')).getByText('Mature')).toBeInTheDocument()
     expect(within(rowOf('Fringe Repo')).getByText('Tweaked build')).toBeInTheDocument()
   })
@@ -77,7 +80,7 @@ describe('the sources directory', () => {
     expect(directory).toHaveBeenCalledWith({ page: 1, isOfficialFirst: true }, 'all')
     expect(headings()).toEqual(['Official', 'More sources'])
     expect(within(screen.getByRole('list', { name: 'Official' })).getAllByRole('link')).toHaveLength(1)
-    expect(screen.getByRole('img', { name: 'Official' })).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-slot="official-mark"]')).toHaveLength(1)
   })
 
   it('has no groups under a filter or a search', async () => {
@@ -179,10 +182,38 @@ describe('finding a source', () => {
   })
 
   it('says how many there are to search, for the reader’s store', async () => {
-    stubHub({ directory: answers([STIX], 30) })
-    await show()
+    const directory = answers([STIX])
+    const directoryTotal = vi.fn<HubRepository['directoryTotal']>(() => Promise.resolve(57))
+    stubHub({ directory, directoryTotal })
+    await show({ q: 'stix' }, 'pal')
 
-    expect(screen.getByPlaceholderText('Search 30 sources')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search 57 sources')).toBeInTheDocument()
+    // The same number over it, with the store it is for.
+    expect(screen.getByText(/^57 public sources with apps for AltStore PAL, read every day\./)).toBeInTheDocument()
+    expect(directoryTotal).toHaveBeenCalledExactlyOnceWith('pal')
+    // A count is no reason to read a page of sources.
+    expect(directory).toHaveBeenCalledTimes(1)
+  })
+
+  it('adds no step to the history for a search already in the address, and lets the keyboard go', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    await renderPage(await Directory(at({ q: 'stix' })), { searchParams: 'q=stix', pathname: '/sources', onUrlUpdate })
+    const field = screen.getByRole('searchbox', { name: 'Search sources' })
+    await userEvent.type(field, '{Enter}')
+
+    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
+    expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('replace')
+    expect(field).not.toHaveFocus()
+  })
+
+  it('stays in the reader’s language before the page is ready', () => {
+    render(
+      <NextIntlClientProvider locale='de' messages={german}>
+        <DirectoryFilter count={2} />
+      </NextIntlClientProvider>
+    )
+
+    expect(screen.getByRole('search')).toHaveAttribute('action', '/de/sources')
   })
 
   it('offers to submit a source that nobody has by that name', async () => {

@@ -13,7 +13,7 @@ const meta: Meta<typeof SourceRow> = {
     href: '/sources/stix',
     appCountLabel: '42 apps',
     trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
-    healthLabels: { healthy: 'Online', degraded: 'Having trouble', unreachable: 'Offline' },
+    healthLabels: { healthy: 'Online', degraded: 'Couldn’t be read', unreachable: 'Couldn’t be read' },
     labelWords: LABEL_WORDS,
     action: (
       <Button variant='pill' size='pill' aria-label='Add STiX Apps'>

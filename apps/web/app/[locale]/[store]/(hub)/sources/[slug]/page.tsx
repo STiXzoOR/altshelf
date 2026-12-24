@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { type Label, labelsOf } from '@altshelf/constants/labels'
+import { canAddSource, storesFor } from '@altshelf/constants/stores'
 import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
@@ -13,6 +14,7 @@ import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { getActions } from '@/modules/storefront/get-actions'
 import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront/get-links'
@@ -36,8 +38,17 @@ function featuredOf(source: SourceDetail, listings: readonly Listing[]): Listing
   const chosen = source.featuredApps.flatMap(
     (bundleId) => installable.find((listing) => listing.app.bundleId === bundleId) ?? []
   )
-  if (chosen[0] !== undefined || source.health !== 'healthy') {
-    return chosen[0]
+  // Without a picture that loads and without a colour of its own a card would be an empty field.
+  const isReached = source.health === 'healthy'
+  const first = chosen.find(
+    (listing) => listing.app.tint !== undefined || (isReached && (listing.app.screenshots?.length ?? 0) > 0)
+  )
+  if (!isReached) {
+    // Pictures that have gone would keep its icon off the card.
+    return first === undefined ? undefined : { ...first, app: { ...first.app, screenshots: [] } }
+  }
+  if (first !== undefined) {
+    return first
   }
 
   return installable.find((listing) => listing.app.sensitive !== true && (listing.app.screenshots?.length ?? 0) > 0)
@@ -116,8 +127,15 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
   const target: GetTarget = { kind: 'source', slug: source.slug, name: source.name }
   const resolved = resolvedSource(source)
-  const add = await getActions({ target, resolved, store })
-  const isAddable = isForStore(resolved, store)
+  // Everything in it may be for other stores than the reader's, which is another thing than having nothing in it.
+  const isElsewhere = store !== 'all' && listings.length === 0 && source.appCount > 0
+  const others = isElsewhere ? await catalog.listings(source.slug, 'all') : []
+  const usefulFor = storesFor([...new Set(others.flatMap((listing) => listing.kinds))]).filter((id) =>
+    canAddSource(id, source)
+  )
+  const add = await getActions({ target, resolved, store, ...(usefulFor.length === 0 ? {} : { usefulFor }) })
+  const isAddable = usefulFor.length === 0 && isForStore(resolved, store)
+  const storeName = store === 'all' ? '' : (await getTranslations('app'))(STORE_NAME_KEYS[store])
 
   return (
     <StorefrontChrome
@@ -158,8 +176,10 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
         }
         empty={
           <EmptyState
-            title={t('appsEmptyTitle')}
-            body={t('appsEmptyBody')}
+            title={isElsewhere ? t('appsElsewhereTitle', { store: storeName }) : t('appsEmptyTitle')}
+            body={
+              isElsewhere ? t('appsElsewhereBody', { count: source.appCount, store: storeName }) : t('appsEmptyBody')
+            }
             action={
               isAddable ? (
                 <GetButton target={target} resolved={resolved} label={t('addAnyway')} name={t('addAnyway')} />

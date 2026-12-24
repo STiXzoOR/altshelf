@@ -4,7 +4,7 @@ import { HelpCircleIcon, ShieldCheckIcon, SourceCodeIcon, UserGroupIcon } from '
 import type { IconSvgElement } from '@hugeicons/react'
 import type { Listing, Trust } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
-import { storesFor } from '@altshelf/constants/stores'
+import { canAddSource, storesFor } from '@altshelf/constants/stores'
 import { Icon } from '@altshelf/ui/components/icon'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { EditorialCard } from '@/components/storefront/editorial-card'
@@ -106,6 +106,13 @@ const RUN_BY_KEYS = {
   unverified: 'runByUnverified'
 } as const satisfies Readonly<Record<Trust, string>>
 
+/** The host of an address a browser opens as a page. A feed may say anything here. */
+function hostOf(address: string | undefined): string | undefined {
+  const url = address === undefined ? null : URL.parse(address)
+
+  return url?.protocol === 'https:' || url?.protocol === 'http:' ? url.hostname : undefined
+}
+
 export function SourceHero(props: SourceHeroProps) {
   const t = useTranslations('source')
   const source = props.source
@@ -177,17 +184,23 @@ export function SourceDetailView(props: SourceDetailViewProps) {
       sub: t('posts', { count: props.news.length })
     })
   }
-  if (read !== undefined) {
+  if (source.lastChangedAt !== undefined) {
+    const changed = new Date(source.lastChangedAt)
     facts.push({
       label: t('ribbonUpdated'),
-      value: format.dateTime(read, { day: 'numeric', month: 'short' }),
-      sub: format.dateTime(read, { year: 'numeric' })
+      value: format.dateTime(changed, { day: 'numeric', month: 'short' }),
+      sub: format.dateTime(changed, { year: 'numeric' })
     })
   }
 
   // The marketplace is named first only where nothing else opens it, because most of the world does not have it.
-  const stores = storesFor([...new Set(props.listings.flatMap((listing) => listing.kinds))])
-  const first = props.store === 'all' ? (stores.find((store) => store !== 'pal') ?? stores[0]) : props.store
+  const stores = storesFor([...new Set(props.listings.flatMap((listing) => listing.kinds))]).filter((store) =>
+    canAddSource(store, source)
+  )
+  const first =
+    props.store === 'all'
+      ? (stores.find((store) => store !== 'pal') ?? stores[0])
+      : stores.find((store) => store === props.store)
   if (first !== undefined) {
     const region = first === 'pal' ? t('opensInRegion') : undefined
     const others =
@@ -195,14 +208,15 @@ export function SourceDetailView(props: SourceDetailViewProps) {
     facts.push({ label: t('opensIn'), value: app(STORE_NAME_KEYS[first]), sub: region ?? others })
   }
 
+  const host = hostOf(source.website)
   const information: InfoEntry[] = [
     { term: t('runBy'), value: t(RUN_BY_KEYS[source.trust]) },
     { term: t('ribbonApps'), value: format.number(source.appCount), numeric: true },
     ...(read === undefined ? [] : [{ term: t('lastRead'), value: format.dateTime(read, 'short'), numeric: true }]),
     // The host as the words and the address as published as the link.
-    ...(source.website === undefined
+    ...(host === undefined || source.website === undefined
       ? []
-      : [{ term: t('website'), value: new URL(source.website).hostname, href: source.website }])
+      : [{ term: t('website'), value: host, href: source.website }])
   ]
 
   const featured = props.featured

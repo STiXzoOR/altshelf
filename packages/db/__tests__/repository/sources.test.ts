@@ -211,6 +211,18 @@ describe('finding a source in the directory', () => {
     })
   })
 
+  it('finds a name whatever its accents and its case, however the reader spells it', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'r.example', slug: 'radio', name: 'Rádio J-Hero' })
+      await seed(db, { id: 'o.example', slug: 'oel', name: 'ÖL Đồ' })
+
+      expect(await find(db, { query: 'radio' })).toEqual(['radio'])
+      expect(await find(db, { query: 'RÁDIO' })).toEqual(['radio'])
+      expect(await find(db, { query: 'öl' })).toEqual(['oel'])
+      expect(await find(db, { query: 'ol do' })).toEqual(['oel'])
+    })
+  })
+
   it('takes a sign for a character and not for a pattern', async () => {
     await withTestDb(async (db) => {
       await given(db)

@@ -12,7 +12,7 @@ import { Pagination } from '@/components/storefront/pagination'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { SourceRow } from '@/components/storefront/source-row'
 import { hub } from '@/data/hub'
-import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
+import { DIRECTORY_PAGE_SIZE, type HealthReport } from '@/data/hub-types'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { directoryParsers, type DirectoryState } from '@/modules/hub/directory-params'
 import { labelWordsOf } from '@/modules/shell/labels'
@@ -25,6 +25,9 @@ export interface DirectoryResultsProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
   /** The reader's store, from the page's path (ADR 0048). */
   store: StoreFilter
+  /** How many sources there are for that store, whatever has been narrowed since. */
+  total: number
+  health: HealthReport
 }
 
 /** The address of one page of the directory, with nothing at its default in it. */
@@ -87,17 +90,12 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
   const q = state.q.trim()
   const isNarrowed = state.trust !== 'all' || q !== ''
 
-  // What there is to search is the store's whole directory, whatever has been narrowed since.
-  const all = isNarrowed ? await hub().directory({ page: 1 }, props.store) : undefined
-  const [directory, health] = await Promise.all([
-    hub().directory(
-      isNarrowed
-        ? { ...(state.trust === 'all' ? {} : { trust: state.trust }), ...(q === '' ? {} : { query: q }), page }
-        : { page, isOfficialFirst: true },
-      props.store
-    ),
-    hub().health()
-  ])
+  const directory = await hub().directory(
+    isNarrowed
+      ? { ...(state.trust === 'all' ? {} : { trust: state.trust }), ...(q === '' ? {} : { query: q }), page }
+      : { page, isOfficialFirst: true },
+    props.store
+  )
 
   const t = await getTranslations('hub')
   const words = await getTranslations('source')
@@ -139,7 +137,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
 
   return (
     <>
-      <DirectoryFilter count={(all ?? directory).total} />
+      <DirectoryFilter count={props.total} />
 
       {/* Always there, so that a reader is told when what it says changes. */}
       <p
@@ -200,7 +198,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
           href='/status'
           icon={InternetAntenna02Icon}
           title={status('title')}
-          text={status('counts', { working: health.working, failing: health.failing.length })}
+          text={status('counts', { working: props.health.working, failing: props.health.failing.length })}
         />
       </div>
 

@@ -40,6 +40,8 @@ export interface SourceDetail extends SourceView {
   sensitive: boolean
   /** When the indexer last read the feed, as an ISO instant. Absent for a source no run has reached. */
   lastIndexedAt?: string
+  /** When what it says last changed, which is seldom the day it was read. */
+  lastChangedAt?: string
   /** When it last answered with something that could be read. Only for one that no longer does, and once did. */
   lastReachedAt?: string
 }
@@ -200,6 +202,7 @@ export function toSourceDetail(row: SourceDetailRow, lastReachedAt?: string): So
     hasPalApp: row.hasPalApp,
     sensitive: isMatureSource(row),
     ...(row.lastFetchedAt === null ? {} : { lastIndexedAt: row.lastFetchedAt.toISOString() }),
+    ...(row.lastChangedAt === null ? {} : { lastChangedAt: row.lastChangedAt.toISOString() }),
     ...(lastReachedAt === undefined ? {} : { lastReachedAt })
   }
 }

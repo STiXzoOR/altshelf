@@ -141,14 +141,14 @@ describe('the source page as the product page', () => {
       [...item.children].map((part) => part.textContent)
     )
 
-  it('says how much it carries, who runs it, its news, when it was read and what opens it, each with a line under it', async () => {
+  it('says how much it carries, who runs it, its news, when it last changed and what opens it, each with a line under it', async () => {
     const view = render(await SourcePage(params()))
 
     expect(factsOf(view)).toEqual([
       ['Apps', '42', 'on the shelf'],
       ['Trust', '', 'Developer'],
       ['News', '2', 'posts'],
-      ['Updated', '3 Sept', '2026'],
+      ['Updated', '21 Aug', '2026'],
       ['Opens in', 'AltStore Classic', 'or 4 others']
     ])
   })
@@ -167,7 +167,7 @@ describe('the source page as the product page', () => {
   it('leaves out the news and the date where there are none', async () => {
     stubCatalog({
       source: () => {
-        const { lastIndexedAt: _unreached, ...never } = SOURCE
+        const { lastIndexedAt: _unread, lastChangedAt: _unchanged, ...never } = SOURCE
         return Promise.resolve(never)
       },
       news: () => Promise.resolve([])
@@ -309,6 +309,43 @@ describe('the source page as the product page', () => {
     expect(view.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
   })
 
+  it('makes no card of what would be an empty field: no picture to load and no colour of its own', async () => {
+    const { tint: _tint, ...plain } = DELTA.app
+    const listed = (app: typeof DELTA.app) => ({
+      source: () => Promise.resolve({ ...SOURCE, health: 'unreachable' as const }),
+      listings: () => Promise.resolve([{ ...DELTA, app }])
+    })
+    stubCatalog(listed(plain))
+    const first = render(await SourcePage(params()))
+    expect(first.container.querySelector('[data-slot="editorial-card"]')).toBeNull()
+    first.unmount()
+
+    // With a colour of its own it is a card without pictures, which is one all the same.
+    stubCatalog(listed({ ...DELTA.app, tint: 'oklch(0.6 0.2 20)' }))
+    const second = render(await SourcePage(params()))
+    expect(second.container.querySelector('[data-slot="editorial-card"]')).not.toBeNull()
+    // Its screenshots went with the source, and would keep its icon off the card.
+    expect(second.container.querySelector('[data-slot="editorial-card-shots"]')).toBeNull()
+  })
+
+  it.each(['example.com', 'javascript:alert(1)', 'ftp://example.com'])(
+    'offers no website it cannot open: %s',
+    async (website) => {
+      stubCatalog({ source: () => Promise.resolve({ ...SOURCE, website }) })
+      render(await SourcePage(params()))
+
+      expect(within(screen.getByRole('region', { name: 'Information' })).queryByText('Website')).toBeNull()
+    }
+  )
+
+  it('counts no store that refuses the whole source', async () => {
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, hasPalApp: true }) })
+    const view = render(await SourcePage(params()))
+
+    // Feather takes none with a PAL app in it.
+    expect(factsOf(view).at(-1)).toEqual(['Opens in', 'AltStore Classic', 'or 3 others'])
+  })
+
   it('describes the publisher in their own words, folded', async () => {
     render(await SourcePage(params()))
     const about = screen.getByRole('region', { name: 'About' })
@@ -441,6 +478,25 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
     expect(screen.queryByRole('button', { name: 'Add this source anyway' })).toBeNull()
     expect(view.container.querySelector('[data-slot="hero"]')).toHaveTextContent('Not available on Feather')
     expect(screen.getByRole('button', { name: 'Switch to AltStore Classic' })).toBeInTheDocument()
+  })
+
+  it('says that nothing in it is for the reader’s store, and switches to one that it is for', async () => {
+    stubCatalog({
+      listings: (_slug: string, store: string) =>
+        Promise.resolve(store === 'pal' ? [] : [{ ...DELTA, kinds: ['ipa'] }]),
+      news: () => Promise.resolve([])
+    })
+    chooseStore('pal')
+    const view = render(await SourcePage(params(SLUG, 'pal')), { device: 'phone' })
+    const hero = within(view.container.querySelector<HTMLElement>('[data-slot="hero"]')!)
+
+    expect(hero.getByText('Not available on AltStore PAL')).toBeInTheDocument()
+    expect(hero.getByRole('button', { name: 'Switch to SideStore' })).toBeInTheDocument()
+    expect(view.container.querySelector('[aria-label="Add STiX Apps"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add this source anyway' })).toBeNull()
+    expect(view.container.querySelector('[data-slot="ribbon"]')).not.toHaveTextContent('Opens in')
+    expect(screen.getByText('Nothing here for AltStore PAL')).toBeInTheDocument()
+    expect(screen.queryByText('No apps yet')).toBeNull()
   })
 
   it('adds the source to LiveContainer from the header, from a phone’s bar and from the empty state', async () => {

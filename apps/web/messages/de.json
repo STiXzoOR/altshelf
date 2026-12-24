@@ -74,7 +74,8 @@
     "sourcesNoneBody": "Unter diesem Filter oder auf dieser Seite ist nichts.",
     "sourcesEvery": "Alle Quellen ansehen",
     "submitCardTitle": "Kennst du eine Quelle, die hier fehlt?",
-    "submitCardBody": "Reiche sie ein. Ein Prüfer kümmert sich um den Rest."
+    "submitCardBody": "Reiche sie ein. Ein Prüfer kümmert sich um den Rest.",
+    "sourcesLineStore": "{count, plural, one {# öffentliche Quelle} other {# öffentliche Quellen}} mit Apps für {store}, jeden Tag gelesen. Stöbere hier darin oder füge eine hinzu."
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",
@@ -125,7 +126,6 @@
     "ribbonTrust": "Vertrauen",
     "get": "Laden",
     "back": "Zurück",
-    "featured": "Empfohlen",
     "news": "Neuigkeiten",
     "apps": "Apps",
     "about": "Über",
@@ -144,8 +144,8 @@
     "trustCommunity": "Community",
     "trustUnverified": "Ungeprüft",
     "healthHealthy": "Online",
-    "healthDegraded": "Probleme",
-    "healthUnreachable": "Offline",
+    "healthDegraded": "Nicht lesbar",
+    "healthUnreachable": "Nicht lesbar",
     "errorTitle": "Dieser Store ist nicht verfügbar",
     "newsPinned": "Angepinnt",
     "appCount": "{count, plural, one {# App} other {# Apps}}",
@@ -177,7 +177,9 @@
     "lastRead": "Zuletzt gelesen",
     "unreadSince": "AltShelf konnte diese Quelle seit dem {date} nicht lesen. Zu sehen ist, was sie zuletzt angegeben hat.",
     "unreadYet": "AltShelf hat diese Quelle noch nicht gelesen.",
-    "fromSource": "Von {name}"
+    "fromSource": "Von {name}",
+    "appsElsewhereTitle": "Hier ist nichts für {store}",
+    "appsElsewhereBody": "{count, plural, one {Diese Quelle hat # App, und {store} kann sie nicht installieren.} other {Diese Quelle hat # Apps, und {store} kann keine davon installieren.}}"
   },
   "labels": {
     "mature": "Nur für Erwachsene",
