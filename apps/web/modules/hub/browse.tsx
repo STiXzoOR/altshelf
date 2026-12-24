@@ -91,6 +91,7 @@ export function Browse(props: BrowseProps) {
   const t = useTranslations('hub')
   const labels = useTranslations('labels')
   const source = useTranslations('source')
+  const get = useTranslations('get')
   const notices = useTranslations('notices')
 
   const query = queryOf(state, store)
@@ -192,6 +193,7 @@ export function Browse(props: BrowseProps) {
                     showSources: t('showSources', { count: sourcesTotal }),
                     closest: t('closestMatches'),
                     submit: t('submitLink'),
+                    add: get('add'),
                     everySource: t('browseSources')
                   }
                 }

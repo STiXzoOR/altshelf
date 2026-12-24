@@ -34,6 +34,7 @@ interface SearchParts {
     showSources: string
     closest: string
     submit: string
+    add: string
     everySource: string
   }
 }
@@ -74,7 +75,7 @@ function CardGrid(props: CardGridProps) {
     >
       {props.listings.map((listing) => (
         // `min-w-0`: the grid's column sizes to its item's minimum, and a card's minimum is its longest unbroken
-        // line — without it the cards run past a phone's edge and the View pills with them.
+        // line — without it the cards run past a phone's edge and the Gets with them.
         <li key={listing.app.bundleId} className='min-w-0'>
           <SearchCard
             listing={listing}
@@ -212,6 +213,7 @@ export function SearchResults(props: SearchResultsProps) {
                   href={`/sources/${entry.source.slug}`}
                   appCountLabel={entry.appCountLabel}
                   trustLabels={search.trustLabels}
+                  addLabel={search.words.add}
                   rule
                 />
               </li>

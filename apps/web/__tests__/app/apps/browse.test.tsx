@@ -555,6 +555,21 @@ describe('a search that finds apps and sources', () => {
     expect(screen.getByRole('link', { name: /Alpha/ })).toBeInTheDocument()
   })
 
+  it('has a Get beside each app that a store is known for, and an Add beside each source', async () => {
+    const orphan = { app: { bundleId: 'com.none', name: 'Orphan', labels: [], screenshots: [] }, kinds: [] }
+    stubHub({ search: () => Promise.resolve({ ...BOTH, listings: [...TWO, orphan], total: 3 }) })
+    const view = render(await results({ q: 'a' }), { searchParams: 'q=a' })
+    const apps = within(await screen.findByRole('region', { name: 'Apps' }))
+    const sources = within(screen.getByRole('region', { name: 'Sources' }))
+
+    expect(apps.getAllByRole('button').map((button) => button.textContent)).toEqual(['Get', 'Get'])
+    expect(apps.queryByRole('button', { name: 'Get Orphan' })).toBeNull()
+    expect(sources.getByRole('button', { name: `Add ${STIX.name}` })).toHaveTextContent('Add')
+    expect(sources.getByRole('button', { name: `Add ${FRINGE.name}` }).closest('a')).toBeNull()
+    expect(view.container).not.toHaveTextContent('View')
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
+  })
+
   it('leads to every source where it found more than it shows', async () => {
     stubHub({ search: () => Promise.resolve({ ...BOTH, sourcesTotal: 225 }) })
     render(await results({ q: 's' }), { searchParams: 'q=s' })

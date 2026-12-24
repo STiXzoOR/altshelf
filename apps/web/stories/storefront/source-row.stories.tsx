@@ -10,6 +10,7 @@ const meta: Meta<typeof SourceRow> = {
     href: '/sources/stix',
     appCountLabel: '42 apps',
     trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
+    addLabel: 'Add',
     rule: true
   }
 }
