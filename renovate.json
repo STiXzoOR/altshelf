@@ -47,6 +47,7 @@
         "@lhci/cli"
       ]
     },
+    { "groupName": "type checkers", "matchPackageNames": ["typescript", "tsrs"] },
     { "matchDepTypes": ["devDependencies"], "matchUpdateTypes": ["patch"], "automerge": true }
   ],
   "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] }

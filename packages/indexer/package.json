@@ -28,14 +28,14 @@
   "scripts": {
     "snapshot:pull": "node --experimental-strip-types scripts/pull.ts",
     "test": "vitest run",
-    "typecheck": "tsc --pretty --noEmit"
+    "typecheck": "tsrs --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
     "msw": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vitest": "catalog:"
   },
   "dependencies": {

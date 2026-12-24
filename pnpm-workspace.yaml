@@ -97,8 +97,12 @@ catalog:
   tailwindcss: 4.3.5
   tinyglobby: 0.2.17
   tsdown: 0.23.11
+  # What checks the types, and what oxlint asks for its type-aware rules: a Rust port of the TypeScript of the same minor.
+  # The way back to `tsc` is in docs/patterns/code-style.md, §12.
+  tsrs: 7.1.0
   turbo: 2.11.17
   tw-animate-css: 1.5.0
+  # Not what checks the types: Next needs it to build, tsdown to write declarations, and editors for their server.
   typescript: 7.1.2
   uqr: 0.1.3
   usehooks-ts: 3.1.1

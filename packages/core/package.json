@@ -101,7 +101,7 @@
     "corpus:expectations": "node scripts/refresh-corpus-expectations.ts",
     "corpus:import": "node scripts/import-corpus.ts",
     "test": "vitest run",
-    "typecheck": "tsc --pretty --noEmit"
+    "typecheck": "tsrs --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
@@ -109,6 +109,7 @@
     "@types/culori": "catalog:",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

@@ -336,6 +336,18 @@ Each of these is caught by lint, types, a conventions test or review.
 - **A bundle identifier, file name, hash or build number on screen.** Nothing technical is shown to a visitor.
 - **An absolute local path, a home directory or a machine name in a commit.** This repository is destined to be public.
 
+## 12. Types are checked by `tsrs`
+
+`tsrs` is the oxc project's Rust port of the TypeScript compiler. Every `typecheck` script runs it, and oxlint finds it
+by itself for the type-aware rules. It gave the same answers as `tsc` in every workspace, in half the time. `typescript`
+stays installed because Next needs it to build, `tsdown` to write declarations, and an editor for its language server.
+
+The way back, should the two ever disagree: put `tsc` in place of `tsrs` in the `typecheck` scripts, and run oxlint with
+`OXLINT_TSGOLINT_PATH=node_modules/.bin/tsgolint`, which is why `oxlint-tsgolint` stays installed too.
+
+Every TypeScript file belongs to its workspace's `tsconfig.json`, scripts and configuration files included. A file that
+no `include` names is a file nobody checks. The only exception is `lint/__tests__/fixtures`, which is wrong on purpose.
+
 ## Why §4 and §5 are lint errors rather than conventions
 
 Both conventions predate the rules and both kept losing, because destructuring and inline object types are the
