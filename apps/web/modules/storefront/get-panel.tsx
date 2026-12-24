@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import type { StoreId, Trust } from '@altshelf/constants/catalog'
 import { ResponsivePopoverContent } from '@altshelf/ui/components/responsive-popover-content'
@@ -11,6 +11,7 @@ import type { GetEngine, GetPanelProps, GetRequest } from '@/components/storefro
 import { ComputerPanel, GetHead, GetWaiting, StoreChoice } from '@/components/storefront/get-panel'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import { useStore } from '@/hooks/use-store'
+import { getPathname } from '@/i18n/navigation'
 import { formatSize } from '@/i18n/size'
 import { confirmCopy } from '@/lib/confirm-copy'
 import { sayOpening } from '@/lib/say-opening'
@@ -19,6 +20,7 @@ import { getQueryClient } from '@/modules/hub/query-client'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import {
   copyFor,
+  fileOf,
   type GetCopy,
   linkFor,
   recommendedOf,
@@ -227,18 +229,43 @@ function OnDevice(props: OnDeviceProps) {
 
 function OnComputer(props: KnownProps) {
   const t = useTranslations('get')
+  const names = useTranslations('app')
+  const format = useFormatter()
+  const locale = useLocale()
   const facts = useFacts()
   const resolved = props.resolved
   const copy = recommendedOf(resolved)
+  const file = fileOf(resolved)
+  const stores = storesOf(resolved)
+  const only = stores.length === 1 ? stores[0] : undefined
+  // In the reader's language, which their phone may not be set to.
+  const page = getPathname({ href: resolved.pagePath, locale })
 
   return (
     <>
       <GetHead title={props.title} detail={facts.detailOf(resolved, copy)} icon={<PanelIcon resolved={resolved} />} />
       <ComputerPanel
+        codeSrc={`/api/qr?path=${encodeURIComponent(page)}`}
+        scanTitle={t('scan')}
+        scanLine={t(resolved.kind === 'app' ? 'scanLine' : 'scanLineAdd', {
+          name: resolved.name,
+          store: only === undefined ? t('anyInstaller') : names(STORE_NAME_KEYS[only])
+        })}
         heading={t('onThisComputer')}
+        file={
+          file?.downloadUrl === undefined
+            ? undefined
+            : {
+                href: file.downloadUrl,
+                label: t('download'),
+                line: [t('downloadLine'), file.size === undefined ? '' : formatSize(format, file.size)]
+                  .filter(Boolean)
+                  .join(' · ')
+              }
+        }
         copyLabel={t('copyLink')}
         copyLine={t('copyLine')}
-        address={siteUrl(resolved.pagePath)}
+        address={siteUrl(page)}
         onCopied={() => void confirmCopy(t('copied'))}
         footnote={facts.footnoteOf(resolved, copy)}
       />

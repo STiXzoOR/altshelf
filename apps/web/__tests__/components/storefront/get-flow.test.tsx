@@ -542,6 +542,74 @@ describe('on a desktop', () => {
     expect(within(dialog).getByRole('button', { name: /Copy link/ })).toBeVisible()
   })
 
+  it('has the code of the app’s page to scan, drawn by the server', async () => {
+    stubScreen(DESKTOP)
+    show(<GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet('Get Delta on your iPhone')
+    await within(dialog).findByText('Scan with your iPhone camera')
+    const code = dialog.querySelector('[data-slot="get-code"]')
+
+    expect(code).toHaveAttribute('src', `/api/qr?path=${encodeURIComponent('/apps/com.rileytestut.Delta')}`)
+    // The words beside it say what it is.
+    expect(code).toHaveAttribute('alt', '')
+    expect(dialog).toHaveTextContent('It opens Delta on AltShelf, ready to Get with the installer you use.')
+    expect(dialog).toHaveTextContent('AltShelf never hosts apps. Delta comes straight from the STiX Apps source.')
+  })
+
+  it('names the store where only one takes the app, and offers no file of a PAL app', async () => {
+    stubScreen(DESKTOP)
+    const pal: ResolvedApp = { ...RESOLVED, copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'] }] }
+    show(<GetButton target={{ ...appTarget(DELTA), kinds: ['pal'] }} resolved={pal} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet('Get Delta on your iPhone')
+
+    await waitFor(() => expect(dialog).toHaveTextContent('ready to Get with AltStore PAL.'))
+    expect(within(dialog).queryByRole('link')).toBeNull()
+  })
+
+  it('links the publisher’s own file for a computer to install with', async () => {
+    stubScreen(DESKTOP)
+    const sized: ResolvedApp = { ...RESOLVED, copies: [{ ...RESOLVED.copies[0]!, size: 207_000_000 }] }
+    show(<GetButton target={appTarget(DELTA)} resolved={sized} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet('Get Delta on your iPhone')
+    const file = await within(dialog).findByRole('link', { name: /Download the app file/ })
+
+    expect(file).toHaveAttribute('href', FILE)
+    expect(file).toHaveTextContent('For AltServer or Sideloadly · 207 MB')
+  })
+
+  it('offers no file that is not https', async () => {
+    stubScreen(DESKTOP)
+    const plain: ResolvedApp = {
+      ...RESOLVED,
+      copies: [{ ...RESOLVED.copies[0]!, downloadUrl: 'http://a.example/a.ipa' }]
+    }
+    show(<GetButton target={appTarget(DELTA)} resolved={plain} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet('Get Delta on your iPhone')
+
+    await within(dialog).findByRole('button', { name: /Copy link/ })
+    expect(within(dialog).queryByRole('link')).toBeNull()
+  })
+
+  it('has a source’s page to scan, ready to Add, and no file', async () => {
+    stubScreen(DESKTOP)
+    show(<GetButton target={SOURCE_TARGET} resolved={SOURCE} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    const dialog = await sheet('Add Quantum Source')
+
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent('It opens Quantum Source on AltShelf, ready to Add to the installer you use.')
+    )
+    expect(dialog.querySelector('[data-slot="get-code"]')).toHaveAttribute(
+      'src',
+      `/api/qr?path=${encodeURIComponent('/sources/quantum')}`
+    )
+    expect(within(dialog).queryByRole('link')).toBeNull()
+  })
+
   it('copies the address of the app’s page here', async () => {
     stubScreen(DESKTOP)
     const user = userEvent.setup()

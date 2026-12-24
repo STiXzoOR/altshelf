@@ -7,9 +7,8 @@ import { routing } from './routing.ts'
  * default prefix a bare `<Link href='/apps'>` is right in `en-GB` and wrong in every other locale, which is the
  * kind of bug that only appears once a translation lands.
  *
- * `createNavigation` also returns `redirect`, `usePathname`, `useRouter` and `getPathname`. They are exported by
- * the task that first reads one — an export nothing imports fails knip, which is the rule that keeps this file
- * honest. Named rather than destructured, per `docs/patterns/code-style.md` §5.
+ * What `createNavigation` returns is exported by the task that first reads it — an export nothing imports fails knip,
+ * which is the rule that keeps this file honest. Named rather than destructured, per `docs/patterns/code-style.md` §5.
  */
 const navigation = createNavigation(routing)
 
@@ -20,5 +19,7 @@ export function usePathname(): string {
 }
 /** The router, for a refresh after the store has changed (ADR 0048). */
 export const useRouter = navigation.useRouter
+/** A page's path in a locale, for an address that leaves the site: a code to scan, a link to copy. */
+export const getPathname = navigation.getPathname
 /** Sends the reader to a page in their locale. `/submit` (2026-09-07). */
 export const redirect = navigation.redirect

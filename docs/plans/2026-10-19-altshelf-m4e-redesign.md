@@ -2773,18 +2773,18 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `qrSvg(text: string): string`, server-only.
   - `GET /api/qr?path=<site path>`, answering `image/svg+xml`.
 
-- [ ] Failing test `qr.test.ts`: `qrSvg('https://altshelf.app/apps/com.rileytestut.Delta')` starts with `<svg`, has
+- [x] Failing test `qr.test.ts`: `qrSvg('https://altshelf.app/apps/com.rileytestut.Delta')` starts with `<svg`, has
       `viewBox="0 0 N N"` where `N` is `encode(text).size` from `uqr` plus the quiet zone, and gives the same string
       twice.
-- [ ] Failing test `qr.test.ts` (route):
+- [x] Failing test `qr.test.ts` (route):
   - `/api/qr?path=/apps/com.rileytestut.Delta` answers 200 with `content-type: image/svg+xml`.
   - `path=https://evil.example` answers 400.
   - `path=/de/sources/altstore` answers 200.
   - A path that is not an app or source page answers 400.
-- [ ] Failing test `get-flow.test.tsx`: "the desktop popover shows `Get Delta on your iPhone`, the QR image for the
+- [x] Failing test `get-flow.test.tsx`: "the desktop popover shows `Get Delta on your iPhone`, the QR image for the
       app's page, `Scan with your iPhone camera`, Copy link and the footnote, and no store rows".
-- [ ] Run them and see them fail.
-- [ ] `qrSvg` encodes with `uqr` and draws the modules as one `<path>`. It is adapted from the `@hirael/qr-code`
+- [x] Run them and see them fail.
+- [x] `qrSvg` encodes with `uqr` and draws the modules as one `<path>`. It is adapted from the `@hirael/qr-code`
       registry item's renderer: read its licence first and keep the notice if it asks for one. The route:
   - accepts only `^/(?:[a-z]{2}(?:-[A-Z]{2})?/)?(?:apps|sources)/[^?#\s]+$`;
   - encodes `siteUrl(path)`;
@@ -2792,9 +2792,9 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 
   The popover renders `<img src="/api/qr?path=…" alt="">`, so no encoder ships to the browser.
 
-- [ ] Messages: `get.scanTitle` "Get {name} on your iPhone" and `get.scan` "Scan with your iPhone camera".
-- [ ] Run them and see them pass; check that `pnpm size-limit` reports no growth in the client bundle; `pnpm check`.
-- [ ] Commit: `feat(web): the desktop Get is a QR code to scan with the iPhone, drawn on the server`, then run
+- [x] Messages: `get.scanTitle` "Get {name} on your iPhone" and `get.scan` "Scan with your iPhone camera".
+- [x] Run them and see them pass; check that `pnpm size-limit` reports no growth in the client bundle; `pnpm check`.
+- [x] Commit: `feat(web): the desktop Get is a QR code to scan with the iPhone, drawn on the server`, then run
       `pnpm plan:status`.
 
 ### Task 43: not for your store

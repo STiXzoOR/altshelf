@@ -217,6 +217,12 @@
     "sourceFootnote": "AltShelf hostet keine Apps. Alles darin kommt direkt aus der Quelle.",
     "opening": "{store} wird geöffnet …",
     "didntOpen": "Hat sich nichts geöffnet?",
-    "getStore": "{store} laden"
+    "getStore": "{store} laden",
+    "scan": "Mit der Kamera deines iPhones scannen",
+    "scanLine": "Öffnet {name} auf AltShelf, bereit zum Laden mit {store}.",
+    "scanLineAdd": "Öffnet {name} auf AltShelf, bereit zum Hinzufügen zu {store}.",
+    "anyInstaller": "deinem Installer",
+    "download": "App-Datei laden",
+    "downloadLine": "Für AltServer oder Sideloadly"
   }
 }

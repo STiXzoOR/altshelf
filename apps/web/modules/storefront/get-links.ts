@@ -184,9 +184,11 @@ export function recommendedOf(target: ResolvedTarget): GetCopy | null {
   return target.kind === 'source' ? null : (target.copies.find((copy) => copy.canonical) ?? target.copies[0] ?? null)
 }
 
-/** The recommended copy, when a computer can download its file. */
+/** The recommended copy, when it has an archive that a computer can download and install. A marketplace app has none. */
 export function fileOf(target: ResolvedTarget): GetCopy | null {
   const copy = recommendedOf(target)
 
-  return copy?.downloadUrl !== undefined && protocolOf(copy.downloadUrl) === 'https:' ? copy : null
+  return copy?.downloadUrl !== undefined && copy.kinds.includes('ipa') && protocolOf(copy.downloadUrl) === 'https:'
+    ? copy
+    : null
 }

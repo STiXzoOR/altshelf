@@ -46,6 +46,7 @@
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "serwist": "catalog:",
+    "uqr": "catalog:",
     "usehooks-ts": "catalog:",
     "zod": "catalog:"
   },

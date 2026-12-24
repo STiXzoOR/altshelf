@@ -1,7 +1,8 @@
 'use client'
 
 import * as React from 'react'
-import { Copy01Icon } from '@hugeicons/core-free-icons'
+import Image from 'next/image'
+import { Copy01Icon, Download01Icon } from '@hugeicons/core-free-icons'
 import type { StoreId } from '@altshelf/constants/catalog'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
@@ -246,9 +247,22 @@ function ActionRow(props: ActionRowProps) {
   )
 }
 
+interface ComputerFile {
+  href: string
+  label: string
+  /** What for, and how large. */
+  line: string
+}
+
 interface ComputerPanelProps {
+  /** The page's address as a code, drawn by the server. */
+  codeSrc: string
+  scanTitle: string
+  scanLine: string
   /** "On this computer", over what can be done there. */
   heading: string
+  /** The publisher's own file, where there is one a computer can install. */
+  file?: ComputerFile | undefined
   copyLabel: string
   copyLine: string
   /** The page to copy the address of. */
@@ -269,11 +283,37 @@ export function ComputerPanel(props: ComputerPanelProps) {
 
   return (
     <ResponsivePopoverBody data-slot='computer-panel' className={BODY}>
+      <div className={cn(GROUP, 'flex items-center gap-4 p-3.5')}>
+        <Image
+          data-slot='get-code'
+          src={props.codeSrc}
+          // The words beside it say what it is, and nobody can listen to a code.
+          alt=''
+          width={132}
+          height={132}
+          unoptimized
+          loading='eager'
+          // White in both schemes, and before it has come: a camera needs the ground.
+          className='size-33 shrink-0 rounded-xl bg-white'
+        />
+        <div className='grid gap-1'>
+          <p className='text-body font-semibold'>{props.scanTitle}</p>
+          <p className='text-callout text-muted-foreground'>{props.scanLine}</p>
+        </div>
+      </div>
       <div role='group' aria-labelledby={id}>
         <p id={id} className={cn(HEADING, 'px-1')}>
           {props.heading}
         </p>
         <div className={GROUP}>
+          {props.file === undefined ? null : (
+            <ActionRow
+              icon={Download01Icon}
+              title={props.file.label}
+              line={props.file.line}
+              render={<a href={props.file.href} />}
+            />
+          )}
           <ActionRow
             icon={Copy01Icon}
             title={props.copyLabel}
