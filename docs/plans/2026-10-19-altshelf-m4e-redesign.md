@@ -3927,6 +3927,22 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
       0025: nothing deferred silently).
 - [ ] Commit: `fix(web): …` for each fix, and `docs: real-device findings for milestone 4e`. Run `pnpm plan:status`.
 
+### Task 61a: the page runs under the clock and under Safari's address bar
+
+Found in real Safari (iOS 26 and later, simulator) on 2026-12-24, and built the same day. The page was cut off at both,
+by a flat strip in its own colour, where the App Store's art goes on. Two things of ours did it: UI SDK's toast region,
+an open popover for as long as the page is, and the `translate` on the fixed product bar.
+
+- [x] The toast region is not displayed while it is empty. UI SDK's live region is elsewhere and there from the start.
+      While a toast shows, for its seconds, the strips are back: accepted, because a region that is not a popover would
+      lie under an open sheet.
+- [x] The product bar's fixed element holds still and the pane in it slides in.
+- [x] At its top a page goes on in its own colour behind the clock, and in an iPad's toolbar: `lib/page-top.ts` works it
+      out from the layers a header or a wash is painted from, and the body has it until the header has left. An icon's
+      own colours are not in the catalogue, so a header starts from the worked-out colour and turns into its icon's
+      within 64 px; for an app or a source that names no colour, that start is a dark grey.
+- [x] `screen-edges.test.ts` holds what a test can, and `docs/patterns/design-system.md` says why.
+
 ### Task 62: budgets
 
 **Files.**

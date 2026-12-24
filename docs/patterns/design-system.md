@@ -106,3 +106,36 @@ the key colour as its default, so a page with no publisher colour shows AltShelf
 ```tsx
 <header style={{ backgroundColor: source.tint, color: '#fff' }}>
 ```
+
+## The page runs under an iPhone's bars
+
+Safari floats the clock and its address bar over the page, and the page's art goes on under both. It paints a flat strip
+there instead when it finds the wrong thing at an edge of the screen, and only real Safari shows it, on a device or in
+the simulator. Measured on 2026-12-24:
+
+- An open popover does it, even an empty one. The toasts' region is one, so it is `display: none` until it holds a
+  toast.
+- A `fixed` element whose own animation has a `translate` does it, even once it is at rest. The fixed element holds
+  still and an element inside it moves, as in `product-bar` and `product-bar-pane`.
+- Above a page at its top there is only the body's colour, and a colour on `html` is ignored. `PageTop` hands the
+  header's or the wash's top colour to the body as `--page-top`, and `page-edge` turns it back to the ground as the
+  header leaves. An iPad's Safari gives the same colour to its toolbar.
+
+### GOOD
+
+```tsx
+<div className='product-bar fixed'>
+  <div className='product-bar-pane'>…</div>
+</div>
+```
+
+### BAD
+
+```css
+/* On the fixed element itself: the page stops at the clock. */
+@keyframes product-bar {
+  from {
+    translate: 0 -100%;
+  }
+}
+```
