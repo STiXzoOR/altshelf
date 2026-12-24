@@ -205,6 +205,30 @@ describe('search suggestions', () => {
     expect(new URLSearchParams(asked.at(-1)).get('q')).toBe('delta')
   })
 
+  it('loses no letter typed in the moment it takes the field’s place', async () => {
+    render(field)
+    const form = screen.getByRole('search')
+    const input = () => form.querySelector('input')!
+    await vi.dynamicImportSettled()
+    // As in a browser, where React commits when it likes and not when a test tells it to.
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
+    input().focus()
+    let typed = 0
+    // Many letters between any two tasks, and enough tasks for the module to arrive in.
+    for (let task = 0; task < 60; task++) {
+      for (let letter = 0; letter < 20; letter++) {
+        input().value += 'x'
+        typed++
+        await Promise.resolve()
+      }
+      await new Promise((resolve) => setTimeout(resolve))
+    }
+    vi.unstubAllGlobals()
+
+    expect(await loaded()).toBe(input())
+    expect(input().value).toHaveLength(typed)
+  })
+
   it('waits for a word that is still being composed', async () => {
     render(field)
     const before = plain() as HTMLInputElement

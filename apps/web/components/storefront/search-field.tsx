@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import { Icon } from '@altshelf/ui/components/icon'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@altshelf/ui/components/input-group'
@@ -63,25 +64,36 @@ export function SearchField(props: SearchFieldProps) {
   const [arrived, setArrived] = React.useState<Arrived>()
   const [isPlain, setPlain] = React.useState(true)
 
-  /** Unless a word is being composed: an input method's half-written word belongs to the field it was begun in. */
+  /**
+   * Unless a word is being composed: an input method's half-written word belongs to the field it was begun in. At once,
+   * because a letter typed between reading the field and replacing it would be in neither.
+   */
   const putInPlace = () => {
     const Loaded = suggester.current
     if (Loaded !== null && !isComposing.current) {
-      setArrived((before) => before ?? { Suggestions: Loaded, typed: plainRef.current?.value ?? '' })
+      flushSync(() => {
+        setArrived((before) => before ?? { Suggestions: Loaded, typed: plainRef.current?.value ?? '' })
+      })
     }
   }
 
-  const load = () => {
+  const load = (): Promise<void> => {
     loading.current ??= import('@/components/storefront/search-suggestions').then(
       (loaded) => {
         suggester.current = loaded.SearchSuggestions
-        putInPlace()
       },
       // No network, perhaps. The form still works, and the next use asks again.
       () => {
         loading.current = null
       }
     )
+    return loading.current
+  }
+
+  /** Only once the field has the focus: a tap whose field went away under it would focus nothing. */
+  const suggest = () => {
+    // After the event that gave the focus, so the browser is done with the field.
+    void load().then(() => setTimeout(putInPlace))
   }
 
   const input = {
@@ -140,7 +152,9 @@ export function SearchField(props: SearchFieldProps) {
             {...(props.suggestions === undefined
               ? {}
               : {
-                  onFocus: load,
+                  // A finger comes down a moment before the focus, and an Android keyboard composes from the first letter.
+                  onPointerDown: () => void load(),
+                  onFocus: suggest,
                   onCompositionStart: () => {
                     isComposing.current = true
                   },
