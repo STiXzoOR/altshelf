@@ -282,7 +282,6 @@
  */
 @theme {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-wordmark: 'Chakra Petch', system-ui, sans-serif;
 
   /* Where apps.apple.com breaks: the sidebar from `sm`, the footer's slots side by side from `md`, shelf paddles
      and the 40px gutter from `lg`, Today-card rows and the dots from `xl`, one more shelf column at each of the

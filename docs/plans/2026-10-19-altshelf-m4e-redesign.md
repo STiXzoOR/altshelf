@@ -787,9 +787,14 @@ The openings are cut at the shelves' edges on the drawn curve, so the 8 scanline
 
 ### Task 9: `LogoMark` and the wordmark
 
-**Split on 2026-12-23.** The palette, `LogoMark`, their tests and their stories are done. The wordmark waits, and with
-it the font, its script, the swap of both lockups and the end of `--font-wordmark`: the font has to be downloaded, and
-that is for the maintainer to allow.
+**Done in two parts.** The palette, `LogoMark`, their tests and their stories on 2026-12-23, the wordmark on 2026-12-24,
+once the maintainer had allowed the font. What differs from the steps below:
+
+- The menu bar had gone by then, so the sidebar's is the only lockup.
+- The word is 15 px tall in it (`h-3.75`), not `h-5`: the design approved on 2026-12-23 sets it in 20 px type, and the
+  outline is 0.76 of its em.
+- `opentype.js` is 2.0.2, with `@types/opentype.js`, because it brings no types.
+- The share cards draw the same outline (`apps/web/modules/hub/og-card.ts`).
 
 **Files.**
 
@@ -867,7 +872,7 @@ The palette's oklch values come from the canvas's `BrandFinal` board:
 With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. Both components carry `data-slot`
 (`logo-mark`, `brand-wordmark`).
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - **The palette.** Each `hex` equals culori's sRGB hex of its `oklch` (the `og-tint` pattern).
   - **`LogoMark`:**
     - `size={28}` renders the small variant's `frame`, at `width` and `height` 28.
@@ -881,16 +886,16 @@ With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. 
   - **The sidebar and menu bar** render `[data-slot="logo-mark"]` and `[data-slot="brand-wordmark"]` in place of
     `[data-slot="wordmark"]`.
   - **The `@theme` list** has no `font-wordmark`.
-- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand __tests__/scripts/wordmark.test.ts` and
+- [x] Run `pnpm --filter @altshelf/ui test __tests__/brand __tests__/scripts/wordmark.test.ts` and
       `pnpm --filter @altshelf/web test __tests__/components/storefront __tests__/conventions/stylesheet.test.ts`. They
       fail.
-- [ ] Vendor the font:
+- [x] Vendor the font:
   - Take M PLUS Rounded 1c ExtraBold from the Google Fonts release (`ofl/mplusrounded1c`) and subset it to basic Latin
     with
     `pyftsubset MPLUSRounded1c-ExtraBold.ttf --unicodes=U+0020-007E --output-file=m-plus-rounded-1c-800.subset.ttf`.
   - Commit it with its `OFL.txt`.
   - It is read only by the script, never served.
-- [ ] Write `scripts/wordmark.ts`:
+- [x] Write `scripts/wordmark.ts`:
   - `export function buildWordmark(): string`.
   - It parses the subset with `opentype.js` and lays out "AltShelf" at size 100 with kerning and
     `letterSpacing: -0.025`, then writes the path with `toPathData(2)`.
@@ -898,17 +903,17 @@ With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. 
     `export const WORDMARK = { viewBox, d } as const`, with the viewBox from the path's bounding box.
   - Run as `main`, it writes `wordmark-path.ts`.
   - Run `pnpm wordmark:build`.
-- [ ] Implement `palette.ts`, `logo-mark.tsx` and `wordmark.tsx`. Swap the lockups in `sidebar.tsx` and `menu-bar.tsx`
+- [x] Implement `palette.ts`, `logo-mark.tsx` and `wordmark.tsx`. Swap the lockups in `sidebar.tsx` and `menu-bar.tsx`
       for `<LogoMark size={28} tone='key' />` plus `<Wordmark className='h-5' />`; the link keeps its `aria-label`.
       Delete the storefront `Wordmark`, its story and its test, then `--font-wordmark`.
-- [ ] Write `brand.stories.tsx`:
+- [x] Write `brand.stories.tsx`:
   - `LogoMark` at 16, 28, 64 and 256 in every tone;
   - `Wordmark` at three heights;
   - in both schemes.
-- [ ] Run everything again. It passes.
-- [ ] `pnpm design:sync` (the frontmatter's `typography.wordmark` goes), `pnpm check`, `pnpm test`.
-- [ ] Commit `feat(ui): the cabinet mark and the AltShelf wordmark as components`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run everything again. It passes.
+- [x] `pnpm design:sync` (the frontmatter's `typography.wordmark` goes), `pnpm check`, `pnpm test`.
+- [x] Commit `feat(ui): the cabinet mark and the AltShelf wordmark as components`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 10: the icon and the raster assets
 
@@ -2079,7 +2084,7 @@ does.
 is a tenth of the label colour in both, because the accent leaves its glyph at 2.6:1 in dark; the quiet words and the
 placeholder are the label colour at 75 %, because the secondary label is short of AA on glass. Rows are 34 and 30 px
 under a pointer and 44 under a finger. `VisibleCategoriesProvider` takes the counts and `useCategoryGroup` puts them in
-words, for both chromes. The Wordmark is the one the site has until Task 9's face is chosen.
+words, for both chromes. The Wordmark is Task 9's.
 
 ### Task 28: `settings-sheet` holds the preferences on every device
 

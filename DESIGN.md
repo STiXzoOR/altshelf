@@ -31,8 +31,6 @@ colors:
 typography:
   sans:
     fontFamily: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif
-  wordmark:
-    fontFamily: "'Chakra Petch', system-ui, sans-serif"
 spacing:
   '1': 4px
   '2': 8px
@@ -87,10 +85,10 @@ The surface language is Luma's, with glass where iOS and macOS put it. Corners a
 content is solid and rests on one flat ground. **Glass is the floating control layer and nothing else.** There is
 exactly one accent colour in the interface, and it is used for the thing you are meant to press.
 
-A source may carry its own brand — STiX Apps has its own icon and wordmark, and its storefront shows them — but a source
-brand decorates a shelf inside AltShelf; it never replaces the shelf. The chrome stays AltShelf's so that moving between
-sources feels like moving between rooms in one building. A publisher's colour is painted in exactly one kind of place:
-the hero that is about that publisher, or that publisher's app, and the cards that carry their artwork.
+A source may carry its own brand — STiX Apps has its own icon and wordmark, and a site of its own shows them — but a
+source brand decorates a shelf inside AltShelf; it never replaces the shelf. The chrome stays AltShelf's so that moving
+between sources feels like moving between rooms in one building. A publisher's colour is painted in exactly one kind of
+place: the hero that is about that publisher, or that publisher's app, and the cards that carry their artwork.
 
 ## Colors
 
@@ -165,8 +163,10 @@ Rules that hold:
 
 ## Typography
 
-One family: the platform UI stack, `system-ui` first, so nothing downloads before text renders. `font-wordmark` is
-Chakra Petch, for the STiX source's own lockup and nothing else.
+One family: the platform UI stack, `system-ui` first, so nothing downloads before text renders. The wordmark is drawn,
+not typeset: "AltShelf" in M PLUS Rounded 1c ExtraBold, as one outline in `packages/ui/src/brand/wordmark.tsx`, so no
+page loads a font for it. It is a name, the same in every language, and it takes the colour of the words around it. A
+source's own lettering, such as STiX's in Chakra Petch, belongs to single-source mode, which is milestone 8's.
 
 The scale is eleven roles, and each has two sizes: iOS's under the iPhone and iPad chromes, and the desktop's own under
 the desktop's. A component names the role and never a size, so it says nothing about the device. All are in `rem`, and
@@ -451,7 +451,6 @@ and desktop. The story is `Storefront/<name>`.
 | `trust-badge`        | `Badge` naming what a reviewer decided, worded as information rather than as a verdict                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `versions-overlay`   | The version history over an app's page on a desktop: the glass dialog, with the list scrolling inside it. A phone and an iPad push the page of the same name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `whats-new`          | The latest version and its date on one line at callout, then its notes through `text` at five lines, with the way to the version history at the end of the title when there is more than one; a version with no notes says so                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `wordmark`           | The source's name as a lockup, splitting across two elements, named explicitly because an accessible-name computation would join them without the space                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 **Deliberate non-uses**, each recorded in `docs/ui-drift/`: `carousel` and `scroll-area` for the shelf, because embla
 replaces native scrolling with transforms and the reference contains no scroll-snap at all; `avatar` for the app icon,

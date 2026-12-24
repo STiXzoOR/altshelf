@@ -21,7 +21,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
 | 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 54 | ✅ complete |
 | 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 15 | 🔨 in progress |
-| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 80 | 56 | 🔨 in progress |
+| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 80 | 57 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
 | 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 16 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
@@ -58,7 +58,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4d | H — the gate | 3 | 2 | 🔨 |
 | 4e | A — the record | 5 | 4 | 🔨 |
 | 4e | B — the design system: device classes, materials, grounds, type | 6 | 4 | 🔨 |
-| 4e | C — the brand: the cabinet in code | 5 | 3 | 🔨 |
+| 4e | C — the brand: the cabinet in code | 5 | 4 | 🔨 |
 | 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
 | 4e | E — a category and labels for every app | 7 | 6 | 🔨 |
 | 4e | F — the chrome | 6 | 5 | 🔨 |
@@ -96,7 +96,6 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | A | 1c. the overlays on UI SDK, and Base UI leaves | 1/4 |
 | 4e | B | 6. the type roles follow the chrome | 6/7 |
 | 4e | B | 7. Phase B gate and `DESIGN.md` | 2/6 |
-| 4e | C | 9. `LogoMark` and the wordmark | 0/10 |
 | 4e | C | 12. Phase C gate | 0/4 |
 | 4e | D | 16a. spike — where the proxy runs, and what the edge will cache | 5/7 |
 | 4e | D | 16b. the store in the path (milestone 4d's Task 16) | 3/4 |
@@ -157,4 +156,4 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**287 of 351 tasks settled** across 13 plan documents.
+**288 of 351 tasks settled** across 13 plan documents.

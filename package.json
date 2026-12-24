@@ -33,6 +33,7 @@
     "prepare": "lefthook install --force",
     "lighthouse": "lhci autorun",
     "brand:build": "pnpm --filter @altshelf/web brand:build",
+    "wordmark:build": "pnpm --filter @altshelf/ui wordmark:build",
     "design:sync": "node packages/ui/scripts/design-md.ts",
     "design:lint": "design.md lint DESIGN.md",
     "registry:lint": "node packages/indexer/scripts/registry-lint.ts",

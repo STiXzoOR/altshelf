@@ -137,10 +137,16 @@ describe('the lockup', () => {
     const view = renderSidebar()
     const lockup = view.container.querySelector('[data-slot="sidebar-lockup"]') as HTMLElement
     const parts = [
-      ...lockup.querySelectorAll('[data-slot="logo-mark"], [data-slot="wordmark"], [data-slot="store-menu-trigger"]')
+      ...lockup.querySelectorAll(
+        '[data-slot="logo-mark"], [data-slot="brand-wordmark"], [data-slot="store-menu-trigger"]'
+      )
     ]
 
-    expect(parts.map((part) => part.getAttribute('data-slot'))).toEqual(['logo-mark', 'wordmark', 'store-menu-trigger'])
+    expect(parts.map((part) => part.getAttribute('data-slot'))).toEqual([
+      'logo-mark',
+      'brand-wordmark',
+      'store-menu-trigger'
+    ])
     expect(parts[0]).toHaveAttribute('data-variant', 'small')
     expect(parts[0]).toHaveAttribute('width', '28')
     expect(parts[2]).toHaveTextContent('for every store')
