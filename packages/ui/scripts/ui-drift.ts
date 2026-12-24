@@ -30,6 +30,7 @@ const HAND_WRITTEN = new Set([
   'icon',
   'responsive-alert-dialog',
   'responsive-dialog',
+  'responsive-popover-content',
   'responsive-popover',
   'view-transition'
 ])

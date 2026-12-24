@@ -7,9 +7,10 @@ import * as React from 'react'
  *
  * The answer to a choice is the page again under another `[store]` (ADR 0048), with every control made anew, so the
  * focus has nothing left to stand on and falls to the body. What opened the picker is remembered by its `data-slot`,
- * for the one page that comes, and in memory alone: it says nothing about the address or about the reader.
+ * and by its name where a page has many of them, for the one page that comes, and in memory alone: it says nothing about
+ * the address or about the reader.
  */
-let remembered: { slot: string; pathname: string } | undefined
+let remembered: { slot: string; name: string | null; pathname: string } | undefined
 
 /** What opened the overlay an element is in, and what opened the one that is in, until one that stands on the page. */
 function openerOf(element: Element): Element | undefined {
@@ -28,7 +29,10 @@ export function rememberOpener(): void {
   const opener = document.activeElement === null ? undefined : openerOf(document.activeElement)
   const slot = opener?.getAttribute('data-slot')
 
-  remembered = slot === undefined || slot === null ? undefined : { slot, pathname: window.location.pathname }
+  remembered =
+    opener === undefined || slot === undefined || slot === null
+      ? undefined
+      : { slot, name: opener.getAttribute('aria-label'), pathname: window.location.pathname }
 }
 
 /**
@@ -47,7 +51,9 @@ function returnFocus(): void {
   }
   // A sidebar is in the page on every device and drawn on one, so the first by that name may not be the reader's.
   const controls = document.querySelectorAll<HTMLElement>(`[data-slot="${place.slot}"]`)
-  const control = [...controls].find((candidate) => candidate.checkVisibility())
+  const drawn = [...controls].filter((candidate) => candidate.checkVisibility())
+  // A list has a Get in every row. A switcher's name says the store, which has just changed, so its slot has to do.
+  const control = drawn.find((candidate) => candidate.getAttribute('aria-label') === place.name) ?? drawn[0]
   // The reader may have read on while the page was on its way.
   control?.focus({ preventScroll: true })
 }

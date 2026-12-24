@@ -1,4 +1,4 @@
-import { appSchema, listingSchema, sourceDetailSchema, sourceSchema } from '@/lib/api/schemas'
+import { appSchema, carrierSchema, listingSchema, sourceDetailSchema, sourceSchema } from '@/lib/api/schemas'
 import { searchQuerySchema } from '@/lib/api/search-schema'
 
 /**
@@ -16,6 +16,12 @@ interface Endpoint {
 
 const fieldsOf = (shape: Record<string, unknown>): readonly string[] => Object.keys(shape).toSorted()
 
+/** An app's fields, and those of each source that carries it: what a client installs with is in there. */
+const APP_FIELDS = [
+  ...fieldsOf(appSchema.shape),
+  ...fieldsOf(carrierSchema.shape).map((field) => `carriers[].${field}`)
+]
+
 export interface ApiReferenceProps {
   /** One sentence per endpoint, in the reader's language. */
   descriptions: Readonly<Record<'sources' | 'source' | 'app' | 'search', string>>
@@ -31,7 +37,7 @@ export function ApiReference(props: ApiReferenceProps) {
       description: props.descriptions.source,
       fields: fieldsOf(sourceDetailSchema.shape)
     },
-    { path: '/api/v1/apps/{bundleId}', description: props.descriptions.app, fields: fieldsOf(appSchema.shape) },
+    { path: '/api/v1/apps/{bundleId}', description: props.descriptions.app, fields: APP_FIELDS },
     {
       path: '/api/v1/search',
       description: props.descriptions.search,

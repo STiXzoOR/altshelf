@@ -174,6 +174,7 @@ export const CARRIERS: readonly CarrierView[] = [
     version: '1.7.1',
     canonical: true,
     labels: [],
+    kinds: ['ipa'],
     installHref: '/sources/stix/apps/com.rileytestut.Delta',
     feedUrl: 'https://stix.example/apps.json'
   },
@@ -182,6 +183,7 @@ export const CARRIERS: readonly CarrierView[] = [
     version: '1.6.0',
     canonical: false,
     labels: ['mature', 'tweaked'],
+    kinds: ['ipa'],
     installHref: '/sources/fringe/apps/com.rileytestut.Delta',
     feedUrl: 'https://fringe.example/apps.json'
   }

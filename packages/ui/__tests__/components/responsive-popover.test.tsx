@@ -6,13 +6,15 @@ import { axe } from 'vitest-axe'
 import {
   createPopoverController,
   ResponsivePopover,
+  ResponsivePopoverTrigger
+} from '@altshelf/ui/components/responsive-popover'
+import {
   ResponsivePopoverBody,
   ResponsivePopoverClose,
   ResponsivePopoverContent,
   ResponsivePopoverDescription,
-  ResponsivePopoverTitle,
-  ResponsivePopoverTrigger
-} from '@altshelf/ui/components/responsive-popover'
+  ResponsivePopoverTitle
+} from '@altshelf/ui/components/responsive-popover-content'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 
 const PHONE = { width: 390, height: 844 }
@@ -137,6 +139,34 @@ describe('its shell', () => {
     expect(await screen.findByRole('dialog')).toHaveClass('phone:w-auto', 'phone:max-w-none')
   })
 
+  it('takes the padding of the popover beside a button only, and a place for its Close wherever it is', async () => {
+    const show = async (device: typeof PHONE | typeof DESKTOP) => {
+      stubScreen(device)
+      const view = render(
+        <ResponsivePopover>
+          <ResponsivePopoverTrigger>Get</ResponsivePopoverTrigger>
+          <ResponsivePopoverContent closeLabel='Schließen' className='p-5' closeClassName='top-8.5'>
+            {words}
+          </ResponsivePopoverContent>
+        </ResponsivePopover>
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Get' }))
+      const popup = await screen.findByRole('dialog')
+      const seen = { popup: popup.className, close: screen.getByRole('button', { name: 'Schließen' }).className }
+      view.unmount()
+      return seen
+    }
+
+    const sheet = await show(PHONE)
+    // A sheet pads what is in it itself, under its grabber.
+    expect(sheet.popup).not.toContain('p-5')
+    expect(sheet.close).toContain('top-8.5')
+    expect(sheet.close).not.toContain('top-4')
+    const popover = await show(DESKTOP)
+    expect(popover.popup).toContain('p-5')
+    expect(popover.close).toContain('top-8.5')
+  })
+
   it("renders into a portal, never inside its trigger's tree", async () => {
     expect((await open()).closest('[data-testid=host]')).toBeNull()
   })
@@ -154,16 +184,22 @@ describe('its shell', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Get' })).toHaveFocus())
   })
 
-  it('has a Close as a sheet, as every sheet does, and none as a popover', async () => {
-    stubScreen(PHONE)
+  it.each([
+    ['a sheet', PHONE],
+    ['a popover', DESKTOP]
+  ])('has a Close in its corner as %s, that a finger finds', async (_name, device) => {
+    stubScreen(device)
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Schließen' }))
+    const close = screen.getByRole('button', { name: 'Schließen' })
+
+    expect(close).toHaveClass('absolute', 'after:-inset-1.5')
+    expect(screen.getByRole('heading', { name: 'Choose a store' })).toHaveClass('pe-10')
+    await userEvent.click(close)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('leaves a popover to Escape and a press outside it', async () => {
+  it('closes a popover on Escape too', async () => {
     await open()
-    expect(screen.queryByRole('button', { name: 'Schließen' })).toBeNull()
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

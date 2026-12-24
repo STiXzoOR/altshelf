@@ -3,14 +3,14 @@ import { CLIP, DELTA, LABEL_WORDS, LISTINGS } from '@altshelf/constants/test-sup
 import { SearchCard } from '@/components/storefront/search-card'
 
 /**
- * `apps.apple.com`'s search result (spec §20.6): the icon, the name and the line under it, the View pill, and three
+ * `apps.apple.com`'s search result (spec §20.6): the icon, the name and the line under it, Get, and three
  * of the phone's screenshots in thirds. One column below `lg`, three from it, as the search page lays them.
  */
 const meta: Meta<typeof SearchCard> = {
   title: 'Storefront/Search card',
   component: SearchCard,
   parameters: { layout: 'padded' },
-  args: { listing: DELTA, label: 'View', labelWords: LABEL_WORDS, revealLabel: 'Show', href: '/apps/delta' }
+  args: { listing: DELTA, label: 'Get', labelWords: LABEL_WORDS, revealLabel: 'Show', href: '/apps/delta' }
 }
 
 export default meta
@@ -39,7 +39,7 @@ export const InAGrid: Story = {
         <li key={listing.app.bundleId} className='min-w-0'>
           <SearchCard
             listing={listing}
-            label='View'
+            label='Get'
             labelWords={LABEL_WORDS}
             revealLabel='Show'
             href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}

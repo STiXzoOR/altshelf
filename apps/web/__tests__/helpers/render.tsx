@@ -7,6 +7,7 @@ import { act, render as renderWithoutProviders, type RenderOptions, type RenderR
 import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
 import { QueryProvider } from '../../modules/hub/query-provider.tsx'
+import { Get } from '../../modules/storefront/get.tsx'
 import { type DeviceClass, paintAs } from './device-class.ts'
 import { formats, locale, messages, timeZone } from './intl.ts'
 
@@ -107,7 +108,10 @@ function Providers(props: ProvidersProps) {
               hasMemory
               {...(onUrlUpdate === undefined ? {} : { onUrlUpdate })}
             >
-              <QueryProvider>{props.children}</QueryProvider>
+              <QueryProvider>
+                {/* The page's one Get flow, which every Get on it opens. */}
+                <Get>{props.children}</Get>
+              </QueryProvider>
             </NuqsTestingAdapter>
           </NextIntlClientProvider>
         </ImageConfigContext.Provider>

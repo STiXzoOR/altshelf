@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { appTarget } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
 
@@ -54,7 +56,6 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
   }
 
   const t = await getTranslations('source')
-  const words = await getTranslations('app')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const href = `/apps/${params.bundleId}`
@@ -68,7 +69,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
           <Lockup
             size={64}
             listing={app.listing}
-            pill={words('view')}
+            action={<GetButton target={appTarget(app.listing)} label={t('get')} />}
             labelWords={labelWordsOf(labels)}
             href={href}
             revealLabel={notices('reveal')}

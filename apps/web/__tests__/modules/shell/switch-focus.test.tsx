@@ -1,13 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CARRIERS, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
 import { SidebarProvider } from '@altshelf/ui/components/sidebar'
+import { GetButton } from '@/components/storefront/get-flow'
 import { SidebarSettingsRow } from '@/components/storefront/sidebar'
 import { StoreMenu } from '@/components/storefront/store-menu'
 import { Settings } from '@/modules/shell/settings'
 import { StorePill } from '@/modules/shell/store-pill'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
 import { useStoreOptions } from '@/modules/shell/use-store-options'
+import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
@@ -15,6 +18,7 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/i18n/navigation')>()),
   useRouter: () => ({ refresh: vi.fn() })
 }))
+vi.mock('@/lib/open-link', () => ({ openLink: vi.fn<(href: string) => void>() }))
 
 /**
  * A choice of store brings the same address as another page (ADR 0048), with every control made again. The reader is put
@@ -98,6 +102,27 @@ describe('the focus after a store switch', () => {
     render(<Page />)
 
     await waitFor(() => expect(slot('store-menu-trigger')).toHaveFocus())
+  })
+
+  it('returns to the row whose Get the store was chosen from, and not to the first Get of the page', async () => {
+    stubMatchMediaAtWidth(390)
+    const resolved = resolvedApp(DOLPHIN.app, '/apps/dolphin', CARRIERS)
+    const rows = (
+      <>
+        <GetButton target={appTarget(DELTA)} resolved={resolvedApp(DELTA.app, '/apps/delta', CARRIERS)} label='Get' />
+        <GetButton target={appTarget(DOLPHIN)} resolved={resolved} label='Get' />
+        <Page />
+      </>
+    )
+    const name = `Get ${DOLPHIN.app.name}`
+    const user = userEvent.setup()
+    const page = render(rows)
+    await user.click(screen.getByRole('button', { name }))
+    await user.click(await screen.findByRole('link', { name: 'Open in AltStore Classic' }))
+    page.unmount()
+    render(rows)
+
+    await waitFor(() => expect(screen.getByRole('button', { name })).toHaveFocus())
   })
 
   it('scrolls nothing: a reader who has read on meanwhile is not pulled back up', async () => {

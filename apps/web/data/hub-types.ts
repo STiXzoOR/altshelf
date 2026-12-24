@@ -67,8 +67,6 @@ export interface CanonicalApp {
   /** The publisher's words by locale, so the page can render the one matching the request and say which it is. */
   localized: LocalizedBag
   screenshots: readonly Screenshot[]
-  /** The union of the carrying sources' flags: an app is as flagged as the most flagged source offering it. */
-  flags: readonly Flag[]
   carriers: readonly CarrierView[]
 }
 

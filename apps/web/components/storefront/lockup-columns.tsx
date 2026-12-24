@@ -1,7 +1,9 @@
 import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { Shelf } from '@/components/storefront/shelf'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * The App Store's "Top Free" shelf (§19.6): columns of three small lockups, snapping per column.
@@ -16,8 +18,10 @@ interface LockupColumnsProps {
   listings: readonly Listing[]
   /** What the shelf contains, for a reader. Required, because the strip is focusable. */
   label: string
-  /** The Get control's words, for every row. */
+  /** The word on every row's Get. */
   getLabel: string
+  /** The source the shelf is of, whose copies its rows install. None on the hub, where that is the recommended one. */
+  sourceSlug?: string | undefined
   /** Where a row goes. The bundle id is encoded, because feeds publish ids with characters a path must escape. */
   hrefFor: (bundleId: string) => string
   /** Number the rows across the columns, as Top Charts does. */
@@ -56,7 +60,7 @@ export function LockupColumns(props: LockupColumnsProps) {
               key={listing.app.bundleId}
               listing={listing}
               size={56}
-              pill={props.getLabel}
+              action={<GetButton target={appTarget(listing, props.sourceSlug)} label={props.getLabel} />}
               href={props.hrefFor(listing.app.bundleId)}
               rank={props.ranked === true ? columnIndex * ROWS_PER_COLUMN + rowIndex + 1 : undefined}
               rule={rowIndex < column.length - 1}

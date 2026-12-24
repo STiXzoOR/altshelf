@@ -62,6 +62,7 @@ export function Browse(props: BrowseProps) {
   const [store] = useStore(props.store)
   const t = useTranslations('hub')
   const words = useTranslations('app')
+  const source = useTranslations('source')
   const labels = useTranslations('labels')
   const notices = useTranslations('notices')
 
@@ -148,7 +149,7 @@ export function Browse(props: BrowseProps) {
         <SearchResults
           results={listings}
           countLabel={t('resultCount', { count: pages[0]?.total ?? 0 })}
-          getLabel={t('view')}
+          getLabel={source('get')}
           emptyTitle={t('searchEmptyTitle')}
           emptyBody={t('searchEmptyBody')}
           labelWords={labelWordsOf(labels)}

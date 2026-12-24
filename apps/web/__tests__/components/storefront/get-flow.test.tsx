@@ -1,0 +1,440 @@
+import type * as React from 'react'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { delay, http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
+import { stubScreen } from '@altshelf/vitest-config/match-media'
+import { GetButton, GetFlowProvider } from '@/components/storefront/get-flow'
+import { Lockup } from '@/components/storefront/lockup'
+import { Toaster } from '@/components/toaster'
+import { openLink } from '@/lib/open-link'
+import { getQueryClient } from '@/modules/hub/query-client'
+import { storeNamedIn } from '@/modules/shell/store-cookie'
+import { appTarget, type GetTarget, type ResolvedApp, type ResolvedSource } from '@/modules/storefront/get-links'
+import { getEngine } from '@/modules/storefront/get-panel'
+import { render } from '../../helpers/render'
+
+const refresh = vi.fn<() => void>()
+
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
+  useRouter: () => ({ refresh })
+}))
+vi.mock('@/lib/open-link', () => ({ openLink: vi.fn<(href: string) => void>() }))
+
+const PHONE = { width: 390, height: 844 }
+const TABLET = { width: 1180, height: 820, hasTouch: true }
+const DESKTOP = { width: 1440 }
+
+const FEED = 'https://stix.example/apps.json'
+const FILE = 'https://cdn.example/delta.ipa'
+const ADD = `source?url=${encodeURIComponent(FEED)}`
+
+const CARRIER = {
+  slug: 'stix',
+  name: 'STiX Apps',
+  canonical: true,
+  feedUrl: FEED,
+  kinds: ['ipa'],
+  version: '1.7.1',
+  downloadUrl: FILE,
+  size: 41_943_040
+}
+
+const APP = {
+  bundleId: 'com.rileytestut.Delta',
+  name: 'Delta',
+  labels: [],
+  kinds: ['ipa'],
+  screenshots: [],
+  carriers: [CARRIER]
+}
+
+const RESOLVED: ResolvedApp = {
+  kind: 'app',
+  name: 'Delta',
+  pagePath: '/apps/com.rileytestut.Delta',
+  copies: [{ slug: 'stix', sourceName: 'STiX Apps', canonical: true, feedUrl: FEED, downloadUrl: FILE, kinds: ['ipa'] }]
+}
+
+const SOURCE: ResolvedSource = {
+  kind: 'source',
+  name: 'Quantum Source',
+  pagePath: '/sources/quantum',
+  feedUrl: FEED,
+  hasPalApp: true,
+  appCount: 10,
+  trust: 'official'
+}
+
+const SOURCE_TARGET: GetTarget = { kind: 'source', slug: 'quantum', name: 'Quantum Source' }
+
+/** How often the API was asked, by address. */
+let asked: string[] = []
+
+const server = setupServer(
+  http.get('*/api/v1/apps/:bundleId', ({ request }) => {
+    asked.push(new URL(request.url).pathname)
+    return HttpResponse.json({ app: APP })
+  })
+)
+
+const choose = (store: string): void => {
+  document.cookie = `altshelf-store=${store}; path=/`
+}
+
+/** A row with its Get. The page's one flow is the helper's, as it is the layout's on a page. */
+const row = (
+  <Lockup
+    listing={DELTA}
+    size={56}
+    href='/apps/com.rileytestut.Delta'
+    labelWords={LABEL_WORDS}
+    action={<GetButton target={appTarget(DELTA)} label='Get' />}
+  />
+)
+
+const show = (ui: React.ReactNode = row) => render(ui)
+const get = (name = 'Get Delta') => screen.getByRole('button', { name })
+const sheet = (name = 'Get Delta') => screen.findByRole('dialog', { name })
+/** Once it knows the app, and not while it is still asking. */
+const loaded = (dialog: HTMLElement) => within(dialog).findByRole('radiogroup')
+
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+beforeEach(() => {
+  asked = []
+  choose('all')
+  stubScreen(PHONE)
+})
+afterEach(() => {
+  server.resetHandlers()
+  getQueryClient().clear()
+  vi.mocked(openLink).mockClear()
+  refresh.mockClear()
+  vi.unstubAllGlobals()
+})
+afterAll(() => server.close())
+
+describe('a row’s Get under every store', () => {
+  it('opens one sheet titled with the app’s name, with the stores that can install it and no others', async () => {
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+
+    expect(dialog).toHaveAttribute('data-presentation', 'sheet')
+    await loaded(dialog)
+    expect(
+      within(dialog)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('aria-labelledby') !== null)
+    ).toEqual([true, true, true, true])
+    for (const name of ['AltStore Classic', 'SideStore', 'Feather', 'LiveContainer']) {
+      expect(within(dialog).getByRole('radio', { name })).toBeInTheDocument()
+    }
+    expect(within(dialog).queryByRole('radio', { name: 'AltStore PAL' })).toBeNull()
+    expect(dialog).toHaveTextContent('Version 1.7.1 · 42 MB')
+    expect(dialog).toHaveTextContent('AltShelf never hosts apps. Delta comes straight from the STiX Apps source.')
+  })
+
+  it('stands each store’s icon in the middle of its row, and the Close in the middle of the head', async () => {
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+
+    for (const media of dialog.querySelectorAll('[data-slot="item-media"]')) {
+      expect(media).toHaveClass(
+        'group-has-data-[slot=item-description]/item:self-center',
+        'group-has-data-[slot=item-description]/item:translate-y-0'
+      )
+    }
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveClass('top-8.5', 'end-5')
+  })
+
+  it('opens the chosen store with the link that store reads', async () => {
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+
+    expect(within(dialog).getByRole('link', { name: 'Open in AltStore Classic' })).toHaveAttribute(
+      'href',
+      `altstore-classic://${ADD}`
+    )
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Feather' }))
+    const link = within(dialog).getByRole('link', { name: 'Open in Feather' })
+    expect(link).toHaveAttribute('href', `feather://install/${FILE}`)
+
+    await userEvent.click(link)
+    expect(openLink).toHaveBeenCalledExactlyOnceWith(`feather://install/${FILE}`)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('remembers the choice unless the reader turns that off', async () => {
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+    expect(within(dialog).getByRole('switch', { name: 'Remember my choice' })).toBeChecked()
+
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'SideStore' }))
+    await userEvent.click(within(dialog).getByRole('link', { name: 'Open in SideStore' }))
+
+    expect(storeNamedIn(document.cookie)).toBe('sidestore')
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('opens the store once and asks again next time with that turned off', async () => {
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Remember my choice' }))
+    await userEvent.click(within(dialog).getByRole('link', { name: 'Open in AltStore Classic' }))
+
+    expect(openLink).toHaveBeenCalledOnce()
+    expect(storeNamedIn(document.cookie)).toBe('all')
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('is a popover beside its button on an iPad, with the same stores', async () => {
+    stubScreen(TABLET)
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+
+    expect(dialog).toHaveAttribute('data-presentation', 'popover')
+    await loaded(dialog)
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(4)
+  })
+
+  it('has its name while it loads, and asks once however often it is opened', async () => {
+    server.use(
+      http.get('*/api/v1/apps/:bundleId', async ({ request }) => {
+        asked.push(new URL(request.url).pathname)
+        await delay(80)
+        return HttpResponse.json({ app: APP })
+      })
+    )
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+    expect(within(dialog).queryByRole('radiogroup')).toBeNull()
+    await loaded(dialog)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(get())
+    await loaded(await sheet())
+
+    expect(asked).toEqual(['/api/v1/apps/com.rileytestut.Delta'])
+  })
+
+  it('says so when it cannot find out, and tries again', async () => {
+    server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.json({}, { status: 503 }), { once: true }))
+    server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.json({}, { status: 503 }), { once: true }))
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet()
+
+    const again = await within(dialog).findByRole('button', { name: 'Try again' })
+    expect(dialog).toHaveTextContent('Couldn’t load this. Check your connection.')
+    await userEvent.click(again)
+    await loaded(dialog)
+  })
+
+  it('takes the copy of the source whose page the row is on', async () => {
+    const other = {
+      ...CARRIER,
+      slug: 'other',
+      name: 'Other',
+      canonical: false,
+      feedUrl: 'https://other.example/a.json'
+    }
+    server.use(
+      http.get('*/api/v1/apps/:bundleId', () => HttpResponse.json({ app: { ...APP, carriers: [CARRIER, other] } }))
+    )
+    show(<GetButton target={appTarget(DELTA, 'other')} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+
+    expect(within(dialog).getByRole('link', { name: 'Open in AltStore Classic' })).toHaveAttribute(
+      'href',
+      `altstore-classic://source?url=${encodeURIComponent('https://other.example/a.json')}`
+    )
+    expect(dialog).toHaveTextContent('straight from the Other source.')
+  })
+})
+
+describe('before the panel has come', () => {
+  const words = { title: () => 'Get Delta', failed: 'Couldn’t load this. Check your connection.' }
+  const button = <GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />
+
+  it('opens it once it is there, by the press that asked for it', async () => {
+    let bring: () => void = () => undefined
+    const engine = async () => {
+      await new Promise<void>((resolve) => {
+        bring = resolve
+      })
+      return getEngine
+    }
+    show(
+      <GetFlowProvider words={words} engine={engine}>
+        {button}
+      </GetFlowProvider>
+    )
+    await userEvent.click(get())
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    act(() => bring())
+    const dialog = await sheet()
+    await loaded(dialog)
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+  })
+
+  it.each(['all', 'classic'])(
+    'says so where it cannot come, and leaves the Get to be pressed again: %s',
+    async (store) => {
+      choose(store)
+      const engine = vi.fn(async () => await Promise.reject(new Error('offline')))
+      show(
+        <>
+          <GetFlowProvider words={words} engine={engine}>
+            {button}
+          </GetFlowProvider>
+          <Toaster label='Notifications' closeLabel='Close' />
+        </>
+      )
+      await userEvent.click(get())
+
+      expect(await screen.findByText(words.failed)).toBeInTheDocument()
+      expect(get()).not.toHaveAttribute('aria-expanded', 'true')
+      expect(openLink).not.toHaveBeenCalled()
+      const asked = engine.mock.calls.length
+      await userEvent.click(get())
+      expect(engine.mock.calls.length).toBeGreaterThan(asked)
+    }
+  )
+})
+
+describe('a Get with a store chosen', () => {
+  it('goes straight to the store, and is a plain button', async () => {
+    choose('sidestore')
+    show()
+    expect(get()).not.toHaveAttribute('aria-haspopup')
+    await userEvent.click(get())
+
+    await waitFor(() => expect(openLink).toHaveBeenCalledExactlyOnceWith(`sidestore://${ADD}`))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks nobody where the page already knows the app', async () => {
+    choose('livecontainer')
+    show(<GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />)
+    await userEvent.click(get())
+
+    expect(openLink).toHaveBeenCalledExactlyOnceWith(`livecontainer://install?url=${encodeURIComponent(FILE)}`)
+    expect(asked).toEqual([])
+  })
+
+  it('opens its panel to say so when it cannot find out', async () => {
+    choose('classic')
+    server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.json({}, { status: 503 })))
+    show()
+    await userEvent.click(get())
+
+    expect(await within(await sheet()).findByRole('button', { name: 'Try again' })).toBeVisible()
+    expect(openLink).not.toHaveBeenCalled()
+  })
+})
+
+describe('Add, for a source', () => {
+  it('lists the stores that take the source, with what adding does', async () => {
+    show(<GetButton target={SOURCE_TARGET} resolved={SOURCE} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    const dialog = await sheet('Add Quantum Source')
+    await loaded(dialog)
+
+    // Feather refuses a source with an app from the marketplace in it.
+    expect(within(dialog).queryByRole('radio', { name: 'Feather' })).toBeNull()
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(4)
+    expect(dialog).toHaveTextContent('Official · 10 apps')
+    expect(within(dialog).getByRole('link', { name: 'Open in AltStore PAL' })).toHaveAttribute(
+      'href',
+      `altstore-pal://${ADD}`
+    )
+    expect(dialog).toHaveTextContent('AltShelf never hosts apps. Everything in it comes straight from the source.')
+  })
+})
+
+describe('on a desktop', () => {
+  it('opens a popover with no store rows, whatever the store', async () => {
+    stubScreen(DESKTOP)
+    choose('classic')
+    show(<GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet('Get Delta on your iPhone')
+
+    expect(dialog).toHaveAttribute('data-presentation', 'popover')
+    expect(await within(dialog).findByRole('button', { name: /Copy link/ })).toBeVisible()
+    expect(within(dialog).queryByRole('radio')).toBeNull()
+    expect(within(dialog).queryByRole('switch')).toBeNull()
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
+  it('keeps its panel when the window is made as narrow as an iPad, with a store chosen', async () => {
+    const turnInto = stubScreen(DESKTOP)
+    choose('classic')
+    show(<GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet('Get Delta on your iPhone')
+    await within(dialog).findByRole('button', { name: /Copy link/ })
+
+    act(() => turnInto({ width: 900 }))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+
+    // On that screen a Get goes straight to its store, and is no trigger: the panel would close with it.
+    expect(dialog).toBeInTheDocument()
+    expect(dialog).toHaveAccessibleName('Get Delta on your iPhone')
+    expect(within(dialog).getByRole('button', { name: /Copy link/ })).toBeVisible()
+  })
+
+  it('copies the address of the app’s page here', async () => {
+    stubScreen(DESKTOP)
+    const user = userEvent.setup()
+    show(<GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />)
+    await user.click(get())
+    const dialog = await sheet('Get Delta on your iPhone')
+    await user.click(await within(dialog).findByRole('button', { name: /Copy link/ }))
+
+    expect(await navigator.clipboard.readText()).toBe('https://altshelf.app/apps/com.rileytestut.Delta')
+  })
+})
+
+describe('its markup', () => {
+  it('stands beside the row’s link, and has no button inside a link', () => {
+    const view = show()
+    const link = screen.getByRole('link')
+
+    expect(within(link).queryByRole('button')).toBeNull()
+    expect(view.container.querySelector('a button, button a')).toBeNull()
+    expect(link.parentElement).toContainElement(get())
+  })
+
+  it.each([
+    ['a phone', PHONE, 'Get Delta'],
+    ['an iPad', TABLET, 'Get Delta'],
+    ['a desktop', DESKTOP, 'Get Delta on your iPhone']
+  ])('has no axe violations on %s', async (_name, device, title) => {
+    stubScreen(device)
+    show()
+    await userEvent.click(get())
+    const dialog = await sheet(title)
+    await within(dialog).findByText(/AltShelf never hosts apps/)
+
+    expect((await axe(dialog)).violations).toEqual([])
+  })
+})

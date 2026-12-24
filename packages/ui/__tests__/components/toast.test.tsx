@@ -7,12 +7,8 @@ import {
   ResponsiveDialogContent,
   ResponsiveDialogTitle
 } from '@altshelf/ui/components/responsive-dialog'
-import {
-  ResponsivePopover,
-  ResponsivePopoverContent,
-  ResponsivePopoverTitle,
-  ResponsivePopoverTrigger
-} from '@altshelf/ui/components/responsive-popover'
+import { ResponsivePopover, ResponsivePopoverTrigger } from '@altshelf/ui/components/responsive-popover'
+import { ResponsivePopoverContent, ResponsivePopoverTitle } from '@altshelf/ui/components/responsive-popover-content'
 import { toast, ToastProvider } from '@altshelf/ui/components/toast'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 

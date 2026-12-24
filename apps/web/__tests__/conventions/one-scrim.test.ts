@@ -56,7 +56,7 @@ describe('one scrim', () => {
   })
 
   it('a popover that is a sheet, which has no backdrop part, dims the page as much', () => {
-    expect(read('components/responsive-popover.tsx')).toContain('SHEET_SCRIM_CLASSNAME')
+    expect(read('components/responsive-popover-content.tsx')).toContain('SHEET_SCRIM_CLASSNAME')
     expect(read('lib/overlay.ts')).toContain('[--sheet-backdrop:var(--scrim)]')
   })
 })

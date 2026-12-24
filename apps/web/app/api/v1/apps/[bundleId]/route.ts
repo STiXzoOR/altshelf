@@ -28,7 +28,10 @@ export async function GET(request: Request, context: Context): Promise<Response>
         name: carrier.source.name,
         ...(carrier.version === undefined ? {} : { version: carrier.version }),
         canonical: carrier.canonical,
-        feedUrl: carrier.feedUrl
+        feedUrl: carrier.feedUrl,
+        kinds: carrier.kinds,
+        ...(carrier.downloadUrl === undefined ? {} : { downloadUrl: carrier.downloadUrl }),
+        ...(carrier.size === undefined ? {} : { size: carrier.size })
       }))
     })
   }

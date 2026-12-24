@@ -5,9 +5,11 @@ import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import type { Listing } from '@altshelf/constants/catalog'
 import { ItemGroup } from '@altshelf/ui/components/item'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { Pagination } from '@/components/storefront/pagination'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * How many rows one page of a source's apps holds.
@@ -35,6 +37,8 @@ interface AppListProps {
   label: string
   /** Where a row goes: the bundle id is encoded and appended, because feeds publish ids a path must escape. */
   hrefBase: string
+  /** The source whose copies these are. */
+  sourceSlug: string
 }
 
 /** What a row is searched by. Mirrors the `data-name` in `lockup.tsx`, so what the filter reads is what is shown. */
@@ -97,7 +101,7 @@ export function AppList(props: AppListProps) {
                 listing={listing}
                 size={56}
                 rule
-                pill={hub('view')}
+                action={<GetButton target={appTarget(listing, props.sourceSlug)} label={t('get')} />}
                 labelWords={labelWords}
                 href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
                 revealLabel={notices('reveal')}

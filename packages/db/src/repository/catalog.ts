@@ -57,8 +57,12 @@ export interface Carrier {
   canonical: boolean
   /** The labels of this source's copy. */
   labels: Label[]
+  /** What this source's copy can be installed by. The catalogue's own row holds every copy's between them. */
+  kinds: string[]
   /** The archive of the newest version, or `null` when that version is not an archive or there is none. */
   downloadUrl: string | null
+  /** Bytes, of the newest version. */
+  size: number | null
 }
 
 /** How a page of results is ordered. Relevance is the default, and the only one that reads the query. */
@@ -313,7 +317,9 @@ export const catalog = {
         version: row.app.latestVersion,
         canonical: row.source.id === entry.canonicalSourceId,
         labels: listingLabels(row.app, row.source),
-        downloadUrl: row.newest === null ? null : archiveUrl(row.newest)
+        kinds: row.app.kinds,
+        downloadUrl: row.newest === null ? null : archiveUrl(row.newest),
+        size: row.app.size
       }))
       .sort((left, right) => Number(right.canonical) - Number(left.canonical))
   },

@@ -2,9 +2,11 @@ import Image from 'next/image'
 import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { cn } from '@altshelf/ui/lib/utils'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { cardScreenshots } from '@/lib/card-screenshots'
 import { isOptimisableImage } from '@/lib/image-hosts'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * One result on the Apps page under a query: `apps.apple.com`'s search card (spec §20.6, the search dump of
@@ -19,7 +21,7 @@ import { isOptimisableImage } from '@/lib/image-hosts'
 interface SearchCardProps {
   listing: Listing
   href: string
-  /** The pill's word: View, because the card opens a page rather than installing anything. */
+  /** The word on its Get. */
   label: string
   /** What each label is called. */
   labelWords: Readonly<Record<Label, string>>
@@ -41,7 +43,7 @@ export function SearchCard(props: SearchCardProps) {
       <Lockup
         listing={props.listing}
         size={48}
-        pill={props.label}
+        action={<GetButton target={appTarget(props.listing)} label={props.label} />}
         href={props.href}
         labelWords={props.labelWords}
         revealLabel={props.revealLabel}

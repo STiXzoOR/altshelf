@@ -17,12 +17,17 @@ const THE_FETCHER = 'packages/indexer/src/fetcher.ts'
 /**
  * Files that call `fetch` against this site's own API, never a source.
  *
- * The browse island asks `/api/v1/search` for the next page of results, and a share card asks `/_next/image` for its
- * icons, which is how it reaches a publisher's file by the image route's rules and not its own. Both are paths on our
+ * The browse island asks `/api/v1/search` for the next page of results, a row's Get asks `/api/v1` for the app or the
+ * source it is for, and a share card asks `/_next/image` for its
+ * icons, which is how it reaches a publisher's file by the image route's rules and not its own. All are paths on our
  * origin, and the rule this test holds is about sockets to strangers. Each one is checked below to fetch a path and
  * never a URL.
  */
-const SAME_ORIGIN_FETCHERS = ['apps/web/modules/hub/browse.tsx', 'apps/web/modules/hub/og-icons.ts']
+const SAME_ORIGIN_FETCHERS = [
+  'apps/web/modules/hub/browse.tsx',
+  'apps/web/modules/hub/og-icons.ts',
+  'apps/web/modules/storefront/get-target.ts'
+]
 
 /** Where product code lives. Tests, scripts and fixtures are not shipped and are not covered. */
 const TREES = [

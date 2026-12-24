@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { storesFor } from '@altshelf/constants/stores'
+import { GetButton } from '@/components/storefront/get-flow'
 import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
 import { publisherText } from '@/i18n/publisher-text'
@@ -11,7 +12,7 @@ import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
-import { InstallActions } from '@/modules/storefront/install-actions'
+import { appTarget, isForStore, resolvedApp } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 
@@ -77,19 +78,27 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
   const words = await getTranslations('source')
   const preferences = await getTranslations('settings')
   const described = publisherText(detail.description, detail.localized, 'description', params.locale)
-  // Get is the reader's store's own link, or the note where that store cannot install this listing (ADR 0043).
-  const installable = store === 'all' || storesFor(detail.listing.kinds).includes(store)
   const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(CLIENT_KEYS[store]))].join(' · ')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
-  /** What Get hands over, on the header and on the bar a phone has once the header has gone. */
-  const get = {
-    feedUrl: source.feedUrl,
-    downloadUrl: detail.latest?.downloadUrl,
-    label: words('get'),
-    title: words('installApp', { name: detail.listing.app.name }),
-    store
-  }
+  // This source's copy and no other's.
+  const target = appTarget(detail.listing, source.slug)
+  const resolved = resolvedApp(detail.listing.app, href, [
+    {
+      source,
+      canonical: true,
+      labels: detail.listing.app.labels,
+      kinds: detail.listing.kinds,
+      installHref: href,
+      feedUrl: source.feedUrl,
+      ...(detail.latest === undefined ? {} : { version: detail.latest.version }),
+      ...(detail.latest?.downloadUrl === undefined ? {} : { downloadUrl: detail.latest.downloadUrl }),
+      ...(detail.latest?.size === undefined ? {} : { size: detail.latest.size })
+    }
+  ])
+  // Get goes straight to the reader's store, or the note stands where it cannot install this listing (ADR 0043).
+  const installable = isForStore(resolved, store)
+  const get = await getTranslations('get')
 
   return (
     <StorefrontChrome
@@ -105,14 +114,21 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
           backHref={`/sources/${source.slug}`}
           actions={
             installable ? (
-              <InstallActions {...get} tone='tint' />
-            ) : (
+              <GetButton target={target} resolved={resolved} label={words('get')} tone='header' />
+            ) : store === 'all' ? null : (
               <span data-slot='unavailable' className='text-body'>
                 {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
               </span>
             )
           }
-          barAction={installable ? <InstallActions {...get} /> : undefined}
+          note={
+            !installable
+              ? undefined
+              : store === 'all'
+                ? get('opensInAny')
+                : get('opensIn', { store: t(CLIENT_KEYS[store]) })
+          }
+          barAction={installable ? <GetButton target={target} resolved={resolved} label={words('get')} /> : undefined}
           share={
             <ShareButton
               tone='tint'
@@ -136,6 +152,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
         moreFrom={{
           title: t('moreFrom', { name: source.name }),
           listings,
+          sourceSlug: source.slug,
           hrefFor: (id) => `/sources/${source.slug}/apps/${encodeURIComponent(id)}`
         }}
         reportHref={reportHref(source.slug, source.feedUrl)}

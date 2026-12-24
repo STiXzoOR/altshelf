@@ -2,7 +2,6 @@ import type * as React from 'react'
 import type { Listing } from '@altshelf/constants/catalog'
 import { type Label, WARNING_LABELS } from '@altshelf/constants/labels'
 import { Badge } from '@altshelf/ui/components/badge'
-import { buttonVariants } from '@altshelf/ui/components/button'
 import { Item, ItemContent } from '@altshelf/ui/components/item'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
@@ -16,8 +15,6 @@ import { IntentLink } from '@/components/storefront/intent-link'
  * invalid markup and axe would fail it as `nested-interactive`. That is the `action`, and it is also the control that
  * lifts the blur on a mature icon, so with either of them the root is a `div` around the link. The link then covers the
  * whole row, and the two stand over it.
- *
- * `pill` is the same control as words, for a row whose link is all there is to press: a `span`, the link's own words.
  *
  * `ItemTitle` and `ItemDescription` are deliberately not used: both carry `text-sm`, and overriding a registry font size
  * on every row is how a component ends up owning a type scale.
@@ -34,9 +31,7 @@ interface LockupProps {
   heading?: boolean | undefined
   /** The position on a ranked shelf. */
   rank?: number | undefined
-  /** The control's word when the row's link is all it does. Left out when there is an `action`. */
-  pill?: string | undefined
-  /** A control of its own, beside the link. */
+  /** Its Get, beside the link. */
   action?: React.ReactNode
   /** What each label is called, in the reader's words. */
   labelWords: Readonly<Record<Label, string>>
@@ -145,18 +140,6 @@ export function Lockup(props: LockupProps) {
         )}
         <LabelBadges labels={app.labels} labelWords={props.labelWords} tone={props.tone} />
       </ItemContent>
-      {props.pill === undefined || props.action !== undefined ? null : (
-        <span
-          data-slot='lockup-action'
-          className={cn(
-            buttonVariants({ variant: isOnColour ? 'glass' : 'pill', size: 'pill' }),
-            // Words in a card that is the link itself: the press goes through them.
-            props.href === undefined && 'pointer-events-none'
-          )}
-        >
-          {props.pill}
-        </span>
-      )}
     </>
   )
 
@@ -210,7 +193,8 @@ export function Lockup(props: LockupProps) {
         {body}
       </Item>
       {props.action === undefined ? null : (
-        <div data-slot='lockup-action' className='relative z-1 shrink-0'>
+        // A Get leaves itself out where the reader's store cannot install the app, and its gap goes with it.
+        <div data-slot='lockup-action' className='relative z-1 shrink-0 empty:hidden'>
           {props.action}
         </div>
       )}

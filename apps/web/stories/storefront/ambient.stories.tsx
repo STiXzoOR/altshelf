@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { CLIP, DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { GetButton } from '@/components/storefront/get-flow'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * The page wash and the strip it follows. The wash measures against the chrome's root, which the decorator stands in
@@ -33,7 +35,7 @@ const meta: Meta<typeof Ambient> = {
             priority={index === 0}
             level={2}
             eyebrow='Featured'
-            pill='View'
+            action={<GetButton target={appTarget(listing)} label='Get' tone='clear' />}
             labelWords={LABEL_WORDS}
             href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
           />

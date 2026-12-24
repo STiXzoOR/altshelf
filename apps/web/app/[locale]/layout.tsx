@@ -17,6 +17,7 @@ import { siteUrl } from '@/lib/site'
 import { QueryProvider } from '@/modules/hub/query-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
+import { Get } from '@/modules/storefront/get'
 import '../../styles/globals.css'
 
 export const metadata: Metadata = {
@@ -122,7 +123,8 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
                   cacheOnNavigation={false}
                   reloadOnOnline={false}
                 >
-                  {props.children}
+                  {/* One flow for every Get there is, whichever row it is on (redesign §7.1). */}
+                  <Get loadsWhenIdle>{props.children}</Get>
                 </SerwistProvider>
                 <DeferredImages />
                 <Toaster label={nav('notifications')} closeLabel={nav('close')} />

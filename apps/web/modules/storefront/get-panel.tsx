@@ -1,0 +1,275 @@
+'use client'
+
+import * as React from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
+import { useQuery } from '@tanstack/react-query'
+import type { StoreId, Trust } from '@altshelf/constants/catalog'
+import { ResponsivePopoverContent } from '@altshelf/ui/components/responsive-popover-content'
+import { AppIcon } from '@/components/storefront/app-icon'
+import type { GetEngine, GetPanelProps, GetRequest } from '@/components/storefront/get-flow'
+import { ComputerPanel, GetHead, GetWaiting, StoreChoice } from '@/components/storefront/get-panel'
+import { SourceIcon } from '@/components/storefront/source-icon'
+import { useStore } from '@/hooks/use-store'
+import { formatSize } from '@/i18n/size'
+import { confirmCopy } from '@/lib/confirm-copy'
+import { siteUrl } from '@/lib/site'
+import { getQueryClient } from '@/modules/hub/query-client'
+import {
+  copyFor,
+  type GetCopy,
+  linkFor,
+  recommendedOf,
+  type ResolvedTarget,
+  storesOf
+} from '@/modules/storefront/get-links'
+import { targetQuery } from '@/modules/storefront/get-target'
+
+/** Each store by its full name, in the `app` namespace. */
+const NAME_KEYS = {
+  pal: 'clientPal',
+  classic: 'clientClassic',
+  sidestore: 'clientSidestore',
+  feather: 'clientFeather',
+  livecontainer: 'clientLivecontainer'
+} as const satisfies Readonly<Record<StoreId, string>>
+
+/** What happens to an app in each. */
+const LINE_KEYS = {
+  pal: 'palLine',
+  classic: 'classicLine',
+  sidestore: 'sidestoreLine',
+  feather: 'featherLine',
+  livecontainer: 'livecontainerLine'
+} as const satisfies Readonly<Record<StoreId, string>>
+
+const TRUST_KEYS = {
+  official: 'trustOfficial',
+  developer: 'trustDeveloper',
+  community: 'trustCommunity',
+  unverified: 'trustUnverified'
+} as const satisfies Readonly<Record<Trust, string>>
+
+/** Half of all sources call themselves one, and "the Quantum Source source" says it twice. */
+const NAMES_ITSELF = /source|repo|quelle/i
+
+interface PanelIconProps {
+  resolved: ResolvedTarget
+}
+
+function PanelIcon(props: PanelIconProps) {
+  const notices = useTranslations('notices')
+  const head = props.resolved
+  const icon = head.iconUrl === undefined ? {} : { iconUrl: head.iconUrl }
+
+  if (head.kind === 'source') {
+    return (
+      <SourceIcon
+        source={{
+          slug: '',
+          name: head.name,
+          trust: head.trust,
+          flags: [],
+          health: 'healthy',
+          appCount: head.appCount,
+          ...icon
+        }}
+      />
+    )
+  }
+  return (
+    <AppIcon
+      app={{
+        bundleId: '',
+        name: head.name,
+        labels: [],
+        ...icon,
+        ...(head.sensitive === true ? { sensitive: true } : {})
+      }}
+      size='card'
+      revealLabel={notices('reveal')}
+    />
+  )
+}
+
+/** The panel, in whichever shell the page opened, written from what it was opened for. */
+function GetPanel(props: GetPanelProps) {
+  const t = useTranslations('get')
+
+  return (
+    <ResponsivePopoverContent<GetRequest>
+      closeLabel={t('close')}
+      align='start'
+      sideOffset={10}
+      // In the middle of the head's icon, 52 on a sheet and an iPad and 40 on a desktop.
+      closeClassName='top-8.5 end-5 bg-clip-border tablet:top-7.25 tablet:end-5.75 desktop:top-5.75 desktop:end-5.75'
+      className='w-[min(380px,calc(100vw-48px))] gap-3.5 p-5'
+    >
+      {(state) => (state.payload === undefined ? null : <Inside {...props} request={state.payload} />)}
+    </ResponsivePopoverContent>
+  )
+}
+
+interface InsideProps extends GetPanelProps {
+  request: GetRequest
+}
+
+/** What it is about, then what the reader's device can do with it. */
+function Inside(props: InsideProps) {
+  const t = useTranslations('get')
+  const target = props.request.target
+  const query = useQuery({ ...targetQuery(target), enabled: props.request.resolved === undefined })
+  const resolved = props.request.resolved ?? query.data
+  const isDesktop = props.device === 'desktop'
+  const title = t(target.kind === 'source' ? 'addTitle' : isDesktop ? 'scanTitle' : 'title', { name: target.name })
+
+  if (resolved === undefined) {
+    return (
+      <>
+        <GetHead title={title} />
+        <GetWaiting
+          words={{ loading: t('loading'), failed: t('failed'), retry: t('retry') }}
+          hasFailed={query.isError && !query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      </>
+    )
+  }
+
+  return isDesktop ? (
+    <OnComputer title={title} resolved={resolved} />
+  ) : (
+    <OnDevice key={resolved.pagePath} title={title} resolved={resolved} onOpen={props.onOpen} />
+  )
+}
+
+interface KnownProps {
+  title: string
+  resolved: ResolvedTarget
+}
+
+interface OnDeviceProps extends KnownProps, Pick<GetPanelProps, 'onOpen'> {}
+
+interface Facts {
+  detailOf: (resolved: ResolvedTarget, copy: GetCopy | null) => string
+  footnoteOf: (resolved: ResolvedTarget, copy: GetCopy | null) => string
+}
+
+/** The words that say what a target is and where it comes from. */
+function useFacts(): Facts {
+  const t = useTranslations('get')
+  const app = useTranslations('app')
+  const source = useTranslations('source')
+  const format = useFormatter()
+
+  return {
+    detailOf: (resolved, copy) =>
+      (resolved.kind === 'source'
+        ? [source(TRUST_KEYS[resolved.trust]), source('appCount', { count: resolved.appCount })]
+        : [
+            copy?.version === undefined ? '' : app('versionLabel', { version: copy.version }),
+            copy?.size === undefined ? '' : formatSize(format, copy.size)
+          ]
+      )
+        .filter(Boolean)
+        .join(' · '),
+    footnoteOf: (resolved, copy) => {
+      if (resolved.kind === 'source' || copy === null) {
+        return t('sourceFootnote')
+      }
+      return t(NAMES_ITSELF.test(copy.sourceName) ? 'footnoteNamed' : 'footnote', {
+        name: resolved.name,
+        source: copy.sourceName
+      })
+    }
+  }
+}
+
+function OnDevice(props: OnDeviceProps) {
+  const t = useTranslations('get')
+  const names = useTranslations('app')
+  const [, setStore] = useStore()
+  const [picked, setPicked] = React.useState<StoreId>()
+  const [isKept, setIsKept] = React.useState(true)
+  const facts = useFacts()
+
+  const resolved = props.resolved
+  const stores = storesOf(resolved)
+  const store = picked ?? stores[0]
+  const href = store === undefined ? null : linkFor(store, resolved)
+  const copy = store === undefined || resolved.kind === 'source' ? null : copyFor(store, resolved)
+
+  function follow(to: StoreId, link: string): void {
+    if (isKept) {
+      setStore(to)
+    }
+    props.onOpen(to, link)
+  }
+
+  return (
+    <>
+      <GetHead title={props.title} detail={facts.detailOf(resolved, copy)} icon={<PanelIcon resolved={resolved} />} />
+      {store === undefined || href === null ? null : (
+        <StoreChoice
+          label={t(resolved.kind === 'app' ? 'installWith' : 'addTo')}
+          options={stores.map((id) => ({
+            store: id,
+            name: names(NAME_KEYS[id]),
+            line: t(resolved.kind === 'app' ? LINE_KEYS[id] : 'addLine')
+          }))}
+          value={store}
+          onValueChange={setPicked}
+          rememberLabel={t('remember')}
+          isKept={isKept}
+          onKeptChange={setIsKept}
+          openLabel={t('open', { store: names(NAME_KEYS[store]) })}
+          href={href}
+          onOpen={() => follow(store, href)}
+          footnote={facts.footnoteOf(resolved, copy)}
+        />
+      )}
+    </>
+  )
+}
+
+function OnComputer(props: KnownProps) {
+  const t = useTranslations('get')
+  const facts = useFacts()
+  const resolved = props.resolved
+  const copy = recommendedOf(resolved)
+
+  return (
+    <>
+      <GetHead title={props.title} detail={facts.detailOf(resolved, copy)} icon={<PanelIcon resolved={resolved} />} />
+      <ComputerPanel
+        heading={t('onThisComputer')}
+        copyLabel={t('copyLink')}
+        copyLine={t('copyLine')}
+        address={siteUrl(resolved.pagePath)}
+        onCopied={() => void confirmCopy(t('copied'))}
+        footnote={facts.footnoteOf(resolved, copy)}
+      />
+    </>
+  )
+}
+
+function prepare(request: GetRequest): void {
+  if (request.resolved === undefined) {
+    void getQueryClient().prefetchQuery(targetQuery(request.target))
+  }
+}
+
+function linkOf(store: StoreId, request: GetRequest): string | null | Promise<string | null> {
+  const client = getQueryClient()
+  const query = targetQuery(request.target)
+  const known = request.resolved ?? client.getQueryData(query.queryKey)
+
+  return known === undefined
+    ? client.fetchQuery(query).then(
+        (resolved) => linkFor(store, resolved),
+        () => null
+      )
+    : linkFor(store, known)
+}
+
+/** What the page's Gets load after the page. */
+export const getEngine: GetEngine = { Panel: GetPanel, prepare, linkOf }

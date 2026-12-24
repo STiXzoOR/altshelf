@@ -2640,30 +2640,34 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - Task 16: `Carrier.downloadUrl` and `SourceDetail.hasPalApp`.
   - Task 31: `Lockup`'s `action` slot.
   - Task 35: `ResponsivePopover` and `useDeviceClass`. Every Get that opens it is a `ResponsivePopoverTrigger` with the
-    provider's `controller` and the `GetTarget` as its `payload`. It opens on the press and loads inside, and has a
-    `ResponsivePopoverTitle` while it loads too. A Get that goes straight to its store is a plain button. So
-    `useGetFlow` hands out the controller, and the `open(target, anchor)` below falls away (2026-12-24): opened from
-    code beside an element, the popover knows no trigger, so it neither toggles nor marks the right row.
-- Produces, all from `get-flow.tsx`:
-  - `GetFlowProvider(props: { words: GetWords; children: ReactNode })`.
-  - `GetButton(props: { target: GetTarget; label: string; resolved?: ResolvedTarget; tone?: 'list' | 'clear' | 'tinted'; className?: string })`.
-  - `useGetFlow(): { open(target: GetTarget, anchor: Element, resolved?: ResolvedTarget): void }`.
-  - `type GetTarget = { kind: 'app'; bundleId: string; source?: string } | { kind: 'source'; slug: string }`.
-  - `interface ResolvedTarget { name: string; pagePath: string; kinds: readonly Kind[]; copies: readonly GetCopy[]; hasPalApp?: boolean }`.
-  - `interface GetCopy { slug: string; sourceName: string; canonical: boolean; feedUrl: string; downloadUrl?: string; kinds: readonly Kind[] }`.
+    provider's `controller` and `{ target, resolved }` as its `payload`. It opens on the press and loads inside, and has
+    a `ResponsivePopoverTitle` while it loads too. A Get that goes straight to its store is a plain button.
+- Produces, from `get-flow.tsx`, as built (2026-12-24):
+  - `GetFlowProvider(props: { words: GetWords; engine: () => Promise<GetEngine>; loadsWhenIdle?: boolean; children: ReactNode })`.
+    It holds the controller. The engine is what no page has in its first load: the panel, and what works out a store's
+    link. It comes once the page is idle or with the first touch.
+  - `GetButton(props: { target: GetTarget; label: string; resolved?: ResolvedTarget; tone?: 'list' | 'clear' | 'header'; name?: string; className?: string })`.
+    Nothing opens the panel from code, so there is no public `useGetFlow`.
+  - `getEngine` in `modules/storefront/get-panel.tsx`, and `Get` in `modules/storefront/get.tsx`, the provider with its
+    words, for the layout.
 - Produces, from `get-links.ts`:
+  - `type GetTarget`: an app by `bundleId`, `name`, `kinds` and maybe the one `source` whose copy is meant, or a source
+    by `slug` and `name`. `appTarget(listing, source?)` makes a row's.
+  - `type ResolvedTarget = ResolvedApp | ResolvedSource`, told apart by `kind`; an app has `copies: readonly GetCopy[]`,
+    a source its `feedUrl` and `hasPalApp`. `resolvedApp` and `resolvedSource` make them for a page that knows them.
   - `linkFor(store: StoreId, target: ResolvedTarget): string | null`.
   - `copyFor(store: StoreId, target: ResolvedTarget): GetCopy | null`, which picks the canonical copy first and then the
     first copy whose kinds the store installs.
 
-- [ ] If the sheet lists copies with their labels, their rows stand on a solid `bg-card` group: amber on bare glass
+- [x] If the sheet lists copies with their labels, their rows stand on a solid `bg-card` group: amber on bare glass
       falls to 3.5:1 over dark art. The contrast test covers that ground.
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
-      and a glyph at 3:1.
-- [ ] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+      and a glyph at 3:1. (Held already by `token-contrast.test.ts`, for a card's foot and a header, where these Gets
+      are.)
+- [x] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two
       sources carrying `com.example.app`, one with kinds `['ipa']` and one with `['pal']`. Assert each carrier's
       `kinds`. (Skip this test if Task 16 already returns them.)
-- [ ] Failing test, `get-links.test.ts`, under "a store's link for a resolved app":
+- [x] Failing test, `get-links.test.ts`, under "a store's link for a resolved app":
   - `classic` gives `altstore-classic://source?url=https%3A%2F%2Ffeed.example%2Fapps.json`.
   - `feather` gives `feather://install/https://cdn.example/app-1.2.ipa` (raw, not encoded).
   - `livecontainer` gives `livecontainer://install?url=https%3A%2F%2Fcdn.example%2Fapp-1.2.ipa`.
@@ -2671,19 +2675,19 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `feather` on a copy whose download URL is `http://…` is `null`, since §7.2 drops a non-https URL at the flow.
   - `copyFor` prefers the canonical copy and falls back to the first installable one.
   - For a source target, `feather` is `null` when `hasPalApp` is true, and `livecontainer` is still a source link.
-- [ ] Failing test, `get-flow.test.tsx`:
+- [x] Failing test, `get-flow.test.tsx`:
   - "under every store a tap on a row's Get opens one sheet titled with the app's name and lists only the stores that
     can install it" (`STORE_IDS` filtered by `storesFor`).
   - "turning on Remember my choice and opening sets the store cookie".
   - "on a desktop a tap opens the popover with no store rows" (`useDeviceClass` stubbed to `'desktop'`).
   - "the row and its Get are siblings: no button inside a link".
   - axe clean.
-- [ ] Run them and see them fail: `pnpm --filter @altshelf/db test __tests__/repository/catalog.test.ts`, then
+- [x] Run them and see them fail: `pnpm --filter @altshelf/db test __tests__/repository/catalog.test.ts`, then
       `pnpm --filter @altshelf/web test __tests__/modules/storefront/get-links.test.ts __tests__/components/storefront/get-flow.test.tsx`.
-- [ ] `catalog.carriers` returns `apps.kinds`, beside Task 16's `downloadUrl`. `CarrierView` gains
+- [x] `catalog.carriers` returns `apps.kinds`, beside Task 16's `downloadUrl`. `CarrierView` gains
       `kinds: readonly Kind[]` and `downloadUrl?: string`. `carrierSchema` gains `kinds` and `downloadUrl`;
       `sourceDetailSchema` gains `hasPalApp`. `api-reference.tsx` documents both.
-- [ ] `get-flow.tsx`, a client component, with one provider mounted in `app/[locale]/layout.tsx` inside `QueryProvider`.
+- [x] `get-flow.tsx`, a client component, with one provider mounted in `app/[locale]/layout.tsx` inside `QueryProvider`.
       The layout passes `GetWords` built from `getTranslations('get')`; no component imports the translation runtime. On
       a tap:
   - `queryClient.fetchQuery(['get-target', target])` reads `/api/v1/apps/<id>` or `/api/v1/sources/<slug>` unless
@@ -2695,19 +2699,19 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
     my choice" (shadcn `switch`), the tinted primary "Open in <store>" (an `<a href>` to the deep link, never routed)
     and "Copy link" (the AltShelf page address, `siteUrl(pagePath)`).
   - "Remember my choice" sets the store through `useStore` before following the link.
-- [ ] The app page hero, the source page's Add, the source's app page and `AvailableFrom`'s `installFor` render
+- [x] The app page hero, the source page's Add, the source's app page and `AvailableFrom`'s `installFor` render
       `GetButton` with `resolved`. Every `Lockup` call site fills `action` with
       `<GetButton target={{ kind: 'app', bundleId }} …/>` in place of the `pill` words; `grep -rn "pill=" apps/web`
       finds none left. Delete `InstallActions`, `ActionSheet` and their tests and story; the `CLIENT_FOR` map goes with
       them.
-- [ ] Messages (en-GB, then de) in a new `get` namespace:
+- [x] Messages (en-GB, then de) in a new `get` namespace:
   - `title` "Get {name}"; `addTitle` "Add {name}";
   - `remember` "Remember my choice"; `open` "Open in {store}";
   - `copyLink` "Copy link"; `copied` "Copied";
   - `footnote` "AltShelf never hosts apps. {name} comes straight from {source}."
-- [ ] Run them and see them pass; then the story (a lockup row with the flow at 390, 1180 touch and 1440 in both
+- [x] Run them and see them pass; then the story (a lockup row with the flow at 390, 1180 touch and 1440 in both
       schemes); `pnpm check`.
-- [ ] Commit: `feat(web): one Get flow per page, from the app page or any lockup`, then run `pnpm plan:status`.
+- [x] Commit: `feat(web): one Get flow per page, from the app page or any lockup`, then run `pnpm plan:status`.
 
 ### Task 41: Opening — the toast and the pill's spinner
 

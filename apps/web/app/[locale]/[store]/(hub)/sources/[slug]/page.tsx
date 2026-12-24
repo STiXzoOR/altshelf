@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Listing } from '@altshelf/constants/catalog'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { GetButton } from '@/components/storefront/get-flow'
 import { NoticeGate } from '@/components/storefront/notice-gate'
 import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
@@ -10,13 +11,22 @@ import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
-import { InstallActions } from '@/modules/storefront/install-actions'
+import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
+
+/** The stores by their full names, in the `app` namespace. */
+const CLIENT_KEYS = {
+  pal: 'clientPal',
+  classic: 'clientClassic',
+  sidestore: 'clientSidestore',
+  feather: 'clientFeather',
+  livecontainer: 'clientLivecontainer'
+} as const
 
 /** How many Today cards a source's Featured shelf holds when the publisher chose none. */
 const FEATURED_FALLBACK = 6
@@ -108,15 +118,11 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
 
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
-  const installTitle = t('addToClientTitle', { name: source.name })
-  /** What Add hands over, on the header and on the bar a phone has once the header has gone. */
-  const add = {
-    feedUrl: source.feedUrl,
-    hasPalApp: source.hasPalApp,
-    label: t('addToClient'),
-    title: installTitle,
-    store
-  }
+  const target: GetTarget = { kind: 'source', slug: source.slug, name: source.name }
+  const resolved = resolvedSource(source)
+  const get = await getTranslations('get')
+  const app = await getTranslations('app')
+  const isAddable = isForStore(resolved, store)
 
   return (
     <StorefrontChrome
@@ -130,8 +136,23 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
           source={source}
           listings={listings}
           appCount={appCount}
-          actions={<InstallActions {...add} tone='tint' />}
-          barAction={<InstallActions {...add} />}
+          actions={
+            isAddable ? (
+              <GetButton target={target} resolved={resolved} label={get('add')} tone='header' />
+            ) : store === 'all' ? null : (
+              <span data-slot='unavailable' className='text-body'>
+                {app('unavailableOn', { store: app(CLIENT_KEYS[store]) })}
+              </span>
+            )
+          }
+          note={
+            !isAddable
+              ? undefined
+              : store === 'all'
+                ? get('addsToAny')
+                : get('addsTo', { store: app(CLIENT_KEYS[store]) })
+          }
+          barAction={isAddable ? <GetButton target={target} resolved={resolved} label={get('add')} /> : undefined}
           share={
             <ShareButton
               tone='tint'
@@ -167,13 +188,9 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
             title={t('appsEmptyTitle')}
             body={t('appsEmptyBody')}
             action={
-              <InstallActions
-                feedUrl={source.feedUrl}
-                hasPalApp={source.hasPalApp}
-                label={t('addAnyway')}
-                title={installTitle}
-                store={store}
-              />
+              isAddable ? (
+                <GetButton target={target} resolved={resolved} label={t('addAnyway')} name={t('addAnyway')} />
+              ) : undefined
             }
           />
         }

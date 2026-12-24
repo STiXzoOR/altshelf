@@ -36,13 +36,13 @@ describe('flagged artwork across the hub', () => {
     // page does, and blurring only one of them is the same as blurring none.
     // The artwork carries an empty `alt` — it is decoration beside the name, not a second copy of it — so it is
     // found by its slot rather than by a role.
-    const view = render(<Lockup listing={FLAGGED} size={56} pill='Get' labelWords={LABEL_WORDS} href='/apps/x' />)
+    const view = render(<Lockup listing={FLAGGED} size={56} labelWords={LABEL_WORDS} href='/apps/x' />)
 
     expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).not.toBeNull()
   })
 
   it('leaves unflagged artwork alone', () => {
-    const view = render(<Lockup listing={DELTA} size={56} pill='Get' labelWords={LABEL_WORDS} href='/apps/x' />)
+    const view = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} href='/apps/x' />)
 
     expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).toBeNull()
   })
@@ -52,7 +52,7 @@ describe('flagged artwork across the hub', () => {
       <Lockup
         listing={FLAGGED}
         size={56}
-        pill='Get'
+
         labelWords={LABEL_WORDS}
         href='/apps/x'
         revealLabel='Show this artwork'
@@ -64,8 +64,9 @@ describe('flagged artwork across the hub', () => {
 })
 
 describe('the hub notice gate', () => {
-  it('opens a notice for every flag the carriers between them carry', async () => {
-    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked'] }) })
+  it('opens a notice for what the recommended copy is labelled', async () => {
+    const [carrier] = CANONICAL.carriers
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, carriers: [{ ...carrier!, labels: ['tweaked'] }] }) })
     render(
       await AppPage({
         params: Promise.resolve({ locale: 'en-GB', store: 'all', bundleId: 'com.rileytestut.Delta' }),
@@ -73,7 +74,7 @@ describe('the hub notice gate', () => {
       })
     )
 
-    expect(await screen.findByText(/labelled the sources carrying this app Tweaked/)).toBeInTheDocument()
+    expect(await screen.findByText(/recommends a copy labelled Tweaked/)).toBeInTheDocument()
   })
 
   it('opens no notice for an app nobody flagged', async () => {

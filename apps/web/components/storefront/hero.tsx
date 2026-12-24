@@ -43,6 +43,8 @@ interface HeroProps {
   icon: React.ReactNode
   /** The Get or Add control. */
   actions?: React.ReactNode
+  /** What that opens, in one line beside it: "Opens in AltStore PAL". */
+  note?: string | undefined
   /** Share: in the corner of a phone, at the far end of the row elsewhere. */
   share?: React.ReactNode
   /** The way back, in a phone's other corner. An iPad and a desktop have the chrome's bar for it. */
@@ -160,6 +162,14 @@ export function Hero(props: HeroProps) {
               className='mt-3 flex w-full items-center justify-center gap-3 tablet:justify-start desktop:justify-start'
             >
               {props.actions}
+              {props.note === undefined ? null : (
+                <span
+                  data-slot='hero-note'
+                  className='max-w-[16ch] text-start text-xs/4 text-white/80 desktop:max-w-none desktop:text-callout'
+                >
+                  {props.note}
+                </span>
+              )}
               {props.share === undefined ? null : (
                 <div data-slot='hero-share' className='ms-auto phone:absolute phone:end-4 phone:product-corner'>
                   {props.share}
