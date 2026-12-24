@@ -111,7 +111,7 @@ the key colour as its default, so a page with no publisher colour shows AltShelf
 
 Safari floats the clock and its address bar over the page, and the page's art goes on under both. It paints a flat strip
 there instead when it finds the wrong thing at an edge of the screen, and only real Safari shows it, on a device or in
-the simulator. Measured on 2026-12-24:
+the simulator. Measured on 2026-12-24, on iOS 27.0:
 
 - An open popover does it, even an empty one. The toasts' region is one, so it is `display: none` until it holds a
   toast.
