@@ -56,6 +56,9 @@ const meta: Meta<typeof StorefrontSidebar> = {
           sources: 'Sources',
           closest: 'Closest matches',
           nothing: (query) => `Nothing for “${query}”`,
+          unreachable: 'The search couldn’t be reached',
+          offline: 'You’re offline',
+          retry: 'Try again',
           count: (count) => `${count} suggestions`
         },
         categories: [

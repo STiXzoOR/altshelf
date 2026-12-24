@@ -9,6 +9,7 @@ import { GAMES_HREF } from '@/modules/shell/tabs'
 /** What a search of the whole catalogue suggests with, in the reader's words. Games are a tab, and a category all the same. */
 export function useSuggestions(): Suggestions {
   const t = useTranslations('hub')
+  const offline = useTranslations('pwa')
   const categories = useCategoryGroup()
 
   return {
@@ -20,6 +21,9 @@ export function useSuggestions(): Suggestions {
       sources: t('sources'),
       closest: t('closestMatches'),
       nothing: (query) => t('nothingFor', { query }),
+      unreachable: t('searchUnreachable'),
+      offline: offline('offlineTitle'),
+      retry: t('retry'),
       count: (count) => t('suggestionsCount', { count })
     },
     categories: [{ href: GAMES_HREF, label: t('games'), icon: categoryIcon('games') }, ...categories.items]

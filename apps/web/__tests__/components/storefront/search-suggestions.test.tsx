@@ -47,6 +47,7 @@ beforeEach(() => {
   body = answer()
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   server.resetHandlers()
   localStorage.clear()
 })
@@ -61,6 +62,9 @@ const SUGGESTIONS = {
     sources: 'Sources',
     closest: 'Closest matches',
     nothing: (query: string) => `Nothing for “${query}”`,
+    unreachable: 'The search couldn’t be reached',
+    offline: 'You’re offline',
+    retry: 'Try again',
     count: (count: number) => `${count} suggestions`
   },
   categories: [
@@ -264,14 +268,64 @@ describe('search suggestions', () => {
     expect(await screen.findByText('Nothing for “zzz”')).toBeInTheDocument()
   })
 
-  it('keeps quiet when the request fails', async () => {
+  it('says so when the request fails, keeps no suggestion for other words, and tries again', async () => {
+    render(field)
+    const user = await type('del')
+    await screen.findByRole('group', { name: 'Top hits' })
+    server.use(http.get('/api/v1/search', () => new HttpResponse(null, { status: 429 }), { once: true }))
+    await user.type(await loaded(), 'xyz')
+
+    const failed = await screen.findByRole('group', { name: 'The search couldn’t be reached' })
+    expect(screen.queryByRole('group', { name: 'Top hits' })).toBeNull()
+    expect(screen.queryByText(/Nothing for/)).toBeNull()
+
+    // From the keyboard, because Tab would leave the field and close the panel.
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(within(failed).getByRole('option')).toHaveAttribute('data-highlighted'))
+    await user.keyboard('{Enter}')
+
+    await screen.findByRole('group', { name: 'Top hits' })
+    expect(await loaded()).toHaveValue('delxyz')
+    expect(new URLSearchParams(asked.at(-1)).get('q')).toBe('delxyz')
+  })
+
+  it('says without a network that the reader is offline, and still has their own searches', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     server.use(http.get('/api/v1/search', () => HttpResponse.error()))
     remember('zzz top')
     render(field)
     await type('zzz')
 
-    await screen.findByRole('group', { name: 'Recent' })
+    await screen.findByRole('group', { name: 'You’re offline' })
+    expect(options('Recent')).toEqual([['zzz top', '/apps?q=zzz+top']])
+  })
+
+  it('claims nothing of a word that is still being composed, which it has not asked about', async () => {
+    body = answer({ results: [], total: 0, sources: [], sourcesTotal: 0 })
+    render(field)
+    await userEvent.click(plain())
+    const input = (await loaded()) as HTMLInputElement
+    fireEvent.compositionStart(input)
+    fireEvent.input(input, { target: { value: 'か' }, isComposing: true, inputType: 'insertCompositionText' })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+
+    expect(asked).toEqual([])
     expect(screen.queryByText(/Nothing for/)).toBeNull()
+
+    fireEvent.compositionEnd(input)
+    expect(await screen.findByText('Nothing for “か”')).toBeInTheDocument()
+    expect(asked).toHaveLength(1)
+  })
+
+  it('keeps what was there while the next request runs, marked busy', async () => {
+    render(field)
+    const user = await type('del')
+    await screen.findByRole('group', { name: 'Top hits' })
+    server.use(http.get('/api/v1/search', () => new Promise<never>(() => {})))
+    await user.type(await loaded(), 't')
+
+    await waitFor(() => expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true'))
+    expect(options('Top hits')).toHaveLength(1)
   })
 
   it('shows no picture of a mature app', async () => {

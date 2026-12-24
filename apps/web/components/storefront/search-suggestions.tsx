@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Clock01Icon } from '@hugeicons/core-free-icons'
+import { Clock01Icon, RefreshIcon, WifiOff01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import type { AppView, Listing, SourceView } from '@altshelf/constants/catalog'
 import {
@@ -19,6 +19,7 @@ import { useAsyncOptions } from '@altshelf/ui/hooks/use-async-options'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { SourceIcon } from '@/components/storefront/source-icon'
+import { useOnline } from '@/hooks/use-online'
 import { useRecentSearches } from '@/hooks/use-recent-searches'
 import { useStore } from '@/hooks/use-store'
 import { fromApiListing, fromApiSource } from '@/modules/hub/api-listing'
@@ -27,6 +28,9 @@ import { resultHref } from '@/modules/hub/result-href'
 
 /** Long enough that a word typed at a normal speed is one request, and short enough to feel like an answer. */
 const DEBOUNCE_MS = 250
+
+/** The one suggestion that is no link: it asks again. */
+const RETRY = 'retry'
 
 const RECENT_WHILE_TYPING = 3
 const CATEGORIES = 3
@@ -43,6 +47,10 @@ export interface SuggestionWords {
   /** Over the apps in place of `topHits`, when their names are only near what was typed. */
   closest: string
   nothing: (query: string) => string
+  /** Where a request was not answered, which says nothing about the words. */
+  unreachable: string
+  offline: string
+  retry: string
   /** Read out when the typing pauses. */
   count: (count: number) => string
 }
@@ -127,7 +135,10 @@ export function SearchSuggestions(props: SearchSuggestionsProps) {
   const [isAsked, setAsked] = React.useState(false)
   const [group, setGroup] = React.useState<Element | null>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
+  /** Set as Try again is chosen, which would otherwise close the pane it is in. */
+  const isRetrying = React.useRef(false)
   const [store] = useStore()
+  const isOnline = useOnline()
   const searches = useRecentSearches()
 
   const hits = useAsyncOptions<Hit>(
@@ -173,10 +184,15 @@ export function SearchSuggestions(props: SearchSuggestionsProps) {
     typed === ''
       ? []
       : props.suggestions.categories.filter((category) => isIn(category.label, typed)).slice(0, CATEGORIES)
-  const apps = typed === '' ? [] : hits.items.filter((hit) => hit.kind === 'app')
-  const sources = typed === '' ? [] : hits.items.filter((hit) => hit.kind === 'source')
+  const hasFailed = typed !== '' && hits.status === 'error'
+  // The last answer stays while the next is on its way. After a failure it is an answer to other words.
+  const found = typed === '' || hasFailed ? [] : hits.items
+  const apps = found.filter((hit) => hit.kind === 'app')
+  const sources = found.filter((hit) => hit.kind === 'source')
   const count = recent.length + categories.length + apps.length + sources.length
-  const isNothing = count === 0 && typed !== '' && hits.status === 'idle'
+  // Only of words that were asked about: a word still being composed is in the field and in no request.
+  const isNothing = count === 0 && typed !== '' && hits.status === 'idle' && hits.query.trim() === typed
+  const failure = isOnline ? words.unreachable : words.offline
 
   return (
     <Autocomplete
@@ -186,15 +202,28 @@ export function SearchSuggestions(props: SearchSuggestionsProps) {
       status={hits.status}
       openOnFocus
       // Open when it is asked for and there is something in it: never an empty pane while the first answer is on its way.
-      open={isAsked && (count > 0 || isNothing)}
-      onOpenChange={setAsked}
+      open={isAsked && (count > 0 || isNothing || hasFailed)}
+      onOpenChange={(open) => {
+        setAsked(open || isRetrying.current)
+        isRetrying.current = false
+      }}
       announcement={(change) =>
-        change.type === 'removed' || change.loading || change.count === 0 ? null : words.count(change.count)
+        change.type === 'removed' || change.loading
+          ? null
+          : hasFailed
+            ? failure
+            : change.count === 0
+              ? null
+              : words.count(change.count)
       }
       onValueChange={(value, details) => {
         if (details.item !== undefined) {
           // A suggestion is a link, and not words for the field.
           details.cancel()
+          if (details.item.value === RETRY) {
+            isRetrying.current = true
+            hits.reload()
+          }
           return
         }
         setQuery(value)
@@ -254,6 +283,17 @@ export function SearchSuggestions(props: SearchSuggestionsProps) {
               />
             ))}
           </Group>
+          {hasFailed ? (
+            <AutocompleteGroup>
+              <AutocompleteGroupLabel>{failure}</AutocompleteGroupLabel>
+              <AutocompleteItem value={RETRY} label={words.retry}>
+                <span className='flex size-8.5 shrink-0 items-center justify-center'>
+                  {glyph(isOnline ? RefreshIcon : WifiOff01Icon)}
+                </span>
+                <span className='font-semibold'>{words.retry}</span>
+              </AutocompleteItem>
+            </AutocompleteGroup>
+          ) : null}
         </AutocompleteList>
       </AutocompleteContent>
     </Autocomplete>
