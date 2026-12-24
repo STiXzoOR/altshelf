@@ -160,3 +160,31 @@ describe('a bundle identifier that something else names', () => {
     expect(parsed.news[0]?.appID).toBe('com.example.app')
   })
 })
+
+describe('a link that only its source explains', () => {
+  const feed = (...links: string[]) =>
+    parseFeed(
+      JSON.stringify({
+        name: 'Example',
+        apps: links.map((downloadURL, index) => ({
+          bundleIdentifier: `com.example.app${index}`,
+          name: 'Example',
+          versions: [{ version: '1.0', date: '2026-01-01', downloadURL, size: 1 }]
+        }))
+      }),
+      { url: URL }
+    ).apps.map((app) => app.versions[0]?.kind)
+
+  it('is given the kind of a PAL source, so that nothing downstream has to look at the source again', () => {
+    expect(feed('https://example.com/adps/a/2_0_2', 'https://example.com/adps/a/2_0_b/manifest.json')).toEqual([
+      'pal',
+      undefined
+    ])
+  })
+
+  it('is left alone where the source has an ipa', () => {
+    expect(
+      feed('https://example.com/a/2_0', 'https://example.com/a/2_0_b/manifest.json', 'https://example.com/a.ipa')
+    ).toEqual([undefined, undefined, undefined])
+  })
+})

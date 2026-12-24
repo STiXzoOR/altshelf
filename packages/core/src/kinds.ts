@@ -23,22 +23,36 @@ export interface AppLike {
   versions?: readonly VersionLike[] | undefined
 }
 
-/** Any origin will do — only the pathname is inspected, and a relative downloadURL still has one. */
+/** Any origin will do — only what follows it is inspected, and a relative downloadURL still has that. */
 const PLACEHOLDER = 'https://placeholder.invalid/'
 
-function pathnameOf(url: string): string | null {
+function parseLink(url: string): URL | null {
   try {
-    return new URL(url, PLACEHOLDER).pathname
+    return new URL(url, PLACEHOLDER)
   } catch {
     return null
   }
 }
 
+/** Undoes the percent-encoding of ASCII. `decodeURIComponent` throws on a stray `%`, and feeds have those. */
+const decodeAscii = (text: string): string =>
+  text.replaceAll(/%[0-7][\da-f]/gi, (code) => String.fromCodePoint(Number.parseInt(code.slice(1), 16)))
+
+const IPA = /\.ipa$/i
+
+/** A file extension starts with a letter, so the `.2` of a folder named `2.0.2` is not one. */
+const FILE_EXTENSION = /\.(?:[a-z][\da-z]*|7z)$/i
+
+/** Whether the link names a file of any type, in its path or at the end of its query. */
+const namesFile = (link: URL): boolean =>
+  FILE_EXTENSION.test(decodeAscii(link.pathname)) || FILE_EXTENSION.test(decodeAscii(link.search))
+
 /**
  * The kind of one version, or `null` when the feed does not say enough to tell.
  *
  * `null` is not a failure: plenty of feeds link to a download endpoint with no extension, and the honest answer is
- * that we do not know. Callers decide what to do with that; nothing here guesses.
+ * that we do not know. Callers decide what to do with that; nothing here guesses. What the rest of the source says about
+ * such a link is `settleKinds`' to read.
  */
 export function versionKind(version: VersionLike | null | undefined): Kind | null {
   if (version === null || typeof version !== 'object') {
@@ -60,15 +74,22 @@ export function versionKind(version: VersionLike | null | undefined): Kind | nul
     return null
   }
 
-  const pathname = pathnameOf(version.downloadURL)
-  if (pathname === null) {
+  const link = parseLink(version.downloadURL)
+  if (link === null) {
     return null
   }
 
-  if (pathname.toLowerCase().endsWith('.ipa')) {
+  if (IPA.test(link.pathname)) {
     return 'ipa'
   }
-  if (pathname.endsWith('/manifest.json') || pathname.endsWith('/')) {
+  if (link.pathname.endsWith('/manifest.json')) {
+    return 'pal'
+  }
+  // A proxy names the file it passes on in its query: `/apps?=owner/repo/releases/download/1.0/Name.ipa`.
+  if (IPA.test(decodeAscii(link.search))) {
+    return 'ipa'
+  }
+  if (link.pathname.endsWith('/')) {
     return 'pal'
   }
 
@@ -85,6 +106,32 @@ export function appKinds(app: AppLike | null | undefined): Set<Kind> {
     }
   }
   return kinds
+}
+
+/** A link that names no file, which in a PAL source is the ADP's own folder without its closing slash. */
+function isBareLink(version: VersionLike): boolean {
+  const link = typeof version.downloadURL === 'string' ? parseLink(version.downloadURL) : null
+  return link !== null && !namesFile(link)
+}
+
+/**
+ * The same apps, with `kind` set on each version that only its source explains.
+ *
+ * AltStore PAL takes the address of an ADP's `manifest.json` or of the folder around it, and its own feed uses both:
+ * `…/delta/2_0_2_b/manifest.json` beside `…/delta/2_0_2`. The second says nothing alone. In a source with a version
+ * known to be `pal` and none known to be `ipa` it is `pal`. A link that names some other file stays unknown.
+ *
+ * `parseFeed` has done this to what it returns, so only a caller with apps from elsewhere needs it.
+ */
+export function settleKinds<A extends AppLike>(apps: readonly A[]): A[] {
+  if (sourceKind(apps) !== 'pal') {
+    return [...apps]
+  }
+
+  const settle = (version: VersionLike): VersionLike =>
+    versionKind(version) === null && isBareLink(version) ? { ...version, kind: 'pal' } : version
+
+  return apps.map((app) => (app.versions === undefined ? app : { ...app, versions: app.versions.map(settle) }))
 }
 
 /**

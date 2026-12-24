@@ -71,7 +71,7 @@ export const versionSchema = z
     maxOSVersion: z.string().optional(),
     buildVersion: z.string().optional(),
     sha256: z.string().optional(),
-    /** Present only when the feed said so or the URL made it unambiguous; see `versionKind`. */
+    /** Set only where the rest of the source settled what the link leaves open (`settleKinds`); ask `versionKind`. */
     kind: z.enum(['pal', 'ipa']).optional(),
     assetURLs: z.record(z.string(), url).optional(),
     marketplaceID: z.string().optional()

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parseFeed } from '../src/parse.ts'
 import type { App, News, Source } from '../src/schema.ts'
 import { hasErrors, validateSource } from '../src/validate.ts'
 
@@ -147,6 +148,19 @@ describe('E13 iPad screenshots', () => {
 describe('E14 kind', () => {
   it('reports a download URL nothing can classify', () => {
     expect(codes(source(), [app({ versions: [version({ downloadURL: 'https://example.com/get' })] })])).toContain('E14')
+  })
+
+  it('accepts a folder without its closing slash in a feed that is otherwise PAL', () => {
+    const feed = (...links: string[]) => {
+      const versions = links.map((downloadURL, index) => ({ ...version({ downloadURL }), version: `${9 - index}.0` }))
+      const parsed = parseFeed(JSON.stringify({ name: 'Example', apps: [{ ...app(), versions }] }), {
+        url: 'https://example.com/source.json'
+      })
+      return codes(parsed.source, parsed.apps)
+    }
+
+    expect(feed('https://example.com/a/2_0')).toContain('E14')
+    expect(feed('https://example.com/a/2_0', 'https://example.com/a/1_0/manifest.json')).not.toContain('E14')
   })
 })
 
