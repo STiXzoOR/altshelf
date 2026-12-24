@@ -855,35 +855,79 @@ button:not(:disabled),
 }
 
 /*
- * A phone's product bar (redesign, amended 2026-12-23): it slides in as the product's header leaves, by the page's own
- * scroll and with no script. It moves and never fades, because it is glass. Hidden, it holds no tab stop. A browser that
- * cannot tie an animation to the scroll shows it all the time.
+ * The body, whose colour Safari on an iPhone paints wherever its bars float and no page lies under them: above a page
+ * at its top, and past its end. An iPad's Safari gives it to its toolbar. So while the page is at its top the body is
+ * `--page-top`, the colour a header or a wash starts from (`page-top.tsx`), and it turns to the page's ground again
+ * as a header leaves, with the product bar, or by the end of a page that ends sooner.
+ *
+ * A page that sets none is on its ground throughout, and so is every page where the scroll cannot drive an animation.
+ * So is a page too short to scroll: its top and its end are on the screen at once, and the body is one colour for
+ * both. The chrome has a ground of its own, so the body is never seen through a page. Safari takes no such colour
+ * from `html`.
+ */
+@keyframes page-top {
+  from {
+    background-color: var(--page-top, var(--background));
+  }
+  to {
+    background-color: var(--background);
+  }
+}
+
+@utility page-edge {
+  @supports (animation-timeline: scroll()) {
+    animation: page-top linear both;
+    animation-timeline: scroll(root);
+    animation-range: min(250px, 75%) min(330px, 100%);
+  }
+}
+
+/*
+ * The edge of a header, where it comes out of `--page-top`. Only where Safari paints that above it, on an iPhone and an
+ * iPad: any other browser has nothing there for the header to meet.
+ */
+@utility hero-edge {
+  display: none;
+  @supports (animation-timeline: scroll()) and (-webkit-touch-callout: none) {
+    @variant phone {
+      display: block;
+    }
+    @variant tablet {
+      display: block;
+    }
+  }
+}
+
+/*
+ * A phone's product bar (redesign, amended 2026-12-23): it comes as the product's header leaves, by the page's own
+ * scroll and with no script. Hidden, it holds no tab stop and takes no press. A browser that cannot tie an animation to
+ * the scroll shows it all the time.
+ *
+ * It fades in where it stands, its glass with it, and does not slide (2026-12-24). Safari on an iPhone paints a flat
+ * strip behind the clock beside a fixed element that an animation moves. With a pane sliding inside a still one, the
+ * strip came while the pane was on its way and cut it off, and once stayed over the bar at rest. A fade never showed it.
  */
 @keyframes product-bar {
   from {
     visibility: hidden;
-    translate: 0 var(--product-bar-from);
+    opacity: 0;
   }
   1% {
     visibility: visible;
   }
   to {
     visibility: visible;
-    translate: 0 0;
+    opacity: 1;
   }
 }
 
 @utility product-bar {
-  --product-bar-from: calc(-100% - 24px);
   top: var(--product-bar-top);
   height: var(--product-bar-height);
   @supports (animation-timeline: scroll()) {
     animation: product-bar linear both;
     animation-timeline: scroll(root);
     animation-range: 250px 330px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    --product-bar-from: 0px;
   }
 }
 

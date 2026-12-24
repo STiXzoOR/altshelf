@@ -10,6 +10,8 @@ import { BackLink, type BackTarget } from '@/components/storefront/back-link'
  * is `visibility: hidden`, which keeps its second Get out of the tab order and away from a screen reader. It stands
  * beside the header and never inside it, because the header clips. The controls on it are plain fills: no glass inside
  * glass.
+ *
+ * Back changes its colours and nothing else by a transition: one on everything would hide it 150ms after the bar.
  */
 interface ProductBarProps {
   title: string
@@ -30,7 +32,7 @@ export function ProductBar(props: ProductBarProps) {
         {...props.back}
         className={cn(
           buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
-          'relative rounded-full bg-muted after:absolute after:-inset-0.5'
+          'relative rounded-full bg-muted transition-colors after:absolute after:-inset-0.5'
         )}
       />
       {props.icon === undefined ? null : <span className='flex size-8 shrink-0'>{props.icon}</span>}

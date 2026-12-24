@@ -12,7 +12,9 @@ const CORNERS = 4
 const GREY = 0.02
 const NEAR_BLACK = 0.2
 
-export function fourCornerGradient(colours: readonly string[]): string | undefined {
+type Corners = readonly [bottomLeft: string, topRight: string, bottomRight: string, topLeft: string]
+
+export function cornerColours(colours: readonly string[]): Corners | undefined {
   const usable = colours
     .flatMap((colour) => {
       const canonical = parseTint(colour)
@@ -23,17 +25,27 @@ export function fourCornerGradient(colours: readonly string[]): string | undefin
     })
     .slice(0, CORNERS)
     .toSorted((a, b) => a.l - b.l)
-  const cornerAt = (index: number): string | undefined => usable[index % usable.length]?.colour
-  const darkest = cornerAt(0)
+  const darkest = usable[0]?.colour
   if (darkest === undefined) {
     return undefined
   }
 
+  const cornerAt = (index: number): string => usable[index % usable.length]?.colour ?? darkest
+  return [darkest, cornerAt(1), cornerAt(2), cornerAt(3)]
+}
+
+export function fourCornerGradient(colours: readonly string[]): string | undefined {
+  const corners = cornerColours(colours)
+  if (corners === undefined) {
+    return undefined
+  }
+
+  const [bottomLeft, topRight, bottomRight, topLeft] = corners
   return [
-    `radial-gradient(circle at 3% -50%, ${cornerAt(3)} 20%, transparent 70%)`,
-    `radial-gradient(circle at -50% 120%, ${darkest} 40%, transparent 80%)`,
-    `radial-gradient(circle at 140% -50%, ${cornerAt(1)} 60%, transparent 80%)`,
-    `radial-gradient(circle at 62% 100%, ${cornerAt(2)} 50%, transparent 100%)`,
-    darkest
+    `radial-gradient(circle at 3% -50%, ${topLeft} 20%, transparent 70%)`,
+    `radial-gradient(circle at -50% 120%, ${bottomLeft} 40%, transparent 80%)`,
+    `radial-gradient(circle at 140% -50%, ${topRight} 60%, transparent 80%)`,
+    `radial-gradient(circle at 62% 100%, ${bottomRight} 50%, transparent 100%)`,
+    bottomLeft
   ].join(', ')
 }

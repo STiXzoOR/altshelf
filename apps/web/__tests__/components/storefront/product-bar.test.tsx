@@ -37,6 +37,15 @@ describe('product-bar', () => {
     expect(shown.bar).toHaveClass('product-bar')
   })
 
+  it('is one element, so while it is hidden nothing of it is left to take a press', () => {
+    const shown = renderBar()
+
+    expect(shown.view.container.querySelectorAll('[class*="product-bar"]')).toHaveLength(1)
+    expect(shown.bar.className).not.toMatch(/pointer-events-/)
+    // A transition on everything has `visibility` in it, and would keep the link there for a moment.
+    expect(within(shown.bar).getByRole('link', { name: 'Back' })).not.toHaveClass('transition-all')
+  })
+
   it('puts no glass inside its glass', () => {
     const shown = renderBar()
 

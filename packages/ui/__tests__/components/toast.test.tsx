@@ -38,6 +38,21 @@ afterEach(() => {
 })
 
 describe('toast', () => {
+  /**
+   * The region is an open popover for as long as the page is, and while one is open iOS Safari paints a flat strip
+   * behind the clock and behind its address bar, where the page should run on. No other browser shows it.
+   */
+  it('is not displayed until there is a toast, and what is announced has its place before that', () => {
+    render(<ToastProvider label='Mitteilungen' closeLabel='Schließen' />)
+
+    const region = document.querySelector('[data-slot="toast-region"]')!
+    expect(region).toHaveClass('not-has-data-[slot=toast]:hidden')
+    expect(surface()).toBeNull()
+    const live = document.querySelector('[aria-live="polite"]')
+    expect(live).toBeInTheDocument()
+    expect(region).not.toContainElement(live as HTMLElement)
+  })
+
   it('shows its words in a region named in the reader’s language, outside the tree it is mounted in', async () => {
     show('Link kopiert', { description: 'altshelf.app' })
 

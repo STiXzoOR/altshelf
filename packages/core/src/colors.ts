@@ -179,4 +179,14 @@ export function toOklchParts(value: string): Oklch | null {
   return canonical === null ? null : read(canonical)
 }
 
+/** A colour's red, green and blue as an sRGB screen clips them, from 0 to 1. `null` for what is not a colour. */
+export function toSrgbParts(value: string): [red: number, green: number, blue: number] | null {
+  const parts = toOklchParts(value)
+  if (parts === null) {
+    return null
+  }
+  const clipped = clampRgb(toRgb({ mode: 'oklch', ...parts }))
+  return [clipped.r, clipped.g, clipped.b]
+}
+
 export { formatCss }

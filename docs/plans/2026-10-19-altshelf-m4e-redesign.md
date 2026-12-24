@@ -151,8 +151,8 @@ task below that says otherwise is out of date: follow this section.
     the screen's edge and rests in line with the content, and `flood`, for colour that reaches both edges under content
     that keeps its measure. Tests measure a header and a shelf at 390, 820, 1376 (touch), 1440, 1674, 1920 and 2560.
 25. **The product bar.** On a phone, an app or source page has a floating `material-glass-thick` bar with the back
-    button, the icon, the name and Get. It arrives by a scroll-driven animation once the header has gone, and is there
-    without one where the browser has none. Task 34 builds it.
+    button, the icon, the name and Get. It fades in by a scroll-driven animation once the header has gone (Task 61a),
+    and is there without one where the browser has none. Task 34 builds it.
 26. **The desktop Get** also offers "Download the app file" ("For AltServer or Sideloadly", with the size) when the
     recommended copy has an https archive, and "Copy link". A PAL app has no file to offer.
 27. **Motion.** A pushed page glides in from 28 px over 380 ms on `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the
@@ -3957,6 +3957,25 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
 - [ ] Fix every finding with a test where one can pin it, or record it with its milestone in the redesign doc's §12 (ADR
       0025: nothing deferred silently).
 - [ ] Commit: `fix(web): …` for each fix, and `docs: real-device findings for milestone 4e`. Run `pnpm plan:status`.
+
+### Task 61a: the page runs under the clock and under Safari's address bar
+
+Found in real Safari (iOS 27.0, simulator) on 2026-12-24, and built the same day. The page was cut off at both, by a
+flat strip in its own colour, where the App Store's art goes on. Two things of ours did it: UI SDK's toast region, an
+open popover for as long as the page is, and the `translate` on the fixed product bar.
+
+- [x] The toast region is not displayed while it is empty. UI SDK's live region is elsewhere and there from the start.
+      While a toast shows, for its seconds, the strips are back: accepted, because a region that is not a popover would
+      lie under an open sheet.
+- [x] The product bar fades in where it stands, and no longer slides. Tried first: a pane sliding inside a fixed element
+      that holds still. Slide against fade, at six positions each in the simulator: the strip cut the sliding bar off
+      while it moved, and once stayed after the scroll had stopped, over the bar at rest. The fade never showed it. Its
+      glass fades with it, the one place where glass may.
+- [x] At its top a page goes on in its own colour behind the clock, and in an iPad's toolbar: `lib/page-top.ts` works it
+      out from the layers a header or a wash is painted from, and the body has it until the header has left. An icon's
+      own colours are not in the catalogue, so a header starts from the worked-out colour and turns into its icon's
+      within 64 px; for an app or a source that names no colour, that start is a dark grey.
+- [x] `screen-edges.test.ts` holds what a test can, and `docs/patterns/design-system.md` says why.
 
 ### Task 62: budgets
 
