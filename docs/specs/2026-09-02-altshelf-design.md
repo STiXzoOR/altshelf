@@ -883,7 +883,8 @@ Every third-party registry other than the nine built on Base UI ships Radix or `
 by §3's `no-radix` rule rather than by preference.
 
 One scrim: `lib/overlay` exports `OVERLAY_CLASSNAME`, used by `dialog`, `alert-dialog`, `drawer` and `sheet`, and pinned
-by a convention test, so a dialog opened after a drawer never reads as a different product.
+by a convention test, so a dialog opened after a drawer never reads as a different product. Since 2026-12-24 its colour
+is the token `--scrim`, black at 32 % and 55 % in dark, and it dims the page without blurring it.
 
 Hooks at `hooks/<name>`: `use-mobile` exporting `useIsMobile` (`(max-width: 639.98px)`), `useIsTablet` (`640px` to
 `1023.98px`) and `useIsBelowDesktop` (`(max-width: 1023.98px)`), three non-overlapping ranges, with the reason recorded

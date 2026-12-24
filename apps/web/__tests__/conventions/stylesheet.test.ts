@@ -391,10 +391,11 @@ describe("the token vocabulary is shadcn's", () => {
    * The ribbon's figures are the third (ADR 0042, measured 2026-09-05): the product page's ribbon sets its values
    * in `--systemGray3` from the opposite scheme, #48484a on the light page and #c7c7cc on the dark — a step stronger
    * than the secondary label, a step quieter than the primary, and no shadcn name is either. The warning pair is the
-   * fourth (ADR 0036, amended 2026-12-24): shadcn names what destroys and nothing that only warns. A fifth name here is
-   * a decision with a record behind it, not an addition.
+   * fourth (ADR 0036, amended 2026-12-24): shadcn names what destroys and nothing that only warns. The scrim is the fifth,
+   * amended there the same day: shadcn types it out in each overlay. A sixth name here is a decision with a record behind
+   * it, not an addition.
    */
-  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'warning', 'warning-tint']
+  const OURS = ['tint', 'tint-foreground', 'footer', 'ribbon-foreground', 'scrim', 'warning', 'warning-tint']
 
   /**
    * Lengths, not colours: the room every page is laid out in (redesign, amended 2026-12-23). They change with the
@@ -716,7 +717,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
   it('has no frost that is not glass', () => {
     const outside = declarations.replaceAll(/@utility material-[\w-]+ \{[\s\S]*?\n\}/g, '')
 
-    expect(outside).not.toContain('backdrop-filter')
+    expect(outside).not.toMatch(/backdrop-(filter|blur)/)
   })
 })
 

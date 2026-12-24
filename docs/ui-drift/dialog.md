@@ -1,6 +1,6 @@
 # dialog
 
-**Diverges:** the backdrop's position, stacking, scrim colour and blur come from `OVERLAY_CLASSNAME` in `lib/overlay.ts`
+**Diverges:** the backdrop's position, stacking and scrim colour come from `OVERLAY_CLASSNAME` in `lib/overlay.ts`
 rather than being typed inline.
 
 The parts are UI SDK's `Dialog` (ADR 0049), named as the registry names them through `slotted` in `lib/slot.ts`. There

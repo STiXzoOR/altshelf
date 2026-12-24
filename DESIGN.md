@@ -129,6 +129,7 @@ in `brand.css`. Every value is a measurement of iOS or of AltStore, or one the r
 | `sidebar-accent-foreground`  | `oklch(0 0 0 / 0.88)`                 | `oklch(1 0 0 / 0.92)`                |                                                     |
 | `sidebar-border`             | `oklch(0 0 0 / 0.15)`                 | `oklch(1 0 0 / 0.1)`                 | the sidebar's edge                                  |
 | `sidebar-ring`               | as `ring`                             | as `ring`                            |                                                     |
+| `scrim`                      | `oklch(0 0 0 / 0.32)`                 | `oklch(0 0 0 / 0.55)`                | behind every overlay                                |
 | `tint`                       | as `primary`                          | as `primary`                         | a publisher's colour, set per page (ADR 0040)       |
 | `tint-foreground`            | as `primary-foreground`               | as `primary-foreground`              | text on it, chosen to reach AA                      |
 
@@ -298,8 +299,9 @@ keep the root the page:
 Every overlay is thick glass. A dialog, a popover and a menu grow from 95 % while their words fade in; a sheet and a
 toast travel in from their edge. A word on one is `--foreground` or `--muted-foreground`, and what is chosen is said in
 weight: the key colour, the red and the amber fall short of AA as words on glass, so they stay on a glyph, a field's
-edge or a solid `bg-card`. One scrim lies under an overlay, however many are open. A dialog with another over it is out
-of sight until that one closes. A phone's sheet under another steps back and darkens.
+edge or a solid `bg-card`. One scrim lies under an overlay, however many are open: it dims the page and does not blur
+it, because the glass frosts for itself (2026-12-24; until then it blurred the page as well). A dialog with another over
+it is out of sight until that one closes. A phone's sheet under another steps back and darkens.
 
 A toast says that something happened, at the top of the screen and over any sheet. It goes by itself, unless it waits
 for its reader or offers something to do; then it has a Close.

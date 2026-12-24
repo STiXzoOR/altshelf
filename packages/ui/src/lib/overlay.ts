@@ -6,20 +6,19 @@
  * the shape that drifts — one gets adjusted and the other three do not, and the difference only shows when two
  * overlays are open in sequence, which is exactly when nobody is looking.
  *
- * What is shared is the scrim: where it sits, what colour it is, and that it blurs what is behind it when the
- * browser can. What is not shared is motion. The drawer's backdrop lightens as the sheet is dragged down, which UI SDK
+ * What is shared is the scrim: where it sits and what colour it is, the `--scrim` token. It dims the page and does not
+ * blur it, because the glass over it frosts for itself. What is not shared is motion. The drawer's backdrop lightens as the sheet is dragged down, which UI SDK
  * writes to its opacity, and the sheet cross-fades on its own curve; each keeps its own, appended after this.
  *
  * An overlay opened from inside another draws no second scrim over the first.
  */
-export const OVERLAY_CLASSNAME =
-  'fixed inset-0 z-50 bg-black/30 supports-backdrop-filter:backdrop-blur-sm data-nested:hidden'
+export const OVERLAY_CLASSNAME = 'fixed inset-0 z-50 bg-scrim data-nested:hidden'
 
 /**
  * The same scrim for a popover that presents as a sheet. UI SDK gives it no backdrop part and dims the browser's own
- * `::backdrop` with this. `globals.css` blurs it, because that pseudo-element is on an element no class reaches.
+ * `::backdrop` with this.
  */
-export const SHEET_SCRIM_CLASSNAME = '[--sheet-backdrop:rgb(0_0_0/0.3)]'
+export const SHEET_SCRIM_CLASSNAME = '[--sheet-backdrop:var(--scrim)]'
 
 /**
  * How a surface of glass comes and goes: it grows, and never fades. An opacity on it, or on anything around it, puts the

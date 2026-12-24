@@ -2,8 +2,8 @@
 
 **Diverges:** four changes.
 
-1. The backdrop's position, stacking, scrim colour and blur come from `OVERLAY_CLASSNAME` in `lib/overlay.ts` rather
-   than being typed inline. §8.2 requires one scrim across the four overlay components, so that a dialog opened after a
+1. The backdrop's position, stacking and scrim colour come from `OVERLAY_CLASSNAME` in `lib/overlay.ts` rather than
+   being typed inline. §8.2 requires one scrim across the four overlay components, so that a dialog opened after a
    drawer does not read as a different product; the registry types `bg-black/30` out four times, which is the shape that
    drifts. A conventions test pins it. Only the scrim is shared — the backdrop keeps its own `isolate`, `duration-100`
    and enter/exit animation classes, appended after the constant.

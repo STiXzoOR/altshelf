@@ -541,7 +541,7 @@ dark ground (Task 5) and the type roles (Task 6) use. They are the redesign §4.
     `rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95`.
 - [x] Migrate the consumers in their listed lines, then record the button drift in `docs/ui-drift/button.md`.
 - [ ] Run both again. They pass. Also run `pnpm --filter @altshelf/web test __tests__/conventions/one-scrim.test.ts`:
-      the scrim's `backdrop-blur-sm` is not a material and stays.
+      the scrim's `backdrop-blur-sm` is not a material and stays (until 2026-12-24, when the scrim stopped blurring).
 - [ ] `pnpm check`, `pnpm design:sync`, then commit
       `feat(ui): the glass materials, clear and tinted, replace the App Store's material utilities`.
 - [ ] Run `pnpm plan:status`.
