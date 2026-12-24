@@ -539,6 +539,23 @@ describe('the hub reads under a reader’s store (ADR 0043)', () => {
     })
   })
 
+  it('features six apps at most', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      for (let index = 0; index < 8; index += 1) {
+        await db.insert(catalogTable).values({
+          bundleId: `com.app${String(index)}`,
+          canonicalSourceId: 'stix.example',
+          name: `App ${String(index)}`,
+          category: 'utilities',
+          screenshots: [{ url: 'https://cdn.example.invalid/1.png', width: 100, height: 200 }]
+        })
+      }
+
+      expect((await shelvesOf('all'))[0]?.listings).toHaveLength(6)
+    })
+  })
+
   it('leads a page with nothing whose feed dates it in the future, while anything else may lead', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { lastFetchedAt: new Date('2026-09-04T12:00:00.000Z') })

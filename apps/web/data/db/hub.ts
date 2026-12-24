@@ -52,7 +52,7 @@ import { scopeOf } from './store-scope.ts'
 const SHELF_SIZE = 15
 
 /** How many feature cards the featured shelf holds. */
-const FEATURED_SIZE = 12
+const FEATURED_SIZE = 6
 
 /** How many results one page of a search returns when the caller does not say. */
 // Twenty-four rather than fifty: a page of the Apps tab is a page of raw feed icons from hosts the optimiser

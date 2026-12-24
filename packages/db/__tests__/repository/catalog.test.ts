@@ -1084,6 +1084,30 @@ describe('catalog.featured, and what may not lead', () => {
     })
   })
 
+  it('leaves out every app a label warns about, and takes the joined flags for a row no run has labelled', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'store.example', 'official')
+      await givenRow(db, { bundleId: 'com.a.mature', labels: ['mature'] })
+      await givenRow(db, { bundleId: 'com.b.tweaked', labels: ['tweaked', 'beta'] })
+      await givenRow(db, { bundleId: 'com.c.jailbreak', labels: ['jailbreak'] })
+      await givenRow(db, { bundleId: 'com.d.beta', labels: ['beta', 'patreon', 'pal-only'] })
+      // Another source's copy is tweaked, and the recommended one is not.
+      await givenRow(db, { bundleId: 'com.e.clean', labels: [], flags: ['tweaked'] })
+      await givenRow(db, { bundleId: 'com.f.unread', labels: null, flags: ['tweaked'] })
+      await givenRow(db, { bundleId: 'com.g.unread', labels: null, flags: [] })
+
+      expect(await leading(db)).toEqual(['com.d.beta', 'com.e.clean', 'com.g.unread'])
+    })
+  })
+
+  it('keeps the beta where a label warns about the finished app', async () => {
+    await withTestDb(async (db) => {
+      await givenPair(db, { labels: ['tweaked'] })
+
+      expect(await leading(db)).toEqual(['com.delta.beta'])
+    })
+  })
+
   it('keeps the beta where the finished app has no screenshot to lead with', async () => {
     await withTestDb(async (db) => {
       await givenPair(db, { screenshots: null })

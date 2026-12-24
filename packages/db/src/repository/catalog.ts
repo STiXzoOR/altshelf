@@ -13,10 +13,11 @@
  */
 import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
-import type { Label } from '@altshelf/constants/labels'
+import { type Label, WARNING_LABELS } from '@altshelf/constants/labels'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
+import { FLAGS } from '../schema/enums.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { versionsTable } from '../schema/versions.ts'
 import { isDatedByNow, newestFirst } from './latest-date.ts'
@@ -128,7 +129,12 @@ const mostCarried = (newest: SQL): SQL[] => [
 const beta = alias(appsTable, 'beta')
 const finished = alias(appsTable, 'finished')
 
-/** Whether an app may lead this page for this store: a card needs a screenshot, and a reader something to install. */
+/**
+ * Whether an app may lead this page for this store: a card needs a screenshot, and a reader something to install.
+ *
+ * Featured is the hub's own recommendation, so it is never an app with a label that warns. A row no run has labelled is
+ * judged by its carriers' joined flags, as `catalogLabels` does.
+ */
 const mayLead = (
   app: CatalogColumns,
   category: CategoryScope | undefined,
@@ -136,6 +142,7 @@ const mayLead = (
 ): SQL | undefined =>
   and(
     sql`json_type(${app.screenshots}) = 'array' and json_array_length(${app.screenshots}) > 0`,
+    sql`case when ${app.labels} is null then not ${overlaps(app.flags, FLAGS)} else not ${overlaps(app.labels, WARNING_LABELS)} end`,
     inCategory(category, app),
     inScope(app.kinds, scope)
   )
@@ -144,7 +151,7 @@ const mayLead = (
  * Whether the recommended copy is a beta that its own source lists beside the finished app, under the same name.
  *
  * AltStore's feed does: the two are one app to a reader, and a page that leads with both leads with it twice. Where the
- * finished app may not lead, because the reader's store cannot install it or it has no screenshot, the beta may.
+ * finished app may not lead, because the reader's store cannot install it, say, the beta may.
  */
 const isSecondOfTwo = (category: CategoryScope | undefined, scope: StoreScope | undefined): SQL => sql`exists (
   select 1 from ${appsTable} as beta inner join ${appsTable} as finished
@@ -281,7 +288,8 @@ export const catalog = {
   /**
    * The featured shelf: the catalogue's own choice, never a source's (CONTEXT.md — Featured).
    *
-   * An app whose canonical listing carries at least one screenshot, most trusted first and then newest. The
+   * An app whose canonical listing carries at least one screenshot and no label that warns, most trusted first and then
+   * newest. The
    * catalogue row carries the canonical listing's screenshots, so no join to `apps` is needed; the join to the
    * source is what keeps a blocked source's app off the front page, which is the rule every read holds. A
    * page about one side of the catalogue names it; a reader's store narrows it to what it can install.
