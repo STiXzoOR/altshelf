@@ -1,4 +1,4 @@
-import { inArray, type SQL, sql } from 'drizzle-orm'
+import { inArray, max, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { fetchLogTable } from '../schema/fetch-log.ts'
 import { sourcesTable } from '../schema/sources.ts'
@@ -22,6 +22,13 @@ const silent = sql`(${sourcesTable.consecutiveFailures} >= ${SILENT_FAILURES} an
 
 /** The rule above, as a column of a source. */
 export const isSilent: SQL<boolean> = sql<boolean>`${silent}`.mapWith(Boolean)
+
+/** The same newest attempt, as a date, or `null` in a snapshot no run has written to. */
+export async function lastRunAt(db: Db): Promise<Date | null> {
+  const rows = await db.select({ at: max(sourcesTable.lastFetchedAt) }).from(sourcesTable)
+
+  return rows[0]?.at ?? null
+}
 
 /** The rule above, as the sources it is true of. */
 export async function silentSources(db: Db): Promise<ReadonlySet<string>> {

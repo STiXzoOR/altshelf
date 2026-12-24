@@ -51,7 +51,7 @@ describe('design.md sync', () => {
     const meta = frontmatter(readFileSync(paths.designMdPath, 'utf8'))
     const fonts = meta.typography as Record<string, { fontFamily: string }>
 
-    expect(Object.keys(fonts)).toEqual(['sans', 'wordmark'])
+    expect(Object.keys(fonts)).toEqual(['sans'])
     expect(fonts.sans?.fontFamily).toContain('system-ui')
   })
 

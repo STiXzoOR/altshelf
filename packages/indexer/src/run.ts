@@ -25,6 +25,7 @@ import { appsTable } from '@altshelf/db/schema/apps'
 import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { saveAppStoreFacts, staleAppStoreFacts } from '@altshelf/db/write/app-store-facts'
+import { pruneFetchLog } from '@altshelf/db/write/prune-fetch-log'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import { upsertSource } from '@altshelf/db/write/upsert-source'
 import type { AppStoreFailure, AppStoreLookup, AppStoreReport } from './app-store.ts'
@@ -344,6 +345,8 @@ export async function indexAll(deps: IndexDeps): Promise<IndexReport> {
   // One recompute for everything the run touched, rather than one per source: a bundle carried by six sources
   // would otherwise be recomputed six times and reach the same answer.
   report.recomputed = await recomputeCatalog(deps.db, [...touchedBundleIds])
+
+  await pruneFetchLog(deps.db, deps.now())
 
   // Only what changed. Invalidating every tag on every run would defeat the cache the tags exist to protect.
   const slugOf = new Map(deps.entries.map((entry) => [entry.id, entry.slug]))

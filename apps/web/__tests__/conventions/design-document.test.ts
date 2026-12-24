@@ -167,6 +167,12 @@ describe('the Components section', () => {
     })
   }
 
+  it('describes no component that is gone', () => {
+    const rows = [...components_.matchAll(/^\| `([a-z-]+)`/gm)].map((match) => match[1] ?? '')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.filter((row) => !components.includes(row))).toEqual([])
+  })
+
   it('says where the primitives come from rather than restating shadcn', () => {
     expect(components_).toContain('docs/ui-drift')
   })

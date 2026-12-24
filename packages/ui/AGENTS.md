@@ -12,14 +12,14 @@ nothing about apps, sources or listings; it cannot import Next, so it holds noth
 `next/link`. The storefront components that compose these primitives into the App Store's anatomy live in
 `apps/web/components/storefront/`, and the hooks that describe storefront behaviour live beside them.
 
-A hook belongs here when it describes no product — `use-device-class`, `use-preference`, `use-copy`. One that names a
-domain concept — `use-store` — belongs to the app.
+A hook belongs here when it describes no product — `use-device-class`, `use-prefers-reduced-motion`, `use-body`. One that names a
+domain concept, or reads what this site keeps — `use-store`, `use-preference` — belongs to the app.
 
 ## Public surface
 
 The `exports` map, per component and per module, never a barrel:
 `./components/*` for components, `./lib/*` for helpers such as `cn` and `cva`, `./hooks/*` for hooks,
-`./brand/<module>` for the cabinet mark and its colours, `./styles/globals.css` for the token stylesheet, and
+`./brand/<module>` for the cabinet mark, the wordmark and their colours, `./styles/globals.css` for the token stylesheet, and
 `./postcss.config` for consumers that need the PostCSS setup. There is no `./storefront/*`.
 
 ## When to use
@@ -30,17 +30,17 @@ Any component rendered by more than one page, any token change, any icon, and an
 
 Read `docs/patterns/components.md`, then `docs/patterns/design-system.md` if a token is involved. Try
 `pnpm ui:add <name>` first — the registry version arrives with the right structure and accessibility behaviour, and
-adapting it is less work and fewer bugs than writing one. Every component gets a story.
+adapting it is less work and fewer bugs than writing one. A component the site's own stories do not show gets one here.
 
 ## Anti-patterns
 
 - A Radix or `vaul` import, including one arriving through a copied snippet.
 - A `lucide-react` import.
 - An arbitrary Tailwind value where a token would do.
-- A token that is not shadcn's. The three exceptions are ADR 0040's — `--tint`, `--tint-foreground` and
-  `--radius-icon` — and `stylesheet.test.ts` names them; a fourth is a decision, not an addition.
+- A token that is not shadcn's. The exceptions are named in `apps/web/__tests__/conventions/stylesheet.test.ts`, each with
+  a record behind it; another is a decision, not an addition.
 - A hard-coded colour, radius or spacing literal in a component.
 - `forwardRef`, or hand-written `useMemo`/`useCallback` — this is React 19 with the compiler enabled.
-- A component without a story, or a token change without `pnpm design:sync`.
+- A component no story shows, or a token change without `pnpm design:sync`.
 - A component that knows what an app, a source or a listing is. That is the app's, not this package's.
 - A variant expressed as a ternary over `cn`. Variants are `cva`, the way the registry writes them.

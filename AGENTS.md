@@ -13,8 +13,9 @@ download link points at a third party. It is also not a moderation platform: the
 
 ## Public surface
 
-The deployed site at `altshelf.app`, its public API route handlers, and two published npm packages —
-`@altshelf/core` (the feed format) and `@altshelf/cli`. Every other workspace is private.
+The deployed site at `altshelf.app`, its public API route handlers, and two packages made to be published to npm —
+`@altshelf/core` (the feed format) and `@altshelf/cli`. Neither has been published yet. Every other workspace is
+private.
 
 Two files are part of the public surface on purpose: `DESIGN.md` is served at `altshelf.app/design.md` and
 `brand.css` beside it, so that an agent or a contributor with no access to this repository can still build something

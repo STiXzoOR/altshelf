@@ -16,11 +16,13 @@ Please give us a reasonable chance to fix an issue before disclosing it publicly
 ### In scope
 
 - The site at `altshelf.app` and its API route handlers.
-- The published packages `@altshelf/core` and `@altshelf/cli`.
+- The packages `@altshelf/core` and `@altshelf/cli`, in this repository. Neither is on npm yet.
 - The indexer's feed fetcher — in particular anything that lets a source's URL reach a network location it should not,
   exceed the body or redirect caps, or escape the timeout.
-- Anything that lets text submitted by a visitor alter the structure of a pull request body or an issue.
-- The cron route, if it can be reached without its bearer secret.
+- Anything that lets text submitted by a visitor, or written in a feed, alter the structure of a pull request body or an
+  issue.
+- The workflows in `.github/workflows`, which index the feeds and deploy the site: anything that lets a stranger start
+  one with its permissions, or that lets a feed reach further than its own source.
 
 ### Out of scope
 

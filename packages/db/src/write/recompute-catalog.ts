@@ -20,8 +20,9 @@ import { count, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
 import { normalizeCategory } from '@altshelf/core/categories'
 import { betterCarrier, type CarrierRows, rankOf } from '../carrier-order.ts'
 import type { Db } from '../database.ts'
+import { datedByNow } from '../repository/latest-date.ts'
 import { isUnread, listingLabels } from '../repository/listing-labels.ts'
-import { silentSources } from '../repository/reached.ts'
+import { lastRunAt, silentSources } from '../repository/reached.ts'
 import { appStoreFactsTable } from '../schema/app-store-facts.ts'
 import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -109,7 +110,8 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
   const emulatorOverrideOf = new Map(emulatorOverrides.map((override) => [override.bundleId, override.emulator]))
 
   const stamped = await stampedSubtitles(db)
-  const byRule = betterCarrier(await silentSources(db))
+  const lastRun = await lastRunAt(db)
+  const byRule = betterCarrier(await silentSources(db), lastRun)
 
   const rows: (typeof catalogTable.$inferInsert)[] = []
   for (const [bundleId, group] of byBundle) {
@@ -121,10 +123,12 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
 
     const flags = new Set(group.flatMap((carrier) => carrier.source.flags))
     const kinds = new Set(group.flatMap((carrier) => carrier.app.kinds))
-    const latestDate = group
+    // The newest that counts. One too far ahead is kept when there is no other, and every list knows it for a mistake.
+    const dates = group
       .map((carrier) => carrier.app.latestDate)
       .filter((date) => date !== null)
-      .toSorted((left, right) => right.getTime() - left.getTime())[0]
+      .toSorted((left, right) => right.getTime() - left.getTime())
+    const latestDate = dates.find((date) => datedByNow(date, lastRun) !== null) ?? dates[0]
 
     // What the listing says about the app itself, which is what the keyword rules may read.
     const ownSubtitle = stamped.has(listingLine(winner.source.id, winner.app.subtitle))

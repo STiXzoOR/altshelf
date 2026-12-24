@@ -787,9 +787,14 @@ The openings are cut at the shelves' edges on the drawn curve, so the 8 scanline
 
 ### Task 9: `LogoMark` and the wordmark
 
-**Split on 2026-12-23.** The palette, `LogoMark`, their tests and their stories are done. The wordmark waits, and with
-it the font, its script, the swap of both lockups and the end of `--font-wordmark`: the font has to be downloaded, and
-that is for the maintainer to allow.
+**Done in two parts.** The palette, `LogoMark`, their tests and their stories on 2026-12-23, the wordmark on 2026-12-24,
+once the maintainer had allowed the font. What differs from the steps below:
+
+- The menu bar had gone by then, so the sidebar's is the only lockup.
+- The word is 15 px tall in it (`h-3.75`), not `h-5`: the design approved on 2026-12-23 sets it in 20 px type, and the
+  outline is 0.76 of its em.
+- `opentype.js` is 2.0.2, with `@types/opentype.js`, because it brings no types.
+- The share cards draw the same outline (`apps/web/modules/hub/og-card.ts`).
 
 **Files.**
 
@@ -867,7 +872,7 @@ The palette's oklch values come from the canvas's `BrandFinal` board:
 With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. Both components carry `data-slot`
 (`logo-mark`, `brand-wordmark`).
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - **The palette.** Each `hex` equals culori's sRGB hex of its `oklch` (the `og-tint` pattern).
   - **`LogoMark`:**
     - `size={28}` renders the small variant's `frame`, at `width` and `height` 28.
@@ -881,16 +886,16 @@ With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. 
   - **The sidebar and menu bar** render `[data-slot="logo-mark"]` and `[data-slot="brand-wordmark"]` in place of
     `[data-slot="wordmark"]`.
   - **The `@theme` list** has no `font-wordmark`.
-- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand __tests__/scripts/wordmark.test.ts` and
+- [x] Run `pnpm --filter @altshelf/ui test __tests__/brand __tests__/scripts/wordmark.test.ts` and
       `pnpm --filter @altshelf/web test __tests__/components/storefront __tests__/conventions/stylesheet.test.ts`. They
       fail.
-- [ ] Vendor the font:
+- [x] Vendor the font:
   - Take M PLUS Rounded 1c ExtraBold from the Google Fonts release (`ofl/mplusrounded1c`) and subset it to basic Latin
     with
     `pyftsubset MPLUSRounded1c-ExtraBold.ttf --unicodes=U+0020-007E --output-file=m-plus-rounded-1c-800.subset.ttf`.
   - Commit it with its `OFL.txt`.
   - It is read only by the script, never served.
-- [ ] Write `scripts/wordmark.ts`:
+- [x] Write `scripts/wordmark.ts`:
   - `export function buildWordmark(): string`.
   - It parses the subset with `opentype.js` and lays out "AltShelf" at size 100 with kerning and
     `letterSpacing: -0.025`, then writes the path with `toPathData(2)`.
@@ -898,17 +903,17 @@ With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. 
     `export const WORDMARK = { viewBox, d } as const`, with the viewBox from the path's bounding box.
   - Run as `main`, it writes `wordmark-path.ts`.
   - Run `pnpm wordmark:build`.
-- [ ] Implement `palette.ts`, `logo-mark.tsx` and `wordmark.tsx`. Swap the lockups in `sidebar.tsx` and `menu-bar.tsx`
+- [x] Implement `palette.ts`, `logo-mark.tsx` and `wordmark.tsx`. Swap the lockups in `sidebar.tsx` and `menu-bar.tsx`
       for `<LogoMark size={28} tone='key' />` plus `<Wordmark className='h-5' />`; the link keeps its `aria-label`.
       Delete the storefront `Wordmark`, its story and its test, then `--font-wordmark`.
-- [ ] Write `brand.stories.tsx`:
+- [x] Write `brand.stories.tsx`:
   - `LogoMark` at 16, 28, 64 and 256 in every tone;
   - `Wordmark` at three heights;
   - in both schemes.
-- [ ] Run everything again. It passes.
-- [ ] `pnpm design:sync` (the frontmatter's `typography.wordmark` goes), `pnpm check`, `pnpm test`.
-- [ ] Commit `feat(ui): the cabinet mark and the AltShelf wordmark as components`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run everything again. It passes.
+- [x] `pnpm design:sync` (the frontmatter's `typography.wordmark` goes), `pnpm check`, `pnpm test`.
+- [x] Commit `feat(ui): the cabinet mark and the AltShelf wordmark as components`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 10: the icon and the raster assets
 
@@ -1456,9 +1461,9 @@ from. The preview was left for Vercel to expire.
     comment at the head of both workflows.
 - [x] Edit the workflows and `vercel.json`. Push over SSH, because the `gh` token has no `workflow` scope.
 - [ ] (Ticked by mistake, reopened 2026-12-23. `deploy.yml` has run on a push; the scheduled index run that calls it is
-      first due on 2026-12-24.) Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log
-      shows no build step. The next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for
-      production.
+      first due on 2026-12-24.) Run `index.yml` by hand, with `deploy` ticked. It deploys production prebuilt, and the
+      deployment's build log shows no build step. The next day, `vercel usage --from <yesterday>` shows no new Build CPU
+      Minutes for production.
 - [x] Commit: `ci: production is built in Actions and deployed prebuilt; previews skip docs-only pushes`. Then run
       `pnpm plan:status`.
 
@@ -2079,7 +2084,7 @@ does.
 is a tenth of the label colour in both, because the accent leaves its glyph at 2.6:1 in dark; the quiet words and the
 placeholder are the label colour at 75 %, because the secondary label is short of AA on glass. Rows are 34 and 30 px
 under a pointer and 44 under a finger. `VisibleCategoriesProvider` takes the counts and `useCategoryGroup` puts them in
-words, for both chromes. The Wordmark is the one the site has until Task 9's face is chosen.
+words, for both chromes. The Wordmark is Task 9's.
 
 ### Task 28: `settings-sheet` holds the preferences on every device
 
@@ -4144,4 +4149,76 @@ open popover for as long as the page is, and the `translate` on the fixed produc
       `pnpm size-limit`. All are green.
 - [ ] Set this plan's `**Status:**` to `complete` and run `pnpm plan:status`. `plan-progress.test.ts` passes.
 - [ ] Commit: `docs: milestone 4e complete`. Then follow `superpowers:finishing-a-development-branch` for
-      `feat/m4e-redesign`.
+      `feat/m4e-redesign`, with the sequence below.
+
+#### The first hours, step by step
+
+Written on 2026-12-24 from the review of the data and the server. Follow it in this order, and write down what differed.
+
+**Before the merge**
+
+- [ ] After that day's scheduled Index run has ended, and while none is running, keep a copy of the catalogue outside
+      the release: `gh release download snapshot --pattern catalogue.db`. The new `index.yml` keeps the file it
+      replaces, but the one in place until the merge does not.
+- [ ] Note the live deployment on Vercel, to return to.
+- [ ] `m4e/kinds` is merged into the branch. Its new kinds need every feed read again, and only the first upgrade of the
+      old file asks for that.
+- [ ] `check` runs again and is green: the rule on `main` asks for it, and a revert needs it as much as the merge does.
+      Leave CI on until the launch has settled.
+- [ ] Actions minutes are left. Without them neither the deployment nor the index run starts, and the old site stays.
+- [ ] The firewall has its rules: `/api`, the pages without `/api`, `/_next` and `/.well-known`, and `submit`.
+
+**The merge**
+
+- [ ] Merge. The push starts Deploy and Release, and CI and E2E if they are on. Release renews its "version packages"
+      pull request and publishes nothing.
+- [ ] Deploy pulls the old catalogue, upgrades its copy, builds, and ends only when the site names this deployment. If
+      the download or the build fails, the old site stays and the run is red. If it succeeds, the domain has changed.
+- [ ] Open `/`, an app, a source and `/submit`, on a phone and on a desktop. On the old data most apps stand under
+      Other, there is no Emulators shelf, and labels are joined from every copy, so a developer's own app can read
+      "Tweaked". Nothing mature is shown unblurred that was blurred before.
+
+**The new catalogue, at once**
+
+- [ ] `gh workflow run index.yml --ref main -f deploy=true`. It upgrades the published file, reads every feed in full,
+      asks the App Store about nearly every app, publishes, and then deploys. Expect about four minutes before the
+      deployment.
+  - It failed before "Publish the snapshot": nothing has changed. Run it again.
+  - It failed in that step: the release still has `catalogue.db` or `catalogue-previous.db`, and the next run starts
+    from whichever was uploaded whole. A deployment needs `catalogue.db`, so run Index first. If
+    `gh release view snapshot --json assets` shows an asset in the state `starter`, its upload broke: delete it first,
+    with `gh release delete-asset snapshot <its name>`.
+  - Its log says "starting from an empty one": cancel it, and put the copy from the first step back with
+    `gh release upload snapshot catalogue.db --clobber`.
+- [ ] Health runs after it, on the snapshot it published. Only sources that do not answer are missing from Today's
+      cards.
+- [ ] Look at the site again. `/api/health` gives the new date and the new deployment, the number of apps is about what
+      it was, and far fewer stand under Other: that says whether the App Store answered. An icon of a source that keeps
+      its pictures on a host of its own loads.
+- [ ] The purge between the two deployments: `/about`, `/sources` and `/api/v1/sources` answer `x-vercel-cache: MISS`
+      first and `HIT` after. `/api/health` cannot show this, because it is never kept.
+- [ ] The limit on submissions: the sixth within an hour is refused. Send the address of a source that is already
+      listed, which opens nothing. If it is not refused, the site is safe without the limit: BotID stands in front of
+      the form, and every submission is a pull request that somebody reads. The form's own address can be limited at the
+      firewall instead. The maintainer decides whether to do that or to leave it at BotID.
+- [ ] The next scheduled Index run is the first of the new workflow to deploy without being asked. Look at it, and at
+      the Health job in it, that day.
+
+**The way back**
+
+- **At once:** Vercel's rollback to the deployment noted above. It carries its own catalogue. By Vercel's documentation
+  new production deployments then do not take the domain until one is promoted, so every Deploy run ends red after
+  fifteen minutes, as it should, and the cure has to be promoted by hand. (Read, not tried.)
+- **It does not take the service worker back.** The version before this one has no `/serwist/sw.js`, so a device that
+  has visited keeps the new worker. That worker asks the network first, so readers do get the old site. But the old
+  store switch does not tell it to drop its pages, and on a slow or lost network it can show another store's page. So
+  the rollback is a stopgap.
+- **To stay back:** a deployment of the old site that keeps `app/serwist/[path]/route.ts` with a worker that withdraws
+  itself, as that file describes, and without the provider in the layout. It is a commit on `main`, so it needs `check`.
+  The old code reads the new catalogue. A plain revert takes the workflows back too, and with them the copy `index.yml`
+  keeps: download one first.
+- **Forward again after a revert:** the old code stored the feeds that changed meanwhile without the new columns, and
+  the upgrade will not ask for them again. Clear `content_hash`, `etag` and `last_modified` of every source in the
+  published file before the first new run.
+- `CRON_SECRET` is no longer read, but the old site does not start without it. Take it out of Vercel only when nobody
+  will go back.

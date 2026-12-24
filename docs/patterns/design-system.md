@@ -79,7 +79,7 @@ from memory, because a wrong measurement that looks authoritative is worse than 
 
 ```tsx
 // The role, from DESIGN.md's Typography table. A reader looks it up; a reviewer compares it to the App Store.
-<h2 className='text-2xl font-bold lg:text-lg lg:leading-6'>{props.title}</h2>
+<h2 className='text-title-2 font-bold'>{props.title}</h2>
 ```
 
 ### BAD

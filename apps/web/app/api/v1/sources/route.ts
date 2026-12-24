@@ -5,15 +5,11 @@
  * endpoint that forgot the rule (§7.8, `docs/patterns/data.md`).
  */
 import { hub } from '@/data/hub'
-import { apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
+import { apiJson } from '@/lib/api/respond'
 import { sourceSchema } from '@/lib/api/schemas'
 import { toApiSource } from '@/lib/api/views'
 
-export async function GET(request: Request): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
+export async function GET(): Promise<Response> {
   const page = await hub().directory({ page: 1 }, 'all')
 
   return apiJson({ sources: page.sources.map((source) => sourceSchema.parse(toApiSource(source))) })

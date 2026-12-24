@@ -1,3 +1,4 @@
+import { datedByNow } from './repository/latest-date.ts'
 import type { AppRow } from './schema/apps.ts'
 import { TRUST_RANK } from './schema/enums.ts'
 import type { SourceRow } from './schema/sources.ts'
@@ -14,10 +15,11 @@ export const rankOf = (source: SourceRow): number => TRUST_RANK[source.trust] ??
  * Spec §6, in order. Returns negative when `left` should be recommended before `right`.
  *
  * A copy whose kind nobody knows has no Get, so it comes after one that has, but never before a more trusted source.
- * `silent` holds the sources that stopped answering (`silentSources`): what one of them last said may be gone.
+ * `silent` holds the sources that stopped answering (`silentSources`): what one of them last said may be gone. `lastRun`
+ * is what a date is measured against (`lastRunAt`): one further ahead is a mistake, and counts as none (`latest-date.ts`).
  */
 export const betterCarrier =
-  (silent: ReadonlySet<string>) =>
+  (silent: ReadonlySet<string>, lastRun: Date | null) =>
   (left: CarrierRows, right: CarrierRows): number => {
     const byTrust = rankOf(left.source) - rankOf(right.source)
     if (byTrust !== 0) {
@@ -34,7 +36,7 @@ export const betterCarrier =
       return byAnswer
     }
 
-    const byDate = (right.app.latestDate?.getTime() ?? 0) - (left.app.latestDate?.getTime() ?? 0)
+    const byDate = (datedByNow(right.app.latestDate, lastRun) ?? 0) - (datedByNow(left.app.latestDate, lastRun) ?? 0)
     if (byDate !== 0) {
       return byDate
     }
