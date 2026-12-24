@@ -80,8 +80,9 @@ export function stubScreen(screen: StubScreen): (next: StubScreen) => void {
     addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
     removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
     dispatchEvent: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn()
+    // The old pair, which `useMediaQuery` takes where it finds it.
+    addListener: (listener: () => void) => listeners.add(listener),
+    removeListener: (listener: () => void) => listeners.delete(listener)
   }))
 
   return (next) => {
