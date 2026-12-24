@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
+import { JsonLd } from '@/components/json-ld'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { GUIDE_MEASURE, GUIDE_STACK, GuideSection, GuideTitle } from '@/modules/hub/guide'
 import { HealthFigures, HealthTable, type LastRead } from '@/modules/hub/health'
 import type { HealthReason } from '@/modules/hub/health-reasons'
+import { breadcrumbs } from '@/modules/seo/structured-data'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -40,6 +42,7 @@ export default async function Status(props: PageProps<'/[locale]/[store]/status'
   setRequestLocale(params.locale)
   const t = await getTranslations('status')
   const words = await getTranslations('app')
+  const hubWords = await getTranslations('hub')
   const format = await getFormatter()
   const health = await hub().health()
 
@@ -96,6 +99,14 @@ export default async function Status(props: PageProps<'/[locale]/[store]/status'
           </GuideSection>
         )}
       </div>
+      <JsonLd
+        data={[
+          breadcrumbs([
+            { name: hubWords('sources'), path: '/sources' },
+            { name: t('title'), path: '/status' }
+          ])
+        ]}
+      />
     </HubChrome>
   )
 }

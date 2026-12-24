@@ -1,4 +1,4 @@
-import type { Listing, Screenshot } from '@altshelf/constants/catalog'
+import type { Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
 import type { SearchResponse } from '@/lib/api/search-schema'
 
 /**
@@ -30,5 +30,18 @@ export function fromApiListing(result: SearchResponse['results'][number]): Listi
       screenshots: result.screenshots.map(toScreenshot)
     },
     kinds: result.kinds
+  }
+}
+
+export function fromApiSource(source: SearchResponse['sources'][number]): SourceView {
+  return {
+    slug: source.slug,
+    name: source.name,
+    ...(source.iconUrl === undefined ? {} : { iconUrl: source.iconUrl }),
+    ...(source.website === undefined ? {} : { website: source.website }),
+    trust: source.trust,
+    flags: source.flags,
+    health: source.health,
+    appCount: source.appCount
   }
 }

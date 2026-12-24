@@ -27,9 +27,11 @@ import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
+  type CatalogPart,
   type CategoryCount,
   type CategoryFront,
   type CategoryScope,
+  type Change,
   DIRECTORY_PAGE_SIZE,
   type DirectoryPage,
   type DirectoryQuery,
@@ -64,6 +66,17 @@ const FEATURED_SIZE = 6
 // Twenty-four rather than fifty: a page of the Apps tab is a page of raw feed icons from hosts the optimiser
 // cannot reach, and fifty of them weighed five megabytes on the preview (§7.10).
 const SEARCH_PAGE_SIZE = 24
+
+/** How many sources a search answers with. More than this is one or two letters, which name nothing yet. */
+const SEARCH_SOURCES = 100
+
+const isForWordsAlone = (query: SearchQuery): boolean =>
+  query.q.trim() !== '' &&
+  query.category === undefined &&
+  query.except === undefined &&
+  query.source === undefined &&
+  query.trust === undefined &&
+  (query.flags === undefined || query.flags.length === 0)
 
 /** `pal` and `ipa` are the whole set; anything else in the column was written by a schema that has moved on. */
 const asKinds = (values: readonly string[]): readonly Kind[] =>
@@ -243,6 +256,7 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     // the catalogue's own thin view is better than a 404 on an app that exists.
     return {
       listing: toCatalogListing(entry),
+      ...(entry.category === null ? {} : { category: entry.category }),
       localized: {},
       screenshots: [],
       carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
@@ -253,6 +267,7 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
 
   return {
     listing: withRowBlur(detail.listing, entry),
+    ...(entry.category === null ? {} : { category: entry.category }),
     ...(detail.description === undefined ? {} : { description: detail.description }),
     ...(detail.tint === undefined ? {} : { tint: detail.tint }),
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
@@ -525,14 +540,25 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
   }
 }
 
-/**
- * Every bundle id the catalogue holds, for the sitemap.
- *
- * Tagged `catalog` like every other read across sources: a new app should appear in the sitemap on the run that
- * indexed it rather than an hour later.
- */
-export async function bundleIdsOf(limit: number): Promise<readonly string[]> {
-  return catalog.bundleIds(handle(), limit)
+/** A day, or nothing for one that is unknown or after the last run: a search engine stops believing a wrong date. */
+const changedOn = (at: Date | null, now: Date | null): Pick<Change, 'changed'> =>
+  at === null || (now !== null && at > now) ? {} : { changed: at.toISOString().slice(0, 10) }
+
+export async function appChangesOf(part: CatalogPart): Promise<readonly Change[]> {
+  const [rows, now] = await Promise.all([catalog.changes(handle(), part), instantOf()])
+
+  return rows.map((row) => ({ id: row.bundleId, ...changedOn(row.changedAt, now) }))
+}
+
+export async function sourceIdsOf(): Promise<Readonly<Record<string, string>>> {
+  return Object.fromEntries((await sources.all(handle())).map((row) => [row.id, row.slug]))
+}
+
+export async function sourceChangesOf(): Promise<readonly Change[]> {
+  const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
+
+  // The page of a source with no apps says only that, and a search engine takes it for one that is missing.
+  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
 }
 
 /**
@@ -601,11 +627,22 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
     offset
   }
 
-  const page = await catalog.searchPage(db, query.q, filters)
+  const [page, found] = await Promise.all([
+    catalog.searchPage(db, query.q, filters),
+    // The filters are about apps, and a later page has the sources of the first.
+    isForWordsAlone(query) && offset === 0
+      ? sources.search(db, query.q, {
+          limit: query.limit ?? SEARCH_SOURCES,
+          ...(query.store === undefined ? {} : { kinds: kindsFor(query.store) })
+        })
+      : undefined
+  ])
 
   return {
     listings: page.rows.map(toCatalogListing),
     total: page.total,
-    nextOffset: offset + page.rows.length < page.total ? offset + page.rows.length : null
+    nextOffset: offset + page.rows.length < page.total ? offset + page.rows.length : null,
+    ...(page.isLoose === true ? { isLoose: true } : {}),
+    ...(found === undefined ? {} : { sources: found.rows.map(toSourceView), sourcesTotal: found.total })
   }
 }

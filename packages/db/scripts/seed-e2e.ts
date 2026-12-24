@@ -62,7 +62,7 @@ await db.insert(sourcesTable).values({
   headerUrl: 'https://example.com/header.png',
   tint: 'oklch(0.55 0.15 250)',
   featuredApps: ['com.rileytestut.Delta'],
-  appCount: 4,
+  appCount: 5,
   status: 'ok',
   lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
 })
@@ -148,6 +148,16 @@ await db.insert(appsTable).values([
     kinds: ['ipa'],
     beta: true,
     tint: 'oklch(0.6 0.2 20)',
+    screenshots: []
+  },
+  // A real one's id, which ends like a file and is a page all the same.
+  {
+    sourceId: SOURCE_ID,
+    bundleId: 'in.umango.xml',
+    name: 'Umango',
+    category: 'utilities',
+    kinds: ['pal', 'ipa'],
+    beta: false,
     screenshots: []
   }
 ])
@@ -239,7 +249,8 @@ await recomputeCatalog(db, [
   'org.dolphin-emu.dolphinios',
   'com.rileytestut.Delta.Beta',
   ...HARBOUR.map((app) => app.bundleId),
-  MATURE_APP
+  MATURE_APP,
+  'in.umango.xml'
 ])
 
 await rebuildSearchIndex(db)

@@ -548,3 +548,111 @@ describe('sources.withLastReached', () => {
     })
   })
 })
+
+describe('sources.search', () => {
+  const given = async (db: TestDatabase) => {
+    await db.insert(sourcesTable).values([
+      { id: 'big', slug: 'big', url: 'https://big', trust: 'community', name: 'All the STiX things', appCount: 90 },
+      { id: 'stix', slug: 'stix', url: 'https://stix', trust: 'developer', name: 'STiX', appCount: 1 },
+      { id: 'apps', slug: 'stix-apps', url: 'https://apps', trust: 'developer', name: 'STiX Apps', appCount: 2 },
+      {
+        id: 'line',
+        slug: 'line',
+        url: 'https://line',
+        trust: 'community',
+        name: 'Other',
+        subtitle: 'By stix',
+        appCount: 3
+      },
+      { id: 'gone', slug: 'gone', url: 'https://gone', trust: 'official', name: 'STiX', appCount: 9, blocked: true }
+    ])
+  }
+
+  it('finds a source by its name or its line, whatever the capitals, the name typed first', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const page = await sources.search(db, ' StiX ', { limit: 10 })
+
+      expect(page.rows.map((row) => row.slug)).toEqual(['stix', 'stix-apps', 'big', 'line'])
+      expect(page.total).toBe(4)
+    })
+  })
+
+  it('finds the words in any order, the last of them as a beginning', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await sources.search(db, 'apps sti', { limit: 10 })).rows.map((row) => row.slug)).toContain('stix-apps')
+      expect(await sources.search(db, 'apps zzz', { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it.each(['"', '*', '\0', '"" **'])('finds nothing for %j, which holds no word', async (query) => {
+    await withTestDb(async (db) => {
+      await db.insert(sourcesTable).values({
+        id: 'star',
+        slug: 'star',
+        url: 'https://star',
+        trust: 'community',
+        name: 'The "Star" *'
+      })
+
+      expect(await sources.search(db, query, { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('is searched for the first words of a pasted article, and is no error', async () => {
+    await withTestDb(async (db) => {
+      await db
+        .insert(sourcesTable)
+        .values({ id: 'stix', slug: 'stix', url: 'https://stix', trust: 'community', name: 'STiX' })
+
+      const page = await sources.search(db, 'stix '.repeat(5000), { limit: 10 })
+      expect(page.rows.map((row) => row.slug)).toEqual(['stix'])
+      expect(await sources.search(db, 'zzz '.repeat(5000), { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('has a name with a word that begins so before one that holds it inside a word', async () => {
+    await withTestDb(async (db) => {
+      const named = { trust: 'community' } as const
+      await db.insert(sourcesTable).values([
+        { ...named, id: 'crisp', slug: 'crisp', url: 'https://crisp', name: 'Crisp Tools', appCount: 90 },
+        { ...named, id: 'line', slug: 'line', url: 'https://line', name: 'Other', subtitle: 'Spotify', appCount: 95 },
+        { ...named, id: 'mine', slug: 'mine', url: 'https://mine', name: 'My Spotify', appCount: 1 },
+        { ...named, id: 'first', slug: 'first', url: 'https://first', name: 'Spotted', appCount: 1 }
+      ])
+
+      expect((await sources.search(db, 'sp', { limit: 10 })).rows.map((row) => row.slug)).toEqual([
+        'first',
+        'mine',
+        'crisp',
+        'line'
+      ])
+    })
+  })
+
+  it('counts every match, not the page, and takes a reader’s % for a character', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect(await sources.search(db, 'stix', { limit: 1 })).toMatchObject({ rows: [{ slug: 'stix' }], total: 4 })
+      expect(await sources.search(db, '%', { limit: 10 })).toEqual({ rows: [], total: 0 })
+      expect(await sources.search(db, '  ', { limit: 10 })).toEqual({ rows: [], total: 0 })
+    })
+  })
+
+  it('leaves out a source with nothing the reader’s store can install, and counts only what it can', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await db.insert(appsTable).values([
+        { sourceId: 'stix', bundleId: 'com.a', name: 'A', kinds: ['pal'] },
+        { sourceId: 'apps', bundleId: 'com.b', name: 'B', kinds: ['ipa'] }
+      ])
+      const page = await sources.search(db, 'stix', { limit: 10, kinds: ['pal'] })
+
+      expect(page.rows.map((row) => [row.slug, row.appCount])).toEqual([['stix', 1]])
+      expect(page.total).toBe(1)
+    })
+  })
+})

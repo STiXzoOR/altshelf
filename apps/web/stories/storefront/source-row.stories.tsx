@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
-import { GetButton } from '@/components/storefront/get-flow'
 import { SourceRow } from '@/components/storefront/source-row'
 
 const meta: Meta<typeof SourceRow> = {
@@ -12,6 +11,7 @@ const meta: Meta<typeof SourceRow> = {
     appCountLabel: '42 apps',
     trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
     flagLabels: { nsfw: 'Sensitive', tweaked: 'Tweaked', jailbreak: 'Jailbreak' },
+    addLabel: 'Add',
     rule: true
   }
 }
@@ -29,14 +29,5 @@ export const WithoutAnIcon: Story = {
   }
 }
 
-export const WithAnAdd: Story = {
-  args: { action: <GetButton target={{ kind: 'source', slug: 'stix', name: 'STiX Apps' }} label='Add' /> }
-}
-
 /** A reviewer's warning stands before how much the source carries. */
-export const Flagged: Story = {
-  args: {
-    source: { ...STIX, flags: ['jailbreak'] },
-    action: <GetButton target={{ kind: 'source', slug: 'stix', name: 'STiX Apps' }} label='Add' />
-  }
-}
+export const Flagged: Story = { args: { source: { ...STIX, flags: ['jailbreak'] } } }

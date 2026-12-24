@@ -10,6 +10,8 @@
     "games": "Spiele",
     "emulators": "Emulatoren",
     "gamesLede": "Alle Spiele aus allen Quellen, die AltShelf indexiert.",
+    "allGames": "Alle Spiele",
+    "allGamesLede": "Alle Spiele in einer Liste, nach Anzahl der Quellen, nach Datum oder nach Name.",
     "emulatorsLede": "Alle Emulatoren aus allen Quellen, die AltShelf indexiert.",
     "sources": "Quellen",
     "news": "Neuigkeiten",
@@ -77,7 +79,34 @@
     "closestMatches": "Ähnliche Treffer",
     "storyApp": "In dieser Meldung",
     "storyMore": "Weitere Neuigkeiten",
-    "storyRead": "Weiterlesen bei {source}"
+    "storyRead": "Weiterlesen bei {source}",
+    "searchTitle": "Suche",
+    "searchLede": "Finde eine App oder eine Quelle über ihren Namen, ein Wort oder eine Kategorie.",
+    "searchFieldLabel": "Apps und Quellen suchen",
+    "searchFieldPlaceholder": "Apps und Quellen",
+    "recent": "Zuletzt gesucht",
+    "clearRecent": "Löschen",
+    "discover": "Entdecken",
+    "browseSources": "Alle Quellen durchstöbern",
+    "browseSourcesBody": "{count, plural, one {# Quelle} other {# Quellen}}, von offiziell bis Community",
+    "showKinds": "Anzeigen",
+    "showAll": "Alle",
+    "showApps": "Apps · {count}",
+    "showSources": "Quellen · {count}",
+    "foundCount": "{apps, plural, =0 {Keine Apps} one {# App} other {# Apps}}, {sources, plural, =0 {keine Quellen} one {# Quelle} other {# Quellen}}",
+    "nothingFor": "Nichts für „{query}“",
+    "nothingForBody": "Keine Quelle, die wir kennen, führt das. Prüfe die Schreibweise oder probiere eine Kategorie.",
+    "searchEmptyTitle": "Nichts gefunden",
+    "searchEmptyBody": "Versuche es mit weniger Wörtern oder einem anderen Filter.",
+    "submitLink": "Quelle einreichen",
+    "suggestionsLabel": "Vorschläge",
+    "suggestionsCategory": "Kategorien",
+    "suggestionsTopHits": "Top-Treffer",
+    "suggestionsCount": "{count, plural, one {# Vorschlag} other {# Vorschläge}}",
+    "searchUnreachable": "Die Suche war nicht erreichbar",
+    "searchUnreachableBody": "Unterwegs ist etwas schiefgegangen. Versuche es gleich noch einmal.",
+    "searchOfflineBody": "Eine Suche braucht ein Netz.",
+    "metaPage": "{title}, Seite {page}"
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",
@@ -165,7 +194,12 @@
     "metaNews": "Ankündigungen von {name}.",
     "metaVersions": "Alle Versionen von {app}, die {name} veröffentlicht hat.",
     "metaVersionsTitle": "Versionsverlauf — {app}",
-    "addAnyway": "Diese Quelle trotzdem hinzufügen"
+    "addAnyway": "Diese Quelle trotzdem hinzufügen",
+    "metaAppsTitle": "Apps von {name}",
+    "metaNewsTitle": "Neuigkeiten von {name}",
+    "metaAppTitle": "{app} von {name}",
+    "metaApp": "{app}, wie {name} sie veröffentlicht.",
+    "metaSourceVersionsTitle": "Versionsverlauf — {app} von {name}"
   },
   "labels": {
     "mature": "Nur für Erwachsene",
@@ -204,7 +238,9 @@
     "categoryUtilities": "Dienstprogramme",
     "getFrom": "{name} von {source} laden",
     "unavailable": "AltShelf weiß nicht, welcher Store diese App installiert",
-    "switchTo": "Zu {store} wechseln"
+    "switchTo": "Zu {store} wechseln",
+    "seeSource": "Zur Quelle der App",
+    "metaCategory": "Alle Apps in {category} aus allen Quellen, die AltShelf indexiert."
   },
   "about": {
     "title": "Über AltShelf",
@@ -239,7 +275,7 @@
     "apiSources": "Alle Quellen, die AltShelf indexiert.",
     "apiSource": "Eine Quelle, mit ihrer Feed-Adresse und den Apps, die sie enthält.",
     "apiApp": "Eine App und alle Quellen, die sie führen.",
-    "apiSearch": "Durchsucht den Katalog. Mögliche Parameter: q, store, category, except, source, flags, trust, sort, offset und limit.",
+    "apiSearch": "Durchsucht den Katalog. Mögliche Parameter: q, store, category, except, source, flags, trust, sort, offset und limit. loose ist wahr, wenn nichts die Wörter enthält und nur die ähnlichsten Namen kommen. sources sind die passenden Quellen, auf der ersten Seite einer Suche ohne anderen Filter als store; limit gilt auch für sie, und sourcesTotal ist 0, wo nicht nach ihnen gesucht wurde.",
     "apiFields": "Antwortet mit",
     "apiNoKey": "Kein Schlüssel, keine Anmeldung und kein Endpunkt zum Schreiben. Bitte halte die Zahl der Anfragen in Grenzen.",
     "submitHeading": "Eine Quelle hinzufügen",
@@ -305,6 +341,18 @@
     "reasonUnreadable": "Was unter der Adresse ankam, lässt sich nicht als AltStore-Quelle lesen.",
     "reasonUnknown": "Die Quelle konnte nicht gelesen werden.",
     "lastReadOn": "Zuletzt gelesen am {date}"
+  },
+  "share": {
+    "title": "Geteilter Link",
+    "lookingTitle": "Link wird geöffnet",
+    "lookingBody": "AltShelf sucht danach.",
+    "nothingTitle": "Kein Link zum Öffnen",
+    "nothingBody": "Teile die Adresse einer Quelle mit AltShelf, und sie öffnet sich hier.",
+    "unlistedTitle": "Noch nicht auf AltShelf",
+    "unlistedBody": "Wenn das eine Quelle ist, kannst du sie einreichen. Es wurde nichts gesendet.",
+    "failedTitle": "Link konnte nicht geprüft werden",
+    "failedBody": "AltShelf war nicht erreichbar. Teile den Link gleich noch einmal.",
+    "browse": "Alle Quellen ansehen"
   },
   "get": {
     "title": "{name} laden",

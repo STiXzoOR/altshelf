@@ -36,4 +36,10 @@ export const SeveralCan: Story = {
 }
 
 /** The feed names no kind that a store installs. */
-export const NoneCan: Story = { args: { line: 'AltShelf can’t tell which store installs this app', stores: [] } }
+export const NoneCan: Story = {
+  args: {
+    line: 'AltShelf can’t tell which store installs this app',
+    stores: [],
+    source: { href: '/sources/stix', label: 'See its source' }
+  }
+}

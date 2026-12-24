@@ -45,6 +45,9 @@ export function listHref(list: AppList, place: ListPlace): string {
 export const canonicalOf = (list: AppList, place: ListPlace): string =>
   listHref(list, place.page > 1 ? place : { order: 'sources', page: 1 })
 
+/** Whether a place is the list's apps again in another order, from page 2. An order's first page has the list's address. */
+export const isReordered = (place: ListPlace): boolean => place.page > 1 && place.order !== 'sources'
+
 /** Whether a path's last segments write a place the one way it is written. */
 export const isWrittenOut = (list: AppList, segments: readonly string[] | undefined, place: ListPlace): boolean =>
   [list.path, ...(segments ?? [])].join('/') === listHref(list, place)

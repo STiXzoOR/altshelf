@@ -7,9 +7,9 @@ import { Lockup } from '@/components/storefront/lockup'
 import { SectionHeader } from '@/components/storefront/section-header'
 import type { SearchQuery } from '@/data/hub-types'
 import { usePathname } from '@/i18n/navigation'
-import type { SearchResponse } from '@/lib/api/search-schema'
 import { fromApiListing } from '@/modules/hub/api-listing'
-import { searchKey, searchPath } from '@/modules/hub/search-key'
+import { askSearch } from '@/modules/hub/ask-search'
+import { searchKey } from '@/modules/hub/search-key'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { appTarget } from '@/modules/storefront/get-links'
 
@@ -56,15 +56,7 @@ export function ClosestMatches(props: ClosestMatchesProps) {
     // Without words the endpoint answers with the whole catalogue.
     enabled: query.q !== '',
     retry: false,
-    queryFn: async () => {
-      const response = await fetch(searchPath(query))
-      if (!response.ok) {
-        throw new Error(`search failed with ${response.status}`)
-      }
-      // Typed rather than parsed, as in `browse.tsx`: the handler has checked its own answer.
-      const body: SearchResponse = await response.json()
-      return body.results.map(fromApiListing)
-    }
+    queryFn: async ({ signal }) => (await askSearch(query, signal)).results.map(fromApiListing)
   })
 
   if (matches.data === undefined || matches.data.length === 0) {

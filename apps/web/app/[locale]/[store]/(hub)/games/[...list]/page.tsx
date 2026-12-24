@@ -2,12 +2,15 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { permanentRedirect } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
-import { canonicalOf, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
+import { canonicalOf, isReordered, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
 import { sortedApps, SortedList } from '@/modules/hub/sorted-list'
+import { breadcrumbs, collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
@@ -20,16 +23,17 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/games
   const params = await props.params
   setRequestLocale(params.locale)
   const place = placeOf(params.list)
-  if (place === undefined) {
+  if (place === undefined || (await sortedApps('games', 'all', place)) === null) {
     return {}
   }
   const t = await getTranslations('hub')
 
   return pageMetadata({
-    title: t('games'),
-    description: t('gamesLede'),
+    title: place.page === 1 ? t('allGames') : t('metaPage', { title: t('allGames'), page: place.page }),
+    description: t('allGamesLede'),
     canonical: canonicalOf(GAMES_LIST, place),
-    picture: GAMES_HREF
+    picture: GAMES_HREF,
+    isLeftOut: isReordered(place)
   })
 }
 
@@ -58,7 +62,7 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           <PageTitle
-            title={t('games')}
+            title={t('allGames')}
             back={{ href: GAMES_HREF, label: words('back') }}
             accessory={<StorePill known={store} />}
           />
@@ -72,6 +76,20 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
           await SortedList({ list: GAMES_LIST, apps, label: t('games') })
         )}
       </div>
+      <JsonLd
+        data={[
+          collection({
+            path: canonicalOf(GAMES_LIST, place),
+            name: t('allGames'),
+            description: t('allGamesLede'),
+            items: appLinks(apps.listings)
+          }),
+          breadcrumbs([
+            { name: t('games'), path: GAMES_HREF },
+            { name: t('allGames'), path: canonicalOf(GAMES_LIST, { order: 'sources', page: 1 }) }
+          ])
+        ]}
+      />
     </HubChrome>
   )
 }

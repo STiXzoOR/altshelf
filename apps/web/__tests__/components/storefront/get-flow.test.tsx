@@ -106,6 +106,14 @@ const sheet = (name = 'Get Delta') => screen.findByRole('dialog', { name })
 /** Once it knows the app, and not while it is still asking. */
 const loaded = (dialog: HTMLElement) => within(dialog).findByRole('radiogroup')
 
+/** Another app comes to the front, or this page does. */
+const turn = (state: DocumentVisibilityState) => {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 beforeEach(() => {
   asked = []
@@ -390,6 +398,8 @@ describe('a store that cannot install it', () => {
     await loaded(dialog)
 
     expect(dialog).toHaveTextContent(refused)
+    // A listener hears why there is a panel before what is in it.
+    expect(dialog).toHaveAccessibleDescription(`Version 1.7.1 · 42 MB ${refused}`)
     expect(openLink).not.toHaveBeenCalled()
     expect(within(dialog).queryByRole('radio', { name: 'Feather' })).toBeNull()
     // Their own store stays theirs: this is one app.
@@ -406,8 +416,11 @@ describe('a store that cannot install it', () => {
     await loaded(dialog)
     expect(dialog).not.toHaveTextContent('can’t be installed')
 
+    // There before its words, or they are not read out.
+    const region = within(dialog).getByRole('status')
+    expect(region).toBeEmptyDOMElement()
     act(() => rememberStore('feather'))
-    await waitFor(() => expect(dialog).toHaveTextContent(refused))
+    await waitFor(() => expect(region).toHaveTextContent(refused))
     act(() => rememberStore('sidestore'))
     await waitFor(() => expect(dialog).not.toHaveTextContent('can’t be installed'))
     expect(within(dialog).getByRole('radio', { name: 'SideStore' })).toBeChecked()
@@ -439,12 +452,6 @@ describe('Opening a store', () => {
     </>
   )
   const toast = () => screen.findByText('Opening SideStore…')
-  const turn = (state: DocumentVisibilityState) => {
-    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
-    act(() => {
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
-  }
 
   beforeEach(() => choose('sidestore'))
   afterEach(() => {
@@ -565,6 +572,179 @@ describe('Opening a store', () => {
   })
 })
 
+/** A row knows nothing of its app until the API has answered, and a reader does not wait for that. */
+describe('a press that waits for its answer', () => {
+  const OTHER = 'org.other.app'
+  const other = { ...appTarget(DELTA), bundleId: OTHER, name: 'Other' }
+  const otherFeed = 'https://other.example/apps.json'
+  /** Answers one app, once the test says so. */
+  let answer: Map<string, () => void>
+
+  beforeEach(() => {
+    choose('sidestore')
+    answer = new Map()
+    server.use(
+      http.get('*/api/v1/apps/:bundleId', async ({ params }) => {
+        const id = String(params['bundleId'])
+        await new Promise<void>((resolve) => {
+          answer.set(id, resolve)
+        })
+        const feedUrl = id === OTHER ? otherFeed : FEED
+        return HttpResponse.json({ app: { ...APP, bundleId: id, carriers: [{ ...CARRIER, feedUrl }] } })
+      })
+    )
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const asks = async (id: string = APP.bundleId) => await waitFor(() => expect(answer.has(id)).toBe(true))
+  const answers = async (id: string = APP.bundleId) =>
+    await act(async () => {
+      answer.get(id)?.()
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    })
+  const isTurning = (button: HTMLElement) =>
+    button.getAttribute('aria-busy') === 'true' && button.querySelector('[data-slot="spinner"]') !== null
+
+  it('turns from the press, and is one press however often it is pressed', async () => {
+    show()
+    await userEvent.click(get())
+    expect(isTurning(get())).toBe(true)
+    await asks()
+    await userEvent.click(get())
+    await userEvent.click(get())
+    await answers()
+
+    expect(openLink).toHaveBeenCalledExactlyOnceWith(`sidestore://${ADD}`)
+    // Still turning: the store is on its way.
+    expect(isTurning(get())).toBe(true)
+    await userEvent.click(get())
+    expect(openLink).toHaveBeenCalledOnce()
+  })
+
+  it('goes on turning for as long as the answer takes', async () => {
+    show()
+    await userEvent.click(get())
+    await asks()
+    await new Promise((resolve) => setTimeout(resolve, 4300))
+
+    expect(isTurning(get())).toBe(true)
+  }, 10_000)
+
+  it('gives way to a press on another app, which alone is opened', async () => {
+    show(
+      <>
+        <GetButton target={appTarget(DELTA)} label='Get' />
+        <GetButton target={other} label='Get' />
+      </>
+    )
+    await userEvent.click(get())
+    await asks()
+    await userEvent.click(get('Get Other'))
+    expect(isTurning(get())).toBe(false)
+    expect(isTurning(get('Get Other'))).toBe(true)
+    await asks(OTHER)
+    await answers(OTHER)
+    await answers()
+
+    expect(openLink).toHaveBeenCalledExactlyOnceWith(`sidestore://source?url=${encodeURIComponent(otherFeed)}`)
+  })
+
+  it('is taken back by going to another page', async () => {
+    const view = show()
+    await userEvent.click(get())
+    await asks()
+    view.rerender(<p>Another page</p>)
+    await answers()
+
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
+  it('is taken back by choosing another store', async () => {
+    show()
+    await userEvent.click(get())
+    await asks()
+    act(() => rememberStore('classic'))
+    expect(isTurning(get())).toBe(false)
+    await answers()
+
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
+  it('is taken back by leaving for another app', async () => {
+    show()
+    await userEvent.click(get())
+    await asks()
+    turn('hidden')
+    turn('visible')
+    expect(isTurning(get())).toBe(false)
+    await answers()
+
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
+  it('is taken back by a panel that opens on another app', async () => {
+    // Its row says that SideStore takes it. Its copy says otherwise, so once pressed it opens the panel by itself.
+    const refused: ResolvedApp = { ...RESOLVED, name: 'Other', copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'] }] }
+    show(
+      <>
+        <GetButton target={appTarget(DELTA)} label='Get' />
+        <GetButton target={other} resolved={refused} label='Get' />
+      </>
+    )
+    await userEvent.click(get('Get Other'))
+    await userEvent.click(within(await sheet('Get Other')).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await userEvent.click(get())
+    await asks()
+    await userEvent.click(get('Get Other'))
+    await sheet('Get Other')
+    await answers()
+
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
+  it('gives up on an answer after ten seconds, once, and can be pressed again', async () => {
+    const limit = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+    show()
+    await userEvent.click(get())
+    await asks()
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(10_000)
+    act(() => limit.abort(new DOMException('too long', 'TimeoutError')))
+
+    const dialog = await sheet()
+    await within(dialog).findByRole('button', { name: 'Try again' })
+    // A reader has waited long enough: neither the press nor the panel asks a second time by itself.
+    expect(timeout).toHaveBeenCalledOnce()
+    expect(isTurning(screen.getByRole('button', { name: 'Get Delta', hidden: true }))).toBe(false)
+    expect(openLink).not.toHaveBeenCalled()
+
+    timeout.mockRestore()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    answer.clear()
+    await userEvent.click(get())
+    await asks()
+    await answers()
+    // As after any failed request: the pill asks again, and the panel has what it found.
+    await loaded(await sheet())
+  })
+
+  it('stops turning where the answer does not come, and opens the panel to try again', async () => {
+    server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.error()))
+    show()
+    await userEvent.click(get())
+    await sheet()
+
+    expect(openLink).not.toHaveBeenCalled()
+    expect(isTurning(screen.getByRole('button', { name: 'Get Delta', hidden: true }))).toBe(false)
+  })
+})
+
 describe('Add, for a source', () => {
   it('lists the stores that take the source, with what adding does', async () => {
     show(<GetButton target={SOURCE_TARGET} resolved={SOURCE} label='Add' />)
@@ -581,6 +761,22 @@ describe('Add, for a source', () => {
       `altstore-pal://${ADD}`
     )
     expect(dialog).toHaveTextContent('AltShelf never hosts apps. Everything in it comes straight from the source.')
+  })
+
+  it('leaves the picture of a mature source out, for its initial', async () => {
+    const pictured = { ...SOURCE, iconUrl: 'https://cdn.example/quantum.png' }
+    const view = show(<GetButton target={SOURCE_TARGET} resolved={pictured} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    const picture = () => document.querySelector('[role="dialog"] [data-slot="get-head-icon"] img')
+    await loaded(await sheet('Add Quantum Source'))
+    expect(picture()).not.toBeNull()
+    view.unmount()
+
+    show(<GetButton target={SOURCE_TARGET} resolved={{ ...pictured, sensitive: true }} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    await loaded(await sheet('Add Quantum Source'))
+    expect(picture()).toBeNull()
+    expect(document.querySelector('[role="dialog"] [data-slot="get-head-icon"]')).toHaveTextContent('Q')
   })
 })
 
@@ -649,6 +845,7 @@ describe('on a desktop', () => {
     await userEvent.click(get())
     const dialog = await sheet('Get Delta on your iPhone')
     const file = await within(dialog).findByRole('link', { name: /Download the app file/ })
+    expect(file).toHaveAttribute('rel', 'noopener noreferrer')
 
     expect(file).toHaveAttribute('href', FILE)
     expect(file).toHaveTextContent('For AltServer or Sideloadly · 207 MB')

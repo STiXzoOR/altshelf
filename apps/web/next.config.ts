@@ -4,7 +4,7 @@ import { withSerwist } from '@serwist/turbopack'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 import { SHARE_FONT } from './lib/share-font.ts'
-import { EDGE_HEADERS, STORE_ICON_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
+import { EDGE_HEADERS, SITEMAP_REWRITE, STORE_ICON_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
 import './env.ts'
@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
    * The store in the path (ADR 0048). After the files, so BotID's own rewrites, which `withBotId` puts before them, are
    * asked first.
    */
-  rewrites: async () => ({ beforeFiles: [], afterFiles: [...STORE_REWRITES], fallback: [] }),
+  rewrites: async () => ({ beforeFiles: [], afterFiles: [SITEMAP_REWRITE, ...STORE_REWRITES], fallback: [] }),
   /**
    * The Open Graph renderer is a native binary, and a bundler has nothing to do with one.
    *
@@ -62,11 +62,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@takumi-rs/core'],
   reactCompiler: true,
   /**
-   * Half of Turbopack's own 20 KB. It copies what is smaller than this into every page that uses it, and `next/image` and
-   * several parts of ours are: loading the toasts late (2026-12-24) moved the pieces about and made the site's JavaScript
-   * 575 KB, and nine copies of `next/image` were in it. At 10 KB it is 517, for five more small requests on Today.
+   * A quarter of Turbopack's own 20 KB. It copies what is smaller than this into every page that uses it, and
+   * `next/image` and several parts of ours are. Each part that loads late moves the pieces about: the toasts made nine
+   * copies of `next/image`, and the search suggestions as many of the icons, the links and UI SDK's popup core, 53 KB for
+   * a chunk of 19. At 5 KB (2026-12-24) the whole is under the limit again, for about five more small requests on a page
+   * and 1 to 3 KB more in its first load. To be measured again with the budgets of milestone 4e (Task 62).
    */
-  experimental: { turbopackChunking: { minChunkSize: 10_000 } },
+  experimental: { turbopackChunking: { minChunkSize: 5_000 } },
   transpilePackages: ['@altshelf/ui', '@altshelf/constants'],
   images: {
     remotePatterns: IMAGE_PATTERNS.map((hostname) => ({

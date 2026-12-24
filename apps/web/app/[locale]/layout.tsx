@@ -9,14 +9,17 @@ import { BotIdClient } from 'botid/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
+import { LaunchScreens } from '@/components/launch-screens'
 import { DeferredImages } from '@/components/storefront/deferred-images'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/toaster'
 import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
+import { TAB_TITLE } from '@/lib/tab-title'
 import { QueryProvider } from '@/modules/hub/query-provider'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
+import { StoreNews } from '@/modules/shell/store-news'
 import { Get } from '@/modules/storefront/get'
 import '../../styles/globals.css'
 
@@ -24,7 +27,7 @@ export const metadata: Metadata = {
   // What completes a page's canonical link, its preview address and its share image. Next guesses this from Vercel's
   // variables when it is missing, and leaves the canonical relative, so a copy elsewhere would vouch for itself.
   metadataBase: new URL(siteUrl('/')),
-  title: { default: 'AltShelf', template: '%s · AltShelf' },
+  title: { default: 'AltShelf', template: TAB_TITLE },
   description: 'Every AltStore source, on one shelf.',
   // `default` keeps the clock readable in both schemes: `black-translucent` draws it white over a light page. Next writes
   // `capable` without the older `apple-` prefix, and iOS needs neither: the manifest's `standalone` says the same.
@@ -80,6 +83,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
     <html lang={params.locale} suppressHydrationWarning className='antialiased' data-nsfw={SENSITIVE_MODES[0]}>
       <head>
         <PreferenceScript />
+        <LaunchScreens />
         {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.
             The action posts from the directory, where the form is a dialog (2026-09-07). Both spellings of the
             route, because the default locale hides its prefix and every other one shows it.
@@ -126,6 +130,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
                   {/* One flow for every Get there is, whichever row it is on (redesign §7.1). */}
                   <Get loadsWhenIdle>{props.children}</Get>
                 </SerwistProvider>
+                <StoreNews />
                 <DeferredImages />
                 <Toaster label={nav('notifications')} closeLabel={nav('close')} />
               </ThemeProvider>

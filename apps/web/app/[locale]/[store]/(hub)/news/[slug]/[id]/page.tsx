@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { JsonLd } from '@/components/json-ld'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { storyHref } from '@/modules/hub/news-view'
 import { Story } from '@/modules/hub/story'
+import { breadcrumbs } from '@/modules/seo/structured-data'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -29,7 +31,8 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/news/
   return pageMetadata({
     title: item.title,
     description: item.caption ?? t('featureEyebrow', { source: item.sourceName }),
-    canonical: storyHref(item.sourceSlug, item.id)
+    canonical: storyHref(item.sourceSlug, item.id),
+    isMature: item.sensitive === true
   })
 }
 
@@ -42,12 +45,21 @@ export default async function StoryPage(props: PageProps<'/[locale]/[store]/news
   if (item === null) {
     notFound()
   }
+  const t = await getTranslations('hub')
   const [newest, now] = await Promise.all([hub().news(MORE + 1, store), hub().instant()])
   const more = newest.filter((other) => other.id !== item.id || other.sourceSlug !== item.sourceSlug).slice(0, MORE)
 
   return (
     <HubChrome section='today'>
       <Story item={item} more={more} now={now} />
+      <JsonLd
+        data={[
+          breadcrumbs([
+            { name: t('news'), path: '/news' },
+            { name: item.title, path: storyHref(item.sourceSlug, item.id) }
+          ])
+        ]}
+      />
     </HubChrome>
   )
 }

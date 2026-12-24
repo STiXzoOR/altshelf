@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server'
 import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
+import { JsonLd } from '@/components/json-ld'
 import { CategoryChip } from '@/components/storefront/category-chip'
-import { CategoryTile } from '@/components/storefront/category-tile'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
@@ -12,12 +12,15 @@ import { SourceCard } from '@/components/storefront/source-card'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import type { CategoryScope } from '@/data/hub-types'
-import { categoryHref, categoryIcon, categoryKey, categoryTint, listedCategories } from '@/modules/hub/categories'
+import { categoryHref, categoryKey, listedCategories } from '@/modules/hub/categories'
+import { CategoryTiles } from '@/modules/hub/category-tiles'
 import { listHref } from '@/modules/hub/list-address'
 import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
+import { collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
-import { EMULATORS_HREF, GAMES_LIST } from '@/modules/shell/tabs'
+import { EMULATORS_HREF, GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -86,10 +89,6 @@ export async function AppsFront(props: AppsFrontProps) {
   const recent = listingsOf('recent')
   const popular = listingsOf('popular')
   const listed = listedCategories(categories)
-  const appsIn = (category: string): readonly AppView[] =>
-    shelves
-      .flatMap((shelf) => (shelf.kind === 'category' && shelf.category === category ? shelf.listings : []))
-      .map((listing) => listing.app)
   // Never an "Other" shelf: the App Store would not shelve what it could not name. Other stays a chip and a tile.
   const byCategory = shelves
     .flatMap((shelf) =>
@@ -239,18 +238,7 @@ export async function AppsFront(props: AppsFrontProps) {
       {listed.length === 0 ? null : (
         <section aria-label={t('categories')} className={BELOW_FOLD}>
           <SectionHeader title={t('categories')} level={2} />
-          <div data-slot='category-tiles' className='grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4'>
-            {listed.map((category) => (
-              <CategoryTile
-                key={category}
-                label={words(categoryKey(category))}
-                href={categoryHref(category)}
-                icon={categoryIcon(category)}
-                apps={appsIn(category)}
-                tint={categoryTint(category)}
-              />
-            ))}
-          </div>
+          {await CategoryTiles({ categories: listed, shelves })}
         </section>
       )}
 
@@ -266,6 +254,16 @@ export async function AppsFront(props: AppsFrontProps) {
           </Shelf>
         </section>
       )}
+      <JsonLd
+        data={[
+          collection({
+            path: isWhole ? '/apps' : GAMES_HREF,
+            name: isWhole ? t('browseTitle') : t('games'),
+            description: isWhole ? t('browseLede') : t('gamesLede'),
+            items: appLinks([...featured, ...recent, ...popular])
+          })
+        ]}
+      />
     </div>
   )
 }

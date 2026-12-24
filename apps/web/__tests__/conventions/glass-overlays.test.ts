@@ -2,6 +2,13 @@ import { createElement as h, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AlertDialog, AlertDialogContent, AlertDialogTitle } from '@altshelf/ui/components/alert-dialog'
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList
+} from '@altshelf/ui/components/autocomplete'
 import { Dialog, DialogContent, DialogTitle } from '@altshelf/ui/components/dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@altshelf/ui/components/drawer'
 import {
@@ -69,6 +76,16 @@ const OVERLAYS: Record<string, Overlay> = {
           h(DropdownMenuSubContent, null, h(DropdownMenuItem, null, 'Words'))
         )
       )
+    )
+  },
+  autocomplete: {
+    surface: 'autocomplete-content',
+    body: 'autocomplete-body',
+    tree: h(
+      Autocomplete,
+      { defaultOpen: true },
+      h(AutocompleteInput, { 'aria-label': 'Search' }),
+      h(AutocompleteContent, null, h(AutocompleteList, null, h(AutocompleteItem, { value: 'words' }, 'Words')))
     )
   },
   dialog: {
@@ -153,6 +170,7 @@ it.each([
   ['dialog', 'rounded-4xl'],
   ['alert-dialog', 'rounded-4xl'],
   ['popover', 'rounded-3xl'],
+  ['autocomplete', 'rounded-3xl'],
   ['dropdown-menu', 'rounded-3xl'],
   ['dropdown-menu, a submenu', 'rounded-3xl']
 ])('dialogs take 32px corners and popovers and menus 28: %s', async (name, radius) => {

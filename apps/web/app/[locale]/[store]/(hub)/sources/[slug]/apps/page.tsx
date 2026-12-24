@@ -2,8 +2,12 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
+import { queryIn } from '@/modules/hub/browse-title'
+import { breadcrumbs, collection } from '@/modules/seo/structured-data'
+import { appLinks, sourceTrail } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { AppList } from '@/modules/storefront/app-list'
@@ -20,13 +24,14 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
   if (source === null) {
     return {}
   }
-  const nav = await getTranslations('hub')
   const t = await getTranslations('source')
 
   return pageMetadata({
-    title: nav('apps'),
+    title: t('metaAppsTitle', { name: source.name }),
     description: t('metaApps', { name: source.name }),
-    canonical: `/sources/${source.slug}/apps`
+    canonical: `/sources/${source.slug}/apps`,
+    isMature: source.sensitive,
+    isLeftOut: queryIn(await props.searchParams) !== ''
   })
 }
 
@@ -49,6 +54,8 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
   const store = storeOf(params.store)
   const listings = await catalog.listings(source.slug, store)
   const nav = await getTranslations('hub')
+  const t = await getTranslations('source')
+  const href = `/sources/${source.slug}/apps`
 
   return (
     <StorefrontChrome
@@ -63,13 +70,19 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       }
     >
       <div className='mx-auto max-w-(--measure) px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
-        <AppList
-          label={nav('apps')}
-          listings={listings}
-          hrefBase={`/sources/${source.slug}/apps`}
-          sourceSlug={source.slug}
-        />
+        <AppList label={nav('apps')} listings={listings} hrefBase={href} sourceSlug={source.slug} />
       </div>
+      <JsonLd
+        data={[
+          collection({
+            path: href,
+            name: t('metaAppsTitle', { name: source.name }),
+            description: t('metaApps', { name: source.name }),
+            items: appLinks(listings, href)
+          }),
+          breadcrumbs([...(await sourceTrail(source)), { name: nav('apps'), path: href }])
+        ]}
+      />
     </StorefrontChrome>
   )
 }

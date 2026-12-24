@@ -7,6 +7,7 @@ import { newsTable } from '@altshelf/db/schema/news'
 import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import {
+  appChangesOf,
   canonicalAppOf,
   categoriesOf,
   categoryFrontOf,
@@ -16,6 +17,8 @@ import {
   newsOf,
   searchOf,
   shelvesOf,
+  sourceChangesOf,
+  sourceIdsOf,
   statsOf,
   storyOf,
   todayOf,
@@ -417,6 +420,37 @@ describe('the hub reads the catalogue', () => {
       expect(first.total).toBe(1)
       // One result and a page of one: there is no next page, and the list has to know to stop asking.
       expect(first.nextOffset).toBeNull()
+    })
+  })
+
+  it('finds sources beside the apps, on the first page of a search for words alone', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedSecondSource(db)
+
+      const found = await searchOf({ q: 'apps' })
+      expect(found.sources?.map((source) => source.slug)).toEqual([SLUG, SECOND_SLUG])
+      expect(found.sourcesTotal).toBe(2)
+      expect((await searchOf({ q: 'apps', limit: 1 })).sources).toHaveLength(1)
+
+      // A filter is about apps, the next page has them already, and no words name no source.
+      for (const query of [
+        { q: 'apps', category: 'games' },
+        { q: 'apps', source: SLUG },
+        { q: 'apps', offset: 24 },
+        { q: '' }
+      ]) {
+        expect((await searchOf(query)).sources).toBeUndefined()
+      }
+    })
+  })
+
+  it('says so where the names are only near what was typed', async () => {
+    await withCatalogDb(async (db) => {
+      await seedDecided(db, 'games')
+
+      expect((await searchOf({ q: 'delda' })).isLoose).toBe(true)
+      expect((await searchOf({ q: 'delt' })).isLoose).toBeUndefined()
     })
   })
 })
@@ -1409,6 +1443,66 @@ describe('the health of the sources', () => {
       await seedHealth(db, { slug: 'new', status: 'never' })
 
       expect(await healthOf()).toEqual({ checkedAt: null, total: 1, working: 0, failing: [] })
+    })
+  })
+})
+
+describe('what the sitemap reads', () => {
+  it('is every app with the date of its newest version, and every source with the date its feed last changed', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, {
+        lastChangedAt: new Date('2026-08-20T10:00:00.000Z'),
+        lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
+      })
+      await seedApp(db)
+      await recomputeCatalog(db, [BUNDLE_ID])
+      await db.update(catalogTable).set({ latestDate: new Date('2026-09-01T09:30:00.000Z') })
+
+      expect(await appChangesOf({ limit: 10, offset: 0 })).toEqual([{ id: BUNDLE_ID, changed: '2026-09-01' }])
+      expect(await appChangesOf({ limit: 10, offset: 1 })).toEqual([])
+      expect(await sourceChangesOf()).toEqual([{ id: SLUG, changed: '2026-08-20' }])
+    })
+  })
+
+  it('gives no date to what was never dated, or is dated after the last run, which nobody can vouch for', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { lastFetchedAt: new Date('2026-09-03T00:00:00.000Z') })
+      await seedApp(db)
+      await recomputeCatalog(db, [BUNDLE_ID])
+      await db.update(catalogTable).set({ latestDate: new Date('2027-09-01T00:00:00.000Z') })
+
+      expect(await appChangesOf({ limit: 10, offset: 0 })).toEqual([{ id: BUNDLE_ID }])
+      expect(await sourceChangesOf()).toEqual([{ id: SLUG }])
+    })
+  })
+
+  it('leaves out a source with no apps, whose page has nothing to find, and still knows it when it is shared', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { appCount: 0 })
+
+      expect(await sourceChangesOf()).toEqual([])
+      expect(Object.values(await sourceIdsOf())).toEqual([SLUG])
+    })
+  })
+
+  it('leaves a blocked source out', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { blocked: true })
+
+      expect(await sourceChangesOf()).toEqual([])
+      expect(await sourceIdsOf()).toEqual({})
+    })
+  })
+})
+
+describe('what a shared address is looked up in', () => {
+  it('is every source’s slug by the identity its feed’s address has', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedSecondSource(db)
+
+      expect(Object.values(await sourceIdsOf()).toSorted()).toEqual([SLUG, SECOND_SLUG].toSorted())
+      expect((await sourceIdsOf())[SECOND_ID]).toBe(SECOND_SLUG)
     })
   })
 })

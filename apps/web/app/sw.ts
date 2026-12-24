@@ -9,7 +9,10 @@
  * | `assets`   | scripts, styles and fonts, by name    | cache first: a name is its content        | 200, 30 days unused |
  * | `artwork`  | what `/_next/image` answers           | the kept one, and asks for the next time  | 150, 30 days unused |
  *
- * Everything else goes to the network as if there were no worker: the API, the submit flow, everything that is not a
+ * A link shared to the installed app is posted to `/share`, and never gets there: the worker keeps it in `shared` until
+ * the page has read it.
+ *
+ * Everything else goes to the network as if there were no worker: a search, the API, the submit flow, everything that is not a
  * GET, and every other origin. Serwist's own list of caches keeps some of each, so it is not used.
  *
  * The router's own requests are never kept. Each depends on the page it was asked from, and one can be a 200 with an
@@ -35,6 +38,7 @@ import { OFFLINE_PATHS, offlinePathFor } from '../lib/offline-paths.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
 import { isAnsweredLate } from '../lib/worker/patience.ts'
 import { addressOf, assetKey, isAsset, isPage } from '../lib/worker/rules.ts'
+import { keepShared } from '../lib/worker/share.ts'
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -130,6 +134,11 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
+    {
+      method: 'POST',
+      matcher: (options) => options.sameOrigin && options.url.pathname === '/share',
+      handler: (options) => keepShared(options.request)
+    },
     { matcher: isFlight, handler: flight },
     { matcher: isKeptPage, handler: pages },
     // A document that is not kept still has the offline page to stand in for it.

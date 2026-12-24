@@ -5,10 +5,10 @@ import { qrSvg } from '@/lib/qr'
 const ADDRESS = 'https://altshelf.app/apps/com.rileytestut.Delta'
 
 describe('a QR code', () => {
-  it('is one drawing of its modules with a quiet zone round them, the same each time', () => {
+  it('is one drawing of its modules with the four light modules round them that the standard asks for, the same each time', () => {
     const svg = qrSvg(ADDRESS)
     const code = encode(ADDRESS, { ecc: 'H', border: 0 })
-    const side = code.size + 6
+    const side = code.size + 8
 
     expect(svg).toMatch(/^<svg /)
     expect(svg).toContain(`viewBox="0 0 ${side} ${side}"`)
@@ -23,7 +23,7 @@ describe('a QR code', () => {
     const path = /<path data-part="code" d="([^"]*)"/.exec(qrSvg(ADDRESS))?.[1] ?? ''
     for (const run of path.matchAll(/M(\d+) (\d+)h(\d+)/g)) {
       for (let step = 0; step < Number(run[3]); step += 1) {
-        drawn.add(`${Number(run[1]) + step - 3},${Number(run[2]) - 3}`)
+        drawn.add(`${Number(run[1]) + step - 4},${Number(run[2]) - 4}`)
       }
     }
     const wrong: string[] = []

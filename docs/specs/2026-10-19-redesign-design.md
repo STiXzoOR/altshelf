@@ -488,7 +488,8 @@ with three screenshots, then sources.
   (tap Share, Add to Home Screen, Add). It is offered from a row on Today and in the guide, and once by itself; when it
   offers itself is the builder's call, provided it is never on a first visit and "Not now" is remembered.
 - **Offline**: a service worker keeps the pages and images the reader has seen and serves them when the network is gone,
-  with the offline banner and Get disabled. The library is the builder's choice; a hand-rolled worker is not.
+  with the offline banner and Get disabled. It keeps no search (amended 2026-12-24): what a reader looked for is only in
+  their recent searches, where they can clear it. The library is the builder's choice; a hand-rolled worker is not.
 - **Launch**: standalone launch shows the Today page with the tab bar, safe areas respected (`viewport-fit=cover`).
 
 ### 7.5 Navigation beyond the tabs

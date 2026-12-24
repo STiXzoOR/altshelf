@@ -1,9 +1,10 @@
 import { getTranslations } from 'next-intl/server'
 import { ArrowRight01Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
-import { createSearchParamsCache } from 'nuqs/server'
+import { createLoader, createSearchParamsCache } from 'nuqs/server'
 import type { Flag } from '@altshelf/constants/catalog'
 import { Icon } from '@altshelf/ui/components/icon'
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { IntentLink } from '@/components/storefront/intent-link'
@@ -14,9 +15,12 @@ import { hub } from '@/data/hub'
 import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
 import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
+import { collection } from '@/modules/seo/structured-data'
 import type { StoreFilter } from '@/modules/shell/preferences'
 
 const params = createSearchParamsCache(directoryParsers)
+/** The same, for the metadata, which is not in the request's cache. */
+const readDirectory = createLoader(directoryParsers)
 
 export interface DirectoryResultsProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -36,6 +40,24 @@ function directoryHref(trust: TrustFilter, page: number): string {
   const search = query.toString()
 
   return search === '' ? '/sources' : `/sources?${search}`
+}
+
+interface DirectoryPlace {
+  page: number
+  path: string
+}
+
+/**
+ * The page of the whole directory an address is, for a search engine: each has other sources. A filtered page has some of
+ * the same again, and one past the end has none, so those are the first.
+ */
+export async function directoryPlace(searchParams: DirectoryResultsProps['searchParams']): Promise<DirectoryPlace> {
+  const state = readDirectory(await searchParams)
+  const isAPage =
+    state.trust === 'all' && state.page > 1 && (await hub().directory({ page: state.page }, 'all')).sources.length > 0
+  const page = isAPage ? state.page : 1
+
+  return { page, path: directoryHref('all', page) }
 }
 
 /**
@@ -150,6 +172,17 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
       </Item>
 
       <p className='text-sm text-muted-foreground'>{words('footerNote')}</p>
+
+      <JsonLd
+        data={[
+          collection({
+            path: directoryHref('all', state.trust === 'all' ? page : 1),
+            name: t('sourcesTitle'),
+            description: t('sourcesLede'),
+            items: directory.sources.map((source) => ({ name: source.name, path: `/sources/${source.slug}` }))
+          })
+        ]}
+      />
     </>
   )
 }

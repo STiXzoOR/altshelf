@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Flag, Listing, SourceView } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
@@ -21,12 +22,13 @@ import { HubChrome } from '@/modules/hub/chrome'
 import { listHref } from '@/modules/hub/list-address'
 import { NEWS_COLUMNS, NewsTile } from '@/modules/hub/news-tile'
 import { storyHref } from '@/modules/hub/news-view'
+import { organization, webSite } from '@/modules/seo/structured-data'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { CATALOGUE_LIST } from '@/modules/shell/tabs'
 import { appTarget } from '@/modules/storefront/get-links'
-import { sharePreview } from '@/modules/storefront/metadata'
+import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -37,9 +39,10 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]'>): P
   setRequestLocale(params.locale)
   const t = await getTranslations('hub')
 
+  // Whole as it is: the layout adds the site's name to every other title.
   return {
-    alternates: { canonical: '/' },
-    ...(await sharePreview({ title: 'AltShelf', description: t('ogSubtitle'), canonical: '/' }))
+    ...(await pageMetadata({ title: 'AltShelf', description: t('ogSubtitle'), canonical: '/' })),
+    title: { absolute: 'AltShelf' }
   }
 }
 
@@ -101,10 +104,6 @@ async function Front(props: FrontProps) {
       ? t('shelfFeatured')
       : words(categoryKey(listing.app.category))
 
-  const add = (entry: SourceView, tone: 'clear' | 'list') => (
-    <GetButton target={{ kind: 'source', slug: entry.slug, name: entry.name }} label={get('add')} tone={tone} />
-  )
-
   const spotlightCard =
     spotlight === undefined ? null : (
       <SourceSpotlight
@@ -115,7 +114,13 @@ async function Front(props: FrontProps) {
         line={spotlight.line}
         eyebrow={t('spotlightEyebrow')}
         listings={spotlight.featured}
-        addButton={add(spotlight.source, 'clear')}
+        addButton={
+          <GetButton
+            target={{ kind: 'source', slug: spotlight.source.slug, name: spotlight.source.name }}
+            label={get('add')}
+            tone='clear'
+          />
+        }
         priority={feature === undefined}
         {...shared}
       />
@@ -242,7 +247,7 @@ async function Front(props: FrontProps) {
                   appCountLabel={source('appCount', { count: entry.appCount })}
                   trustLabels={trustLabels}
                   flagLabels={flagLabels}
-                  action={add(entry, 'list')}
+                  addLabel={get('add')}
                   rule
                 />
               </li>
@@ -314,6 +319,7 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
       >
         {isEmpty(front) ? empty : await Front({ front })}
       </div>
+      <JsonLd data={[webSite(), organization()]} />
     </HubChrome>
   )
 }

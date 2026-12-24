@@ -2,12 +2,15 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { permanentRedirect } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
-import { canonicalOf, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
+import { canonicalOf, isReordered, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
 import { sortedApps, SortedList } from '@/modules/hub/sorted-list'
+import { breadcrumbs, collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { CATALOGUE_LIST } from '@/modules/shell/tabs'
@@ -20,16 +23,17 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/catal
   const params = await props.params
   setRequestLocale(params.locale)
   const place = placeOf(params.list)
-  if (place === undefined) {
+  if (place === undefined || (await sortedApps(undefined, 'all', place)) === null) {
     return {}
   }
   const t = await getTranslations('hub')
 
   return pageMetadata({
-    title: t('catalogueTitle'),
+    title: place.page === 1 ? t('catalogueTitle') : t('metaPage', { title: t('catalogueTitle'), page: place.page }),
     description: t('catalogueLede'),
     canonical: canonicalOf(CATALOGUE_LIST, place),
-    picture: CATALOGUE_LIST.path
+    picture: CATALOGUE_LIST.path,
+    isLeftOut: isReordered(place)
   })
 }
 
@@ -77,6 +81,17 @@ export default async function CataloguePage(props: PageProps<'/[locale]/[store]/
           await SortedList({ list: CATALOGUE_LIST, apps, label: title })
         )}
       </div>
+      <JsonLd
+        data={[
+          collection({
+            path: canonicalOf(CATALOGUE_LIST, place),
+            name: title,
+            description: t('catalogueLede'),
+            items: appLinks(apps.listings)
+          }),
+          breadcrumbs([{ name: title, path: CATALOGUE_LIST.path }])
+        ]}
+      />
     </HubChrome>
   )
 }

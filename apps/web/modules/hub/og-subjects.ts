@@ -137,6 +137,12 @@ export async function statusCard(locale: string): Promise<OgCard> {
   return { shape: 'page', title: t('title'), line: t('lede') }
 }
 
+export async function searchCard(locale: string): Promise<OgCard> {
+  const t = await getTranslations({ locale, namespace: 'hub' })
+
+  return { shape: 'page', title: t('searchTitle'), line: t('searchLede') }
+}
+
 export async function appsCard(locale: string): Promise<OgCard> {
   const t = await getTranslations({ locale, namespace: 'hub' })
   const [popular, others, stats] = await Promise.all([mostCarried({ except: 'games' }), newest(), hub().stats()])

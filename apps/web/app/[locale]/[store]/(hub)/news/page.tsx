@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { NEWS_GRID, NewsTile } from '@/modules/hub/news-tile'
+import { breadcrumbs } from '@/modules/seo/structured-data'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
@@ -57,6 +59,7 @@ export default async function News(props: PageProps<'/[locale]/[store]/news'>) {
           </div>
         )}
       </div>
+      <JsonLd data={[breadcrumbs([{ name: t('newsTitle'), path: '/news' }])]} />
     </HubChrome>
   )
 }

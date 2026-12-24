@@ -40,6 +40,11 @@ describe("the page an address means, under the reader's store", () => {
     return url?.replace('https://altshelf.app', '')
   }
 
+  it('is a file of the sitemap at the root, where a file speaks for the whole site, whatever the store', async () => {
+    expect(await pageFor('/sitemap-apps-1.xml', 'pal')).toBe('/sitemaps/sitemap/apps-1.xml')
+    expect(await pageFor('/sitemap.xml')).toBeUndefined()
+  })
+
   it('is every store without a cookie', async () => {
     expect(await pageFor('/')).toBe('/en-GB/all')
     expect(await pageFor('/apps')).toBe('/en-GB/all/apps')
@@ -68,6 +73,16 @@ describe("the page an address means, under the reader's store", () => {
       '/en-GB/all/sources/stix/apps/com.rileytestut.Delta/versions'
     )
   })
+
+  // One app has this id. Its page is no file, whatever it ends in.
+  it.each(['/apps/in.umango.xml', '/sources/stix/apps/in.umango.xml', '/apps/com.example.js/versions'])(
+    'keeps a bundle id that ends like a file: %s',
+    async (path) => {
+      expect(await pageFor(path)).toBe(`/en-GB/all${path}`)
+      expect(await pageFor(path, 'pal')).toBe(`/en-GB/pal${path}`)
+      expect(await pageFor(`/de${path}`, 'pal')).toBe(`/de/pal${path}`)
+    }
+  )
 
   // A share image is seen by people who chose no store, and one picture for a page is one entry in the edge's cache.
   it.each([
@@ -98,6 +113,9 @@ describe("the page an address means, under the reader's store", () => {
     '/design.md',
     '/brand.css',
     '/favicon.ico',
+    '/icons/icon-192.png',
+    '/sitemap.xml',
+    '/apps.json',
     '/_next/static/chunk.js'
   ])('leaves %s as it is', async (path) => {
     expect(await pageFor(path, 'pal')).toBeUndefined()

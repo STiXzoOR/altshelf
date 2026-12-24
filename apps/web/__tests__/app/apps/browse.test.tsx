@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
+import { DELTA, FRINGE, LABEL_WORDS, STIX } from '@altshelf/constants/test-support/catalog'
 import BrowsePage from '@/app/[locale]/[store]/(hub)/apps/page'
 import type { SearchQuery } from '@/data/hub-types'
 import { BrowseResults } from '@/modules/hub/browse-results'
@@ -169,6 +169,13 @@ describe('/apps', () => {
   it('shows the empty state when nothing matched', async () => {
     stubHub(EMPTY)
     render(await results({ q: 'zzz' }), { searchParams: 'q=zzz' })
+
+    expect(await screen.findByText('Nothing for “zzz”')).toBeInTheDocument()
+  })
+
+  it('says nothing matched where it was the filters and no words', async () => {
+    stubHub(EMPTY)
+    render(await results({ trust: 'official' }), { searchParams: 'trust=official' })
 
     expect(await screen.findByText('Nothing matched')).toBeInTheDocument()
   })
@@ -463,5 +470,125 @@ describe('the rest of the results', () => {
 
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('a search that finds nothing', () => {
+  const LOOSE = [DELTA, ...TWO]
+
+  it('says so, shows the two closest names and offers to take a source', async () => {
+    stubHub({ search: () => Promise.resolve({ listings: LOOSE, total: 40, nextOffset: 24, isLoose: true }) })
+    render(await results({ q: 'minecraft' }), { searchParams: 'q=minecraft' })
+
+    expect(await screen.findByText('Nothing for “minecraft”')).toBeInTheDocument()
+    expect(screen.getByText('No source we know lists it. Check the spelling, or try a category.')).toBeInTheDocument()
+    const closest = within(screen.getByRole('region', { name: 'Closest matches' }))
+    expect(closest.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/apps/com.rileytestut.Delta',
+      '/apps/com.a'
+    ])
+    expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/sources?submit=true')
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('No apps, no sources')
+  })
+
+  it('has no closest matches where there are none', async () => {
+    stubHub(EMPTY)
+    render(await results({ q: 'zzz' }), { searchParams: 'q=zzz' })
+    await screen.findByText('Nothing for “zzz”')
+
+    expect(screen.queryByRole('region', { name: 'Closest matches' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Submit a source' })).toBeInTheDocument()
+  })
+
+  it('shows the sources that match, and no app that is only near', async () => {
+    stubHub({
+      search: () =>
+        Promise.resolve({
+          listings: LOOSE,
+          total: 3,
+          nextOffset: null,
+          isLoose: true,
+          sources: [STIX],
+          sourcesTotal: 1
+        })
+    })
+    render(await results({ q: 'stix' }), { searchParams: 'q=stix' })
+
+    expect(await screen.findByRole('link', { name: /STiX Apps/ })).toHaveAttribute('href', '/sources/stix')
+    expect(screen.queryByRole('link', { name: /Delta/ })).toBeNull()
+    expect(screen.queryByText(/Nothing for/)).toBeNull()
+  })
+})
+
+describe('a search that finds apps and sources', () => {
+  const BOTH = {
+    listings: TWO,
+    total: 2,
+    nextOffset: null,
+    sources: [STIX, FRINGE],
+    sourcesTotal: 2
+  }
+
+  it('has both under one control that counts them, and shows one kind on a press', async () => {
+    const user = userEvent.setup()
+    stubHub({ search: () => Promise.resolve(BOTH) })
+    const view = render(await results({ q: 'a' }), { searchParams: 'q=a' })
+    const show = within(await screen.findByRole('group', { name: 'Show' }))
+
+    expect(show.getAllByRole('button').map((option) => option.textContent)).toEqual(['All', 'Apps · 2', 'Sources · 2'])
+    expect(screen.getByRole('status')).toHaveTextContent('2 apps, 2 sources')
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
+
+    await user.click(show.getByRole('button', { name: 'Sources · 2' }))
+    expect(screen.queryByRole('region', { name: 'Apps' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Sources' })).getAllByRole('link')).toHaveLength(2)
+
+    await user.click(show.getByRole('button', { name: 'Apps · 2' }))
+    expect(screen.queryByRole('region', { name: 'Sources' })).toBeNull()
+    expect(screen.getByRole('link', { name: /Alpha/ })).toBeInTheDocument()
+  })
+
+  it('has a Get beside each app that a store is known for, and an Add beside each source', async () => {
+    const orphan = { app: { bundleId: 'com.none', name: 'Orphan', labels: [], screenshots: [] }, kinds: [] }
+    stubHub({ search: () => Promise.resolve({ ...BOTH, listings: [...TWO, orphan], total: 3 }) })
+    const view = render(await results({ q: 'a' }), { searchParams: 'q=a' })
+    const apps = within(await screen.findByRole('region', { name: 'Apps' }))
+    const sources = within(screen.getByRole('region', { name: 'Sources' }))
+
+    expect(apps.getAllByRole('button').map((button) => button.textContent)).toEqual(['Get', 'Get'])
+    expect(apps.queryByRole('button', { name: 'Get Orphan' })).toBeNull()
+    expect(sources.getByRole('button', { name: `Add ${STIX.name}` })).toHaveTextContent('Add')
+    expect(sources.getByRole('button', { name: `Add ${FRINGE.name}` }).closest('a')).toBeNull()
+    expect(view.container).not.toHaveTextContent('View')
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
+  })
+
+  it('leads to every source where it found more than it shows', async () => {
+    stubHub({ search: () => Promise.resolve({ ...BOTH, sourcesTotal: 225 }) })
+    render(await results({ q: 's' }), { searchParams: 'q=s' })
+    const sources = within(await screen.findByRole('region', { name: 'Sources' }))
+
+    expect(sources.getByRole('link', { name: 'Browse every source' })).toHaveAttribute('href', '/sources')
+  })
+
+  it('has no control where there is one kind to show', async () => {
+    render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
+    await screen.findByRole('link', { name: /Delta/ })
+
+    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull()
+  })
+})
+
+describe('the results on a phone, which has no sidebar to search in', () => {
+  it('have the field over them with what was searched, and light Search', async () => {
+    render(await BrowsePage(page({ q: 'delta' })), { searchParams: 'q=delta', device: 'phone' })
+    const main = within(screen.getByRole('main'))
+
+    expect(main.getByRole('searchbox', { name: 'Search apps and sources' })).toHaveValue('delta')
+    expect(main.getByRole('search')).toHaveClass('desktop:hidden')
+    expect(
+      within(screen.getByRole('navigation', { name: 'Tabs' })).getByRole('link', { name: 'Search' })
+    ).toHaveAttribute('aria-current', 'page')
   })
 })

@@ -22,3 +22,10 @@ export function readerPath(path: string): string {
 
   return STORE_FILTERS.some((store) => store === first) ? `/${rest.join('/')}` : path
 }
+
+/** An address's path without its language, for the router, which adds the reader's own whatever is there already. */
+export function withoutLocale(path: string): string {
+  const [, first, ...rest] = path.split('/')
+
+  return routing.locales.some((locale) => locale === first) ? `/${rest.join('/')}` : path
+}

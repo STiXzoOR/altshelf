@@ -142,3 +142,20 @@ describe('purity', () => {
     expect(JSON.parse(JSON.stringify(result))).toEqual(result)
   })
 })
+
+describe('a bundle identifier that something else names', () => {
+  it('is read without the spaces around it, so that it still finds its app', () => {
+    const parsed = parseFeed(
+      JSON.stringify({
+        name: 'Example',
+        featuredApps: [' com.example.app', 'com.example.app', ' '],
+        apps: [{ bundleIdentifier: 'com.example.app ', name: 'Example' }],
+        news: [{ identifier: 'one', title: 'One', date: '2026-01-01', appID: 'com.example.app ' }]
+      }),
+      { url: 'https://example.com/apps.json' }
+    )
+
+    expect(parsed.source.featuredApps).toEqual(['com.example.app'])
+    expect(parsed.news[0]?.appID).toBe('com.example.app')
+  })
+})

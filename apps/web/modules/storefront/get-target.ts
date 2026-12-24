@@ -16,11 +16,17 @@ type SourceTarget = Extract<GetTarget, { kind: 'source' }>
 /** The API's answers change with a deployment, and a panel closed and opened again is still about the same app. */
 const FRESH_MS = 10 * 60_000
 
-/** One more try, soon: a reader is waiting in front of it. */
-const RETRY = { retry: 1, retryDelay: 300 }
+/** A reader is waiting in front of it, and is told after this long. */
+const LIMIT_MS = 10_000
+
+/** One more try, soon, unless the first has used the time up. */
+const RETRY = {
+  retry: (failures: number, error: Error) => failures < 1 && error.name !== 'TimeoutError',
+  retryDelay: 300
+}
 
 async function ask<Body>(path: string): Promise<Body> {
-  const response = await fetch(path)
+  const response = await fetch(path, { signal: AbortSignal.timeout(LIMIT_MS) })
   if (!response.ok) {
     throw new Error(`${path} answered ${response.status}`)
   }

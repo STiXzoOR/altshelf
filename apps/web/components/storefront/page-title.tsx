@@ -27,7 +27,8 @@ export const PAGE_TITLE_TOP =
  * It is a server component with no state.
  */
 interface PageTitleProps {
-  title: string
+  /** Text, or what writes it. */
+  title: React.ReactNode
   /** One short line over the title: the day, on Today. */
   eyebrow?: string | undefined
   /** One sentence under the title, in the caller's words. */

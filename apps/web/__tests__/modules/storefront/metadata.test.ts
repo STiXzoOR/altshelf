@@ -1,11 +1,21 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
-describe('what a page tells a link preview', () => {
-  const page = () => pageMetadata({ title: 'News', description: 'What is new.', canonical: '/news' })
+const request = vi.hoisted(() => ({ locale: 'en-GB', offered: ['en-GB'] }))
 
+vi.mock('next-intl/server', () => ({ getLocale: async () => request.locale }))
+vi.mock('@/i18n/offered', () => ({ isOffered: (locale: string) => request.offered.includes(locale) }))
+
+afterEach(() => {
+  request.locale = 'en-GB'
+  request.offered = ['en-GB']
+})
+
+const NEWS = { title: 'News', description: 'What is new.', canonical: '/news' }
+
+describe('what a page tells a link preview', () => {
   it('is its words, its address, its site and a picture of its own', async () => {
-    expect((await page()).openGraph).toEqual({
+    expect((await pageMetadata(NEWS)).openGraph).toEqual({
       type: 'website',
       siteName: 'AltShelf',
       title: 'News',
@@ -16,6 +26,53 @@ describe('what a page tells a link preview', () => {
   })
 
   it('asks for the large picture', async () => {
-    expect((await page()).twitter).toEqual({ card: 'summary_large_image' })
+    expect((await pageMetadata(NEWS)).twitter).toEqual({ card: 'summary_large_image' })
+  })
+})
+
+describe('what a page tells a search engine', () => {
+  it('has one address, which is the English page’s while its own language is not whole', async () => {
+    request.locale = 'de'
+
+    expect((await pageMetadata(NEWS)).alternates).toEqual({ canonical: '/news' })
+  })
+
+  it('has an address of its own in a language that is', async () => {
+    request.locale = 'de'
+    request.offered = ['en-GB', 'de']
+
+    expect((await pageMetadata(NEWS)).alternates).toEqual({ canonical: '/de/news' })
+    expect((await pageMetadata({ ...NEWS, canonical: '/' })).alternates).toEqual({ canonical: '/de' })
+    expect((await pageMetadata(NEWS)).openGraph).toMatchObject({
+      url: '/de/news',
+      images: [{ url: '/de/news/opengraph-image' }]
+    })
+  })
+
+  it('takes the marks that turn text around out of a title', async () => {
+    const metadata = await pageMetadata({ ...NEWS, title: '\u200F\u202Eexe.app\u202C  \u2067Delta\u2069' })
+
+    expect(metadata.title).toBe('exe.app Delta')
+    expect(metadata.openGraph?.title).toBe('exe.app Delta')
+  })
+
+  it('keeps a description to what a result has room for', async () => {
+    const metadata = await pageMetadata({ ...NEWS, description: `First line.\n\n${'More of it. '.repeat(900)}` })
+
+    expect(metadata.description).toMatch(/^First line\. More/)
+    expect(metadata.description?.length).toBeLessThanOrEqual(301)
+    expect(metadata.openGraph?.description).toBe(metadata.description)
+  })
+
+  it('says that a page is for adults, by the mark Google reads', async () => {
+    expect((await pageMetadata({ ...NEWS, isMature: true })).other).toEqual({ rating: 'adult' })
+    expect(await pageMetadata({ ...NEWS, isMature: false })).not.toHaveProperty('other')
+  })
+
+  it('keeps out what a search engine should not file, with no address to stand for them', async () => {
+    const metadata = await pageMetadata({ ...NEWS, isLeftOut: true })
+
+    expect(metadata.robots).toEqual({ index: false, follow: true })
+    expect(metadata).not.toHaveProperty('alternates')
   })
 })

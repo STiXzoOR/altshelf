@@ -265,7 +265,7 @@ test('a store chosen without a network shows the offline page, and not the old s
   await expect(offline(page)).toBeVisible()
 })
 
-test('nothing is kept but pages that went well: no error, no API, no submit flow, no other origin', async ({
+test('nothing is kept but pages that went well: no search, no error, no API, no submit flow, no other origin', async ({
   page
 }) => {
   await install(page)
@@ -273,12 +273,12 @@ test('nothing is kept but pages that went well: no error, no API, no submit flow
   await page.goto('/api/v1/sources')
   await page.goto('/sources?submit=true')
   await page.goto('/submit')
-  await open(page, '/apps?q=delta')
+  await page.goto('/apps?q=delta')
   // Typed, one address a letter: none of them is asked for as a page.
   await page.getByRole('searchbox').first().fill('clip')
   await page.waitForTimeout(1000)
 
-  expect((await keptPages(page)).toSorted()).toEqual(['/about', '/apps?q=delta'])
+  expect((await keptPages(page)).toSorted()).toEqual(['/about'])
   const everything = await page.evaluate(async () => {
     const names = await caches.keys()
     const requests = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()))
@@ -286,6 +286,15 @@ test('nothing is kept but pages that went well: no error, no API, no submit flow
   })
   expect(everything.filter((url) => new URL(url).origin !== new URL(page.url()).origin)).toEqual([])
   expect(everything.filter((url) => url.includes('/api/') || url.includes('_rsc='))).toEqual([])
+})
+
+test('a search is not there without a network, and the offline page answers it', async ({ page, context }) => {
+  await install(page)
+  await page.goto('/apps?q=delta')
+  await context.setOffline(true)
+  await page.goto('/apps?q=delta')
+
+  await expect(offline(page)).toBeVisible()
 })
 
 test('while there is a network the page is the network’s, however new the kept one is', async ({ page }) => {
@@ -372,4 +381,66 @@ test('a kept page whose scripts are gone gives way to the offline page, and neve
   await page.reload()
 
   await expect(offline(page)).toBeVisible()
+})
+
+/** What Android does with a link shared to the installed app: it posts the form the manifest describes. */
+async function shareTo(page: Page, fields: Record<string, string>): Promise<void> {
+  await page.evaluate((values) => {
+    const form = document.createElement('form')
+    form.method = 'post'
+    form.action = '/share'
+    for (const [name, value] of Object.entries(values)) {
+      const input = document.createElement('input')
+      input.name = name
+      input.value = value
+      form.append(input)
+    }
+    document.body.append(form)
+    form.submit()
+  }, fields)
+}
+
+/** Every address asked of the server, by the page or by the worker. */
+function addressesAsked(page: Page): string[] {
+  const asked: string[] = []
+  page.context().on('request', (request) => asked.push(`${request.url()} ${request.postData() ?? ''}`))
+  return asked
+}
+
+test('a page of AltShelf shared to the app opens', async ({ page }) => {
+  await install(page)
+
+  await shareTo(page, { title: 'Delta', text: 'https://altshelf.app/apps/com.rileytestut.Delta' })
+
+  await expect(page).toHaveURL(/\/apps\/com\.rileytestut\.Delta$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+})
+
+test('a German page shared by a German reader opens in German, with the language in its address once', async ({
+  page,
+  context,
+  baseURL
+}) => {
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: baseURL ?? '' }])
+  await install(page)
+
+  await shareTo(page, { text: 'https://altshelf.app/de/apps/com.rileytestut.Delta' })
+
+  await expect(page).toHaveURL(`${baseURL}/de/apps/com.rileytestut.Delta`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+})
+
+test('a source AltShelf does not have is offered for submission, and nothing about it is sent', async ({ page }) => {
+  await install(page)
+  const asked = addressesAsked(page)
+
+  await shareTo(page, { text: 'https://nobody-7431.example/apps.json' })
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Not on AltShelf yet' })).toBeVisible()
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe('/share')
+  await page.getByRole('main').getByRole('link', { name: 'Submit a source' }).click()
+  await expect(page.getByLabel('Source URL')).toHaveValue('https://nobody-7431.example/apps.json')
+
+  // The post itself is the browser's to the worker, which answers it.
+  expect(asked.filter((line) => line.includes('nobody-7431') && !line.includes('/share '))).toEqual([])
 })
