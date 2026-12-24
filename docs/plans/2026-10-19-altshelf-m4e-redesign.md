@@ -3065,6 +3065,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
   - `AppsFront(props: { scope: CategoryScope })`.
   - The route `/games`.
 
+- [ ] (2026-12-24, seen on the joined site.) As approved, Apps' chips stand below the hero on a phone and an iPad and
+      are not drawn on a desktop, where the sidebar lists the categories.
+- [ ] (2026-12-24.) The hero never shows one app twice: AltStore's source carries `AltStore` and its beta under the same
+      name. `catalog.featured` leaves a beta out when its canonical source also carries an app of the same name that is
+      not a beta; a beta with no such app stays. A failing test in `catalog.test.ts` first.
 - [ ] Failing tests:
   - `catalog.test.ts`: "`{ except: 'games' }` leaves games out of the featured shelf, the recent shelf and the category
     counts"; "`{ only: 'games' }` keeps only games".
@@ -3465,6 +3470,9 @@ Task 10.
 `softwareApplication(app)`, `collection(list)` and `breadcrumbs(trail)`. `JsonLd({ data })` writes one
 `<script type="application/ld+json">` with `<` escaped, because names and descriptions are publishers' text.
 
+- [ ] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
+      lists 54 apps whose ids differ from the real one by a leading or trailing space, so each has a page and an address
+      of its own. A failing test in `packages/core` first, and a changeset. The first copy wins, as for any duplicate.
 - [ ] Failing tests:
   - Today carries `WebSite` with its `SearchAction` on `/search?q=`, and `Organization` with the icon;
   - an app page carries `SoftwareApplication`: name, description, image, `operatingSystem`, `applicationCategory`,
