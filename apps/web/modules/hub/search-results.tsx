@@ -19,6 +19,8 @@ type Kind = 'all' | 'apps' | 'sources'
 /** What a search for words has beside its apps. A list by category or by date has none of it. */
 interface SearchParts {
   sources: readonly { source: SourceView; appCountLabel: string }[]
+  /** Whether more match than are here: one or two letters find hundreds, and the answer has a hundred. */
+  hasMoreSources: boolean
   /** The nearest names, for when nothing holds the words. */
   closest: readonly Listing[]
   trustLabels: TrustLabels
@@ -32,6 +34,7 @@ interface SearchParts {
     showSources: string
     closest: string
     submit: string
+    everySource: string
   }
 }
 
@@ -214,6 +217,13 @@ export function SearchResults(props: SearchResultsProps) {
               </li>
             ))}
           </ul>
+          {search.hasMoreSources ? (
+            <div className='mt-6 flex justify-center'>
+              <IntentLink href='/sources' className={buttonVariants({ variant: 'pill', size: 'pill' })}>
+                {search.words.everySource}
+              </IntentLink>
+            </div>
+          ) : null}
         </KindSection>
       )}
     </div>

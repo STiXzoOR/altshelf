@@ -557,6 +557,14 @@ describe('a search that finds apps and sources', () => {
     expect(screen.getByRole('link', { name: /Alpha/ })).toBeInTheDocument()
   })
 
+  it('leads to every source where it found more than it shows', async () => {
+    stubHub({ search: () => Promise.resolve({ ...BOTH, sourcesTotal: 225 }) })
+    render(await results({ q: 's' }), { searchParams: 'q=s' })
+    const sources = within(await screen.findByRole('region', { name: 'Sources' }))
+
+    expect(sources.getByRole('link', { name: 'Browse every source' })).toHaveAttribute('href', '/sources')
+  })
+
   it('has no control where there is one kind to show', async () => {
     render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
     await screen.findByRole('link', { name: /Delta/ })

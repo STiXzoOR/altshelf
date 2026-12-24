@@ -150,6 +150,7 @@ export function Browse(props: BrowseProps) {
                     source: entry,
                     appCountLabel: source('appCount', { count: entry.appCount })
                   })),
+                  hasMoreSources: sourcesTotal > sources.length,
                   closest: isLoose ? listings.slice(0, CLOSEST) : [],
                   trustLabels: {
                     official: source('trustOfficial'),
@@ -165,7 +166,8 @@ export function Browse(props: BrowseProps) {
                     showApps: t('showApps', { count: appsTotal }),
                     showSources: t('showSources', { count: sourcesTotal }),
                     closest: t('closestMatches'),
-                    submit: t('submitLink')
+                    submit: t('submitLink'),
+                    everySource: t('browseSources')
                   }
                 }
               })}
