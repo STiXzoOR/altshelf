@@ -2696,8 +2696,7 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 ### Task 41: Opening — the toast and the pill's spinner
 
 **Owed here (2026-12-24).** The guide's five store rows (`GuideStores` in `apps/web/modules/hub/guide.tsx`) lead nowhere
-yet. Once `homeOf` exists, link each row to its store's own address: step 1 tells the reader that the store's website
-says how to set it up.
+yet. Once `homeOf` exists, link each row to its store's own address: step 1 sends the reader to the store's own page.
 
 **Files.**
 
@@ -3371,7 +3370,8 @@ text below, each because the text claimed more than was seen:
   AltStore source.": the first does not know that the address is gone for good, nor the second that it was ever a
   source.
 - A source no run has asked yet is counted in the total and is not listed as failing. "Every source could be read" is
-  said only when all of them were; otherwise it is "No source failed at the last check."
+  said only when all of them were; otherwise it is "No source failed at the last check". It is the section's heading
+  then, and there is no table.
 - The heading, the tile and the table say "Couldn't be read" and not "Not responding": most of the sources listed did
   answer, with an error or with something that is no feed.
 - `too-large:` is `unknown` and not `unreadable`: such a feed is refused for its size and nobody looked at it.

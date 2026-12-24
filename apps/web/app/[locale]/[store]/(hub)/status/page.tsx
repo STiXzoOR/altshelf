@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
+import { SectionHeader } from '@/components/storefront/section-header'
 import { hub } from '@/data/hub'
 import { HubChrome } from '@/modules/hub/chrome'
 import { GUIDE_MEASURE, GUIDE_STACK, GuideSection, GuideTitle } from '@/modules/hub/guide'
@@ -75,27 +76,23 @@ export default async function Status(props: PageProps<'/[locale]/[store]/status'
           />
         </div>
 
-        {health.checkedAt === null ? null : (
+        {health.checkedAt === null ? null : health.failing.length === 0 ? (
+          // A source no run has asked yet is not listed, and was not read either.
+          <SectionHeader title={health.working === health.total ? t('allWorking') : t('noneFailed')} />
+        ) : (
           <GuideSection title={t('failing')}>
-            {health.failing.length === 0 ? (
-              // A source no run has asked yet is not listed, and was not read either.
-              <p>{health.working === health.total ? t('allWorking') : t('noneFailed')}</p>
-            ) : (
-              <>
-                <p className={GUIDE_MEASURE}>{t('failingBody')}</p>
-                <HealthTable
-                  label={t('failing')}
-                  heads={[t('source'), t('happened'), t('lastRead')]}
-                  neverRead={t('neverRead')}
-                  rows={health.failing.map((entry) => ({
-                    href: `/sources/${entry.source.slug}`,
-                    name: entry.source.name,
-                    reason: t(REASON_KEYS[entry.reason]),
-                    lastRead: entry.since === null ? null : lastRead(entry.since)
-                  }))}
-                />
-              </>
-            )}
+            <p className={GUIDE_MEASURE}>{t('failingBody')}</p>
+            <HealthTable
+              label={t('failing')}
+              heads={[t('source'), t('happened'), t('lastRead')]}
+              neverRead={t('neverRead')}
+              rows={health.failing.map((entry) => ({
+                href: `/sources/${entry.source.slug}`,
+                name: entry.source.name,
+                reason: t(REASON_KEYS[entry.reason]),
+                lastRead: entry.since === null ? null : lastRead(entry.since)
+              }))}
+            />
           </GuideSection>
         )}
       </div>

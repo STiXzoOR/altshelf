@@ -117,20 +117,30 @@ describe('/status', () => {
     expect(screen.getByText('20 December 2026', { selector: 'time *' })).toHaveClass('max-md:hidden')
   })
 
-  it('says so when every source could be read', async () => {
-    report({ failing: [], working: 1285 })
+  it.each([
+    ['every source was asked', 1285, 'Every source could be read'],
+    ['one was never asked', 1284, 'No source failed at the last check']
+  ] as const)('has no table and no heading over one when nothing failed and %s', async (_, working, title) => {
+    report({ failing: [], working })
     render(await Status(params))
+    const main = within(screen.getByRole('main'))
 
-    expect(screen.queryByRole('table')).toBeNull()
-    expect(screen.getByText('Every source could be read.')).toBeInTheDocument()
+    expect(main.getAllByRole('heading').map((heading) => [heading.tagName, heading.textContent])).toEqual([
+      ['H1', 'Source health'],
+      ['H2', title]
+    ])
+    expect(main.queryByRole('table')).toBeNull()
   })
 
-  it('does not say every source could be read when one was never asked', async () => {
-    report({ failing: [], working: 1284 })
-    render(await Status(params))
-
-    expect(screen.queryByText('Every source could be read.')).toBeNull()
-    expect(screen.getByText('No source failed at the last check.')).toBeInTheDocument()
+  it('words a check that nothing failed as a heading in both languages, with no full stop', () => {
+    expect([english.status.allWorking, english.status.noneFailed]).toEqual([
+      'Every source could be read',
+      'No source failed at the last check'
+    ])
+    expect([german.status.allWorking, german.status.noneFailed]).toEqual([
+      'Alle Quellen konnten gelesen werden',
+      'Bei der letzten Prüfung ist keine Quelle ausgefallen'
+    ])
   })
 
   it('claims nothing before anything has been checked', async () => {
@@ -138,7 +148,7 @@ describe('/status', () => {
     render(await Status(params))
 
     expect(screen.getByText('No source has been checked yet.')).toBeInTheDocument()
-    expect(screen.queryByText('Every source could be read.')).toBeNull()
+    expect(screen.queryByText('Every source could be read')).toBeNull()
     expect(screen.queryByText(/^Checked/)).toBeNull()
   })
 

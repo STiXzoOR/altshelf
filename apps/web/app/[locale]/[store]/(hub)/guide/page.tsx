@@ -54,18 +54,17 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
   const t = await getTranslations('guide')
   const words = await getTranslations('app')
   const settings = await getTranslations('settings')
-  const clients = await getTranslations('app')
   const source = await getTranslations('source')
   const about = await getTranslations('about')
   const status = await getTranslations('status')
   const format = await getFormatter()
 
   const stores: Readonly<Record<StoreId, Omit<GuideStore, 'option'>>> = {
-    pal: { name: clients('clientPal'), line: t('storePal') },
-    classic: { name: clients('clientClassic'), line: t('storeClassic') },
-    sidestore: { name: clients('clientSidestore'), line: t('storeSidestore') },
-    feather: { name: clients('clientFeather'), line: t('storeFeather') },
-    livecontainer: { name: clients('clientLivecontainer'), line: t('storeLivecontainer') }
+    pal: { name: words('clientPal'), line: t('storePal') },
+    classic: { name: words('clientClassic'), line: t('storeClassic') },
+    sidestore: { name: words('clientSidestore'), line: t('storeSidestore') },
+    feather: { name: words('clientFeather'), line: t('storeFeather') },
+    livecontainer: { name: words('clientLivecontainer'), line: t('storeLivecontainer') }
   }
   const options = storeOptions({
     all: settings(STORE_WORD_KEYS.all),

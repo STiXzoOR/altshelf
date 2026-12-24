@@ -84,11 +84,11 @@ describe('/guide', () => {
     }
   })
 
-  it('speaks for AltShelf alone when it says who can’t install, and sends the reader to the store’s own words', async () => {
+  it('speaks for AltShelf alone when it says who can’t install, and sends the reader to the store’s own page', async () => {
     render(await Guide(params), { device: 'phone' })
 
     expect(screen.getByText(/^AltShelf can’t put an app on your iPhone itself\./)).toHaveTextContent(
-      'Set up the one you want first; its own website says how.'
+      'Get the one you want first, from its own page.'
     )
   })
 
