@@ -228,7 +228,10 @@ const serwist = new Serwist({
     },
     { matcher: isFlight, handler: flight },
     // A route of its own: Serwist gives the offline page only to a strategy that it is handed itself, as `pages` is below.
-    { matcher: (options) => isKeptPage(options) && renewed.has(addressOf(options.request.url)), handler: showRenewed },
+    {
+      matcher: (options) => Boolean(isKeptPage(options)) && renewed.has(addressOf(options.request.url)),
+      handler: showRenewed
+    },
     { matcher: isKeptPage, handler: pages },
     // A document that is not kept still has the offline page to stand in for it.
     { matcher: (options) => options.sameOrigin && options.request.destination === 'document', handler: network },
@@ -247,8 +250,15 @@ const serwist = new Serwist({
 
 serwist.addEventListeners()
 
+/** What a page says to the worker (`modules/shell/kept-pages.tsx` and `app-update.tsx`). Serwist answers the rest. */
+type PageMessage =
+  | { type: 'FORGET_PAGES'; page?: string }
+  | { type: 'REVISION' }
+  | { type: 'KEPT_FROM' }
+  | { type: 'RENEW'; page: string; deployment: string }
+
 self.addEventListener('message', (event) => {
-  const message = event.data
+  const message = event.data as PageMessage | undefined
   const answer = (value: unknown) => event.ports[0]?.postMessage(value)
   if (message?.type === 'FORGET_PAGES') {
     event.waitUntil(keptPages.forget(message.page))

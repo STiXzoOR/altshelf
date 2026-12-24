@@ -22,7 +22,7 @@ interface SeedOptions {
 const seed = async (db: TestDatabase, options: SeedOptions) =>
   db.insert(sourcesTable).values({
     id: options.id,
-    slug: options.slug ?? options.id.replace(/[^a-z0-9]+/g, '-'),
+    slug: options.slug ?? options.id.replaceAll(/[^a-z0-9]+/g, '-'),
     url: `https://${options.id}`,
     name: options.name ?? null,
     subtitle: options.subtitle ?? null,
@@ -377,7 +377,7 @@ describe('sources.top and the directory’s order', () => {
     for (const row of rows) {
       await db.insert(sourcesTable).values({
         id: row.id,
-        slug: row.id.replace(/[^a-z0-9]+/g, '-'),
+        slug: row.id.replaceAll(/[^a-z0-9]+/g, '-'),
         url: `https://${row.id}`,
         name: row.id,
         trust: row.trust ?? 'unverified',

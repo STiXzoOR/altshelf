@@ -318,10 +318,10 @@ describe('what the stylesheet must not contain', () => {
     // colour: a line rather than a depth. A material's depth (redesign §4.2) is declared once, inside its utility, as
     // locals that change with the scheme, so a `--shadow-*` token would be a second place to decide it; it paints
     // through Tailwind's own list, and the test below says what it may put there.
-    const ALLOWED = ['inset 0 0 0 0.5px var(--border)', COMPOSED]
+    const ALLOWED = new Set(['inset 0 0 0 0.5px var(--border)', COMPOSED])
     for (const value of uses) {
       expect(
-        value.startsWith('var(--shadow') || ALLOWED.includes(value),
+        value.startsWith('var(--shadow') || ALLOWED.has(value),
         `box-shadow: ${value} is not a declared shadow token`
       ).toBe(true)
     }

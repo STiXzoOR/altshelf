@@ -219,7 +219,7 @@ test("the server renders the reader's store, so the first paint is not an empty 
   const html = await (await page.request.get('/apps?q=delta')).text()
   // Without the scripts: the empty state's words are handed to the island as props, so they sit in the flight data
   // whether or not it renders. What matters is the markup a reader is sent.
-  const markup = html.replace(/<script[\s\S]*?<\/script>/gu, '')
+  const markup = html.replaceAll(/<script[\s\S]*?<\/script>/gu, '')
 
   expect(markup).toContain('search-card')
   expect(markup).not.toContain('Nothing for')

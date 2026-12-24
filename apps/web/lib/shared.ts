@@ -16,8 +16,9 @@ export interface Shared {
 /** What was shared last, or nothing. */
 export async function readShared(): Promise<Shared | undefined> {
   const cache = await caches.open(SHARED_CACHE)
+  const kept = await cache.match(SHARED_KEY)
 
-  return (await cache.match(SHARED_KEY))?.json()
+  return (await kept?.json()) as Shared | undefined
 }
 
 export async function forgetShared(): Promise<void> {

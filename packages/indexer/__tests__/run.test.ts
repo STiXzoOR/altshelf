@@ -73,7 +73,7 @@ const harness = async (
       },
       fetchFeed: async (url, options) => {
         requested.push({ url, etag: options?.etag ?? null })
-        const outcome = outcomes[call] ?? outcomes[outcomes.length - 1]
+        const outcome = outcomes[call] ?? outcomes.at(-1)
         call += 1
         return outcome as FetchOutcome
       }

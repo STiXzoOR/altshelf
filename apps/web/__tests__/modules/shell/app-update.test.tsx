@@ -492,7 +492,7 @@ describe('a kept page that was shown', () => {
         answer = resolve
       })
     await show(<ul data-testid='shelf' tabIndex={-1} />)
-    act(() => void touch())
+    act(() => touch())
     answer(true)
 
     expect(await screen.findByText(PAGE_UPDATED, IN_TOAST)).toBeInTheDocument()

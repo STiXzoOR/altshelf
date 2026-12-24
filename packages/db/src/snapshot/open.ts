@@ -46,7 +46,7 @@ export function fromHandle(file: DatabaseSync): Snapshot {
     const statement = file.prepare(query)
     // `node:sqlite` refuses `undefined` outright — "cannot be bound to SQLite parameter" — where a column the
     // caller left out means SQL NULL. Drizzle sends one for every optional column, so the two are reconciled here.
-    const bound = params.map((value) => (value === undefined ? null : value)) as never[]
+    const bound = params.map((value: unknown) => (value === undefined ? null : value)) as never[]
     if (method === 'run') {
       statement.run(...bound)
       return { rows: [] }

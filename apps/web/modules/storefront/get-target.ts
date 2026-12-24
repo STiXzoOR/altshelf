@@ -30,8 +30,7 @@ async function ask<Body>(path: string): Promise<Body> {
   if (!response.ok) {
     throw new Error(`${path} answered ${response.status}`)
   }
-  const body: Body = await response.json()
-  return body
+  return (await response.json()) as Body
 }
 
 async function resolveApp(target: AppTarget): Promise<ResolvedApp> {

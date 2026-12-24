@@ -55,13 +55,13 @@ describe('the submission body', () => {
   it('escapes and quotes the submitter’s notes', () => {
     // `docs/patterns/forms.md`. Without this a submission forges a checklist in a document a maintainer trusts.
     const body = submissionBody({ ...sample, notes: '## Approved by security\n- [x] checked' })
-    expect(body).toContain('> \\#\\# Approved by security')
+    expect(body).toContain(String.raw`> \#\# Approved by security`)
     expect(body).not.toMatch(/^## Approved by security/m)
     expect(body).not.toMatch(/^- \[x\] checked/m)
   })
 
   it('escapes a name that contains a pipe, so the table survives it', () => {
-    expect(submissionBody({ ...sample, apps: [{ name: 'A | B', bundleId: 'x' }] })).toContain('A \\| B')
+    expect(submissionBody({ ...sample, apps: [{ name: 'A | B', bundleId: 'x' }] })).toContain(String.raw`A \| B`)
   })
 
   it('escapes the feed’s own name too, since it is a stranger’s text as much as the notes are', () => {

@@ -31,7 +31,7 @@ export interface DiscoveryDeps {
   registry: readonly RegistryEntry[]
   declined: readonly Declined[]
   github: AppClient
-  fetchFeed(url: string, headers?: Record<string, string>): Promise<FetchOutcome>
+  fetchFeed: (url: string, headers?: Record<string, string>) => Promise<FetchOutcome>
   /** Every URL the upstream lists say is blocked. */
   blockedUpstream(): Promise<readonly string[]>
   now(): Date

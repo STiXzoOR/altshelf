@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
-import { Sidebar, SidebarProvider, SidebarTrigger } from '../../src/components/sidebar'
+import { Sidebar, SidebarProvider, SidebarRail, SidebarTrigger } from '../../src/components/sidebar'
 
 /**
  * The registry's sidebar persists its open state to a `sidebar_state` cookie, and its RSC example reads that
@@ -86,5 +86,17 @@ describe('rendering', () => {
 
   it('keeps the keyboard shortcut, which costs nothing on the client', () => {
     expect(source).toContain('SIDEBAR_KEYBOARD_SHORTCUT')
+  })
+})
+
+describe('the rail', () => {
+  it('sends no form that it stands in', () => {
+    const view = render(
+      <SidebarProvider>
+        <SidebarRail />
+      </SidebarProvider>
+    )
+
+    expect(view.container.querySelector('[data-slot="sidebar-rail"]')).toHaveAttribute('type', 'button')
   })
 })

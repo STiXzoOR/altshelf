@@ -61,7 +61,7 @@ describe('a store switch', () => {
   it('keeps no page that was asked for before it, however late the answer comes', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     const forgetting = pages.forget()
     finishDropping()
     await forgetting
@@ -73,7 +73,7 @@ describe('a store switch', () => {
     const pages = kept()
     const forgetting = pages.forget()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     const order: string[] = []
     const keeping = pages.cacheWillUpdate({ response: page(), state }).then((response) => {
       order.push('kept')
@@ -91,7 +91,7 @@ describe('a store switch', () => {
   it('shows none of the old ones while they go', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     void pages.forget()
     finishDropping()
 
@@ -103,7 +103,7 @@ describe('a page that came for another store than the kept ones', () => {
   it('goes alone, and is not kept if it was still on its way', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     await pages.forget('/apps')
 
     expect(gone).toEqual(['/apps'])
@@ -116,7 +116,7 @@ describe('a kept page', () => {
   it('is shown with everything it needs', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     const shown = await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state })
 
     expect(await shown?.text()).toBe(HTML)
@@ -126,7 +126,7 @@ describe('a kept page', () => {
     assets.clear()
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
 
     expect(await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state })).toBeNull()
     expect(await pages.cachedResponseWillBeUsed({ cachedResponse: undefined, state })).toBeNull()
@@ -148,7 +148,7 @@ describe('a kept page', () => {
   it('is not kept when the answer is an error', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
 
     expect(await pages.cacheWillUpdate({ response: new Response('', { status: 500 }), state })).toBeNull()
   })

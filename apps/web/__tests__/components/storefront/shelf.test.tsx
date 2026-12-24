@@ -50,7 +50,9 @@ describe('shelf', () => {
     // A paddle with nowhere to go is disabled (§20.6), so the strip has to be wider than its window first.
     Object.defineProperty(list, 'clientWidth', { value: 640, configurable: true })
     Object.defineProperty(list, 'scrollWidth', { value: 1920, configurable: true })
-    act(() => list.dispatchEvent(new Event('scroll')))
+    act(() => {
+      list.dispatchEvent(new Event('scroll'))
+    })
     await userEvent.click(screen.getByRole('button', { name: 'Scroll forward' }))
 
     expect(scrollBy).toHaveBeenCalledWith({ left: 640, behavior: 'smooth' })
@@ -69,7 +71,9 @@ describe('shelf', () => {
     Object.defineProperty(list, 'clientWidth', { value: 640, configurable: true })
     Object.defineProperty(list, 'scrollWidth', { value: 1920, configurable: true })
     Object.defineProperty(list, 'scrollLeft', { value: 640, configurable: true })
-    act(() => list.dispatchEvent(new Event('scroll')))
+    act(() => {
+      list.dispatchEvent(new Event('scroll'))
+    })
     await userEvent.click(screen.getByRole('button', { name: 'Scroll back' }))
 
     expect(scrollBy).toHaveBeenCalledWith({ left: -640, behavior: 'smooth' })
@@ -210,7 +214,9 @@ describe('shelf', () => {
       })
       expect(onPageChange.mock.calls).toEqual([[0]])
 
-      act(() => vi.advanceTimersByTime(100))
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
       expect(onPageChange.mock.calls).toEqual([[0], [2]])
       vi.useRealTimers()
     })
@@ -246,12 +252,16 @@ describe('shelf', () => {
       const current = () => paged.view.container.querySelector('[aria-current="true"]')?.getAttribute('aria-label')
 
       Object.defineProperty(paged.list, 'scrollLeft', { value: 0, configurable: true })
-      act(() => paged.list.dispatchEvent(new Event('scroll')))
+      act(() => {
+        paged.list.dispatchEvent(new Event('scroll'))
+      })
       expect(current()).toBe('Page 1')
 
       // The second card is as far as the strip goes, with the third beside it.
       Object.defineProperty(paged.list, 'scrollLeft', { value: 508, configurable: true })
-      act(() => paged.list.dispatchEvent(new Event('scroll')))
+      act(() => {
+        paged.list.dispatchEvent(new Event('scroll'))
+      })
       expect(current()).toBe('Page 3')
 
       const scrollTo = vi.fn()
@@ -360,7 +370,9 @@ describe('shelf', () => {
       list.style.paddingRight = '230px'
       Object.defineProperty(list, 'clientWidth', { value: 1660, configurable: true })
       Object.defineProperty(list, 'scrollWidth', { value: 5000, configurable: true })
-      act(() => list.dispatchEvent(new Event('scroll')))
+      act(() => {
+        list.dispatchEvent(new Event('scroll'))
+      })
 
       await userEvent.click(screen.getByRole('button', { name: 'Scroll forward' }))
 
@@ -460,13 +472,17 @@ describe('shelf', () => {
       let scrollLeft = 0
       Object.defineProperty(list, 'scrollLeft', { get: () => scrollLeft, configurable: true })
 
-      act(() => list.dispatchEvent(new Event('scroll')))
+      act(() => {
+        list.dispatchEvent(new Event('scroll'))
+      })
       expect(screen.getByRole('button', { name: 'Scroll back' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Scroll forward' })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'Scroll back' })).toHaveClass('disabled:scale-0')
 
       scrollLeft = 500
-      act(() => list.dispatchEvent(new Event('scroll')))
+      act(() => {
+        list.dispatchEvent(new Event('scroll'))
+      })
       expect(screen.getByRole('button', { name: 'Scroll back' })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'Scroll forward' })).toBeDisabled()
     })

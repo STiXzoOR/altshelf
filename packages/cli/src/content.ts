@@ -180,7 +180,7 @@ async function writeJson(io: Io, relative: string, data: Record<string, unknown>
 export function normalizeAppFile(app: Record<string, unknown>): Record<string, unknown> {
   const ordered = orderKeys({ $schema: '../schema/app.schema.json', ...app }, ['$schema', ...KEY_ORDER.app, 'upstream'])
   if (Array.isArray(ordered['versions'])) {
-    ordered['versions'] = ordered['versions'].map((version) =>
+    ordered['versions'] = ordered['versions'].map((version: unknown) =>
       isObject(version) ? orderKeys(version, ['kind', ...KEY_ORDER.version]) : version
     )
   }

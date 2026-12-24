@@ -544,7 +544,7 @@ test.describe('a new deployment', () => {
       await (await navigator.serviceWorker.getRegistration())?.update()
     })
   /** A mark that a reload takes away. */
-  const mark = (page: Page) => page.evaluate(() => void document.body.setAttribute('data-seen', 'yes'))
+  const mark = (page: Page) => page.evaluate(() => document.body.setAttribute('data-seen', 'yes'))
 
   test('says so in every tab that is open, waits for a sheet, and reloads them all when asked', async ({
     page,

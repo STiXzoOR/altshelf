@@ -302,7 +302,7 @@ for (const path of ['/sources/stix', '/sources/stix/apps']) {
         store === undefined ? {} : { headers: { cookie: `altshelf-store=${store}` } }
       )
       expect(response.url()).toBe(`${baseURL}${path}`)
-      return (await response.text()).replace(/<script[\s\S]*?<\/script>/gu, '')
+      return (await response.text()).replaceAll(/<script[\s\S]*?<\/script>/gu, '')
     }
     const clip = '/apps/com.rileytestut.Clip"'
     const delta = '/apps/com.rileytestut.Delta"'

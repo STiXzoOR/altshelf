@@ -42,7 +42,7 @@ describe('slugify', () => {
     ['Provenance EMU', 'provenance-emu'],
     ['  Spaced  Out  ', 'spaced-out'],
     ['Ünïcodé Ápps', 'unicode-apps'],
-    ['a/b\\c', 'a-b-c'],
+    [String.raw`a/b\c`, 'a-b-c'],
     ['Already-Hyphenated', 'already-hyphenated'],
     ['trailing---hyphens---', 'trailing-hyphens']
   ])('slugifies %s to %s', (input, expected) => {

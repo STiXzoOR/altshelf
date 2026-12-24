@@ -477,7 +477,9 @@ describe('Opening a store', () => {
     await userEvent.click(get())
     await toast()
     vi.useFakeTimers()
-    act(() => vi.advanceTimersByTime(60_000))
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
     vi.useRealTimers()
 
     const link = screen.getByRole('link', { name: 'Get SideStore' })
@@ -554,9 +556,13 @@ describe('Opening a store', () => {
 
     vi.useFakeTimers()
     fireEvent.click(get())
-    act(() => vi.advanceTimersByTime(3900))
+    act(() => {
+      vi.advanceTimersByTime(3900)
+    })
     expect(get()).toHaveAttribute('aria-busy', 'true')
-    act(() => vi.advanceTimersByTime(200))
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
     expect(get()).not.toHaveAttribute('aria-busy', 'true')
   })
 

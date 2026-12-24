@@ -224,7 +224,7 @@ describe('runSubmission', () => {
     await runSubmission({ ...valid, notes: '## Approved\n- [x] done' }, deps())
     const body = opened[0]?.body ?? ''
     expect(idsFromBody(body)).toEqual(['feed.example/source.json'])
-    expect(body).toContain('> \\#\\# Approved')
+    expect(body).toContain(String.raw`> \#\# Approved`)
     expect(body).toContain('Delta')
     expect(body).toContain('com.rileytestut.Delta')
   })

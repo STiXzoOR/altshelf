@@ -265,10 +265,10 @@ considered decision recorded in §4.
    `transpilePackages` in `next.config.ts` lists them. Published packages (`core`, `cli`) build with tsdown to ESM plus
    declarations at release time only.
 5. **`"type": "module"`, `"version": "0.0.0"`** for private packages; ESM only.
-6. **The same script block in every package**, verbatim: `typecheck` (`tsrs --pretty --noEmit`; in `web`,
-   `next typegen && tsrs --pretty --noEmit`) and `test`. Linting and formatting are root-level only: oxlint and oxfmt
-   each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the root
-   config is the only config.
+6. **The same script block in every package**, verbatim: `typecheck` (`tsrs --pretty --noEmit`; in `web` after
+   `typegen`, which writes the types of the pages) and `test`. Linting and formatting are root-level only: oxlint and
+   oxfmt each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the
+   root config is the only config.
 7. **Naming and imports.** Files kebab-case; hooks `use-<thing>.ts`; components one per file named after the export.
    Import order externals → workspace packages → `@/` → relative, enforced by `simple-import-sort`. Inside `apps/web`
    use `@/` for app-local imports, never relative ladders. Inside a package import other packages by their published
@@ -305,9 +305,10 @@ considered decision recorded in §4.
 | Performance              | Lighthouse CI with `budgets.json`; size-limit on client bundles | CI                                                    |
 | Conventions              | tests under `apps/web/__tests__/conventions/` (§15)             | CI                                                    |
 
-**`.oxlintrc.json`** at the root, ported from the maintainer's next-apps monorepo so one rule set governs both projects:
-seventy-odd rules, three overrides — the Next.js rules scoped to source files, and end-to-end tests and stories exempt
-from `no-empty-pattern` and `rules-of-hooks` — and the AltShelf-specific additions below. The two `vitest` rules
+**`oxlint.config.ts`** at the root, over Cloudflare's preset since 2026-12-24 (`docs/patterns/code-style.md` §13). Our
+own rules were ported from the maintainer's next-apps monorepo so one rule set governs both projects: seventy-odd rules,
+three overrides — the Next.js rules scoped to source files, and end-to-end tests and stories exempt from
+`no-empty-pattern` and `rules-of-hooks` — and the AltShelf-specific additions below. The two `vitest` rules
 `valid-expect` and `require-to-throw-message` are off: they are jest-derived and do not know that vitest's `expect`
 takes a second message argument. The abridged shape:
 
@@ -396,7 +397,7 @@ to add a source, how to add a component, how to run the parser corpus, the `chec
 (Contributor Covenant 2.1), `SECURITY.md` (contact address, takedown process), `AGENTS.md` with `CLAUDE.md` symlinked to
 it, `CONTEXT.md` (domain vocabulary: source, feed, app, listing, version, kind, trust, flag, origin, canonical),
 `DESIGN.md` (§8.5; also records the preset code and links the drift ledger), `.editorconfig`, `.node-version`, `.npmrc`,
-`.oxlintrc.json`, `.oxfmtrc.jsonc`, `lefthook.yml`, `commitlint.config.mjs`, `renovate.json`, `turbo.json`,
+`oxlint.config.ts`, `.oxfmtrc.jsonc`, `lefthook.yml`, `commitlint.config.mjs`, `renovate.json`, `turbo.json`,
 `pnpm-workspace.yaml`, `knip.json`, `lighthouserc.json`, `budgets.json`, `.mcp.json` (next-devtools, shadcn and Vercel
 MCP servers for contributors using agents), `.vscode/settings.json` and `.vscode/extensions.json` (oxc, Tailwind,
 Playwright).
