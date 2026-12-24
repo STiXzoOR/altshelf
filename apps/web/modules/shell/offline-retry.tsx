@@ -15,8 +15,9 @@ const reload = () => window.location.reload()
 /**
  * Opens the page that was asked for. The offline page stands at that page's address, so a reload is enough.
  *
- * By itself once the network has been back for a moment, because there is nothing here to lose. The button is for a network that is slow or
- * lost beyond the device, which brings no event.
+ * By itself once the network has been back for a moment, because there is nothing here to lose. Once a link was pressed
+ * the reader is on the way to another page, however long it takes, and only the button reloads. The button is also for a
+ * network that is slow or lost beyond the device, which brings no event.
  */
 export function OfflineRetry(props: OfflineRetryProps) {
   React.useEffect(() => {
@@ -26,12 +27,20 @@ export function OfflineRetry(props: OfflineRetryProps) {
       timer = setTimeout(reload, STEADY_MS)
     }
     const stop = () => clearTimeout(timer)
+    const giveWay = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('a[href]') !== null) {
+        stop()
+        window.removeEventListener('online', wait)
+      }
+    }
     window.addEventListener('online', wait)
     window.addEventListener('offline', stop)
+    document.addEventListener('click', giveWay)
     return () => {
       stop()
       window.removeEventListener('online', wait)
       window.removeEventListener('offline', stop)
+      document.removeEventListener('click', giveWay)
     }
   }, [])
 

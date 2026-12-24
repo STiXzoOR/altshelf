@@ -22,7 +22,7 @@ interface OfflineBannerProps {
 
 /** The capsule brings 8px of air of its own. */
 const PLACE =
-  'phone:top-[env(safe-area-inset-top)] phone:in-[main:has([data-slot=product-bar])]:top-[calc(max(8px,env(safe-area-inset-top))+56px)] tablet:top-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*12)] desktop:top-1'
+  'phone:top-[env(safe-area-inset-top)] phone:in-[main:has([data-slot=product-bar])]:top-[calc(var(--product-bar-top)+var(--product-bar-height)+var(--spacing))] tablet:top-[calc(max(var(--spacing)*5,env(safe-area-inset-top))+var(--spacing)*12)] desktop:top-1'
 
 export function OfflineBanner(props: OfflineBannerProps) {
   const isOnline = useOnline()

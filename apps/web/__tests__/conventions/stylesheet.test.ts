@@ -402,6 +402,9 @@ describe("the token vocabulary is shadcn's", () => {
    */
   const ROOM = ['gutter', 'dock', 'measure', 'spare']
 
+  /** Where a phone's product bar stands and how high it is, which the offline banner under it needs too. */
+  const PRODUCT_BAR = ['product-bar-top', 'product-bar-height'] as const
+
   /** A number: what a rem is multiplied by, so a root of 17px paints what a root of 16 does. */
   const SCALE = ['rem-scale']
 
@@ -416,11 +419,13 @@ describe("the token vocabulary is shadcn's", () => {
     )
   })
 
-  it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room and the rem’s scale', () => {
+  it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room, the product bar’s and the rem’s scale', () => {
     const scheme = declarations.slice(declarations.indexOf(':root {'), declarations.indexOf('@theme {'))
     const declared = [...scheme.matchAll(/--([\w-]+):/g)].map((match) => match[1] ?? '')
 
-    expect([...new Set(declared)].toSorted()).toEqual([...SHADCN_TOKENS, ...OURS, ...ROOM, ...SCALE].toSorted())
+    expect([...new Set(declared)].toSorted()).toEqual(
+      [...SHADCN_TOKENS, ...OURS, ...ROOM, ...PRODUCT_BAR, ...SCALE].toSorted()
+    )
   })
 
   it("adds the App Store's scale to the theme: the fonts, the breakpoints, the radii, the shadows, the mask", () => {
@@ -766,6 +771,11 @@ describe('the product bar', () => {
     expect(bar).toMatch(/@supports \(animation-timeline: scroll\(\)\) \{ animation:/)
     expect(bar.slice(0, bar.indexOf('@supports'))).not.toMatch(/visibility|animation/)
     expect(flat(utilityBlock('product-corner'))).toContain('@supports not (animation-timeline: scroll())')
+  })
+
+  it('has a height that grows with the reader’s text, in one place for itself and for the banner under it', () => {
+    expect(flat(declarations)).toContain('--product-bar-height: calc(var(--spacing) * 13);')
+    expect(bar).toContain('top: var(--product-bar-top); height: var(--product-bar-height);')
   })
 
   it('does not slide for a reader who asked for less motion', () => {

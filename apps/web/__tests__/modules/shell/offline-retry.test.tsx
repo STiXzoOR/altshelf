@@ -40,6 +40,24 @@ describe('the way back from the offline page', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('leaves the way to a link the reader has pressed, however slowly its page comes', () => {
+    vi.useFakeTimers()
+    render(
+      <>
+        <a href='#today'>
+          <span>Go to Today</span>
+        </a>
+        <OfflineRetry label='Try again' />
+      </>
+    )
+    fireEvent(window, new Event('online'))
+    fireEvent.click(screen.getByText('Go to Today'))
+    fireEvent(window, new Event('online'))
+    vi.advanceTimersByTime(5000)
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+
   it('opens it on a press too, because one lost connection brings no event', async () => {
     render(<OfflineRetry label='Try again' />)
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
