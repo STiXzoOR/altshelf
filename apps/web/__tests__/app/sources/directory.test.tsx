@@ -78,7 +78,7 @@ describe('the sources directory', () => {
     stubHub({ directory })
     await show()
 
-    expect(directory).toHaveBeenCalledWith({ page: 1, isOfficialFirst: true }, 'all')
+    expect(directory).toHaveBeenCalledWith({ page: 1, isTiered: true }, 'all')
     expect(headings()).toEqual(['Official', 'More sources'])
     expect(within(screen.getByRole('list', { name: 'Official' })).getAllByRole('link')).toHaveLength(1)
     expect(document.querySelectorAll('[data-slot="official-mark"]')).toHaveLength(1)

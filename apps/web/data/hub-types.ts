@@ -223,8 +223,8 @@ export interface DirectoryQuery {
   trust?: Trust
   /** What a reader typed: every word is in the name or the line of what it finds. */
   query?: string
-  /** The official ones first, on whichever page. */
-  isOfficialFirst?: boolean
+  /** A store's own first, then those a store vouches for, then the rest, on whichever page. */
+  isTiered?: boolean
   /** One-based, because it comes from a URL a visitor can read. */
   page: number
 }

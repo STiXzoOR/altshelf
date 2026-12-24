@@ -314,7 +314,7 @@ describe('the hub reads the catalogue', () => {
       await seedSource(db, { feedNsfw: true })
       await seedSecondSource(db)
 
-      const page = await directoryOf({ page: 1, query: 'by stix', isOfficialFirst: true }, 'all')
+      const page = await directoryOf({ page: 1, query: 'by stix', isTiered: true }, 'all')
 
       expect(page.total).toBe(1)
       expect(page.sources[0]).toMatchObject({ slug: SLUG, subtitle: 'Apps by STiX', sensitive: true })
@@ -1634,6 +1634,19 @@ describe('what the sitemap reads', () => {
       expect(await appChangesOf({ limit: 10, offset: 0 })).toEqual([{ id: BUNDLE_ID, changed: '2026-09-01' }])
       expect(await appChangesOf({ limit: 10, offset: 1 })).toEqual([])
       expect(await sourceChangesOf()).toEqual([{ id: SLUG, changed: '2026-08-20' }])
+    })
+  })
+
+  it('dates a source by its newest sign of life, as its own page does', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, {
+        lastChangedAt: new Date('2026-08-20T10:00:00.000Z'),
+        lastFetchedAt: new Date('2026-12-23T00:00:00.000Z')
+      })
+      const date = new Date('2026-12-18T17:00:00.000Z')
+      await db.insert(newsTable).values({ sourceId: 'stix.example', identifier: 'new', date })
+
+      expect(await sourceChangesOf()).toEqual([{ id: SLUG, changed: '2026-12-18' }])
     })
   })
 

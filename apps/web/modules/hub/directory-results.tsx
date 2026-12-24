@@ -121,7 +121,7 @@ export async function DirectoryResults(props: DirectoryResultsProps) {
   const directory = await hub().directory(
     isNarrowed
       ? { ...(state.trust === 'all' ? {} : { trust: state.trust }), ...(q === '' ? {} : { query: q }), page }
-      : { page, isOfficialFirst: true },
+      : { page, isTiered: true },
     props.store
   )
 

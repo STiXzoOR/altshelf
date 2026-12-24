@@ -22,7 +22,7 @@ import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { termsOf } from './similar.ts'
 import { sourceColumns } from './source-columns.ts'
 import { firstOfEach, readAs } from './source-name.ts'
-import { inTiers } from './vouched.ts'
+import { inTiers, tierOrder } from './vouched.ts'
 
 const visible = eq(sourcesTable.blocked, false)
 
@@ -38,14 +38,14 @@ export interface DirectoryOptions {
   /** Words that a source's name or line has to hold, in any order. */
   query?: string
   kinds?: readonly string[]
-  /** The official ones before the rest, for a directory that groups them. */
-  isOfficialFirst?: boolean
+  /** A store's own, then those a store vouches for, then the rest, for a directory nobody has narrowed. */
+  isTiered?: boolean
   limit: number
   offset: number
 }
 
 /** The same narrowing, without the page. */
-export type DirectoryFilter = Omit<DirectoryOptions, 'isOfficialFirst' | 'limit' | 'offset'>
+export type DirectoryFilter = Omit<DirectoryOptions, 'isTiered' | 'limit' | 'offset'>
 
 /** What a search over the sources asks for. */
 export interface SourceSearchOptions {
@@ -112,7 +112,20 @@ const rankedBy = (count: SQL | typeof sourcesTable.appCount) => [
   asc(sourcesTable.slug)
 ]
 const ranked = rankedBy(sourcesTable.appCount)
-const officialFirst = sql`case ${sourcesTable.trust} when 'official' then 0 else 1 end`
+
+/**
+ * The whole directory's order: a store's own, those a store vouches for, the rest (`tierOrder`), each by how much it
+ * carries. One with nothing in it, which one never read is too, is the last of all, and the last of the official ones,
+ * which the page has in a group of their own. Whether it answered last time is said on its row and moves it nowhere.
+ */
+const tieredBy = (count: SQL | typeof sourcesTable.appCount) => [
+  sql`case ${sourcesTable.trust} when 'official' then 0 else 1 end`,
+  sql`case when ${count} > 0 then 0 else 1 end`,
+  tierOrder,
+  desc(count),
+  trustOrder,
+  asc(sourcesTable.slug)
+]
 
 /** A source's columns with its count replaced by what the store can install, so a page reads one shape. */
 const scopedColumns = (scope: StoreScope) => ({ ...sourceColumns, appCount: scopedCount(scope) })
@@ -131,6 +144,13 @@ const hasPalApp =
   sql`exists (select 1 from ${appsTable} where ${appsTable.sourceId} = ${sourcesTable.id} and ${appsTable.marketplaceId} is not null)`.mapWith(
     Boolean
   )
+
+/** What a search engine is told of a source. */
+export interface SourceChange {
+  slug: string
+  appCount: number
+  changedAt: Date | null
+}
 
 /** A source, and when it last answered with something that could be read. */
 export interface ReachedSource {
@@ -180,6 +200,15 @@ export const sources = {
     return rows[0]
   },
 
+  /** Every visible source with the newest day it shows a sign of life, for a search engine. */
+  async changes(db: Db): Promise<SourceChange[]> {
+    return db
+      .select({ slug: sourcesTable.slug, appCount: sourcesTable.appCount, changedAt })
+      .from(sourcesTable)
+      .where(visible)
+      .orderBy(asc(sourcesTable.slug))
+  },
+
   async byId(db: Db, id: string): Promise<SourceRow | undefined> {
     const rows = await db
       .select(sourceColumns)
@@ -194,20 +223,20 @@ export const sources = {
   },
 
   /**
-   * One page of the sources directory, in the ranked order above: the App Store's Top Charts, for publishers.
+   * One page of the sources directory, in one of the two orders above.
    *
    * The slug breaks the last tie so the order is stable between two requests and a paged directory does not repeat
    * a row.
    */
   async directory(db: Db, options: DirectoryOptions): Promise<SourceRow[]> {
     const scope = scopeOf(options)
-    const lead = options.isOfficialFirst === true ? [officialFirst] : []
+    const orderBy = options.isTiered === true ? tieredBy : rankedBy
     if (scope === undefined) {
       return db
         .select(sourceColumns)
         .from(sourcesTable)
         .where(directoryWhere(options))
-        .orderBy(...lead, ...ranked)
+        .orderBy(...orderBy(sourcesTable.appCount))
         .limit(options.limit)
         .offset(options.offset)
     }
@@ -216,7 +245,7 @@ export const sources = {
       .select(scopedColumns(scope))
       .from(sourcesTable)
       .where(directoryWhere(options))
-      .orderBy(...lead, ...rankedBy(scopedCount(scope)))
+      .orderBy(...orderBy(scopedCount(scope)))
       .limit(options.limit)
       .offset(options.offset)
   },
@@ -226,19 +255,19 @@ export const sources = {
    * then the directory's order. `instr` and not `like`, so a `%` is a character.
    */
   async search(db: Db, query: string, options: SourceSearchOptions): Promise<SourceSearchPage> {
-    const words = termsOf(query.toLowerCase())
+    const words = termsOf(fold(query))
     const typed = words.join(' ')
     if (typed === '') {
       return { rows: [], total: 0 }
     }
 
     const scope = options.kinds === undefined ? undefined : { kinds: options.kinds }
-    const name = sql`lower(coalesce(${sourcesTable.name}, ${sourcesTable.slug}))`
+    const name = sql`fold(coalesce(${sourcesTable.name}, ${sourcesTable.slug}))`
     const where = and(
       directoryWhere(options.kinds === undefined ? {} : { kinds: options.kinds }),
       // Every word in either, in any order. A part of a word is enough: "store" finds AltStore, and "sti" STiX.
       ...words.map((word) =>
-        or(sql`instr(${name}, ${word}) > 0`, sql`instr(lower(${sourcesTable.subtitle}), ${word}) > 0`)
+        or(sql`instr(${name}, ${word}) > 0`, sql`instr(fold(${sourcesTable.subtitle}), ${word}) > 0`)
       )
     )
     const [rows, counted] = await Promise.all([

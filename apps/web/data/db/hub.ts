@@ -231,7 +231,7 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
   const [rows, total] = await Promise.all([
     sources.directory(db, {
       ...filter,
-      isOfficialFirst: query.isOfficialFirst === true,
+      isTiered: query.isTiered === true,
       limit: DIRECTORY_PAGE_SIZE,
       offset: Math.max(0, query.page - 1) * DIRECTORY_PAGE_SIZE
     }),
@@ -586,10 +586,10 @@ export async function sourceIdsOf(): Promise<Readonly<Record<string, string>>> {
 }
 
 export async function sourceChangesOf(): Promise<readonly Change[]> {
-  const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
+  const [rows, now] = await Promise.all([sources.changes(handle()), instantOf()])
 
   // The page of a source with no apps says only that, and a search engine takes it for one that is missing.
-  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
+  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.changedAt, now) }))
 }
 
 export async function storyChangesOf(): Promise<readonly StoryChange[]> {

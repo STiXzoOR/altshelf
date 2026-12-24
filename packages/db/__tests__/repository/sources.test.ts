@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it, vi } from 'vitest'
 import { sources } from '../../src/repository/sources.ts'
@@ -240,13 +240,50 @@ describe('finding a source in the directory', () => {
   const find = async (db: TestDatabase, options: Partial<Parameters<typeof sources.directory>[1]>) =>
     (await sources.directory(db, { limit: 10, offset: 0, ...options })).map((row) => row.slug)
 
-  it('puts the official ones before the rest when asked to, on whichever page', async () => {
+  it('has the official ones, those a store vouches for and the rest when asked to, on whichever page', async () => {
     await withTestDb(async (db) => {
       await given(db)
+      await seed(db, { id: 'v.example', slug: 'vouched', name: 'Vouched', appCount: 2 })
+      await seed(db, { id: 'w.example', slug: 'vouched-more', name: 'Vouched More', appCount: 5 })
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['altstore-pal-trusted'] })
+        .where(inArray(sourcesTable.slug, ['vouched', 'vouched-more']))
+      // Whether it answers today is said on its row, and moves it nowhere.
+      await db.update(sourcesTable).set({ status: 'error' }).where(eq(sourcesTable.slug, 'bravo'))
 
-      expect(await find(db, {})).toEqual(['bravo', 'charlie', 'alpha'])
-      expect(await find(db, { isOfficialFirst: true })).toEqual(['alpha', 'bravo', 'charlie'])
-      expect(await find(db, { isOfficialFirst: true, limit: 1, offset: 1 })).toEqual(['bravo'])
+      const tiered = ['alpha', 'vouched-more', 'vouched', 'bravo', 'charlie']
+      expect(await find(db, { isTiered: true })).toEqual(tiered)
+      expect(await find(db, { isTiered: true, limit: 2, offset: 2 })).toEqual(tiered.slice(2, 4))
+      expect(await find(db, {})).not.toEqual(tiered)
+    })
+  })
+
+  it('has a source with nothing in it last, whoever vouches for it, and last of the official ones', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      await seed(db, { id: 'e.example', slug: 'empty-official', name: 'A', trust: 'official', appCount: 0 })
+      await seed(db, { id: 'n.example', slug: 'never-read', trust: 'unverified', appCount: 0 })
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['sidestore-default'] })
+        .where(eq(sourcesTable.slug, 'never-read'))
+
+      expect(await find(db, { isTiered: true })).toEqual(['alpha', 'empty-official', 'bravo', 'charlie', 'never-read'])
+    })
+  })
+
+  it('goes by what the reader’s store can install in each tier', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+      const app = { name: 'App', kinds: ['pal' as const] }
+      await db.insert(appsTable).values([
+        { ...app, sourceId: 'b.example', bundleId: 'com.a' },
+        { ...app, sourceId: 'c.example', bundleId: 'com.a' },
+        { ...app, sourceId: 'c.example', bundleId: 'com.b' }
+      ])
+
+      expect(await find(db, { isTiered: true, kinds: ['pal'] })).toEqual(['charlie', 'bravo'])
     })
   })
 
@@ -710,6 +747,21 @@ describe('sources.search', () => {
 
       expect(page.rows.map((row) => row.slug)).toEqual(['stix', 'stix-apps', 'big', 'line'])
       expect(page.total).toBe(4)
+    })
+  })
+
+  it('finds a name whatever its accents and its capitals, as the directory does', async () => {
+    await withTestDb(async (db) => {
+      await db.insert(sourcesTable).values([
+        { id: 'r', slug: 'r', url: 'https://r', trust: 'community', name: 'Rádio J-Hero' },
+        { id: 'o', slug: 'o', url: 'https://o', trust: 'community', name: 'Other', subtitle: 'ÖL und Gas' }
+      ])
+      const slugs = async (query: string) =>
+        (await sources.search(db, query, { limit: 10 })).rows.map((row) => row.slug)
+
+      expect(await slugs('radio')).toEqual(['r'])
+      expect(await slugs('RÁDIO j')).toEqual(['r'])
+      expect(await slugs('öl')).toEqual(['o'])
     })
   })
 
