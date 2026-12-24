@@ -55,7 +55,7 @@ const COUNTS = [0, 1, 2, 5, 1234]
 
 /** A message's arguments, once for each count worth asking about. */
 function valuesFor(message: string): Values[] {
-  const names = [...message.matchAll(/\{(\w+)(,\s*plural)?/g)]
+  const names = [...message.matchAll(/\{(\w+)(,\s*(?:plural|number))?/g)]
   return COUNTS.map((count) =>
     Object.fromEntries(
       names.map((match) => [match[1] ?? '', match[2] === undefined ? `the ${match[1]}` : count] as const)

@@ -84,6 +84,8 @@ export interface SourceView {
   sensitive?: boolean
   slug: string
   name: string
+  /** The publisher's own line. */
+  subtitle?: string
   iconUrl?: string
   iconHealthy?: boolean
   trust: Trust

@@ -3,7 +3,9 @@ import { join } from 'node:path'
 import { globSync } from 'tinyglobby'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { STIX } from '@altshelf/constants/test-support/catalog'
 import { appSchema, errorSchema, sourceDetailSchema, sourceSchema } from '@/lib/api/schemas'
+import { resetCatalog, SOURCE, stubCatalog } from '../../helpers/catalog.ts'
 import { CANONICAL, EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 
 vi.mock('@/data/hub', async () => {
@@ -28,6 +30,7 @@ const web = join(import.meta.dirname, '../../../')
 
 afterEach(() => {
   resetHub()
+  resetCatalog()
 })
 
 describe('the public API', () => {
@@ -55,6 +58,22 @@ describe('the public API', () => {
     const body = await json(await sources.GET(request('/api/v1/sources')))
 
     expect(() => z.array(sourceSchema).parse(body['sources'])).not.toThrow()
+  })
+
+  it('says which source is mature, in the list and on its own, so a client can leave its picture out', async () => {
+    const mature = { ...STIX, sensitive: true }
+    stubHub({ directory: () => Promise.resolve({ sources: [mature, STIX], total: 2 }) })
+    const list = await json(await sources.GET(request('/api/v1/sources')))
+    expect(
+      z
+        .array(sourceSchema)
+        .parse(list['sources'])
+        .map((one) => one.sensitive)
+    ).toEqual([true, undefined])
+
+    stubCatalog({ source: () => Promise.resolve({ ...SOURCE, sensitive: true }) })
+    const one = await json(await source.GET(request('/x'), { params: Promise.resolve({ slug: 'stix' }) }))
+    expect(sourceDetailSchema.parse(one['source']).sensitive).toBe(true)
   })
 
   it('answers one source with everything a client needs to add it', async () => {

@@ -62,6 +62,7 @@ export default async function VersionsPage(
   const versions = await catalog.versions(source.slug, bundleId)
   const t = await getTranslations('source')
   const labels = await getTranslations('labels')
+  const back = await getTranslations('app')
   const notices = await getTranslations('notices')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
@@ -73,7 +74,7 @@ export default async function VersionsPage(
       section='apps'
       hero={
         <div className={cn('mx-auto flex max-w-(--measure) flex-col gap-4', PAGE_TITLE_INSET)}>
-          <PageTitle title={t('versionHistory')} />
+          <PageTitle title={t('versionHistory')} back={{ href, label: back('back') }} />
           <Lockup
             size={64}
             listing={detail.listing}

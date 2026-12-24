@@ -37,6 +37,15 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(card).toHaveAttribute('data-variant', variant)
   })
 
+  it('lets a publisher’s words run in the direction of their own script', () => {
+    const view = render(<EditorialCard {...props} variant={variant} />)
+
+    expect(slotIn(view.container, 'editorial-card-title')).toHaveAttribute('dir', 'auto')
+    for (const blurb of slotsIn(view.container, 'editorial-card-blurb')) {
+      expect(blurb).toHaveAttribute('dir', 'auto')
+    }
+  })
+
   it('is one stretched link, with the action laid over it as a sibling', () => {
     const view = render(<EditorialCard {...props} variant={variant} action={<button type='button'>Get</button>} />)
     const link = screen.getByRole('link')
@@ -219,6 +228,28 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(slotIn(mature.container, 'editorial-card-words')).toHaveClass('relative')
   })
 
+  it('has its icon behind its pictures, which stands there once none of them loads', () => {
+    const view = render(<EditorialCard {...props} variant={variant} />)
+    const shots = slotIn(view.container, 'editorial-card-shots')
+    const icon = slotIn(view.container, 'editorial-card-icon')
+
+    expect(shots).toHaveClass('peer', 'not-has-[img:not([data-broken])]:hidden')
+    expect(shots.nextElementSibling).toBe(icon)
+    expect(icon).toHaveClass('hidden', 'peer-not-has-[img:not([data-broken])]:flex')
+    expect(icon).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('has it behind a story’s own picture too, and under a mature app’s one blur', () => {
+    const story = render(<EditorialCard {...props} variant={variant} image='https://cdn.example.invalid/story.png' />)
+    expect(slotIn(story.container, 'editorial-card-image')).toHaveClass('peer')
+    expect(slotIn(story.container, 'editorial-card-icon')).toHaveClass('hidden')
+    story.unmount()
+
+    const mature = render(<EditorialCard {...props} variant={variant} listing={MATURE} revealLabel='Show it' />)
+    expect(slotIn(mature.container, 'editorial-card-icon').closest('[data-slot="sensitive"]')).not.toBeNull()
+    expect(slotIn(mature.container, 'editorial-card-icon').querySelector('[data-slot="sensitive"]')).toBeNull()
+  })
+
   it('when its art fails to load, it shows its tint ground and no broken image', () => {
     const view = render(<EditorialCard {...props} variant={variant} />)
     for (const shot of slotsIn(view.container, 'editorial-card-shot')) {
@@ -323,6 +354,8 @@ describe('the two variants', () => {
     expect(card).toHaveClass('flex', '@min-[900px]:grid', 'h-auto')
     expect(card).toHaveClass('@min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)]')
     expect(slotIn(view.container, 'editorial-card-image')).toHaveClass('aspect-video', 'phone:aspect-3/2')
+    // Its headline is a sentence, and a phone has room for a third line of it.
+    expect(slotIn(view.container, 'editorial-card-title')).toHaveClass('phone:line-clamp-3', 'tablet:line-clamp-5')
     // Over the words an empty box is a hole in the card. Beside them it is the card's colour.
     expect(slotIn(view.container, 'editorial-card-image')).toHaveClass(
       '@max-[900px]:not-has-[img]:hidden',

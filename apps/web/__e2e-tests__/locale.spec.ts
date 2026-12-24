@@ -23,12 +23,12 @@ test('the translated words are translated', async ({ page }) => {
 })
 
 test('a missing key falls back to the default rather than showing the key', async ({ page }) => {
-  // The directory's own words are translated in part: the line that asks for a new source is read on the server, and
-  // the form it opens is read in the browser. Both are English in every language still.
+  // The directory's own words are translated in part: the note at its foot is read on the server, and the form for a
+  // new source is read in the browser. Both are English in every language still.
   await page.goto('/de/sources')
 
   // A key that reached the screen would read as `hub.` or `submit.` followed by its name.
-  await expect(page.getByText('Know a feed that is not on the shelf yet?')).toBeVisible()
+  await expect(page.getByRole('main').getByText(/AltShelf lists what third-party sources publish\./)).toBeVisible()
   await expect(page.getByText(/hub\./)).toHaveCount(0)
 
   await page.goto('/de/sources?submit=true')

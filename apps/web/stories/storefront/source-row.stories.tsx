@@ -1,18 +1,25 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
+import { FRINGE, LABEL_WORDS, STIX } from '@altshelf/constants/test-support/catalog'
+import { Button } from '@altshelf/ui/components/button'
 import { SourceRow } from '@/components/storefront/source-row'
 
+/** One source as a row. Its Add is the real one on a page; here a stand-in. */
 const meta: Meta<typeof SourceRow> = {
   title: 'Storefront/Source row',
   component: SourceRow,
+  parameters: { layout: 'padded' },
   args: {
-    source: STIX,
+    source: { ...STIX, trust: 'official', subtitle: 'A home for apps that push the boundaries of iOS.' },
     href: '/sources/stix',
     appCountLabel: '42 apps',
     trustLabels: { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' },
-    flagLabels: { nsfw: 'Sensitive', tweaked: 'Tweaked', jailbreak: 'Jailbreak' },
-    addLabel: 'Add',
-    rule: true
+    healthLabels: { healthy: 'Online', degraded: 'Couldn’t be read', unreachable: 'Couldn’t be read' },
+    labelWords: LABEL_WORDS,
+    action: (
+      <Button variant='pill' size='pill' aria-label='Add STiX Apps'>
+        Add
+      </Button>
+    )
   }
 }
 
@@ -21,13 +28,8 @@ type Story = StoryObj<typeof SourceRow>
 
 export const Default: Story = {}
 
-/** No icon, so its initial, and a name too long for a phone. */
-export const WithoutAnIcon: Story = {
-  args: {
-    source: { ...FRINGE, name: 'A repository with a name that is longer than any phone is wide' },
-    appCountLabel: '1 app'
-  }
-}
+/** A card, except on a phone. */
+export const Card: Story = { args: { isCard: true } }
 
-/** A reviewer's warning stands before how much the source carries. */
-export const Flagged: Story = { args: { source: { ...STIX, flags: ['jailbreak'] } } }
+/** Unreviewed, flagged and not answering. */
+export const EveryWarning: Story = { args: { isCard: true, source: FRINGE, appCountLabel: '1 app' } }

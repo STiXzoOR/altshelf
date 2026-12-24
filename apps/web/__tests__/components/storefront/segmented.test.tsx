@@ -129,6 +129,9 @@ describe('segmented', () => {
     // Where there is room for every segment it is no scroller, and clips nothing.
     expect(tray).toHaveClass('md:m-0', 'md:p-0', 'md:overflow-visible')
     expect(tray.contains(group)).toBe(true)
+    // The glass is as wide as its segments, and never narrower than the tray.
+    expect(group).toHaveClass('w-max', 'min-w-full')
+    expect(group).not.toHaveClass('w-full')
     // `flex-1` sets a zero basis, so `shrink-0` alone still lets five labels share the tray and overrun each
     // other: a segment grows from its own width instead.
     expect(view.container.querySelector('[data-slot="segmented-item"]')).toHaveClass('grow', 'shrink-0')

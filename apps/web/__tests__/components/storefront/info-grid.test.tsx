@@ -4,10 +4,7 @@ import { axe } from 'vitest-axe'
 import { InfoGrid } from '@/components/storefront/info-grid'
 import { render } from '../../helpers/render'
 
-/**
- * The Information section (§19.6): a `dl` that is an inset grouped list on a phone — iOS's own shape — and
- * `apps.apple.com`'s two- and three-column grid from `lg`.
- */
+/** The Information section: a `dl` that is a grouped card, and columns on a desktop. */
 const ENTRIES = [
   { term: 'Developer', value: 'Riley Testut' },
   { term: 'Size', value: '196 MB', numeric: true },
@@ -24,20 +21,24 @@ describe('info-grid', () => {
     expect(screen.getByText('Requires iOS 14.0 or later.')).toBeInTheDocument()
   })
 
-  it('is a flat list with hairlines on a phone, as the App Store’s Information is, and a grid from lg', () => {
+  it('is one card of rows on a phone and an iPad, and three columns on the page’s ground on a desktop', () => {
     const view = render(<InfoGrid entries={ENTRIES} />)
-    const list = view.container.querySelector('[data-slot="info-grid"]')
 
-    expect(list).toHaveClass('lg:grid', 'lg:grid-cols-2', 'xl:grid-cols-3', 'lg:gap-x-5', 'lg:gap-y-6')
-    expect(list).not.toHaveClass('bg-card', 'rounded-2xl', 'px-4')
+    expect(view.container.querySelector('[data-slot="info-grid"]')).toHaveClass(
+      'bg-card',
+      'rounded-3xl',
+      'desktop:grid',
+      'desktop:grid-cols-3',
+      'desktop:bg-transparent'
+    )
   })
 
-  it('separates the rows with hairlines on a phone and with space from lg', () => {
+  it('separates the rows with a hairline, which every row of a desktop’s has', () => {
     const view = render(<InfoGrid entries={ENTRIES} />)
-    const rows = view.container.querySelectorAll('[data-slot="info-grid-row"]')
 
-    expect(rows).toHaveLength(ENTRIES.length)
-    expect(rows[1]).toHaveClass('border-t', 'lg:border-t-0')
+    for (const row of view.container.querySelectorAll('[data-slot="info-grid-row"]')) {
+      expect(row).toHaveClass('border-b-[0.5px]', 'last:border-b-0', 'desktop:last:border-b-[0.5px]')
+    }
   })
 
   it('renders a value with a destination as a link', () => {
@@ -54,13 +55,11 @@ describe('info-grid', () => {
     expect(values[0]).not.toHaveClass('tabular-nums')
   })
 
-  it('sets the label and value roles §20.9 gives the section', () => {
+  it('says the term quietly, and smaller where it stands over its value', () => {
     const view = render(<InfoGrid entries={ENTRIES} />)
 
-    // §20.9: both at body — 13 on 16 from `sm`, iOS's 17 below — the term in the secondary label 4px above.
-    expect(view.container.querySelector('dt')).toHaveClass('text-body', 'text-muted-foreground', 'lg:mb-1')
+    expect(view.container.querySelector('dt')).toHaveClass('text-body', 'text-muted-foreground', 'desktop:text-callout')
     expect(view.container.querySelector('dd')).toHaveClass('text-body')
-    expect(view.container.querySelector('dt')).not.toHaveClass('text-sm')
   })
 
   it('has no axe violations', async () => {

@@ -280,6 +280,13 @@ for (const width of [1180, 1440, 1920, 2560]) {
   test(`every shelf reaches both edges of the page at ${String(width)}, and nothing on the way clips it`, async ({
     page
   }) => {
+    // The seed's pictures are at no address that answers, and an app's preview goes when all of its are broken.
+    await page.route(/_next\/image|\.(png|jpe?g|webp)$/, (route) =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'
+      })
+    )
     await settle(page, width)
 
     for (const route of ['/', '/apps', '/games', '/sources/stix', '/sources/stix/apps/com.rileytestut.Delta']) {

@@ -309,11 +309,36 @@ describe('the hub reads the catalogue', () => {
     })
   })
 
+  it('finds a source by its words, and gives its line and whether it is mature', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { feedNsfw: true })
+      await seedSecondSource(db)
+
+      const page = await directoryOf({ page: 1, query: 'by stix', isTiered: true }, 'all')
+
+      expect(page.total).toBe(1)
+      expect(page.sources[0]).toMatchObject({ slug: SLUG, subtitle: 'Apps by STiX', sensitive: true })
+    })
+  })
+
   it('never lists a blocked source in the directory', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { blocked: true })
 
       expect(await directoryOf({ page: 1 }, 'all')).toEqual({ sources: [], total: 0 })
+    })
+  })
+
+  it('takes a carrier’s size of nothing for no size', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await db.update(appsTable).set({ size: 0 })
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      const app = await canonicalAppOf(BUNDLE_ID)
+      expect(app?.carriers).toHaveLength(1)
+      expect(app?.carriers[0]).not.toHaveProperty('size')
     })
   })
 
@@ -338,6 +363,37 @@ describe('the hub reads the catalogue', () => {
       expect(app?.carriers.map((carrier) => carrier.source.slug)).toEqual([SLUG, SECOND_SLUG])
       expect(app?.carriers[0]?.canonical).toBe(true)
       expect(app?.carriers[0]?.installHref).toBe(`/sources/${SLUG}/apps/com.rileytestut.Delta`)
+    })
+  })
+
+  it('says what a canonical app may ask for, whether it is an emulator, and how many versions there are', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedApp(db)
+      await seedVersion(db, { version: '1.7', position: 0 })
+      await seedVersion(db, { version: '1.6', position: 1 })
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      const app = await canonicalAppOf(BUNDLE_ID)
+
+      expect(app?.privacy).toEqual({ NSCameraUsageDescription: 'To scan.' })
+      expect(app?.isEmulator).toBe(true)
+      expect(app?.versionCount).toBe(2)
+      expect(app).not.toHaveProperty('lastReachedAt')
+    })
+  })
+
+  it('says when the recommended source was last read, once it no longer can be', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { status: 'error', consecutiveFailures: 2 })
+      await seedApp(db)
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'stix.example', at: new Date('2026-09-01T00:00:00.000Z'), status: 'unchanged' },
+        { sourceId: 'stix.example', at: new Date('2026-09-03T00:00:00.000Z'), status: 'http-error' }
+      ])
+      await recomputeCatalog(db, [BUNDLE_ID])
+
+      expect((await canonicalAppOf(BUNDLE_ID))?.lastReachedAt).toBe('2026-09-01T00:00:00.000Z')
     })
   })
 
@@ -1578,6 +1634,19 @@ describe('what the sitemap reads', () => {
       expect(await appChangesOf({ limit: 10, offset: 0 })).toEqual([{ id: BUNDLE_ID, changed: '2026-09-01' }])
       expect(await appChangesOf({ limit: 10, offset: 1 })).toEqual([])
       expect(await sourceChangesOf()).toEqual([{ id: SLUG, changed: '2026-08-20' }])
+    })
+  })
+
+  it('dates a source by its newest sign of life, as its own page does', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, {
+        lastChangedAt: new Date('2026-08-20T10:00:00.000Z'),
+        lastFetchedAt: new Date('2026-12-23T00:00:00.000Z')
+      })
+      const date = new Date('2026-12-18T17:00:00.000Z')
+      await db.insert(newsTable).values({ sourceId: 'stix.example', identifier: 'new', date })
+
+      expect(await sourceChangesOf()).toEqual([{ id: SLUG, changed: '2026-12-18' }])
     })
   })
 

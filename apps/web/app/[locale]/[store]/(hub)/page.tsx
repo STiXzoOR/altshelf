@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Flag, Listing, SourceView } from '@altshelf/constants/catalog'
+import type { Listing, SourceView } from '@altshelf/constants/catalog'
 import { cn } from '@altshelf/ui/lib/utils'
 import { JsonLd } from '@/components/json-ld'
 import { EditorialCard } from '@/components/storefront/editorial-card'
@@ -91,12 +91,6 @@ async function Front(props: FrontProps) {
     developer: source('trustDeveloper'),
     community: source('trustCommunity'),
     unverified: source('trustUnverified')
-  }
-
-  const flagLabels: Record<Flag, string> = {
-    nsfw: notices('flagNsfw'),
-    tweaked: notices('flagTweaked'),
-    jailbreak: notices('flagJailbreak')
   }
 
   // An app filed under Other, or under nothing, is Featured rather than in a category nobody chose.
@@ -247,8 +241,10 @@ async function Front(props: FrontProps) {
                   href={`/sources/${entry.slug}`}
                   appCountLabel={source('appCount', { count: entry.appCount })}
                   trustLabels={trustLabels}
-                  flagLabels={flagLabels}
-                  addLabel={get('add')}
+                  labelWords={shared.labelWords}
+                  action={
+                    <GetButton target={{ kind: 'source', slug: entry.slug, name: entry.name }} label={get('add')} />
+                  }
                   rule
                 />
               </li>

@@ -1,5 +1,7 @@
+import type * as React from 'react'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { SECTION_LINK } from '@/components/storefront/section-link-style'
 
 /**
  * A section's title row: the title, and at its end the link that opens the whole list, in the key colour.
@@ -15,6 +17,8 @@ interface SectionHeaderProps {
   href?: string
   /** The link's visible words. Required with `href` — §18 keeps them out of the component. */
   linkLabel?: string
+  /** What stands there instead, for a link that does more than lead there. It takes `SECTION_LINK`. */
+  link?: React.ReactNode
   /** The heading level this section sits at in the page's outline. */
   level?: 1 | 2 | 3 | 4
   id?: string
@@ -31,14 +35,11 @@ export function SectionHeader(props: SectionHeaderProps) {
           {props.title}
         </Heading>
         {props.href === undefined || props.linkLabel === undefined ? null : (
-          <IntentLink
-            data-slot='section-header-link'
-            href={props.href}
-            className='relative shrink-0 rounded-xs text-title-3 font-normal text-primary outline-none after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
-          >
+          <IntentLink data-slot='section-header-link' href={props.href} className={SECTION_LINK}>
             {props.linkLabel} <span className='sr-only'>{props.title}</span>
           </IntentLink>
         )}
+        {props.link}
       </div>
       {props.lede === undefined ? null : (
         <p data-slot='section-header-lede' className='mt-0.75 text-body text-muted-foreground'>

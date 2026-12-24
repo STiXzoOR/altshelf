@@ -104,6 +104,14 @@ export interface CanonicalApp {
   /** The publisher's words by locale, so the page can render the one matching the request and say which it is. */
   localized: LocalizedBag
   screenshots: readonly Screenshot[]
+  /** How many versions the canonical source lists. */
+  versionCount: number
+  /** What it may ask for, as in `AppDetail`. */
+  privacy: Readonly<Record<string, string>>
+  /** Whether Games lists it among the emulators (CONTEXT.md). */
+  isEmulator: boolean
+  /** When the canonical source was last read, as an ISO instant. Only where it no longer can be, and once was. */
+  lastReachedAt?: string
   carriers: readonly CarrierView[]
 }
 
@@ -213,6 +221,10 @@ export const EMULATORS_LIMIT = 200
 /** What the directory page is asked for. */
 export interface DirectoryQuery {
   trust?: Trust
+  /** What a reader typed: every word is in the name or the line of what it finds. */
+  query?: string
+  /** A store's own first, then those a store vouches for, then the rest, on whichever page. */
+  isTiered?: boolean
   /** One-based, because it comes from a URL a visitor can read. */
   page: number
 }
@@ -233,6 +245,8 @@ export interface HubRepository {
   categoryFront(category: string, store: StoreFilter): Promise<CategoryFront | null>
   categories(store: StoreFilter): Promise<readonly CategoryCount[]>
   directory(query: DirectoryQuery, store: StoreFilter): Promise<DirectoryPage>
+  /** How many sources the whole directory has for a store, without reading any. */
+  directoryTotal(store: StoreFilter): Promise<number>
   /** `null` when no source visible to this deployment carries the bundle id. */
   canonicalApp(bundleId: string): Promise<CanonicalApp | null>
   versions(bundleId: string): Promise<readonly VersionView[]>

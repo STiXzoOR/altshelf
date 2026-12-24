@@ -14,6 +14,7 @@
 import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { type Label, WARNING_LABELS } from '@altshelf/constants/labels'
+import { betterCarrier } from '../carrier-order.ts'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
@@ -22,6 +23,7 @@ import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { versionsTable } from '../schema/versions.ts'
 import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
+import { silentSources } from './reached.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
 import { matches, matchesByName, similarBundleIds, similarNames, termsOf } from './similar.ts'
 import { sourceColumns } from './source-columns.ts'
@@ -414,7 +416,8 @@ export const catalog = {
   },
 
   /**
-   * Every source carrying a bundle id, the canonical one first.
+   * Every source carrying a bundle id, the canonical one first and the others in the order it was chosen by: a store that
+   * cannot take the canonical copy is handed the first that it can.
    *
    * The join to `sources` filters `blocked`, which is why this is a repository function rather than a page query:
    * a caller reading `catalog.sourceIds` directly would list a source that asked to be removed.
@@ -440,7 +443,10 @@ export const catalog = {
       )
       .where(and(inArray(sourcesTable.id, entry.sourceIds), eq(sourcesTable.blocked, false)))
 
+    const silent = await silentSources(db)
+
     return rows
+      .toSorted(betterCarrier(silent))
       .map((row) => ({
         source: row.source,
         version: row.app.latestVersion,

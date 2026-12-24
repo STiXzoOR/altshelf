@@ -121,13 +121,12 @@ for (const device of ['phone', 'tablet'] as const) {
     test('a toast stays where it is while the selection moves', async ({ page }) => {
       await watch(page)
       await page.addInitScript(() => {
-        Object.defineProperty(navigator, 'share', { value: undefined })
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } })
       })
       await page.goto('/sources/stix')
       const toast = page.locator('[data-slot="toast"]')
       await expect(async () => {
-        await page.getByRole('main').getByRole('button', { name: 'Share' }).first().tap()
+        await page.getByRole('main').getByRole('button', { name: 'Copy link' }).first().tap()
         await expect(toast).toBeVisible({ timeout: 2000 })
       }).toPass({ timeout: 20_000 })
       await toast.dispatchEvent('pointerenter', { pointerType: 'mouse' })

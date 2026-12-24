@@ -3225,107 +3225,92 @@ the index run, is the fix when one does.
 
 ### Task 49: the sources directory and the source page
 
+**Amended on 2026-12-24.** Built after Task 50, which made the parts both pages share: `HealthLine`, `lastReachedAt`,
+`CopyLinkButton` and the ribbon. The directory's second group is "More sources" and not "Community", because nearly all
+of the sources in it are unverified. A card says "Featured by" only where the publisher chose the app.
+
 **Files.**
 
-- Create: `apps/web/components/storefront/health-line.tsx` and its story.
+- Create: `apps/web/components/storefront/source-row.tsx` and its story.
 - Modify:
-  - `packages/db/src/repository/sources.ts` (`lastReachedAt`)
-  - `apps/web/data/types.ts` (`SourceDetail.lastReachedAt`)
-  - `apps/web/data/repository.ts` or the source reader it uses
-  - `apps/web/modules/hub/directory-results.tsx` and `apps/web/modules/hub/directory-filter.tsx`
+  - `packages/db/src/repository/sources.ts` (`directory` finds by words and can put the official ones first)
+  - `packages/constants/src/catalog.ts` (`SourceView.subtitle` and `sensitive`)
+  - `apps/web/data/db/hub.ts`, `apps/web/data/types.ts`
+  - `apps/web/modules/hub/directory-params.ts`, `directory-filter.tsx` and `directory-results.tsx`
   - `apps/web/modules/storefront/source-detail.tsx`
-  - `apps/web/app/[locale]/(hub)/sources/page.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/page.tsx`
-  - the `source` messages
-- Test:
-  - `packages/db/__tests__/repository/sources.test.ts`
-  - `apps/web/__tests__/components/storefront/health-line.test.tsx`
-  - `apps/web/__tests__/app/sources/directory.test.tsx` and `apps/web/__tests__/app/sources/source.test.tsx`
+  - `apps/web/app/[locale]/[store]/(hub)/sources/page.tsx` and `sources/[slug]/page.tsx`
+- Test: `packages/db/__tests__/repository/sources.test.ts`, `apps/web/__tests__/app/sources/directory.test.tsx` and
+  `source.test.tsx`, `apps/web/__tests__/components/storefront/source-row.test.tsx`, and
+  `apps/web/__e2e-tests__/storefront.spec.ts`
 
 **Interfaces.**
 
 - Produces:
-  - `sources.lastReachedAt(db: Db, sourceId: string): Promise<Date | null>`, the newest `fetch_log.at` with
-    `status = 'ok'`.
-  - `HealthLine(props: { health: Health; sinceLabel: string | null })`, which renders nothing when `healthy`.
+  - `DirectoryQuery.query` and `isTiered`, and the address `/sources?trust=&q=&page=`.
+  - `SourceRow`, whose Add is beside its link and never in it.
 
-- [ ] Failing tests:
-  - `sources.test.ts`: "`lastReachedAt` is the newest successful fetch, not the newest attempt".
-  - `health-line.test.tsx`: "a degraded or unreachable source says
-    `This source hasn't responded since 3 October. Showing what it last said.`; a healthy one says nothing".
-  - `directory.test.tsx`: "the trust filter keeps today's five options (All, Official, Developer, Community, Unverified)
-    as a segmented control, and every row's Add is a Get flow button"; "Submit a source ends the list".
-  - `source.test.tsx`: "the source page is the recipe C + D header with Add and Share in clear glass, the ribbon, the
-    featured card, the apps as lockups, betas, news, about and Report; the health line under the ribbon when the source
-    is not healthy". axe clean.
-- [ ] Run them and see them fail.
-- [ ] `lastReachedAt` is one query on `fetch_log`. `SourceDetail` gains `lastReachedAt?: string`, formatted on the page
-      with `getFormatter().dateTime(…, { day: 'numeric', month: 'long' })`.
-  - `DirectoryFilter` renders `segmented` with the existing `TRUST_FILTERS`.
-  - The source hero is Task 34's recipe C over the source icon, with `fourCornerGradient` of its apps' tints at 60 %,
-    and no z-index wrapper.
-- [ ] Messages: `source.notResponding` "This source hasn't responded since {date}. Showing what it last said."
-- [ ] Run them and see them pass; the story; `pnpm check`.
-- [ ] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
+- [x] Failing tests, then the directory: how many sources there are, a search that is a form before the page is ready,
+      the five trust filters as a segmented control, the official ones in a group of their own, a row or a card for each
+      with its own Add, a way to submit one that is not listed, and the health of them all.
+- [x] Failing tests, then the source page: the header with whose source it is, Add and Copy link; the ribbon; its
+      labels; the health line; one featured card; nine apps; news; about; Information with who runs it; Report.
+- [x] Run them and see them pass; the story; the end-to-end tests in both browsers; `pnpm check`.
+- [x] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
       `pnpm plan:status`.
 
 ### Task 50: the app page, and version history as a dialog or a pushed page
 
+**Amended on 2026-12-24.** An intercepting route cannot open the dialog here: Next matches an interception against the
+address as it was sent, before our rewrites add the store to it, so it never fires. "Version History" is a real link to
+the real page instead, followed on a phone and an iPad and by any modified press, and on a desktop a plain press opens
+the dialog in place, with the list from `GET /api/versions`.
+
+**Reviewed on 2026-12-24.** The header's Get is for whatever any copy installs with (`modules/hub/canonical-target.ts`),
+because the recommended copy alone may be of no known kind, and the other copies come in the order that recommends one.
+A screenshot of no known size is a phone's until it comes; the sizes themselves are milestone 8's (redesign doc §12).
+
 **Files.**
 
 - Create:
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/layout.tsx`
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/@modal/default.tsx`
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/@modal/(.)versions/page.tsx`
-  - the same three under `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/`
-  - `apps/web/components/storefront/versions-overlay.tsx` and its story
+  - `apps/web/app/api/versions/route.ts`
+  - `apps/web/components/storefront/versions-overlay.tsx` and `health-line.tsx`, and their stories
+  - `apps/web/components/storefront/copy-link-button.tsx`, in place of `share-button.tsx`
+  - `apps/web/modules/storefront/version-history.tsx`, `trust-words.ts`
 - Modify:
-  - `apps/web/modules/storefront/app-detail.tsx`
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/page.tsx` and
-    `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page.tsx`
-  - `apps/web/components/storefront/ribbon.tsx` (the label badges)
-- Test:
-  - `apps/web/__tests__/app/apps/canonical.test.tsx` and `apps/web/__tests__/app/apps/versions.test.tsx`
-  - `apps/web/__tests__/components/storefront/versions-overlay.test.tsx`
-  - `apps/web/__e2e-tests__/storefront.spec.ts`
+  - `packages/db/src/repository/sources.ts` (`lastReachedAt`, which Task 49 uses as well)
+  - `apps/web/modules/storefront/app-detail.tsx`, `version-list.tsx` and `get-actions.tsx`
+  - `apps/web/app/[locale]/[store]/(hub)/apps/[bundleId]/page.tsx` and
+    `apps/web/app/[locale]/[store]/(hub)/sources/[slug]/apps/[bundleId]/page.tsx`, and both `versions/page.tsx`
+  - `apps/web/components/storefront/`: `ribbon`, `screenshots`, `lightbox`, `whats-new`, `available-from`, `info-grid`
+- Test: the same names under `apps/web/__tests__/`, and `apps/web/__e2e-tests__/storefront.spec.ts`
 
 **Interfaces.**
 
 - Consumes:
   - Task 22's `AppView.labels`, with `labelWordsOf`.
-  - `HealthLine` (Task 49) and `GetButton` (Task 40).
+  - `GetButton` (Task 40).
   - Task 35's `useDeviceClass`.
   - Task 35's dialog.
-- Produces: `VersionsOverlay(props: { title: string; closeLabel: string; children: ReactNode })`, a client component
-  that closes with `router.back()`.
+- Produces:
+  - `VersionsOverlay(props: { open; onOpenChange; title; description; closeLabel; opener; children })`, the dialog.
+  - `VersionHistory(props: { href; section; app; sourceSlug?; description })`, the link that opens it on a desktop.
+  - `HealthLine(props: { health; line })`, where `line` is the whole sentence. It renders nothing when healthy.
 
-- [ ] A failing test, then the fix: a landscape screenshot is asked for at the width it is drawn at. `screenshots.tsx`
+- [x] A failing test, then the fix: a landscape screenshot is asked for at the width it is drawn at. `screenshots.tsx`
       asks for 256 px whatever the shape, so wide ones are soft on every screen.
-- [ ] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
+- [x] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
       until the reader reveals them. They never were (found on 2026-12-23; spec §7.8 blurs "icon, screenshots and
       artwork").
-- [ ] Failing tests:
-  - `canonical.test.tsx`: "the product page is, in order:
-    - the header (recipe C), with the glowing icon, name, subtitle, the source · trust link, Get with
-      `Opens in AltStore PAL` under it when a store is chosen, and Share;
-    - the ribbon, with the label badges;
-    - the Notices line;
-    - the health line when the recommended source is not healthy;
-    - screenshots, What's New with Version History, About, permissions, Available from (lockup rows with their own Get),
-      More from, and the Report link".
-  - `versions-overlay.test.tsx`: "on a desktop it is a glass dialog titled Version History; on a phone or tablet a
-    full-height pushed panel with a floating back button; both close with `router.back()`". axe clean.
-  - `versions.test.tsx`: "the full page still renders on a hard load".
-- [ ] Run them and see them fail.
-- [ ] The intercepting route renders `VersionList` inside `VersionsOverlay`.
-  - `layout.tsx` renders `{children}{modal}`; `default.tsx` returns `null`.
-  - The ribbon's "Content" badge words come from `labels` (Task 22), replacing the hand-built `flagKeys` map.
-  - The "Opens in …" line is `settings`' store name under `app.opensIn`.
-- [ ] Messages: `app.opensIn` "Opens in {store}".
-- [ ] E2e `storefront.spec.ts`:
+- [x] Failing tests, then the page, in order: the header with the source and its trust mark, the developer, Get with
+      what it opens beside it, and Copy link; the ribbon; the labels of the recommended copy on a line of their own; the
+      Notices line; the health line when the recommended source is not healthy; Preview; What's New with Version History
+      beside About; Available from; Information; More from; the Report link.
+- [x] Failing tests, then the dialog. The full page still renders on a hard load.
+- [x] E2e `storefront.spec.ts`:
   - "on a desktop, Version History opens a dialog over the app page and Escape returns to it".
   - "on a phone it pushes a page with a back button".
-- [ ] Run them and see them pass; the story; `pnpm check`.
-- [ ] Commit: `feat(web): the product page in the new header, version history as a dialog or a pushed page`, then run
+- [x] Run them and see them pass; the stories; `pnpm check`.
+- [x] Commit: `feat(web): the product page in the new header, version history as a dialog or a pushed page`, then run
       `pnpm plan:status`.
 
 ### Task 51: the Search tab, and an empty search that helps

@@ -1,6 +1,5 @@
 import type * as React from 'react'
 import Image from 'next/image'
-import { Badge } from '@altshelf/ui/components/badge'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { BackLink, type BackTarget } from '@/components/storefront/back-link'
@@ -29,10 +28,8 @@ interface HeroProps {
   /** The name. It is the page's `h1`. */
   title: string
   subtitle?: string | undefined
-  /** One line under the subtitle: "Free · AltStore PAL · 3 sources", or a source's trust and health. */
+  /** One line under the subtitle: whose copy an app is and who made it, or a source's trust. */
   meta?: React.ReactNode
-  /** A word beside the name — `Beta` — in the caller's words. */
-  badge?: string | undefined
   /** The publisher's colour, as canonical oklch: the ground until the field has loaded, and where there is none. */
   tint?: string | undefined
   /** The icon's address, for the field. */
@@ -47,7 +44,7 @@ interface HeroProps {
   actions?: React.ReactNode
   /** What that opens, in one line beside it: "Opens in AltStore PAL". */
   note?: string | undefined
-  /** Share: in the corner of a phone, at the far end of the row elsewhere. */
+  /** The button that copies the page's link: in the corner of a phone, at the far end of the row elsewhere. */
   share?: React.ReactNode
   /** The way back, in a phone's other corner. An iPad and a desktop have the chrome's bar for it. */
   back?: BackTarget | undefined
@@ -143,20 +140,18 @@ export function Hero(props: HeroProps) {
 
         <div
           data-slot='hero-words'
-          className='flex max-w-full min-w-0 flex-col items-center gap-1 tablet:flex-1 tablet:items-start desktop:flex-1 desktop:items-start'
+          // On a phone it has what the icon leaves of the header, and its lines share that room.
+          className='grid max-w-full min-w-0 flex-1 justify-items-center gap-1 tablet:justify-items-start desktop:justify-items-start'
         >
-          <div className='flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 tablet:justify-start desktop:justify-start'>
-            <h1 data-slot='hero-title' className='text-header font-bold tracking-[-0.02em] text-balance'>
-              {props.title}
-            </h1>
-            {props.badge === undefined ? null : (
-              <Badge data-slot='hero-badge' variant='outline' className='border-white/40 text-white uppercase'>
-                {props.badge}
-              </Badge>
-            )}
-          </div>
+          <h1
+            data-slot='hero-title'
+            dir='auto'
+            className='max-w-full text-header font-bold tracking-[-0.02em] wrap-anywhere text-balance'
+          >
+            {props.title}
+          </h1>
           {props.subtitle === undefined ? null : (
-            <p data-slot='hero-subtitle' className='max-w-[46ch] text-body text-white/80'>
+            <p data-slot='hero-subtitle' dir='auto' className='max-w-[46ch] text-body text-white/80'>
               {props.subtitle}
             </p>
           )}

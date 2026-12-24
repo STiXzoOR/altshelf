@@ -95,12 +95,11 @@ const VIEWS: readonly GlassView[] = [
     path: '/sources/stix',
     open: async (page) => {
       await page.evaluate(() => {
-        // No share sheet and a clipboard that says yes, so Share copies and says so.
-        Object.defineProperty(navigator, 'share', { value: undefined })
+        // A clipboard that says yes, on any browser.
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } })
       })
       const toast = page.locator('[data-slot="toast"]')
-      await openBy(page.getByRole('main').getByRole('button', { name: 'Share' }).first(), toast)
+      await openBy(page.getByRole('main').getByRole('button', { name: 'Copy link' }).first(), toast)
       // A pointer on it, which keeps it for as long as it is looked at.
       await toast.dispatchEvent('pointerenter', { pointerType: 'mouse' })
     },

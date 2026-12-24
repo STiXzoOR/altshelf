@@ -184,11 +184,6 @@ export function Browse(props: BrowseProps) {
                     community: source('trustCommunity'),
                     unverified: source('trustUnverified')
                   },
-                  flagLabels: {
-                    nsfw: notices('flagNsfw'),
-                    tweaked: notices('flagTweaked'),
-                    jailbreak: notices('flagJailbreak')
-                  },
                   words: {
                     show: t('showKinds'),
                     all: t('showAll'),

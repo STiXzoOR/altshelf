@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { Ribbon } from '@/components/storefront/ribbon'
 
-/**
- * A snap strip on a phone and a spread row from `lg`, which is what apps.apple.com does with the same information.
- * Every value is `tabular-nums`, so a column of digits does not wobble as the strip scrolls.
- */
+/** One swipe wide on a phone, and one row of equal columns on an iPad and a desktop. */
 const meta: Meta<typeof Ribbon> = {
   title: 'Storefront/Ribbon',
   component: Ribbon,
@@ -25,34 +22,16 @@ type Story = StoryObj<typeof Ribbon>
 
 export const Default: Story = {}
 
-/** One item is true only of PAL, so the store switch can hide it. */
-export const FilteredByStore: Story = {
+/** With a line under every figure, and a name too long for its column. */
+export const WithALineUnderEach: Story = {
   args: {
+    label: 'At a glance',
     items: [
-      { label: 'Size', value: '184.2 MB' },
-      { label: 'Marketplace', value: 'AltStore PAL' },
-      { label: 'Sideload', value: 'SideStore' }
+      { label: 'Source', value: 'A source with a very long name indeed', sub: 'Community' },
+      { label: 'Version', value: '1.7.1', sub: '1 September 2026' },
+      { label: 'Size', value: '184', sub: 'MB' },
+      { label: 'Requires', value: 'iOS 17.4', sub: 'or later' },
+      { label: 'Category', value: 'Games', sub: 'Emulator', href: '/categories/games' }
     ]
   }
-}
-
-/** Inside a hero, on a tinted ground: the quiet text is the tint's foreground rather than the theme's. */
-export const OnATint: Story = {
-  args: {
-    onTint: true,
-    items: [
-      { label: 'Apps', value: '42', sub: 'in this source' },
-      { label: 'PAL', value: '12', sub: 'notarised' },
-      { label: 'Sideload', value: '30', sub: 'Classic · SideStore' },
-      { label: 'News', value: '2', sub: 'posts' },
-      { label: 'Updated', value: '2 Sept', sub: '2026' }
-    ]
-  },
-  decorators: [
-    (Story) => (
-      <div className='rounded-3xl bg-tint p-6 text-tint-foreground'>
-        <Story />
-      </div>
-    )
-  ]
 }

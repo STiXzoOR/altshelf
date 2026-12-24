@@ -56,6 +56,7 @@ import {
   type VersionView
 } from '../types.ts'
 import { instantOf } from './instant.ts'
+import { lastReachedOf } from './last-reached.ts'
 import { scopeOf } from './store-scope.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
@@ -224,11 +225,13 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
   const scope = scopeOf(store)
   const filter = {
     ...(query.trust === undefined ? {} : { trust: query.trust }),
+    ...(query.query === undefined ? {} : { query: query.query }),
     ...(scope === undefined ? {} : { kinds: scope.kinds })
   }
   const [rows, total] = await Promise.all([
     sources.directory(db, {
       ...filter,
+      isTiered: query.isTiered === true,
       limit: DIRECTORY_PAGE_SIZE,
       offset: Math.max(0, query.page - 1) * DIRECTORY_PAGE_SIZE
     }),
@@ -237,6 +240,15 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
 
   return { sources: rows.map(toSourceView), total }
 }
+
+export async function directoryTotalOf(store: StoreFilter): Promise<number> {
+  const scope = scopeOf(store)
+
+  return sources.directoryTotal(handle(), scope === undefined ? {} : { kinds: scope.kinds })
+}
+
+/** As Games lists them: an emulator is a game first. */
+export const isEmulator = (entry: CatalogRow): boolean => entry.emulator && entry.category === 'games'
 
 export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | null> {
   const db = handle()
@@ -261,11 +273,16 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
       ...(entry.category === null ? {} : { category: entry.category }),
       localized: {},
       screenshots: [],
+      versionCount: 0,
+      privacy: {},
+      isEmulator: isEmulator(entry),
       carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
     }
   }
 
   const detail = toAppDetail(row, canonical.source, await versions.forApp(db, canonical.source.id, bundleId))
+
+  const lastReachedAt = await lastReachedOf(db, canonical.source)
 
   return {
     listing: withRowBlur(detail.listing, entry),
@@ -275,6 +292,10 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
     localized: detail.localized,
     screenshots: detail.screenshots,
+    versionCount: detail.versionCount,
+    privacy: detail.privacy,
+    isEmulator: isEmulator(entry),
+    ...(lastReachedAt === undefined ? {} : { lastReachedAt }),
     carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
   }
 }
@@ -297,7 +318,7 @@ const toCarrierView = (
   installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
   feedUrl: carrier.source.url,
   ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl }),
-  ...(carrier.size === null ? {} : { size: carrier.size })
+  ...(carrier.size === null || carrier.size === 0 ? {} : { size: carrier.size })
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {
@@ -565,10 +586,10 @@ export async function sourceIdsOf(): Promise<Readonly<Record<string, string>>> {
 }
 
 export async function sourceChangesOf(): Promise<readonly Change[]> {
-  const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
+  const [rows, now] = await Promise.all([sources.changes(handle()), instantOf()])
 
   // The page of a source with no apps says only that, and a search engine takes it for one that is missing.
-  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
+  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.changedAt, now) }))
 }
 
 export async function sourceNewsChangesOf(): Promise<readonly Change[]> {

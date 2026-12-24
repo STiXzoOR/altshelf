@@ -17,6 +17,7 @@ export function toApiSource(source: SourceView) {
     ...(source.website === undefined ? {} : { website: source.website }),
     trust: source.trust,
     flags: [...source.flags],
+    ...(source.sensitive === true ? { sensitive: true } : {}),
     health: source.health,
     appCount: source.appCount
   }

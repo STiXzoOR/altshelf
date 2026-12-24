@@ -30,6 +30,17 @@ export function StoreNews() {
   )
 }
 
+interface SwitchNewsProps {
+  words: string
+}
+
+/** `useStoreNews`, for a page that is made on the server. */
+export function SwitchNews(props: SwitchNewsProps) {
+  useStoreNews(props.words)
+
+  return null
+}
+
 /** Reads this out where it is on the page because the store has just changed, and not where a reader opened the page. */
 export function useStoreNews(words: string): void {
   React.useEffect(() => {

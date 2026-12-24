@@ -100,7 +100,7 @@ export function AppIcon(props: AppIconProps) {
       <span
         aria-hidden='true'
         data-slot='app-icon-fallback'
-        className='text-xl font-semibold text-muted-foreground group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
+        className='text-xl font-semibold text-muted-foreground group-has-[img[data-loaded]:not([data-broken])]/icon:invisible group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
       >
         {initial}
       </span>

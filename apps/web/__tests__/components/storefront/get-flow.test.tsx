@@ -886,6 +886,22 @@ describe('Add, for a source', () => {
     expect(picture()).toBeNull()
     expect(document.querySelector('[role="dialog"] [data-slot="get-head-icon"]')).toHaveTextContent('Q')
   })
+
+  it('leaves it out where the panel asks for the source itself, as from a row', async () => {
+    const { kind, pagePath, ...rest } = SOURCE
+    const answer = { ...rest, slug: 'quantum', flags: [], health: 'healthy', apps: [] }
+    server.use(
+      http.get('*/api/v1/sources/quantum', () =>
+        HttpResponse.json({ source: { ...answer, iconUrl: 'https://cdn.example/quantum.png', sensitive: true } })
+      )
+    )
+    show(<GetButton target={SOURCE_TARGET} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    await loaded(await sheet('Add Quantum Source'))
+
+    expect(document.querySelector('[role="dialog"] [data-slot="get-head-icon"] img')).toBeNull()
+    expect(document.querySelector('[role="dialog"] [data-slot="get-head-icon"]')).toHaveTextContent('Q')
+  })
 })
 
 describe('on a desktop', () => {

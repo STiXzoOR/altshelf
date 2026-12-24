@@ -9,7 +9,7 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * the nearest thing the App Store draws is a monogram on a translucent white over the colour.
  */
 const sourceIconVariants = cva(
-  'relative grid size-full place-items-center overflow-hidden rounded-icon artwork-stroke',
+  'group/icon relative grid size-full place-items-center overflow-hidden rounded-icon artwork-stroke',
   {
     variants: {
       size: {
@@ -21,7 +21,7 @@ const sourceIconVariants = cva(
   }
 )
 
-const fallbackVariants = cva('font-semibold', {
+const fallbackVariants = cva('font-semibold group-has-[img[data-loaded]:not([data-broken])]/icon:invisible', {
   variants: {
     size: {
       tile: 'text-base text-muted-foreground',
@@ -53,7 +53,9 @@ export function SourceIcon(props: SourceIconProps) {
   const source = props.source
   const size = props.size ?? 'tile'
   // Narrowed to a value rather than a boolean, so the element below needs no non-null assertion.
-  const artwork = source.iconHealthy === false || source.iconUrl === '' ? undefined : source.iconUrl
+  // Nothing here lifts a blur, so a mature source's picture isn't asked for at all.
+  const artwork =
+    source.sensitive === true || source.iconHealthy === false || source.iconUrl === '' ? undefined : source.iconUrl
   const initial = [...source.name][0]?.toUpperCase() ?? ''
 
   return (

@@ -82,6 +82,49 @@ describe('text', () => {
     expect(view.container.querySelector('[data-slot="text"]')).toHaveAttribute('data-expanded', 'true')
   })
 
+  it('says to a reader who hears it what there is more of', async () => {
+    stubOverflow(160, 100)
+    render(
+      <Text clamp={3} moreLabel='More' moreOf='Version 1.7.1'>
+        Notes that run past three lines.
+      </Text>
+    )
+
+    expect(await screen.findByRole('button', { name: 'More Version 1.7.1' })).toBeInTheDocument()
+    expect(screen.getByText('Version 1.7.1')).toHaveClass('sr-only')
+  })
+
+  it('lets each paragraph run in the direction of its own script', () => {
+    const view = render(<Text>{'یاریەکی خۆش.\n\nA good game.'}</Text>)
+
+    for (const paragraph of view.container.querySelectorAll('[data-slot="text-paragraph"]')) {
+      expect(paragraph).toHaveAttribute('dir', 'auto')
+    }
+  })
+
+  it('says more under the words, on no ground of its own, so it reads on a card and on glass', async () => {
+    stubOverflow(160, 100)
+    render(
+      <Text clamp={5} moreLabel='More'>
+        A long description that runs past five lines.
+      </Text>
+    )
+    const more = await screen.findByRole('button', { name: 'More' })
+
+    expect(more).not.toHaveClass('absolute')
+    expect(more).not.toHaveClass('bg-background')
+  })
+
+  it('counts no empty line towards the fold, so it ends in words and never in an ellipsis alone', () => {
+    const view = render(<Text clamp={5}>{'One.\r\n\r\nFEATURES\n \n\n• A list\n• of two'}</Text>)
+    const paragraphs = [...view.container.querySelectorAll('[data-slot="text-paragraph"]')]
+
+    expect(paragraphs.map((paragraph) => paragraph.textContent)).toEqual(['One.', 'FEATURES', '• A list\n• of two'])
+    // The room between two is a margin, which no line clamp counts.
+    expect(paragraphs[1]).toHaveClass('block', 'mt-[1lh]')
+    expect(paragraphs[0]).not.toHaveClass('mt-[1lh]')
+  })
+
   it('has no axe violations', async () => {
     const view = render(<Text>Two screens, one app.</Text>)
     const results = await axe(view.container)

@@ -199,7 +199,7 @@ describe('the home page', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(6)
     expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href', '/sources/stix-0')
     expect(within(list).getAllByRole('button', { name: 'Add STiX Apps' })).toHaveLength(6)
-    expect(within(list).getAllByText('42 apps')).toHaveLength(6)
+    expect(within(list).getAllByText('Developer · 42 apps')).toHaveLength(6)
     expect(screen.getByRole('link', { name: 'See All Sources to start with' })).toHaveAttribute('href', '/sources')
   })
 

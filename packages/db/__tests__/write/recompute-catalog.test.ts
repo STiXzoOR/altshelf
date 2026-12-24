@@ -1,7 +1,8 @@
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
+import { fetchLogTable } from '../../src/schema/fetch-log.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
 import { saveAppStoreFacts } from '../../src/write/app-store-facts.ts'
@@ -23,6 +24,7 @@ interface AppSpec {
   bundleId: string
   name: string
   latestDate?: string
+  kinds?: string[]
   category?: string
 }
 
@@ -42,6 +44,7 @@ const givenApp = async (db: TestDatabase, spec: AppSpec) =>
     bundleId: spec.bundleId,
     name: spec.name,
     category: spec.category ?? 'utilities',
+    kinds: spec.kinds ?? [],
     latestDate: spec.latestDate === undefined ? null : new Date(spec.latestDate)
   })
 
@@ -75,6 +78,110 @@ describe('recomputeCatalog', () => {
       const entry = await row(db, 'com.x')
       expect(entry?.canonicalSourceId).toBe('developer.example')
       expect(entry?.name, "the canonical listing's text is what shows").toBe('Developer copy')
+    })
+  })
+
+  it('prefers a copy that something installs over a newer one that nobody can tell how to', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'known.example' })
+      await givenSource(db, { id: 'unknown.example', appCount: 500 })
+      const app = { bundleId: 'com.x', name: 'X' }
+      await givenApp(db, { ...app, sourceId: 'known.example', latestDate: '2026-01-01', kinds: ['ipa'] })
+      await givenApp(db, { ...app, sourceId: 'unknown.example', latestDate: '2026-06-01', kinds: [] })
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('known.example')
+    })
+  })
+
+  it('still prefers the higher trust, whatever is known of its copy', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, { id: 'official.example', trust: 'official' })
+      await givenSource(db, { id: 'other.example' })
+      const app = { bundleId: 'com.x', name: 'X' }
+      await givenApp(db, { ...app, sourceId: 'official.example', kinds: [] })
+      await givenApp(db, { ...app, sourceId: 'other.example', kinds: ['ipa'] })
+      await recomputeCatalog(db, ['com.x'])
+
+      expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('official.example')
+    })
+  })
+
+  describe('with a source that stopped answering', () => {
+    /** The run's own time, and nothing to do with today's date. */
+    const RUN = new Date('2026-12-23T20:45:00.000Z')
+    const YESTERDAY = new Date('2026-12-22T20:45:00.000Z')
+    const SEPTEMBER = new Date('2026-09-07T20:06:00.000Z')
+    const app = { bundleId: 'com.x', name: 'X', kinds: ['ipa'] }
+
+    /** One that answered this run, and one with the newer version that last answered then and has failed since. */
+    const given = async (db: TestDatabase, last: Date, trust: Trust = 'unverified', failures = 2) => {
+      await givenSource(db, { id: 'answers.example' })
+      await givenSource(db, { id: 'silent.example', trust, appCount: 500 })
+      await db.update(sourcesTable).set({ lastFetchedAt: RUN })
+      await db
+        .update(sourcesTable)
+        .set({ status: 'error', consecutiveFailures: failures })
+        .where(eq(sourcesTable.id, 'silent.example'))
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'answers.example', at: RUN, status: 'unchanged' },
+        { sourceId: 'silent.example', at: last, status: 'ok' },
+        { sourceId: 'silent.example', at: RUN, status: 'timeout' }
+      ])
+      await givenApp(db, { ...app, sourceId: 'answers.example', latestDate: '2026-01-01' })
+      await givenApp(db, { ...app, sourceId: 'silent.example', latestDate: '2026-06-01' })
+    }
+
+    it('recommends the copy of one that answers over a newer one of a source silent since September', async () => {
+      await withTestDb(async (db) => {
+        await given(db, SEPTEMBER)
+        await recomputeCatalog(db, ['com.x'])
+
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('answers.example')
+      })
+    })
+
+    it('changes nothing for one that failed once after a gap in the runs themselves', async () => {
+      await withTestDb(async (db) => {
+        await given(db, SEPTEMBER, 'unverified', 1)
+        await recomputeCatalog(db, ['com.x'])
+
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('silent.example')
+      })
+    })
+
+    it('changes nothing in a snapshot that no run has written to', async () => {
+      await withTestDb(async (db) => {
+        await given(db, SEPTEMBER, 'unverified', 0)
+        await db.update(sourcesTable).set({ lastFetchedAt: null, status: 'never' })
+        await db.delete(fetchLogTable)
+        await recomputeCatalog(db, ['com.x'])
+
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('silent.example')
+      })
+    })
+
+    it('changes nothing for one that failed since yesterday', async () => {
+      await withTestDb(async (db) => {
+        await given(db, YESTERDAY)
+        await recomputeCatalog(db, ['com.x'])
+
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('silent.example')
+      })
+    })
+
+    it('still prefers the higher trust, and then a copy that installs', async () => {
+      await withTestDb(async (db) => {
+        await given(db, SEPTEMBER, 'official')
+        await recomputeCatalog(db, ['com.x'])
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('silent.example')
+      })
+      await withTestDb(async (db) => {
+        await given(db, SEPTEMBER)
+        await db.update(appsTable).set({ kinds: [] }).where(eq(appsTable.sourceId, 'answers.example'))
+        await recomputeCatalog(db, ['com.x'])
+        expect((await row(db, 'com.x'))?.canonicalSourceId).toBe('silent.example')
+      })
     })
   })
 

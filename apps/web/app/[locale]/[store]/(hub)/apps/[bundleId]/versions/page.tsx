@@ -7,11 +7,11 @@ import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
+import { canonicalTarget } from '@/modules/hub/canonical-target'
 import { HubChrome } from '@/modules/hub/chrome'
 import { breadcrumbs } from '@/modules/seo/structured-data'
 import { appTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
-import { appTarget } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
 
@@ -61,6 +61,7 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
 
   const t = await getTranslations('source')
   const labels = await getTranslations('labels')
+  const back = await getTranslations('app')
   const notices = await getTranslations('notices')
   const href = `/apps/${params.bundleId}`
 
@@ -69,11 +70,11 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
       section='apps'
       hero={
         <div className={cn('mx-auto flex max-w-(--measure) flex-col gap-4', PAGE_TITLE_INSET)}>
-          <PageTitle title={t('versionHistory')} />
+          <PageTitle title={t('versionHistory')} back={{ href, label: back('back') }} />
           <Lockup
             size={64}
             listing={app.listing}
-            action={<GetButton target={appTarget(app.listing)} label={t('get')} />}
+            action={<GetButton target={canonicalTarget(app)} label={t('get')} />}
             labelWords={labelWordsOf(labels)}
             href={href}
             revealLabel={notices('reveal')}

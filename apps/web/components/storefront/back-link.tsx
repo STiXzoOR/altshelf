@@ -48,7 +48,7 @@ export function BackLink(props: BackLinkProps) {
       onClick={props.isNamed === true ? undefined : goBack}
       className={props.className}
     >
-      <Icon icon={ArrowLeft01Icon} size={22} strokeWidth={2.4} />
+      <Icon icon={ArrowLeft01Icon} size={22} strokeWidth={2.4} className='size-5.5' />
       {props.isNamed === true ? props.label : null}
     </IntentLink>
   )

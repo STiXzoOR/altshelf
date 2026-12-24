@@ -7,6 +7,17 @@ import { STIX } from '@altshelf/constants/test-support/catalog'
 import { BrokenPictureScript } from '@/components/broken-picture-script'
 import { DeferredImages } from '@/components/storefront/deferred-images'
 import { SourceIcon } from '@/components/storefront/source-icon'
+import { StoreIcon } from '@/components/storefront/store-icon'
+import { storeOptions } from '@/modules/shell/store-options'
+
+const STORE = storeOptions({
+  all: 'Every store',
+  pal: 'PAL',
+  classic: 'Classic',
+  sidestore: 'SideStore',
+  feather: 'Feather',
+  livecontainer: 'LiveContainer'
+}).find((option) => option.value === 'pal')!
 
 const listeners: [string, EventListener][] = []
 
@@ -50,6 +61,39 @@ describe('BrokenPictureScript', () => {
     tell(document.querySelector('#a'), 'load')
 
     expect(document.querySelector('#a')).not.toHaveAttribute('data-broken')
+  })
+
+  it('marks one that has loaded, which is what takes the initial behind an icon away, until it fails', () => {
+    runScript()
+    document.body.innerHTML = '<img id="a"><video id="b"></video>'
+    tell(document.querySelector('#a'), 'load')
+    tell(document.querySelector('#b'), 'load')
+
+    expect(document.querySelector('#a')).toHaveAttribute('data-loaded')
+    expect(document.querySelector('#b')).not.toHaveAttribute('data-loaded')
+
+    tell(document.querySelector('#a'), 'error')
+    expect(document.querySelector('#a')).not.toHaveAttribute('data-loaded')
+  })
+
+  it.each([
+    ['a source’s icon', <SourceIcon key='source' source={{ ...STIX, iconUrl: 'https://cdn.example/a.png' }} />],
+    ['a store’s icon', <StoreIcon key='store' option={STORE} size={24} />]
+  ])('has its mark on %s kept by React too', async (_name, icon) => {
+    runScript()
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const root = document.createElement('div')
+    document.body.append(root)
+    root.innerHTML = renderToString(icon)
+    tell(root.querySelector('img'), 'load')
+    // eslint-disable-next-line require-await
+    await act(async () => {
+      hydrateRoot(root, icon)
+    })
+
+    expect(root.querySelector('img')).toHaveAttribute('data-loaded')
+    expect(said).not.toHaveBeenCalled()
+    said.mockRestore()
   })
 
   it('is kept by React as it takes the page over, without a word', async () => {

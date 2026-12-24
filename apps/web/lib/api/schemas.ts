@@ -50,6 +50,8 @@ export const sourceSchema = z.object({
   /** What a reviewer decided about who publishes it. `CONTEXT.md` — Trust. */
   trust: z.enum(['official', 'developer', 'community', 'unverified']),
   flags: z.array(z.enum(['nsfw', 'tweaked', 'jailbreak'])),
+  /** Whether it is a mature source, by a reviewer's word or its own, so a client can leave its picture out. */
+  sensitive: z.boolean().optional(),
   /** What the last index run found. */
   health: z.enum(['healthy', 'degraded', 'unreachable']),
   appCount: z.number().int().min(0)

@@ -5,6 +5,7 @@ import { catalog, type SearchSort } from '../../src/repository/catalog.ts'
 import { termsOf } from '../../src/repository/similar.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../../src/schema/catalog.ts'
+import { fetchLogTable } from '../../src/schema/fetch-log.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type VersionInsert, versionsTable } from '../../src/schema/versions.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
@@ -323,6 +324,60 @@ describe('catalog.carriers', () => {
       expect(rows.map((row) => row.source.slug)).toEqual(['official-example', 'community-example'])
       expect(rows[0]?.canonical).toBe(true)
       expect(rows[0]?.version).toBe('1.7')
+    })
+  })
+
+  it('orders the others by the rule that recommends one, so the first that fits is the best that does', async () => {
+    await withTestDb(async (db) => {
+      const app = { bundleId: 'com.delta', name: 'Delta' }
+      const early = new Date('2026-01-01T00:00:00.000Z')
+      const late = new Date('2026-06-01T00:00:00.000Z')
+      for (const [id, trust, latestDate, kinds] of [
+        ['a-unverified.example', 'unverified', late, ['ipa']],
+        ['b-old.example', 'community', early, ['ipa']],
+        ['c-new.example', 'community', late, ['ipa']],
+        ['d-developer.example', 'developer', early, []],
+        ['e-official.example', 'official', early, ['pal']],
+        ['f-newest.example', 'community', new Date('2026-07-01T00:00:00.000Z'), []]
+      ] as const) {
+        await givenSource(db, id, trust)
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate, kinds: [...kinds] })
+      }
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'e-official.example',
+        'd-developer.example',
+        'c-new.example',
+        'b-old.example',
+        'f-newest.example',
+        'a-unverified.example'
+      ])
+    })
+  })
+
+  it('puts a source silent for more than a week after one that answers, by the time of the last run', async () => {
+    await withTestDb(async (db) => {
+      const run = new Date('2026-12-23T20:45:00.000Z')
+      const app = { bundleId: 'com.delta', name: 'Delta', kinds: ['ipa'] }
+      for (const [id, reached, latestDate] of [
+        ['a-official.example', run, new Date('2026-01-01T00:00:00.000Z')],
+        ['b-silent.example', new Date('2026-12-16T20:44:00.000Z'), new Date('2026-06-01T00:00:00.000Z')],
+        ['c-answers.example', new Date('2026-12-16T20:46:00.000Z'), new Date('2026-02-01T00:00:00.000Z')]
+      ] as const) {
+        await givenSource(db, id, id === 'a-official.example' ? 'official' : 'community')
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate })
+        await db.insert(fetchLogTable).values({ sourceId: id, at: reached, status: 'ok' })
+      }
+      // The week alone tells the two apart: both have failed twice since.
+      await db.update(sourcesTable).set({ lastFetchedAt: run, consecutiveFailures: 2 })
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'a-official.example',
+        'c-answers.example',
+        'b-silent.example'
+      ])
     })
   })
 

@@ -1,13 +1,10 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { WhatsNew } from '@/components/storefront/whats-new'
 import { render } from '../../helpers/render'
 
-/**
- * What's New (§19.6): the latest version's notes, clamped, with the version and its date in a column on the right
- * from `lg` and the Version history link as the section's own link.
- */
+/** What's New: the latest version and its date under the title, then its notes, folded. */
 const NOTES = [
   'Nintendo DS support, with both screens.',
   'A control layout you can move where you like.',
@@ -21,45 +18,43 @@ const props = {
   dateLabel: '8 April 2025',
   versionLabel: 'Version 1.7.1',
   moreLabel: 'More',
-  historyHref: '/apps/delta/versions',
-  historyLabel: 'Version history',
+  history: <a href='/apps/delta/versions'>Version History</a>,
   emptyLabel: 'No release notes for this version.'
 }
 
 describe('whats-new', () => {
-  it('is a section titled in the caller’s words, whose link is the version history', () => {
+  it('is a section titled in the caller’s words, with the way to the rest of the history at its end', () => {
     render(<WhatsNew {...props} />)
+    const title = screen.getByRole('heading', { level: 2, name: "What's New" })
 
-    expect(screen.getByRole('heading', { level: 2, name: "What's New" })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: "Version history What's New" })).toHaveAttribute(
-      'href',
-      '/apps/delta/versions'
-    )
+    expect(within(title.parentElement!).getByRole('link', { name: 'Version History' })).toBeInTheDocument()
   })
 
-  it('renders the notes through the clamp, three lines deep', () => {
-    // The control to expand appears once `text` has measured an overflow, which jsdom cannot; the clamp is the
-    // contract this component owns.
+  it('folds the notes after five lines', () => {
     const view = render(<WhatsNew {...props} />)
 
-    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveClass(
-      'line-clamp-3',
-      'text-body',
-      'leading-snug'
-    )
-    expect(view.container.querySelector('[data-slot="text-body"]')).not.toHaveClass('text-base', 'lg:text-sm')
+    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveClass('line-clamp-5', 'text-body')
     expect(view.container.querySelector('[data-slot="text-body"]')).toHaveTextContent('Nintendo DS support')
   })
 
-  it('puts the version and the date in their own column', () => {
+  it('says the version and its date on one quiet line over the notes', () => {
     const view = render(<WhatsNew {...props} />)
     const meta = view.container.querySelector('[data-slot="whats-new-meta"]')
 
-    expect(meta).toHaveTextContent('Version 1.7.1')
-    expect(meta).toHaveTextContent('8 April 2025')
-    // apps.apple.com: the notes take the column and the version and its age sit at the end, secondary, at body.
-    expect(meta).toHaveClass('lg:w-1/4', 'lg:text-right', 'text-body', 'text-muted-foreground')
-    expect(meta).not.toHaveClass('lg:w-1/3', 'text-sm')
+    expect(meta).toHaveTextContent('Version 1.7.1 · 8 April 2025')
+    expect(meta).toHaveClass('text-callout', 'text-muted-foreground', 'tabular-nums')
+  })
+
+  it('breaks a version that is longer than the screen', () => {
+    const view = render(<WhatsNew {...props} versionLabel={`Version ${'0123456789abcdef'.repeat(5)}`} />)
+
+    expect(view.container.querySelector('[data-slot="whats-new-meta"]')).toHaveClass('wrap-anywhere')
+  })
+
+  it('says the version alone where the feed gave no date', () => {
+    const view = render(<WhatsNew {...props} dateLabel={undefined} />)
+
+    expect(view.container.querySelector('[data-slot="whats-new-meta"]')?.textContent).toBe('Version 1.7.1')
   })
 
   it('says so, in the caller’s words, when the version has no notes', () => {

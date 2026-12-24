@@ -2,209 +2,185 @@
 
 import * as React from 'react'
 import Image from 'next/image'
-import { SmartPhone01Icon, Tablet01Icon } from '@hugeicons/core-free-icons'
 import type { Screenshot } from '@altshelf/constants/catalog'
 import { Button } from '@altshelf/ui/components/button'
-import { Icon } from '@altshelf/ui/components/icon'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@altshelf/ui/components/tabs'
-import { cva } from '@altshelf/ui/lib/utils'
+import { DESKTOP_QUERY } from '@altshelf/ui/lib/device-class'
+import { cn } from '@altshelf/ui/lib/utils'
 import { Lightbox } from '@/components/storefront/lightbox'
+import { SectionHeader } from '@/components/storefront/section-header'
+import { Sensitive } from '@/components/storefront/sensitive'
 import { Shelf } from '@/components/storefront/shelf'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**
- * A publisher's screenshots, one strip per device family.
+ * Preview: a publisher's screenshots on one shelf, an iPhone's and then an iPad's, each in its own shape.
  *
- * The tabs are UI SDK's, which is the point of the rewrite: the Astro version hand-wrote about twenty-five lines
- * of `keydown` handling to move between two tabs, and still supported neither `Home` nor `End` nor roving focus.
- * A primitive that owns the keyboard is a primitive that owns it correctly on the next screen too.
+ * A tall one is as high as the shelf, and a wide one has a width of its own. The shape is on the tile, so it holds its
+ * place before the picture comes, and where the feed gave no size it is a phone's until then. The pictures go through `next/image`, asked for at the width they are drawn at, because
+ * a publisher's are full captures; one from a host the optimiser does not know is sent as published.
  *
- * With one device family there is no tablist at all. A tablist with a single tab is a control that chooses
- * between one thing.
- *
- * The shots go through `next/image` for the same reason the artwork does: a publisher's screenshot is a
- * full-resolution phone capture, and a page with eight of them served untouched is several megabytes for a strip
- * a reader scrolls past. Measured on a preview before this changed: 3.4 MB of images and a twenty-second largest
- * contentful paint on one app page. A host the registry does not know still renders, `unoptimized`, because a
- * publisher may serve artwork from a CDN their feed never names.
+ * One that fails is marked `data-broken` by `deferred-images`, and leaves the shelf. When every one has, the section
+ * goes. No script of this component's decides it.
  */
-type Device = 'iphone' | 'ipad'
-
-interface ScreenshotImageProps {
-  shot: Screenshot
-  alt: string
-  sizes: string
+interface ScreenshotsProps {
+  screenshots: readonly Screenshot[]
+  title: string
+  /** What each is called, by its place on the shelf, so a reader gets words rather than a row of blank images. */
+  names: readonly string[]
+  closeLabel: string
+  /** The app is mature: each is blurred until the reader lifts it. */
+  sensitive?: boolean | undefined
+  revealLabel: string
 }
 
-/** §20.9: rounded at 17 at every size, with the App Store's inset stroke. */
-/**
- * The tile fixes the height; the image keeps its own ratio and takes whatever width that gives it, up to the
- * column's, where a landscape shot is clipped rather than run past the edge.
- */
-const SHOT_CLASS = 'h-full w-auto max-w-full rounded-xl object-cover artwork-stroke'
+/** How high the shelf is, and how wide a wide picture is, on a desktop and elsewhere. */
+const HEIGHT = { desktop: 500, touch: 433 }
+const WIDTH = { desktop: 560, touch: 480 }
+
+const TALL = 'h-[min(433px,58dvh)] w-auto desktop:h-125'
+const WIDE = 'h-auto w-[min(80vw,480px)] desktop:w-140'
+
+/** No wider than the screen, which a picture as wide as it is tall would be at that height. */
+const FITS = 'max-w-[calc(100vw-2*var(--gutter))]'
+
+interface Shape {
+  width: number
+  height: number
+}
+
+/** What a picture is taken for until it comes: most feeds give no sizes, and most pictures are of a phone. */
+const PHONE: Shape = { width: 9, height: 19.5 }
+
+const isWide = (shape: Shape): boolean => shape.width >= shape.height
+
+/** An iPad's after an iPhone's. A feed that did not say which is taken to mean an iPhone. */
+const byDevice = (left: Screenshot, right: Screenshot): number =>
+  Number(left.device === 'ipad') - Number(right.device === 'ipad')
 
 /**
- * One shot, resized where the feed said how big it is.
- *
- * `next/image` needs both dimensions to reserve the space, and a feed that gave neither leaves it nothing to
- * reserve — so that case stays a plain element rather than guessing at an aspect ratio and shifting the page when
- * the real one arrives.
+ * `min()` rather than a query for a wide one on a phone. `next/image` reads a bare `vw` and offers other files for it, so a
+ * picture that turned out wide would be asked for again, and one that the optimiser had refused would fail for good.
  */
-function ScreenshotImage(props: ScreenshotImageProps) {
-  const shot = props.shot
-
-  if (shot.width === undefined || shot.height === undefined) {
-    // eslint-disable-next-line @next/next/no-img-element -- no dimensions to give `next/image`; see above.
-    return (
-      <img
-        data-slot='screenshot-image'
-        src={shot.url}
-        alt={props.alt}
-        loading='lazy'
-        decoding='async'
-        className={SHOT_CLASS}
-      />
-    )
+function sizesOf(shape: Shape): string {
+  if (isWide(shape)) {
+    return `${DESKTOP_QUERY} ${WIDTH.desktop}px, min(80vw, ${WIDTH.touch}px)`
   }
+  const widthAt = (tall: number): number => Math.ceil((tall * shape.width) / shape.height)
+
+  return `${DESKTOP_QUERY} ${widthAt(HEIGHT.desktop)}px, ${widthAt(HEIGHT.touch)}px`
+}
+
+interface TileProps {
+  shot: Screenshot
+  name: string | undefined
+  /** What it is taken for until it comes. */
+  guess: Shape
+  onSeen: (shape: Shape) => void
+  onOpen: () => void
+}
+
+/**
+ * One picture in its shape: the one the feed gives, else a guess until the picture says otherwise.
+ *
+ * Its name is on the button. Words on the image would be painted in the box until it comes, and where it never does.
+ */
+function Tile(props: TileProps) {
+  const shot = props.shot
+  const [seen, setSeen] = React.useState<Shape>()
+  const stated =
+    shot.width === undefined || shot.height === undefined ? undefined : { width: shot.width, height: shot.height }
+  const shape = stated ?? seen ?? props.guess
 
   return (
-    <Image
-      data-slot='screenshot-image'
-      src={shot.url}
-      width={shot.width}
-      height={shot.height}
-      sizes={props.sizes}
-      alt={props.alt}
-      loading='lazy'
-      decoding='async'
-      unoptimized={!isOptimisableImage(shot.url)}
-      className={SHOT_CLASS}
-    />
+    <Button
+      data-slot='screenshot'
+      variant='ghost'
+      aria-label={props.name}
+      onClick={props.onOpen}
+      style={{ aspectRatio: `${shape.width} / ${shape.height}` }}
+      className={cn(
+        'relative block min-w-32 overflow-hidden rounded-2xl bg-muted p-0 after:absolute after:inset-0 after:rounded-2xl after:artwork-stroke',
+        FITS,
+        isWide(shape) ? WIDE : TALL
+      )}
+    >
+      <Image
+        data-slot='screenshot-image'
+        src={shot.url}
+        alt=''
+        fill
+        sizes={sizesOf(shape)}
+        loading='lazy'
+        decoding='async'
+        unoptimized={!isOptimisableImage(shot.url)}
+        // A retry, or the mark of a failure, before this has hydrated.
+        suppressHydrationWarning
+        // Told of one that had come before this hydrated too.
+        onLoad={(event) => {
+          const image = event.currentTarget
+          if (stated === undefined && seen === undefined && image.naturalWidth > 0) {
+            const own = { width: image.naturalWidth, height: image.naturalHeight }
+            setSeen(own)
+            props.onSeen(own)
+          }
+        }}
+        className='object-cover'
+      />
+    </Button>
   )
 }
 
-export interface ScreenshotDeviceLabels {
-  iphone: string
-  ipad: string
-}
-
-interface ScreenshotsProps {
-  screenshots: readonly Screenshot[]
-  /** Used to describe each shot, so a reader gets words rather than a row of blank images. */
-  appName: string
-  /** What the section is called. */
-  label: string
-  deviceLabels: ScreenshotDeviceLabels
-  closeLabel: string
-  /** How a single shot is described. Defaulted in English, because the component owns this string. */
-  describeShot?: (appName: string, deviceLabel: string, position: number) => string
-  className?: string
-}
-
-const DEVICES: readonly Device[] = ['iphone', 'ipad']
-
-/** §19.3: a phone shot is 144 px on a phone and 256 from `lg`, as the App Store paints them; a tablet shot wider. */
-const SIZES = { iphone: '(min-width: 64rem) 256px, 144px', ipad: '(min-width: 64rem) 384px, 224px' } as const
-
-/** A tile is a button whose content is the whole target, so it drops the control height and the padding. */
-/**
- * §19.3: apps.apple.com sizes every shot in a strip to one height — 539px at 1440 — and lets a landscape shot be
- * wider rather than shorter. `h-136` is 544, and `h-78` is a 144-wide phone shot's height on a phone. A device is
- * one strip, so the two share the height; an iPad shot is simply wider at it.
- *
- * The minimum width is a portrait shot's, a step under it: a lazy image has no width until it loads, and a tile
- * sized by its image alone was two pixels wide, so the strip lost its length and the shots past the fold never came
- * into view to load. The ground is the muted surface until the image arrives, as the App Store's placeholder is.
- */
-const shotVariants = cva(
-  'h-78 w-auto max-w-full min-w-32 shrink-0 snap-start rounded-xl bg-muted p-0 lg:h-140.75 lg:min-w-65 lg:rounded-2xl',
-  {
-    variants: { device: { iphone: '', ipad: '' } },
-    defaultVariants: { device: 'iphone' }
-  }
-)
-
-/** The glyph beside each device's name in the line under the strip. */
-const DEVICE_ICONS = { iphone: SmartPhone01Icon, ipad: Tablet01Icon } as const
-
-function defaultDescription(appName: string, deviceLabel: string, position: number): string {
-  return `${appName} ${deviceLabel} screenshot ${position}`
-}
-
 export function Screenshots(props: ScreenshotsProps) {
-  const [opened, setOpened] = React.useState<Screenshot | undefined>(undefined)
-  const [openedAlt, setOpenedAlt] = React.useState('')
-  const describe = props.describeShot ?? defaultDescription
+  const [opened, setOpened] = React.useState<number>()
+  const [lifted, setLifted] = React.useState<readonly number[]>([])
+  // An app's pictures are mostly alike, and those off the screen do not come until they are scrolled to: left as a phone's
+  // they would hold a shelf of wide ones open at a phone's height.
+  const [guess, setGuess] = React.useState<Shape>()
+  const isSensitive = props.sensitive === true
+  const shots = props.screenshots.toSorted(byDevice)
 
-  const groups = DEVICES.map((device) => ({
-    device,
-    label: props.deviceLabels[device],
-    shots: props.screenshots.filter((shot) => (shot.device ?? 'iphone') === device)
-  })).filter((group) => group.shots.length > 0)
-
-  if (groups.length === 0) {
+  if (shots.length === 0) {
     return null
   }
 
-  function strip(group: (typeof groups)[number]): React.ReactNode {
-    return (
-      <Shelf label={group.label}>
-        {group.shots.map((shot, index) => {
-          const alt = describe(props.appName, group.label, index + 1)
-
-          return (
-            <Button
-              key={shot.url}
-              data-slot='screenshot'
-              variant='ghost'
-              aria-label={alt}
-              onClick={() => {
-                setOpened(shot)
-                setOpenedAlt(alt)
-              }}
-              className={shotVariants({ device: group.device })}
-            >
-              <ScreenshotImage shot={shot} alt={alt} sizes={SIZES[group.device]} />
-            </Button>
-          )
-        })}
-      </Shelf>
-    )
-  }
+  const lift = (index: number) => setLifted((before) => [...before, index])
+  const tile = (shot: Screenshot, index: number) => (
+    <Tile
+      shot={shot}
+      name={props.names[index]}
+      guess={guess ?? PHONE}
+      onSeen={(shape) => setGuess((before) => before ?? shape)}
+      onOpen={() => setOpened(index)}
+    />
+  )
 
   return (
-    <section data-slot='screenshots' aria-label={props.label} className={props.className}>
-      {groups.length === 1 ? (
-        strip(groups[0]!)
-      ) : (
-        <Tabs defaultValue={groups[0]!.device}>
-          <TabsList className='self-center lg:self-start'>
-            {groups.map((group) => (
-              <TabsTrigger key={group.device} value={group.device}>
-                {group.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {groups.map((group) => (
-            <TabsContent key={group.device} value={group.device}>
-              {strip(group)}
-            </TabsContent>
-          ))}
-        </Tabs>
-      )}
-
-      {/* The line under the strip, as the App Store draws it: the devices the shots are for, glyph and name. */}
-      <p
-        data-slot='screenshots-devices'
-        className='mt-3.75 flex items-center gap-2.5 border-b border-border pb-2.5 text-body text-muted-foreground'
-      >
-        <span aria-hidden='true' className='flex items-center gap-1'>
-          {groups.map((group) => (
-            <Icon key={group.device} icon={DEVICE_ICONS[group.device]} size={16} strokeWidth={1.75} />
-          ))}
-        </span>
-        <span>{groups.map((group) => group.label).join(', ')}</span>
-      </p>
+    <section data-slot='screenshots' aria-label={props.title} className='not-has-[img:not([data-broken])]:hidden'>
+      <SectionHeader title={props.title} level={2} />
+      <Shelf label={props.title}>
+        {shots.map((shot, index) => (
+          <div
+            // Two of a feed's can have one address.
+            key={`${index}-${shot.url}`}
+            data-slot='screenshot-item'
+            className='shrink-0 self-start has-[img[data-broken]]:hidden'
+          >
+            {isSensitive ? (
+              <Sensitive
+                revealLabel={props.revealLabel}
+                labelled
+                isLifted={lifted.includes(index)}
+                onReveal={() => lift(index)}
+                className='rounded-2xl'
+              >
+                {tile(shot, index)}
+              </Sensitive>
+            ) : (
+              tile(shot, index)
+            )}
+          </div>
+        ))}
+      </Shelf>
 
       <Lightbox
         open={opened !== undefined}
@@ -213,9 +189,16 @@ export function Screenshots(props: ScreenshotsProps) {
             setOpened(undefined)
           }
         }}
-        src={opened?.url ?? ''}
-        alt={openedAlt}
+        src={opened === undefined ? '' : (shots[opened]?.url ?? '')}
+        alt={opened === undefined ? '' : (props.names[opened] ?? '')}
         closeLabel={props.closeLabel}
+        revealLabel={isSensitive ? props.revealLabel : undefined}
+        isLifted={opened !== undefined && lifted.includes(opened)}
+        onReveal={() => {
+          if (opened !== undefined) {
+            lift(opened)
+          }
+        }}
       />
     </section>
   )

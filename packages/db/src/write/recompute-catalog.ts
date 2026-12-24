@@ -3,7 +3,8 @@
  *
  * `apps` answers "what does this source say about this app". This answers "what is this app, and who carries it",
  * which is what search, browse and the app page read. The rule for whose text and artwork win is spec §6's, in
- * order: highest trust, then the newest latest-version date, then the source carrying more apps.
+ * order: highest trust, then a copy of a known kind, then a source that has not gone silent, then the newest latest-version
+ * date, then the source carrying more apps.
  *
  * Flags are the union rather than the canonical source's, because an app is as flagged as the most flagged source
  * offering it. Taking only the winner's would let a clean developer listing hide that the same binary is also
@@ -17,24 +18,18 @@
  */
 import { count, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
 import { normalizeCategory } from '@altshelf/core/categories'
+import { betterCarrier, type CarrierRows, rankOf } from '../carrier-order.ts'
 import type { Db } from '../database.ts'
 import { isUnread, listingLabels } from '../repository/listing-labels.ts'
+import { silentSources } from '../repository/reached.ts'
 import { appStoreFactsTable } from '../schema/app-store-facts.ts'
-import { type AppRow, appsTable } from '../schema/apps.ts'
+import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
 import { categoryOverridesTable } from '../schema/category-overrides.ts'
 import { emulatorOverridesTable } from '../schema/emulator-overrides.ts'
-import { TRUST_RANK } from '../schema/enums.ts'
-import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { sourcesTable } from '../schema/sources.ts'
 import { decideCategory } from './decide-category.ts'
 import { decideEmulator } from './decide-emulator.ts'
-
-interface Carrier {
-  app: AppRow
-  source: SourceRow
-}
-
-const rankOf = (source: SourceRow): number => TRUST_RANK[source.trust] ?? 3
 
 /** How many rows one upsert carries. */
 const BATCH = 500
@@ -76,21 +71,6 @@ const EXCLUDED = {
   minTrustRank: sql`excluded.min_trust_rank`
 }
 
-/** Spec §6, in order. Returns negative when `left` should be canonical. */
-function betterCarrier(left: Carrier, right: Carrier): number {
-  const byTrust = rankOf(left.source) - rankOf(right.source)
-  if (byTrust !== 0) {
-    return byTrust
-  }
-
-  const byDate = (right.app.latestDate?.getTime() ?? 0) - (left.app.latestDate?.getTime() ?? 0)
-  if (byDate !== 0) {
-    return byDate
-  }
-
-  return right.source.appCount - left.source.appCount
-}
-
 export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Promise<number> {
   if (bundleIds.length === 0) {
     return 0
@@ -102,7 +82,7 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
     .innerJoin(sourcesTable, eq(appsTable.sourceId, sourcesTable.id))
     .where(inArray(appsTable.bundleId, [...bundleIds]))
 
-  const byBundle = new Map<string, Carrier[]>()
+  const byBundle = new Map<string, CarrierRows[]>()
   for (const carrier of carriers) {
     // A blocked source is not on the site, so it neither wins the listing nor counts towards how many carry the app.
     if (carrier.source.blocked) {
@@ -129,10 +109,11 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
   const emulatorOverrideOf = new Map(emulatorOverrides.map((override) => [override.bundleId, override.emulator]))
 
   const stamped = await stampedSubtitles(db)
+  const byRule = betterCarrier(await silentSources(db))
 
   const rows: (typeof catalogTable.$inferInsert)[] = []
   for (const [bundleId, group] of byBundle) {
-    const ordered = group.toSorted(betterCarrier)
+    const ordered = group.toSorted(byRule)
     const winner = ordered[0]
     if (winner === undefined) {
       continue

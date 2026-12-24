@@ -69,7 +69,7 @@ describe('hero-carousel', () => {
     expect(list).not.toHaveClass('tablet:shelf-cols-2')
     // As low as a card with its words beside its pictures needs, except on a phone, where they are under them.
     expect(view.container.querySelector('[data-slot="editorial-card"]')).toHaveClass(
-      'grid-cols-[1.15fr_1fr]',
+      'grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)]',
       'h-100',
       'phone:h-122'
     )

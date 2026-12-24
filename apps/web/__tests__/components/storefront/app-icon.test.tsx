@@ -88,6 +88,14 @@ describe('app-icon', () => {
     expect(image).not.toHaveClass('before:bg-muted', 'after:content-[attr(data-initial)]')
   })
 
+  it('takes the initial away once the picture is there, which may be see-through', () => {
+    const view = render(<AppIcon app={DELTA.app} />)
+
+    expect(view.container.querySelector('[data-slot="app-icon-fallback"]')).toHaveClass(
+      'group-has-[img[data-loaded]:not([data-broken])]/icon:invisible'
+    )
+  })
+
   it('has no axe violations', async () => {
     const view = render(<AppIcon app={DELTA.app} />)
     const results = await axe(view.container)

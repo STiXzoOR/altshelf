@@ -91,11 +91,11 @@ for (const size of WIDTHS) {
   }
 }
 
-test('the directory’s pill opens the dialog through the address, the back button closes it, and /submit lands there too', async ({
+test('the directory’s card opens the dialog through the address, the back button closes it, and /submit lands there too', async ({
   page
 }) => {
   await page.goto('/sources')
-  await page.getByRole('link', { name: 'Submit a source' }).first().click()
+  await page.getByRole('link', { name: /Know a source we don’t list/ }).click()
 
   await expect(page).toHaveURL(/\/sources\?submit=true$/)
   await expect(page.getByRole('dialog', { name: 'Submit a source' })).toBeVisible()
