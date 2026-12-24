@@ -76,10 +76,6 @@ export function useDialogContext(): DialogState {
 
 /**
  * Wraps both branches so the tree below is identical whichever shell rendered.
- *
- * `preventOutsideClose` is how a dirty form keeps one confirmation rather than three: the primitive stops
- * dismissing on Escape, on a backdrop click and on a swipe, and every route out goes through the caller's own
- * handler instead.
  */
 interface DialogStateProviderProps {
   open: boolean | undefined
@@ -110,37 +106,30 @@ export interface ResponsiveContentProps {
 interface ResponsiveDialogProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  /** Stops the primitive dismissing itself, so a dirty form can route every close through one confirmation. */
-  preventOutsideClose?: boolean
   children: React.ReactNode
 }
 
 export function ResponsiveDialog(props: ResponsiveDialogProps) {
-  const isDrawer = useDeviceClass() === 'phone'
+  const isPhone = useDeviceClass() === 'phone'
+  const body = useBody()
+  // Open, it keeps its shell to the end of its exit. The other would be a new dialog, with an empty form in it.
+  const [heldAsDrawer, setHeldAsDrawer] = React.useState<boolean | null>(null)
+  const isDrawer = heldAsDrawer ?? isPhone
 
-  /**
-   * Under `preventOutsideClose` every close the primitive proposes is dropped — Escape, a backdrop press, a swipe
-   * — and only `close()` from `useDialogContext` gets through, because that is the one route the caller can put a
-   * confirmation in front of. Opening is never blocked.
-   */
-  const onOpenChange =
-    props.preventOutsideClose === true
-      ? (open: boolean) => {
-          if (open) {
-            props.onOpenChange?.(true)
-          }
-        }
-      : props.onOpenChange
+  // Not in the render that hydrates, which does not know the screen yet and shows nothing.
+  if (props.open === true && heldAsDrawer === null && body !== undefined) {
+    setHeldAsDrawer(isPhone)
+  }
 
   return (
     <DialogStateProvider open={props.open} onOpenChange={props.onOpenChange} isDrawer={isDrawer}>
       <Dialog
-        // An open dialog keeps the shell it opened in, so becoming a phone, or no longer one, starts it again in the other.
+        // UI SDK reads its presentation once, so a closed one starts again when the screen becomes a phone, or no longer is one.
         key={isDrawer ? 'drawer' : 'dialog'}
         presentation={isDrawer ? 'sheet' : 'dialog'}
-        dismissible={props.preventOutsideClose !== true}
         {...(props.open === undefined ? {} : { open: props.open })}
-        {...(onOpenChange === undefined ? {} : { onOpenChange })}
+        {...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange })}
+        onOpenChangeComplete={(open) => setHeldAsDrawer(open ? isDrawer : null)}
       >
         {props.children}
       </Dialog>

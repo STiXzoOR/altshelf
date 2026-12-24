@@ -56,7 +56,14 @@ export function Lightbox(props: LightboxProps) {
         <DialogClose
           data-slot='lightbox-close'
           aria-label={props.closeLabel}
-          render={<Button variant='ghost' size='icon-sm' className='absolute top-2 end-2 z-1 bg-black/60 text-white' />}
+          render={
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              // Over a picture of any colour, so nothing of it is the page's, in either scheme.
+              className='absolute top-2 end-2 z-1 bg-black/60 text-white after:absolute after:-inset-1.5 hover:bg-black/75 hover:text-white focus-visible:border-white focus-visible:ring-white dark:hover:bg-black/75'
+            />
+          }
         >
           <Icon icon={Cancel01Icon} size={16} strokeWidth={2} />
         </DialogClose>

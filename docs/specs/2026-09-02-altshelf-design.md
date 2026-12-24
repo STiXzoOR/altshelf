@@ -908,8 +908,8 @@ nested popup draws none (`OVERLAY_CLASSNAME`) and a swap flow would otherwise op
 `--drawer-content-max-height: 92dvh` as a variable the primitive reads, not an overriding class. `Content` sets no
 width; a dialog that wants one says so in its own `className` with `sm:max-w-*`, which is inert in the drawer's range.
 `Footer` adds `flex-col-reverse` on the drawer so buttons stack in the same order in both shells. `Close` routes through
-the shared context. `preventOutsideClose` lets a dirty form route every close through one confirmation. The sheet's
-motion is UI SDK's, a spring that follows the finger.
+the shared context. An open one keeps the shell it opened in, whatever the screen becomes meanwhile. The sheet's motion
+is UI SDK's, a spring that follows the finger.
 
 Storefront components live in `apps/web/components/storefront/<name>` (ADR 0037), not in the package: they use
 `next/image`, `next/link` and server rendering, none of which a component inside `packages/ui` can reach. The Astro
