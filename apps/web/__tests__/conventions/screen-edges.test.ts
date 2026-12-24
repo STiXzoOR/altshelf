@@ -14,29 +14,50 @@ import { blockIn, stripComments } from './helpers/css'
 const root = join(import.meta.dirname, '../../../..')
 const css = stripComments(readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8'))
 
-/** Every utility of ours that names an animation, with the animation's name. */
-const animated = new Map(
-  [...css.matchAll(/@utility ([\w-]+) \{/g)].flatMap((match) => {
-    const name = match[1] ?? ''
-    const animation = /(?<![\w-])animation:\s*([\w-]+)/.exec(blockIn(css, `@utility ${name}`))?.[1]
-    return animation === undefined ? [] : [[name, animation] as const]
-  })
-)
+/** The keyframes of ours that move what they are on. */
+const moving = [...css.matchAll(/@keyframes ([\w-]+) \{/g)]
+  .map((match) => match[1] ?? '')
+  .filter((name) => /(?<![\w-])(translate|transform|scale|rotate)\s*:/.test(blockIn(css, `@keyframes ${name}`)))
 
-/** The classes of every element of ours that is `fixed`, one list for each. */
-const fixed = globSync(['apps/web/{app,components,modules}/**/*.tsx', 'packages/ui/src/**/*.tsx'], { cwd: root })
-  .flatMap((file) => readFileSync(join(root, file), 'utf8').match(/(['"`])(?:(?!\1)[^\n])*\1/g) ?? [])
-  .map((literal) => literal.slice(1, -1).split(/\s+/))
-  .filter((classes) => classes.includes('fixed'))
+/** The rules of ours that run one of those, however the animation is written. */
+const movers = [...css.matchAll(/@utility ([\w-]+) \{/g)]
+  .map((match) => match[1] ?? '')
+  .filter((name) =>
+    [...blockIn(css, `@utility ${name}`).matchAll(/(?<![\w-])animation(?:-name)?:([^;]+);/g)].some((match) =>
+      (match[1] ?? '').split(/[\s,]+/).some((word) => moving.includes(word))
+    )
+  )
+
+/**
+ * What may move, and the one file that may say so. A name is added only once its element has been looked at and is not
+ * `fixed` itself. `product-bar.test.tsx` has the first one's.
+ */
+const MAY_MOVE: Readonly<Record<string, string>> = {
+  'product-bar-pane': 'apps/web/components/storefront/product-bar.tsx'
+}
+
+const sources = globSync(['apps/web/{app,components,modules,lib}/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'], {
+  cwd: root
+})
 
 describe('the edges of an iPhone’s screen', () => {
-  it('has no fixed element whose own animation moves it', () => {
-    // UI SDK makes the toasts' region fixed, so no class of ours says it.
-    const names = ['toast-corner', ...fixed.flat()].flatMap((name) => animated.get(name) ?? [])
+  it('has nothing that moves by an animation of ours but what has been looked at', () => {
+    expect(movers).toEqual(Object.keys(MAY_MOVE))
+    // An animation that moves is a utility's, where the line above sees it, and nobody else's.
+    const runs = [...css.matchAll(/(?<![\w-])animation(?:-name)?:([^;]+);/g)].flatMap((match) =>
+      (match[1] ?? '').split(/[\s,]+/).filter((word) => moving.includes(word))
+    )
+    expect(runs).toHaveLength(movers.length)
+  })
 
-    expect(names).toEqual(expect.arrayContaining(['product-bar', 'toast-corner']))
-    for (const name of new Set(names)) {
-      expect(blockIn(css, `@keyframes ${name}`), name).not.toMatch(/(?<![\w-])(translate|transform|scale|rotate)\s*:/)
+  it('uses each of those in its one place', () => {
+    for (const name of new Set([...moving, ...movers])) {
+      const users = sources.filter((file) =>
+        new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(
+          readFileSync(join(root, file), 'utf8').replaceAll(/data-slot='[^']*'/g, '')
+        )
+      )
+      expect(users, name).toEqual([MAY_MOVE[name]])
     }
   })
 
