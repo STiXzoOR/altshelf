@@ -4,6 +4,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import type { Flag } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { storesFor } from '@altshelf/constants/stores'
+import { JsonLd } from '@/components/json-ld'
 import { AvailableFrom } from '@/components/storefront/available-from'
 import { GetButton } from '@/components/storefront/get-flow'
 import type { HealthLabels } from '@/components/storefront/health-dot'
@@ -15,6 +16,8 @@ import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
+import { breadcrumbs, softwareApplication } from '@/modules/seo/structured-data'
+import { appTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
@@ -61,7 +64,8 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps/
   return pageMetadata({
     title: app.listing.app.name,
     description: app.listing.app.subtitle ?? app.description ?? t('carriedBy', { count: app.carriers.length }),
-    canonical: `/apps/${params.bundleId}`
+    canonical: `/apps/${encodeURIComponent(app.listing.app.bundleId)}`,
+    isMature: app.listing.app.sensitive
   })
 }
 
@@ -104,7 +108,10 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   // Its own warnings, and not the other copies': their rows say theirs.
   const warnings = (recommended?.labels ?? []).flatMap((label) => FLAG_OF[label] ?? [])
   const warningWords = warnings.map((flag) => notices(FLAG_WORDS[flag]))
-  const moreFrom = recommended === undefined ? [] : await repository().listings(recommended.source.slug, store)
+  const [moreFrom, now] = await Promise.all([
+    recommended === undefined ? [] : repository().listings(recommended.source.slug, store),
+    hub().instant()
+  ])
 
   // The publisher's own words, in the reader's language where the feed carries them, tagged with the language
   // they are actually in. §18.4.
@@ -203,6 +210,22 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
             : reportHref(recommended.source.slug, recommended.feedUrl)
         }
         reportLabel={t('report')}
+      />
+      <JsonLd
+        data={[
+          softwareApplication({
+            path: href,
+            name: app.listing.app.name,
+            description: described?.text ?? app.listing.app.subtitle,
+            iconUrl: app.listing.app.iconUrl,
+            category: app.category,
+            developer: app.listing.app.developer,
+            latest: app.latest,
+            labels: app.listing.app.labels,
+            now
+          }),
+          breadcrumbs(await appTrail(app, href))
+        ]}
       />
     </HubChrome>
   )

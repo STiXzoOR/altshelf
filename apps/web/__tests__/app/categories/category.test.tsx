@@ -189,11 +189,13 @@ describe('/categories/[category]', () => {
   })
 
   it('describes itself for a link preview, by one address whatever the order, and by its own from page 2', async () => {
+    givenApps(100)
     const plain = await generateMetadata(page('utilities', 'all', ['name']))
     const second = await generateMetadata(page('utilities', 'all', ['name', '2']))
 
     expect(plain.title).toBe('Utilities')
     expect(plain.alternates?.canonical).toBe('/categories/utilities')
+    expect(second.title).toBe('Utilities, page 2')
     expect(second.alternates?.canonical).toBe('/categories/utilities/name/2')
     // Every page of a list is shared with the list's one picture.
     expect(second.openGraph?.images).toMatchObject([{ url: '/categories/utilities/opengraph-image' }])

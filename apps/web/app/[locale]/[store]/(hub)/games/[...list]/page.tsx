@@ -2,12 +2,15 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { permanentRedirect } from '@/i18n/navigation'
 import { HubChrome } from '@/modules/hub/chrome'
 import { canonicalOf, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
 import { sortedApps, SortedList } from '@/modules/hub/sorted-list'
+import { breadcrumbs, collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
@@ -20,13 +23,13 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/games
   const params = await props.params
   setRequestLocale(params.locale)
   const place = placeOf(params.list)
-  if (place === undefined) {
+  if (place === undefined || (await sortedApps('games', 'all', place)) === null) {
     return {}
   }
   const t = await getTranslations('hub')
 
   return pageMetadata({
-    title: t('games'),
+    title: place.page === 1 ? t('games') : t('metaPage', { title: t('games'), page: place.page }),
     description: t('gamesLede'),
     canonical: canonicalOf(GAMES_LIST, place),
     picture: GAMES_HREF
@@ -72,6 +75,17 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
           await SortedList({ list: GAMES_LIST, apps, label: t('games') })
         )}
       </div>
+      <JsonLd
+        data={[
+          collection({
+            path: canonicalOf(GAMES_LIST, place),
+            name: t('games'),
+            description: t('gamesLede'),
+            items: appLinks(apps.listings)
+          }),
+          breadcrumbs([{ name: t('games'), path: GAMES_HREF }])
+        ]}
+      />
     </HubChrome>
   )
 }

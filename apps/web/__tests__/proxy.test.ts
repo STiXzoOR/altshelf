@@ -112,3 +112,13 @@ describe('the proxy', () => {
     expect(answer.headers.get('x-middleware-next')).toBe('1')
   })
 })
+
+describe('the languages the proxy announces', () => {
+  it('are none: the sitemap names the ones that are whole, and a header would name them all', () => {
+    for (const address of ['/en-GB/apps', '/apps']) {
+      const answer = proxy(new NextRequest(`https://altshelf.app${address}`, { headers: GERMAN }))
+
+      expect(answer.headers.get('link'), address).toBeNull()
+    }
+  })
+})

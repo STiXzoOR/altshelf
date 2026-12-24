@@ -3574,10 +3574,10 @@ Task 10.
 `softwareApplication(app)`, `collection(list)` and `breadcrumbs(trail)`. `JsonLd({ data })` writes one
 `<script type="application/ld+json">` with `<` escaped, because names and descriptions are publishers' text.
 
-- [ ] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
+- [x] (2026-12-24, seen in a copy of production.) A bundle identifier is read without the spaces around it: one source
       lists 54 apps whose ids differ from the real one by a leading or trailing space, so each has a page and an address
       of its own. A failing test in `packages/core` first, and a changeset. The first copy wins, as for any duplicate.
-- [ ] Failing tests:
+- [x] Failing tests:
   - Today carries `WebSite` with its `SearchAction` on `/search?q=`, and `Organization` with the icon;
   - an app page carries `SoftwareApplication`: name, description, image, `operatingSystem`, `applicationCategory`,
     `softwareVersion`, `datePublished`, `author`, `offers` at price 0 and its canonical address. It carries **no rating
@@ -3593,9 +3593,23 @@ Task 10.
   - a locale is offered to search engines only when its catalogue is complete. German translates the navigation alone,
     so its pages keep the English page as their canonical and nothing announces them as a German version. The `Link`
     header next-intl sends follows the same rule.
-- [ ] Implement, against Google's and schema.org's current documentation, not from memory.
+- [x] Implement, against Google's and schema.org's current documentation, not from memory.
 - [ ] Run the preview's pages through the schema.org validator and Lighthouse's SEO audits. Record the results here.
-- [ ] Commit `feat(web): structured data, a complete sitemap, and a rule for every page's metadata`; `pnpm plan:status`.
+      Owed: there is no preview yet. Every type and property was checked against schema.org's published vocabulary on
+      2026-12-24, over one page of each kind, with nothing wrong.
+- [x] Commit `feat(web): structured data, a complete sitemap, and a rule for every page's metadata`; `pnpm plan:status`.
+
+Decided while building (2026-12-24):
+
+- `SearchAction` points at `/apps?q=`, where results are. Google stopped drawing a search field for it in November 2024;
+  it does no harm, and other readers of the vocabulary use it.
+- An app never gets Google's own kind of result for software, which asks for a rating. AltShelf has none.
+- Mature apps and sources stay in search engines and in the sitemap, with `<meta name="rating" content="adult">` on each
+  of their pages, which is what Google's SafeSearch guidance asks for. Their icons are left out of the structured data.
+- A page in a language whose catalogue is not whole has the English page's address. `i18n/offered.ts` compares the
+  catalogues, so German is announced on the day it is whole.
+- `/sitemap.xml` is an index. Its files are at the root (`/sitemap-pages.xml`, `/sitemap-apps-1.xml`), because one in a
+  folder speaks only for that folder. A page added without a line in `app/sitemaps/sitemap.ts` fails `sitemap.test.ts`.
 
 ### Task 55: Phase I gate
 
@@ -3821,7 +3835,7 @@ describe('shouldOfferInstall', () => {
 - Test: `apps/web/__tests__/app/manifest.test.ts`, `apps/web/__tests__/app/share.test.tsx`,
   `apps/web/__e2e-tests__/pwa.spec.ts`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - the manifest has a fixed `id` and `scope`, `lang`, `dir`, `categories`, `display_override`, and `launch_handler`
     that reuses the open window;
   - `shortcuts` for Search, Games and Sources, each with its icon;
@@ -3831,9 +3845,25 @@ describe('shouldOfferInstall', () => {
     has it and offers Submit with the address filled in when it does not. It only ever reads the address: nothing is
     fetched or sent before the reader presses Submit;
   - iOS launch screens, light and dark, for every iPhone and iPad size in Task 61's list: the mark on the page's ground.
-- [ ] Check each member against the browsers' current support, and leave out one that nothing reads. Write down which
+- [x] Check each member against the browsers' current support, and leave out one that nothing reads. Write down which
       members iOS ignores.
-- [ ] Commit `feat(web): shortcuts, install screenshots, launch screens and a share target`; `pnpm plan:status`.
+- [x] Commit `feat(web): shortcuts, install screenshots, launch screens and a share target`; `pnpm plan:status`.
+
+Decided while building (2026-12-24):
+
+- The pictures of the install dialog are not taken: the pages they show are still being built. The list, the script
+  (`pnpm --filter @altshelf/web capture:install`) and their tests are there, and the manifest announces only pictures
+  that exist. Taking them is a step of Task 62a.
+- iOS reads `id`, the names, `start_url`, `scope`, `display`, `icons` and `theme_color`. It ignores `lang`, `dir`,
+  `description`, `background_color`, `categories`, `display_override`, `launch_handler`, `shortcuts`, `screenshots` and
+  `share_target` (MDN's compatibility data, 2026-12-17). No browser reads `categories`; app stores that list web apps
+  do.
+- Fifty-eight launch screens weigh 249 KB, and the links to them add 0.8 KB to a page once it is compressed. An iPhone
+  on its side has none.
+- A shared link is posted to `/share`, where the service worker keeps it on the device. The page looks it up in the
+  whole list of sources (`/api/source-ids`), so the server never learns which one it was. Without the worker the post
+  reaches the server, which reads nothing of it and answers with the page, and that says there is no link; an installed
+  app has the worker.
 
 ### Task 58b: a new version arrives politely
 
@@ -3960,6 +3990,10 @@ nothing about readers. That is the maintainer's decision, and it is on the main 
     - Increase Contrast gives glass its 1 px edge;
     - Reduce Motion cross-fades instead of sliding.
   - **Dark mode:** a black ground under the phone and tablet chromes.
+  - **Launch screens** (Task 58a): added to the Home Screen, the app starts with the mark on the page's ground, in light
+    and in dark, and on the iPad both ways up.
+  - **Sharing to AltShelf** (Task 58a): on an Android phone, with the app installed, a source's address shared from
+    another app opens that source, and one AltShelf does not have opens the submit form with the address in it.
 - [ ] Fix every finding with a test where one can pin it, or record it with its milestone in the redesign doc's §12 (ADR
       0025: nothing deferred silently).
 - [ ] Commit: `fix(web): …` for each fix, and `docs: real-device findings for milestone 4e`. Run `pnpm plan:status`.
@@ -4025,6 +4059,8 @@ open popover for as long as the page is, and the `translate` on the fixed produc
       `pnpm --filter @altshelf/web capture --readme`. Under 1.5 MB together.
 - [ ] It says what AltShelf is, links altshelf.app, and covers adding a source, running it, the workspaces, the API and
       the licence, in that order. "Status: foundation" goes.
+- [ ] Owed by Task 58a: the seven pictures of the install dialog, from the finished site with the real catalogue, with
+      `pnpm --filter @altshelf/web capture:install`. Look at each, and commit them with the list the script writes.
 - [ ] The repository's social preview is the share card. Setting it is the maintainer's step, in GitHub's settings.
 - [ ] Commit `docs: a front page that shows the site`; `pnpm plan:status`.
 

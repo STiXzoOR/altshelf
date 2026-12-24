@@ -42,7 +42,9 @@ export const WARNING_CODES = [
   /** The bundle identifier arrived under `bundleID` rather than `bundleIdentifier`. */
   'bundle-id-spelling',
   /** An entry could not be made into an app at all and was dropped. */
-  'unusable-app'
+  'unusable-app',
+  /** The bundle identifier had spaces around it. No client can match one, and with them one app is two. */
+  'bundle-id-spaces'
 ] as const
 
 export type WarningCode = (typeof WARNING_CODES)[number]

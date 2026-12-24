@@ -708,9 +708,10 @@
       "bytes": 3149901,
       "file": "delvek.net%2Frepo.json.json.gz",
       "expected": {
-        "apps": 1353,
+        "apps": 1305,
         "kind": "classic",
         "warnings": [
+          "bundle-id-spaces",
           "date-format",
           "duplicate-bundle",
           "json5",

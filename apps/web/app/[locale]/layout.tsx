@@ -9,6 +9,7 @@ import { BotIdClient } from 'botid/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
+import { LaunchScreens } from '@/components/launch-screens'
 import { DeferredImages } from '@/components/storefront/deferred-images'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/toaster'
@@ -82,6 +83,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
     <html lang={params.locale} suppressHydrationWarning className='antialiased' data-nsfw={SENSITIVE_MODES[0]}>
       <head>
         <PreferenceScript />
+        <LaunchScreens />
         {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.
             The action posts from the directory, where the form is a dialog (2026-09-07). Both spellings of the
             route, because the default locale hides its prefix and every other one shows it.

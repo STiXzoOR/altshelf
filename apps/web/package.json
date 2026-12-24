@@ -14,10 +14,11 @@
     "e2e": "playwright test",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "brand:build": "node scripts/brand-assets.ts",
+    "brand:build": "node scripts/brand-assets.ts && node scripts/launch-screens.ts",
     "images:sync": "node scripts/sync-image-hosts.ts",
     "plan:status": "node scripts/plan-status.ts",
-    "capture": "node scripts/capture-pages.ts"
+    "capture": "node scripts/capture-pages.ts",
+    "capture:install": "node scripts/install-screenshots.ts"
   },
   "dependencies": {
     "@altshelf/constants": "workspace:*",
@@ -73,6 +74,7 @@
     "culori": "catalog:",
     "jsdom": "catalog:",
     "msw": "catalog:",
+    "sharp": "catalog:",
     "storybook": "catalog:",
     "tinyglobby": "catalog:",
     "typescript": "catalog:",

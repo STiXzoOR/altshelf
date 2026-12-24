@@ -90,7 +90,8 @@
     "suggestionsCount": "{count, plural, one {# Vorschlag} other {# Vorschläge}}",
     "searchUnreachable": "Die Suche war nicht erreichbar",
     "searchUnreachableBody": "Unterwegs ist etwas schiefgegangen. Versuche es gleich noch einmal.",
-    "searchOfflineBody": "Eine Suche braucht ein Netz."
+    "searchOfflineBody": "Eine Suche braucht ein Netz.",
+    "metaPage": "{title}, Seite {page}"
   },
   "notices": {
     "summaryUnverified": "Niemand hat geprüft, wer diese Quelle veröffentlicht.",
@@ -178,7 +179,12 @@
     "metaNews": "Ankündigungen von {name}.",
     "metaVersions": "Alle Versionen von {app}, die {name} veröffentlicht hat.",
     "metaVersionsTitle": "Versionsverlauf — {app}",
-    "addAnyway": "Diese Quelle trotzdem hinzufügen"
+    "addAnyway": "Diese Quelle trotzdem hinzufügen",
+    "metaAppsTitle": "Apps von {name}",
+    "metaNewsTitle": "Neuigkeiten von {name}",
+    "metaAppTitle": "{app} von {name}",
+    "metaApp": "{app}, wie {name} sie veröffentlicht.",
+    "metaSourceVersionsTitle": "Versionsverlauf — {app} von {name}"
   },
   "labels": {
     "mature": "Nur für Erwachsene",
@@ -218,7 +224,8 @@
     "getFrom": "{name} von {source} laden",
     "unavailable": "AltShelf weiß nicht, welcher Store diese App installiert",
     "switchTo": "Zu {store} wechseln",
-    "seeSource": "Zur Quelle der App"
+    "seeSource": "Zur Quelle der App",
+    "metaCategory": "Alle Apps in {category} aus allen Quellen, die AltShelf indexiert."
   },
   "about": {
     "title": "Über AltShelf",
@@ -319,6 +326,18 @@
     "reasonUnreadable": "Was unter der Adresse ankam, lässt sich nicht als AltStore-Quelle lesen.",
     "reasonUnknown": "Die Quelle konnte nicht gelesen werden.",
     "lastReadOn": "Zuletzt gelesen am {date}"
+  },
+  "share": {
+    "title": "Geteilter Link",
+    "lookingTitle": "Link wird geöffnet",
+    "lookingBody": "AltShelf sucht danach.",
+    "nothingTitle": "Kein Link zum Öffnen",
+    "nothingBody": "Teile die Adresse einer Quelle mit AltShelf, und sie öffnet sich hier.",
+    "unlistedTitle": "Noch nicht auf AltShelf",
+    "unlistedBody": "Wenn das eine Quelle ist, kannst du sie einreichen. Es wurde nichts gesendet.",
+    "failedTitle": "Link konnte nicht geprüft werden",
+    "failedBody": "AltShelf war nicht erreichbar. Teile den Link gleich noch einmal.",
+    "browse": "Alle Quellen ansehen"
   },
   "get": {
     "title": "{name} laden",

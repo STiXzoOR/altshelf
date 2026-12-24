@@ -56,6 +56,7 @@ const DIRECTORY: DirectoryPage = { sources: [STIX], total: 1 }
 
 export const CANONICAL: CanonicalApp = {
   listing: DELTA,
+  category: 'games',
   description: 'An all-in-one emulator for classic consoles, with save states and controller support.',
   tint: 'oklch(0.6 0.2 20)',
   latest: { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, minOs: '15.0' },
@@ -155,7 +156,9 @@ const FULL: HubRepository = {
   news: () => Promise.resolve(NEWS),
   search: () => Promise.resolve(RESULTS),
   lastIndexedAt: () => Promise.resolve('2026-09-03T00:00:00.000Z'),
-  bundleIds: () => Promise.resolve([DELTA.app.bundleId, CLIP.app.bundleId]),
+  appChanges: () => Promise.resolve([{ id: DELTA.app.bundleId, changed: '2026-09-01' }, { id: CLIP.app.bundleId }]),
+  sourceIds: () => Promise.resolve({ 'stix.example/apps.json': STIX.slug }),
+  sourceChanges: () => Promise.resolve([{ id: STIX.slug, changed: '2026-09-02' }, { id: FRINGE.slug }]),
   topSources: () => Promise.resolve([STIX, FRINGE]),
   stats: () => Promise.resolve(STATS),
   health: () => Promise.resolve(HEALTH)
@@ -189,7 +192,9 @@ export const EMPTY: Partial<HubRepository> = {
   news: () => Promise.resolve([]),
   search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null }),
   lastIndexedAt: () => Promise.resolve(null),
-  bundleIds: () => Promise.resolve([]),
+  appChanges: () => Promise.resolve([]),
+  sourceIds: () => Promise.resolve({}),
+  sourceChanges: () => Promise.resolve([]),
   topSources: () => Promise.resolve([]),
   stats: () => Promise.resolve({ sources: 0, apps: 0, lastIndexedAt: null }),
   health: () => Promise.resolve({ checkedAt: null, total: 0, working: 0, failing: [] })

@@ -102,7 +102,8 @@
     "suggestionsCount": "{count, plural, one {# suggestion} other {# suggestions}}",
     "searchUnreachable": "The search couldn’t be reached",
     "searchUnreachableBody": "Something went wrong on the way. Try again in a moment.",
-    "searchOfflineBody": "A search needs a network."
+    "searchOfflineBody": "A search needs a network.",
+    "metaPage": "{title}, page {page}"
   },
   "source": {
     "ribbonTrust": "Trust",
@@ -155,7 +156,12 @@
     "metaNews": "Announcements from {name}.",
     "metaVersions": "Every version of {app} {name} has published.",
     "metaVersionsTitle": "Version history — {app}",
-    "newsPinned": "Pinned"
+    "newsPinned": "Pinned",
+    "metaAppsTitle": "Apps from {name}",
+    "metaNewsTitle": "News from {name}",
+    "metaAppTitle": "{app} from {name}",
+    "metaApp": "{app}, as {name} publishes it.",
+    "metaSourceVersionsTitle": "Version history — {app} from {name}"
   },
   "labels": {
     "mature": "Mature",
@@ -212,7 +218,8 @@
     "getFrom": "Get {name} from {source}",
     "unavailable": "AltShelf can’t tell which store installs this app",
     "switchTo": "Switch to {store}",
-    "seeSource": "See its source"
+    "seeSource": "See its source",
+    "metaCategory": "Every app in {category}, across every source AltShelf indexes."
   },
   "settings": {
     "close": "Close",
@@ -394,6 +401,18 @@
     "reasonUnreadable": "What the address sent doesn’t read as an AltStore source.",
     "reasonUnknown": "The source couldn’t be read.",
     "lastReadOn": "Last read {date}"
+  },
+  "share": {
+    "title": "Shared link",
+    "lookingTitle": "Opening the link",
+    "lookingBody": "AltShelf is looking for it.",
+    "nothingTitle": "No link to open",
+    "nothingBody": "Share a source’s address to AltShelf, and it opens here.",
+    "unlistedTitle": "Not on AltShelf yet",
+    "unlistedBody": "If this is a source, you can submit it. Nothing has been sent.",
+    "failedTitle": "Couldn’t check this link",
+    "failedBody": "AltShelf couldn’t be reached. Share the link again in a moment.",
+    "browse": "See all sources"
   },
   "get": {
     "title": "Get {name}",

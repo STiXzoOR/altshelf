@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server'
 import type { Flag, Listing } from '@altshelf/constants/catalog'
+import { JsonLd } from '@/components/json-ld'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import { EmptyState } from '@/components/storefront/empty-state'
@@ -18,9 +19,11 @@ import { categoryHref, categoryKey, listedCategories } from '@/modules/hub/categ
 import { CategoryTiles } from '@/modules/hub/category-tiles'
 import { listHref } from '@/modules/hub/list-address'
 import { toNewsView } from '@/modules/hub/news-view'
+import { collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
-import { EMULATORS_HREF, GAMES_LIST } from '@/modules/shell/tabs'
+import { EMULATORS_HREF, GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -268,6 +271,16 @@ export async function AppsFront(props: AppsFrontProps) {
           </Shelf>
         </section>
       )}
+      <JsonLd
+        data={[
+          collection({
+            path: isWhole ? '/apps' : GAMES_HREF,
+            name: isWhole ? t('browseTitle') : t('games'),
+            description: isWhole ? t('browseLede') : t('gamesLede'),
+            items: appLinks([...featured, ...recent, ...popular])
+          })
+        ]}
+      />
     </div>
   )
 }

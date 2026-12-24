@@ -3,6 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
+import { JsonLd } from '@/components/json-ld'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { CategoryTile } from '@/components/storefront/category-tile'
 import { EditorialCard } from '@/components/storefront/editorial-card'
@@ -23,12 +24,13 @@ import { hub } from '@/data/hub'
 import { CATEGORY_ITEMS, categoryHref, categoryKey } from '@/modules/hub/categories'
 import { HubChrome } from '@/modules/hub/chrome'
 import { toNewsView } from '@/modules/hub/news-view'
+import { organization, webSite } from '@/modules/seo/structured-data'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { appTarget } from '@/modules/storefront/get-links'
-import { sharePreview } from '@/modules/storefront/metadata'
+import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -39,9 +41,10 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]'>): P
   setRequestLocale(params.locale)
   const t = await getTranslations('hub')
 
+  // Whole as it is: the layout adds the site's name to every other title.
   return {
-    alternates: { canonical: '/' },
-    ...(await sharePreview({ title: 'AltShelf', description: t('ogSubtitle'), canonical: '/' }))
+    ...(await pageMetadata({ title: 'AltShelf', description: t('ogSubtitle'), canonical: '/' })),
+    title: { absolute: 'AltShelf' }
   }
 }
 
@@ -368,6 +371,7 @@ export default async function Home(props: PageProps<'/[locale]/[store]'>) {
       >
         {await Front({ store: storeOf(params.store) })}
       </div>
+      <JsonLd data={[webSite(), organization()]} />
     </HubChrome>
   )
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CATEGORIES } from '@altshelf/core/categories'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
@@ -11,6 +12,8 @@ import { CategoryFrontView } from '@/modules/hub/category-front'
 import { HubChrome } from '@/modules/hub/chrome'
 import { type AppList, canonicalOf, isWrittenOut, listHref, placeOf } from '@/modules/hub/list-address'
 import { sortedApps } from '@/modules/hub/sorted-list'
+import { breadcrumbs, collection } from '@/modules/seo/structured-data'
+import { appLinks } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
@@ -36,11 +39,18 @@ export async function generateMetadata(
   if (category === undefined || place === undefined) {
     return {}
   }
+  // A page that is not there has no address, and neither has a category nothing is in.
+  const apps = await sortedApps(category, 'all', place)
+  if (apps === null || apps.total === 0) {
+    return {}
+  }
   const t = await getTranslations('app')
+  const hubWords = await getTranslations('hub')
+  const name = t(categoryKey(category))
 
   return pageMetadata({
-    title: t(categoryKey(category)),
-    description: t(categoryKey(category)),
+    title: place.page === 1 ? name : hubWords('metaPage', { title: name, page: place.page }),
+    description: t('metaCategory', { category: name }),
     canonical: canonicalOf(listOf(category), place),
     picture: `/categories/${category}`
   })
@@ -96,6 +106,20 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
         </div>
         {view}
       </div>
+      <JsonLd
+        data={[
+          collection({
+            path: canonicalOf(list, place),
+            name: title,
+            description: t('metaCategory', { category: title }),
+            items: appLinks(apps.listings)
+          }),
+          breadcrumbs([
+            { name: nav('apps'), path: '/apps' },
+            { name: title, path: list.path }
+          ])
+        ]}
+      />
     </HubChrome>
   )
 }

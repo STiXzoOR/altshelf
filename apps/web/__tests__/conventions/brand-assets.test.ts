@@ -22,14 +22,20 @@ const BUDGETS = [
   { path: 'apps/web/app/favicon.ico', limit: 12 * KB },
   { path: 'apps/web/public/icons/icon-192.png', limit: 20 * KB },
   { path: 'apps/web/public/icons/icon-512.png', limit: 60 * KB },
-  { path: 'apps/web/public/icons/maskable-512.png', limit: 60 * KB }
+  { path: 'apps/web/public/icons/maskable-512.png', limit: 60 * KB },
+  { path: 'apps/web/public/icons/shortcut-games.png', limit: 12 * KB },
+  { path: 'apps/web/public/icons/shortcut-search.png', limit: 12 * KB },
+  { path: 'apps/web/public/icons/shortcut-sources.png', limit: 12 * KB }
 ]
 
 const PNG_SIZES = [
   { path: 'apps/web/app/apple-icon.png', size: 180 },
   { path: 'apps/web/public/icons/icon-192.png', size: 192 },
   { path: 'apps/web/public/icons/icon-512.png', size: 512 },
-  { path: 'apps/web/public/icons/maskable-512.png', size: 512 }
+  { path: 'apps/web/public/icons/maskable-512.png', size: 512 },
+  { path: 'apps/web/public/icons/shortcut-games.png', size: 192 },
+  { path: 'apps/web/public/icons/shortcut-search.png', size: 192 },
+  { path: 'apps/web/public/icons/shortcut-sources.png', size: 192 }
 ]
 
 /** Largest first: Next states the first one's size in the page's head. */

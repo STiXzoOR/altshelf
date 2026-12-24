@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { InformationCircleIcon, InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import { Badge } from '@altshelf/ui/components/badge'
 import { Card } from '@altshelf/ui/components/card'
+import { JsonLd } from '@/components/json-ld'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 import { ApiReference } from '@/modules/hub/api-reference'
 import { HubChrome } from '@/modules/hub/chrome'
@@ -17,6 +18,7 @@ import {
   GuideTerm,
   GuideTitle
 } from '@/modules/hub/guide'
+import { breadcrumbs } from '@/modules/seo/structured-data'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -127,6 +129,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
           <p className='text-muted-foreground'>{t('apiNoKey')}</p>
         </GuideSection>
       </div>
+      <JsonLd data={[breadcrumbs([{ name: t('title'), path: '/about' }])]} />
     </HubChrome>
   )
 }

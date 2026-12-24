@@ -64,6 +64,17 @@ export interface HealthReport {
   failing: readonly FailingSource[]
 }
 
+/** A page of the catalogue, and the day what it is about last changed, as `2026-09-01`, where that is known. */
+export interface Change {
+  id: string
+  changed?: string
+}
+
+export interface CatalogPart {
+  limit: number
+  offset: number
+}
+
 /** One category and how many apps are in it, for the chips the home page offers. */
 export interface CategoryCount {
   id: string
@@ -84,6 +95,8 @@ export interface DirectoryPage {
  */
 export interface CanonicalApp {
   listing: Listing
+  /** The category the index run decided, which is the one whose page has the app. The listing's is its feed's. */
+  category?: string
   description?: string
   tint?: string
   /** The version the canonical source offers, for the ribbon at the top of the page. */
@@ -190,8 +203,12 @@ export interface HubRepository {
   lastIndexedAt(): Promise<string | null>
   /** What a page measures an item's date against: `lastIndexedAt`, or what stands in for it under test. */
   instant(): Promise<Date | null>
-  /** Every bundle id the catalogue holds, capped. The sitemap's read, and nothing else's. */
-  bundleIds(limit: number): Promise<readonly string[]>
+  /** Every app by its bundle id, in parts, and when each last changed. The sitemap's read, and nothing else's. */
+  appChanges(part: CatalogPart): Promise<readonly Change[]>
+  /** Every source's slug by the identity of its feed's address (`@altshelf/core/source-id`). */
+  sourceIds(): Promise<Readonly<Record<string, string>>>
+  /** Every source by its slug, and when its feed last changed. */
+  sourceChanges(): Promise<readonly Change[]>
   /** The home page's top sources, in the directory's order (§19.7). */
   topSources(limit: number, store: StoreFilter): Promise<readonly SourceView[]>
   /** The numbers strip. Cached under `catalog`, unlike `lastIndexedAt`, which the health route reads live. */

@@ -40,6 +40,11 @@ describe("the page an address means, under the reader's store", () => {
     return url?.replace('https://altshelf.app', '')
   }
 
+  it('is a file of the sitemap at the root, where a file speaks for the whole site, whatever the store', async () => {
+    expect(await pageFor('/sitemap-apps-1.xml', 'pal')).toBe('/sitemaps/sitemap/apps-1.xml')
+    expect(await pageFor('/sitemap.xml')).toBeUndefined()
+  })
+
   it('is every store without a cookie', async () => {
     expect(await pageFor('/')).toBe('/en-GB/all')
     expect(await pageFor('/apps')).toBe('/en-GB/all/apps')
