@@ -40,6 +40,15 @@ const GET_MODE_PER_STORE: Record<StoreId, GetMode> = {
   livecontainer: 'install'
 }
 
+/** Where a reader gets the store itself, each opened to confirm it on 2026-12-24. AltStore PAL and Classic share one. */
+const HOME_PER_STORE: Record<StoreId, string> = {
+  pal: 'https://altstore.io',
+  classic: 'https://altstore.io',
+  sidestore: 'https://sidestore.io',
+  feather: 'https://github.com/claration/feather',
+  livecontainer: 'https://github.com/LiveContainer/LiveContainer'
+}
+
 /** What `canAddSource` needs to know about a source. */
 export interface SourceContents {
   /** Whether any app in the source carries a marketplace identifier. */
@@ -76,6 +85,10 @@ export function clientFor(store: StoreId): Client {
 
 export function getModeFor(store: StoreId): GetMode {
   return GET_MODE_PER_STORE[store]
+}
+
+export function homeOf(store: StoreId): string {
+  return HOME_PER_STORE[store]
 }
 
 /** Whether a store accepts a source. Feather refuses a whole source when one app in it is a PAL app. */

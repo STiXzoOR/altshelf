@@ -2728,7 +2728,7 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   `toast.dismiss(id)`. Call `location.assign` without waiting for it, so that the store opens within the press.
 - Produces: `homeOf(store: StoreId): string` in `packages/constants/src/stores.ts`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "opening with a store chosen shows a toast `Opening SideStore…` with `Didn't open? Get SideStore` linking to
     `homeOf('sidestore')`". From Task 35's review: "UI SDK announces the title and the description, not the action. With
     'Didn't open? Get SideStore' as the action, a listener hears only 'Opening SideStore…'. Fix in Task 41: 'Didn't
@@ -2739,15 +2739,15 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
     `document.visibilityState` still `visible`, the toast is still open and its `Didn't open? Get SideStore` link is
     focusable; it closes when the page becomes hidden or the reader dismisses it, never on a timer.
   - In `stores.test.ts`, "every store has an https home": `homeOf` for each of `STORE_IDS` starts with `https://`.
-- [ ] Run them and see them fail.
-- [ ] `homeOf`: pal and classic → `https://altstore.io`; sidestore → `https://sidestore.io`; feather →
+- [x] Run them and see them fail.
+- [x] `homeOf`: pal and classic → `https://altstore.io`; sidestore → `https://sidestore.io`; feather →
       `https://github.com/claration/feather`; livecontainer → `https://github.com/LiveContainer/LiveContainer`. Open
       each address once to confirm it before writing it.
-- [ ] The Opening state is a `useState` in `GetButton`: the spinner clears on `visibilitychange` to hidden or after 4 s;
+- [x] The Opening state is a `useState` in `GetButton`: the spinner clears on `visibilitychange` to hidden or after 4 s;
       the toast closes only on hidden or dismissal. The spinner is shadcn `spinner`. The toast is Task 35's.
-- [ ] Messages: `get.opening` "Opening {store}…" and `get.didntOpen` "Didn't open? Get {store}".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): Get says it is opening the store, and how to get the store if it did not open`, then run
+- [x] Messages: `get.opening` "Opening {store}…" and `get.didntOpen` "Didn't open? Get {store}".
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): Get says it is opening the store, and how to get the store if it did not open`, then run
       `pnpm plan:status`.
 
 ### Task 42: the desktop popover — a QR code drawn on the server

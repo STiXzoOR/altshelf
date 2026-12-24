@@ -1,16 +1,18 @@
 import type * as React from 'react'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { homeOf } from '@altshelf/constants/stores'
 import { DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 import { GetButton, GetFlowProvider } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { Toaster } from '@/components/toaster'
 import { openLink } from '@/lib/open-link'
+import * as toaster from '@/lib/toaster'
 import { getQueryClient } from '@/modules/hub/query-client'
 import { storeNamedIn } from '@/modules/shell/store-cookie'
 import { appTarget, type GetTarget, type ResolvedApp, type ResolvedSource } from '@/modules/storefront/get-links'
@@ -270,7 +272,11 @@ describe('a row’s Get under every store', () => {
 })
 
 describe('before the panel has come', () => {
-  const words = { title: () => 'Get Delta', failed: 'Couldn’t load this. Check your connection.' }
+  const words = {
+    title: () => 'Get Delta',
+    failed: 'Couldn’t load this. Check your connection.',
+    opening: () => ({ title: '', question: '', help: '', home: '' })
+  }
   const button = <GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />
 
   it('opens it once it is there, by the press that asked for it', async () => {
@@ -348,6 +354,140 @@ describe('a Get with a store chosen', () => {
 
     expect(await within(await sheet()).findByRole('button', { name: 'Try again' })).toBeVisible()
     expect(openLink).not.toHaveBeenCalled()
+  })
+})
+
+describe('Opening a store', () => {
+  const page = (
+    <>
+      <GetButton target={appTarget(DELTA)} resolved={RESOLVED} label='Get' />
+      <Toaster label='Notifications' closeLabel='Close' />
+    </>
+  )
+  const toast = () => screen.findByText('Opening SideStore…')
+  const turn = (state: DocumentVisibilityState) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+  }
+
+  beforeEach(() => choose('sidestore'))
+  afterEach(() => {
+    vi.useRealTimers()
+    turn('hidden')
+    vi.restoreAllMocks()
+  })
+
+  it('says which, and how to get it where nothing opened', async () => {
+    show(page)
+    await userEvent.click(get())
+    await toast()
+
+    // The first two are read out. The action is not, so what it answers has to be among them.
+    expect(screen.getByText('Didn’t open?')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Get SideStore' })).toHaveAttribute('href', homeOf('sidestore'))
+    expect(openLink).toHaveBeenCalledOnce()
+  })
+
+  it('stays for as long as the page does, and goes with it', async () => {
+    show(page)
+    await userEvent.click(get())
+    await toast()
+    vi.useFakeTimers()
+    act(() => vi.advanceTimersByTime(60_000))
+    vi.useRealTimers()
+
+    const link = screen.getByRole('link', { name: 'Get SideStore' })
+    link.focus()
+    expect(link).toHaveFocus()
+
+    turn('hidden')
+    await waitFor(() => expect(screen.queryByText('Opening SideStore…')).toBeNull())
+  })
+
+  it('goes when the reader sends it away', async () => {
+    show(page)
+    await userEvent.click(get())
+    await toast()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(screen.queryByText('Opening SideStore…')).toBeNull())
+  })
+
+  it('says nothing where the store had opened before the toasts came', async () => {
+    let bring: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      bring = resolve
+    })
+    const real = toaster.loadToast
+    const late = vi.spyOn(toaster, 'loadToast').mockImplementation(async () => {
+      await held
+      return await real()
+    })
+    show(page)
+    await userEvent.click(get())
+    await waitFor(() => expect(openLink).toHaveBeenCalledOnce())
+    expect(late).toHaveBeenCalled()
+
+    turn('hidden')
+    turn('visible')
+    await act(async () => {
+      bring()
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    })
+
+    expect(screen.queryByText('Opening SideStore…')).toBeNull()
+  })
+
+  it('opens the store all the same where the toasts cannot come', async () => {
+    vi.spyOn(toaster, 'loadToast').mockRejectedValue(new Error('offline'))
+    show(page)
+    await userEvent.click(get())
+
+    await waitFor(() => expect(openLink).toHaveBeenCalledOnce())
+  })
+
+  it('turns in the pill until the page is hidden', async () => {
+    show(page)
+    expect(get()).not.toHaveAttribute('aria-busy', 'true')
+    await userEvent.click(get())
+    await toast()
+
+    expect(get()).toHaveAttribute('aria-busy', 'true')
+    expect(get().querySelector('[data-slot="spinner"]')).not.toBeNull()
+    expect(get()).toHaveAccessibleName('Get Delta')
+    turn('hidden')
+    expect(get()).not.toHaveAttribute('aria-busy', 'true')
+    expect(get().querySelector('[data-slot="spinner"]')).toBeNull()
+  })
+
+  it('turns for four seconds at most', async () => {
+    show(page)
+    // The engine is here after the first press, so that the second is timed from its start.
+    await userEvent.click(get())
+    await toast()
+    turn('hidden')
+    turn('visible')
+
+    vi.useFakeTimers()
+    fireEvent.click(get())
+    act(() => vi.advanceTimersByTime(3900))
+    expect(get()).toHaveAttribute('aria-busy', 'true')
+    act(() => vi.advanceTimersByTime(200))
+    expect(get()).not.toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('says so for a store that was picked in the panel too', async () => {
+    choose('all')
+    show(page)
+    await userEvent.click(get())
+    const dialog = await sheet()
+    await loaded(dialog)
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'SideStore' }))
+    await userEvent.click(within(dialog).getByRole('link', { name: 'Open in SideStore' }))
+
+    await toast()
   })
 })
 

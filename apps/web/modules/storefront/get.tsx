@@ -2,7 +2,9 @@
 
 import type * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { homeOf } from '@altshelf/constants/stores'
 import { GetFlowProvider } from '@/components/storefront/get-flow'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 
 const loadEngine = async () => (await import('@/modules/storefront/get-panel')).getEngine
 
@@ -20,6 +22,7 @@ interface GetProps {
  */
 export function Get(props: GetProps) {
   const t = useTranslations('get')
+  const names = useTranslations('app')
 
   return (
     <GetFlowProvider
@@ -27,7 +30,16 @@ export function Get(props: GetProps) {
       loadsWhenIdle={props.loadsWhenIdle === true}
       words={{
         title: (target) => t(target.kind === 'app' ? 'title' : 'addTitle', { name: target.name }),
-        failed: t('failed')
+        failed: t('failed'),
+        opening: (id) => {
+          const store = names(STORE_NAME_KEYS[id])
+          return {
+            title: t('opening', { store }),
+            question: t('didntOpen'),
+            help: t('getStore', { store }),
+            home: homeOf(id)
+          }
+        }
       }}
     >
       {props.children}

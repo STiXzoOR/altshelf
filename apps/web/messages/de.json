@@ -214,6 +214,9 @@
     "copied": "Link kopiert",
     "footnote": "AltShelf hostet keine Apps. {name} kommt direkt aus der Quelle „{source}“.",
     "footnoteNamed": "AltShelf hostet keine Apps. {name} kommt direkt aus „{source}“.",
-    "sourceFootnote": "AltShelf hostet keine Apps. Alles darin kommt direkt aus der Quelle."
+    "sourceFootnote": "AltShelf hostet keine Apps. Alles darin kommt direkt aus der Quelle.",
+    "opening": "{store} wird geöffnet …",
+    "didntOpen": "Hat sich nichts geöffnet?",
+    "getStore": "{store} laden"
   }
 }

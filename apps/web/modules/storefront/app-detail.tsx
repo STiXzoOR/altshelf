@@ -21,6 +21,7 @@ import type { VersionView } from '@/data/types'
 import { formatSize } from '@/i18n/size'
 import { categoryKey } from '@/modules/hub/categories'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { appTarget } from '@/modules/storefront/get-links'
 
 /**
@@ -83,15 +84,6 @@ interface AppDetailViewProps {
   moreFrom?: MoreFrom | undefined
   reportHref: string
   reportLabel: string
-}
-
-/** The clients, in the `app` namespace's words, so the ribbon and Information say the same. */
-const CLIENT_KEYS: Record<StoreId, string> = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
 }
 
 /** How many rows "more from" offers. Two rows of three lockups on a desktop. */
@@ -224,7 +216,7 @@ export function AppDetailView(props: AppDetailViewProps) {
         ]),
     ...(stores.length === 0
       ? []
-      : [{ term: t('availableOn'), value: stores.map((store) => t(CLIENT_KEYS[store])).join(', ') }]),
+      : [{ term: t('availableOn'), value: stores.map((store) => t(STORE_NAME_KEYS[store])).join(', ') }]),
     ...(props.information ?? [])
   ]
 

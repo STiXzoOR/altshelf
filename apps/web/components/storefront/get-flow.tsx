@@ -15,7 +15,9 @@ import type { DeviceClass } from '@altshelf/ui/lib/device-class'
 import { cn } from '@altshelf/ui/lib/utils'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import { openLink } from '@/lib/open-link'
+import type { OpeningWords } from '@/lib/say-opening'
 import { loadToast } from '@/lib/toaster'
+import { whenHidden } from '@/lib/when-hidden'
 import { whenIdle } from '@/lib/when-idle'
 import type { GetTarget, ResolvedTarget } from '@/modules/storefront/get-links'
 
@@ -50,6 +52,12 @@ export interface GetEngine {
   prepare: (request: GetRequest) => void
   /** A store's link, or null where it has none or nobody could be asked. At once where the answer is here. */
   linkOf: (store: StoreId, request: GetRequest) => string | null | Promise<string | null>
+  sayOpening: (words: OpeningWords) => Promise<void>
+  Spinner: React.ComponentType<SpinnerProps>
+}
+
+interface SpinnerProps {
+  className?: string
 }
 
 export interface GetWords {
@@ -57,6 +65,8 @@ export interface GetWords {
   title: (target: GetTarget) => string
   /** That the panel could not be loaded. */
   failed: string
+  /** What is said while a store opens. */
+  opening: (store: StoreId) => OpeningWords
 }
 
 interface GetFlow {
@@ -67,7 +77,7 @@ interface GetFlow {
   /** The engine, or null where it cannot come. */
   load: () => Promise<GetEngine | null>
   engine: GetEngine | undefined
-  open: (store: StoreId, href: string) => void
+  open: (engine: GetEngine, store: StoreId, href: string) => void
 }
 
 const GetFlowContext = React.createContext<GetFlow | null>(null)
@@ -119,8 +129,10 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
     }
   }
 
-  function open(chosen: StoreId, href: string): void {
+  function open(loaded: GetEngine, chosen: StoreId, href: string): void {
     controller.close()
+    // Not waited for: the store has to open within the press.
+    void loaded.sayOpening(words.opening(chosen))
     openLink(href)
   }
 
@@ -144,7 +156,9 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
           }
         }}
       >
-        {engine === undefined ? null : <engine.Panel device={device} onOpen={open} />}
+        {engine === undefined ? null : (
+          <engine.Panel device={device} onOpen={(chosen, href) => open(engine, chosen, href)} />
+        )}
       </ResponsivePopover>
     </GetFlowContext.Provider>
   )
@@ -160,6 +174,9 @@ async function sayFailed(words: string): Promise<void> {
 }
 
 const FAILED_MS = 4000
+
+/** How long a Get turns where nothing opens. The toast stays. */
+const OPENING_MS = 4000
 
 const TONES = {
   /** A row's, and a page's own on a plain ground. */
@@ -184,9 +201,24 @@ export function GetButton(props: GetButtonProps) {
   const button = React.useRef<HTMLButtonElement>(null)
   /** The store a press could not go to, so that the panel has to say why. */
   const [refusedBy, setRefusedBy] = React.useState<StoreFilter>()
+  const [isOpening, setIsOpening] = React.useState(false)
   const tone = TONES[props.tone ?? 'list']
   const store = flow.store
   const request: GetRequest = { target: props.target, resolved: props.resolved }
+
+  React.useEffect(() => {
+    if (!isOpening) {
+      return undefined
+    }
+    const stop = () => setIsOpening(false)
+    const timer = window.setTimeout(stop, OPENING_MS)
+    const stopWatching = whenHidden(stop)
+
+    return () => {
+      window.clearTimeout(timer)
+      stopWatching()
+    }
+  }, [isOpening])
 
   const chosen = store === 'all' || flow.device === 'desktop' || refusedBy === store ? undefined : store
 
@@ -208,7 +240,8 @@ export function GetButton(props: GetButtonProps) {
     const href = found instanceof Promise ? await found : found
 
     if (href !== null) {
-      flow.open(to, href)
+      setIsOpening(true)
+      flow.open(engine, to, href)
       return
     }
     // Now it does open something, so it becomes the panel's trigger, and is pressed as one.
@@ -243,8 +276,17 @@ export function GetButton(props: GetButtonProps) {
   }
 
   return (
-    <Button ref={button} variant={tone.variant} size='pill' {...shared} onClick={() => void goTo(chosen)}>
-      {props.label}
+    <Button
+      ref={button}
+      variant={tone.variant}
+      size='pill'
+      {...shared}
+      aria-busy={isOpening}
+      onClick={() => void goTo(chosen)}
+    >
+      {/* The word keeps its room, so the pill does not change its size. */}
+      <span className={isOpening ? 'invisible' : undefined}>{props.label}</span>
+      {isOpening && flow.engine !== undefined ? <flow.engine.Spinner className='absolute' /> : null}
     </Button>
   )
 }

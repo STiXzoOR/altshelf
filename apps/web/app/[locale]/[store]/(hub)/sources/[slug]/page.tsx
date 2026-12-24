@@ -10,6 +10,7 @@ import { repository } from '@/data/repository'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
@@ -18,15 +19,6 @@ import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
-
-/** The stores by their full names, in the `app` namespace. */
-const CLIENT_KEYS = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
-} as const
 
 /** How many Today cards a source's Featured shelf holds when the publisher chose none. */
 const FEATURED_FALLBACK = 6
@@ -141,7 +133,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
               <GetButton target={target} resolved={resolved} label={get('add')} tone='header' />
             ) : store === 'all' ? null : (
               <span data-slot='unavailable' className='text-body'>
-                {app('unavailableOn', { store: app(CLIENT_KEYS[store]) })}
+                {app('unavailableOn', { store: app(STORE_NAME_KEYS[store]) })}
               </span>
             )
           }
@@ -150,7 +142,7 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
               ? undefined
               : store === 'all'
                 ? get('addsToAny')
-                : get('addsTo', { store: app(CLIENT_KEYS[store]) })
+                : get('addsTo', { store: app(STORE_NAME_KEYS[store]) })
           }
           barAction={isAddable ? <GetButton target={target} resolved={resolved} label={get('add')} /> : undefined}
           share={

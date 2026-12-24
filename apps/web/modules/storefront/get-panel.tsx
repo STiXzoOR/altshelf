@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import type { StoreId, Trust } from '@altshelf/constants/catalog'
 import { ResponsivePopoverContent } from '@altshelf/ui/components/responsive-popover-content'
+import { Spinner } from '@altshelf/ui/components/spinner'
 import { AppIcon } from '@/components/storefront/app-icon'
 import type { GetEngine, GetPanelProps, GetRequest } from '@/components/storefront/get-flow'
 import { ComputerPanel, GetHead, GetWaiting, StoreChoice } from '@/components/storefront/get-panel'
@@ -12,8 +13,10 @@ import { SourceIcon } from '@/components/storefront/source-icon'
 import { useStore } from '@/hooks/use-store'
 import { formatSize } from '@/i18n/size'
 import { confirmCopy } from '@/lib/confirm-copy'
+import { sayOpening } from '@/lib/say-opening'
 import { siteUrl } from '@/lib/site'
 import { getQueryClient } from '@/modules/hub/query-client'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import {
   copyFor,
   type GetCopy,
@@ -23,15 +26,6 @@ import {
   storesOf
 } from '@/modules/storefront/get-links'
 import { targetQuery } from '@/modules/storefront/get-target'
-
-/** Each store by its full name, in the `app` namespace. */
-const NAME_KEYS = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
-} as const satisfies Readonly<Record<StoreId, string>>
 
 /** What happens to an app in each. */
 const LINE_KEYS = {
@@ -213,7 +207,7 @@ function OnDevice(props: OnDeviceProps) {
           label={t(resolved.kind === 'app' ? 'installWith' : 'addTo')}
           options={stores.map((id) => ({
             store: id,
-            name: names(NAME_KEYS[id]),
+            name: names(STORE_NAME_KEYS[id]),
             line: t(resolved.kind === 'app' ? LINE_KEYS[id] : 'addLine')
           }))}
           value={store}
@@ -221,7 +215,7 @@ function OnDevice(props: OnDeviceProps) {
           rememberLabel={t('remember')}
           isKept={isKept}
           onKeptChange={setIsKept}
-          openLabel={t('open', { store: names(NAME_KEYS[store]) })}
+          openLabel={t('open', { store: names(STORE_NAME_KEYS[store]) })}
           href={href}
           onOpen={() => follow(store, href)}
           footnote={facts.footnoteOf(resolved, copy)}
@@ -271,5 +265,14 @@ function linkOf(store: StoreId, request: GetRequest): string | null | Promise<st
     : linkFor(store, known)
 }
 
+interface TurningProps {
+  className?: string
+}
+
+/** In a Get whose store is opening. The button says that it is busy, so this says nothing. */
+const Turning = (props: TurningProps) => (
+  <Spinner aria-hidden='true' aria-label={undefined} role={undefined} className={props.className} />
+)
+
 /** What the page's Gets load after the page. */
-export const getEngine: GetEngine = { Panel: GetPanel, prepare, linkOf }
+export const getEngine: GetEngine = { Panel: GetPanel, prepare, linkOf, sayOpening, Spinner: Turning }

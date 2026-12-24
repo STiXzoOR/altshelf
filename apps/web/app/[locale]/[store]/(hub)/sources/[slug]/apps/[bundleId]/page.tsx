@@ -9,6 +9,7 @@ import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
@@ -21,15 +22,6 @@ export const dynamic = 'error'
 
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
-
-/** The clients, in the `app` namespace's words. */
-const CLIENT_KEYS = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
-} as const
 
 export async function generateMetadata(
   props: PageProps<'/[locale]/[store]/sources/[slug]/apps/[bundleId]'>
@@ -78,7 +70,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
   const words = await getTranslations('source')
   const preferences = await getTranslations('settings')
   const described = publisherText(detail.description, detail.localized, 'description', params.locale)
-  const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(CLIENT_KEYS[store]))].join(' · ')
+  const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(STORE_NAME_KEYS[store]))].join(' · ')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
   // This source's copy and no other's.
@@ -126,7 +118,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
               ? undefined
               : store === 'all'
                 ? get('opensInAny')
-                : get('opensIn', { store: t(CLIENT_KEYS[store]) })
+                : get('opensIn', { store: t(STORE_NAME_KEYS[store]) })
           }
           barAction={installable ? <GetButton target={target} resolved={resolved} label={words('get')} /> : undefined}
           share={

@@ -17,6 +17,7 @@ import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { appTarget, isForStore, resolvedApp } from '@/modules/storefront/get-links'
@@ -28,15 +29,6 @@ export const dynamic = 'error'
 
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
-
-/** The clients, in the `app` namespace's words. */
-const CLIENT_KEYS = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
-} as const
 
 /** The labels that warn, as the flag each stands for: a reader dismisses the notice of a flag once, on any page. */
 const FLAG_OF: Partial<Record<Label, Flag>> = { mature: 'nsfw', tweaked: 'tweaked', jailbreak: 'jailbreak' }
@@ -129,7 +121,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
 
   const meta = [
     t('metaFree'),
-    ...storesFor(app.listing.kinds).map((store) => t(CLIENT_KEYS[store])),
+    ...storesFor(app.listing.kinds).map((store) => t(STORE_NAME_KEYS[store])),
     t('carriedBy', { count: app.carriers.length })
   ].join(' · ')
 
@@ -155,7 +147,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
               ? undefined
               : store === 'all'
                 ? get('opensInAny')
-                : get('opensIn', { store: t(CLIENT_KEYS[store]) })
+                : get('opensIn', { store: t(STORE_NAME_KEYS[store]) })
           }
           barAction={
             installable ? (
