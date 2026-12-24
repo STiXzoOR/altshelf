@@ -11,7 +11,7 @@ describe('reasonOf', () => {
     ['refused-address: refused 10.0.0.1: not a public address', 'refused'],
     ['too-many-redirects: more than 5 redirects', 'refused'],
     ['http-error: 404 Not Found', 'server'],
-    ['too-large: more than 16777216 bytes', 'unreadable'],
+    ['too-large: more than 16777216 bytes', 'unknown'],
     ['network: fetch failed', 'unknown'],
     ['unexpected: UNIQUE constraint failed', 'unknown'],
     ['TypeError: cannot read properties of undefined', 'unknown'],

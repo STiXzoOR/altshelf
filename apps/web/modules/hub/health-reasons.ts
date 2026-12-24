@@ -3,7 +3,11 @@ import { FEED_ERROR_REASONS } from '@altshelf/core/feed-error'
 /** Why a source could not be read, as far as a reader is told. */
 export type HealthReason = 'slow' | 'gone' | 'refused' | 'server' | 'unreadable' | 'unknown'
 
-/** The word the indexer writes in front of each error it stores (`FetchErrorReason`), and what it comes to. */
+/**
+ * The word the indexer writes in front of each error it stores (`FetchErrorReason`), and what it comes to.
+ *
+ * `too-large` is left out: such a feed is refused for its size and never looked at, so nobody knows what it reads as.
+ */
 const REASONS: ReadonlyMap<string, HealthReason> = new Map<string, HealthReason>([
   ['timeout', 'slow'],
   ['dns', 'gone'],
@@ -11,7 +15,6 @@ const REASONS: ReadonlyMap<string, HealthReason> = new Map<string, HealthReason>
   ['refused-address', 'refused'],
   ['too-many-redirects', 'refused'],
   ['http-error', 'server'],
-  ['too-large', 'unreadable'],
   ...FEED_ERROR_REASONS.map((reason) => [reason, 'unreadable'] as const)
 ])
 
