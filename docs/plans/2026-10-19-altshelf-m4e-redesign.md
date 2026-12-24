@@ -4110,7 +4110,7 @@ open popover for as long as the page is, and the `translate` on the fixed produc
 - [ ] `README.md` shows the new design: Today and an app page on a desktop, and four iPhone screens, light and dark
       through `<picture>`, from the built site by the capture script, with
       `pnpm --filter @altshelf/web capture --readme`. Under 1.5 MB together.
-- [ ] It says what AltShelf is, links altshelf.app, and covers adding a source, running it, the workspaces, the API and
+- [x] It says what AltShelf is, links altshelf.app, and covers adding a source, running it, the workspaces, the API and
       the licence, in that order. "Status: foundation" goes.
 - [ ] Owed by Task 58a: the seven pictures of the install dialog, from the finished site with the real catalogue, with
       `pnpm --filter @altshelf/web capture:install`. Look at each, and commit them with the list the script writes.
