@@ -140,7 +140,7 @@ test('the source page opens as the product page, and shelves its sections in ord
   const hero = page.locator('[data-slot="hero"]')
 
   await expect(hero.getByRole('heading', { level: 1, name: 'STiX Apps' })).toBeVisible()
-  await expect(hero.getByRole('button', { name: 'Add this source' })).toBeVisible()
+  await expect(hero.getByRole('button', { name: 'Add STiX Apps' })).toBeVisible()
   await expect(page.locator('[data-slot="ribbon"]').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Featured' })).toBeVisible()
 

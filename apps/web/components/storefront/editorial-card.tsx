@@ -21,7 +21,7 @@ import { washArt } from '@/lib/wash-art'
  * words on a shade that rises from the foot. The shade is a gradient and not a frost. The wash under it is already
  * blurred, and the clear pill in the lockup is then the only thing in the card that blurs what is behind it.
  *
- * The headline is the card's one link, stretched over the card, so the lockup is words to a pointer and an `action` lies
+ * The headline is the card's one link, stretched over the card, so the lockup is words to a pointer and its Get lies
  * over the link beside it. A mature app is the exception: its link keeps to the words, because the control that lifts
  * the blur covers the pictures, and nothing of its artwork is painted as a wash, which no reader could blur.
  */
@@ -39,10 +39,8 @@ interface EditorialCardProps {
   /** The colour pair of the story, from `tintStyle`, in place of the app's. */
   tint?: React.CSSProperties | undefined
   href: string
-  /** A control for the app, beside the card's link. */
+  /** The app's Get, beside the card's link. */
   action?: React.ReactNode
-  /** The control's word when the card's link is all it does. */
-  pill?: string | undefined
   labelWords: Readonly<Record<Label, string>>
   /** The heading level the headline sits at in the page's outline. */
   level?: 2 | 3 | 4 | undefined
@@ -280,7 +278,6 @@ export function EditorialCard(props: EditorialCardProps) {
           listing={lockupOf}
           size={48}
           tone='on-colour'
-          pill={props.pill}
           action={props.action}
           labelWords={props.labelWords}
           revealLabel={props.revealLabel}

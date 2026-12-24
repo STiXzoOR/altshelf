@@ -4,7 +4,7 @@ import { globSync } from 'tinyglobby'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { appSchema, errorSchema, sourceDetailSchema, sourceSchema } from '@/lib/api/schemas'
-import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
+import { CANONICAL, EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../../helpers/hub.ts')
@@ -63,6 +63,8 @@ describe('the public API', () => {
 
     expect(parsed.slug).toBe('stix')
     expect(parsed.feedUrl).toBe('https://stix.example/apps.json')
+    // Feather refuses a whole source over one app from the marketplace, so a client has to be told.
+    expect(parsed.hasPalApp).toBe(false)
   })
 
   it('answers one app with every source that carries it', async () => {
@@ -75,6 +77,29 @@ describe('the public API', () => {
     expect(parsed.carriers.map((carrier) => carrier.slug)).toEqual(['stix'])
     // The carrier's feed address, so a client — and the canonical page's own Get — can install from that source.
     expect(parsed.carriers[0]?.feedUrl).toBe('https://stix.example/apps.json')
+    // What that copy installs with and where its file is: another carrier's may be of another kind.
+    expect(parsed.carriers[0]).toMatchObject({
+      kinds: ['ipa'],
+      downloadUrl: 'https://cdn.example/delta-1.7.1.ipa',
+      size: 41_943_040
+    })
+  })
+
+  it('leaves out the file a carrier does not have', async () => {
+    const carriers = CANONICAL.carriers.map((carrier) => ({
+      source: carrier.source,
+      canonical: carrier.canonical,
+      labels: carrier.labels,
+      kinds: ['pal'] as const,
+      installHref: carrier.installHref,
+      feedUrl: carrier.feedUrl
+    }))
+    stubHub({ canonicalApp: () => Promise.resolve({ ...CANONICAL, carriers }) })
+    const body = await json(
+      await app.GET(request('/x'), { params: Promise.resolve({ bundleId: 'com.rileytestut.Delta' }) })
+    )
+
+    expect(appSchema.parse(body['app']).carriers[0]).not.toHaveProperty('downloadUrl')
   })
 
   it('404s with a shaped error rather than an empty body', async () => {

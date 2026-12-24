@@ -3,7 +3,9 @@ import type { Listing } from '@altshelf/constants/catalog'
 import { CLIP, DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { GetButton } from '@/components/storefront/get-flow'
 import { tintStyle } from '@/lib/tint'
+import { appTarget } from '@/modules/storefront/get-links'
 
 const washOf = (listing: Listing) => ({ art: listing.app.iconUrl, tint: tintStyle(listing.app.tint) })
 
@@ -37,7 +39,7 @@ const meta: Meta<typeof Ambient> = {
             priority={index === 0}
             level={2}
             eyebrow='Featured'
-            pill='View'
+            action={<GetButton target={appTarget(listing)} label='Get' tone='clear' />}
             labelWords={LABEL_WORDS}
             href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
           />

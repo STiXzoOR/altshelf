@@ -5,6 +5,7 @@ import type { Listing, Screenshot, StoreId } from '@altshelf/constants/catalog'
 import { storesFor } from '@altshelf/constants/stores'
 import { collapseEntitlements, describePrivacyKey } from '@altshelf/core/permissions'
 import { AppIcon } from '@/components/storefront/app-icon'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
 import { Lockup } from '@/components/storefront/lockup'
@@ -20,6 +21,8 @@ import type { VersionView } from '@/data/types'
 import { formatSize } from '@/i18n/size'
 import { categoryHref, categoryKey } from '@/modules/hub/categories'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * The product page (§19.7), in two halves: the hero, which the chrome renders first inside `main`, and the body under it — the ribbon, the screenshots, the description, What's
@@ -41,6 +44,8 @@ interface MoreFrom {
   title: string
   listings: readonly Listing[]
   hrefFor: (bundleId: string) => string
+  /** The source whose copies they are, where the page is a source's. */
+  sourceSlug?: string | undefined
 }
 
 interface AppHeroProps {
@@ -49,6 +54,8 @@ interface AppHeroProps {
   meta: string
   /** Get on the header, or why there is none, built by the page that knows which source it installs from. */
   actions: React.ReactNode
+  /** What Get opens, beside it. */
+  note?: string | undefined
   /** The same Get for the bar a phone has once the header has gone. */
   barAction?: React.ReactNode
   share: React.ReactNode
@@ -62,7 +69,7 @@ interface AppDetailViewProps {
   notices?: React.ReactNode
   /** The recommended source's trust, in words, as the ribbon's first badge. */
   trustLabel?: string | undefined
-  /** The carriers' flags, in words joined by ·, as the ribbon's Content badge. */
+  /** What the recommended copy is labelled, in words joined by ·, as the ribbon's Content badge. */
   contentLabel?: string | undefined
   description?: Description | undefined
   latest?: VersionView | undefined
@@ -77,15 +84,6 @@ interface AppDetailViewProps {
   moreFrom?: MoreFrom | undefined
   reportHref: string
   reportLabel: string
-}
-
-/** The clients, in the `app` namespace's words, so the ribbon and Information say the same. */
-const CLIENT_KEYS: Record<StoreId, string> = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
 }
 
 /** How many rows "more from" offers. Two rows of three lockups on a desktop. */
@@ -116,6 +114,7 @@ export function AppHero(props: AppHeroProps) {
         sensitive={app.sensitive}
         icon={<AppIcon app={app} size='hero' morph revealLabel={notices('reveal')} />}
         actions={props.actions}
+        note={props.note}
         share={props.share}
         back={back}
       />
@@ -217,7 +216,7 @@ export function AppDetailView(props: AppDetailViewProps) {
         ]),
     ...(stores.length === 0
       ? []
-      : [{ term: t('availableOn'), value: stores.map((store) => t(CLIENT_KEYS[store])).join(', ') }]),
+      : [{ term: t('availableOn'), value: stores.map((store) => t(STORE_NAME_KEYS[store])).join(', ') }]),
     ...(props.information ?? [])
   ]
 
@@ -311,7 +310,7 @@ export function AppDetailView(props: AppDetailViewProps) {
                 listing={entry}
                 size={56}
                 rule
-                pill={t('view')}
+                action={<GetButton target={appTarget(entry, moreFrom.sourceSlug)} label={source('get')} />}
                 labelWords={labelWords}
                 href={moreFrom.hrefFor(entry.app.bundleId)}
                 revealLabel={notices('reveal')}

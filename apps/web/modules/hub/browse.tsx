@@ -164,7 +164,7 @@ export function Browse(props: BrowseProps) {
               ? t('resultCount', { count: appsTotal })
               : t('foundCount', { apps: appsTotal, sources: sourcesTotal })
           }
-          getLabel={t('view')}
+          getLabel={source('get')}
           emptyTitle={words === '' ? t('searchEmptyTitle') : t('nothingFor', { query: words })}
           emptyBody={words === '' ? t('searchEmptyBody') : t('nothingForBody')}
           {...(words === ''

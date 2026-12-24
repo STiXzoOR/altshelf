@@ -71,7 +71,7 @@ export async function CategoryFrontView(props: CategoryFrontViewProps) {
           eyebrowFor={() => props.title}
           hrefFor={hrefFor}
           labelWords={labelWords}
-          actionLabel={t('view')}
+          actionLabel={source('get')}
           revealLabel={notices('reveal')}
         />
       )}

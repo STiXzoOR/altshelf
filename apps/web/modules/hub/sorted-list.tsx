@@ -62,6 +62,7 @@ interface SortedListProps {
 /** Every app of a category, in the order its reader asks for, 48 to a page. Each order and each page is a link. */
 export async function SortedList(props: SortedListProps) {
   const t = await getTranslations('hub')
+  const source = await getTranslations('source')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const words = { sources: t('sortSources'), recent: t('sortRecent'), name: t('sortName') }
@@ -88,7 +89,7 @@ export async function SortedList(props: SortedListProps) {
       <LockupList
         listings={props.apps.listings}
         label={props.label}
-        getLabel={t('view')}
+        getLabel={source('get')}
         hrefFor={(bundleId) => `/apps/${encodeURIComponent(bundleId)}`}
         labelWords={labelWordsOf(labels)}
         revealLabel={notices('reveal')}

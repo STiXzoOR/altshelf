@@ -25,6 +25,21 @@ if (typeof document !== 'undefined') {
     return this.isConnected && isDisplayed(this) && isSeen
   }
 
+  // jsdom has no Web Animations, and UI SDK dims and nudges a sheet with them. One ends at once: `finished`
+  // settles, so whatever waits on it goes on. Without it the call throws outside any test and fails the run.
+  Element.prototype.animate ??= function animate() {
+    const animation = Object.assign(new EventTarget(), {
+      cancel: () => undefined,
+      finish: () => undefined,
+      pause: () => undefined,
+      commitStyles: () => undefined,
+      onfinish: null,
+      playState: 'finished'
+    })
+
+    return Object.assign(animation, { finished: Promise.resolve(animation) }) as unknown as Animation
+  }
+
   globalThis.ResizeObserver ??= class {
     observe(): void {}
     unobserve(): void {}

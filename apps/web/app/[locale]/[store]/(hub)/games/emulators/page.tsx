@@ -32,6 +32,7 @@ export default async function EmulatorsPage(props: PageProps<'/[locale]/[store]/
   const emulators = await hub().emulators(store, EMULATORS_LIMIT)
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
+  const source = await getTranslations('source')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
 
@@ -55,7 +56,7 @@ export default async function EmulatorsPage(props: PageProps<'/[locale]/[store]/
           <LockupList
             listings={emulators}
             label={t('emulators')}
-            getLabel={t('view')}
+            getLabel={source('get')}
             hrefFor={(bundleId) => `/apps/${encodeURIComponent(bundleId)}`}
             labelWords={labelWordsOf(labels)}
             revealLabel={notices('reveal')}

@@ -103,12 +103,16 @@ export interface CarrierView {
   canonical: boolean
   /** The labels of this source's copy, which are not the other carriers'. */
   labels: readonly Label[]
+  /** What this source's copy can be installed by, which need not be what the others' can. */
+  kinds: readonly Kind[]
   /** Where a reader goes to install from this source. */
   installHref: string
   /** The carrier's feed, so a Get on the canonical page can build that carrier's install links. */
   feedUrl: string
   /** The archive of this carrier's newest version, for a client that takes the app itself. Never rendered. */
   downloadUrl?: string
+  /** Bytes, of that version. */
+  size?: number
 }
 
 /**

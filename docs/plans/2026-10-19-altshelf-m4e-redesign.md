@@ -2167,11 +2167,12 @@ reader's words for both places it opens from. The switch works as `StoreMenu` do
 **After its review (2026-12-24).** Amendment 39 holds: one pill at the end of the title on Today, Apps, every category,
 Sources and a source's apps, and one sheet behind it; News, About and the version pages have none, as approved. The
 settings circle and the chip under Today's title are gone. A store's icon is AltShelf's mark for every store and the
-site's glyph on the key colour for the rest, because no page has a store app's artwork at hand. The iPad's panel is on
-the dialog's engine, since `ceff265` keeps the drawer's off every page: it no longer follows a finger, and has a Close.
-The phone's bar keeps its size while text grows, its words stop at 12 px, and its shadow ends in the 14 px under it. The
-hub's error page stands at `[store]/`, above the layout that counts the categories. Other is the sidebar's last
-category, and its rows are 44 px wherever a finger can be, a laptop's touch screen included.
+site's glyph on the key colour for the rest. (Since the Get batch, the same day, it is the store's own icon, from a file
+of ours, and the glyph is what a failed one leaves.) The iPad's panel is on the dialog's engine, since `ceff265` keeps
+the drawer's off every page: it no longer follows a finger, and has a Close. The phone's bar keeps its size while text
+grows, its words stop at 12 px, and its shadow ends in the 14 px under it. The hub's error page stands at `[store]/`,
+above the layout that counts the categories. Other is the sidebar's last category, and its rows are 44 px wherever a
+finger can be, a laptop's touch screen included.
 
 ### Task 30: Phase F gate
 
@@ -2658,30 +2659,34 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - Task 16: `Carrier.downloadUrl` and `SourceDetail.hasPalApp`.
   - Task 31: `Lockup`'s `action` slot.
   - Task 35: `ResponsivePopover` and `useDeviceClass`. Every Get that opens it is a `ResponsivePopoverTrigger` with the
-    provider's `controller` and the `GetTarget` as its `payload`. It opens on the press and loads inside, and has a
-    `ResponsivePopoverTitle` while it loads too. A Get that goes straight to its store is a plain button. So
-    `useGetFlow` hands out the controller, and the `open(target, anchor)` below falls away (2026-12-24): opened from
-    code beside an element, the popover knows no trigger, so it neither toggles nor marks the right row.
-- Produces, all from `get-flow.tsx`:
-  - `GetFlowProvider(props: { words: GetWords; children: ReactNode })`.
-  - `GetButton(props: { target: GetTarget; label: string; resolved?: ResolvedTarget; tone?: 'list' | 'clear' | 'tinted'; className?: string })`.
-  - `useGetFlow(): { open(target: GetTarget, anchor: Element, resolved?: ResolvedTarget): void }`.
-  - `type GetTarget = { kind: 'app'; bundleId: string; source?: string } | { kind: 'source'; slug: string }`.
-  - `interface ResolvedTarget { name: string; pagePath: string; kinds: readonly Kind[]; copies: readonly GetCopy[]; hasPalApp?: boolean }`.
-  - `interface GetCopy { slug: string; sourceName: string; canonical: boolean; feedUrl: string; downloadUrl?: string; kinds: readonly Kind[] }`.
+    provider's `controller` and `{ target, resolved }` as its `payload`. It opens on the press and loads inside, and has
+    a `ResponsivePopoverTitle` while it loads too. A Get that goes straight to its store is a plain button.
+- Produces, from `get-flow.tsx`, as built (2026-12-24):
+  - `GetFlowProvider(props: { words: GetWords; engine: () => Promise<GetEngine>; loadsWhenIdle?: boolean; children: ReactNode })`.
+    It holds the controller. The engine is what no page has in its first load: the panel, and what works out a store's
+    link. It comes once the page is idle or with the first touch.
+  - `GetButton(props: { target: GetTarget; label: string; resolved?: ResolvedTarget; tone?: 'list' | 'clear' | 'header'; name?: string; className?: string })`.
+    Nothing opens the panel from code, so there is no public `useGetFlow`.
+  - `getEngine` in `modules/storefront/get-panel.tsx`, and `Get` in `modules/storefront/get.tsx`, the provider with its
+    words, for the layout.
 - Produces, from `get-links.ts`:
+  - `type GetTarget`: an app by `bundleId`, `name`, `kinds` and maybe the one `source` whose copy is meant, or a source
+    by `slug` and `name`. `appTarget(listing, source?)` makes a row's.
+  - `type ResolvedTarget = ResolvedApp | ResolvedSource`, told apart by `kind`; an app has `copies: readonly GetCopy[]`,
+    a source its `feedUrl` and `hasPalApp`. `resolvedApp` and `resolvedSource` make them for a page that knows them.
   - `linkFor(store: StoreId, target: ResolvedTarget): string | null`.
   - `copyFor(store: StoreId, target: ResolvedTarget): GetCopy | null`, which picks the canonical copy first and then the
     first copy whose kinds the store installs.
 
-- [ ] If the sheet lists copies with their labels, their rows stand on a solid `bg-card` group: amber on bare glass
+- [x] If the sheet lists copies with their labels, their rows stand on a solid `bg-card` group: amber on bare glass
       falls to 3.5:1 over dark art. The contrast test covers that ground.
-- [ ] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
-      and a glyph at 3:1.
-- [ ] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two
+- [x] Amendment 35 holds here: a failing test computes white on this task's clear glass over white art, words at 4.5:1
+      and a glyph at 3:1. (Held already by `token-contrast.test.ts`, for a card's foot and a header, where these Gets
+      are.)
+- [x] Failing test, `catalog.carriers`: "returns each carrier's kinds beside the download URL Task 16 added". Seed two
       sources carrying `com.example.app`, one with kinds `['ipa']` and one with `['pal']`. Assert each carrier's
       `kinds`. (Skip this test if Task 16 already returns them.)
-- [ ] Failing test, `get-links.test.ts`, under "a store's link for a resolved app":
+- [x] Failing test, `get-links.test.ts`, under "a store's link for a resolved app":
   - `classic` gives `altstore-classic://source?url=https%3A%2F%2Ffeed.example%2Fapps.json`.
   - `feather` gives `feather://install/https://cdn.example/app-1.2.ipa` (raw, not encoded).
   - `livecontainer` gives `livecontainer://install?url=https%3A%2F%2Fcdn.example%2Fapp-1.2.ipa`.
@@ -2689,19 +2694,19 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `feather` on a copy whose download URL is `http://…` is `null`, since §7.2 drops a non-https URL at the flow.
   - `copyFor` prefers the canonical copy and falls back to the first installable one.
   - For a source target, `feather` is `null` when `hasPalApp` is true, and `livecontainer` is still a source link.
-- [ ] Failing test, `get-flow.test.tsx`:
+- [x] Failing test, `get-flow.test.tsx`:
   - "under every store a tap on a row's Get opens one sheet titled with the app's name and lists only the stores that
     can install it" (`STORE_IDS` filtered by `storesFor`).
   - "turning on Remember my choice and opening sets the store cookie".
   - "on a desktop a tap opens the popover with no store rows" (`useDeviceClass` stubbed to `'desktop'`).
   - "the row and its Get are siblings: no button inside a link".
   - axe clean.
-- [ ] Run them and see them fail: `pnpm --filter @altshelf/db test __tests__/repository/catalog.test.ts`, then
+- [x] Run them and see them fail: `pnpm --filter @altshelf/db test __tests__/repository/catalog.test.ts`, then
       `pnpm --filter @altshelf/web test __tests__/modules/storefront/get-links.test.ts __tests__/components/storefront/get-flow.test.tsx`.
-- [ ] `catalog.carriers` returns `apps.kinds`, beside Task 16's `downloadUrl`. `CarrierView` gains
+- [x] `catalog.carriers` returns `apps.kinds`, beside Task 16's `downloadUrl`. `CarrierView` gains
       `kinds: readonly Kind[]` and `downloadUrl?: string`. `carrierSchema` gains `kinds` and `downloadUrl`;
       `sourceDetailSchema` gains `hasPalApp`. `api-reference.tsx` documents both.
-- [ ] `get-flow.tsx`, a client component, with one provider mounted in `app/[locale]/layout.tsx` inside `QueryProvider`.
+- [x] `get-flow.tsx`, a client component, with one provider mounted in `app/[locale]/layout.tsx` inside `QueryProvider`.
       The layout passes `GetWords` built from `getTranslations('get')`; no component imports the translation runtime. On
       a tap:
   - `queryClient.fetchQuery(['get-target', target])` reads `/api/v1/apps/<id>` or `/api/v1/sources/<slug>` unless
@@ -2713,24 +2718,24 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
     my choice" (shadcn `switch`), the tinted primary "Open in <store>" (an `<a href>` to the deep link, never routed)
     and "Copy link" (the AltShelf page address, `siteUrl(pagePath)`).
   - "Remember my choice" sets the store through `useStore` before following the link.
-- [ ] The app page hero, the source page's Add, the source's app page and `AvailableFrom`'s `installFor` render
+- [x] The app page hero, the source page's Add, the source's app page and `AvailableFrom`'s `installFor` render
       `GetButton` with `resolved`. Every `Lockup` call site fills `action` with
       `<GetButton target={{ kind: 'app', bundleId }} …/>` in place of the `pill` words; `grep -rn "pill=" apps/web`
       finds none left. Delete `InstallActions`, `ActionSheet` and their tests and story; the `CLIENT_FOR` map goes with
       them.
-- [ ] Messages (en-GB, then de) in a new `get` namespace:
+- [x] Messages (en-GB, then de) in a new `get` namespace:
   - `title` "Get {name}"; `addTitle` "Add {name}";
   - `remember` "Remember my choice"; `open` "Open in {store}";
   - `copyLink` "Copy link"; `copied` "Copied";
   - `footnote` "AltShelf never hosts apps. {name} comes straight from {source}."
-- [ ] Run them and see them pass; then the story (a lockup row with the flow at 390, 1180 touch and 1440 in both
+- [x] Run them and see them pass; then the story (a lockup row with the flow at 390, 1180 touch and 1440 in both
       schemes); `pnpm check`.
-- [ ] Commit: `feat(web): one Get flow per page, from the app page or any lockup`, then run `pnpm plan:status`.
+- [x] Commit: `feat(web): one Get flow per page, from the app page or any lockup`, then run `pnpm plan:status`.
 
 ### Task 41: Opening — the toast and the pill's spinner
 
-**Owed here (2026-12-24).** The guide's five store rows (`GuideStores` in `apps/web/modules/hub/guide.tsx`) lead nowhere
-yet. Once `homeOf` exists, link each row to its store's own address: step 1 sends the reader to the store's own page.
+**Paid (2026-12-24).** The guide's five store rows (`GuideStores` in `apps/web/modules/hub/guide.tsx`) each lead to
+`homeOf` their store: step 1 sends the reader to the store's own page.
 
 **Files.**
 
@@ -2745,7 +2750,7 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
   `toast.dismiss(id)`. Call `location.assign` without waiting for it, so that the store opens within the press.
 - Produces: `homeOf(store: StoreId): string` in `packages/constants/src/stores.ts`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "opening with a store chosen shows a toast `Opening SideStore…` with `Didn't open? Get SideStore` linking to
     `homeOf('sidestore')`". From Task 35's review: "UI SDK announces the title and the description, not the action. With
     'Didn't open? Get SideStore' as the action, a listener hears only 'Opening SideStore…'. Fix in Task 41: 'Didn't
@@ -2756,15 +2761,15 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
     `document.visibilityState` still `visible`, the toast is still open and its `Didn't open? Get SideStore` link is
     focusable; it closes when the page becomes hidden or the reader dismisses it, never on a timer.
   - In `stores.test.ts`, "every store has an https home": `homeOf` for each of `STORE_IDS` starts with `https://`.
-- [ ] Run them and see them fail.
-- [ ] `homeOf`: pal and classic → `https://altstore.io`; sidestore → `https://sidestore.io`; feather →
+- [x] Run them and see them fail.
+- [x] `homeOf`: pal and classic → `https://altstore.io`; sidestore → `https://sidestore.io`; feather →
       `https://github.com/claration/feather`; livecontainer → `https://github.com/LiveContainer/LiveContainer`. Open
       each address once to confirm it before writing it.
-- [ ] The Opening state is a `useState` in `GetButton`: the spinner clears on `visibilitychange` to hidden or after 4 s;
+- [x] The Opening state is a `useState` in `GetButton`: the spinner clears on `visibilitychange` to hidden or after 4 s;
       the toast closes only on hidden or dismissal. The spinner is shadcn `spinner`. The toast is Task 35's.
-- [ ] Messages: `get.opening` "Opening {store}…" and `get.didntOpen` "Didn't open? Get {store}".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): Get says it is opening the store, and how to get the store if it did not open`, then run
+- [x] Messages: `get.opening` "Opening {store}…" and `get.didntOpen` "Didn't open? Get {store}".
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): Get says it is opening the store, and how to get the store if it did not open`, then run
       `pnpm plan:status`.
 
 ### Task 42: the desktop popover — a QR code drawn on the server
@@ -2790,18 +2795,18 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
   - `qrSvg(text: string): string`, server-only.
   - `GET /api/qr?path=<site path>`, answering `image/svg+xml`.
 
-- [ ] Failing test `qr.test.ts`: `qrSvg('https://altshelf.app/apps/com.rileytestut.Delta')` starts with `<svg`, has
+- [x] Failing test `qr.test.ts`: `qrSvg('https://altshelf.app/apps/com.rileytestut.Delta')` starts with `<svg`, has
       `viewBox="0 0 N N"` where `N` is `encode(text).size` from `uqr` plus the quiet zone, and gives the same string
       twice.
-- [ ] Failing test `qr.test.ts` (route):
+- [x] Failing test `qr.test.ts` (route):
   - `/api/qr?path=/apps/com.rileytestut.Delta` answers 200 with `content-type: image/svg+xml`.
   - `path=https://evil.example` answers 400.
   - `path=/de/sources/altstore` answers 200.
   - A path that is not an app or source page answers 400.
-- [ ] Failing test `get-flow.test.tsx`: "the desktop popover shows `Get Delta on your iPhone`, the QR image for the
+- [x] Failing test `get-flow.test.tsx`: "the desktop popover shows `Get Delta on your iPhone`, the QR image for the
       app's page, `Scan with your iPhone camera`, Copy link and the footnote, and no store rows".
-- [ ] Run them and see them fail.
-- [ ] `qrSvg` encodes with `uqr` and draws the modules as one `<path>`. It is adapted from the `@hirael/qr-code`
+- [x] Run them and see them fail.
+- [x] `qrSvg` encodes with `uqr` and draws the modules as one `<path>`. It is adapted from the `@hirael/qr-code`
       registry item's renderer: read its licence first and keep the notice if it asks for one. The route:
   - accepts only `^/(?:[a-z]{2}(?:-[A-Z]{2})?/)?(?:apps|sources)/[^?#\s]+$`;
   - encodes `siteUrl(path)`;
@@ -2809,9 +2814,9 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
 
   The popover renders `<img src="/api/qr?path=…" alt="">`, so no encoder ships to the browser.
 
-- [ ] Messages: `get.scanTitle` "Get {name} on your iPhone" and `get.scan` "Scan with your iPhone camera".
-- [ ] Run them and see them pass; check that `pnpm size-limit` reports no growth in the client bundle; `pnpm check`.
-- [ ] Commit: `feat(web): the desktop Get is a QR code to scan with the iPhone, drawn on the server`, then run
+- [x] Messages: `get.scanTitle` "Get {name} on your iPhone" and `get.scan` "Scan with your iPhone camera".
+- [x] Run them and see them pass; check that `pnpm size-limit` reports no growth in the client bundle; `pnpm check`.
+- [x] Commit: `feat(web): the desktop Get is a QR code to scan with the iPhone, drawn on the server`, then run
       `pnpm plan:status`.
 
 ### Task 43: not for your store
@@ -2836,7 +2841,7 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
   `NotForYourStore(props: { current: string; stores: readonly { id: StoreId; name: string }[]; switchLabel: (name: string) => string })`,
   a client component, because it sets the store through `useStore`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "with SideStore chosen, a PAL-only app shows no Get, the line `Not available on SideStore`, and one button,
     `Switch to AltStore PAL`, which sets the store".
   - "when the remembered store cannot install the target, a Get tap opens this content with the switch, never a deep
@@ -2846,20 +2851,20 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
   - "a lockup whose kinds the chosen store cannot install renders no Get". This happens on the canonical page's "More
     from" and in Available from, the places a store-scoped read does not already filter.
   - axe clean.
-- [ ] Run them and see them fail.
-- [ ] Replace the app page's `unavailable` span with `NotForYourStore`. Its stores are `storesFor(app.listing.kinds)`,
+- [x] Run them and see them fail.
+- [x] Replace the app page's `unavailable` span with `NotForYourStore`. Its stores are `storesFor(app.listing.kinds)`,
       named from `settings`' store words; the switch is `useStore().set(id)`. `GetButton` renders nothing when the store
       is not `all` and is not in `storesFor(kinds)`.
-- [ ] Messages: `app.switchTo` "Switch to {store}".
-- [ ] Run them and see them pass; the story; `pnpm check`.
-- [ ] Commit: `feat(web): an app the store cannot install says which stores can, one tap away`, then run
+- [x] Messages: `app.switchTo` "Switch to {store}".
+- [x] Run them and see them pass; the story; `pnpm check`.
+- [x] Commit: `feat(web): an app the store cannot install says which stores can, one tap away`, then run
       `pnpm plan:status`.
 
 ### Task 44: Phase H gate
 
 **Files.** Modify `apps/web/__e2e-tests__/sheets.spec.ts` and `apps/web/__e2e-tests__/preferences.spec.ts`.
 
-- [ ] E2e, Chromium and WebKit:
+- [x] E2e, Chromium and WebKit:
   - "Get on a Today lockup opens the sheet on a phone (390×844, touch) and closes it".
   - "with Classic chosen, Get on a lockup tries `altstore-classic://source?url=`". In Chromium, assert the console
     message `Failed to launch 'altstore-classic://…' because the scheme does not have a registered handler.`; in WebKit,
@@ -2867,10 +2872,10 @@ yet. Once `homeOf` exists, link each row to its store's own address: step 1 send
   - "with Feather chosen, Get tries `feather://install/https://`".
   - "on a desktop (1440×900, mouse) Get opens the QR popover, and Escape closes it".
   - "with SideStore chosen, a PAL-only app's page offers Switch to AltStore PAL".
-- [ ] `pnpm check`, `pnpm test`, `pnpm e2e`.
-- [ ] Captures of the sheet, the popover and the Opening toast at 390 (touch), 1180 (touch) and 1440 in both schemes;
+- [x] `pnpm check`, `pnpm test`, `pnpm e2e`.
+- [x] Captures of the sheet, the popover and the Opening toast at 390 (touch), 1180 (touch) and 1440 in both schemes;
       look at the glass over a busy page.
-- [ ] Commit: `test(web): Phase H gate — Get from anywhere on every device class`, then run `pnpm plan:status`.
+- [x] Commit: `test(web): Phase H gate — Get from anywhere on every device class`, then run `pnpm plan:status`.
 
 ---
 

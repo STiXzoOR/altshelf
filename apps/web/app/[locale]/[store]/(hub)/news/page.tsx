@@ -4,6 +4,7 @@ import { Skeleton } from '@altshelf/ui/components/skeleton'
 import { cn } from '@altshelf/ui/lib/utils'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { GetButton } from '@/components/storefront/get-flow'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { Lockup } from '@/components/storefront/lockup'
 import { NewsCard } from '@/components/storefront/news-card'
@@ -15,6 +16,7 @@ import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
+import { appTarget } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -79,7 +81,7 @@ async function Items(props: ItemsProps) {
                 <Lockup
                   size={48}
                   listing={item.listing}
-                  pill={t('view')}
+                  action={<GetButton target={appTarget(item.listing)} label={words('get')} />}
                   labelWords={labelWordsOf(labels)}
                   href={`/apps/${encodeURIComponent(item.listing.app.bundleId)}`}
                   revealLabel={notices('reveal')}

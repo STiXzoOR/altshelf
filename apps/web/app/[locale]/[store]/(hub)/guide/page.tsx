@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import { InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
 import type { StoreId } from '@altshelf/constants/catalog'
+import { homeOf } from '@altshelf/constants/stores'
 import { Card } from '@altshelf/ui/components/card'
 import { TrustBadge, type TrustLabels } from '@/components/storefront/trust-badge'
 import { HubChrome } from '@/modules/hub/chrome'
@@ -60,11 +61,11 @@ export default async function Guide(props: PageProps<'/[locale]/[store]/guide'>)
   const format = await getFormatter()
 
   const stores: Readonly<Record<StoreId, Omit<GuideStore, 'option'>>> = {
-    pal: { name: words('clientPal'), line: t('storePal') },
-    classic: { name: words('clientClassic'), line: t('storeClassic') },
-    sidestore: { name: words('clientSidestore'), line: t('storeSidestore') },
-    feather: { name: words('clientFeather'), line: t('storeFeather') },
-    livecontainer: { name: words('clientLivecontainer'), line: t('storeLivecontainer') }
+    pal: { name: words('clientPal'), line: t('storePal'), home: homeOf('pal') },
+    classic: { name: words('clientClassic'), line: t('storeClassic'), home: homeOf('classic') },
+    sidestore: { name: words('clientSidestore'), line: t('storeSidestore'), home: homeOf('sidestore') },
+    feather: { name: words('clientFeather'), line: t('storeFeather'), home: homeOf('feather') },
+    livecontainer: { name: words('clientLivecontainer'), line: t('storeLivecontainer'), home: homeOf('livecontainer') }
   }
   const options = storeOptions({
     all: settings(STORE_WORD_KEYS.all),

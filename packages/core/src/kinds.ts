@@ -1,9 +1,9 @@
 /**
  * Which distribution mechanism a version, an app or a source uses.
  *
- * `pal` is AltStore PAL, which installs an ADP directory through the EU marketplace API. `ipa` is AltStore Classic
- * and SideStore, which sideload a signed `.ipa`. The distinction decides which deep-link scheme a Get button uses
- * and which feed a store switch shows, so getting it wrong sends a person to a client that cannot install the app.
+ * `pal` is AltStore PAL's: an ADP directory, installed through the EU marketplace API. `ipa` is a signed `.ipa`, which
+ * AltStore Classic, SideStore, Feather and LiveContainer install. The distinction decides which clients a Get button
+ * offers and which apps a store switch shows, so getting it wrong sends a person to a client that cannot install the app.
  *
  * These take structural shapes rather than the canonical types on purpose: the normaliser needs to ask "what kind
  * is this?" about raw feed data, before there is anything canonical to ask about.

@@ -46,6 +46,16 @@ describe('hero', () => {
     expect(view.container.querySelector('[data-slot="hero-meta"]')).toHaveClass('text-white/80')
   })
 
+  it('says beside its action what that opens, and nothing where there is no action', () => {
+    const icon = <AppIcon app={DELTA.app} size='hero' />
+    const view = render(<Hero variant='app' title='Delta' icon={icon} actions={<b>Get</b>} note='Opens in SideStore' />)
+    const note = view.container.querySelector('[data-slot="hero-note"]')
+
+    expect(note).toHaveTextContent('Opens in SideStore')
+    expect(note).toHaveClass('text-white/80')
+    expect(note?.previousElementSibling).toHaveTextContent('Get')
+  })
+
   it('paints the publisher’s colour through the tint pair, and nothing else', () => {
     const view = render(
       <Hero variant='app' title='Delta' tint='oklch(0.4 0.15 260)' icon={<AppIcon app={DELTA.app} size='hero' />} />

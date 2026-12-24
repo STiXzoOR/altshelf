@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import { LABEL_WORDS, MANY } from '@altshelf/constants/test-support/catalog'
+import { DELTA, LABEL_WORDS, MANY } from '@altshelf/constants/test-support/catalog'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -65,12 +65,21 @@ describe('lockup-columns', () => {
     expect(columnsIn(view.container)[0]).not.toHaveClass('w-11/12')
   })
 
+  it('gives every row a Get of its own, for the source the shelf is of', () => {
+    const view = render(
+      <LockupColumns listings={[DELTA]} label='Apps' getLabel='Get' labelWords={LABEL_WORDS} hrefFor={hrefFor} />
+    )
+
+    expect(screen.getByRole('button', { name: 'Get Delta' })).toHaveTextContent('Get')
+    expect(view.container.querySelector('a button')).toBeNull()
+  })
+
   it('parts the rows of a column with a hairline, and draws none under the last', () => {
     const view = render(
       <LockupColumns
         listings={MANY}
         label='New and updated'
-        getLabel='View'
+        getLabel='Get'
         labelWords={LABEL_WORDS}
         hrefFor={hrefFor}
       />

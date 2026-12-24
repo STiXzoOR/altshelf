@@ -89,11 +89,15 @@ export function settleStore(): SettledStore {
   return 'restored'
 }
 
-/** Calls back when another tab chooses a store. */
-export function onStoreChosenElsewhere(listener: () => void): void {
-  window.addEventListener('storage', (event) => {
+/** Calls back when another tab chooses a store, once all that shows it here is told. Returns what stops it. */
+export function onStoreChosenElsewhere(listener: () => void): () => void {
+  function onStorage(event: StorageEvent): void {
     if (event.key === RECORD) {
+      announce()
       listener()
     }
-  })
+  }
+
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
 }

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Locator, test } from '@playwright/test'
 
 /**
  * The dialogs, at both sizes.
@@ -10,24 +10,44 @@ import { expect, test } from '@playwright/test'
 const DESKTOP = { width: 1280, height: 900 }
 const PHONE = { width: 375, height: 800 }
 
-test('the install sheet opens and closes on a desktop', async ({ page }) => {
-  await page.setViewportSize(DESKTOP)
-  await page.goto('/sources/stix')
+/** A tenth of a second does not move it. */
+const atRest = (sheet: Locator) =>
+  expect
+    .poll(() =>
+      sheet.evaluate(async (element) => {
+        const before = element.getBoundingClientRect().top
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        return element.getBoundingClientRect().top - before
+      })
+    )
+    .toBe(0)
 
-  await page.getByRole('button', { name: 'Add this source' }).click()
-  const sheet = page.getByRole('dialog')
-  await expect(sheet).toBeVisible()
-  await expect(sheet.getByText('Open in AltStore PAL')).toBeVisible()
+test('on a desktop Get is a code to scan, beside its button', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+
+  const get = page.getByRole('main').getByRole('button', { name: 'Get Delta', exact: true }).first()
+  await get.click()
+  const popover = page.getByRole('dialog', { name: 'Get Delta on your iPhone' })
+  await expect(popover).toBeVisible()
+  await expect(popover.getByText('Scan with your iPhone camera')).toBeVisible()
+  // Drawn by the server, and drawn: a refusal is an answer as well.
+  await expect
+    .poll(() => popover.locator('[data-slot="get-code"]').evaluate((image) => (image as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0)
+  // No store to choose: none of them is on this computer.
+  await expect(popover.getByRole('radio')).toHaveCount(0)
 
   await page.keyboard.press('Escape')
-  await expect(sheet).toBeHidden()
+  await expect(popover).toBeHidden()
+  await expect(get).toBeFocused()
 })
 
-test('the install sheet opens and closes on a phone', async ({ page }) => {
+test('Add opens and closes on a phone', async ({ page }) => {
   await page.setViewportSize(PHONE)
   await page.goto('/sources/stix')
 
-  await page.getByRole('button', { name: 'Add this source' }).click()
+  await page.getByRole('button', { name: 'Add STiX Apps' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
   // An iPhone's sheet: 38 at every corner, and 8 of the page around it.
@@ -47,6 +67,21 @@ test('the install sheet opens and closes on a phone', async ({ page }) => {
 
 test.describe('on a phone with touch', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('Get on a row of Today asks which store installs it, and closes', async ({ page }) => {
+    await page.goto('/')
+    const get = page.getByRole('main').getByRole('button', { name: 'Get Delta', exact: true }).first()
+    await get.tap()
+    const sheet = page.getByRole('dialog', { name: 'Get Delta' })
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('radio')).toHaveCount(4)
+    // One flow for the page, and the row under it did not take the reader to the app.
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(page).toHaveURL(/\/$/)
+
+    await sheet.getByRole('button', { name: 'Close' }).tap()
+    await expect(sheet).toBeHidden()
+  })
 
   test('a sheet under another keeps its contents, dimmed and a step back', async ({ page }) => {
     await page.goto('/')
@@ -96,6 +131,21 @@ test.describe('on a phone with touch', () => {
  */
 test.describe('on an iPad', () => {
   test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true })
+
+  test('Get opens beside its button, with the stores to choose from', async ({ page }) => {
+    await page.goto('/apps/com.rileytestut.Delta')
+    const get = page.locator('[data-slot="hero"]').getByRole('button', { name: 'Get Delta' })
+    await get.tap()
+    const popover = page.getByRole('dialog', { name: 'Get Delta' })
+    await expect(popover.getByRole('radio')).toHaveCount(4)
+
+    const button = await get.boundingBox()
+    const box = await popover.boundingBox()
+    expect(Math.abs(box!.x - button!.x)).toBeLessThan(24)
+    expect(box!.width).toBeLessThan(420)
+    await popover.getByRole('button', { name: 'Close' }).tap()
+    await expect(popover).toBeHidden()
+  })
 
   test('a dialog over another is the only one to be seen, and gives the focus back to it', async ({ page }) => {
     await page.goto('/')
@@ -158,7 +208,7 @@ test('the page behind a dialog keeps its place, and the focus goes back to what 
   await page.setViewportSize(DESKTOP)
   await page.goto('/sources/stix')
 
-  const opener = page.getByRole('button', { name: 'Add this source' })
+  const opener = page.getByRole('button', { name: 'Settings', exact: true })
   await opener.focus()
   await page.keyboard.press('Enter')
   const sheet = page.getByRole('dialog')
@@ -181,7 +231,7 @@ test('a press outside a dialog closes it', async ({ page }) => {
   await page.setViewportSize(DESKTOP)
   await page.goto('/sources/stix')
 
-  await page.getByRole('button', { name: 'Add this source' }).click()
+  await page.getByRole('button', { name: 'Add STiX Apps' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
 
@@ -193,18 +243,20 @@ test('a phone sheet closes when it is pulled down', async ({ page }) => {
   await page.setViewportSize(PHONE)
   await page.goto('/sources/stix')
 
-  await page.getByRole('button', { name: 'Add this source' }).click()
+  await page.getByRole('button', { name: 'Add STiX Apps' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
   // It has to be at rest before it is taken hold of: a box read on its way up is where the title no longer is.
   await expect.poll(() => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(792)
+  await atRest(sheet)
 
   const title = await sheet.getByRole('heading').boundingBox()
   const x = title!.x + title!.width / 2
   const y = title!.y + title!.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(x, y + 250, { steps: 10 })
+  // More than half of its height, which is where it lets go.
+  await page.mouse.move(x, y + 450, { steps: 10 })
   await page.mouse.up()
 
   await expect(sheet).toBeHidden()
@@ -227,20 +279,11 @@ test.describe('on a touch screen', () => {
     // What UI SDK asks before it chooses. Were it not so, this would be the mouse's test over again.
     expect(await page.evaluate(() => matchMedia('(hover: none) and (pointer: coarse)').matches)).toBe(true)
 
-    await page.getByRole('button', { name: 'Add this source' }).tap()
+    await page.getByRole('button', { name: 'Add STiX Apps' }).tap()
     const sheet = page.getByRole('dialog')
     await expect(sheet).toBeVisible()
     await expect(sheet).toHaveAttribute('data-driver', 'scroll-snap')
-    // At rest: a tenth of a second does not move it.
-    await expect
-      .poll(() =>
-        sheet.evaluate(async (element) => {
-          const before = element.getBoundingClientRect().top
-          await new Promise((resolve) => setTimeout(resolve, 100))
-          return element.getBoundingClientRect().top - before
-        })
-      )
-      .toBe(0)
+    await atRest(sheet)
 
     const title = await sheet.getByRole('heading').boundingBox()
     const x = title!.x + title!.width / 2

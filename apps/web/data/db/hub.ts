@@ -252,7 +252,6 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
       listing: toCatalogListing(entry),
       localized: {},
       screenshots: [],
-      flags: entry.flags,
       carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
     }
   }
@@ -266,7 +265,6 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
     localized: detail.localized,
     screenshots: detail.screenshots,
-    flags: entry.flags,
     carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
   }
 }
@@ -285,9 +283,11 @@ const toCarrierView = (
   ...(carrier.version === null ? {} : { version: carrier.version }),
   canonical: carrier.canonical,
   labels: carrier.labels,
+  kinds: asKinds(carrier.kinds),
   installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
   feedUrl: carrier.source.url,
-  ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl })
+  ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl }),
+  ...(carrier.size === null ? {} : { size: carrier.size })
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {

@@ -66,6 +66,101 @@ test('a store chosen from the settings leaves no sheet behind, and the page it a
   await expect(page).toHaveURL(/\/sources$/)
 })
 
+/** Get with a store chosen goes straight to it. No store is installed on any machine that runs this. */
+test.describe('Get with a store chosen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  const STORES = [
+    {
+      id: 'classic',
+      name: 'AltStore Classic',
+      link: 'altstore-classic://source?url=https%3A%2F%2Fstix.example%2Fapps.json'
+    },
+    { id: 'feather', name: 'Feather', link: 'feather://install/https://stix.example/delta.ipa' }
+  ] as const
+
+  for (const store of STORES) {
+    test(`opens ${store.name} from a row, and says so`, async ({ page, context, baseURL, browserName }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await context.addCookies([{ name: 'altshelf-store', value: store.id, url: baseURL! }])
+      const asked: string[] = []
+      page.on('request', (request) => asked.push(request.url()))
+      await page.goto('/')
+      await page.getByRole('main').getByRole('button', { name: 'Get Delta', exact: true }).first().tap()
+
+      await expect(page.locator('[data-slot="toast"]')).toContainText(`Opening ${store.name}…`)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      // Chromium tells of an address it hands to another app. WebKit says nothing of it.
+      if (browserName === 'chromium') {
+        await expect.poll(() => asked).toContain(store.link)
+      }
+    })
+  }
+
+  test('an app that store cannot install offers the one that can', async ({ page, context, baseURL, browserName }) => {
+    await context.addCookies([{ name: 'altshelf-store', value: 'sidestore', url: baseURL! }])
+    await page.goto('/apps/com.rileytestut.Clip')
+    const hero = page.locator('[data-slot="hero"]')
+    await expect(hero.getByText('Not available on SideStore')).toBeVisible()
+    await expect(hero.getByRole('button', { name: /^Get/ })).toHaveCount(0)
+
+    await hero.getByRole('button', { name: 'Switch to AltStore PAL' }).tap()
+    await expect(hero.getByRole('button', { name: 'Get Clip' })).toBeVisible()
+    // Safari gives no focus to a button that is pressed, so there is none to give back.
+    if (browserName === 'chromium') {
+      await expect(hero.getByRole('button', { name: 'Get Clip' })).toBeFocused()
+    }
+  })
+})
+
+/** The page a switch brings is made anew. What it has to say is said by a region that was there before it. */
+test('a store that cannot install the app is read out after the switch to it', async ({ page }) => {
+  await page.goto('/apps/com.rileytestut.Clip')
+  const news = page.locator('[data-slot="store-news"]')
+  await expect(news).toBeEmpty()
+
+  await chooseStore(page, 'SideStore')
+  await expect(page.locator('[data-slot="hero"]').getByText('Not available on SideStore')).toBeVisible()
+  await expect(news).toHaveText('Not available on SideStore')
+
+  await chooseStore(page, 'PAL')
+  await expect(page.locator('[data-slot="hero"]').getByRole('button', { name: 'Get Clip' })).toBeVisible()
+  await expect(news).toBeEmpty()
+})
+
+test('a store chosen in one tab is the other tab’s as well', async ({ page, context }) => {
+  await page.goto('/apps/com.rileytestut.Clip')
+  await expect(page.locator('[data-slot="hero"]').getByRole('button', { name: 'Get Clip' })).toBeVisible()
+  const other = await context.newPage()
+  await other.setViewportSize({ width: 1280, height: 900 })
+  await other.goto('/')
+  await chooseStore(other, 'SideStore')
+
+  await expect(page.locator('[data-slot="hero"]').getByText('Not available on SideStore')).toBeVisible()
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('SideStore')
+})
+
+test('a store chosen in another tab leaves a form as it was filled in', async ({ page, context }) => {
+  await page.goto('/submit')
+  await page.locator('form[data-slot="submit-form"][data-hydrated]').waitFor()
+  const address = page.getByLabel('Source URL')
+  await address.fill('https://apps.example/half-writ')
+  const other = await context.newPage()
+  await other.setViewportSize({ width: 1280, height: 900 })
+  await other.goto('/')
+  await chooseStore(other, 'SideStore')
+
+  // It says the store at once, and has asked for nothing.
+  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('SideStore')
+  await page.waitForTimeout(1000)
+  await expect(address).toHaveValue('https://apps.example/half-writ')
+
+  // The page behind it is the new store's once the form has gone.
+  const brought = page.waitForResponse((response) => response.request().headers()['rsc'] === '1')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await brought
+})
+
 /** The switch brings the page again with every control made anew, and a reader at a keyboard stays where they were. */
 test.describe('the focus after a store switch', () => {
   test.skip(({ browserName }) => browserName === 'webkit', 'Safari leaves buttons out of the Tab order')
@@ -265,7 +360,7 @@ test('the document boots with sensitive artwork blurred, with or without the scr
 test('a button carries the styles the preset gives it', async ({ page }) => {
   await page.goto('/sources/stix')
 
-  const button = page.getByRole('button', { name: 'Add this source' })
+  const button = page.getByRole('button', { name: 'Add STiX Apps' })
   const style = await button.evaluate((node) => {
     const computed = getComputedStyle(node)
     // Read both spellings: WebKit still reports these only under its own prefix, and the unprefixed lookup comes

@@ -27,6 +27,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
       ...(source.subtitle === undefined ? {} : { subtitle: source.subtitle }),
       ...(source.description === undefined ? {} : { description: source.description }),
       feedUrl: source.feedUrl,
+      hasPalApp: source.hasPalApp,
       apps: listings.map(toApiListing)
     })
   }

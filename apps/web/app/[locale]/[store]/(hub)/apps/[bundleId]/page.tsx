@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
+import type { Flag } from '@altshelf/constants/catalog'
+import type { Label } from '@altshelf/constants/labels'
 import { storesFor } from '@altshelf/constants/stores'
 import { AvailableFrom } from '@/components/storefront/available-from'
+import { GetButton } from '@/components/storefront/get-flow'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { NoticeGate } from '@/components/storefront/notice-gate'
 import { ShareButton } from '@/components/storefront/share-button'
@@ -14,9 +17,10 @@ import { tintStyle } from '@/lib/tint'
 import { HubChrome } from '@/modules/hub/chrome'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { storeOf } from '@/modules/shell/store-cookie'
-import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
-import { InstallActions } from '@/modules/storefront/install-actions'
+import { getActions } from '@/modules/storefront/get-actions'
+import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 
@@ -26,14 +30,15 @@ export const dynamic = 'error'
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
 
-/** The clients, in the `app` namespace's words. */
-const CLIENT_KEYS = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
-} as const
+/** The labels that warn, as the flag each stands for: a reader dismisses the notice of a flag once, on any page. */
+const FLAG_OF: Partial<Record<Label, Flag>> = { mature: 'nsfw', tweaked: 'tweaked', jailbreak: 'jailbreak' }
+
+/** The flags in the `notices` namespace's words. */
+const FLAG_WORDS = {
+  nsfw: 'flagNsfw',
+  tweaked: 'flagTweaked',
+  jailbreak: 'flagJailbreak'
+} as const satisfies Record<Flag, string>
 
 /** The `source` namespace's words for a trust level, for the ribbon's first badge. */
 const TRUST_KEYS = {
@@ -81,20 +86,10 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   const words = await getTranslations('source')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
-  const preferences = await getTranslations('settings')
-  // The reader's store (ADR 0048): Get is that store's own link, or the note where the store cannot install the app.
+  // The reader's store (ADR 0048).
   const store = storeOf(params.store)
-  const installable = store === 'all' || storesFor(app.listing.kinds).includes(store)
-  const unavailable =
-    store === 'all' ? null : (
-      <span data-slot='unavailable' className='text-body'>
-        {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
-      </span>
-    )
-
-  /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
-  const flagKeys: Record<string, string> = { nsfw: 'flagNsfw', tweaked: 'flagTweaked', jailbreak: 'flagJailbreak' }
-  const flagWords = app.flags.map((flag) => notices(flagKeys[flag] ?? flag))
+  const resolved = resolvedApp(app.listing.app, `/apps/${params.bundleId}`, app.carriers)
+  const get = await getActions({ target: appTarget(app.listing), resolved, store })
   const format = await getFormatter()
 
   const healthLabels: HealthLabels = {
@@ -106,6 +101,9 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
   // The recommended source is the canonical carrier, and its feed is what Get installs from. Every carrier is
   // listed under Available from with its own Get, because the same app from two sources is two downloads.
   const recommended = app.carriers.find((carrier) => carrier.canonical) ?? app.carriers[0]
+  // Its own warnings, and not the other copies': their rows say theirs.
+  const warnings = (recommended?.labels ?? []).flatMap((label) => FLAG_OF[label] ?? [])
+  const warningWords = warnings.map((flag) => notices(FLAG_WORDS[flag]))
   const moreFrom = recommended === undefined ? [] : await repository().listings(recommended.source.slug, store)
 
   // The publisher's own words, in the reader's language where the feed carries them, tagged with the language
@@ -114,24 +112,11 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
 
   const meta = [
     t('metaFree'),
-    ...storesFor(app.listing.kinds).map((store) => t(CLIENT_KEYS[store])),
+    ...storesFor(app.listing.kinds).map((store) => t(STORE_NAME_KEYS[store])),
     t('carriedBy', { count: app.carriers.length })
   ].join(' · ')
 
   const href = `/apps/${params.bundleId}`
-  const installTitle = words('installApp', { name: app.listing.app.name })
-  /** What Get hands over, on the header and on the bar a phone has once the header has gone. */
-  const get =
-    recommended === undefined
-      ? null
-      : {
-          feedUrl: recommended.feedUrl,
-          downloadUrl: recommended.downloadUrl,
-          label: words('get'),
-          title: installTitle,
-          store
-        }
-
   return (
     <HubChrome
       section='apps'
@@ -141,8 +126,9 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
           listing={app.listing}
           meta={meta}
           backHref='/apps'
-          actions={get === null ? null : installable ? <InstallActions {...get} tone='tint' /> : unavailable}
-          barAction={get === null || !installable ? undefined : <InstallActions {...get} />}
+          actions={get.actions}
+          note={get.note}
+          barAction={get.barAction}
           share={
             <ShareButton
               tone='tint'
@@ -157,16 +143,15 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
     >
       <AppDetailView
         listing={app.listing}
-        // §9 binds the hub as well as a source page. The flags are the union of the carrying sources', which is
-        // what the catalogue row already stores: an app is as flagged as the most flagged source offering it. They
-        // are the ribbon's Content badge, with the recommended source's trust before it, and one line under the
-        // ribbon explains them (2026-09-07).
+        // §9 binds the hub as well as a source page. What a reader is told is what the copy they get is labelled
+        // (ADR 0047): the ribbon's Content badge, with the recommended source's trust before it, and one line under the
+        // ribbon that explains them (2026-09-07).
         trustLabel={recommended === undefined ? undefined : words(TRUST_KEYS[recommended.source.trust])}
-        contentLabel={app.flags.length === 0 ? undefined : flagWords.join(' · ')}
+        contentLabel={warnings.length === 0 ? undefined : warningWords.join(' · ')}
         notices={
-          app.flags.length === 0 ? undefined : (
-            <NoticeGate notices={app.flags} dismissLabel={notices('dismiss')}>
-              {notices('summaryApp', { labels: format.list(flagWords) })}
+          warnings.length === 0 ? undefined : (
+            <NoticeGate notices={warnings} dismissLabel={notices('dismiss')}>
+              {notices('summaryApp', { labels: format.list(warningWords) })}
             </NoticeGate>
           )
         }
@@ -193,19 +178,14 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
             canonicalLabel={t('recommended')}
             healthLabels={healthLabels}
             labelWords={labelWordsOf(labels)}
-            installFor={(carrier) =>
-              installable ? (
-                <InstallActions
-                  feedUrl={carrier.feedUrl}
-                  downloadUrl={carrier.downloadUrl}
-                  label={words('get')}
-                  title={installTitle}
-                  store={store}
-                />
-              ) : (
-                unavailable
-              )
-            }
+            installFor={(carrier) => (
+              <GetButton
+                target={{ ...appTarget(app.listing, carrier.source.slug), kinds: carrier.kinds }}
+                resolved={resolvedApp(app.listing.app, carrier.installHref, [carrier])}
+                label={words('get')}
+                name={t('getFrom', { name: app.listing.app.name, source: carrier.source.name })}
+              />
+            )}
           />
         }
         moreFrom={

@@ -2,9 +2,11 @@ import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { GetButton } from '@/components/storefront/get-flow'
 import { washTop } from '@/lib/page-top'
 import { tintStyle } from '@/lib/tint'
 import { washArt } from '@/lib/wash-art'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * The lead of Apps and of a category: the featured apps as editorial cards in a paged strip, over the page wash.
@@ -20,7 +22,7 @@ interface HeroCarouselProps {
   /** The line over each card's title, in the caller's words: the app's category, or the shelf's own word. */
   eyebrowFor: (listing: Listing) => string
   hrefFor: (bundleId: string) => string
-  /** The pill's words. */
+  /** The word on each card's Get. */
   actionLabel: string
   /** What each label is called, in the reader's words. */
   labelWords: Readonly<Record<Label, string>>
@@ -54,7 +56,7 @@ export function HeroCarousel(props: HeroCarouselProps) {
               stretch={props.listings.length === 1}
               level={props.level ?? 2}
               eyebrow={props.eyebrowFor(listing)}
-              pill={props.actionLabel}
+              action={<GetButton target={appTarget(listing)} label={props.actionLabel} tone='clear' />}
               labelWords={props.labelWords}
               href={props.hrefFor(listing.app.bundleId)}
               revealLabel={props.revealLabel}

@@ -147,7 +147,7 @@ describe('news-card', () => {
       const view = render(
         <NewsCard
           item={WITH_LINK!}
-          app={<Lockup listing={DELTA} size={48} pill='View' labelWords={LABEL_WORDS} href='/apps/delta' />}
+          app={<Lockup listing={DELTA} size={48} labelWords={LABEL_WORDS} href='/apps/delta' />}
         />
       )
       const chin = view.container.querySelector('[data-slot="news-card-app"]')

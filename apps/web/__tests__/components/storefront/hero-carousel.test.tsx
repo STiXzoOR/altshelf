@@ -13,7 +13,7 @@ const props = {
   label: 'Featured',
   eyebrowFor: () => 'Featured',
   hrefFor: (bundleId: string) => `/apps/${bundleId}`,
-  actionLabel: 'View',
+  actionLabel: 'Get',
   labelWords: LABEL_WORDS
 }
 
@@ -26,6 +26,8 @@ describe('hero-carousel', () => {
     const strip = within(screen.getByRole('group', { name: 'Featured' }))
 
     expect(strip.getAllByRole('link')).toHaveLength(2)
+    // Clear glass: the key colour on a publisher's would vanish.
+    expect(strip.getByRole('button', { name: 'Get Delta' })).toHaveClass('material-clear', 'text-white')
     expect(view.container.querySelectorAll('[data-slot="editorial-card"][data-variant="expanded"]')).toHaveLength(2)
     expect(view.container.querySelector('[data-slot="shelf-dots"]')).not.toBeNull()
     // The wash measures against the chrome's root (`ambient.test.tsx`), so the section must not be its containing block.

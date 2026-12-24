@@ -22,7 +22,7 @@ const meta: Meta<typeof HeroCarousel> = {
     label: 'Featured',
     eyebrowFor: () => 'Featured',
     hrefFor: (bundleId) => `/apps/${bundleId}`,
-    actionLabel: 'View',
+    actionLabel: 'Get',
     labelWords: LABEL_WORDS,
     revealLabel: 'Show this artwork'
   }

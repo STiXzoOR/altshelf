@@ -5,13 +5,15 @@ import { Button } from '@altshelf/ui/components/button'
 import {
   createPopoverController,
   ResponsivePopover,
+  ResponsivePopoverTrigger
+} from '@altshelf/ui/components/responsive-popover'
+import {
   ResponsivePopoverBody,
   ResponsivePopoverClose,
   ResponsivePopoverContent,
   ResponsivePopoverDescription,
-  ResponsivePopoverTitle,
-  ResponsivePopoverTrigger
-} from '@altshelf/ui/components/responsive-popover'
+  ResponsivePopoverTitle
+} from '@altshelf/ui/components/responsive-popover-content'
 import { ColourfulPage } from './colourful-page'
 
 const words = (

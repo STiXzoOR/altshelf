@@ -13,7 +13,7 @@ import { render } from '../../helpers/render'
  */
 const MATURE: Listing = { ...DELTA, app: { ...DELTA.app, labels: ['mature'], sensitive: true } }
 
-const props = { listing: DELTA, eyebrow: 'Games', href: '/apps/delta', pill: 'View', labelWords: LABEL_WORDS } as const
+const props = { listing: DELTA, eyebrow: 'Games', href: '/apps/delta', labelWords: LABEL_WORDS } as const
 
 function slotIn(container: HTMLElement, slot: string): HTMLElement {
   const part = container.querySelector(`[data-slot="${slot}"]`)
@@ -38,8 +38,7 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
   })
 
   it('is one stretched link, with the action laid over it as a sibling', () => {
-    const { pill: _, ...rest } = props
-    const view = render(<EditorialCard {...rest} variant={variant} action={<button type='button'>Get</button>} />)
+    const view = render(<EditorialCard {...props} variant={variant} action={<button type='button'>Get</button>} />)
     const link = screen.getByRole('link')
 
     expect(link).toHaveAttribute('href', '/apps/delta')
@@ -48,13 +47,6 @@ describe.each(['expanded', 'today'] as const)('%s', (variant) => {
     expect(slotIn(view.container, 'lockup-action')).toHaveClass('relative', 'z-1')
     // The lockup leaves the link its corner of the card: a positioned row would lie over it.
     expect(slotIn(view.container, 'lockup')).toHaveClass('static')
-  })
-
-  it('shows the pill as words the link is pressed through', () => {
-    const view = render(<EditorialCard {...props} variant={variant} />)
-
-    expect(slotIn(view.container, 'lockup-action')).toHaveClass('pointer-events-none', 'material-clear')
-    expect(view.container.querySelector('button')).toBeNull()
   })
 
   it("protects its words with a shade at the foot, and frosts nothing but the pill's own ground", () => {

@@ -1,7 +1,9 @@
 import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { ItemGroup } from '@altshelf/ui/components/item'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * The apps of a page that is a list: one column of lockups on a phone, two from `sm` and three from `lg`,
@@ -16,6 +18,8 @@ interface LockupListProps {
   label: string
   /** The Get control's words, for every row. */
   getLabel: string
+  /** The source whose copies these are, on its own page. Without it Get takes the recommended copy. */
+  sourceSlug?: string | undefined
   /** Where a row goes. The bundle id is encoded, because feeds publish ids with characters a path must escape. */
   hrefFor: (bundleId: string) => string
   /** What each label is called, for every row. */
@@ -37,7 +41,7 @@ export function LockupList(props: LockupListProps) {
             listing={listing}
             size={56}
             rule
-            pill={props.getLabel}
+            action={<GetButton target={appTarget(listing, props.sourceSlug)} label={props.getLabel} />}
             labelWords={props.labelWords}
             href={props.hrefFor(listing.app.bundleId)}
             revealLabel={props.revealLabel}

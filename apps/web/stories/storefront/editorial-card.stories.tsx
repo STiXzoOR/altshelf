@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import { CLIP, DELTA, LABEL_WORDS, NEWS, PROVENANCE } from '@altshelf/constants/test-support/catalog'
-import { Button } from '@altshelf/ui/components/button'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { GetButton } from '@/components/storefront/get-flow'
 import { tintStyle } from '@/lib/tint'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * The one card with a picture and a headline: a hero, a Today card and what a source features. Toggle the scheme and
@@ -18,7 +19,7 @@ const meta: Meta<typeof EditorialCard> = {
     listing: DELTA,
     eyebrow: 'Games',
     href: '/apps/delta',
-    pill: 'View',
+    action: <GetButton target={appTarget(DELTA)} label='Get' tone='clear' />,
     labelWords: LABEL_WORDS,
     revealLabel: 'Show this artwork'
   },
@@ -60,12 +61,7 @@ export const AStory: Story = {
     title: NEWS[0]!.title,
     blurb: NEWS[0]!.caption,
     image: NEWS[0]!.imageUrl,
-    tint: tintStyle(NEWS[0]!.tint),
-    action: (
-      <Button variant='glass' size='pill'>
-        Get
-      </Button>
-    )
+    tint: tintStyle(NEWS[0]!.tint)
   }
 }
 

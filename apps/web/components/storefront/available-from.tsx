@@ -19,9 +19,8 @@ import { SourceIcon } from '@/components/storefront/source-icon'
  *
  * It is dressed as the lockup is, and carries the labels of its own copy, but it is not one: a lockup shows an app, and
  * this row shows a source. The row is not the link: the name goes to that carrier's page for the app, and the control
- * at the end is that carrier's own install sheet — the page builds it through `installFor`, because a component cannot
- * render the feature module that owns the deep links (ADR 0037). Without `installFor` the control is a link to the same
- * page, which is what a story shows. The row also carries a health dot with its own tooltip, and a link wrapping a
+ * at the end is that carrier's own Get, which the page makes through `installFor`, because only it knows what the carrier
+ * hands over. Without `installFor` the control is a link to the same page, which is what a story shows. The row also carries a health dot with its own tooltip, and a link wrapping a
  * button is invalid markup, which is the other reason the row itself is not a link.
  */
 interface AvailableFromProps {
@@ -34,7 +33,7 @@ interface AvailableFromProps {
   healthLabels: HealthLabels
   /** What each label is called. */
   labelWords: Readonly<Record<Label, string>>
-  /** The install control for one carrier — the page's install sheet, given that carrier's feed. */
+  /** The install control for one carrier — the page's Get, for that carrier's copy. */
   installFor?: ((carrier: CarrierView) => React.ReactNode) | undefined
   className?: string | undefined
 }

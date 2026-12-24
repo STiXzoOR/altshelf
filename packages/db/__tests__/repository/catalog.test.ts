@@ -358,6 +358,23 @@ describe('catalog.carriers', () => {
     })
   })
 
+  it('returns each carrier’s kinds and size beside its address', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'official.example', 'official')
+      await givenSource(db, 'community.example', 'community')
+      const app = { bundleId: 'com.example.app', name: 'Example' }
+      await db.insert(appsTable).values({ sourceId: 'official.example', ...app, kinds: ['ipa'], size: 217_000_000 })
+      await db.insert(appsTable).values({ sourceId: 'community.example', ...app, kinds: ['pal'] })
+      await recomputeCatalog(db, ['com.example.app'])
+
+      const rows = await catalog.carriers(db, 'com.example.app')
+
+      // The catalogue's own row holds the union of these, which no one copy can promise.
+      expect(rows.map((row) => row.kinds)).toEqual([['ipa'], ['pal']])
+      expect(rows.map((row) => row.size)).toEqual([217_000_000, null])
+    })
+  })
+
   it('labels each copy by its own source', async () => {
     await withTestDb(async (db) => {
       await given(db)

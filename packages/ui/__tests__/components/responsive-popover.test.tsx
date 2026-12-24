@@ -6,13 +6,15 @@ import { axe } from 'vitest-axe'
 import {
   createPopoverController,
   ResponsivePopover,
+  ResponsivePopoverTrigger
+} from '@altshelf/ui/components/responsive-popover'
+import {
   ResponsivePopoverBody,
   ResponsivePopoverClose,
   ResponsivePopoverContent,
   ResponsivePopoverDescription,
-  ResponsivePopoverTitle,
-  ResponsivePopoverTrigger
-} from '@altshelf/ui/components/responsive-popover'
+  ResponsivePopoverTitle
+} from '@altshelf/ui/components/responsive-popover-content'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 
 const PHONE = { width: 390, height: 844 }
@@ -45,6 +47,8 @@ interface PageProps {
   onOpenChange?: (open: boolean) => void
   /** Opens it from code as the page mounts, for the first row. */
   isOpenedAtOnce?: boolean
+  /** The rows are inside the popover, and need no controller. */
+  isInside?: boolean
 }
 
 /** One popover for a list of rows, as the Get flow has, whose rows can leave while it is open. */
@@ -59,13 +63,16 @@ function Page(props: PageProps) {
     }
   }, [controller, isOpenedAtOnce])
 
+  const isInside = props.isInside === true
+  const list = rows.map((row) => (
+    <ResponsivePopoverTrigger key={row} {...(isInside ? {} : { controller })} payload={row}>
+      {row}
+    </ResponsivePopoverTrigger>
+  ))
+
   return (
     <div>
-      {rows.map((row) => (
-        <ResponsivePopoverTrigger key={row} controller={controller} payload={row}>
-          {row}
-        </ResponsivePopoverTrigger>
-      ))}
+      {isInside ? null : list}
       <button type='button' data-testid='remove' onClick={() => setRows(rows.filter((row) => row !== 'Beta'))}>
         Remove
       </button>
@@ -73,6 +80,7 @@ function Page(props: PageProps) {
         controller={controller}
         {...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange })}
       >
+        {isInside ? list : null}
         <ResponsivePopoverContent<string> closeLabel='Schließen'>
           {({ payload }) => (
             <>
@@ -137,6 +145,34 @@ describe('its shell', () => {
     expect(await screen.findByRole('dialog')).toHaveClass('phone:w-auto', 'phone:max-w-none')
   })
 
+  it('takes the padding of the popover beside a button only, and a place for its Close wherever it is', async () => {
+    const show = async (device: typeof PHONE | typeof DESKTOP) => {
+      stubScreen(device)
+      const view = render(
+        <ResponsivePopover>
+          <ResponsivePopoverTrigger>Get</ResponsivePopoverTrigger>
+          <ResponsivePopoverContent closeLabel='Schließen' className='p-5' closeClassName='top-8.5'>
+            {words}
+          </ResponsivePopoverContent>
+        </ResponsivePopover>
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Get' }))
+      const popup = await screen.findByRole('dialog')
+      const seen = { popup: popup.className, close: screen.getByRole('button', { name: 'Schließen' }).className }
+      view.unmount()
+      return seen
+    }
+
+    const sheet = await show(PHONE)
+    // A sheet pads what is in it itself, under its grabber.
+    expect(sheet.popup).not.toContain('p-5')
+    expect(sheet.close).toContain('top-8.5')
+    expect(sheet.close).not.toContain('top-4')
+    const popover = await show(DESKTOP)
+    expect(popover.popup).toContain('p-5')
+    expect(popover.close).toContain('top-8.5')
+  })
+
   it("renders into a portal, never inside its trigger's tree", async () => {
     expect((await open()).closest('[data-testid=host]')).toBeNull()
   })
@@ -154,16 +190,22 @@ describe('its shell', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Get' })).toHaveFocus())
   })
 
-  it('has a Close as a sheet, as every sheet does, and none as a popover', async () => {
-    stubScreen(PHONE)
+  it.each([
+    ['a sheet', PHONE],
+    ['a popover', DESKTOP]
+  ])('has a Close in its corner as %s, that a finger finds', async (_name, device) => {
+    stubScreen(device)
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Schließen' }))
+    const close = screen.getByRole('button', { name: 'Schließen' })
+
+    expect(close).toHaveClass('absolute', 'after:-inset-1.5')
+    expect(screen.getByRole('heading', { name: 'Choose a store' })).toHaveClass('pe-10')
+    await userEvent.click(close)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('leaves a popover to Escape and a press outside it', async () => {
+  it('closes a popover on Escape too', async () => {
     await open()
-    expect(screen.queryByRole('button', { name: 'Schließen' })).toBeNull()
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -182,18 +224,21 @@ describe('its shell', () => {
 })
 
 describe('one popover for many triggers', () => {
-  it('closes when the button that opened it is pressed again', async () => {
-    const onOpenChange = vi.fn()
-    render(<Page onOpenChange={onOpenChange} />)
-    await userEvent.click(rowButton('Beta'))
-    await screen.findByRole('dialog', { name: 'Get Beta' })
+  it.each([false, true])(
+    'closes when the button that opened it is pressed again, with the rows inside it: %s',
+    async (isInside) => {
+      const onOpenChange = vi.fn()
+      render(<Page onOpenChange={onOpenChange} isInside={isInside} />)
+      await userEvent.click(rowButton('Beta'))
+      await screen.findByRole('dialog', { name: 'Get Beta' })
 
-    await userEvent.click(rowButton('Beta'))
+      await userEvent.click(rowButton('Beta'))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await later()
-    expect(onOpenChange.mock.calls).toEqual([[true], [false]])
-  })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await later()
+      expect(onOpenChange.mock.calls).toEqual([[true], [false]])
+    }
+  )
 
   it("is taken over by another row's button, without closing", async () => {
     const onOpenChange = vi.fn()
@@ -237,12 +282,14 @@ describe('one popover for many triggers', () => {
   })
 
   it.each([
-    ['a sheet', PHONE],
-    ['a popover', DESKTOP]
-  ])('as %s closes once when its row leaves the page', async (_name, device) => {
+    ['a sheet', PHONE, false],
+    ['a popover', DESKTOP, false],
+    ['a sheet around its rows', PHONE, true],
+    ['a popover around its rows', DESKTOP, true]
+  ])('as %s closes once when its row leaves the page', async (_name, device, isInside) => {
     stubScreen(device)
     const onOpenChange = vi.fn()
-    render(<Page onOpenChange={onOpenChange} />)
+    render(<Page onOpenChange={onOpenChange} isInside={isInside} />)
     await userEvent.click(rowButton('Beta'))
     await screen.findByRole('dialog', { name: 'Get Beta' })
 
