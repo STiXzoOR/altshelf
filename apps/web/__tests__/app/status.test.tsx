@@ -49,17 +49,18 @@ describe('/status', () => {
     expect(screen.getByRole('main').textContent).not.toMatch(/\bago\b|today|yesterday/i)
   })
 
-  it('has three figures: every source, the working ones and the ones not responding', async () => {
+  it('has three figures: every source, the working ones and the ones that couldn’t be read', async () => {
     render(await Status(params))
 
     expect(figure('Sources')).toHaveTextContent('1,285')
     expect(figure('Working')).toHaveTextContent('1,174')
-    expect(figure('Not responding')).toHaveTextContent('2')
+    expect(figure('Couldn’t be read')).toHaveTextContent('2')
+    expect(figure('Couldn’t be read')).toHaveTextContent('at the last check')
   })
 
   it('lists each source with what happened and when it was last read, and leads to its page', async () => {
     render(await Status(params))
-    const table = within(screen.getByRole('table', { name: 'Not responding' }))
+    const table = within(screen.getByRole('table', { name: 'Couldn’t be read' }))
     const rows = table.getAllByRole('row')
 
     expect(
@@ -78,7 +79,7 @@ describe('/status', () => {
 
   it('is a real table wherever it has columns, so it is read aloud as one', async () => {
     render(await Status(params))
-    const table = screen.getByRole('table', { name: 'Not responding' })
+    const table = screen.getByRole('table', { name: 'Couldn’t be read' })
 
     for (const part of [table, ...table.querySelectorAll('tr, tbody, th, td')]) {
       expect(part.className.split(/\s+/).filter((name) => /^(?:block|grid|flex)$/.test(name))).toEqual([])
