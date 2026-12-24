@@ -11,18 +11,33 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   reload.mockClear()
   vi.unstubAllGlobals()
 })
 
 /** The offline page stands at the address that was asked for, so opening that address is a reload. */
 describe('the way back from the offline page', () => {
-  it('opens the page that was asked for as soon as the network is back', () => {
+  it('opens the page that was asked for once the network has been back for a second', () => {
+    vi.useFakeTimers()
     render(<OfflineRetry label='Try again' />)
+    fireEvent(window, new Event('online'))
+    vi.advanceTimersByTime(999)
     expect(reload).not.toHaveBeenCalled()
 
-    fireEvent(window, new Event('online'))
+    vi.advanceTimersByTime(1)
     expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('stays where a network comes and goes, so it never takes the place of a link that was pressed', () => {
+    vi.useFakeTimers()
+    render(<OfflineRetry label='Try again' />)
+    for (const name of ['online', 'offline', 'online', 'offline']) {
+      fireEvent(window, new Event(name))
+    }
+    vi.advanceTimersByTime(5000)
+
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('opens it on a press too, because one lost connection brings no event', async () => {
@@ -33,8 +48,12 @@ describe('the way back from the offline page', () => {
   })
 
   it('listens no more once the page is gone', () => {
-    render(<OfflineRetry label='Try again' />).unmount()
+    vi.useFakeTimers()
+    const view = render(<OfflineRetry label='Try again' />)
     fireEvent(window, new Event('online'))
+    view.unmount()
+    fireEvent(window, new Event('online'))
+    vi.advanceTimersByTime(5000)
 
     expect(reload).not.toHaveBeenCalled()
   })
