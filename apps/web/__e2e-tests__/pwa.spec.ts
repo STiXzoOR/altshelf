@@ -787,6 +787,30 @@ test.describe('a new deployment', () => {
     await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
   })
 
+  test('takes the place of a kept page though the browser stopped the worker while it asked', async ({
+    page,
+    context
+  }) => {
+    await page.clock.install()
+    server.deploy('next')
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByText('Showing what you saw last')).toBeVisible()
+
+    server.stall(DELTA)
+    const before = server.asked.length
+    await context.setOffline(false)
+    await expect.poll(() => server.asked.slice(before)).toContain(DELTA)
+    const debug = await context.newCDPSession(page)
+    await debug.send('ServiceWorker.enable')
+    await debug.send('ServiceWorker.stopAllWorkers')
+    server.resume()
+
+    // As long as the page waits for a worker that says nothing.
+    await page.clock.fastForward(30_000)
+    await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+  })
+
   test('leaves a kept page alone that is still the same', async ({ page, context }) => {
     await context.setOffline(true)
     await page.reload()

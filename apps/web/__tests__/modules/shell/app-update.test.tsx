@@ -564,6 +564,24 @@ describe('a kept page that was shown', () => {
     }
   })
 
+  it('is asked for again where the worker never answers, because the browser has stopped it', async () => {
+    vi.useFakeTimers()
+    try {
+      worker().isKept = true
+      worker().hasNewer = () => (worker().was('RENEW') === 1 ? new Promise<boolean>(() => {}) : true)
+      render(at('/'))
+      await act(async () => await vi.advanceTimersByTimeAsync(20_000))
+      // A slow network is not a silent worker.
+      expect(worker().was('RENEW')).toBe(1)
+      await act(async () => await vi.advanceTimersByTimeAsync(20_000))
+
+      expect(worker().was('RENEW')).toBe(2)
+      expect(reload).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each([
     ['the network has gone again', () => void vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)],
     ['the reader has gone to another page', (view: ReturnType<typeof render>) => view.rerender(at('/apps'))]

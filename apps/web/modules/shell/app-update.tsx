@@ -276,6 +276,14 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
 const ASK_AGAIN_MS = 1000
 const ASK_AGAIN_AT_MOST_MS = 60 * 1000
 
+/** A browser can stop a worker in the middle of its work, and then nobody answers. */
+const SILENT_MS = 30 * 1000
+
+const silence = (): Promise<string> =>
+  new Promise((resolve) => {
+    setTimeout(() => resolve('unanswered'), SILENT_MS)
+  })
+
 /** `focusin` for a screen reader, which moves the focus without a key the page hears. */
 const TOUCHES = ['scroll', 'pointerdown', 'keydown', 'focusin'] as const
 
@@ -304,7 +312,7 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
     if (!navigator.onLine || container.controller === null || isSaid) {
       return
     }
-    const answer = await ask(container.controller, { type: 'RENEW', page, deployment })
+    const answer = await Promise.race([ask(container.controller, { type: 'RENEW', page, deployment }), silence()])
     if (isSaid || signal.aborted) {
       return
     }
