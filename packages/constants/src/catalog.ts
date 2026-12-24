@@ -97,9 +97,9 @@ export interface SourceView {
 
 /** What else is in a source, which decides the stores that take it (`canAddSource`). */
 export interface SourceContents {
-  /** Whether any app in it carries a marketplace identifier. */
+  /** Whether any app in it is a PAL app: it carries a marketplace identifier, or it installs as PAL. */
   hasPalApp: boolean
-  /** Whether any app in it carries none. */
+  /** Whether any app in it is not. */
   hasOtherApp: boolean
 }
 

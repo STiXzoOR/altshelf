@@ -34,6 +34,8 @@ readers use them. The user's answer on 2026-10-19 was "yes of course".
   AltStore and SideStore do it in `FetchSourceOperation.verify`, Feather in `ASRepository.App.init`. All of it is from
   their code, and none of it was tried on a device.
 
+- An app that installs as PAL counts as one with an identifier. A row written before identifiers were kept has none
+  until its feed is read again, and a source that no longer answers keeps such rows.
 - Feather's links are https only.
 - Classic is addressed as `altstore-classic://`, which it answers from version 2.2.
 

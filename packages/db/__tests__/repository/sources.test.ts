@@ -70,6 +70,18 @@ describe('sources.bySlug', () => {
     })
   })
 
+  it('takes an app that installs as PAL for a PAL app where its identifier was never stored', async () => {
+    await withTestDb(async (db) => {
+      await seed(db, { id: 'old.example', slug: 'old' })
+      const old = { sourceId: 'old.example', name: 'Old', marketplaceId: null }
+      await db.insert(appsTable).values({ ...old, bundleId: 'com.clip', kinds: ['pal'] })
+      expect(await sources.bySlug(db, 'old')).toMatchObject({ hasPalApp: true, hasOtherApp: false })
+
+      await db.insert(appsTable).values({ ...old, bundleId: 'com.delta', kinds: ['ipa'] })
+      expect(await sources.bySlug(db, 'old')).toMatchObject({ hasPalApp: true, hasOtherApp: true })
+    })
+  })
+
   describe('when it last showed a sign of life', () => {
     const day = (date: string) => new Date(`${date}T00:00:00.000Z`)
     const read = (db: TestDatabase, values: Partial<typeof sourcesTable.$inferInsert>) =>

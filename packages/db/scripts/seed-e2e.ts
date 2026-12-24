@@ -39,6 +39,8 @@ const MATURE_ID = 'midnight.example/apps.json'
  * (`canAddSource`), as it would in life.
  */
 const MARKET_ID = 'clip.example/apps.json'
+/** Where Classic and SideStore get Delta, for the same reason: they refuse a source with a PAL app in it. */
+const CLASSICS_ID = 'delta.example/apps.json'
 /**
  * The second source's apps. It features all but the first, which has a picture and so may stand on a card alone: no app
  * stands on two of Today's cards.
@@ -105,7 +107,19 @@ await db.insert(sourcesTable).values([
     url: `https://${MARKET_ID}`,
     trust: 'community',
     flags: [],
-    name: 'Clip Market',
+    name: 'Clip Kiosk',
+    featuredApps: [],
+    appCount: 1,
+    status: 'ok',
+    lastFetchedAt: new Date('2026-09-03T00:00:00.000Z')
+  },
+  {
+    id: CLASSICS_ID,
+    slug: 'classics',
+    url: `https://${CLASSICS_ID}`,
+    trust: 'community',
+    flags: [],
+    name: 'Classics Kiosk',
     featuredApps: [],
     appCount: 1,
     status: 'ok',
@@ -200,6 +214,15 @@ await db.insert(appsTable).values([
     name: 'Clip',
     category: 'utilities',
     kinds: ['pal'],
+    beta: false,
+    screenshots: []
+  },
+  {
+    sourceId: CLASSICS_ID,
+    bundleId: 'com.rileytestut.Delta',
+    name: 'Delta',
+    category: 'games',
+    kinds: ['ipa'],
     beta: false,
     screenshots: []
   },

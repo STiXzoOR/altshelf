@@ -147,10 +147,19 @@ const holdsApp = (condition: SQL) =>
     Boolean
   )
 
+/**
+ * An app with a marketplace identifier, or one that installs as PAL.
+ *
+ * The identifier is what the clients ask for. The kind stands in for it in a row written before identifiers were kept,
+ * which is every row until its feed is read again, and a source that no longer answers keeps such rows. The rule bends
+ * only for a PAL app whose feed gives it no identifier, which PAL would refuse: no known feed has one.
+ */
+const isPalApp = sql`(${appsTable.marketplaceId} is not null or ${overlaps(appsTable.kinds, ['pal'])})`
+
 /** What else is in a source, in a query that has `sources` in it. */
 export const sourceContents = {
-  hasPalApp: holdsApp(sql`${appsTable.marketplaceId} is not null`),
-  hasOtherApp: holdsApp(sql`${appsTable.marketplaceId} is null`)
+  hasPalApp: holdsApp(isPalApp),
+  hasOtherApp: holdsApp(sql`not ${isPalApp}`)
 }
 
 /** What a search engine is told of a source. */
