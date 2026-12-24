@@ -20,9 +20,18 @@ export const SHEET_CLASSNAME = [
   // The 8 under it. UI SDK leaves a bottom margin out of the resting place, so it is a `transform`, and it grows with the
   // sheet's own progress, or the last of a sheet that has left would still be on the screen.
   '[--drawer-lift:0px] data-[side=bottom]:[--drawer-lift:calc(var(--drawer-inset)*-1)]',
+  // What the on-screen keyboard leaves to see. While a reader has zoomed in there is no such limit: UI SDK does not lift
+  // the sheet over the keys then, and a short one would be at the foot of the page, where a finger cannot bring it. The
+  // part on screen is narrower than the page only in a zoom. Under 160 the head makes way for the field.
+  'in-data-keyboard:[--drawer-room:calc(var(--visual-viewport-height)+max(0px,100vw-var(--visual-viewport-width)-1px)*99)] in-data-keyboard:[--drawer-head:max(0px,calc((var(--drawer-room)-var(--spacing)*40)*99))]',
+  // With the keyboard up it fits in what is left to see, with its 8 over it: `dvh` does not know of a keyboard,
+  // so the height is what UI SDK measures and writes on the viewport around the sheet. Safari floats its own bars between
+  // that and the keys, and the sheet goes on under them with nothing in that part. The 120 is as far as UI SDK's viewport
+  // goes under the screen, its private `toolbarBleed`. It does not grow with the progress, or a pull would lag the finger.
+  'in-data-keyboard:data-[side=bottom]:max-h-[calc(min(var(--drawer-content-max-height),var(--drawer-room)-var(--drawer-inset))+var(--drawer-under))] in-data-keyboard:data-[side=bottom]:pb-(--drawer-under) in-data-keyboard:data-[side=bottom]:[--drawer-lift:0px] [--drawer-under:0px] in-data-keyboard:data-[side=bottom]:[--drawer-under:--spacing(30)]',
   // A sheet with another open above it steps back: a twentieth smaller for each, and four steps higher. A layer over it
   // dims it, because a filter would put its glass out.
-  'origin-top transform-[translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)-var(--drawer-stack,0)*var(--spacing)*4))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:after:pointer-events-none data-nested-open:after:absolute data-nested-open:after:inset-0 data-nested-open:after:rounded-[inherit] data-nested-open:after:bg-black/15'
+  'origin-top transform-[translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)-var(--drawer-stack,0)*var(--spacing)*4+var(--drawer-under)))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden data-nested-open:after:pointer-events-none data-nested-open:after:absolute data-nested-open:after:inset-0 data-nested-open:after:rounded-[inherit] data-nested-open:after:bg-black/15'
 ].join(' ')
 
 /**
@@ -47,5 +56,13 @@ export const SHEET_DESCRIPTION_CLASSNAME = 'text-sm text-balance text-muted-fore
 
 export const SHEET_HEADER_CLASSNAME =
   'flex shrink-0 flex-col gap-0.5 p-4 pb-0 group-data-[side=bottom]/drawer-popup:text-center group-data-[side=top]/drawer-popup:text-center md:gap-1.5 md:text-start'
+
+/** With so little room over the keyboard that a field would not fit under it, a form's head is gone, to the eye alone. */
+export const SHEET_HEAD_GIVES_WAY_CLASSNAME =
+  'in-data-keyboard:max-h-(--drawer-head) in-data-keyboard:overflow-hidden in-data-keyboard:pt-[min(var(--spacing)*4,var(--drawer-head))]'
+
+/** The body of a form in a sheet leaves the Close its corner once the head has gone. */
+export const SHEET_BODY_GIVES_WAY_CLASSNAME =
+  'in-data-keyboard:pe-[max(var(--spacing)*4,calc(var(--spacing)*14-var(--drawer-head)))]'
 
 export const SHEET_FOOTER_CLASSNAME = 'mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0'

@@ -28,5 +28,11 @@ sheet does. UI SDK leaves a bottom margin out of the resting place, so the 8 und
 the sheet's own progress. A sheet under another is darkened by a layer over it, where the registry has a `brightness`
 filter: a filter would put the glass out.
 
+With the on-screen keyboard up it is no taller than what is left to see, by the `data-keyboard` and
+`--visual-viewport-height` that UI SDK writes on the viewport around it. It goes on 120px under Safari's floating bars,
+as far as that viewport does, or the page would show between the sheet and the keys. While a reader has zoomed in it
+keeps its full height: UI SDK does not lift it then, and a short one would be out of reach. Where under 160px are left,
+as on a phone on its side, a form's head makes way for its field.
+
 **Revert when:** the registry adopts a shared backdrop of its own, or exposes the backdrop for configuration. Until then
 this is a deliberate divergence, not a missed upgrade.

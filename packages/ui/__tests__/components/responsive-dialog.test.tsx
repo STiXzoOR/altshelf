@@ -348,6 +348,40 @@ describe('what each shell adds', () => {
   })
 })
 
+describe('where the focus goes as it opens', () => {
+  const tree = (isOpen: boolean) => (
+    <ResponsiveDialog open={isOpen}>
+      <ResponsiveDialogContent closeLabel='Schließen' initialFocus='content'>
+        <ResponsiveDialogTitle>Submit</ResponsiveDialogTitle>
+        <ResponsiveDialogBody>
+          <input aria-label='Address' />
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+
+  it('a sheet told to keep the focus has it itself, so no keyboard comes under it on its way up', async () => {
+    stubScreen({ width: PHONE })
+    const view = render(tree(false))
+    view.rerender(tree(true))
+
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+  })
+
+  it('a dialog has no way up, and its first field has the focus at once whatever a sheet is told', async () => {
+    stubScreen({ width: DESKTOP })
+    const focused: (string | null)[] = []
+    const note = (event: FocusEvent) => focused.push((event.target as Element).getAttribute('aria-label'))
+    document.addEventListener('focusin', note)
+    const view = render(tree(false))
+    view.rerender(tree(true))
+
+    await waitFor(() => expect(screen.getByLabelText('Address')).toHaveFocus())
+    document.removeEventListener('focusin', note)
+    expect(focused).toEqual(['Address'])
+  })
+})
+
 describe('preventOutsideClose', () => {
   it('routes every close through one handler rather than letting the primitive dismiss', async () => {
     stubScreen({ width: DESKTOP })

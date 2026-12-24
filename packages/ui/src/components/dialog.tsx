@@ -104,6 +104,8 @@ function DialogContent({
         render={slotted('div', slot, render)}
         className={cn(
           'fixed top-1/2 start-1/2 z-50 flex max-h-[calc(100dvh-var(--spacing)*8)] w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-4xl p-6 text-sm text-popover-foreground outline-none sm:max-w-md',
+          // In the middle of what the on-screen keyboard leaves, which UI SDK measures: `dvh` does not know of a keyboard.
+          'data-keyboard:top-[calc(var(--visual-viewport-top)+var(--visual-viewport-height)/2)] data-keyboard:max-h-[calc(var(--visual-viewport-height)-var(--spacing)*8)]',
           surface === 'glass' && 'material-glass-thick',
           OVERLAY_ZOOM_CLASSNAME,
           OVERLAY_UNDER_CLASSNAME,
