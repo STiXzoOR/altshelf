@@ -102,7 +102,8 @@ describe('a screen that becomes another class', () => {
 
   it('opens in the right shell on a page that comes from the server with it open', async () => {
     stubScreen({ width: PHONE })
-    const container = document.body.append(document.createElement('div'))
+    const container = document.createElement('div')
+    document.body.append(container)
     container.innerHTML = renderToString(<Form />)
     render(<Form />, { container, hydrate: true })
 
