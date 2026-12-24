@@ -149,6 +149,12 @@ describe('/about under the App Store layout', () => {
     }
   })
 
+  it('says in both languages when the sources are answered, and that the limit is theirs too', () => {
+    for (const messages of [english, german]) {
+      expect(messages.about.apiSearch).toMatch(/\bsources\b.*\bstore\b.*\blimit\b.*\bsourcesTotal\b.*\b0\b/)
+    }
+  })
+
   it('names every parameter of the search in German too', () => {
     const parameters = Object.keys(searchQuerySchema.shape)
 
