@@ -2695,6 +2695,10 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 
 ### Task 41: Opening — the toast and the pill's spinner
 
+**Owed here (2026-12-24).** The guide's five store rows (`GuideStores` in `apps/web/modules/hub/guide.tsx`) lead nowhere
+yet. Once `homeOf` exists, link each row to its store's own address: step 1 tells the reader that the store's website
+says how to set it up.
+
 **Files.**
 
 - Modify: `apps/web/components/storefront/get-flow.tsx`, `packages/constants/src/stores.ts`, and the `get` messages in
@@ -3341,7 +3345,7 @@ has its line to the guide only where the title's pill opens it (amendment 39).
 ### Task 53: source health
 
 **As built (2026-12-24).** A page is kept until the next deployment, so it says "Checked 23 December 2026 at 20:45 UTC"
-where the tests below say "12 minutes ago". It names other people's sources in public, so three things differ from the
+where the tests below say "12 minutes ago". It names other people's sources in public, so these things differ from the
 text below, each because the text claimed more than was seen:
 
 - The third column is "Last read", with the date of the newest fetch that worked, or "Not read yet". Most of the failing
@@ -3349,11 +3353,15 @@ text below, each because the text claimed more than was seen:
 - `gone` is "The source's address couldn't be found." and `unreadable` "What the address sent doesn't read as an
   AltStore source.": the first does not know that the address is gone for good, nor the second that it was ever a
   source.
-- A source no run has asked yet is counted in the total and is not listed as failing.
+- A source no run has asked yet is counted in the total and is not listed as failing. "Every source could be read" is
+  said only when all of them were; otherwise it is "No source failed at the last check."
+- The heading, the tile and the table say "Couldn't be read" and not "Not responding": most of the sources listed did
+  answer, with an error or with something that is no feed.
+- `too-large:` is `unknown` and not `unreadable`: such a feed is refused for its size and nobody looked at it.
 
 `lastReachedAt` was Task 49's, which is not built. The repository has `sources.withLastReached`, one query for all of
-them. It counts `unchanged` as well as `ok`: a feed that has not changed was read. Task 49's own query has to do the
-same.
+them, which stops at each source's newest fetch that worked. It counts `unchanged` as well as `ok`: a feed that has not
+changed was read. Task 49's own query has to do the same.
 
 **Files.**
 
