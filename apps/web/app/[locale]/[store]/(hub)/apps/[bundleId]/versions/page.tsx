@@ -33,10 +33,12 @@ export async function generateMetadata(
     return {}
   }
   const t = await getTranslations('source')
+  // Whose versions these are, as the page itself has it.
+  const source = (app.carriers.find((carrier) => carrier.canonical) ?? app.carriers[0])?.source
 
   return pageMetadata({
     title: t('metaVersionsTitle', { app: app.listing.app.name }),
-    description: t('metaVersions', { app: app.listing.app.name, name: app.carriers[0]?.source.name ?? '' }),
+    description: t('metaVersions', { app: app.listing.app.name, name: source?.name ?? '' }),
     canonical: `/apps/${encodeURIComponent(app.listing.app.bundleId)}/versions`,
     isMature: app.listing.app.sensitive
   })

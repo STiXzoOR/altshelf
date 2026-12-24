@@ -38,8 +38,9 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
 }
 
 /**
- * Every app one source carries (§19.7): the title with the search field, then the lockup grid, narrowed in place
- * by `?q=` with no request. The rows are in the HTML; the field only decides which of them a reader sees.
+ * Every app one source carries (§19.7): the way back to the source, its name over the title, then the lockup grid,
+ * narrowed in place by `?q=` with no request. The rows are in the HTML; the query only decides which of them a reader
+ * sees. The field for it is the sidebar's, so a phone has none.
  */
 export default async function AppsPage(props: PageProps<'/[locale]/[store]/sources/[slug]/apps'>) {
   const params = await props.params
@@ -67,7 +68,12 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       section='apps'
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
-          <PageTitle title={nav('apps')} accessory={<StorePill known={storeOf(params.store)} />} />
+          <PageTitle
+            title={nav('apps')}
+            eyebrow={source.name}
+            back={{ href: `/sources/${source.slug}`, label: t('back') }}
+            accessory={<StorePill known={store} />}
+          />
         </div>
       }
     >

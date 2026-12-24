@@ -10,9 +10,11 @@ import { repository } from '@/data/repository'
 import { breadcrumbs } from '@/modules/seo/structured-data'
 import { sourceAppTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { appTarget } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
+import { shelfOf } from '@/modules/storefront/source-shelf'
 import { VersionList } from '@/modules/storefront/version-list'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -59,7 +61,10 @@ export default async function VersionsPage(
     notFound()
   }
 
-  const versions = await catalog.versions(source.slug, bundleId)
+  const [versions, shelf] = await Promise.all([
+    catalog.versions(source.slug, bundleId),
+    shelfOf(source, storeOf(params.store))
+  ])
   const t = await getTranslations('source')
   const labels = await getTranslations('labels')
   const back = await getTranslations('app')
@@ -70,11 +75,11 @@ export default async function VersionsPage(
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={source.appCount}
+      appCount={shelf.count}
       section='apps'
       hero={
         <div className={cn('mx-auto flex max-w-(--measure) flex-col gap-4', PAGE_TITLE_INSET)}>
-          <PageTitle title={t('versionHistory')} back={{ href, label: back('back') }} />
+          <PageTitle title={t('versionHistory')} eyebrow={source.name} back={{ href, label: back('back') }} />
           <Lockup
             size={64}
             listing={detail.listing}
