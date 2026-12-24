@@ -1,8 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server'
-import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
+import type { Flag, Listing } from '@altshelf/constants/catalog'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { CategoryChip } from '@/components/storefront/category-chip'
-import { CategoryTile } from '@/components/storefront/category-tile'
 import { EmptyState } from '@/components/storefront/empty-state'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
@@ -15,7 +14,8 @@ import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import type { CategoryScope } from '@/data/hub-types'
-import { categoryHref, categoryIcon, categoryKey, categoryTint, listedCategories } from '@/modules/hub/categories'
+import { categoryHref, categoryKey, listedCategories } from '@/modules/hub/categories'
+import { CategoryTiles } from '@/modules/hub/category-tiles'
 import { listHref } from '@/modules/hub/list-address'
 import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
@@ -92,10 +92,6 @@ export async function AppsFront(props: AppsFrontProps) {
   const recent = listingsOf('recent')
   const popular = listingsOf('popular')
   const listed = listedCategories(categories)
-  const appsIn = (category: string): readonly AppView[] =>
-    shelves
-      .flatMap((shelf) => (shelf.kind === 'category' && shelf.category === category ? shelf.listings : []))
-      .map((listing) => listing.app)
   // Never an "Other" shelf: the App Store would not shelve what it could not name. Other stays a chip and a tile.
   const byCategory = shelves
     .flatMap((shelf) =>
@@ -246,18 +242,7 @@ export async function AppsFront(props: AppsFrontProps) {
       {listed.length === 0 ? null : (
         <section aria-label={t('categories')} className={BELOW_FOLD}>
           <SectionHeader title={t('categories')} level={2} />
-          <div data-slot='category-tiles' className='grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4'>
-            {listed.map((category) => (
-              <CategoryTile
-                key={category}
-                label={words(categoryKey(category))}
-                href={categoryHref(category)}
-                icon={categoryIcon(category)}
-                apps={appsIn(category)}
-                tint={categoryTint(category)}
-              />
-            ))}
-          </div>
+          {await CategoryTiles({ categories: listed, shelves })}
         </section>
       )}
 

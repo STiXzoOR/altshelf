@@ -4,9 +4,9 @@ import type * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useQueryStates } from 'nuqs'
-import type { Screenshot } from '@altshelf/constants/catalog'
 import { useStore } from '@/hooks/use-store'
 import type { SearchResponse } from '@/lib/api/search-schema'
+import { fromApiListing, fromApiSource } from '@/modules/hub/api-listing'
 import { searchKey, searchPath } from '@/modules/hub/search-key'
 import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
@@ -17,7 +17,7 @@ import type { StoreFilter } from '@/modules/shell/preferences'
  * The one genuinely interactive surface on the site.
  *
  * The URL is the state (§7.4), so a link a reader copies carries their filters and the back button restores them.
- * The search field lives in the page title (`browse-search.tsx`) and speaks to this island through the address
+ * The search field lives in the sidebar, or over the results on a phone, and speaks to this island through the address
  * alone; the previous page stays visible while the next is in flight, and the results come from `/api/v1/search` —
  * the same endpoint anyone else can call.
  *
@@ -37,15 +37,8 @@ interface BrowseProps {
   store: StoreFilter
 }
 
-/** The endpoint's optional fields may be `undefined`; the view's may only be absent (`exactOptionalPropertyTypes`). */
-function toScreenshot(shot: SearchResponse['results'][number]['screenshots'][number]): Screenshot {
-  return {
-    url: shot.url,
-    ...(shot.width === undefined ? {} : { width: shot.width }),
-    ...(shot.height === undefined ? {} : { height: shot.height }),
-    ...(shot.device === undefined ? {} : { device: shot.device })
-  }
-}
+/** How many of the nearest names a search that found nothing offers. */
+const CLOSEST = 2
 
 export function Browse(props: BrowseProps) {
   // `push` rather than nuqs's default `replace`: §7.4 wants the back button to restore the previous query, and a
@@ -57,6 +50,7 @@ export function Browse(props: BrowseProps) {
   const [store] = useStore(props.store)
   const t = useTranslations('hub')
   const labels = useTranslations('labels')
+  const source = useTranslations('source')
   const notices = useTranslations('notices')
 
   const query = queryOf(state, store)
@@ -88,24 +82,14 @@ export function Browse(props: BrowseProps) {
   })
 
   const pages = results.data?.pages ?? []
-  const listings = pages
-    .flatMap((page) => page.results)
-    .map((result) => ({
-      app: {
-        bundleId: result.bundleId,
-        name: result.name,
-        ...(result.subtitle === undefined ? {} : { subtitle: result.subtitle }),
-        ...(result.developer === undefined ? {} : { developer: result.developer }),
-        ...(result.beta === undefined ? {} : { beta: result.beta }),
-        ...(result.tint === undefined ? {} : { tint: result.tint }),
-        ...(result.iconUrl === undefined ? {} : { iconUrl: result.iconUrl }),
-        ...(result.category === undefined ? {} : { category: result.category }),
-        labels: result.labels,
-        ...(result.sensitive === true ? { sensitive: true } : {}),
-        screenshots: result.screenshots.map(toScreenshot)
-      },
-      kinds: result.kinds
-    }))
+  const first = pages[0]
+  const listings = pages.flatMap((page) => page.results).map(fromApiListing)
+  const words = state.q.trim()
+  // A name that is only near is no result: the page says it found nothing, and offers the two closest.
+  const isLoose = first?.loose === true
+  const appsTotal = isLoose ? 0 : (first?.total ?? 0)
+  const sources = (first?.sources ?? []).map(fromApiSource)
+  const sourcesTotal = first?.sourcesTotal ?? 0
 
   return (
     <div data-slot='browse' className='flex flex-col gap-4'>
@@ -113,15 +97,46 @@ export function Browse(props: BrowseProps) {
         props.front
       ) : front ? null : (
         <SearchResults
-          results={listings}
-          countLabel={t('resultCount', { count: pages[0]?.total ?? 0 })}
+          results={isLoose ? [] : listings}
+          countLabel={
+            words === ''
+              ? t('resultCount', { count: appsTotal })
+              : t('foundCount', { apps: appsTotal, sources: sourcesTotal })
+          }
           getLabel={t('view')}
-          emptyTitle={t('searchEmptyTitle')}
-          emptyBody={t('searchEmptyBody')}
+          emptyTitle={words === '' ? t('searchEmptyTitle') : t('nothingFor', { query: words })}
+          emptyBody={words === '' ? t('searchEmptyBody') : t('nothingForBody')}
+          {...(words === ''
+            ? {}
+            : {
+                search: {
+                  sources: sources.map((entry) => ({
+                    source: entry,
+                    appCountLabel: source('appCount', { count: entry.appCount })
+                  })),
+                  closest: isLoose ? listings.slice(0, CLOSEST) : [],
+                  trustLabels: {
+                    official: source('trustOfficial'),
+                    developer: source('trustDeveloper'),
+                    community: source('trustCommunity'),
+                    unverified: source('trustUnverified')
+                  },
+                  words: {
+                    show: t('showKinds'),
+                    all: t('showAll'),
+                    apps: t('apps'),
+                    sources: t('sources'),
+                    showApps: t('showApps', { count: appsTotal }),
+                    showSources: t('showSources', { count: sourcesTotal }),
+                    closest: t('closestMatches'),
+                    submit: t('submitLink')
+                  }
+                }
+              })}
           labelWords={labelWordsOf(labels)}
           revealLabel={notices('reveal')}
           pending={results.isPlaceholderData}
-          {...(results.hasNextPage
+          {...(results.hasNextPage && !isLoose
             ? {
                 more: {
                   label: t('showMore'),

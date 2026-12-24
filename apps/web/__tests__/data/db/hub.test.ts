@@ -418,6 +418,37 @@ describe('the hub reads the catalogue', () => {
       expect(first.nextOffset).toBeNull()
     })
   })
+
+  it('finds sources beside the apps, on the first page of a search for words alone', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db)
+      await seedSecondSource(db)
+
+      const found = await searchOf({ q: 'apps' })
+      expect(found.sources?.map((source) => source.slug)).toEqual([SLUG, SECOND_SLUG])
+      expect(found.sourcesTotal).toBe(2)
+      expect((await searchOf({ q: 'apps', limit: 1 })).sources).toHaveLength(1)
+
+      // A filter is about apps, the next page has them already, and no words name no source.
+      for (const query of [
+        { q: 'apps', category: 'games' },
+        { q: 'apps', source: SLUG },
+        { q: 'apps', offset: 24 },
+        { q: '' }
+      ]) {
+        expect((await searchOf(query)).sources).toBeUndefined()
+      }
+    })
+  })
+
+  it('says so where the names are only near what was typed', async () => {
+    await withCatalogDb(async (db) => {
+      await seedDecided(db, 'games')
+
+      expect((await searchOf({ q: 'delda' })).isLoose).toBe(true)
+      expect((await searchOf({ q: 'delt' })).isLoose).toBeUndefined()
+    })
+  })
 })
 
 describe('the news and the apps they name', () => {

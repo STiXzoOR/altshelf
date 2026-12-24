@@ -132,6 +132,11 @@ export interface SearchResult {
   total: number
   /** `null` at the end, which is how the infinite list knows to stop asking. */
   nextOffset: number | null
+  /** No name holds what was typed, and the listings are only the nearest names, the closest first. */
+  isLoose?: true
+  /** The sources whose name or line holds it: on the first page of a search for words alone, and absent otherwise. */
+  sources?: readonly SourceView[]
+  sourcesTotal?: number
 }
 
 /** Everything §7.4 lets a visitor narrow a search by. */

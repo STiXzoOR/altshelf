@@ -33,10 +33,12 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/apps'
 export default async function BrowsePage(props: PageProps<'/[locale]/[store]/apps'>) {
   const routeParams = await props.params
   setRequestLocale(routeParams.locale)
+  const search = await props.searchParams
 
   return (
     <HubChrome
-      section='apps'
+      // The results are at this address, and Search is where a reader came from.
+      section={search['q'] === undefined || search['q'] === '' ? 'apps' : 'search'}
       hero={
         <div className={cn('mx-auto max-w-(--measure)', PAGE_TITLE_INSET)}>
           {/* "Results for “…”" over a search, as apps.apple.com names its search page. Awaited rather than

@@ -8,13 +8,8 @@ import type { z } from 'zod'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
 import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
-import {
-  searchQueryFrom,
-  type searchQuerySchema,
-  type SearchResponse,
-  searchResponseSchema
-} from '@/lib/api/search-schema'
-import { toApiListing } from '@/lib/api/views'
+import { searchQueryFrom, type searchQuerySchema, searchResponseSchema } from '@/lib/api/search-schema'
+import { toSearchResponse } from '@/lib/api/views'
 
 /**
  * The parsed query, with the keys the URL did not carry left off rather than set to `undefined`.
@@ -49,13 +44,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const result = await hub().search(asSearchQuery(query.data))
 
-  const body: SearchResponse = {
-    results: result.listings.map(toApiListing),
-    total: result.total,
-    nextOffset: result.nextOffset
-  }
-
   // Validated on the way out, not just typed: the schema is what `/about#api` publishes and what the browse
   // island trusts instead of re-parsing, so a field that stopped being returned has to fail here.
-  return apiJson(searchResponseSchema.parse(body))
+  return apiJson(searchResponseSchema.parse(toSearchResponse(result)))
 }

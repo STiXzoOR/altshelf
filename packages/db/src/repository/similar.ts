@@ -44,22 +44,54 @@ export function similarity(query: string, name: string): number {
   return hits / runs
 }
 
+/** How many letters two names begin with in common. */
+function commonStart(left: string, right: string): number {
+  let length = 0
+  while (length < left.length && left[length] === right[length]) {
+    length++
+  }
+  return length
+}
+
+/** What the typo pass found, best first. */
+export interface Similar {
+  bundleIds: string[]
+  /** The ones whose names hold the query as it was typed, which is what a reader still typing has typed. */
+  holding: string[]
+}
+
 /** The bundle ids whose names are near enough to the query to be what the reader meant, best first. */
-export async function similarBundleIds(db: Db, query: string): Promise<string[]> {
+export async function similarNames(db: Db, query: string): Promise<Similar> {
   const trimmed = query.trim()
   if (trimmed === '') {
-    return []
+    return { bundleIds: [], holding: [] }
   }
 
   const rows = await db.select({ bundleId: catalogTable.bundleId, name: catalogTable.name }).from(catalogTable)
 
-  return rows
-    .map((row) => ({ bundleId: row.bundleId, score: similarity(trimmed, row.name) }))
+  const lowered = trimmed.toLowerCase()
+  const near = rows
+    .map((row) => ({ ...row, score: similarity(trimmed, row.name) }))
     .filter((row) => row.score > FLOOR)
     .sort((left, right) => right.score - left.score)
     .slice(0, CANDIDATES)
-    .map((row) => row.bundleId)
+    // A short query has few runs, so many names score the same. A typo is seldom in the first letters, and seldom long.
+    // After the cut, so that it orders what was found and never chooses it.
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        commonStart(lowered, right.name.toLowerCase()) - commonStart(lowered, left.name.toLowerCase()) ||
+        Math.abs(left.name.length - lowered.length) - Math.abs(right.name.length - lowered.length)
+    )
+
+  return {
+    bundleIds: near.map((row) => row.bundleId),
+    holding: near.filter((row) => row.name.toLowerCase().includes(lowered)).map((row) => row.bundleId)
+  }
 }
+
+export const similarBundleIds = async (db: Db, query: string): Promise<string[]> =>
+  (await similarNames(db, query)).bundleIds
 
 /** The FTS5 query for what a reader typed, with every term quoted so their punctuation is not syntax. */
 export function ftsQuery(query: string): string {

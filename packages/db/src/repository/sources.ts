@@ -35,6 +35,18 @@ export interface DirectoryOptions {
 /** The same narrowing, without the page. */
 export type DirectoryFilter = Omit<DirectoryOptions, 'limit' | 'offset'>
 
+/** What a search over the sources asks for. */
+export interface SourceSearchOptions {
+  kinds?: readonly string[]
+  limit: number
+}
+
+/** The first sources a search found, and how many there are. */
+export interface SourceSearchPage {
+  rows: SourceRow[]
+  total: number
+}
+
 /**
  * How many of a source's listings a store can install: the count `app_count` would be if the feed held only them.
  * A correlated subquery rather than a join and a group, so the row keeps every column a page reads.
@@ -169,6 +181,43 @@ export const sources = {
       .orderBy(...rankedBy(scopedCount(scope)))
       .limit(options.limit)
       .offset(options.offset)
+  },
+
+  /**
+   * The sources whose name or line holds what a reader typed: the one named by it, then those whose names begin with it,
+   * then the directory's order. `instr` and not `like`, so a `%` is a character.
+   */
+  async search(db: Db, query: string, options: SourceSearchOptions): Promise<SourceSearchPage> {
+    const typed = query.trim().toLowerCase()
+    if (typed === '') {
+      return { rows: [], total: 0 }
+    }
+
+    const scope = options.kinds === undefined ? undefined : { kinds: options.kinds }
+    const name = sql`lower(coalesce(${sourcesTable.name}, ${sourcesTable.slug}))`
+    const where = and(
+      directoryWhere(options.kinds === undefined ? {} : { kinds: options.kinds }),
+      or(sql`instr(${name}, ${typed}) > 0`, sql`instr(lower(${sourcesTable.subtitle}), ${typed}) > 0`)
+    )
+    const [rows, counted] = await Promise.all([
+      db
+        .select(scope === undefined ? getTableColumns(sourcesTable) : scopedColumns(scope))
+        .from(sourcesTable)
+        .where(where)
+        .orderBy(
+          sql`${name} = ${typed} desc`,
+          sql`instr(${name}, ${typed}) = 1 desc`,
+          sql`instr(${name}, ${typed}) > 0 desc`,
+          ...(scope === undefined ? ranked : rankedBy(scopedCount(scope)))
+        )
+        .limit(options.limit),
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(sourcesTable)
+        .where(where)
+    ])
+
+    return { rows, total: counted[0]?.count ?? 0 }
   },
 
   /** The home page's top sources: the directory's order, over the sources that have something to show. */

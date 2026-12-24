@@ -61,6 +61,17 @@ const FEATURED_SIZE = 6
 // cannot reach, and fifty of them weighed five megabytes on the preview (§7.10).
 const SEARCH_PAGE_SIZE = 24
 
+/** How many sources a search answers with. More than this is one or two letters, which name nothing yet. */
+const SEARCH_SOURCES = 100
+
+const isForWordsAlone = (query: SearchQuery): boolean =>
+  query.q.trim() !== '' &&
+  query.category === undefined &&
+  query.except === undefined &&
+  query.source === undefined &&
+  query.trust === undefined &&
+  (query.flags === undefined || query.flags.length === 0)
+
 /** `pal` and `ipa` are the whole set; anything else in the column was written by a schema that has moved on. */
 const asKinds = (values: readonly string[]): readonly Kind[] =>
   values.filter((value): value is Kind => value === 'pal' || value === 'ipa')
@@ -493,11 +504,22 @@ export async function searchOf(query: SearchQuery): Promise<SearchResult> {
     offset
   }
 
-  const page = await catalog.searchPage(db, query.q, filters)
+  const [page, found] = await Promise.all([
+    catalog.searchPage(db, query.q, filters),
+    // The filters are about apps, and a later page has the sources of the first.
+    isForWordsAlone(query) && offset === 0
+      ? sources.search(db, query.q, {
+          limit: query.limit ?? SEARCH_SOURCES,
+          ...(query.store === undefined ? {} : { kinds: kindsFor(query.store) })
+        })
+      : undefined
+  ])
 
   return {
     listings: page.rows.map(toCatalogListing),
     total: page.total,
-    nextOffset: offset + page.rows.length < page.total ? offset + page.rows.length : null
+    nextOffset: offset + page.rows.length < page.total ? offset + page.rows.length : null,
+    ...(page.isLoose === true ? { isLoose: true } : {}),
+    ...(found === undefined ? {} : { sources: found.rows.map(toSourceView), sourcesTotal: found.total })
   }
 }

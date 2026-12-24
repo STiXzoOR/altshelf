@@ -67,7 +67,7 @@ describe('the three chromes', () => {
         ['Apps', '/apps'],
         ['Games', '/games'],
         ['Sources', '/sources'],
-        ['Search', '/apps']
+        ['Search', '/search']
       ])
       expect(within(tabs).getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
     })

@@ -140,6 +140,15 @@ describe('/about on the guide’s layout', () => {
 })
 
 describe('/about under the App Store layout', () => {
+  it('documents what the search answers with around its results', async () => {
+    render(await About(params))
+    const search = screen.getByText('/api/v1/search').parentElement
+
+    for (const field of ['loose', 'sources', 'sourcesTotal', 'total', 'nextOffset']) {
+      expect(search?.textContent).toMatch(new RegExp(`\\b${field}\\b`))
+    }
+  })
+
   it('names every parameter of the search in German too', () => {
     const parameters = Object.keys(searchQuerySchema.shape)
 

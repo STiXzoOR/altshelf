@@ -527,6 +527,73 @@ describe('catalog.searchPage', () => {
       expect(await catalog.searchPage(db, 'zzzzqqqq', {})).toEqual({ rows: [], total: 0 })
     })
   })
+
+  it('says the match is loose when no name holds what was typed', async () => {
+    await withTestDb(async (db) => {
+      await given(db)
+
+      expect((await catalog.searchPage(db, 'delda', {})).isLoose).toBe(true)
+      // The start of a name is what a reader who is still typing has typed.
+      expect((await catalog.searchPage(db, 'delt', {})).isLoose).toBeUndefined()
+      expect((await catalog.searchPage(db, 'delta', {})).isLoose).toBeUndefined()
+      expect((await catalog.searchPage(db, '', {})).isLoose).toBeUndefined()
+    })
+  })
+
+  it('answers what the reader can use as loose, where the name they typed is in another store', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'a.example', 'com.deltas', 'Deltas')
+      await givenApp(db, 'a.example', 'com.delting', 'Delting')
+      await recomputeCatalog(db, ['com.deltas', 'com.delting'])
+      await db
+        .update(catalogTable)
+        .set({ kinds: ['pal'] })
+        .where(eq(catalogTable.bundleId, 'com.deltas'))
+      await db
+        .update(catalogTable)
+        .set({ kinds: ['ipa'] })
+        .where(eq(catalogTable.bundleId, 'com.delting'))
+
+      const page = await catalog.searchPage(db, 'eltas', { kinds: ['ipa'] })
+
+      expect(page.rows.map((row) => row.name)).toEqual(['Delting'])
+      expect(page.isLoose).toBe(true)
+    })
+  })
+
+  it('puts the closest of loose matches first, and still pages through them', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'trusted.example', 'official')
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'trusted.example', 'com.mine', 'Minerals')
+      await givenApp(db, 'a.example', 'com.minecraft', 'Minecraft Launcher')
+      await recomputeCatalog(db, ['com.mine', 'com.minecraft'])
+
+      const names = async (offset: number) =>
+        (await catalog.searchPage(db, 'minecrat', { limit: 1, offset })).rows.map((row) => row.name)
+
+      // By trust the other one leads.
+      expect(await names(0)).toEqual(['Minecraft Launcher'])
+      expect(await names(1)).toEqual(['Minerals'])
+      expect(await names(2)).toEqual([])
+    })
+  })
+
+  it('breaks a tie by how a name begins, and then by its length', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'trusted.example', 'official')
+      await givenSource(db, 'a.example')
+      await givenApp(db, 'trusted.example', 'com.model', 'Model Viewer')
+      await givenApp(db, 'trusted.example', 'com.rune', 'DeltaRune')
+      await givenApp(db, 'a.example', 'com.delta', 'Delta')
+      await recomputeCatalog(db, ['com.model', 'com.rune', 'com.delta'])
+
+      const page = await catalog.searchPage(db, 'delda', { limit: 3 })
+
+      expect(page.rows.map((row) => row.name)).toEqual(['Delta', 'DeltaRune', 'Model Viewer'])
+    })
+  })
 })
 
 describe('catalog.bundleIds', () => {

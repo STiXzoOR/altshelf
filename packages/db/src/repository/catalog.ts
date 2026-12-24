@@ -23,7 +23,7 @@ import { versionsTable } from '../schema/versions.ts'
 import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { listingLabels } from './listing-labels.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
-import { matches, similarBundleIds } from './similar.ts'
+import { matches, similarBundleIds, similarNames } from './similar.ts'
 import { sources } from './sources.ts'
 import { archiveUrl } from './versions.ts'
 
@@ -47,6 +47,8 @@ export type ShelfKind = 'recent' | 'popular' | (CategoryScope & { by?: 'recent' 
 export interface SearchPage {
   rows: CatalogRow[]
   total: number
+  /** Nothing holds what was typed, and these are only the nearest names. */
+  isLoose?: true
 }
 
 /** One category and how many apps are in it, for the chips the home page offers. */
@@ -103,6 +105,8 @@ export interface SearchFilters {
    * names (`similar.ts`), so the query filters by what it found rather than scoring rows itself.
    */
   bundleIds?: readonly string[]
+  /** Whether relevance is the order of `bundleIds`, the nearest name first. */
+  byCloseness?: boolean
 }
 
 /** The catalogue under a second name, for an app's other version. */
@@ -251,6 +255,10 @@ function searchOrder(query: string, sort: SearchSort, match: SearchMatch, now?: 
   }
   return relevance
 }
+
+/** The place of a row in the typo pass's own order, which SQL cannot work out for itself. */
+const closeness = (bundleIds: readonly string[]): SQL =>
+  sql`(select key from json_each(${JSON.stringify(bundleIds)}) where value = ${catalogTable.bundleId})`
 
 export const catalog = {
   async byBundleId(db: Db, bundleId: string): Promise<CatalogRow | undefined> {
@@ -438,7 +446,11 @@ export const catalog = {
       .select()
       .from(catalogTable)
       .where(and(...searchConditions(trimmed, resolved)))
-      .orderBy(...searchOrder(trimmed, resolved.sort ?? 'relevance', match, resolved.now))
+      .orderBy(
+        ...(resolved.byCloseness === true && (resolved.sort ?? 'relevance') === 'relevance'
+          ? [closeness(resolved.bundleIds ?? [])]
+          : searchOrder(trimmed, resolved.sort ?? 'relevance', match, resolved.now))
+      )
       .limit(resolved.limit ?? 50)
       .offset(resolved.offset ?? 0)
   },
@@ -467,10 +479,20 @@ export const catalog = {
 
     // Nothing matched the index, which is what a typo looks like: the similarity pass reads the catalogue's names
     // and offers what the reader probably meant (§6, `similar.ts`).
-    const fuzzy: SearchFilters = { ...filters, match: 'fuzzy', bundleIds: await similarBundleIds(db, query) }
+    const similar = await similarNames(db, query)
+    const fuzzy: SearchFilters = { ...filters, match: 'fuzzy', bundleIds: similar.bundleIds }
     const total = await this.searchTotal(db, query, fuzzy)
+    if (total === 0) {
+      return { rows: [], total }
+    }
 
-    return { rows: total === 0 ? [] : await this.search(db, query, fuzzy), total }
+    // Asked under the reader's filters: a name in another store is no answer to this search.
+    const holding = await this.searchTotal(db, query, { ...fuzzy, bundleIds: similar.holding })
+    if (holding > 0) {
+      return { rows: await this.search(db, query, fuzzy), total }
+    }
+
+    return { rows: await this.search(db, query, { ...fuzzy, byCloseness: true }), total, isLoose: true }
   },
 
   /**

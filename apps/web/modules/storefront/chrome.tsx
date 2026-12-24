@@ -17,7 +17,7 @@ import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
-import { hubTabs } from '@/modules/shell/tabs'
+import { hubTabs, SEARCH_HREF } from '@/modules/shell/tabs'
 import { useStoreOptions } from '@/modules/shell/use-store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
 
@@ -78,8 +78,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
 
   // Inside a source the reader is in Sources, whichever chrome says so.
   const tabs = hubTabs(nav, 'sources')
-  // The results are the Apps page until Search has one of its own.
-  const search = { href: '/apps', label: nav('searchPlaceholder'), current: false }
+  const search = { href: SEARCH_HREF, label: nav('searchPlaceholder'), current: false }
 
   const home = `/sources/${props.slug}`
   const sections = {

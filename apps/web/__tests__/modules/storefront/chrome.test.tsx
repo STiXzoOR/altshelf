@@ -66,7 +66,7 @@ describe('the storefront chrome, inside the hub', () => {
 
     expect(within(tabs).getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
     expect(within(tabs).getByRole('link', { name: 'Apps' })).not.toHaveAttribute('aria-current')
-    expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/apps')
+    expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search')
   })
 
   it('has the source’s own pages in the tablet’s panel', async () => {

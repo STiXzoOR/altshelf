@@ -3302,7 +3302,7 @@ the index run, is the fix when one does.
   - `RecentSearches(props: { label: string; clearLabel: string })`, which keeps at most 6 recent searches in
     `usePreference('recentSearches')`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `search.test.tsx`: "`/search` is a large title, a glass search field that submits to `/apps?q=`, Recent, Discover
     (the five names carried by the most sources, as suggested searches) and the category tiles at or above
     `CATEGORY_MINIMUM_APPS`". axe clean.
@@ -3311,13 +3311,13 @@ the index run, is the fix when one does.
   - `browse.test.tsx`: "a search with no results says `No results for “minecraft”` and
     `No source we know lists it. Check the spelling, or try a category.`, shows two closest matches (`match: 'fuzzy'`)
     and links Suggest a source to `/sources?submit=true`".
-- [ ] Run them and see them fail.
-- [ ] The Search tab is a server page.
+- [x] Run them and see them fail.
+- [x] The Search tab is a server page.
   - Discover reads `hub().shelves(store)`'s popular shelf.
   - Recents is a client island.
   - `searchOf` passes `match: 'fuzzy'` through to `catalog.search`.
   - Results stay at `/apps?q=`.
-- [ ] Messages:
+- [x] Messages:
   - `hub.searchTitle` "Search"; `hub.recent` "Recent"; `hub.clearRecent` "Clear"; `hub.discover` "Discover";
   - `hub.noResultsFor` "No results for “{query}”";
   - `hub.noResultsBody` "No source we know lists it. Check the spelling, or try a category.";
@@ -3325,9 +3325,20 @@ the index run, is the fix when one does.
 
   These replace `searchEmptyTitle` and `searchEmptyBody` where the search had a query.
 
-- [ ] E2e `browse.spec.ts`: "the phone's Search button opens the Search tab, and a recent search returns".
-- [ ] Run them and see them pass; `pnpm check`.
-- [ ] Commit: `feat(web): a Search tab, and an empty search that offers what is closest`, then run `pnpm plan:status`.
+- [x] E2e `browse.spec.ts`: "the phone's Search button opens the Search tab, and a recent search returns".
+- [x] Run them and see them pass; `pnpm check`.
+- [x] Commit: `feat(web): a Search tab, and an empty search that offers what is closest`, then run `pnpm plan:status`.
+
+**Built, 2026-12-24.** Where it differs from the text above:
+
+- The words are "Nothing for “…”" and "Submit a source", as the approved pictures and the rest of the site have them.
+- Discover is up to four searches from a short constant, `modules/hub/discover.ts`, and only those that find something
+  in the reader's store. Five app names were links to five apps, and not searches.
+- There is no `match: 'fuzzy'`. The search already fell back to near names; it now says so (`loose`), and the page
+  offers the two closest instead of calling them results. `/api/v1/search` finds what it found before and says the same.
+- A search finds sources by name as well, `sources` and `sourcesTotal` in the answer, with All, Apps and Sources over
+  the results where there are both.
+- Recent searches are kept under the key `recent-searches`. A phone and an iPad have the field over the results too.
 
 ### Task 52: How installing works, and About on its layout
 

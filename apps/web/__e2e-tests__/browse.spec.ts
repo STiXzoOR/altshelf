@@ -49,7 +49,7 @@ test("a search is the reader's store's, and the store never enters the address",
   // and the address still says only what was asked (ADR 0043).
   await chooseStore(page, 'Classic')
 
-  await expect(page.getByText('Nothing matched')).toBeVisible()
+  await expect(page.getByText('Nothing for “clip”')).toBeVisible()
   await expect(page).toHaveURL(/\?q=clip$/)
 })
 
@@ -123,7 +123,8 @@ test('the back button restores the previous query', async ({ page }) => {
 test('an empty search says nothing matched rather than showing an empty list', async ({ page }) => {
   await page.goto('/apps?q=zzzzqqqq')
 
-  await expect(page.getByText('Nothing matched')).toBeVisible()
+  await expect(page.getByText('Nothing for “zzzzqqqq”')).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Submit a source' })).toBeVisible()
 })
 
 for (const width of WIDTHS) {
@@ -186,7 +187,7 @@ test('clearing the field brings the Apps page back with its shelves, from an add
 test("the server renders the reader's store, so the first paint is not an empty state", async ({ page, context }) => {
   // The island reads the cookie to key its query, and on the server it cannot: it answered 'all' while the page had
   // already read the reader's store and prepared that. The keys missed each other, so the HTML a reader was sent —
-  // and everything a crawler ever sees — said "Nothing matched" (2026-09-08, found on production).
+  // and everything a crawler ever sees — said nothing had matched (2026-09-08, found on production).
   await page.goto('/apps')
   await context.addCookies([{ name: 'altshelf-store', value: 'classic', url: page.url() }])
 
@@ -196,7 +197,7 @@ test("the server renders the reader's store, so the first paint is not an empty 
   const markup = html.replace(/<script[\s\S]*?<\/script>/gu, '')
 
   expect(markup).toContain('search-card')
-  expect(markup).not.toContain('Nothing matched')
+  expect(markup).not.toContain('Nothing for')
 })
 
 test('a category is one list in the order the reader picks, and a tap on the sort is an address', async ({ page }) => {
@@ -239,4 +240,55 @@ test('the keyboard stays on the order it chose', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/categories\/utilities\/name$/)
   await expect(byName).toBeFocused()
+})
+
+test('a typo offers what is closest, and does not call it a result', async ({ page }) => {
+  await page.goto('/apps?q=delda')
+  const main = page.getByRole('main')
+
+  await expect(main.getByText('Nothing for “delda”')).toBeVisible()
+  await expect(main.getByRole('region', { name: 'Closest matches' }).getByRole('link', { name: /Delta/ })).toHaveCount(
+    2
+  )
+})
+
+test('a search finds sources beside the apps, and one control shows either', async ({ page }) => {
+  await page.goto('/apps?q=e')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('region', { name: 'Sources' }).getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+
+  await expect(async () => {
+    await main.getByRole('button', { name: /^Sources · 1$/ }).click()
+    await expect(main.locator('[data-slot="search-card"]')).toHaveCount(0, { timeout: 1000 })
+  }).toPass({ timeout: 20_000 })
+  await expect(main.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test("the phone's Search button opens the Search tab, and a recent search returns", async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation', { name: 'Tabs' }).getByRole('link', { name: 'Search' }).tap()
+    await expect(page).toHaveURL(/\/search$/)
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible()
+
+    const form = main.getByRole('search', { name: 'Search apps and sources' })
+    await expect(form).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+    await form.locator('input[name="q"]').fill('delta')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/apps\?q=delta$/)
+    await expect(form.locator('input[name="q"]')).toHaveValue('delta')
+
+    await page.goto('/search')
+    await main.getByRole('region', { name: 'Recent' }).getByRole('link', { name: 'delta' }).tap()
+    await expect(page).toHaveURL(/\/apps\?q=delta$/)
+
+    await page.goto('/search')
+    await main.getByRole('button', { name: 'Clear Recent' }).tap()
+    await expect(main.getByRole('region', { name: 'Recent' })).toHaveCount(0)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
 })

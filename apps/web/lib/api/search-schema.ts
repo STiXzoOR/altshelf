@@ -7,7 +7,7 @@
 import { z } from 'zod'
 import { STORE_IDS } from '@altshelf/constants/stores'
 import { CATEGORIES } from '@altshelf/core/categories'
-import { listingSchema } from './schemas.ts'
+import { listingSchema, sourceSchema } from './schemas.ts'
 
 const FLAGS = ['nsfw', 'tweaked', 'jailbreak'] as const
 
@@ -30,7 +30,12 @@ export const searchResponseSchema = z.object({
   results: z.array(listingSchema),
   total: z.number().int().min(0),
   /** Where the next page starts, or `null` at the end — which is how an infinite list knows to stop asking. */
-  nextOffset: z.number().int().min(0).nullable()
+  nextOffset: z.number().int().min(0).nullable(),
+  /** No name holds what was typed, and the results are only the nearest names, the closest first. */
+  loose: z.boolean(),
+  /** The sources that match, on the first page of a search with no filter but the store. */
+  sources: z.array(sourceSchema),
+  sourcesTotal: z.number().int().min(0)
 })
 
 export type SearchResponse = z.infer<typeof searchResponseSchema>
