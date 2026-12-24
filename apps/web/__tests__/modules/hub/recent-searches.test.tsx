@@ -7,7 +7,7 @@ import { render } from '../../helpers/render'
 
 const show = (...recent: string[]) => {
   localStorage.setItem('recent-searches', JSON.stringify(recent.join('\n')))
-  return render(<RecentSearches label='Recent' clearLabel='Clear' />)
+  return render(<RecentSearches heading={<h2>Recent</h2>} label='Recent' clearLabel='Clear' />)
 }
 
 afterEach(() => {
@@ -26,8 +26,15 @@ describe('recent-searches', () => {
     expect(region.getByRole('link', { name: 'Delta' })).toHaveClass('material-glass')
   })
 
+  it('is headed by what the server renders for it', async () => {
+    show('Delta')
+    const region = within(await screen.findByRole('region', { name: 'Recent' }))
+
+    expect(region.getByRole('heading', { level: 2, name: 'Recent' }).outerHTML).toBe('<h2>Recent</h2>')
+  })
+
   it('is not there without any', () => {
-    render(<RecentSearches label='Recent' clearLabel='Clear' />)
+    render(<RecentSearches heading={<h2>Recent</h2>} label='Recent' clearLabel='Clear' />)
 
     expect(screen.queryByText('Recent')).toBeNull()
   })

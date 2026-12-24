@@ -5,7 +5,6 @@ import { Clock01Icon } from '@hugeicons/core-free-icons'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { SectionHeader } from '@/components/storefront/section-header'
 import { useRecentSearches } from '@/hooks/use-recent-searches'
 import { Link } from '@/i18n/navigation'
 import { resultHref } from '@/modules/hub/result-href'
@@ -17,6 +16,8 @@ import { resultHref } from '@/modules/hub/result-href'
  * they are pressed: a page asked for in advance would tell the server what a reader once looked for.
  */
 interface RecentSearchesProps {
+  /** The section's heading, rendered on the server: it is the page's, and nothing in it needs a script. */
+  heading: React.ReactNode
   label: string
   clearLabel: string
 }
@@ -31,7 +32,7 @@ export function RecentSearches(props: RecentSearchesProps) {
       {searches.recent.length === 0 ? null : (
         <section aria-label={props.label}>
           <div className='flex items-baseline justify-between gap-4'>
-            <SectionHeader title={props.label} level={2} />
+            {props.heading}
             <Button
               variant='link'
               className='relative h-auto rounded-xs p-0 text-title-3 font-normal after:absolute after:-inset-x-2 after:-inset-y-3'

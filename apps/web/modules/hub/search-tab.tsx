@@ -34,7 +34,11 @@ export async function SearchTab(props: SearchTabProps) {
 
   return (
     <div data-slot='search-tab' className='flex flex-col gap-8'>
-      <RecentSearches label={t('recent')} clearLabel={t('clearRecent')} />
+      <RecentSearches
+        heading={<SectionHeader title={t('recent')} level={2} />}
+        label={t('recent')}
+        clearLabel={t('clearRecent')}
+      />
 
       {words.length === 0 ? null : (
         <section aria-label={t('discover')}>
