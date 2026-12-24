@@ -104,10 +104,16 @@ describe('ambient', () => {
     expect(first).toHaveClass('ambient-layer', 'bg-tint')
     expect(first?.style.getPropertyValue('--tint')).toBe('oklch(0.55 0.27 297)')
     expect(first?.querySelectorAll('img')).toHaveLength(1)
-    expect(first?.querySelector('[data-slot="ambient-art"]')).toHaveClass('ambient-art', 'object-fill')
+    expect(first?.querySelector('[data-slot="ambient-art"]')).toHaveClass('ambient-glow', 'object-fill')
     expect(first?.querySelector('[data-slot="ambient-art"]')?.getAttribute('src')).toContain(encodeURIComponent(ONE))
     expect(shown.box?.querySelectorAll('[data-slot="ambient-veil"]')).toHaveLength(1)
     expect(first?.querySelector('[data-slot="ambient-veil"]')).toBeNull()
+  })
+
+  it('lays the picture over the key colour, unlit, where the publisher chose none', () => {
+    const [first] = renderAmbient([{ art: ONE }]).layers()
+
+    expect(first?.querySelector('[data-slot="ambient-art"]')).toHaveClass('ambient-art')
   })
 
   it('fetches a thumbnail, the first at once and the rest when they are near', () => {

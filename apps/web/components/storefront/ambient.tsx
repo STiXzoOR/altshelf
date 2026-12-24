@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import Image from 'next/image'
+import { cn } from '@altshelf/ui/lib/utils'
 import { Shelf } from '@/components/storefront/shelf'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
@@ -73,7 +74,10 @@ export function Ambient(props: AmbientProps) {
                     priority={index === 0}
                     unoptimized={!isOptimisableImage(wash.art)}
                     suppressHydrationWarning
-                    className='ambient-art object-fill data-broken:invisible'
+                    className={cn(
+                      wash.tint === undefined ? 'ambient-art' : 'ambient-glow',
+                      'object-fill data-broken:invisible'
+                    )}
                   />
                 )}
               </div>
