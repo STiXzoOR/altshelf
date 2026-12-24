@@ -2712,12 +2712,16 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
 
 **Interfaces.**
 
-- Consumes: the toast Task 35 vendors (`packages/ui/src/components/toast.tsx`), through its manager's `add`.
+- Consumes: Task 35's toast. There is no manager and no `add`: it is `toast(title, options)`, which returns an id, and
+  `toast.dismiss(id)`.
 - Produces: `homeOf(store: StoreId): string` in `packages/constants/src/stores.ts`.
 
 - [ ] Failing tests:
   - "opening with a store chosen shows a toast `Opening SideStore…` with `Didn't open? Get SideStore` linking to
-    `homeOf('sidestore')`".
+    `homeOf('sidestore')`". From Task 35's review: "UI SDK announces the title and the description, not the action. With
+    'Didn't open? Get SideStore' as the action, a listener hears only 'Opening SideStore…'. Fix in Task 41: 'Didn't
+    open?' as the `description`, 'Get SideStore' as the action." So `get.didntOpen` below is two messages, and a press
+    on the action closes the toast unless it says `dismiss: false`.
   - "the pill shows a spinner, with `aria-busy`, until the page is hidden or four seconds pass".
   - "when the store's app is not installed, the page stays visible and the toast stays": after two seconds with
     `document.visibilityState` still `visible`, the toast is still open and its `Didn't open? Get SideStore` link is
@@ -2728,8 +2732,7 @@ rows are key-coloured words on glass and run to the sheet's edge on a phone on i
       `https://github.com/claration/feather`; livecontainer → `https://github.com/LiveContainer/LiveContainer`. Open
       each address once to confirm it before writing it.
 - [ ] The Opening state is a `useState` in `GetButton`: the spinner clears on `visibilitychange` to hidden or after 4 s;
-      the toast closes only on hidden or dismissal. The spinner is shadcn `spinner`. The toast comes from Task 35's
-      toast manager.
+      the toast closes only on hidden or dismissal. The spinner is shadcn `spinner`. The toast is Task 35's.
 - [ ] Messages: `get.opening` "Opening {store}…" and `get.didntOpen` "Didn't open? Get {store}".
 - [ ] Run them and see them pass; `pnpm check`.
 - [ ] Commit: `feat(web): Get says it is opening the store, and how to get the store if it did not open`, then run
