@@ -340,6 +340,7 @@ describe('the offline banner', () => {
       </HubChrome>
     )
 
-    expect(screen.queryByRole('status')).toBeNull()
+    // In the page alone: a toast's or a popover's announcer may still stand beside it in the document.
+    expect(within(screen.getByRole('main')).queryByRole('status')).toBeNull()
   })
 })

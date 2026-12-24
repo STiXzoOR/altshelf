@@ -14,6 +14,3 @@ type Story = StoryObj<typeof Wordmark>
 export const Default: Story = {}
 
 export const OneWord: Story = { args: { name: 'Delta' } }
-
-/** For a narrow sidebar header, where the tail goes under the mark. */
-export const Stacked: Story = { args: { stacked: true } }
