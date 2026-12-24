@@ -122,6 +122,21 @@ describe('its shell', () => {
     expect(document.querySelector('[data-slot="drawer-popup"]')).toBeNull()
   })
 
+  it('is as wide as a phone as a sheet, whatever width the popover is given', async () => {
+    stubScreen(PHONE)
+    render(
+      <ResponsivePopover>
+        <ResponsivePopoverTrigger>Get</ResponsivePopoverTrigger>
+        <ResponsivePopoverContent closeLabel='Schließen' className='w-80 max-w-md'>
+          {words}
+        </ResponsivePopoverContent>
+      </ResponsivePopover>
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Get' }))
+
+    expect(await screen.findByRole('dialog')).toHaveClass('phone:w-auto', 'phone:max-w-none')
+  })
+
   it("renders into a portal, never inside its trigger's tree", async () => {
     expect((await open()).closest('[data-testid=host]')).toBeNull()
   })
