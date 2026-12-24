@@ -1,6 +1,6 @@
 /** One source, with the feed address and the apps it carries. */
 import { repository } from '@/data/repository'
-import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
+import { apiError, apiJson } from '@/lib/api/respond'
 import { sourceDetailSchema } from '@/lib/api/schemas'
 import { toApiListing, toApiSource } from '@/lib/api/views'
 
@@ -8,11 +8,7 @@ interface Context {
   params: Promise<{ slug: string }>
 }
 
-export async function GET(request: Request, context: Context): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
+export async function GET(_request: Request, context: Context): Promise<Response> {
   const params = await context.params
   const catalogue = repository()
   const source = await catalogue.source(params.slug)

@@ -5,12 +5,8 @@
  * no part of the published API.
  */
 import { hub } from '@/data/hub'
-import { apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
+import { apiJson } from '@/lib/api/respond'
 
-export async function GET(request: Request): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
+export async function GET(): Promise<Response> {
   return apiJson({ sources: await hub().sourceIds() })
 }

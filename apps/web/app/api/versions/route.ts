@@ -5,7 +5,7 @@
 import { hub } from '@/data/hub'
 import { repository } from '@/data/repository'
 import type { VersionView } from '@/data/types'
-import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
+import { apiError, apiJson } from '@/lib/api/respond'
 import type { VersionEntry } from '@/modules/storefront/version-list'
 
 /** What the list shows. A version's address stays here: this is for reading and not for installing. */
@@ -18,10 +18,6 @@ const toEntry = (version: VersionView): VersionEntry => ({
 })
 
 export async function GET(request: Request): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
   const query = new URL(request.url).searchParams
   const app = query.get('app')
   if (app === null || app === '') {

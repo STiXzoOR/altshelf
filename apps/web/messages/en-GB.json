@@ -348,7 +348,7 @@
     "apiApp": "One app, and every source that carries it.",
     "apiSearch": "Search the catalogue. Takes q, store, category, except, source, flags, trust, sort, offset and limit. loose is true when nothing holds the words, and the results are only the nearest names. sources are those that match, on the first page of a search with no filter but store; limit counts for them too, and sourcesTotal is 0 where they were not asked for.",
     "apiFields": "Answers with",
-    "apiNoKey": "No key, no sign-up, and no write endpoint. Be reasonable with the request rate.",
+    "apiNoKey": "No key, no sign-up, and no write endpoint. Whoever asks too often gets the status 429 and a line of plain text, and can ask again after a minute.",
     "submitHeading": "Adding a source",
     "submitBody": "Anyone can propose a source. A submission opens a pull request that a maintainer reviews; nothing is listed until it is merged.",
     "submitLink": "Submit a source"
