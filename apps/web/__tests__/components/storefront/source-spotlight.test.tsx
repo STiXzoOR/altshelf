@@ -92,6 +92,27 @@ describe('source-spotlight', () => {
     expect(slotIn(view.container, 'source-spotlight-words')).not.toHaveClass('absolute')
   })
 
+  it('gives the name a phone’s whole width, with the Add under it, so that no word is broken in two', () => {
+    const view = render(<SourceSpotlight {...props} />)
+
+    expect(slotIn(view.container, 'source-spotlight-words')).toHaveClass(
+      "phone:[grid-template-areas:'head_head'_'line_add'_'apps_apps']"
+    )
+    expect(slotIn(view.container, 'source-spotlight-title')).not.toHaveClass('break-words')
+  })
+
+  it.each([
+    ['OatmealDome’s AltStore Source', 'phone:text-title-2', 'line-clamp-2'],
+    // Fifteen letters would not fit a small phone at the larger size.
+    ['Lagerinredningar AB', 'phone:text-title-3', 'line-clamp-2'],
+    // And no size fits this one, which then ends in the dots of one line.
+    ['Donaudampfschifffahrtsgesellschaft', 'phone:text-title-3', 'truncate']
+  ])('sets %s so that its longest word fits', (name, size, cut) => {
+    const view = render(<SourceSpotlight {...props} source={{ ...props.source, name }} />)
+
+    expect(slotIn(view.container, 'source-spotlight-title')).toHaveClass(size, cut)
+  })
+
   it('when its header fails to load, it shows its ground and no broken image', () => {
     const view = render(<SourceSpotlight {...props} />)
     const header = slotIn(view.container, 'source-spotlight-header')

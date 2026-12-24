@@ -6,14 +6,15 @@
  * blurred card shows nothing, and an app counts as mature when its catalogue row says so too: a source can carry one
  * without saying it does.
  */
-import { and, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, lte, ne, or, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { isSecondOfTwo, mayLead } from './catalog.ts'
 import { decidedCategory } from './decided-category.ts'
-import { isDatedByNow } from './latest-date.ts'
+import { isDatedByNow, newestFirst } from './latest-date.ts'
 import { catalogLabels, isMatureSource, isUnread, type LabelledRow } from './listing-labels.ts'
 import { inScope, type StoreScope } from './scope.ts'
 import { trustOrder } from './sources.ts'
@@ -23,6 +24,18 @@ export interface FeatureCandidate {
   item: NewsRow
   source: SourceRow
   app: AppRow
+  /**
+   * The catalogue's own row, where a reader gets the app from another source: AltStore lists Delta for its readers without
+   * saying how its copy installs. `null` when the source's own copy will do.
+   */
+  recommended: CatalogRow | null
+}
+
+/** An app that may lead a page and has a line of its own to be its headline. */
+export interface AppCandidate {
+  row: CatalogRow
+  /** The source of the recommended copy. */
+  source: SourceRow
 }
 
 /** A source with a header image, and the apps it puts first. */
@@ -183,8 +196,8 @@ const isAnswering = ne(sourcesTable.status, 'error')
 
 export const today = {
   /**
-   * The news items the feature card may show, newest first: each with a picture and an app the same source lists and the
-   * store can install, at most one per source per week. An item dated after `now` is pinned (CONTEXT.md) and is not
+   * The news items the feature card may show, newest first: each with a picture and an app the same source lists, which
+   * the store can install from there or from the recommended source, at most one per source per week. An item dated after `now` is pinned (CONTEXT.md) and is not
    * news. One that mirrors repeat is taken once, from the source `news.recent` credits: the most trusted, then by slug.
    */
   async featureCandidates(db: Db, options: FeatureOptions): Promise<FeatureCandidate[]> {
@@ -195,27 +208,19 @@ export const today = {
         source: sourcesTable,
         app: appsTable,
         category: decidedCategory,
-        // The key leads, as in `appsForCards`.
-        row: {
-          bundleId: catalogTable.bundleId,
-          labels: catalogTable.labels,
-          flags: catalogTable.flags,
-          kinds: catalogTable.kinds
-        }
+        row: catalogTable,
+        isOwnCopy: (inScope(appsTable.kinds, options.scope) ?? sql`1`).mapWith(Boolean).as('is_own_copy')
       })
       .from(newsTable)
       .innerJoin(sourcesTable, and(eq(sourcesTable.id, newsTable.sourceId), eq(sourcesTable.blocked, false)))
       .innerJoin(
         appsTable,
-        and(
-          eq(appsTable.sourceId, newsTable.sourceId),
-          eq(appsTable.bundleId, newsTable.appBundleId),
-          inScope(appsTable.kinds, options.scope)
-        )
+        and(eq(appsTable.sourceId, newsTable.sourceId), eq(appsTable.bundleId, newsTable.appBundleId))
       )
       .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
       .where(
         and(
+          or(inScope(appsTable.kinds, options.scope), inScope(catalogTable.kinds, options.scope)),
           isNotNull(newsTable.title),
           isNotNull(newsTable.imageUrl),
           gte(newsTable.date, since(WIDER_WINDOW)),
@@ -226,7 +231,12 @@ export const today = {
 
     const eligible = rows
       .filter((row) => !mayBeMature(row.source) && !isMatureRow(row.row))
-      .map((row) => ({ item: row.item, source: row.source, app: { ...row.app, category: row.category } }))
+      .map((row) => ({
+        item: row.item,
+        source: row.source,
+        app: { ...row.app, category: row.category },
+        recommended: row.isOwnCopy ? null : row.row
+      }))
     const items = firstOfEach(eligible, (candidate) => `${timeOf(candidate)} ${candidate.item.title}`)
     const recent = items.filter((candidate) => timeOf(candidate) >= since(WINDOW).getTime())
 
@@ -234,6 +244,30 @@ export const today = {
       const week = Math.floor((options.now.getTime() - timeOf(candidate)) / WEEK)
       return `${week} ${candidate.source.id}`
     })
+  },
+
+  /**
+   * The apps the app card may show: what the featured shelf lets lead, with a line of its own, from a source that may
+   * stand on a card. The newest first, as on that shelf.
+   */
+  async appCandidates(db: Db, options: FeatureOptions): Promise<AppCandidate[]> {
+    const rows = await db
+      .select({ row: catalogTable, source: sourcesTable })
+      .from(catalogTable)
+      .innerJoin(
+        sourcesTable,
+        and(eq(sourcesTable.id, catalogTable.canonicalSourceId), eq(sourcesTable.blocked, false))
+      )
+      .where(
+        and(
+          isNotNull(catalogTable.subtitle),
+          mayLead(catalogTable, undefined, options.scope),
+          sql`not ${isSecondOfTwo(undefined, options.scope)}`
+        )
+      )
+      .orderBy(newestFirst(options.now), asc(catalogTable.bundleId))
+
+    return rows.filter((candidate) => !mayBeMature(candidate.source))
   },
 
   /**

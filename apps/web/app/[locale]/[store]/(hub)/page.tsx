@@ -143,9 +143,7 @@ async function Front(props: FrontProps) {
         image={feature.item.imageUrl}
         tint={tintStyle(feature.tint)}
         href={hrefFor(feature.listing.app.bundleId)}
-        action={
-          <GetButton target={appTarget(feature.listing, feature.item.sourceSlug)} label={source('get')} tone='clear' />
-        }
+        action={<GetButton target={appTarget(feature.listing, feature.getFrom)} label={source('get')} tone='clear' />}
         labelWords={shared.labelWords}
         revealLabel={shared.revealLabel}
       />

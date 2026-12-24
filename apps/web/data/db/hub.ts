@@ -15,8 +15,10 @@ import { news, type NewsWithSource } from '@altshelf/db/repository/news'
 import { sources } from '@altshelf/db/repository/sources'
 import { type FeatureCandidate, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
+import { inTiers } from '@altshelf/db/repository/vouched'
 import type { CatalogRow } from '@altshelf/db/schema/catalog'
 import { TRUST_RANK } from '@altshelf/db/schema/enums'
+import type { SourceRow } from '@altshelf/db/schema/sources'
 import { pickDaily, pickDailyApart } from '@/lib/daily'
 import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
 import { reasonOf } from '@/modules/hub/health-reasons'
@@ -317,7 +319,8 @@ export async function newsOf(limit: number, store: StoreFilter): Promise<readonl
 }
 
 /** How many apps, sources and news items Today's shelves hold. */
-const NEW_AND_UPDATED_SIZE = 10
+// Twelve new apps fill four columns of three, so none has one app alone.
+const NEW_AND_UPDATED_SIZE = 12
 const TOP_SOURCES_SIZE = 12
 const NEWS_SIZE = 6
 
@@ -333,6 +336,26 @@ type TodayCards = Pick<TodayFront, 'app' | 'feature' | 'picks' | 'spotlight'>
 /** What any store installs. A card invites a reader to get its app, so one that no store installs is not on one. */
 const INSTALLABLE = { kinds: [...new Set(STORE_IDS.flatMap((store) => kindsFor(store)))] }
 
+/** The first answer from the candidates of the sources a store vouches for, or else from the rest. */
+function firstTier<T extends { source: SourceRow }>(
+  candidates: readonly T[],
+  choose: (tier: readonly T[]) => T | undefined
+): T | undefined {
+  const [vouched, others] = inTiers(candidates, (candidate) => candidate.source)
+
+  return choose(vouched) ?? choose(others)
+}
+
+/** The newest story, from candidates in that order. The day decides only between stories of one date. */
+function newestOf(candidates: readonly FeatureCandidate[], day: string): FeatureCandidate | undefined {
+  const date = candidates[0]?.item.date?.getTime()
+
+  return pickDaily(
+    candidates.filter((candidate) => candidate.item.date?.getTime() === date).toSorted(featureOrder),
+    day
+  )
+}
+
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
 async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
   const db = handle()
@@ -341,27 +364,31 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
     today.spotlightCandidates(db, { scope }),
     today.featureCandidates(db, { scope, now }),
     today.picksCandidates(db, { scope }),
-    catalog.featured(db, FEATURED_SIZE, undefined, scope, now)
+    today.appCandidates(db, { scope, now })
   ])
 
-  const feature = pickDaily(recent.toSorted(featureOrder), day)
+  const feature = firstTier(recent, (tier) => newestOf(tier, day))
 
-  const app = pickDailyApart(
-    leading.filter((row) => row.subtitle !== null).toSorted((left, right) => inOrder(left.bundleId, right.bundleId)),
-    day,
-    (row) => row.bundleId === feature?.app.bundleId
+  const app = firstTier(leading, (tier) =>
+    pickDailyApart(
+      tier.slice(0, FEATURED_SIZE).toSorted((left, right) => inOrder(left.row.bundleId, right.row.bundleId)),
+      day,
+      (candidate) => candidate.row.bundleId === feature?.app.bundleId
+    )
   )
 
   // The picks take a plain turn, and the spotlight, which has far more to choose from, steps round them.
-  const turn = pickDaily(lists, day)
+  const turn = firstTier(lists, (tier) => pickDaily(tier, day))
   const spotlight =
-    pickDailyApart(spotlights, day, (candidate) => candidate.source.id === turn?.source.id) ?? spotlights[0]
+    firstTier(spotlights, (tier) =>
+      pickDailyApart(tier, day, (candidate) => candidate.source.id === turn?.source.id)
+    ) ?? spotlights[0]
   // Differs from the turn only when the turn's source is the one source the spotlight can show.
   const picks =
     turn !== undefined && turn.source.id === spotlight?.source.id
-      ? pickDaily(
+      ? firstTier(
           lists.filter((candidate) => candidate !== turn),
-          day
+          (tier) => pickDaily(tier, day)
         )
       : turn
 
@@ -385,7 +412,9 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
       : {
           feature: {
             item,
-            listing: toListing(feature.app, feature.source),
+            ...(feature.recommended === null
+              ? { listing: toListing(feature.app, feature.source), getFrom: feature.source.slug }
+              : { listing: toCatalogListing(feature.recommended) }),
             ...(tint === null ? {} : { tint })
           }
         }),
@@ -400,7 +429,7 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
             featured: spotlight.featured.map((app) => toListing(app, spotlight.source))
           }
         }),
-    ...(app === undefined ? {} : { app: toCatalogListing(app) }),
+    ...(app === undefined ? {} : { app: toCatalogListing(app.row) }),
     ...(picks === undefined
       ? {}
       : {

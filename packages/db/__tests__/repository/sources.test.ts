@@ -250,13 +250,55 @@ describe('sources.top and the directory’s order', () => {
     { id: 'gone.example', trust: 'official', appCount: 500, status: 'ok', blocked: true }
   ]
 
-  it('ranks the top sources by apps carried, healthy first, the tie broken by trust', async () => {
+  it('ranks the top sources by a store’s word, then by apps carried, healthy first, the tie broken by trust', async () => {
     await withTestDb(async (db) => {
       await given(db, CORPUS)
       expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
         'big.example',
+        'dev.example',
+        'down.example'
+      ])
+    })
+  })
+
+  it('puts the ones a store’s own list names first, however few apps they carry', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      await db
+        .update(sourcesTable)
+        .set({ origins: ['seed', 'sidestore-default'] })
+        .where(eq(sourcesTable.id, 'dev.example'))
+
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
         'official.example',
         'dev.example',
+        'big.example',
+        'down.example'
+      ])
+      // The limit counts what is left after that, so the first tier is never cut for a bigger source.
+      expect((await sources.top(db, 2)).map((row) => row.id)).toEqual(['official.example', 'dev.example'])
+    })
+  })
+
+  it('has two sources of one name once: the one vouched for, or else the one with more apps', async () => {
+    await withTestDb(async (db) => {
+      await given(db, CORPUS)
+      const call = async (id: string, name: string) =>
+        db.update(sourcesTable).set({ name }).where(eq(sourcesTable.id, id))
+      await call('big.example', 'Shelf')
+      await call('official.example', ' shelf')
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
+        'dev.example',
+        'down.example'
+      ])
+
+      await call('official.example', 'Its own')
+      await call('dev.example', 'Shelf')
+      expect((await sources.top(db, 10)).map((row) => row.id)).toEqual([
+        'official.example',
+        'big.example',
         'down.example'
       ])
     })
@@ -341,6 +383,8 @@ describe('sources under a store’s scope', () => {
   it('the top sources are ranked by what the store can install, and one with nothing is not there', async () => {
     await withTestDb(async (db) => {
       await given(db)
+      // No store vouches for either, so the count alone decides.
+      await db.update(sourcesTable).set({ trust: 'developer' }).where(eq(sourcesTable.id, 'a.example'))
       const rows = await sources.top(db, 10, undefined, PAL)
 
       expect(rows.map((row) => row.slug)).toEqual(['bravo', 'alpha'])

@@ -132,7 +132,8 @@ export const TODAY: TodayFront = {
   day: '2026-09-03',
   feature: {
     item: { ...NEWS[0]!, imageUrl: 'https://raw.githubusercontent.com/example/altsource/main/news-delta.png' },
-    listing: DELTA
+    listing: DELTA,
+    getFrom: STIX.slug
   },
   spotlight: {
     source: STIX,

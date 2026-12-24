@@ -248,6 +248,60 @@ describe('today.featureCandidates', () => {
   })
 })
 
+describe('today.featureCandidates, where the source’s own copy says nothing of how it installs', () => {
+  it('keeps the item when the catalogue has a copy the store can install, and hands that one over', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'clean')
+      await seedApp(db, 'clean', 'com.clean', { kinds: [] })
+      await seedNews(db, 'clean', 'story', daysBefore(1))
+      expect(await today.featureCandidates(db, { now: NOW, scope: { kinds: ['ipa'] } })).toEqual([])
+
+      await seedRow(db, 'com.clean', 'elsewhere', { kinds: ['ipa'] })
+      const [candidate] = await today.featureCandidates(db, { now: NOW, scope: { kinds: ['ipa'] } })
+
+      expect(candidate?.item.identifier).toBe('story')
+      expect(candidate?.recommended?.canonicalSourceId).toBe('elsewhere')
+      expect(await today.featureCandidates(db, { now: NOW, scope: PAL })).toEqual([])
+    })
+  })
+
+  it('hands over nothing in place of a copy the store can install', async () => {
+    await withTestDb(async (db) => {
+      await seedSource(db, 'clean')
+      await seedApp(db, 'clean', 'com.clean')
+      await seedRow(db, 'com.clean', 'elsewhere')
+      await seedNews(db, 'clean', 'story', daysBefore(1))
+
+      expect((await today.featureCandidates(db, { now: NOW, scope: { kinds: ['ipa'] } }))[0]?.recommended).toBeNull()
+    })
+  })
+})
+
+describe('today.appCandidates', () => {
+  const LEADS = { subtitle: 'A line', labels: [], screenshots: [{ url: 'https://cdn.example.invalid/1.png' }] }
+  const found = async (db: TestDatabase, scope?: StoreScope) =>
+    (await today.appCandidates(db, { now: NOW, ...(scope === undefined ? {} : { scope }) })).map(
+      (candidate) => candidate.row.bundleId
+    )
+
+  it('answers every app that may lead and has a line of its own, the newest first, with its source', async () => {
+    await withTestDb(async (db) => {
+      await seedFive(db)
+      await seedRow(db, 'com.a', 'clean', { ...LEADS, latestDate: daysBefore(9) })
+      await seedRow(db, 'com.b', 'tweaked', { ...LEADS, latestDate: daysBefore(2) })
+      await seedRow(db, 'com.silent', 'clean', { ...LEADS, subtitle: null })
+      await seedRow(db, 'com.bare', 'clean', { ...LEADS, screenshots: [] })
+      await seedRow(db, 'com.warned', 'clean', { ...LEADS, labels: ['tweaked'] })
+      await seedRow(db, 'com.night', 'mature', LEADS)
+      await seedRow(db, 'com.gone', 'blocked', LEADS)
+
+      expect(await found(db)).toEqual(['com.b', 'com.a'])
+      expect((await today.appCandidates(db, { now: NOW }))[1]?.source.id).toBe('clean')
+      expect(await found(db, PAL)).toEqual([])
+    })
+  })
+})
+
 describe('today.spotlightCandidates', () => {
   const HEADER = {
     headerUrl: 'https://cdn.example.invalid/header.png',

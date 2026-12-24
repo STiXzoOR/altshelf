@@ -151,7 +151,7 @@ const finished = alias(appsTable, 'finished')
  * Featured is the hub's own recommendation, so it is never an app with a label that warns. A row no run has labelled is
  * judged by its carriers' joined flags, as `catalogLabels` does.
  */
-const mayLead = (
+export const mayLead = (
   app: CatalogColumns,
   category: CategoryScope | undefined,
   scope: StoreScope | undefined
@@ -169,7 +169,7 @@ const mayLead = (
  * AltStore's feed does: the two are one app to a reader, and a page that leads with both leads with it twice. Where the
  * finished app may not lead, because the reader's store cannot install it, say, the beta may.
  */
-const isSecondOfTwo = (category: CategoryScope | undefined, scope: StoreScope | undefined): SQL => sql`exists (
+export const isSecondOfTwo = (category: CategoryScope | undefined, scope: StoreScope | undefined): SQL => sql`exists (
   select 1 from ${appsTable} as beta inner join ${appsTable} as finished
     on ${finished.sourceId} = ${beta.sourceId} and ${finished.name} = ${beta.name} and ${finished.beta} = 0
     inner join ${catalogTable} as twin on ${twin.bundleId} = ${finished.bundleId}

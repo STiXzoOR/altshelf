@@ -44,9 +44,28 @@ interface SourceSpotlightProps {
 
 const HEADER_SIZES = '(min-width: 1000px) 600px, (min-width: 740px) 46vw, 92vw'
 
+/** The most letters a word may have to fit a phone's card at the title's size, and at the size under it. */
+const FITS = 14
+const FITS_SMALLER = 18
+
+/**
+ * How a source's name is set, so that no word of it is ever broken in two: smaller on a phone where its longest word
+ * needs that, and on one line with an ellipsis where no size would do.
+ */
+function titleSize(name: string): string {
+  const longest = Math.max(...name.split(/\s+/).map((word) => word.length))
+
+  return cn(
+    longest > FITS ? 'phone:text-title-3' : 'phone:text-title-2',
+    longest > FITS_SMALLER ? 'truncate' : 'line-clamp-2'
+  )
+}
+
 export function SourceSpotlight(props: SourceSpotlightProps) {
   const colours = [props.tint, ...props.listings.map((listing) => listing.app.tint)]
   const ground = fourCornerGradient(colours.flatMap((colour) => tintPair(colour)?.tint ?? []))
+
+  const hasLine = props.line !== undefined && props.line !== ''
 
   return (
     <article
@@ -71,9 +90,15 @@ export function SourceSpotlight(props: SourceSpotlightProps) {
       </div>
       <div
         data-slot='source-spotlight-words'
-        className='grid min-w-0 grid-cols-1 content-center gap-4 bg-[linear-gradient(0deg,oklch(0_0_0/0.5),oklch(0_0_0/0.25))] p-7 phone:p-5'
+        className={cn(
+          'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 gap-y-4 bg-[linear-gradient(0deg,oklch(0_0_0/0.5),oklch(0_0_0/0.25))] p-7 phone:p-5',
+          // On a phone the name has the whole width, and the Add stands under it.
+          hasLine
+            ? "[grid-template-areas:'head_add'_'line_line'_'apps_apps'] phone:[grid-template-areas:'head_head'_'line_add'_'apps_apps']"
+            : "[grid-template-areas:'head_add'_'apps_apps'] phone:[grid-template-areas:'head_head'_'._add'_'apps_apps']"
+        )}
       >
-        <div className='flex items-center gap-3'>
+        <div className='flex min-w-0 items-center gap-3 [grid-area:head]'>
           <span className='size-13 shrink-0'>
             <SourceIcon source={props.source} />
           </span>
@@ -86,8 +111,10 @@ export function SourceSpotlight(props: SourceSpotlightProps) {
             </p>
             <h2
               data-slot='source-spotlight-title'
-              // Smaller on a phone, where Add leaves half the card: a name of one long word would break in it.
-              className='line-clamp-2 text-header font-bold break-words phone:text-title-2 desktop:text-large-title desktop:leading-8'
+              className={cn(
+                'text-header font-bold desktop:text-large-title desktop:leading-8',
+                titleSize(props.source.name)
+              )}
             >
               <IntentLink
                 data-slot='source-spotlight-link'
@@ -98,14 +125,21 @@ export function SourceSpotlight(props: SourceSpotlightProps) {
               </IntentLink>
             </h2>
           </div>
-          <div className='relative shrink-0'>{props.addButton}</div>
         </div>
-        {props.line === undefined || props.line === '' ? null : (
-          <p data-slot='source-spotlight-line' className='line-clamp-2 max-w-[52ch] text-body text-white/80'>
+        <div className='relative [grid-area:add]'>{props.addButton}</div>
+        {hasLine ? (
+          <p
+            data-slot='source-spotlight-line'
+            className='line-clamp-2 max-w-[52ch] text-body text-white/80 [grid-area:line]'
+          >
             {props.line}
           </p>
-        )}
-        <ul data-slot='source-spotlight-apps' aria-label={props.source.name} className='grid grid-cols-1 gap-3'>
+        ) : null}
+        <ul
+          data-slot='source-spotlight-apps'
+          aria-label={props.source.name}
+          className='grid grid-cols-1 gap-3 [grid-area:apps]'
+        >
           {props.listings.map((listing) => (
             <li key={listing.app.bundleId} className='min-w-0'>
               <Lockup

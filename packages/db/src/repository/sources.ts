@@ -15,6 +15,7 @@ import { fetchLogTable } from '../schema/fetch-log.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
 import { decidedCategory } from './decided-category.ts'
 import { inScope, overlaps, type StoreScope } from './scope.ts'
+import { inTiers } from './vouched.ts'
 
 const visible = eq(sourcesTable.blocked, false)
 
@@ -121,6 +122,27 @@ export interface FlagReviewSource {
   apps: readonly FlagReviewApp[]
 }
 
+/** A name as a reader compares two. A source no run has read has none, and is like no other. */
+const nameOf = (source: SourceRow): string => source.name?.trim().toLowerCase() ?? source.slug
+
+/**
+ * The sources a reader is offered first, from the directory's order: the ones a store vouches for before the rest, and
+ * each name once, because two rows that read the same look like a mistake.
+ */
+function offered(rows: readonly SourceRow[], limit: number): SourceRow[] {
+  const seen = new Set<string>()
+
+  return inTiers(rows, (source) => source)
+    .flat()
+    .filter((source) => {
+      const name = nameOf(source)
+      const isFirst = !seen.has(name)
+      seen.add(name)
+      return isFirst
+    })
+    .slice(0, limit)
+}
+
 export const sources = {
   async bySlug(db: Db, slug: string): Promise<SourceDetailRow | undefined> {
     const rows = await db
@@ -171,9 +193,8 @@ export const sources = {
       .offset(options.offset)
   },
 
-  /** The home page's top sources: the directory's order, over the sources that have something to show. */
   /**
-   * The sources that carry the most: by their app count, in the directory's order; or, for a category page, by how
+   * The sources to start with, over those that have something to show: `offered` from the directory's order; or, for a category page, by how
    * many apps each carries in that category — counted from the listings, since the row's count is the whole feed's
    * — and only those that carry any there. Under a reader's store both count only what it can install, and the
    * row's count is that number.
@@ -181,12 +202,13 @@ export const sources = {
   async top(db: Db, limit: number, category?: string, scope?: StoreScope): Promise<SourceRow[]> {
     if (scope === undefined) {
       if (category === undefined) {
-        return db
+        const listed = await db
           .select()
           .from(sourcesTable)
           .where(and(visible, sql`${sourcesTable.appCount} > 0`))
           .orderBy(...ranked)
-          .limit(limit)
+
+        return offered(listed, limit)
       }
 
       const rows = await db
@@ -204,12 +226,13 @@ export const sources = {
 
     const count = scopedCount(scope)
     if (category === undefined) {
-      return db
+      const listed = await db
         .select(scopedColumns(scope))
         .from(sourcesTable)
         .where(and(visible, sql`${count} > 0`))
         .orderBy(...rankedBy(count))
-        .limit(limit)
+
+      return offered(listed, limit)
     }
 
     // Grouped by the source's key, so its other columns and the correlated count are legal to select.

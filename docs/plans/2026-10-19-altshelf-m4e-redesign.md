@@ -3003,6 +3003,11 @@ below. No page and no mapping calls `new Date()` to decide what a reader sees.
 
 ### Task 46: the Today page
 
+**Corrected on 2026-12-24** (the maintainer, after Today was seen on the real catalogue): sources a store vouches for
+are asked first for every card and for the sources to start with; the feature is the newest story of its tier; New and
+updated holds twelve; two sources of one name are shown once. The rule is `packages/db/src/repository/vouched.ts`, and
+the reason is in §7.6.
+
 **Files.**
 
 - Create:

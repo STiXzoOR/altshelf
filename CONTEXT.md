@@ -120,6 +120,14 @@ Where a registry entry came from — how AltShelf first heard of the source. One
 Origin is provenance, not endorsement: it says who pointed at the source, while trust says what a reviewer concluded
 about it.
 
+## Vouched for
+
+A source that is a store's own (`official`), or that a store's own list recommends: its origins hold
+`altstore-pal-trusted`, `altstore-classic-trusted` or `sidestore-default`. Where AltShelf chooses for a reader — Today's
+cards and the sources to start with — the sources that are vouched for are asked first, and the rest only when those
+have nothing to give, or to fill up a list. It is an order and never a filter, no trust level, and no word on screen.
+_Avoid_: trusted, verified, recommended.
+
 ## Canonical
 
 Used in two senses, both meaning "the one true form".
@@ -166,7 +174,7 @@ announcement.
 The hub's front, chosen by rule from what the feeds publish and never written by AltShelf. Three of its cards change
 with the day of the last index run: the **feature**, a news item about an app; the **spotlight**, one source with the
 apps it puts first; and the **picks**, the apps a second source features. A card's **candidates** are everything its
-rule lets in, and mature content is never one.
+rule lets in, those of the sources that are vouched for first, and mature content is never one.
 
 ## Source health
 

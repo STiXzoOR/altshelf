@@ -112,7 +112,13 @@ export interface TodayFront {
   /** The UTC day of the last index run, which picks the cards. `null` before the first, and then there are none. */
   day: string | null
   /** A news item with a picture, and the app it is about, in the item's colour, or the app's, or the source's. Never mature. */
-  feature?: { item: HubNewsItem; listing: Listing; tint?: string }
+  feature?: {
+    item: HubNewsItem
+    listing: Listing
+    /** The slug of the item's own source, unless the app comes from the one the catalogue recommends. */
+    getFrom?: string
+    tint?: string
+  }
   /** One source and the apps it puts first. Never mature. */
   spotlight?: {
     source: SourceView
@@ -122,7 +128,7 @@ export interface TodayFront {
     line?: string
     featured: readonly Listing[]
   }
-  /** One of the catalogue's featured apps, with a subtitle to be its headline. Never the feature's app. */
+  /** An app that may lead a page, with a subtitle to be its headline. Never the feature's app. */
   app?: Listing
   /** The apps a second source chose, three to five of them. Never mature, never the spotlight's source. */
   picks?: { source: SourceView; listings: readonly Listing[] }
