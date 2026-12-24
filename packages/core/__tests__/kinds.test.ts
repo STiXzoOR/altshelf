@@ -13,6 +13,10 @@ describe('versionKind', () => {
     expect(versionKind(version({ downloadURL: 'https://example.com/app.ipa?token=1#x' }))).toBe('ipa')
   })
 
+  it('reads an encoded dot in the path as it does in the query', () => {
+    expect(versionKind(version({ downloadURL: 'https://example.com/Name%2Eipa' }))).toBe('ipa')
+  })
+
   it('is case-insensitive about the extension', () => {
     expect(versionKind(version({ downloadURL: 'https://example.com/App.IPA' }))).toBe('ipa')
   })
@@ -82,89 +86,82 @@ describe('appKinds', () => {
 })
 
 describe('settleKinds', () => {
-  const manifest = app({ downloadURL: 'https://example.com/adps/name/2_0_b/manifest.json' })
-  const kindOf = (downloadURL: string, ...others: ReturnType<typeof app>[]) =>
-    versionKind(settleKinds([app({ downloadURL }), ...others])[0]!.versions[0])
+  const palApp = (downloadURL: string, marketplaceID: unknown = '6448391144') => ({
+    ...app({ downloadURL }),
+    marketplaceID
+  })
+  const kindWith = (...apps: Parameters<typeof settleKinds>[0]) => versionKind(settleKinds(apps)[0]!.versions?.[0])
 
   it.each([
+    'https://example.com/adp',
     'https://example.com/adps/name/2_0_2',
-    'https://example.com/adps/name/2.0.2',
+    'https://example.com/ADPS/1.4.1',
     'https://example.com/adps/name/v1.0rc',
-    'https://example.com/adps/name?v=2.0'
-  ])('is pal for a link without a file extension, in a source that is otherwise PAL: %s', (downloadURL) => {
-    expect(kindOf(downloadURL, manifest)).toBe('pal')
+    'https://example.com/v1.beta/2_0',
+    'https://example.com/adps/name?v=2.0',
+    'https://www.patreon.com/posts/name-1-0-42',
+    'adps/name/2_0_2'
+  ])('is pal for a link that names no file, in an app with a marketplace identifier: %s', (downloadURL) => {
+    expect(kindWith(palApp(downloadURL))).toBe('pal')
+    expect(kindWith(palApp(downloadURL), app({ downloadURL: 'https://example.com/Name.ipa' }))).toBe('pal')
   })
 
-  it('reads the other versions of the same app too', () => {
-    const [settled] = settleKinds([
-      app({ downloadURL: 'https://example.com/a/2_0' }, { downloadURL: 'https://example.com/a/1_0/' })
-    ])
-    expect(settled!.versions.map(versionKind)).toEqual(['pal', 'pal'])
+  it('takes the identifier as a number too, as a feed may write it', () => {
+    expect(kindWith(palApp('https://example.com/adp', 6448391144))).toBe('pal')
   })
 
-  it('settles nothing in a source that says nothing', () => {
-    expect(kindOf('https://example.com/adps/name/2_0_2')).toBeNull()
+  it.each(['', ' ', null, undefined])('takes an empty identifier for none: %o', (marketplaceID) => {
+    expect(kindWith({ ...palApp('https://example.com/adp'), marketplaceID })).toBeNull()
   })
 
-  it('settles nothing in a source that has an ipa as well', () => {
-    const ipa = app({ downloadURL: 'https://example.com/get?file=Name.ipa' })
-    expect(kindOf('https://example.com/adps/name/2_0_2', manifest, ipa)).toBeNull()
+  // AltStore PAL refuses a source with such an app in it, so a Get for it would only fail.
+  it('says nothing of an app without one, however much of its source is PAL', () => {
+    const manifest = app({ downloadURL: 'https://example.com/adps/name/2_0_b/manifest.json' })
+    expect(kindWith(app({ downloadURL: 'https://example.com/adps/name/2_0_2' }), manifest)).toBeNull()
+    expect(kindWith(app({ downloadURL: 'https://example.com/b' }), palApp('https://example.com/a'))).toBeNull()
+  })
+
+  it('lets an ipa be one', () => {
+    expect(kindWith(palApp('https://example.com/Name.ipa'))).toBe('ipa')
+    expect(kindWith(palApp('https://example.com/get?file=Name.ipa'))).toBe('ipa')
   })
 
   it.each([
+    'https://example.com/Name.zip',
     'https://example.com/Name.tipa',
     'https://example.com/Name%2Etipa',
     'https://example.com/Name.dylib',
     'https://example.com/Name.7z',
     'https://example.com/get.php?id=1',
-    'https://example.com/get?file=Name.deb'
-  ])('leaves a link that names some other file: %s', (downloadURL) => {
-    expect(kindOf(downloadURL, manifest)).toBeNull()
+    'https://example.com/get?file=Name.deb',
+    'https://example.com/get?Name.deb',
+    'https://example.com/get?file=Name.ipa&token=abc',
+    'https://example.com/get?file=Name.zip&token=abc',
+    'https://example.com/get?file=Name%2Ezip&token=abc',
+    'https://example.com/get?file=Name.zip/download',
+    'https://example.com/files/Name.ipa/download',
+    'https://example.com/files/Name.DEB/download',
+    'https://example.com/Name.ipa.',
+    'https://example.com/Name.zip.',
+    'https://example.com/get#Name.ipa'
+  ])('leaves a link that names some file: %s', (downloadURL) => {
+    expect(kindWith(palApp(downloadURL))).toBeNull()
   })
+
+  it.each(['mailto:someone@example', 'javascript:void', 'itms-services://example/adp'])(
+    'leaves an address that is not the web’s: %s',
+    (downloadURL) => {
+      expect(kindWith(palApp(downloadURL))).toBeNull()
+    }
+  )
 
   it('leaves a version without a link', () => {
-    expect(versionKind(settleKinds([app({}), manifest])[0]!.versions[0])).toBeNull()
-  })
-
-  describe('in an app with a marketplace identifier', () => {
-    const palApp = (downloadURL: string, marketplaceID: unknown = '6448391144') => ({
-      ...app({ downloadURL }),
-      marketplaceID
-    })
-    const ipa = app({ downloadURL: 'https://example.com/Name.ipa' })
-    const kindWith = (...apps: Parameters<typeof settleKinds>[0]) => versionKind(settleKinds(apps)[0]!.versions?.[0])
-
-    it.each(['https://example.com/adp', 'https://example.com/ADPS/1.4.1', 'https://www.patreon.com/posts/name-1-0-42'])(
-      'is pal for a link that names no file, whatever else the source has: %s',
-      (downloadURL) => {
-        expect(kindWith(palApp(downloadURL))).toBe('pal')
-        expect(kindWith(palApp(downloadURL), ipa)).toBe('pal')
-      }
-    )
-
-    it('takes the identifier as a number too, as a feed may write it', () => {
-      expect(kindWith(palApp('https://example.com/adp', 6448391144))).toBe('pal')
-    })
-
-    it.each(['', ' ', null, undefined])('takes an empty identifier for none: %o', (marketplaceID) => {
-      expect(kindWith({ ...palApp('https://example.com/adp'), marketplaceID })).toBeNull()
-    })
-
-    it('lets the link win over the app', () => {
-      expect(kindWith(palApp('https://example.com/Name.ipa'))).toBe('ipa')
-      expect(kindWith(palApp('https://example.com/Name.zip'))).toBeNull()
-      expect(kindWith(palApp('https://example.com/Name.deb'), manifest)).toBeNull()
-    })
-
-    it('makes the rest of a source without an ipa pal as well', () => {
-      expect(kindWith(app({ downloadURL: 'https://example.com/b/1_0' }), palApp('https://example.com/a/1_0'))).toBe(
-        'pal'
-      )
-    })
+    expect(versionKind(settleKinds([{ ...app({}), marketplaceID: '42' }])[0]!.versions[0])).toBeNull()
   })
 
   it('changes neither what it was given nor a version that says its own kind', () => {
-    const folder = app({ downloadURL: 'https://example.com/a/2_0' })
+    const folder = palApp('https://example.com/a/2_0')
+    const manifest = palApp('https://example.com/a/2_0/manifest.json')
     const [settled, untouched] = settleKinds([folder, manifest])
     expect(folder.versions[0]).not.toHaveProperty('kind')
     expect(settled!.versions[0]).toHaveProperty('kind', 'pal')

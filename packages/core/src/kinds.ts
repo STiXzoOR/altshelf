@@ -45,16 +45,26 @@ const IPA = /\.ipa$/i
 /** A file extension starts with a letter, so the `.2` of a folder named `2.0.2` is not one. */
 const FILE_EXTENSION = /\.(?:[a-z][\da-z]*|7z)$/i
 
-/** Whether the link names a file of any type, in its path or at the end of its query. */
-const namesFile = (link: URL): boolean =>
-  FILE_EXTENSION.test(decodeAscii(link.pathname)) || FILE_EXTENSION.test(decodeAscii(link.search))
+/** A file an app comes in, followed by more: `/Name.ipa/download`. Any other extension may be part of a folder's name. */
+const NAMED_FILE = /\.(?:ipa|tipa|zip|deb|dylib)(?=[./]|$)/i
+
+/** Whether the link names a file of any type: at the end of its path or of a value of its query, or an app's anywhere. */
+function namesFile(link: URL): boolean {
+  const path = decodeAscii(link.pathname)
+  const values = link.search.slice(1).split(/[&=]/).map(decodeAscii)
+
+  return (
+    [path, ...values].some((part) => FILE_EXTENSION.test(part) || NAMED_FILE.test(part)) ||
+    NAMED_FILE.test(decodeAscii(link.hash))
+  )
+}
 
 /**
  * The kind of one version, or `null` when the feed does not say enough to tell.
  *
  * `null` is not a failure: plenty of feeds link to a download endpoint with no extension, and the honest answer is
- * that we do not know. Callers decide what to do with that; nothing here guesses. What the app and the rest of
- * the source say about such a link is `settleKinds`' to read.
+ * that we do not know. Callers decide what to do with that; nothing here guesses. What the app says about
+ * such a link is `settleKinds`' to read.
  */
 export function versionKind(version: VersionLike | null | undefined): Kind | null {
   if (version === null || typeof version !== 'object') {
@@ -81,7 +91,7 @@ export function versionKind(version: VersionLike | null | undefined): Kind | nul
     return null
   }
 
-  if (IPA.test(link.pathname)) {
+  if (IPA.test(decodeAscii(link.pathname))) {
     return 'ipa'
   }
   if (link.pathname.endsWith('/manifest.json')) {
@@ -110,10 +120,10 @@ export function appKinds(app: AppLike | null | undefined): Set<Kind> {
   return kinds
 }
 
-/** A link that names no file, which in a PAL source is the ADP's own folder without its closing slash. */
+/** An address of the web, or a relative one, that names no file: an ADP's folder without its closing slash, or a post. */
 function isBareLink(version: VersionLike): boolean {
   const link = typeof version.downloadURL === 'string' ? parseLink(version.downloadURL) : null
-  return link !== null && !namesFile(link)
+  return link !== null && (link.protocol === 'https:' || link.protocol === 'http:') && !namesFile(link)
 }
 
 /** An empty identifier says nothing: feeds write one for an app that is an ipa. */
@@ -123,26 +133,22 @@ const isMarketplaceApp = (app: AppLike): boolean =>
 const settleVersion = (version: VersionLike): VersionLike =>
   versionKind(version) === null && isBareLink(version) ? { ...version, kind: 'pal' } : version
 
-const settleApp = <A extends AppLike>(app: A): A =>
-  app.versions === undefined ? app : { ...app, versions: app.versions.map(settleVersion) }
-
 /**
- * The same apps, with `kind` set on each version whose link names no file and that its app or its source explains.
+ * The same apps, with `kind` set to `pal` on each version whose link names no file and whose app has a `marketplaceID`.
  *
  * AltStore PAL takes the address of an ADP's `manifest.json`, of the folder around it, or of the Patreon post it is
- * attached to. Its own feed uses all three, and the last two say nothing alone. Such a version is `pal`:
+ * attached to. Its own feed uses all three, and the last two say nothing alone. What a link does say wins over the app:
+ * an `.ipa` stays `ipa`, and a link that names some other file stays unknown.
  *
- * - in an app with a `marketplaceID`, whatever else the source has;
- * - in a source with a version known to be `pal` and none known to be `ipa`.
- *
- * What a link says wins over both: an `.ipa` stays `ipa`, and a link that names some other file stays unknown.
+ * The rest of the source says nothing about such a link. PAL refuses a source with an app that has no identifier, so a
+ * Get for that app would only fail.
  *
  * `parseFeed` has done this to what it returns, so only a caller with apps from elsewhere needs it.
  */
 export function settleKinds<A extends AppLike>(apps: readonly A[]): A[] {
-  const explained = apps.map((app) => (isMarketplaceApp(app) ? settleApp(app) : app))
-
-  return sourceKind(explained) === 'pal' ? explained.map(settleApp) : explained
+  return apps.map((app) =>
+    app.versions !== undefined && isMarketplaceApp(app) ? { ...app, versions: app.versions.map(settleVersion) } : app
+  )
 }
 
 /**

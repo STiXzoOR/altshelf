@@ -136,11 +136,12 @@ describe('upsertSource', () => {
     })
   })
 
-  it('writes the kind that only the rest of the feed gives a version', async () => {
+  it('writes the kind that only its app gives a version', async () => {
     await withTestDb(async (db: TestDatabase) => {
       const entry = (bundleIdentifier: string, downloadURL: string) => ({
         bundleIdentifier,
         name: bundleIdentifier,
+        marketplaceID: '6448391144',
         versions: [{ version: '1.0', date: '2026-09-01', downloadURL, size: 10 }]
       })
       const feed = {

@@ -161,30 +161,33 @@ describe('a bundle identifier that something else names', () => {
   })
 })
 
-describe('a link that only its source explains', () => {
-  const feed = (...links: string[]) =>
+describe('a link that only its app explains', () => {
+  const feed = (marketplaceID?: string) =>
     parseFeed(
       JSON.stringify({
         name: 'Example',
-        apps: links.map((downloadURL, index) => ({
-          bundleIdentifier: `com.example.app${index}`,
-          name: 'Example',
-          versions: [{ version: '1.0', date: '2026-01-01', downloadURL, size: 1 }]
-        }))
+        apps: [
+          {
+            bundleIdentifier: 'com.example.app',
+            name: 'Example',
+            marketplaceID,
+            versions: ['2_0', '1_0/manifest.json'].map((path) => ({
+              version: path,
+              date: '2026-01-01',
+              downloadURL: `https://example.com/adps/a/${path}`,
+              size: 1
+            }))
+          }
+        ]
       }),
       { url: URL }
-    ).apps.map((app) => app.versions[0]?.kind)
+    ).apps[0]?.versions.map((version) => version.kind)
 
-  it('is given the kind of a PAL source, so that nothing downstream has to look at the source again', () => {
-    expect(feed('https://example.com/adps/a/2_0_2', 'https://example.com/adps/a/2_0_b/manifest.json')).toEqual([
-      'pal',
-      undefined
-    ])
+  it('is given its kind, so that nothing downstream has to look at the app again', () => {
+    expect(feed('6448391144')).toEqual(['pal', undefined])
   })
 
-  it('is left alone where the source has an ipa', () => {
-    expect(
-      feed('https://example.com/a/2_0', 'https://example.com/a/2_0_b/manifest.json', 'https://example.com/a.ipa')
-    ).toEqual([undefined, undefined, undefined])
+  it('is left alone in an app without a marketplace identifier', () => {
+    expect(feed()).toEqual([undefined, undefined])
   })
 })

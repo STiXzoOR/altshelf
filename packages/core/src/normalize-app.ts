@@ -75,7 +75,10 @@ const VERSION_KEYS = new Set([
   'kind'
 ])
 
-/** A marketplace identifier as text. An empty one is none, which is how Feather reads it. */
+/**
+ * A marketplace identifier as text. An empty one is none, because it says nothing of the app's kind, and Feather reads it
+ * so too. AltStore and SideStore do not: they ask only whether the key is there, and take an empty one for an identifier.
+ */
 function normalizeMarketplaceID(value: unknown, context: NormalizeContext, path: string): string | undefined {
   if (typeof value === 'number') {
     context.warnings.add('marketplace-id-number', { path: `${path}/marketplaceID` })

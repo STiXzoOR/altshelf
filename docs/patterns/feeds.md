@@ -47,13 +47,17 @@ install the app. `core/kinds` reads it in two steps, and each has a name:
 
 1. `versionKind` reads one version. A `kind` the feed sets wins. Otherwise `assetURLs`, `/manifest.json` and a closing
    slash are `pal`, and a path or a query that ends in `.ipa` is `ipa`. Everything else is `null`.
-2. `settleKinds` reads what is around a link that names no file. It is `pal` in an app with a `marketplaceID`, whatever
-   else the source has, and in a source with a version known to be `pal` and none known to be `ipa`. AltStore PAL takes
+2. `settleKinds` reads the app around a link that names no file: with a `marketplaceID` it is `pal`. AltStore PAL takes
    the folder of an ADP, its manifest, or the Patreon post it is attached to, and its own feed uses all three.
    `parseFeed` runs this step and writes the answer to `version.kind`, so nothing downstream repeats it.
 
-What the link says wins over the app and the source: an `.ipa` stays `ipa`, and a `.zip` or a `.deb` stays `null` in a
-PAL app too. A `.tipa`, a `.dylib` and a download endpoint in a source that says nothing are `null` as well.
+What the link says wins over the app: an `.ipa` stays `ipa`, and a `.zip` or a `.deb` stays `null` in a PAL app too,
+also where more follows its name (`/Name.ipa/download`, `?file=Name.zip&token=…`). A `.tipa`, a `.dylib` and a download
+endpoint are `null` as well. So is a folder whose name ends like a file, `/adp/com.example.app` or `/adp/2.0.b1`, unless
+the link closes it with a slash: that is the safe side, and no feed has one.
+
+The rest of the source is no evidence. PAL refuses a source with an app that has no `marketplaceID`, so a kind taken
+from the app's neighbours could only make a Get that fails.
 
 ### GOOD
 
