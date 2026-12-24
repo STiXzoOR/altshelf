@@ -2351,8 +2351,8 @@ category, and its rows are 44 px wherever a finger can be, a laptop's touch scre
   - `'drops near-black and greys (chroma < 0.02) as Apple does'`.
   - `ambient.test.tsx`, `'lays the wash in the chrome root behind everything and the strip follows its page'`: the wash
     box is `absolute inset-x-0 top-0 -z-10`, and its nearest positioned ancestor in a rendered `HubChrome` is the chrome
-    root, so it runs under the sidebar. (2026-12-23: Task 26 makes the root positioned and `main` not. Until the two
-    branches meet, the test stands a root of its own in for `HubChrome`'s.)
+    root, so it runs under the sidebar. (2026-12-23: Task 26 makes the root positioned and `main` not. 2026-12-24: the
+    branches have met, and the test renders the real `HubChrome`.)
   - `'renders no layer for a card whose artwork must not be painted'`.
   - `hero.test.tsx`,
     `'is recipe C: the icon blurred 70 and saturated 1.5 at 1.6, a rotated overlay copy, a gradient to 80 % black'`.
