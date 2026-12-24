@@ -1,15 +1,19 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { stubScreen } from '@altshelf/vitest-config/match-media'
 import AppPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/apps/[bundleId]/page'
 import { APP, BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
+import { chooseStore, linksOf } from '../../helpers/store'
 
 vi.mock('@/data/repository', async () => {
   const helpers = await import('../../helpers/catalog')
   return { repository: helpers.currentRepository }
 })
+
+vi.mock('@/lib/open-link', () => ({ openLink: vi.fn<(href: string) => void>() }))
 
 const LOCALE = 'en-GB'
 
@@ -24,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetCatalog()
+  chooseStore('all')
 })
 
 describe('an app page', () => {
@@ -99,7 +104,10 @@ describe("the source's app page as the product page", () => {
 
     expect(hero).not.toBeNull()
     expect(within(hero as HTMLElement).getByRole('heading', { level: 1, name: 'Delta' })).toBeInTheDocument()
-    expect(within(hero as HTMLElement).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(hero as HTMLElement).getByRole('button', { name: 'Get Delta' })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog'
+    )
     expect(within(hero as HTMLElement).getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(within(hero as HTMLElement).getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/sources/${SLUG}`)
     // The hero is the chrome's large title, so the sentinel under it decides when the nav bar takes the name over.
@@ -113,13 +121,13 @@ describe("the source's app page as the product page", () => {
     stubCatalog({
       app: () => Promise.resolve({ ...APP, latest: { version: '1.7.1', downloadUrl: 'https://cdn.example/delta.ipa' } })
     })
+    chooseStore('livecontainer')
+    stubScreen({ width: 390, height: 844 })
     const view = render(await AppPage(params(SLUG, BUNDLE_ID, 'livecontainer')))
-    const hero = within(view.container.querySelector('[data-slot="hero"]') as HTMLElement)
 
-    expect(hero.getByRole('link', { name: 'Get' })).toHaveAttribute(
-      'href',
+    expect(await linksOf(view.container.querySelector('[data-slot="hero"]')!)).toEqual([
       'livecontainer://install?url=https%3A%2F%2Fcdn.example%2Fdelta.ipa'
-    )
+    ])
   })
 
   it('offers more from this source, without the app itself', async () => {

@@ -7,11 +7,11 @@ import { render } from '../../helpers/render'
 
 /**
  * `apps.apple.com`'s search result (spec §20.6, the search dump of 2026-09-07): one link, a white card rounded at 28
- * on the medium shadow with 16 inside, the 48px icon beside the name and the line under it, the View pill at the
+ * on the medium shadow with 16 inside, the 48px icon beside the name and the line under it, its Get at the
  * end, and under that row up to three of the phone's screenshots in thirds at 8 apart.
  */
 const card = (listing = DELTA) =>
-  render(<SearchCard listing={listing} href='/apps/x' label='View' labelWords={LABEL_WORDS} revealLabel='Show' />)
+  render(<SearchCard listing={listing} href='/apps/x' label='Get' labelWords={LABEL_WORDS} revealLabel='Show' />)
 
 const phoneOnly = {
   ...DELTA,
@@ -31,16 +31,17 @@ describe('a search card', () => {
     )
   })
 
-  it('leads with the 48px lockup every page uses, and the View pill at its end', () => {
+  it('leads with the 48px lockup every page uses, and a Get of its own at its end', () => {
     const view = card()
 
     expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
     expect(screen.getByText('Delta')).toHaveAttribute('data-slot', 'lockup-name')
     expect(screen.getByText('Classic games, one app')).toHaveAttribute('data-slot', 'lockup-subtitle')
-    const pill = view.container.querySelector('[data-slot="lockup-action"]')
-    expect(pill).toHaveTextContent('View')
-    expect(pill).toHaveClass('h-7.5', 'text-body')
-    expect(pill?.tagName).toBe('SPAN')
+    const get = screen.getByRole('button', { name: 'Get Delta' })
+    expect(get).toHaveTextContent('Get')
+    expect(get).toHaveClass('h-7.5', 'text-body', 'after:-inset-2')
+    expect(view.container.querySelector('[data-slot="lockup-action"]')).toHaveClass('relative', 'z-1')
+    expect(screen.getByRole('link')).not.toContainElement(get)
   })
 
   it("shows up to three of the phone's screenshots in thirds at 8 apart, 16 under the row, and leaves the tablet's out", () => {

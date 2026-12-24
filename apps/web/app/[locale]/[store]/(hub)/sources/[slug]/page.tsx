@@ -4,6 +4,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import type { Listing } from '@altshelf/constants/catalog'
 import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { GetButton } from '@/components/storefront/get-flow'
 import { NoticeGate } from '@/components/storefront/notice-gate'
 import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
@@ -13,7 +14,8 @@ import { breadcrumbs, collection } from '@/modules/seo/structured-data'
 import { appLinks, sourceTrail } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
-import { InstallActions } from '@/modules/storefront/install-actions'
+import { getActions } from '@/modules/storefront/get-actions'
+import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail'
@@ -112,15 +114,10 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
 
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
-  const installTitle = t('addToClientTitle', { name: source.name })
-  /** What Add hands over, on the header and on the bar a phone has once the header has gone. */
-  const add = {
-    feedUrl: source.feedUrl,
-    hasPalApp: source.hasPalApp,
-    label: t('addToClient'),
-    title: installTitle,
-    store
-  }
+  const target: GetTarget = { kind: 'source', slug: source.slug, name: source.name }
+  const resolved = resolvedSource(source)
+  const add = await getActions({ target, resolved, store })
+  const isAddable = isForStore(resolved, store)
 
   return (
     <StorefrontChrome
@@ -134,8 +131,9 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
           source={source}
           listings={listings}
           appCount={appCount}
-          actions={<InstallActions {...add} tone='tint' />}
-          barAction={<InstallActions {...add} />}
+          actions={add.actions}
+          note={add.note}
+          barAction={add.barAction}
           share={
             <ShareButton
               tone='tint'
@@ -171,13 +169,9 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
             title={t('appsEmptyTitle')}
             body={t('appsEmptyBody')}
             action={
-              <InstallActions
-                feedUrl={source.feedUrl}
-                hasPalApp={source.hasPalApp}
-                label={t('addAnyway')}
-                title={installTitle}
-                store={store}
-              />
+              isAddable ? (
+                <GetButton target={target} resolved={resolved} label={t('addAnyway')} name={t('addAnyway')} />
+              ) : undefined
             }
           />
         }

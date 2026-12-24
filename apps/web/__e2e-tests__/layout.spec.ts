@@ -214,8 +214,8 @@ test('a pill beside a long title drops its name before the title takes a second 
 
 test('a sheet is a drawer on a phone', async ({ page }) => {
   await settle(page, 375)
-  await page.goto('/sources/stix')
-  await page.getByRole('button', { name: 'Add this source' }).click()
+  await page.goto('/apps')
+  await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).click()
 
   await expect(page.locator(DRAWER)).toBeVisible()
   await expect(page.locator(DIALOG)).toHaveCount(0)
@@ -225,8 +225,8 @@ test('a sheet is a centred dialog on a tablet, where a drawer would be wrong', a
   // 768px is an iPad in portrait, and the registry's hook would put a phone drawer here. §8.2 records why
   // this project replaced it, so this is the test that keeps the replacement.
   await settle(page, 768)
-  await page.goto('/sources/stix')
-  await page.getByRole('button', { name: 'Add this source' }).click()
+  await page.goto('/apps')
+  await page.getByRole('main').getByRole('button', { name: 'Store: Every store' }).click()
 
   await expect(page.locator(DIALOG)).toBeVisible()
   await expect(page.locator(DRAWER)).toHaveCount(0)
@@ -235,7 +235,7 @@ test('a sheet is a centred dialog on a tablet, where a drawer would be wrong', a
 test('a sheet is a centred dialog on a desktop', async ({ page }) => {
   await settle(page, 1280)
   await page.goto('/sources/stix')
-  await page.getByRole('button', { name: 'Add this source' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
 
   await expect(page.locator(DIALOG)).toBeVisible()
   await expect(page.locator(DRAWER)).toHaveCount(0)

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { renderToString } from 'react-dom/server'
 import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
@@ -7,6 +8,7 @@ import { act, render as renderWithoutProviders, type RenderOptions, type RenderR
 import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
 import { QueryProvider } from '../../modules/hub/query-provider.tsx'
+import { Get } from '../../modules/storefront/get.tsx'
 import { type DeviceClass, paintAs } from './device-class.ts'
 import { formats, locale, messages, timeZone } from './intl.ts'
 
@@ -107,7 +109,10 @@ function Providers(props: ProvidersProps) {
               hasMemory
               {...(onUrlUpdate === undefined ? {} : { onUrlUpdate })}
             >
-              <QueryProvider>{props.children}</QueryProvider>
+              <QueryProvider>
+                {/* The page's one Get flow, which every Get on it opens. */}
+                <Get>{props.children}</Get>
+              </QueryProvider>
             </NuqsTestingAdapter>
           </NextIntlClientProvider>
         </ImageConfigContext.Provider>
@@ -154,3 +159,6 @@ export async function renderPage(ui: React.ReactNode, options?: AltshelfRenderOp
   }
   return view
 }
+
+/** The markup the server sends, for a test of what becomes of it: `render` with `hydrate` takes it over. */
+export const renderOnServer = (ui: React.ReactNode): string => renderToString(<Providers>{ui}</Providers>)

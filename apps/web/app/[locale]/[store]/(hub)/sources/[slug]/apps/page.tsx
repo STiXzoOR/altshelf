@@ -70,7 +70,7 @@ export default async function AppsPage(props: PageProps<'/[locale]/[store]/sourc
       }
     >
       <div className='mx-auto max-w-(--measure) px-(--gutter) py-6 lg:pt-4 lg:pb-8'>
-        <AppList label={nav('apps')} listings={listings} hrefBase={href} />
+        <AppList label={nav('apps')} listings={listings} hrefBase={href} sourceSlug={source.slug} />
       </div>
       <JsonLd
         data={[

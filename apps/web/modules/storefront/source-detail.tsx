@@ -3,6 +3,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import type { Listing } from '@altshelf/constants/catalog'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { EditorialCard } from '@/components/storefront/editorial-card'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
@@ -20,6 +21,7 @@ import { categoryKey } from '@/modules/hub/categories'
 import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * A source's page as the product page (§20.9), in the two halves `app-detail` has: the hero, which the
@@ -40,6 +42,8 @@ interface SourceHeroProps {
   appCount: number
   /** Add on the header, built by the page. */
   actions: React.ReactNode
+  /** What Add does, beside it. */
+  note?: string | undefined
   /** The same Add for the bar a phone has once the header has gone. */
   barAction: React.ReactNode
   share: React.ReactNode
@@ -112,6 +116,7 @@ export function SourceHero(props: SourceHeroProps) {
         sensitive={source.sensitive}
         icon={<SourceIcon source={source} size='hero' className='size-32 tablet:size-40 desktop:size-48.5' />}
         actions={props.actions}
+        note={props.note}
         share={props.share}
         back={back}
       />
@@ -121,7 +126,6 @@ export function SourceHero(props: SourceHeroProps) {
 
 export function SourceDetailView(props: SourceDetailViewProps) {
   const t = useTranslations('source')
-  const hub = useTranslations('hub')
   const app = useTranslations('app')
   const labelWords = labelWordsOf(useTranslations('labels'))
   const notices = useTranslations('notices')
@@ -216,7 +220,7 @@ export function SourceDetailView(props: SourceDetailViewProps) {
                       // at; a level under the hero's h1 with nothing at 2 above it is a hole in the outline.
                       level={2}
                       eyebrow={eyebrowFor(listing)}
-                      pill={hub('view')}
+                      action={<GetButton target={appTarget(listing, source.slug)} label={t('get')} tone='clear' />}
                       labelWords={labelWords}
                       href={props.hrefFor(listing.app.bundleId)}
                       revealLabel={notices('reveal')}
@@ -267,7 +271,8 @@ export function SourceDetailView(props: SourceDetailViewProps) {
             <LockupColumns
               listings={props.listings.slice(0, APPS_ON_HOME)}
               label={t('apps')}
-              getLabel={hub('view')}
+              getLabel={t('get')}
+              sourceSlug={source.slug}
               labelWords={labelWords}
               revealLabel={notices('reveal')}
               hrefFor={props.hrefFor}

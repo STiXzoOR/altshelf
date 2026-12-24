@@ -115,3 +115,12 @@ export const EDGE_HEADERS: readonly Header[] = routing.locales
       }
     ])
   )
+
+/**
+ * The stores' own icons, which a browser keeps for a year: a new picture takes a new name (`store-icon.tsx`). Vercel would
+ * have it ask again for each of them on every page.
+ */
+export const STORE_ICON_HEADERS: Header = {
+  source: '/icons/stores/:file',
+  headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }]
+}

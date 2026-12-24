@@ -31,6 +31,8 @@ interface AppListProps {
   label: string
   /** Where a row goes: the bundle id is encoded and appended, because feeds publish ids a path must escape. */
   hrefBase: string
+  /** The source whose copies these are. */
+  sourceSlug: string
 }
 
 /** What a row is searched by. Mirrors the `data-name` in `lockup.tsx`, so what the filter reads is what is shown. */
@@ -85,7 +87,8 @@ export function AppList(props: AppListProps) {
         <LockupList
           listings={shown}
           label={props.label}
-          getLabel={hub('view')}
+          getLabel={t('get')}
+          sourceSlug={props.sourceSlug}
           hrefFor={(bundleId) => `${props.hrefBase}/${encodeURIComponent(bundleId)}`}
           labelWords={labelWords}
           revealLabel={notices('reveal')}

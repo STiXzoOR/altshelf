@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { whenNotTyping } from '@/modules/shell/typing'
 import { SubmitForm } from '@/modules/submit/form'
 import type { SubmitResult } from '@/modules/submit/result'
 import type { SubmitInput } from '@/modules/submit/schema'
@@ -45,6 +46,21 @@ describe('the submit form', () => {
   it('marks itself hydrated once the client owns it, which is what the end-to-end suite waits for', () => {
     const view = render(<SubmitForm action={actionSpy} />)
     expect(view.container.querySelector('form')).toHaveAttribute('data-hydrated')
+  })
+
+  it('holds back what would bring its page again, from the first letter until it has gone', async () => {
+    const bring = vi.fn()
+    const view = render(<SubmitForm action={actionSpy} />)
+    whenNotTyping(bring)
+    expect(bring).toHaveBeenCalledOnce()
+
+    await user.type(screen.getByLabelText('Source URL'), 'h')
+    whenNotTyping(bring)
+    await user.clear(screen.getByLabelText('Source URL'))
+    expect(bring).toHaveBeenCalledOnce()
+
+    view.unmount()
+    expect(bring).toHaveBeenCalledTimes(2)
   })
 
   it('validates in the browser with the same schema the action uses', async () => {

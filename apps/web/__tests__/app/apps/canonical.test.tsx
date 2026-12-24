@@ -2,10 +2,12 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA, DELTA_BETA } from '@altshelf/constants/test-support/catalog'
+import { stubScreen } from '@altshelf/vitest-config/match-media'
 import AppPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/page'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render, renderPage } from '../../helpers/render'
+import { chooseStore, linksOf } from '../../helpers/store'
 
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../../helpers/hub.ts')
@@ -17,6 +19,8 @@ vi.mock('@/data/repository', async () => {
   const helpers = await import('../../helpers/catalog')
   return { repository: helpers.currentRepository }
 })
+
+vi.mock('@/lib/open-link', () => ({ openLink: vi.fn<(href: string) => void>() }))
 
 const BUNDLE_ID = 'com.rileytestut.Delta'
 
@@ -31,6 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetHub()
+  chooseStore('all')
 })
 
 describe('the canonical app page', () => {
@@ -52,6 +57,7 @@ describe('the canonical app page', () => {
             version: '1.6',
             canonical: false,
             labels: [],
+            kinds: ['ipa'],
             installHref: `/sources/other/apps/${BUNDLE_ID}`,
             feedUrl: 'https://other.example/apps.json'
           }
@@ -119,14 +125,17 @@ describe('the canonical app page', () => {
 
 /** Milestone 4b (§19.7): the product page, in the App Store's order. */
 describe('the canonical app page as the product page', () => {
-  it('puts the carriers’ labels in the ribbon as Content, and one line under the ribbon, as the App Store puts its own', async () => {
+  it('puts the recommended copy’s labels in the ribbon as Content, with one line that explains them under it', async () => {
     localStorage.clear()
-    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked', 'nsfw'] }) })
+    const [carrier] = CANONICAL.carriers
+    stubHub({
+      canonicalApp: async () => ({ ...CANONICAL, carriers: [{ ...carrier!, labels: ['mature', 'tweaked', 'beta'] }] })
+    })
     const view = render(await AppPage(paramsFor(BUNDLE_ID)))
     const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
-    const notice = (
-      await screen.findByText('A reviewer labelled the sources carrying this app Tweaked and Sensitive.')
-    ).closest('[data-slot="notice-gate"]') as HTMLElement
+    const notice = (await screen.findByText('AltShelf recommends a copy labelled Sensitive and Tweaked.')).closest(
+      '[data-slot="notice-gate"]'
+    ) as HTMLElement
     const ribbon = view.container.querySelector('[data-slot="ribbon"]') as HTMLElement
     const facts = [...ribbon.querySelectorAll('[data-slot="ribbon-item"]')].map(
       (item) => `${item.querySelector('dt')?.textContent} ${item.querySelector('dd')?.textContent}`
@@ -136,8 +145,25 @@ describe('the canonical app page as the product page', () => {
     expect(hero.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(ribbon.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(notice.closest('[data-slot="app-detail"]')).not.toBeNull()
-    // Trust is the recommended source's; Content the union of the carriers' flags.
-    expect(facts.slice(0, 2)).toEqual(['Trust Developer', 'Content Tweaked · Sensitive'])
+    // Beta is a fact and no warning, and the header says it.
+    expect(facts.slice(0, 2)).toEqual(['Trust Developer', 'Content Sensitive · Tweaked'])
+  })
+
+  it('says nothing of the labels of a copy it does not recommend', async () => {
+    localStorage.clear()
+    const [carrier] = CANONICAL.carriers
+    const other = { ...carrier!, source: { ...carrier!.source, slug: 'other', name: 'Other' }, canonical: false }
+    stubHub({
+      canonicalApp: async () => ({ ...CANONICAL, carriers: [carrier!, { ...other, labels: ['tweaked', 'jailbreak'] }] })
+    })
+    const view = render(await AppPage(paramsFor(BUNDLE_ID)))
+
+    // Delta said "Tweaked · Jailbreak" for a copy that nobody was offered.
+    expect(view.container.querySelector('[data-slot="ribbon"]')).not.toHaveTextContent('Content')
+    expect(view.container.querySelector('[data-slot="notice-gate"]')).toBeNull()
+    expect(view.container.querySelectorAll('[data-slot="available-from-row"] [data-slot="lockup-label"]')).toHaveLength(
+      2
+    )
   })
 
   it('opens with the hero: the name, the subtitle, the meta line, Get and Share', async () => {
@@ -148,7 +174,11 @@ describe('the canonical app page as the product page', () => {
     expect(hero).toHaveTextContent('Classic games, one app')
     expect(hero?.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('Free')
     expect(hero?.querySelector('[data-slot="hero-meta"]')).toHaveTextContent('Carried by 1 source')
-    expect(within(hero as HTMLElement).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(hero as HTMLElement).getByRole('button', { name: 'Get Delta' })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog'
+    )
+    expect(hero?.querySelector('[data-slot="hero-note"]')).toHaveTextContent('Opens in the installer you choose')
     expect(within(hero as HTMLElement).getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(within(hero as HTMLElement).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/apps')
   })
@@ -160,7 +190,7 @@ describe('the canonical app page as the product page', () => {
     // The header clips what is in it, and a bar inside would leave with it.
     expect(bar.closest('[data-slot="hero"]')).toBeNull()
     expect(within(bar).getByText('Delta')).toBeInTheDocument()
-    expect(within(bar).getByRole('button', { name: 'Get' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(bar).getByRole('button', { name: 'Get Delta' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(within(bar).getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/apps')
   })
 
@@ -287,24 +317,57 @@ describe('the canonical app page’s ribbon', () => {
 })
 
 describe('the canonical app page under a reader’s store (ADR 0043)', () => {
+  beforeEach(() => stubScreen({ width: 390, height: 844 }))
+
   it('says the app is not available on a store that cannot install it, where Get was', async () => {
     // Clip is PAL only.
+    chooseStore('classic')
+    const [carrier] = CANONICAL.carriers
     stubHub({
-      canonicalApp: () => Promise.resolve({ ...CANONICAL, listing: { ...CANONICAL.listing, kinds: ['pal'] as const } })
+      canonicalApp: async () => ({
+        ...CANONICAL,
+        listing: { ...CANONICAL.listing, kinds: ['pal'] },
+        carriers: [{ ...carrier!, kinds: ['pal'] }]
+      })
     })
 
     const view = render(await AppPage(paramsFor(BUNDLE_ID, 'classic')))
     const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
 
-    expect(within(hero).queryByRole('button', { name: 'Get' })).toBeNull()
-    expect(within(hero).queryByRole('link', { name: 'Get' })).toBeNull()
-    expect(within(hero).getByText('Not available on Classic')).toBeInTheDocument()
+    expect(within(hero).queryByRole('button', { name: /^Get/ })).toBeNull()
+    expect(within(hero).getByText('Not available on AltStore Classic')).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: 'Switch to AltStore PAL' })).toBeInTheDocument()
+    expect(within(hero).getAllByRole('button', { name: /^Switch/ })).toHaveLength(1)
     const available = screen.getByRole('region', { name: 'Available from' })
-    expect(within(available).queryByRole('link', { name: /^Get/ })).toBeNull()
-    expect(within(available).getByText('Not available on Classic')).toBeInTheDocument()
+    expect(within(available).queryByRole('button', { name: /^Get/ })).toBeNull()
   })
 
+  it.each(['all', 'classic'] as const)(
+    'says that nobody can tell where the feed does not say what the app is: %s',
+    async (store) => {
+      chooseStore(store)
+      const [carrier] = CANONICAL.carriers
+      stubHub({
+        canonicalApp: async () => ({
+          ...CANONICAL,
+          listing: { ...CANONICAL.listing, kinds: [] },
+          carriers: [{ ...carrier!, kinds: [] }]
+        })
+      })
+      const view = render(await AppPage(paramsFor(BUNDLE_ID, store)))
+      const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
+
+      expect(within(hero).getByText('AltShelf can’t tell which store installs this app')).toBeInTheDocument()
+      expect(within(hero).queryByRole('button', { name: /^(Get|Switch)/ })).toBeNull()
+      expect(within(hero).getByRole('link', { name: 'See its source' })).toHaveAttribute('href', '/sources/stix')
+      expect(
+        within(screen.getByRole('region', { name: 'Available from' })).queryByRole('button', { name: /^Get/ })
+      ).toBeNull()
+    }
+  )
+
   it('hands Feather the recommended source’s app, and each carrier’s own under Available from', async () => {
+    chooseStore('feather')
     const [carrier] = CANONICAL.carriers
     stubHub({
       canonicalApp: async () => ({
@@ -322,25 +385,52 @@ describe('the canonical app page under a reader’s store (ADR 0043)', () => {
     })
 
     const view = render(await AppPage(paramsFor(BUNDLE_ID, 'feather')))
-    const hrefs = [...view.container.querySelectorAll('[data-slot="install-link"]')].map((link) =>
-      link.getAttribute('href')
-    )
+    const carriers = screen.getByRole('region', { name: 'Available from' })
 
-    // The bar's, the header's, then a row for each carrier.
-    expect(hrefs).toEqual([
-      'feather://install/https://cdn.example/stix.ipa',
-      'feather://install/https://cdn.example/stix.ipa',
+    expect(await linksOf(view.container.querySelector('[data-slot="product-bar"]')!)).toEqual([
+      'feather://install/https://cdn.example/stix.ipa'
+    ])
+    expect(await linksOf(view.container.querySelector('[data-slot="hero"]')!)).toEqual([
+      'feather://install/https://cdn.example/stix.ipa'
+    ])
+    expect(await linksOf(carriers)).toEqual([
       'feather://install/https://cdn.example/stix.ipa',
       'feather://install/https://cdn.example/other.ipa'
     ])
   })
 
+  it('takes another source’s copy where the recommended one is not for the store', async () => {
+    chooseStore('pal')
+    const [carrier] = CANONICAL.carriers
+    const other = {
+      ...carrier!,
+      source: { ...carrier!.source, slug: 'other', name: 'Other Apps' },
+      canonical: false,
+      kinds: ['pal'] as const,
+      feedUrl: 'https://other.example/apps.json'
+    }
+    stubHub({
+      canonicalApp: async () => ({
+        ...CANONICAL,
+        listing: { ...CANONICAL.listing, kinds: ['ipa', 'pal'] },
+        carriers: [carrier!, other]
+      })
+    })
+
+    const view = render(await AppPage(paramsFor(BUNDLE_ID, 'pal')))
+
+    expect(await linksOf(view.container.querySelector('[data-slot="hero"]')!)).toEqual([
+      `altstore-pal://source?url=${encodeURIComponent('https://other.example/apps.json')}`
+    ])
+  })
+
   it("gets from the reader's store directly when it can install the app", async () => {
+    chooseStore('sidestore')
     const view = render(await AppPage(paramsFor(BUNDLE_ID, 'sidestore')))
     const hero = view.container.querySelector('[data-slot="hero"]') as HTMLElement
-    const get = within(hero).getByRole('link', { name: 'Get' })
 
-    expect(get).toHaveAttribute('href', expect.stringMatching(/^sidestore:\/\/source\?url=/))
-    expect(within(hero).queryByRole('button', { name: 'Get' })).toBeNull()
+    expect(within(hero).getByRole('button', { name: 'Get Delta' })).not.toHaveAttribute('aria-haspopup')
+    expect(hero).toHaveTextContent('Opens in SideStore')
+    expect(await linksOf(hero)).toEqual([expect.stringMatching(/^sidestore:\/\/source\?url=/)])
   })
 })

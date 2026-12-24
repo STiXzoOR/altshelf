@@ -1,16 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import type { Listing } from '@altshelf/constants/catalog'
 import { DELTA, DELTA_BETA, LABEL_WORDS, LISTINGS, PROVENANCE } from '@altshelf/constants/test-support/catalog'
-import { Button } from '@altshelf/ui/components/button'
 import { ItemGroup } from '@altshelf/ui/components/item'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /** The one app row: a list's at 56, a card's at 48 and a page title's at 64, with what there is to know beneath. */
 const meta: Meta<typeof Lockup> = {
   title: 'Storefront/Lockup',
   component: Lockup,
   parameters: { layout: 'padded' },
-  args: { listing: DELTA, size: 56, pill: 'View', href: '/apps/delta', labelWords: LABEL_WORDS },
+  args: {
+    listing: DELTA,
+    size: 56,
+    action: <GetButton target={appTarget(DELTA)} label='Get' />,
+    href: '/apps/delta',
+    labelWords: LABEL_WORDS
+  },
   decorators: [
     (Story) => (
       <div className='max-w-md'>
@@ -28,16 +35,11 @@ const MATURE: Listing = {
   app: { ...DELTA.app, labels: ['mature', 'tweaked', 'jailbreak', 'patreon'], sensitive: true }
 }
 
-const get = (
-  <Button variant='pill' size='pill'>
-    Get
-  </Button>
-)
-
+/** Its Get stands beside the link, never inside it. */
 export const Default: Story = {}
 
-/** Get stands beside the link, never inside it. */
-export const WithAnAction: Story = { args: { action: get } }
+/** On a page that has said what there is to get, a row is its link alone. */
+export const TheLinkAlone: Story = { args: { action: undefined } }
 
 /** The size under a page's title, where the app is what the page is about. */
 export const AsAHeading: Story = { args: { size: 64, heading: true, morph: true } }
@@ -55,8 +57,22 @@ export const Mature: Story = { args: { listing: MATURE, revealLabel: 'Show this 
 export const OnColour: Story = {
   render: () => (
     <div className='flex flex-col gap-4 rounded-4xl bg-tint p-5'>
-      <Lockup listing={DELTA} size={48} tone='on-colour' pill='View' href='/apps/delta' labelWords={LABEL_WORDS} />
-      <Lockup listing={DELTA_BETA} size={48} tone='on-colour' pill='View' href='/apps/b' labelWords={LABEL_WORDS} />
+      <Lockup
+        listing={DELTA}
+        size={48}
+        tone='on-colour'
+        action={<GetButton target={appTarget(DELTA)} label='Get' tone='clear' />}
+        href='/apps/delta'
+        labelWords={LABEL_WORDS}
+      />
+      <Lockup
+        listing={DELTA_BETA}
+        size={48}
+        tone='on-colour'
+        action={<GetButton target={appTarget(DELTA_BETA)} label='Get' tone='clear' />}
+        href='/apps/b'
+        labelWords={LABEL_WORDS}
+      />
       <Lockup listing={MATURE} size={48} tone='on-colour' href='/apps/c' labelWords={LABEL_WORDS} />
     </div>
   )
@@ -74,7 +90,7 @@ export const Ranked: Story = {
             size={56}
             rank={index + 1}
             rule={index < LISTINGS.length}
-            pill='View'
+            action={<GetButton target={appTarget(listing)} label='Get' />}
             href={`/apps/${encodeURIComponent(listing.app.bundleId)}`}
             labelWords={LABEL_WORDS}
           />

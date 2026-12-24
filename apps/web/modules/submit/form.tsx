@@ -17,6 +17,7 @@ import { Input } from '@altshelf/ui/components/input'
 import { RadioGroup, RadioGroupItem } from '@altshelf/ui/components/radio-group'
 import { Textarea } from '@altshelf/ui/components/textarea'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { useTyping } from '@/modules/shell/typing'
 import { submitResolver } from './check.ts'
 import { forgetOffer, offeredAddress } from './prefill.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
@@ -105,6 +106,7 @@ export function SubmitForm(props: SubmitFormProps) {
     defaultValues: { url: offered, handle: '', notes: '' }
   })
   const errors = form.formState.errors
+  useTyping(form.formState.isDirty)
 
   const submit = form.handleSubmit(async (values) => {
     let result: SubmitResult

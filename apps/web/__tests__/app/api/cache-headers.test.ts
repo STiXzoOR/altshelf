@@ -46,6 +46,7 @@ const source = await import('@/app/api/v1/sources/[slug]/route')
 const app = await import('@/app/api/v1/apps/[bundleId]/route')
 const sourceIds = await import('@/app/api/source-ids/route')
 const health = await import('@/app/api/health/route')
+const qr = await import('@/app/api/qr/route')
 
 type Params = Record<'bundleId' | 'category' | 'locale' | 'slug' | 'store', string>
 type ImageModule = { default: (props: { params: Promise<Params> }) => Promise<Response> }
@@ -69,6 +70,7 @@ const bundleId = Promise.resolve({ locale: 'en-GB', bundleId: 'com.rileytestut.D
 
 /** Every handler that answers the public, by its file, so the list can be held against the tree. */
 const HANDLERS: Record<string, () => Promise<Response>> = {
+  'app/api/qr/route.ts': () => qr.GET(request('/api/qr?path=/apps/com.rileytestut.Delta')),
   'app/api/v1/search/route.ts': () => search.GET(request('/api/v1/search?q=delta')),
   'app/api/source-ids/route.ts': () => sourceIds.GET(request('/api/source-ids')),
   'app/api/v1/sources/route.ts': () => sources.GET(request('/api/v1/sources')),

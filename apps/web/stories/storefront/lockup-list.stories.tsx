@@ -10,7 +10,7 @@ const meta: Meta<typeof LockupList> = {
   args: {
     listings: [DELTA, CLIP, DOLPHIN, DELTA_BETA, PROVENANCE],
     label: 'Emulators',
-    getLabel: 'View',
+    getLabel: 'Get',
     labelWords: LABEL_WORDS,
     revealLabel: 'Show',
     hrefFor: (bundleId) => `/apps/${bundleId}`

@@ -109,6 +109,8 @@ await db.insert(versionsTable).values([
     bundleId: 'com.rileytestut.Delta',
     version: '1.7.1',
     position: 0,
+    // Feather and LiveContainer are handed the file itself.
+    downloadUrl: `https://${HOST}/delta.ipa`,
     date: new Date('2026-09-01T00:00:00.000Z'),
     size: 41_943_040,
     minOs: '15.0',

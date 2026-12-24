@@ -2,12 +2,14 @@ import { useFormatter, useTranslations } from 'next-intl'
 import type { Listing, SourceView } from '@altshelf/constants/catalog'
 import { AppIcon } from '@/components/storefront/app-icon'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { NewsCard } from '@/components/storefront/news-card'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import type { NewsItem } from '@/data/types'
 import { toNewsView } from '@/modules/hub/news-view'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * A source's announcements (§19.7): a grid of cards on the publisher's colour, each with the lockup of the app it
@@ -31,7 +33,6 @@ interface NewsListProps {
 
 export function NewsList(props: NewsListProps) {
   const t = useTranslations('source')
-  const app = useTranslations('app')
   const labels = useTranslations('labels')
   const notices = useTranslations('notices')
   const format = useFormatter()
@@ -62,7 +63,7 @@ export function NewsList(props: NewsListProps) {
                 <Lockup
                   listing={listing}
                   size={48}
-                  pill={app('view')}
+                  action={<GetButton target={appTarget(listing, props.source.slug)} label={t('get')} />}
                   labelWords={labelWords}
                   href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
                   revealLabel={notices('reveal')}

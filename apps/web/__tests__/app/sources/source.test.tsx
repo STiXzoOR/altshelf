@@ -2,11 +2,13 @@ import { type RenderResult, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { CLIP, DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
+import { stubScreen } from '@altshelf/vitest-config/match-media'
 import SourcePage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/page'
 import type { CatalogRepository } from '@/data/repository'
 import { BUNDLE_ID, expectNotFound, NOTHING, resetCatalog, SLUG, SOURCE, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
+import { chooseStore, linksOf } from '../../helpers/store'
 
 /**
  * The tests for the `(hub)/sources/[slug]` tree.
@@ -19,6 +21,8 @@ vi.mock('@/data/repository', async () => {
   const helpers = await import('../../helpers/catalog')
   return { repository: helpers.currentRepository }
 })
+
+vi.mock('@/lib/open-link', () => ({ openLink: vi.fn<(href: string) => void>() }))
 
 const LOCALE = 'en-GB'
 
@@ -131,14 +135,14 @@ describe('the source page as the product page', () => {
     expect(
       view.container.querySelector('[data-slot="hero"] [data-slot="source-icon"][data-size="hero"]')
     ).not.toBeNull()
-    expect(hero.getByRole('button', { name: 'Add this source' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(hero.getByRole('button', { name: 'Add STiX Apps' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(hero.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="source-title"]')).toBeNull()
     // The way back is the directory, and the bar a phone gets once the header has gone offers the same Add.
     expect(hero.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources')
     const bar = within(view.container.querySelector('[data-slot="product-bar"]') as HTMLElement)
     expect(bar.getByText(SOURCE.name)).toBeInTheDocument()
-    expect(bar.getByRole('button', { name: 'Add this source' })).toBeInTheDocument()
+    expect(bar.getByRole('button', { name: 'Add STiX Apps' })).toBeInTheDocument()
     // The publisher's colour reaches the chrome, so the phone's bar is tinted with it as an app's is.
     const chrome = view.container.querySelector('[data-slot="storefront-chrome"]') as HTMLElement
     expect(chrome.style.getPropertyValue('--tint')).not.toBe('')
@@ -411,20 +415,23 @@ describe('the source storefront under a reader’s store (ADR 0043)', () => {
       source: () => Promise.resolve({ ...SOURCE, hasPalApp: true }),
       listings: () => Promise.resolve(listings)
     })
+    chooseStore('feather')
     const view = render(await SourcePage(params(SLUG, 'feather')))
 
-    expect(view.container.querySelector('[data-slot="install-link"]')).toBeNull()
+    expect(view.container.querySelector('[aria-label="Add STiX Apps"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add this source anyway' })).toBeNull()
+    expect(view.container.querySelector('[data-slot="hero"]')).toHaveTextContent('Not available on Feather')
+    expect(screen.getByRole('button', { name: 'Switch to AltStore Classic' })).toBeInTheDocument()
   })
 
   it('adds the source to LiveContainer from the header, from a phone’s bar and from the empty state', async () => {
     stubCatalog({ listings: () => Promise.resolve([]), news: () => Promise.resolve([]) })
+    chooseStore('livecontainer')
+    stubScreen({ width: 390, height: 844 })
     const view = render(await SourcePage(params(SLUG, 'livecontainer')))
-    const hrefs = [...view.container.querySelectorAll('[data-slot="install-link"]')].map((link) =>
-      link.getAttribute('href')
-    )
 
     const add = `livecontainer://source?url=${encodeURIComponent(SOURCE.feedUrl)}`
-    expect(hrefs).toEqual([add, add, add])
+    expect(await linksOf(view.container)).toEqual([add, add, add])
   })
 })
 

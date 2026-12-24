@@ -11,10 +11,11 @@ import { tintStyle } from '@/lib/tint'
 import { breadcrumbs, softwareApplication } from '@/modules/seo/structured-data'
 import { sourceAppTrail } from '@/modules/seo/trails'
 import { storeOf } from '@/modules/shell/store-cookie'
-import { STORE_WORD_KEYS } from '@/modules/shell/store-options'
+import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
-import { InstallActions } from '@/modules/storefront/install-actions'
+import { getActions } from '@/modules/storefront/get-actions'
+import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 
@@ -23,15 +24,6 @@ export const dynamic = 'error'
 
 /** The bundle id is a path segment written by a stranger, so it arrives encoded and is decoded once, here. */
 const idOf = (raw: string): string => decodeURIComponent(raw)
-
-/** The clients, in the `app` namespace's words. */
-const CLIENT_KEYS = {
-  pal: 'clientPal',
-  classic: 'clientClassic',
-  sidestore: 'clientSidestore',
-  feather: 'clientFeather',
-  livecontainer: 'clientLivecontainer'
-} as const
 
 export async function generateMetadata(
   props: PageProps<'/[locale]/[store]/sources/[slug]/apps/[bundleId]'>
@@ -82,21 +74,26 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
 
   const t = await getTranslations('app')
   const words = await getTranslations('source')
-  const preferences = await getTranslations('settings')
   const described = publisherText(detail.description, detail.localized, 'description', params.locale)
-  // Get is the reader's store's own link, or the note where that store cannot install this listing (ADR 0043).
-  const installable = store === 'all' || storesFor(detail.listing.kinds).includes(store)
-  const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(CLIENT_KEYS[store]))].join(' · ')
+  const meta = [t('metaFree'), ...storesFor(detail.listing.kinds).map((store) => t(STORE_NAME_KEYS[store]))].join(' · ')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
 
-  /** What Get hands over, on the header and on the bar a phone has once the header has gone. */
-  const get = {
-    feedUrl: source.feedUrl,
-    downloadUrl: detail.latest?.downloadUrl,
-    label: words('get'),
-    title: words('installApp', { name: detail.listing.app.name }),
-    store
-  }
+  // This source's copy and no other's.
+  const target = appTarget(detail.listing, source.slug)
+  const resolved = resolvedApp(detail.listing.app, href, [
+    {
+      source,
+      canonical: true,
+      labels: detail.listing.app.labels,
+      kinds: detail.listing.kinds,
+      installHref: href,
+      feedUrl: source.feedUrl,
+      ...(detail.latest === undefined ? {} : { version: detail.latest.version }),
+      ...(detail.latest?.downloadUrl === undefined ? {} : { downloadUrl: detail.latest.downloadUrl }),
+      ...(detail.latest?.size === undefined ? {} : { size: detail.latest.size })
+    }
+  ])
+  const get = await getActions({ target, resolved, store })
 
   return (
     <StorefrontChrome
@@ -110,16 +107,9 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
           listing={detail.listing}
           meta={meta}
           backHref={`/sources/${source.slug}`}
-          actions={
-            installable ? (
-              <InstallActions {...get} tone='tint' />
-            ) : (
-              <span data-slot='unavailable' className='text-body'>
-                {t('unavailableOn', { store: preferences(STORE_WORD_KEYS[store]) })}
-              </span>
-            )
-          }
-          barAction={installable ? <InstallActions {...get} /> : undefined}
+          actions={get.actions}
+          note={get.note}
+          barAction={get.barAction}
           share={
             <ShareButton
               tone='tint'
@@ -143,6 +133,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
         moreFrom={{
           title: t('moreFrom', { name: source.name }),
           listings,
+          sourceSlug: source.slug,
           hrefFor: (id) => `/sources/${source.slug}/apps/${encodeURIComponent(id)}`
         }}
         reportHref={reportHref(source.slug, source.feedUrl)}

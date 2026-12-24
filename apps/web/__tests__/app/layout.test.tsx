@@ -1,10 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RootLayout, { metadata, viewport } from '@/app/[locale]/layout'
 import { PREFERENCE_SCRIPT_ID } from '@/modules/shell/preference-script'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
+
+// Get asks for the page again once it has remembered a store, and only a mounted app has a router.
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
+  useRouter: () => ({ refresh: () => undefined })
+}))
 
 const shell = async () =>
   render(await RootLayout({ children: <main id='main'>content</main>, params: Promise.resolve({ locale: 'en-GB' }) }))

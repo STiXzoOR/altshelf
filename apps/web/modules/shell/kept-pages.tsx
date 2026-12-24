@@ -5,6 +5,7 @@ import { useParams, usePathname, useSearchParams } from 'next/navigation'
 import { useRouter } from '@/i18n/navigation'
 import { storeFromCookies } from '@/modules/shell/store-cookie'
 import { onStoreChosenElsewhere, settleStore } from '@/modules/shell/store-memory'
+import { whenNotTyping } from '@/modules/shell/typing'
 
 /**
  * What a page tells the service worker (`app/sw.ts`) about the pages it keeps.
@@ -96,8 +97,6 @@ interface FirstPage {
  */
 function beginVisit(first: FirstPage): boolean {
   isVisitBegun = true
-  // The other tab has told the worker. This one has only its own list to drop.
-  onStoreChosenElsewhere(() => addresses.clear())
 
   const isChanged = settleStore() === 'changed'
   if (isChanged) {
@@ -129,6 +128,21 @@ function Keeper(props: KeepPageProps) {
   // Null outside the app router, whatever its type says.
   const page = useSearchParams()?.get('page') ?? null
   const seen = React.useRef<string>(undefined)
+
+  React.useEffect(
+    () =>
+      onStoreChosenElsewhere(() => {
+        // The other tab has told the worker. This one has only its own list to drop.
+        addresses.clear()
+        whenNotTyping(() => {
+          // Without an answer the router would open the address as a new document, and lose the page the reader has.
+          if (navigator.onLine && !isOfflinePage) {
+            router.refresh()
+          }
+        })
+      }),
+    [router, isOfflinePage]
+  )
 
   React.useEffect(() => {
     const place = `${store} ${pathname}`

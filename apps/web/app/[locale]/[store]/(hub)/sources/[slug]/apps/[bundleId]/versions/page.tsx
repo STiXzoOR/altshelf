@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cn } from '@altshelf/ui/lib/utils'
 import { JsonLd } from '@/components/json-ld'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { repository } from '@/data/repository'
@@ -10,6 +11,7 @@ import { breadcrumbs } from '@/modules/seo/structured-data'
 import { sourceAppTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
+import { appTarget } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
 
@@ -59,7 +61,6 @@ export default async function VersionsPage(
 
   const versions = await catalog.versions(source.slug, bundleId)
   const t = await getTranslations('source')
-  const words = await getTranslations('app')
   const labels = await getTranslations('labels')
   const notices = await getTranslations('notices')
   const href = `/sources/${source.slug}/apps/${params.bundleId}`
@@ -76,7 +77,7 @@ export default async function VersionsPage(
           <Lockup
             size={64}
             listing={detail.listing}
-            pill={words('view')}
+            action={<GetButton target={appTarget(detail.listing, source.slug)} label={t('get')} />}
             labelWords={labelWordsOf(labels)}
             href={href}
             revealLabel={notices('reveal')}

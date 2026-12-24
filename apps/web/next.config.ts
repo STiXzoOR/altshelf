@@ -4,7 +4,7 @@ import { withSerwist } from '@serwist/turbopack'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 import { SHARE_FONT } from './lib/share-font.ts'
-import { EDGE_HEADERS, SITEMAP_REWRITE, STORE_REWRITES } from './lib/store-routes.ts'
+import { EDGE_HEADERS, SITEMAP_REWRITE, STORE_ICON_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
 import './env.ts'
@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
    * local file now: nothing a page reads is slow, and the only thing the boundaries it demanded still bought was
    * the skeleton a reader saw for a quarter of a second.
    */
-  headers: async () => [...EDGE_HEADERS],
+  headers: async () => [...EDGE_HEADERS, STORE_ICON_HEADERS],
   /**
    * Every document waits for its metadata. Next would otherwise send the 200 first and stream the metadata after it, and
    * an error in it would be kept by the edge until the next deployment (ADR 0048). The metadata is a read of a local

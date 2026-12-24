@@ -10,7 +10,7 @@ const list = () =>
     <LockupList
       listings={[DELTA, CLIP]}
       label='Utilities'
-      getLabel='View'
+      getLabel='Get'
       hrefFor={(bundleId) => `/apps/${bundleId}`}
       labelWords={LABEL_WORDS}
     />
@@ -27,6 +27,16 @@ describe('lockup-list', () => {
       'href',
       '/apps/com.rileytestut.Delta'
     )
+  })
+
+  it('has a Get of its own on every row, beside its link', () => {
+    list()
+
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Get Delta',
+      'Get Clip'
+    ])
+    expect(document.querySelector('a button')).toBeNull()
   })
 
   it('lets a column shrink under a long name, so a phone never scrolls sideways', () => {

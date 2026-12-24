@@ -338,15 +338,13 @@ describe('the App Store anatomy', () => {
     expect(view.container.querySelector('[data-slot="browse-body"] input[type="search"]')).toBeNull()
   })
 
-  it("lays the results out as apps.apple.com's search cards, three across from lg, each saying View (2026-09-07)", async () => {
+  it("lays the results out as apps.apple.com's search cards, three across from lg, each with its own Get", async () => {
     const view = render(await results({ q: 'delta' }), { searchParams: 'q=delta' })
     await screen.findByRole('link', { name: /Delta/ })
 
     expect(view.container.querySelector('[data-slot="search-results-list"]')).toHaveClass('lg:grid-cols-3')
     expect(view.container.querySelector('[data-slot="search-card"]')).not.toBeNull()
-    expect(view.container.querySelector('[data-slot="search-card"] [data-slot="lockup-action"]')).toHaveTextContent(
-      'View'
-    )
+    expect(screen.getByRole('button', { name: 'Get Delta' })).toHaveTextContent('Get')
   })
 
   it("carries a listing's screenshots from the server's first page into its card", async () => {

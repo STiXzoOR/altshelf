@@ -8,7 +8,6 @@
 import { z } from 'zod'
 import { LABELS } from '@altshelf/constants/labels'
 
-/** One app, as every endpoint lists it. Deliberately the catalogue's own view: one row per bundle id. */
 /** One of a publisher's pictures, as the feed sent it: the size when known, the device when tagged. */
 const screenshotSchema = z.object({
   url: z.string(),
@@ -17,6 +16,9 @@ const screenshotSchema = z.object({
   device: z.enum(['iphone', 'ipad']).optional()
 })
 
+const kindSchema = z.enum(['pal', 'ipa'])
+
+/** One app, as every endpoint lists it. Deliberately the catalogue's own view: one row per bundle id. */
 export const listingSchema = z.object({
   bundleId: z.string(),
   name: z.string(),
@@ -34,7 +36,7 @@ export const listingSchema = z.object({
   /** Whether `labels` has `mature`, so a client can blur its artwork as the site does. */
   sensitive: z.boolean().optional(),
   /** What a client can install: `pal` for an ADP directory, `ipa` for a signed archive. */
-  kinds: z.array(z.enum(['pal', 'ipa'])),
+  kinds: z.array(kindSchema),
   /** The three a search card shows (§20.6): the phone's, else the tablet's. The app's page carries them all. */
   screenshots: z.array(screenshotSchema).max(3)
 })
@@ -59,18 +61,26 @@ export const sourceDetailSchema = sourceSchema.extend({
   description: z.string().optional(),
   /** Where the feed is. Every download AltShelf points at comes from here rather than from us. */
   feedUrl: z.string(),
+  /** Whether any app in it comes from the marketplace, because Feather refuses a source that has one. */
+  hasPalApp: z.boolean(),
   apps: z.array(listingSchema)
 })
 
 /** One source that carries an app, as the app endpoint names them. */
-const carrierSchema = z.object({
+export const carrierSchema = z.object({
   slug: z.string(),
   name: z.string(),
   version: z.string().optional(),
   /** Whether this is the listing whose words and artwork the site shows. */
   canonical: z.boolean(),
   /** The carrier's feed address, so a client can install from that source. */
-  feedUrl: z.string()
+  feedUrl: z.string(),
+  /** What this carrier's copy installs with. The app's own `kinds` are every carrier's between them. */
+  kinds: z.array(kindSchema),
+  /** The publisher's own archive of the newest version, for a client that installs the app itself. */
+  downloadUrl: z.string().optional(),
+  /** Bytes, of that version. */
+  size: z.number().int().min(0).optional()
 })
 
 /** One app as the catalogue knows it: one entry per bundle id, whoever carries it. */

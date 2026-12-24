@@ -62,15 +62,17 @@ export const CANONICAL: CanonicalApp = {
   latest: { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, minOs: '15.0' },
   localized: {},
   screenshots: [],
-  flags: [],
   carriers: [
     {
       source: STIX,
       version: '1.7.1',
       canonical: true,
       labels: [],
+      kinds: ['ipa'],
       installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}`,
-      feedUrl: 'https://stix.example/apps.json'
+      feedUrl: 'https://stix.example/apps.json',
+      downloadUrl: 'https://cdn.example/delta-1.7.1.ipa',
+      size: 41_943_040
     }
   ]
 }

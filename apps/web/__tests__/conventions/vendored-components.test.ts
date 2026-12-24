@@ -23,6 +23,7 @@ const HAND_WRITTEN = [
   'icon.tsx',
   'responsive-alert-dialog.tsx',
   'responsive-dialog.tsx',
+  'responsive-popover-content.tsx',
   'responsive-popover.tsx',
   'view-transition.tsx'
 ]

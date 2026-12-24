@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canAddSource, clientFor, getModeFor, kindsFor, STORE_IDS, storesFor } from '../src/stores'
+import { canAddSource, clientFor, getModeFor, homeOf, kindsFor, STORE_IDS, storesFor } from '../src/stores'
 
 /**
  * Which client can install a listing, and which kinds a client installs. The second is what every catalogue read
@@ -64,5 +64,13 @@ describe('canAddSource', () => {
     expect(canAddSource('feather', { hasPalApp: true })).toBe(false)
     expect(canAddSource('feather', { hasPalApp: false })).toBe(true)
     expect(canAddSource('livecontainer', { hasPalApp: true })).toBe(true)
+  })
+})
+
+describe('homeOf', () => {
+  it('gives every store an https home, where a reader without it can get it', () => {
+    for (const store of STORE_IDS) {
+      expect(homeOf(store), store).toMatch(/^https:\/\/[^/]+/)
+    }
   })
 })

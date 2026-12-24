@@ -25,7 +25,7 @@ function slotIn(container: HTMLElement, slot: string): HTMLElement {
 
 describe('lockup', () => {
   it('is the link itself rather than a wrapper around one', () => {
-    const view = render(<Lockup listing={DELTA} size={56} pill='View' labelWords={LABEL_WORDS} href='/apps/delta' />)
+    const view = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} href='/apps/delta' />)
     const link = screen.getByRole('link')
 
     expect(link).toBe(slotIn(view.container, 'lockup'))
@@ -137,42 +137,14 @@ describe('lockup', () => {
       expect(within(action).getByRole('button', { name: 'Get' })).toBeInTheDocument()
     })
 
-    it('renders the pill as words inside the link when there is no action', () => {
-      const view = render(<Lockup listing={DELTA} size={56} pill='View' labelWords={LABEL_WORDS} href='/apps/delta' />)
-      const pill = slotIn(view.container, 'lockup-action')
-
-      expect(pill.tagName).toBe('SPAN')
-      expect(pill).toHaveTextContent('View')
-      expect(pill).toHaveClass('rounded-full', 'font-bold', 'text-body', 'bg-primary/12', 'text-primary')
-      expect(screen.getByRole('link').contains(pill)).toBe(true)
-      expect(view.container.querySelector('button')).toBeNull()
-    })
-
-    it('lets a press through a pill that is only words, in a card that is the link', () => {
-      const card = render(<Lockup listing={DELTA} size={48} pill='View' labelWords={LABEL_WORDS} />)
-      expect(slotIn(card.container, 'lockup-action')).toHaveClass('pointer-events-none')
-      card.unmount()
-
-      const row = render(<Lockup listing={DELTA} size={56} pill='View' labelWords={LABEL_WORDS} href='/apps/delta' />)
-      expect(slotIn(row.container, 'lockup-action')).not.toHaveClass('pointer-events-none')
-    })
-
-    it('shows neither when it was given neither, and the action when it was given both', () => {
-      const none = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} />)
+    it('has nothing at its end when it was given none, and no gap where a Get left itself out', () => {
+      const none = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} href='/apps/delta' />)
       expect(none.container.querySelector('[data-slot="lockup-action"]')).toBeNull()
+      expect(slotIn(none.container, 'lockup')).toBe(screen.getByRole('link'))
       none.unmount()
 
-      render(
-        <Lockup
-          listing={DELTA}
-          size={56}
-          pill='View'
-          action={<button type='button'>Get</button>}
-          labelWords={LABEL_WORDS}
-        />
-      )
-      expect(screen.getByRole('button', { name: 'Get' })).toBeInTheDocument()
-      expect(screen.queryByText('View')).toBeNull()
+      const view = render(<Lockup listing={DELTA} size={56} action={null} labelWords={LABEL_WORDS} href='/apps/a' />)
+      expect(slotIn(view.container, 'lockup-action')).toHaveClass('empty:hidden')
     })
   })
 
@@ -270,7 +242,7 @@ describe('lockup', () => {
 
   it('on colour, its words are white and its labels translucent white', () => {
     const view = render(
-      <Lockup listing={DELTA_BETA} size={48} tone='on-colour' pill='View' labelWords={LABEL_WORDS} href='/apps/delta' />
+      <Lockup listing={DELTA_BETA} size={48} tone='on-colour' labelWords={LABEL_WORDS} href='/apps/delta' />
     )
 
     expect(slotIn(view.container, 'lockup-name')).toHaveClass('text-white')
@@ -284,7 +256,7 @@ describe('lockup', () => {
         listing={labelled(['mature'])}
         size={48}
         tone='on-colour'
-        pill='View'
+
         labelWords={LABEL_WORDS}
         href='/apps/delta'
       />
@@ -292,13 +264,11 @@ describe('lockup', () => {
     expect(slotIn(warned.container, 'lockup-label')).toHaveClass('bg-white/12', 'text-white')
     expect(slotIn(warned.container, 'lockup-label')).not.toHaveClass('text-warning')
     warned.unmount()
-    // Clear glass is a control on artwork; the key colour on a publisher's would vanish.
-    expect(slotIn(view.container, 'lockup-action')).toHaveClass('material-clear', 'text-white')
   })
 
   it('has no axe violations, with an action, with labels and with a mature icon', async () => {
     const rows = [
-      <Lockup key='pill' listing={DELTA_BETA} size={56} pill='View' labelWords={LABEL_WORDS} href='/apps/a' />,
+      <Lockup key='link' listing={DELTA_BETA} size={56} labelWords={LABEL_WORDS} href='/apps/a' />,
       <Lockup
         key='action'
         listing={DELTA}
@@ -307,7 +277,7 @@ describe('lockup', () => {
         href='/apps/b'
         action={<button type='button'>Get Delta</button>}
       />,
-      <Lockup key='mature' listing={MATURE} size={56} pill='View' labelWords={LABEL_WORDS} href='/apps/c' />
+      <Lockup key='mature' listing={MATURE} size={56} labelWords={LABEL_WORDS} href='/apps/c' />
     ]
     for (const row of rows) {
       const view = render(row)

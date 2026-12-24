@@ -129,6 +129,8 @@ export interface GuideStore {
   name: string
   /** What Get does with it, and what it asks of a reader. */
   line: string
+  /** Where it is had from. */
+  home: string
 }
 
 interface GuideStoresProps {
@@ -141,7 +143,11 @@ export function GuideStores(props: GuideStoresProps) {
     <ul aria-label={props.label} className='grid gap-x-8 gap-y-4 pt-1 md:grid-cols-2'>
       {props.stores.map((store) => (
         <li key={store.option.value}>
-          <Item className='flex-nowrap gap-3 rounded-none border-0 p-0'>
+          <Item
+            render={<a href={store.home} rel='noopener noreferrer' />}
+            // The fill under a pointer goes 8 past the words, and takes no room for it.
+            className='-m-2 w-auto flex-nowrap gap-3 border-0 p-2'
+          >
             <ItemMedia>
               <StoreIcon option={store.option} size={36} />
             </ItemMedia>

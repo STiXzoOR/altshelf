@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { DELTA, LABEL_WORDS, NEWS } from '@altshelf/constants/test-support/catalog'
+import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { NewsCard } from '@/components/storefront/news-card'
+import { appTarget } from '@/modules/storefront/get-links'
 
 /**
  * The story card. The ground is the publisher's colour for the item through the tint pair, and the key colour
@@ -33,7 +35,15 @@ export const TextOnly: Story = { args: { item: NEWS[1]! } }
 /** The item names an app, so the page hands its row in and it sits beneath the card. */
 export const WithTheApp: Story = {
   args: {
-    app: <Lockup listing={DELTA} size={48} pill='View' labelWords={LABEL_WORDS} href='/apps/com.rileytestut.Delta' />
+    app: (
+      <Lockup
+        listing={DELTA}
+        size={48}
+        action={<GetButton target={appTarget(DELTA)} label='Get' />}
+        labelWords={LABEL_WORDS}
+        href='/apps/com.rileytestut.Delta'
+      />
+    )
   }
 }
 

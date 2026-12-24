@@ -251,6 +251,8 @@ describe('the hub reads the catalogue', () => {
 
       expect(app?.carriers[0]?.feedUrl).toBe('https://stix.example/apps.json')
       expect(app?.carriers[0]?.downloadUrl).toBe('https://cdn.example.invalid/1.7.ipa')
+      // The copy's own, which is all that a store can be told of it.
+      expect(app?.carriers[0]?.kinds).toEqual(['ipa'])
       expect(app?.listing.app.tint).toBe('oklch(0.6 0.2 20)')
     })
   })
@@ -324,15 +326,13 @@ describe('the hub reads the catalogue', () => {
         canonicalSourceId: 'stix.example',
         sourceIds: ['stix.example', SECOND_ID],
         sourceCount: 2,
-        name: 'Delta',
-        flags: ['tweaked']
+        name: 'Delta'
       })
 
       const app = await canonicalAppOf(BUNDLE_ID)
 
       expect(app?.listing.app.name).toBe('Delta')
       expect(app?.description).toBe('An all-in-one emulator.')
-      expect(app?.flags).toEqual(['tweaked'])
       expect(app?.carriers.map((carrier) => carrier.source.slug)).toEqual([SLUG, SECOND_SLUG])
       expect(app?.carriers[0]?.canonical).toBe(true)
       expect(app?.carriers[0]?.installHref).toBe(`/sources/${SLUG}/apps/com.rileytestut.Delta`)

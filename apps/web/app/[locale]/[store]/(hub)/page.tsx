@@ -8,6 +8,7 @@ import { AppIcon } from '@/components/storefront/app-icon'
 import { CategoryTile } from '@/components/storefront/category-tile'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { GetButton } from '@/components/storefront/get-flow'
 import type { HealthLabels } from '@/components/storefront/health-dot'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
@@ -28,6 +29,7 @@ import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
+import { appTarget } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
@@ -176,7 +178,7 @@ async function Front(props: FrontProps) {
             level={rowProps.level}
             stretch={index === 0}
             eyebrow={eyebrowFor(listing)}
-            pill={t('view')}
+            action={<GetButton target={appTarget(listing)} label={source('get')} tone='clear' />}
             labelWords={labelWordsOf(labels)}
             href={hrefFor(listing.app.bundleId)}
             revealLabel={notices('reveal')}
@@ -187,7 +189,7 @@ async function Front(props: FrontProps) {
   }
 
   const columns = {
-    getLabel: t('view'),
+    getLabel: source('get'),
     labelWords: labelWordsOf(labels),
     revealLabel: notices('reveal'),
     hrefFor
