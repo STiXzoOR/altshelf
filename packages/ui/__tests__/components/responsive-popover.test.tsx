@@ -142,7 +142,7 @@ describe('its shell', () => {
     )
     await userEvent.click(screen.getByRole('button', { name: 'Get' }))
 
-    expect(await screen.findByRole('dialog')).toHaveClass('phone:w-auto', 'phone:max-w-none')
+    expect(await screen.findByRole('dialog')).toHaveClass('phone:w-auto', 'data-[side=bottom]:max-w-none')
   })
 
   it('takes the padding of the popover beside a button only, and a place for its Close wherever it is', async () => {

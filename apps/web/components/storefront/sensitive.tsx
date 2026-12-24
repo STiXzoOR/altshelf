@@ -63,7 +63,7 @@ export function Sensitive(props: SensitiveProps) {
             revealed.setTrue()
             props.onReveal?.()
           }}
-          className='absolute inset-0 hidden size-full rounded-none in-data-[nsfw=blur]:inline-flex'
+          className='absolute inset-0 hidden size-full rounded-none focus-visible:ring-inset in-data-[nsfw=blur]:inline-flex'
         >
           <Icon icon={ViewOffSlashIcon} size={20} strokeWidth={2} />
           <span data-slot='sensitive-reveal-label' className={props.labelled === true ? undefined : 'sr-only'}>

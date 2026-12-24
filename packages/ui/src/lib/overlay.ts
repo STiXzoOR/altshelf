@@ -18,12 +18,13 @@ export const OVERLAY_CLASSNAME = 'fixed inset-0 z-50 bg-scrim data-nested:hidden
  * The same scrim for a popover that presents as a sheet. UI SDK gives it no backdrop part and dims the browser's own
  * `::backdrop` with this, which it reads once as the sheet opens.
  *
- * None while a sheet under it has its own scrim up, or the page is dimmed twice. The popover may be drawn at the page's
- * root, outside that sheet's tree, so only the page itself can tell. `data-open` and not mere presence: over a sheet that
- * is leaving, this scrim is the one that stays. `transparent` and not empty, for which UI SDK has a black of its own.
+ * None while a sheet or a dialog under it has its own scrim up, or the page is dimmed twice. A dialog, because an open one
+ * keeps its shell in a window that becomes as narrow as a phone. The popover may be drawn at the page's root, outside the
+ * tree of the one under it, so only the page itself can tell. `data-open` and not mere presence: over a sheet that is
+ * leaving, this scrim is the one that stays. `transparent` and not empty, for which UI SDK has a black of its own.
  */
 export const SHEET_SCRIM_CLASSNAME =
-  '[--sheet-backdrop:var(--scrim)] in-[body:has([data-slot=drawer-overlay][data-open])]:[--sheet-backdrop:transparent]'
+  '[--sheet-backdrop:var(--scrim)] in-[body:has(:is([data-slot=drawer-overlay],[data-slot=dialog-overlay])[data-open])]:[--sheet-backdrop:transparent]'
 
 /**
  * How a surface of glass comes and goes: it grows, and never fades. An opacity on it, or on anything around it, puts the
