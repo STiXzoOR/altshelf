@@ -1,5 +1,5 @@
 import { OG_SIZE } from '@/modules/hub/og-address'
-import { renderOgCard } from '@/modules/hub/og-image'
+import { renderCard } from '@/modules/hub/og-image'
 import { aboutCard } from '@/modules/hub/og-subjects'
 
 export const size = OG_SIZE
@@ -13,5 +13,5 @@ interface ImageProps {
 export default async function Image(props: ImageProps) {
   const params = await props.params
 
-  return renderOgCard(await aboutCard(params.locale))
+  return renderCard(params.locale, aboutCard)
 }

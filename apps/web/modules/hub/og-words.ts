@@ -1,7 +1,7 @@
 /**
  * What a publisher's words need before they can be drawn on a share card.
  *
- * The renderer has two fonts, and they cover the Latin and Cyrillic letters and little else. In a page the system lends
+ * The renderer's fonts cover the Latin, Cyrillic and Greek letters and little else. In a page the system lends
  * the rest; on a card there is no system, and every other letter would be an empty box.
  */
 import { graphemesOf } from '@/i18n/graphemes'
