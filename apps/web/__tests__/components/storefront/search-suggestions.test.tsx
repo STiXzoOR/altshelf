@@ -306,7 +306,17 @@ describe('search suggestions', () => {
     render(field)
     const user = await type('del')
     await screen.findByRole('group', { name: 'Top hits' })
-    server.use(http.get('/api/v1/search', () => new HttpResponse(null, { status: 429 }), { once: true }))
+    // The whole word alone, and once: on a slow machine the first of its letters are asked for on their own.
+    let hasFailed = false
+    server.use(
+      http.get('/api/v1/search', (call) => {
+        if (hasFailed || new URL(call.request.url).searchParams.get('q') !== 'delxyz') {
+          return
+        }
+        hasFailed = true
+        return new HttpResponse(null, { status: 429 })
+      })
+    )
     await user.type(await loaded(), 'xyz')
 
     const failed = await screen.findByRole('group', { name: 'The search couldn’t be reached' })
