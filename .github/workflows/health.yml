@@ -1,15 +1,20 @@
 name: Health
-# Spec §3.6 and §11.3: opens or updates the "Sources failing for 7 days" issue, daily. It reads the snapshot the
-# index run published, with the job's read-only token, and opens the issue as the App from repository secrets.
+# Spec §3.6 and §11.3: opens or updates the "Sources failing for 7 days" issue after every index run. It reads the
+# snapshot that run published, with the job's read-only token, and opens the issue as the App from repository secrets. The
+# same script keeps a second issue, "Flags to review", with the flags a reviewer may want to add (redesign spec §7.8).
 on:
-  schedule:
-    # Daily at 07:23 UTC, after the 06:41 index tick has had time to finish.
-    - cron: '23 7 * * *'
+  # `index.yml` calls it once its snapshot is published. By a clock of its own it reported the day before's whenever
+  # GitHub started that run late.
+  workflow_call:
+    secrets:
+      ALTSHELF_APP_ID: { required: true }
+      ALTSHELF_APP_PRIVATE_KEY: { required: true }
+      ALTSHELF_APP_INSTALLATION_ID: { required: true }
   workflow_dispatch:
 concurrency:
   group: health
   cancel-in-progress: false
-# The App opens and closes the issue; the job's own token needs only to read the checkout and the release.
+# The App opens and closes the issues; the job's own token needs only to read the checkout and the release.
 permissions:
   contents: read
 jobs:
@@ -32,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: pnpm snapshot:pull
 
-      - name: Sync the health issue
+      - name: Sync the health and flag issues
         env:
           # GitHub refuses secret names that start with GITHUB_, so the secrets carry an ALTSHELF_ prefix and are
           # handed to the script under the names the environment module validates.

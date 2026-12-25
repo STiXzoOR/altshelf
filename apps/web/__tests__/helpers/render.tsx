@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { renderToString } from 'react-dom/server'
 import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime'
@@ -7,6 +8,8 @@ import { act, render as renderWithoutProviders, type RenderOptions, type RenderR
 import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
 import { IMAGE_PATTERNS } from '../../lib/image-hosts.ts'
 import { QueryProvider } from '../../modules/hub/query-provider.tsx'
+import { Get } from '../../modules/storefront/get.tsx'
+import { type DeviceClass, paintAs } from './device-class.ts'
 import { formats, locale, messages, timeZone } from './intl.ts'
 
 /**
@@ -27,7 +30,7 @@ import { formats, locale, messages, timeZone } from './intl.ts'
  * that renders a missing key still fails.
  */
 const IMAGE_CONFIG = {
-  deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+  deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
   imageSizes: [32, 48, 64, 96, 128, 256, 384],
   path: '/_next/image',
   loader: 'default' as const,
@@ -51,7 +54,8 @@ const IMAGE_CONFIG = {
     protocol: 'https' as const,
     hostname,
     port: '',
-    pathname: '/**'
+    pathname: '/**',
+    search: ''
   }))
 }
 
@@ -105,7 +109,10 @@ function Providers(props: ProvidersProps) {
               hasMemory
               {...(onUrlUpdate === undefined ? {} : { onUrlUpdate })}
             >
-              <QueryProvider>{props.children}</QueryProvider>
+              <QueryProvider>
+                {/* The page's one Get flow, which every Get on it opens. */}
+                <Get>{props.children}</Get>
+              </QueryProvider>
             </NuqsTestingAdapter>
           </NextIntlClientProvider>
         </ImageConfigContext.Provider>
@@ -121,12 +128,15 @@ interface AltshelfRenderOptions extends RenderOptions {
   pathname?: string
   /** Told of every write to the address and the options it was written under: whether it was shallow, above all. */
   onUrlUpdate?: OnUrlUpdateFunction
+  /** The device whose chrome is on screen. A desktop by default. */
+  device?: DeviceClass
 }
 
 export function render(ui: React.ReactNode, options?: AltshelfRenderOptions): RenderResult {
   searchParams = options?.searchParams ?? ''
   pathname = options?.pathname ?? HOME
   onUrlUpdate = options?.onUrlUpdate
+  paintAs(options?.device ?? 'desktop')
   return renderWithoutProviders(ui, { wrapper: Providers, ...options })
 }
 
@@ -149,3 +159,6 @@ export async function renderPage(ui: React.ReactNode, options?: AltshelfRenderOp
   }
   return view
 }
+
+/** The markup the server sends, for a test of what becomes of it: `render` with `hydrate` takes it over. */
+export const renderOnServer = (ui: React.ReactNode): string => renderToString(<Providers>{ui}</Providers>)

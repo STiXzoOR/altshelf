@@ -538,6 +538,9 @@ Decision 5.
 - [ ] **Step 2: check daily** that `ci`, `e2e`, `lighthouse`, `registry`, `release`, `discover`, `health`, `stix-sync`,
       `stix-links` and `mirror-feeds` are all green, and record each day's result in the Phase D pull request body. A
       workflow that has not been triggered in the window is not green; trigger it manually.
+- [ ] **Step 2b: be told when an index run never starts.** Something outside GitHub asks `/api/health` once a day and
+      complains when `lastIndexedAt` is more than two days old. A run that fails shows red; one that GitHub never starts
+      leaves no trace, and `health.yml` runs only after one.
 - [ ] **Step 3: fix whatever the week finds**, and restart the clock on any failure that was a real defect. A week with
       a fix in the middle of it is not seven green days.
 

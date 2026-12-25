@@ -1,11 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { DELTA } from '@altshelf/constants/test-support/catalog'
-import Home from '@/app/[locale]/(hub)/page'
-import type { HubRepository } from '@/data/hub-types'
-import { givenStore } from '../helpers/cookies.ts'
-import { EMPTY, NEWS, resetHub, stubHub } from '../helpers/hub.ts'
+import type { Listing } from '@altshelf/constants/catalog'
+import { CLIP, DELTA, STIX } from '@altshelf/constants/test-support/catalog'
+import Home from '@/app/[locale]/[store]/(hub)/page'
+import type { HubRepository, TodayFront } from '@/data/hub-types'
+import { tintPair } from '@/lib/tint'
+import { EMPTY, NEWS, resetHub, stubHub, TODAY } from '../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
 import { renderPage } from '../helpers/render'
 
@@ -14,7 +15,11 @@ vi.mock('@/data/hub', async () => {
   return { hub: helpers.currentHub }
 })
 
-const params = { params: Promise.resolve({ locale: 'en-GB' }), searchParams: Promise.resolve({}) }
+const at = (store: string) => ({
+  params: Promise.resolve({ locale: 'en-GB', store }),
+  searchParams: Promise.resolve({})
+})
+const params = at('all')
 
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
@@ -24,140 +29,280 @@ afterEach(() => {
   resetHub()
 })
 
-/**
- * The front (§19.7): featured cards, the two lockup-column shelves, the top sources, a shelf per large category,
- * the latest news, the category chips and the numbers strip — in that order, every one streaming behind the
- * static shell.
- */
+/** What is on the page, from the top: each card by what it is, and each shelf by its title. */
+const orderOf = (container: HTMLElement): (string | null | undefined)[] =>
+  [
+    ...container.querySelectorAll<HTMLElement>(
+      '[data-slot="editorial-card"], [data-slot="picks-card"], [data-slot="source-spotlight"], [data-slot="section-header-title"]'
+    )
+  ].map((part) => (part.tagName === 'ARTICLE' ? part.dataset['slot'] : part.textContent))
+
+const slotIn = (container: Element, slot: string): HTMLElement => {
+  const part = container.querySelector<HTMLElement>(`[data-slot="${slot}"]`)
+  if (part === null) {
+    throw new Error(`no ${slot} rendered`)
+  }
+  return part
+}
+
+const stubToday = (change: Partial<TodayFront>) => stubHub({ today: () => Promise.resolve({ ...TODAY, ...change }) })
+
+/** Today without some of its cards, as the data layer leaves one out that nothing qualifies for. */
+const without = (...cards: ('app' | 'feature' | 'picks' | 'spotlight')[]): TodayFront => {
+  const front = { ...TODAY }
+  for (const card of cards) {
+    delete front[card]
+  }
+  return front
+}
+
+/** Today (redesign §7.6), in the approved pictures' order. Every card and every shelf is the data layer's choice. */
 describe('the home page', () => {
-  it("leads with a Today row — two cards, the first stretched — to canonical pages, as the App Store's Today does", async () => {
+  it('says the day of the last index run over its title, whatever day it is read on', async () => {
     const view = await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'New and updated' })
-    const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
-    expect(row).toHaveClass('today-row')
-    const cards = row.querySelectorAll('[data-slot="feature-card"]')
-    expect(cards.length).toBeGreaterThan(0)
-    expect(cards.length).toBeLessThanOrEqual(2)
-    expect(cards[0]).toHaveAttribute('href', '/apps/com.rileytestut.Delta')
-    expect(cards[0]).toHaveClass('xl:h-full')
-    expect(view.container.querySelector('[data-slot="today-row"] [data-slot="feature-card-row"]')).not.toBeNull()
+    expect(slotIn(view.container, 'page-title-eyebrow')).toHaveTextContent('Thursday 3 September')
   })
 
-  it("spaces its sections by the App Store's 30px from sm, and 48 after the Today row", async () => {
+  it('says no day before the first index run', async () => {
+    stubToday({ day: null })
     const view = await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'New and updated' })
 
-    const stack = view.container.querySelector('[data-slot="front-stack"]')
-    // apps.apple.com: the Today row 8px under the title box on a phone, 16 from lg.
-    expect(stack).toHaveClass('gap-8', 'sm:gap-7.5', 'px-6.25', 'lg:px-10', 'pt-2', 'sm:pt-6', 'lg:pt-4')
-    expect(stack).not.toHaveClass('lg:gap-10', 'px-4', 'sm:px-6')
-    expect(view.container.querySelector('[data-slot="today-row"]')).toHaveClass('sm:pb-4.5')
+    expect(view.container.querySelector('[data-slot="page-title-eyebrow"]')).toBeNull()
   })
 
-  it('lays new and updated out as lockup columns, and ranks the most carried', async () => {
+  it('has the feature, an app beside a source’s picks, what is new, the spotlight, the charts and the news', async () => {
+    const view = await renderPage(await Home(params))
+
+    expect(orderOf(view.container)).toEqual([
+      'editorial-card',
+      'editorial-card',
+      'picks-card',
+      'New and updated',
+      'source-spotlight',
+      'Carried by the most sources',
+      'Sources to start with',
+      'News'
+    ])
+  })
+
+  it('leads with a news item in its source’s words and picture, and the app it is about', async () => {
+    const view = await renderPage(await Home(params))
+    const card = slotIn(view.container, 'editorial-card')
+
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Delta 1.7 adds Nintendo DS')
+    expect(slotIn(card, 'editorial-card-eyebrow')).toHaveTextContent('From STiX Apps')
+    expect(slotIn(card, 'editorial-card-blurb')).toHaveTextContent('Two screens, one app.')
+    expect(slotIn(card, 'editorial-card-image').querySelector('img')).toHaveAttribute('fetchpriority', 'high')
+    expect(within(card).getByRole('button', { name: 'Get Delta' })).toBeInTheDocument()
+    // Across the page: its picture over its words, and beside them where the card has room.
+    expect(card).toHaveClass('flex', '@min-[900px]:grid')
+  })
+
+  it('paints the feature in the colour the data layer found for it', async () => {
+    stubToday({ feature: { ...TODAY.feature!, tint: 'oklch(0.45 0.1 20)' } })
+    const view = await renderPage(await Home(params))
+
+    expect(slotIn(view.container, 'editorial-card').style.getPropertyValue('--tint')).toBe(
+      tintPair('oklch(0.45 0.1 20)')?.tint
+    )
+  })
+
+  it('gives the app beside the picks its publisher’s line for a headline', async () => {
+    const view = await renderPage(await Home(params))
+    const card = view.container.querySelectorAll<HTMLElement>('[data-slot="editorial-card"]')[1]!
+
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Multi-system emulator')
+    expect(within(card).getByRole('link')).toHaveAttribute('href', '/apps/com.utmapp.UTM')
+    expect(slotIn(card, 'editorial-card-eyebrow')).toHaveTextContent('Utilities')
+  })
+
+  it('says Featured on an app nobody filed, rather than Other', async () => {
+    stubToday({ app: { ...TODAY.app!, app: { ...TODAY.app!.app, category: 'other' } } })
+    const view = await renderPage(await Home(params))
+    const card = view.container.querySelectorAll<HTMLElement>('[data-slot="editorial-card"]')[1]!
+
+    expect(slotIn(card, 'editorial-card-eyebrow')).toHaveTextContent('Featured')
+  })
+
+  it.each([
+    ['app', 'picks-card'],
+    ['picks', 'editorial-card']
+  ] as const)('gives the row to the other card where there is no %s', async (missing, left) => {
+    stubHub({ today: () => Promise.resolve(without(missing, 'feature', 'spotlight')) })
+    const view = await renderPage(await Home(params))
+    const row = slotIn(view.container, 'today-pair')
+
+    expect(row.children).toHaveLength(1)
+    expect(row.firstElementChild).toHaveAttribute('data-slot', left)
+    expect(row).not.toHaveClass('tablet:grid-cols-2')
+  })
+
+  it('gives the first place to the spotlight where no news item qualifies, and shows it once', async () => {
+    stubHub({ today: () => Promise.resolve(without('feature')) })
+    const view = await renderPage(await Home(params))
+
+    expect(orderOf(view.container).slice(0, 4)).toEqual([
+      'source-spotlight',
+      'editorial-card',
+      'picks-card',
+      'New and updated'
+    ])
+    expect(view.container.querySelectorAll('[data-slot="source-spotlight"]')).toHaveLength(1)
+  })
+
+  it('has the spotlight’s source with its Add and its own words', async () => {
+    const view = await renderPage(await Home(params))
+    const spotlight = slotIn(view.container, 'source-spotlight')
+
+    expect(within(spotlight).getByRole('button', { name: 'Add STiX Apps' })).toBeInTheDocument()
+    expect(within(spotlight).getByText('Emulators and utilities')).toBeInTheDocument()
+    expect(within(spotlight).getByText('Source spotlight')).toBeInTheDocument()
+  })
+
+  it('names the picks for the source that chose them', async () => {
+    const view = await renderPage(await Home(params))
+    const picks = slotIn(view.container, 'picks-card')
+
+    expect(within(picks).getByRole('heading', { level: 2, name: 'Picks from Fringe Repo' })).toBeInTheDocument()
+    expect(slotIn(picks, 'picks-card-eyebrow')).toHaveTextContent('Fringe Repo')
+  })
+
+  it('claims no choice for a source that made none', async () => {
+    stubToday({ picks: { ...TODAY.picks!, isOwnChoice: false } })
+    const view = await renderPage(await Home(params))
+
+    expect(
+      within(slotIn(view.container, 'picks-card')).getByRole('heading', { level: 2, name: 'Apps from Fringe Repo' })
+    ).toBeInTheDocument()
+  })
+
+  it('ranks what the most sources carry, and leads from both shelves to a list with the games in it', async () => {
     await renderPage(await Home(params))
-
-    const recent = await screen.findByRole('group', { name: 'New and updated' })
-    expect(recent.querySelector('[data-slot="lockup-column"]')).not.toBeNull()
-    expect(recent.querySelector('[data-slot="app-row-rank"]')).toBeNull()
-
+    const recent = screen.getByRole('group', { name: 'New and updated' })
     const popular = screen.getByRole('group', { name: 'Carried by the most sources' })
-    expect(popular.querySelector('[data-slot="app-row-rank"]')).toHaveTextContent('1')
+
+    expect(recent.querySelector('[data-slot="lockup-rank"]')).toBeNull()
+    expect(popular.querySelector('[data-slot="lockup-rank"]')).toHaveTextContent('1')
+    expect(screen.getByRole('link', { name: 'See All New and updated' })).toHaveAttribute('href', '/catalogue/recent')
+    expect(screen.getByRole('link', { name: 'See All Carried by the most sources' })).toHaveAttribute(
+      'href',
+      '/catalogue'
+    )
   })
 
-  it('shows the top sources as chart cards into their pages', async () => {
+  it('offers six sources to start with, each with its Add', async () => {
+    stubToday({ topSources: Array.from({ length: 6 }, (_, index) => ({ ...STIX, slug: `stix-${index}` })) })
     await renderPage(await Home(params))
-    const sources = await screen.findByRole('group', { name: 'Top sources' })
+    const list = screen.getByRole('list', { name: 'Sources to start with' })
 
-    expect(sources.querySelector('[data-slot="source-card"]')).toHaveAttribute('href', '/sources/stix')
-    expect(sources.querySelector('[data-slot="chart-card-rank"]')).toHaveTextContent('1')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6)
+    expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href', '/sources/stix-0')
+    expect(within(list).getAllByRole('button', { name: 'Add STiX Apps' })).toHaveLength(6)
+    expect(within(list).getAllByText('Developer · 42 apps')).toHaveLength(6)
+    expect(screen.getByRole('link', { name: 'See All Sources to start with' })).toHaveAttribute('href', '/sources')
   })
 
-  it('titles a category shelf in the category’s words and links it into browse', async () => {
+  it('shows the news with who said it, and not the item that leads the page again', async () => {
     await renderPage(await Home(params))
+    const news = screen.getByRole('group', { name: 'News' })
 
-    expect(await screen.findByRole('group', { name: 'Games' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Games See all' })).toHaveAttribute('href', '/categories/games')
+    expect(within(news).getByText('Fringe Repo has moved')).toBeInTheDocument()
+    expect(within(news).getByText('Fringe Repo')).toBeInTheDocument()
+    expect(within(news).queryByText('Delta 1.7 adds Nintendo DS')).toBeNull()
+    expect(screen.getByRole('link', { name: 'See All News' })).toHaveAttribute('href', '/news')
   })
 
-  it('shows the latest news with the source as a byline', async () => {
+  it('does not say it again under a mirror’s name either', async () => {
+    stubToday({ news: [{ ...TODAY.feature!.item, id: 'copy', sourceSlug: 'a-mirror', sourceName: 'A mirror' }] })
     await renderPage(await Home(params))
-    const news = await screen.findByRole('group', { name: 'Latest news' })
 
-    expect(within(news).getByText(NEWS[0]?.title ?? '')).toBeInTheDocument()
-    expect(within(news).getByRole('link', { name: 'STiX Apps' })).toHaveAttribute('href', '/sources/stix')
+    expect(screen.queryByRole('group', { name: 'News' })).toBeNull()
+  })
+
+  it('leads each of its stories to the story’s own page, the first card too', async () => {
+    await renderPage(await Home(params))
+
+    expect(screen.getByRole('link', { name: 'Fringe Repo has moved' })).toHaveAttribute(
+      'href',
+      '/news/fringe/fringe-moves'
+    )
+    expect(
+      document.querySelector('a[href="/news/stix/delta-1-7"]')?.closest('[data-slot="editorial-card"]')
+    ).not.toBeNull()
+  })
+
+  it('has no News where the only item leads the page', async () => {
+    stubToday({ news: [TODAY.feature!.item] })
+    await renderPage(await Home(params))
+
+    expect(screen.queryByRole('heading', { name: 'News' })).toBeNull()
+  })
+
+  it('labels a tweaked app, and blurs a mature one', async () => {
+    const tweaked: Listing = { ...DELTA, app: { ...DELTA.app, labels: ['tweaked'] } }
+    const mature: Listing = { ...CLIP, app: { ...CLIP.app, labels: ['mature'], sensitive: true } }
+    stubToday({ newAndUpdated: [tweaked, mature] })
+    await renderPage(await Home(params))
+    const recent = screen.getByRole('group', { name: 'New and updated' })
+
+    expect(within(recent).getByText('Tweaked build')).toBeInTheDocument()
+    expect(recent.querySelectorAll('[data-slot="sensitive"]')).toHaveLength(1)
   })
 
   it('links each app to its canonical page, not to a source', async () => {
-    // The hub's whole point: one app is one page whoever carries it. A link into a source page here would make
-    // the home shelf an advertisement for whichever source happened to be canonical.
-    await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'New and updated' })
+    // The hub's whole point: one app is one page whoever carries it.
+    const view = await renderPage(await Home(params))
 
-    for (const link of screen.getAllByRole('link', { name: /Delta/ })) {
-      expect(link.getAttribute('href')).toMatch(/^\/apps\/com\.rileytestut\.Delta/)
+    for (const link of view.container.querySelectorAll('a[data-slot="lockup-link"]')) {
+      expect(link.getAttribute('href')).toMatch(/^\/apps\//)
     }
   })
 
-  it('offers a tile per category the catalogue holds, into the browse page, as the App Store’s category grid', async () => {
-    await renderPage(await Home(params))
-
-    // Scoped to the page: the sidebar's Categories group links to the same place under the same name.
-    const main = screen.getByRole('main')
-    const games = await within(main).findByRole('link', { name: 'Games' })
-    expect(games).toHaveAttribute('href', '/categories/games')
-    expect(games).toHaveAttribute('data-slot', 'category-tile')
-    expect(main.querySelector('[data-slot="category-tiles"]')).not.toBeNull()
-  })
-
-  it('says Featured on a card whose app has no category worth a tab, rather than Other', async () => {
-    stubHub({
-      shelves: async () => [{ kind: 'featured', listings: [{ ...DELTA, app: { ...DELTA.app, category: 'other' } }] }]
-    })
+  it('has no numbers ribbon, no category tiles and no shelf for a category', async () => {
     const view = await renderPage(await Home(params))
-    await screen.findByRole('main')
-    const row = view.container.querySelector('[data-slot="today-row"]') as HTMLElement
 
-    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).toHaveTextContent('Featured')
-    expect(row.querySelector('[data-slot="feature-card-eyebrow"]')).not.toHaveTextContent('Other')
-  })
-
-  it('counts the catalogue in a numbers strip, with how fresh it is', async () => {
-    await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'New and updated' })
-    const numbers = screen.getByRole('region', { name: 'The catalogue' })
-
-    expect(within(numbers).getByText('Sources')).toBeInTheDocument()
-    expect(within(numbers).getByText('2')).toBeInTheDocument()
-    expect(within(numbers).getByText('Apps')).toBeInTheDocument()
-    expect(within(numbers).getByText('3')).toBeInTheDocument()
-    expect(within(numbers).getByText('Updated')).toBeInTheDocument()
+    for (const slot of ['ribbon', 'category-tiles', 'category-tile', 'source-card']) {
+      expect(view.container.querySelector(`[data-slot="${slot}"]`), slot).toBeNull()
+    }
+    expect(within(screen.getByRole('main')).queryByRole('heading', { name: 'Games' })).toBeNull()
   })
 
   it('shows the empty state when the catalogue is empty rather than an empty shelf', async () => {
     stubHub(EMPTY)
     await renderPage(await Home(params))
 
-    expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()
-    expect(screen.queryByRole('region', { name: 'The catalogue' })).toBeNull()
-  })
-
-  it('puts the shelves inside the main landmark', async () => {
-    await renderPage(await Home(params))
-
-    await screen.findByRole('group', { name: 'New and updated' })
-
-    expect(within(screen.getByRole('main')).getByRole('group', { name: 'New and updated' })).toBeInTheDocument()
+    expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+    expect(orderOf(screen.getByRole('main'))).toEqual([])
   })
 
   it('has no axe violations', async () => {
     const view = await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'New and updated' })
     const results = await axe(view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
+  })
+})
+
+describe('the front’s title', () => {
+  for (const device of ['phone', 'tablet'] as const) {
+    it(`has the store pill at its end on a ${device}, already saying whose page it is`, async () => {
+      document.cookie = 'altshelf-store=pal; path=/'
+      await renderPage(await Home(at('pal')), { device })
+      const main = within(screen.getByRole('main'))
+      const accessory = main.getByRole('button', { name: 'Store: PAL' }).closest('[data-slot="page-title-accessory"]')
+
+      expect(accessory?.parentElement).toContainElement(main.getByRole('heading', { level: 1, name: 'Today' }))
+      // One pill and one sheet (amendment 39): no circle for the settings beside it, and no chip on a line below.
+      expect(main.getAllByRole('button', { name: /^Store:|settings/i })).toHaveLength(1)
+      document.cookie = 'altshelf-store=; path=/; max-age=0'
+    })
+  }
+
+  it('has none on a desktop, whose sidebar has the switcher and the settings', async () => {
+    await renderPage(await Home(params))
+
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: /^Store:/ })).toBeNull()
   })
 })
 
@@ -177,44 +322,33 @@ describe('the front’s cost', () => {
 })
 
 describe('the home page under a reader’s store (ADR 0043)', () => {
-  it('reads the store from the cookie and asks every read for it', async () => {
-    givenStore('pal')
-    const shelves = vi.fn<HubRepository['shelves']>(() => Promise.resolve([]))
-    const categories = vi.fn<HubRepository['categories']>(() => Promise.resolve([]))
-    const topSources = vi.fn<HubRepository['topSources']>(() => Promise.resolve([]))
-    const news = vi.fn<HubRepository['news']>(() => Promise.resolve([]))
-    stubHub({ shelves, categories, topSources, news })
+  it('says that the store has nothing, rather than that nobody published, when only the store is empty', async () => {
+    const nothing = { day: null, newAndUpdated: [], popular: [], topSources: [], news: [] }
+    stubHub({ today: () => Promise.resolve(nothing) })
+    const all = await renderPage(await Home(params))
+    expect(all.container).toHaveTextContent('AltShelf found nothing to show')
+    all.unmount()
 
-    await renderPage(await Home(params))
-    await screen.findByText('Nothing here yet')
-
-    expect(shelves).toHaveBeenCalledWith('pal')
-    expect(categories).toHaveBeenCalledWith('pal')
-    expect(topSources).toHaveBeenCalledWith(12, 'pal')
-    expect(news).toHaveBeenCalledWith(6, 'pal')
+    const pal = await renderPage(await Home(at('pal')))
+    expect(pal.container).not.toHaveTextContent('AltShelf found nothing to show')
+    expect(pal.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
   })
 
-  it('renders no section for a shelf the store has nothing in, and keeps the ones it has', async () => {
-    givenStore('pal')
+  it('reads the store from the path and asks for its Today', async () => {
+    const today = vi.fn<HubRepository['today']>(() => Promise.resolve(TODAY))
+    stubHub({ today })
+    await renderPage(await Home(at('pal')))
+
+    expect(today).toHaveBeenCalledWith('pal')
+  })
+
+  it('has no heading for a card or a shelf the store has nothing for', async () => {
     stubHub({
-      shelves: () =>
-        Promise.resolve([
-          { kind: 'featured', listings: [] },
-          { kind: 'recent', listings: [] },
-          { kind: 'popular', listings: [DELTA] },
-          { kind: 'category', category: 'games', listings: [] }
-        ]),
-      topSources: () => Promise.resolve([]),
-      news: () => Promise.resolve([])
+      today: () => Promise.resolve({ day: '2026-09-03', newAndUpdated: [], popular: [DELTA], topSources: [], news: [] })
     })
+    const view = await renderPage(await Home(at('pal')))
 
-    const view = await renderPage(await Home(params))
-    await screen.findByRole('group', { name: 'Carried by the most sources' })
-
-    expect(screen.queryByRole('group', { name: 'New and updated' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Top sources' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Games' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Latest news' })).toBeNull()
-    expect(view.container.querySelector('[data-slot="today-row"]')).toBeNull()
+    expect(orderOf(view.container)).toEqual(['Carried by the most sources'])
+    expect(view.container.querySelector('[data-slot="today-cards"]')).toBeNull()
   })
 })

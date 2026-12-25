@@ -1,14 +1,13 @@
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
- * The Information section (§19.6): what a feed says about a version, as a definition list.
+ * Information: what a feed says about an app or a source, as a definition list.
  *
- * On a phone it is iOS's inset grouped list — the grouped surface, a hairline between rows, the value at the
- * right — and from `lg` it is `apps.apple.com`'s grid, two columns and then three, each term over its value. One
- * `dl` and one DOM order do both; the classes switch at the breakpoint and nothing decides in JavaScript.
+ * On a phone and an iPad it is iOS's grouped card, a row for each with its value at the end. On a desktop it is three
+ * columns on the page's own ground, each term over its value. One `dl` in one order is both.
  *
  * A value that is a number is `tabular-nums`, so a column of sizes lines up. A value with a destination is a link.
  */
@@ -30,9 +29,7 @@ export function InfoGrid(props: InfoGridProps) {
     <dl
       data-slot='info-grid'
       className={cn(
-        // The iOS App Store's Information is a flat list with hairlines, not an inset group; from `lg` it is
-        // apps.apple.com's grid.
-        'flex flex-col lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-6 xl:grid-cols-3',
+        'overflow-hidden rounded-3xl bg-card shadow-sm desktop:grid desktop:grid-cols-3 desktop:gap-x-7 desktop:overflow-visible desktop:rounded-none desktop:bg-transparent desktop:shadow-none',
         props.className
       )}
     >
@@ -40,24 +37,24 @@ export function InfoGrid(props: InfoGridProps) {
         <div
           key={entry.term}
           data-slot='info-grid-row'
-          className='flex min-h-11 items-baseline justify-between gap-4 border-t border-border/60 py-2.5 first:border-t-0 lg:block lg:min-h-0 lg:border-t-0 lg:py-0'
+          className='flex min-h-12 items-center justify-between gap-4 border-b-[0.5px] border-border px-4 py-2.5 last:border-b-0 desktop:flex-col desktop:items-start desktop:justify-start desktop:gap-0.5 desktop:px-0 desktop:py-3 desktop:last:border-b-[0.5px]'
         >
-          <dt data-slot='info-grid-term' className='shrink-0 text-body text-muted-foreground lg:mb-1'>
+          <dt data-slot='info-grid-term' className='shrink-0 text-body text-muted-foreground desktop:text-callout'>
             {entry.term}
           </dt>
           <dd
             data-slot='info-grid-value'
             className={cn(
-              'min-w-0 text-right text-body wrap-anywhere lg:text-left',
+              'min-w-0 text-end text-body wrap-anywhere desktop:text-start',
               entry.numeric === true && 'tabular-nums'
             )}
           >
             {entry.href === undefined ? (
               entry.value
             ) : (
-              // The foreground with a chevron rather than the key colour: on the inset list's ground the key
+              // The foreground with a chevron rather than the key colour: on the card's ground the key
               // colour measures 4.33:1, and a chevron says "this leads somewhere" on any ground.
-              <Link
+              <IntentLink
                 href={entry.href}
                 className='inline-flex items-center gap-1 text-foreground underline-offset-2 hover:underline'
               >
@@ -65,7 +62,7 @@ export function InfoGrid(props: InfoGridProps) {
                 <span data-slot='info-grid-chevron' aria-hidden='true' className='text-muted-foreground'>
                   <Icon icon={ArrowRight01Icon} size={14} strokeWidth={2.5} />
                 </span>
-              </Link>
+              </IntentLink>
             )}
           </dd>
         </div>

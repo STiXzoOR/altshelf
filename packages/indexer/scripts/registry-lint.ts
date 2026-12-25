@@ -13,6 +13,8 @@
  * indexer already reads the registry. Wiring it the other way made `@altshelf/registry` depend on the indexer that
  * depends on it, which Turborepo rejects as a cycle in the build graph.
  */
+import { CATEGORY_OVERRIDES } from '@altshelf/registry/category-overrides'
+import { EMULATOR_OVERRIDES } from '@altshelf/registry/emulator-overrides'
 import { lintRegistry } from '@altshelf/registry/lint'
 import { loadRegistry } from '@altshelf/registry/load'
 import { checkFeed } from '../src/feed-check.ts'
@@ -27,6 +29,10 @@ const valueOf = (name: string): string | undefined => {
 const entries = await loadRegistry(valueOf('dir'))
 const only = valueOf('only')
 const report = await lintRegistry(entries, {
+  overrides: {
+    'categories.json': Object.keys(CATEGORY_OVERRIDES),
+    'emulators.json': Object.keys(EMULATOR_OVERRIDES)
+  },
   ...(has('fetch') ? { fetchFeed: (url: string) => checkFeed(url) } : {}),
   ...(only === undefined ? {} : { only: only.split(',').filter((slug) => slug !== '') })
 })

@@ -1,9 +1,8 @@
 'use client'
 
-import { useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { Controller, type FieldError as FormFieldError, useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@altshelf/ui/components/button'
 import {
   Field,
@@ -17,12 +16,16 @@ import {
 import { Input } from '@altshelf/ui/components/input'
 import { RadioGroup, RadioGroupItem } from '@altshelf/ui/components/radio-group'
 import { Textarea } from '@altshelf/ui/components/textarea'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
+import { useTyping } from '@/modules/shell/typing'
+import { submitResolver } from './check.ts'
+import { forgetSent, keepTyped, prefilled, takeOffer, whileSending } from './prefill.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
-import { RELATIONSHIPS, type SubmitFormValues, type SubmitInput, submitSchema } from './schema.ts'
+import { REFUSALS, RELATIONSHIPS } from './rules.ts'
+import type { SubmitFormValues, SubmitInput } from './schema.ts'
 
 /**
- * The submit form: a URL, an optional handle, a relationship and optional notes, validated by the one schema.
+ * The submit form: a URL, an optional handle, a relationship and optional notes, checked by the schema's own rules.
  *
  * The action arrives as a prop rather than being imported, so the page hands in the server action and a test hands
  * in a spy; the form itself never knows where a submission goes. Every label, description and error is tied to its
@@ -94,16 +97,41 @@ export function SubmitForm(props: SubmitFormProps) {
   const hydrated = useHydrated()
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'form' })
 
+  // A link that was shared to the installed app and that AltShelf does not have (`modules/share/shared-link.tsx`), or
+  // what was typed here before the dialog closed, which it does at once and without a question.
+  const [opened] = useState(prefilled)
+  useEffect(takeOffer, [])
+
   const form = useForm<SubmitFormValues, unknown, SubmitInput>({
-    resolver: zodResolver(submitSchema),
-    defaultValues: { url: '', handle: '', notes: '' }
+    resolver: submitResolver,
+    defaultValues: opened
   })
   const errors = form.formState.errors
+  /** What is wrong with a field, in the reader's language. Each has one rule, so its name is enough. */
+  const wrongWith = (name: FieldName) => (errors[name] === undefined ? [] : [{ message: t(REFUSALS[name]) }])
+  useTyping(form.formState.isDirty)
+
+  const subscribe = form.subscribe
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: (change) => {
+          // Only a field's own change has a name. The end of a submission is told here too, after it was forgotten.
+          if (change.name !== undefined) {
+            keepTyped(change.values)
+          }
+        }
+      }),
+    [subscribe]
+  )
 
   const submit = form.handleSubmit(async (values) => {
+    // As the tab keeps it, which is not always how it is sent.
+    const address = form.getValues('url')
     let result: SubmitResult
     try {
-      result = await props.action(values)
+      result = await whileSending(address, () => props.action(values))
     } catch {
       // The action itself failed — the server threw, or the network dropped. There is nothing more specific to
       // say than that, and the form stays so the visitor can try again.
@@ -112,15 +140,17 @@ export function SubmitForm(props: SubmitFormProps) {
     }
 
     if (result.ok) {
+      forgetSent(address)
       setOutcome({ kind: 'success', url: result.url })
       return
     }
     if (result.reason === 'duplicate') {
+      forgetSent(address)
       setOutcome({ kind: 'duplicate', slug: result.slug })
       return
     }
     if (result.reason === 'invalid') {
-      // The server ran the same schema and disagreed, which means the browser's copy is stale or bypassed.
+      // The server's schema has the same rules and disagreed, which means the browser's copy is stale or bypassed.
       // Its verdict lands on the same controls, and focus goes where the first one is.
       for (const [name, messages] of Object.entries(result.errors)) {
         const message = messages[0]
@@ -135,12 +165,16 @@ export function SubmitForm(props: SubmitFormProps) {
       setOutcome({ kind: 'form' })
       return
     }
+    if (result.reason === 'pending') {
+      // It is waiting for a maintainer already, so there is nothing left to send.
+      forgetSent(address)
+    }
     setOutcome({ kind: 'form', refusal: result.reason })
   })
 
   if (outcome.kind === 'success') {
     return (
-      <div data-slot='submit-success' className='flex flex-col gap-3 rounded-2xl bg-muted p-6'>
+      <div data-slot='submit-success' className='flex flex-col gap-3 rounded-2xl bg-card p-6'>
         <h2 className='text-lg font-semibold'>{t('successTitle')}</h2>
         <p className='text-muted-foreground'>{t('successBody')}</p>
         <a href={outcome.url} className='self-start font-medium text-primary hover:underline'>
@@ -152,11 +186,11 @@ export function SubmitForm(props: SubmitFormProps) {
 
   if (outcome.kind === 'duplicate') {
     return (
-      <div data-slot='submit-duplicate' className='flex flex-col gap-3 rounded-2xl bg-muted p-6'>
+      <div data-slot='submit-duplicate' className='flex flex-col gap-3 rounded-2xl bg-card p-6'>
         <h2 className='text-lg font-semibold'>{t('duplicateTitle')}</h2>
-        <Link href={`/sources/${outcome.slug}`} className='self-start font-medium text-primary hover:underline'>
+        <IntentLink href={`/sources/${outcome.slug}`} className='self-start font-medium text-primary hover:underline'>
           {t('duplicateLink')}
-        </Link>
+        </IntentLink>
       </div>
     )
   }
@@ -172,10 +206,12 @@ export function SubmitForm(props: SubmitFormProps) {
       data-hydrated={hydrated ? '' : undefined}
       onSubmit={submit}
       noValidate
-      className='flex flex-col gap-6'
+      // Its errors are in the label colour: the dialog around it is glass, on which red is far short of AA as a word. The
+      // field's own edge is red.
+      className='flex flex-col gap-6 **:data-[slot=field]:text-foreground **:data-[slot=field-error]:text-foreground'
     >
       {outcome.refusal === undefined ? null : (
-        <p role='alert' className='rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive'>
+        <p role='alert' className='rounded-2xl bg-destructive/10 px-4 py-3 text-sm'>
           {t(REFUSAL_KEYS[outcome.refusal])}
         </p>
       )}
@@ -194,7 +230,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('url')}
           />
           <FieldDescription id={`${urlId}-description`}>{t('urlDescription')}</FieldDescription>
-          <FieldError id={`${urlId}-error`} errors={[errors.url]} />
+          <FieldError id={`${urlId}-error`} errors={wrongWith('url')} />
         </Field>
 
         <Field data-invalid={errors.handle !== undefined}>
@@ -209,7 +245,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('handle')}
           />
           <FieldDescription id={`${handleId}-description`}>{t('handleDescription')}</FieldDescription>
-          <FieldError id={`${handleId}-error`} errors={[errors.handle]} />
+          <FieldError id={`${handleId}-error`} errors={wrongWith('handle')} />
         </Field>
 
         <Controller
@@ -239,7 +275,7 @@ export function SubmitForm(props: SubmitFormProps) {
                   </Field>
                 ))}
               </RadioGroup>
-              <FieldError id={`${relationshipId}-error`} errors={[state.fieldState.error]} />
+              <FieldError id={`${relationshipId}-error`} errors={wrongWith('relationship')} />
             </FieldSet>
           )}
         />
@@ -255,7 +291,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('notes')}
           />
           <FieldDescription id={`${notesId}-description`}>{t('notesDescription')}</FieldDescription>
-          <FieldError id={`${notesId}-error`} errors={[errors.notes]} />
+          <FieldError id={`${notesId}-error`} errors={wrongWith('notes')} />
         </Field>
       </FieldGroup>
 

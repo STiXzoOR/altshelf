@@ -5,20 +5,23 @@ import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**
  * The mark's ground and the size of its monogram. A tile sits on the muted surface, as an app icon's fallback does.
- * A hero sits on the tint: a 192px muted disc with a 16px letter read as a broken image on a source's header, and
+ * A hero sits on the tint: a 192px muted tile with a 16px letter read as a broken image on a source's header, and
  * the nearest thing the App Store draws is a monogram on a translucent white over the colour.
  */
-const sourceIconVariants = cva('relative grid size-full place-items-center overflow-hidden rounded-full', {
-  variants: {
-    size: {
-      tile: 'bg-muted',
-      hero: 'bg-tint-foreground/20'
-    }
-  },
-  defaultVariants: { size: 'tile' }
-})
+const sourceIconVariants = cva(
+  'group/icon relative grid size-full place-items-center overflow-hidden rounded-icon artwork-stroke',
+  {
+    variants: {
+      size: {
+        tile: 'bg-muted',
+        hero: 'bg-tint-foreground/20'
+      }
+    },
+    defaultVariants: { size: 'tile' }
+  }
+)
 
-const fallbackVariants = cva('font-semibold', {
+const fallbackVariants = cva('font-semibold group-has-[img[data-loaded]:not([data-broken])]/icon:invisible', {
   variants: {
     size: {
       tile: 'text-base text-muted-foreground',
@@ -31,12 +34,12 @@ const fallbackVariants = cva('font-semibold', {
 /** Hidden once `deferred-images` has marked it failed, as `app-icon` explains, so the initial under it shows. */
 const BROKEN_IMAGE = 'data-broken:invisible'
 
-/** What each size is painted at: a chart card's box is up to 82, the hero's disc 128 and 194. */
+/** What each size is painted at: a chart card's box is up to 82, the header's 128, 160 and 194. */
 const SIZES = { tile: '96px', hero: '(min-width: 1000px) 194px, 128px' } as const
 
 /**
- * A source's mark: round, where an app's icon is a squircle. The shape is the difference between a publisher and
- * an app at a glance, which is the one thing a directory row has to get right.
+ * A source's icon, on the same squircle as an app's: a source is a publisher's shelf, and its icon is an app icon's shape
+ * (redesign §4.2). It fills the box it is given, which is where its size comes from.
  *
  * Same two fallbacks as `app-icon`, for the same reasons — the initial underneath, and no request at all for a URL
  * the indexer has already marked unreachable.
@@ -50,7 +53,9 @@ export function SourceIcon(props: SourceIconProps) {
   const source = props.source
   const size = props.size ?? 'tile'
   // Narrowed to a value rather than a boolean, so the element below needs no non-null assertion.
-  const artwork = source.iconHealthy === false || source.iconUrl === '' ? undefined : source.iconUrl
+  // Nothing here lifts a blur, so a mature source's picture isn't asked for at all.
+  const artwork =
+    source.sensitive === true || source.iconHealthy === false || source.iconUrl === '' ? undefined : source.iconUrl
   const initial = [...source.name][0]?.toUpperCase() ?? ''
 
   return (

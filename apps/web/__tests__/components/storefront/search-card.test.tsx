@@ -1,17 +1,17 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
-import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { SearchCard } from '@/components/storefront/search-card'
 import { render } from '../../helpers/render'
 
 /**
  * `apps.apple.com`'s search result (spec §20.6, the search dump of 2026-09-07): one link, a white card rounded at 28
- * on the medium shadow with 16 inside, the 48px icon beside the name and the line under it, the View pill at the
+ * on the medium shadow with 16 inside, the 48px icon beside the name and the line under it, its Get at the
  * end, and under that row up to three of the phone's screenshots in thirds at 8 apart.
  */
 const card = (listing = DELTA) =>
-  render(<SearchCard listing={listing} href='/apps/x' label='View' revealLabel='Show' />)
+  render(<SearchCard listing={listing} href='/apps/x' label='Get' labelWords={LABEL_WORDS} revealLabel='Show' />)
 
 const phoneOnly = {
   ...DELTA,
@@ -31,16 +31,17 @@ describe('a search card', () => {
     )
   })
 
-  it('leads with the 48px icon, the name at headline bold, the line under it, and the View pill at the end', () => {
+  it('leads with the 48px lockup every page uses, and a Get of its own at its end', () => {
     const view = card()
 
     expect(view.container.querySelector('[data-slot="app-icon"]')).toHaveClass('size-12')
-    expect(screen.getByText('Delta')).toHaveClass('text-headline', 'font-bold')
-    expect(screen.getByText('Classic games, one app')).toHaveClass('text-body', 'text-muted-foreground')
-    const pill = view.container.querySelector('[data-slot="search-card-action"]')
-    expect(pill).toHaveTextContent('View')
-    expect(pill).toHaveClass('h-8')
-    expect(pill?.tagName).toBe('SPAN')
+    expect(screen.getByText('Delta')).toHaveAttribute('data-slot', 'lockup-name')
+    expect(screen.getByText('Classic games, one app')).toHaveAttribute('data-slot', 'lockup-subtitle')
+    const get = screen.getByRole('button', { name: 'Get Delta' })
+    expect(get).toHaveTextContent('Get')
+    expect(get).toHaveClass('h-7.5', 'text-body', 'after:-inset-2')
+    expect(view.container.querySelector('[data-slot="lockup-action"]')).toHaveClass('relative', 'z-1')
+    expect(screen.getByRole('link')).not.toContainElement(get)
   })
 
   it("shows up to three of the phone's screenshots in thirds at 8 apart, 16 under the row, and leaves the tablet's out", () => {
@@ -87,6 +88,23 @@ describe('a search card', () => {
 
     const sensitive = card({ ...phoneOnly, app: { ...phoneOnly.app, sensitive: true } })
     expect(sensitive.container.querySelector('[data-slot="search-card-shots"]')).toBeNull()
+  })
+
+  it('shows what there is to know about the app under its name', () => {
+    card(CLIP)
+
+    expect(screen.getByText('AltStore PAL only')).toHaveAttribute('data-slot', 'lockup-label')
+  })
+
+  it("is pressable all over through the row's one link, with nothing pressable inside it", () => {
+    const view = card({ ...phoneOnly, app: { ...phoneOnly.app, sensitive: true } })
+
+    // The link's own box is the card's, and what lifts the blur stands over it rather than in it.
+    expect(screen.getByRole('link')).toHaveClass('after:absolute', 'after:inset-0')
+    expect(view.container.querySelector('[data-slot="search-card"]')).toHaveClass('relative')
+    expect(view.container.querySelector('[data-slot="lockup"]')).toHaveClass('static')
+    expect(screen.getByRole('button', { name: 'Show' })).toBeInTheDocument()
+    expect(view.container.querySelector('a button')).toBeNull()
   })
 
   it('has no axe violations', async () => {

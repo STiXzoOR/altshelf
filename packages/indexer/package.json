@@ -5,12 +5,15 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./app-store": "./src/app-store.ts",
     "./discover/candidate": "./src/discover/candidate.ts",
     "./discover/inputs": "./src/discover/inputs.ts",
     "./discover/run": "./src/discover/run.ts",
     "./feed-check": "./src/feed-check.ts",
     "./feed-url": "./src/feed-url.ts",
     "./fetcher": "./src/fetcher.ts",
+    "./flag-issue": "./src/flag-issue.ts",
+    "./flag-suggestions": "./src/flag-suggestions.ts",
     "./github-app": "./src/github-app.ts",
     "./guard": "./src/guard.ts",
     "./health": "./src/health.ts",
@@ -25,14 +28,14 @@
   "scripts": {
     "snapshot:pull": "node --experimental-strip-types scripts/pull.ts",
     "test": "vitest run",
-    "typecheck": "tsc --pretty --noEmit"
+    "typecheck": "tsrs --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
     "msw": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vitest": "catalog:"
   },
   "dependencies": {

@@ -9,19 +9,29 @@
  * `one-repository.test.ts` guards the whole `data/` tree, so this is covered by it already.
  */
 import {
-  bundleIdsOf,
+  appChangesOf,
   canonicalAppOf,
   categoriesOf,
   categoryFrontOf,
   directoryOf,
+  directoryTotalOf,
+  emulatorsOf,
+  healthOf,
   lastIndexedAtOf,
   newsOf,
   searchOf,
   shelvesOf,
+  sourceChangesOf,
+  sourceIdsOf,
+  sourceNewsChangesOf,
   statsOf,
+  storyChangesOf,
+  storyOf,
+  todayOf,
   topSourcesOf,
   versionsOf
 } from './db/hub.ts'
+import { instantOf } from './db/instant.ts'
 import type { HubRepository } from './hub-types.ts'
 
 /**
@@ -32,17 +42,27 @@ import type { HubRepository } from './hub-types.ts'
  */
 export function hub(): HubRepository {
   return {
+    today: todayOf,
     shelves: shelvesOf,
     categoryFront: categoryFrontOf,
     categories: categoriesOf,
+    emulators: emulatorsOf,
     directory: directoryOf,
+    directoryTotal: directoryTotalOf,
     canonicalApp: canonicalAppOf,
     versions: versionsOf,
     news: newsOf,
+    story: storyOf,
     search: searchOf,
     lastIndexedAt: lastIndexedAtOf,
-    bundleIds: bundleIdsOf,
+    instant: instantOf,
+    appChanges: appChangesOf,
+    sourceChanges: sourceChangesOf,
+    sourceNewsChanges: sourceNewsChangesOf,
+    storyChanges: storyChangesOf,
+    sourceIds: sourceIdsOf,
     topSources: topSourcesOf,
-    stats: statsOf
+    stats: statsOf,
+    health: healthOf
   }
 }

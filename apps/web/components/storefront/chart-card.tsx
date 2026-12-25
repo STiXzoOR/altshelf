@@ -2,7 +2,7 @@ import type * as React from 'react'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { Card } from '@altshelf/ui/components/card'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * `apps.apple.com`'s Top Charts card (spec §20.6), read from the charts dump at three widths on 2026-09-06.
@@ -13,7 +13,7 @@ import { Link } from '@/i18n/navigation'
  * 12 / 12, `title-1` semibold in the secondary label (`title-3` on a phone). The icon two fifths of the content's
  * width with 4 above — 61 at 1440, 82 on a tablet, 45 on a phone. The name 13px semibold at a 1.1 line height,
  * clamped at two lines (`title-3` at 20 on a tablet); the line `subhead` in the secondary label, 4 under. The pill
- * `subhead` bold at 7 × 16 (the 13 / 18 pill on a tablet). Nothing moves under the pointer or a press.
+ * is the one every row has. Nothing moves under the pointer or a press.
  *
  * The whole card is one link, so the pill is a `span` carrying `buttonVariants` — the link's own words, as on the
  * app row — and a reader hears one link named for the app rather than a card and a button with the same
@@ -29,8 +29,10 @@ interface ChartCardProps {
   name: string
   /** One line under the name: a subtitle, or how many apps a source carries. */
   line?: React.ReactNode
-  /** One more line under it, for a component that needs one: a source's trust and flags. */
+  /** One more line under it, for a component that needs one: a source's trust. */
   meta?: React.ReactNode
+  /** What it is labelled, under both. */
+  labels?: React.ReactNode
   /** The position in the chart. */
   rank?: number | undefined
   /** The pill's words. A label, not a control: the card is the link. */
@@ -51,27 +53,26 @@ const NAME =
   'line-clamp-2 text-center text-headline leading-[1.1] font-semibold break-words sm:text-title-3 sm:leading-5 lg:text-headline lg:leading-[1.1]'
 
 /**
- * `.get-button.gray` on a chart card: 11 / 14 bold at 7 × 16, and the tablet's 13 / 18 at the same padding. Its
- * `margin-top: auto` takes whatever the card has spare, so on the tablet it sits at the foot while the icon and the
- * words stay at the top; where the content fills the card, as at 1440, the margin is nothing and all of it centres.
+ * `margin-top: auto` takes whatever the card has spare, so on the tablet the pill sits at the foot while the icon and
+ * the words stay at the top; where the content fills the card, as at 1440, the margin is nothing and all of it centres.
  */
-const ACTION = 'mt-auto sm:h-8 sm:text-headline lg:h-7 lg:text-subhead'
+const ACTION = 'mt-auto'
 
 export function ChartCard(props: ChartCardProps) {
   const data = Object.fromEntries(Object.entries(props.dataset ?? {}).map(([key, value]) => [`data-${key}`, value]))
 
   return (
-    <Link
+    <IntentLink
       data-slot={props.slot ?? 'chart-card'}
       {...data}
       href={props.href}
       className={cn(
-        'group/chart block h-full rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        'group/chart block h-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring',
         props.className
       )}
     >
-      {/* `.container`: white at 92 % on the light page and white at a tenth on the dark one — which is what `bg-card`
-          is in each scheme — on the App Store's small shadow, in both, and no ring. */}
+      {/* `.container`: `bg-card`, which is white on the light page and a step up from the dark one, on the App Store's
+          small shadow, in both, and no ring. */}
       <Card data-slot='chart-card-body' size='sm' className={BODY}>
         {props.rank === undefined ? null : (
           <span
@@ -98,14 +99,12 @@ export function ChartCard(props: ChartCardProps) {
               {props.meta}
             </p>
           )}
+          {props.labels}
         </div>
-        <span
-          data-slot='chart-card-action'
-          className={cn(buttonVariants({ variant: 'pill', size: 'pill-sm' }), ACTION)}
-        >
+        <span data-slot='chart-card-action' className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), ACTION)}>
           {props.actionLabel}
         </span>
       </Card>
-    </Link>
+    </IntentLink>
   )
 }

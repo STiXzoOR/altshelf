@@ -3,7 +3,7 @@
   "slug": "march-games",
   "url": "https://alt.march.games",
   "trust": "unverified",
-  "flags": [],
+  "flags": ["nsfw"],
   "origins": ["seed", "explore-directory", "ipasearch"],
   "added": "2026-09-02",
   "addedBy": "seed",

@@ -9,6 +9,17 @@
  * `next/image` may transform it, and Clip's is not, so it must pass through untouched.
  */
 import type { CarrierView, Listing, NewsItemView, SourceView } from '@altshelf/constants/catalog'
+import type { Label } from '@altshelf/constants/labels'
+
+/** Each label as the English catalogue words it, for a component that takes its words as a prop. */
+export const LABEL_WORDS: Readonly<Record<Label, string>> = {
+  mature: 'Mature',
+  tweaked: 'Tweaked build',
+  jailbreak: 'Needs a jailbreak',
+  beta: 'Beta',
+  'pal-only': 'AltStore PAL only',
+  patreon: 'Patreon'
+}
 
 export const DELTA: Listing = {
   app: {
@@ -19,6 +30,7 @@ export const DELTA: Listing = {
     iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/delta.png',
     iconBlur: 'data:image/jpeg;base64,/9j/2wBDAP//////////////////////////////////////////2wBDAf//',
     category: 'games',
+    labels: [],
     tint: 'oklch(0.5 0.2 300)',
     screenshots: [
       {
@@ -51,7 +63,8 @@ export const CLIP: Listing = {
     subtitle: 'A clipboard that remembers',
     developer: 'Riley Testut',
     iconUrl: 'https://cdn.example.invalid/clip.png',
-    category: 'utilities'
+    category: 'utilities',
+    labels: ['pal-only']
   },
   kinds: ['pal']
 }
@@ -64,7 +77,8 @@ export const DOLPHIN: Listing = {
     developer: 'OatmealDome',
     iconUrl: 'https://cdn.example.invalid/dolphin.png',
     iconHealthy: false,
-    category: 'games'
+    category: 'games',
+    labels: []
   },
   kinds: ['pal', 'ipa']
 }
@@ -75,12 +89,13 @@ export const DELTA_BETA: Listing = {
     ...DELTA.app,
     bundleId: 'com.rileytestut.Delta.Beta',
     beta: true,
+    labels: ['beta'],
     screenshots: []
   },
   kinds: ['ipa']
 }
 
-/** A subtitle and a tint, but no screenshot at all: the feature card has nothing to show but the icon on the colour. */
+/** A subtitle and a tint, but no screenshot at all: an editorial card has nothing to show but the icon on the colour. */
 export const PROVENANCE: Listing = {
   app: {
     bundleId: 'org.provenance-emu.provenance',
@@ -89,6 +104,7 @@ export const PROVENANCE: Listing = {
     developer: 'Provenance EMU',
     iconUrl: 'https://raw.githubusercontent.com/example/altsource/main/provenance.png',
     category: 'games',
+    labels: [],
     tint: 'oklch(0.85 0.17 95)',
     screenshots: []
   },
@@ -157,14 +173,22 @@ export const CARRIERS: readonly CarrierView[] = [
     source: STIX,
     version: '1.7.1',
     canonical: true,
+    labels: [],
+    kinds: ['ipa'],
     installHref: '/sources/stix/apps/com.rileytestut.Delta',
-    feedUrl: 'https://stix.example/apps.json'
+    feedUrl: 'https://stix.example/apps.json',
+    hasPalApp: false,
+    hasOtherApp: true
   },
   {
     source: FRINGE,
     version: '1.6.0',
     canonical: false,
+    labels: ['mature', 'tweaked'],
+    kinds: ['ipa'],
     installHref: '/sources/fringe/apps/com.rileytestut.Delta',
-    feedUrl: 'https://fringe.example/apps.json'
+    feedUrl: 'https://fringe.example/apps.json',
+    hasPalApp: false,
+    hasOtherApp: true
   }
 ]

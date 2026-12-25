@@ -1,16 +1,13 @@
+import type * as React from 'react'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
- * The information strip under an app's header: size, version, requirement, developer, category (§19.6).
+ * The facts under a header, a hairline between each two: one swipe wide on a phone, to the screen's edge as a shelf is,
+ * and one row on an iPad and a desktop, whose columns are equal once each has the room its words need.
  *
- * It is a `dl`, so a reader is told which value belongs to which term instead of hearing eight loose words. On a
- * phone it is a snap strip like every other horizontal run of content, running under the gutter to the screen's
- * edge as a shelf does; from `lg` it spreads across the column, which is what apps.apple.com does with the same
- * information. The three roles are §20.9's — the label at subhead semibold in capitals, the value at title-1
- * bold, the sub at subhead, 4px apart — and `onTint` swaps the muted colour for the tint's
- * foreground when the strip sits inside a hero. Solid, never dimmed: the tint pair guarantees AA for solid white
- * only, and the quiet lines are quiet by size.
+ * It is a `dl`, so a reader is told which value belongs to which term instead of hearing eight loose words. The strip
+ * around it is what scrolls, and so what the focus reaches.
  *
  * Values are `tabular-nums`. Without it the digits in "184.2 MB" and "1.0.4" shift width as the strip scrolls,
  * which reads as the text wobbling.
@@ -18,61 +15,59 @@ import { Link } from '@/i18n/navigation'
 export interface RibbonItem {
   /** The term. Uppercase is a style, not the string: pass "Size", not "SIZE". */
   label: string
-  value: string
-  /** The smaller line under the value — "Years Old" under "4+". */
-  sub?: string
+  /** The figure. A glyph stands for one only where `sub` says it in words. */
+  value: React.ReactNode
+  /** The smaller line under the value — "or later" under "iOS 17.4". */
+  sub?: string | undefined
   href?: string
 }
 
 interface RibbonProps {
   items: readonly RibbonItem[]
-  /** The strip sits on a tinted ground — inside a hero — so its quiet text is the tint's foreground, not the theme's. */
-  onTint?: boolean | undefined
+  /** What the strip is called, for a reader. */
+  label?: string | undefined
   className?: string
 }
 
 export function Ribbon(props: RibbonProps) {
-  const quiet = props.onTint === true ? 'text-tint-foreground' : 'text-muted-foreground'
-
   return (
-    <dl
+    <div
       data-slot='ribbon'
-      data-on-tint={props.onTint === true ? 'true' : undefined}
+      {...(props.label === undefined ? {} : { role: 'group', 'aria-label': props.label, tabIndex: 0 })}
       className={cn(
-        'no-scrollbar -mx-6.25 flex snap-x snap-mandatory gap-6 overflow-x-auto px-6.25 scroll-px-6.25 lg:mx-0 lg:justify-between lg:gap-5 lg:overflow-visible lg:px-0 lg:scroll-px-0',
+        'bleed no-scrollbar overflow-x-auto border-b-[0.5px] border-border py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring tablet:mx-0 tablet:px-0 desktop:mx-0 desktop:border-0 desktop:px-0 desktop:py-1',
         props.className
       )}
     >
-      {props.items.map((item) => (
-        // A `dl` may hold only `dt`, `dd`, `div`, `script` and `template`. Wrapping the pair in the anchor would
-        // group them nicely and fail axe's `definition-list` outright, so the link goes inside the value.
-        <div
-          key={item.label}
-          data-slot='ribbon-item'
-          className='flex min-w-24 shrink-0 snap-start flex-col items-center gap-1 text-center lg:min-w-0 lg:flex-1'
-        >
-          <dt data-slot='ribbon-label' className={cn('text-subhead font-semibold uppercase', quiet)}>
-            {item.label}
-          </dt>
-          <dd
-            data-slot='ribbon-value'
-            className='text-title-1 font-bold text-ribbon-foreground text-balance tabular-nums'
+      <dl className='flex tablet:grid tablet:auto-cols-[minmax(max-content,1fr)] tablet:grid-flow-col desktop:grid desktop:auto-cols-[minmax(max-content,1fr)] desktop:grid-flow-col'>
+        {props.items.map((item) => (
+          // A `dl` may hold only `dt`, `dd`, `div`, `script` and `template`. Wrapping the pair in the anchor would
+          // group them nicely and fail axe's `definition-list` outright, so the link goes inside the value.
+          <div
+            key={item.label}
+            data-slot='ribbon-item'
+            className='flex max-w-52 min-w-24 shrink-0 flex-col items-center gap-0.5 border-s-[0.5px] border-border px-3 text-center first:border-s-0 phone:first:ps-0 tablet:max-w-none tablet:min-w-0 desktop:max-w-none desktop:min-w-0'
           >
-            {item.href === undefined ? (
-              item.value
-            ) : (
-              <Link href={item.href} className={props.onTint === true ? 'underline underline-offset-4' : undefined}>
-                {item.value}
-              </Link>
-            )}
-          </dd>
-          {item.sub === undefined ? null : (
-            <dd data-slot='ribbon-sub' className={cn('text-subhead', quiet)}>
-              {item.sub}
+            <dt data-slot='ribbon-label' className='text-subhead font-semibold text-muted-foreground uppercase'>
+              {item.label}
+            </dt>
+            <dd
+              data-slot='ribbon-value'
+              className='max-w-44 min-[1200px]:max-w-60 truncate text-lg/6 font-bold text-ribbon-foreground tabular-nums phone:max-w-46 desktop:text-xl/7'
+            >
+              {item.href === undefined ? item.value : <IntentLink href={item.href}>{item.value}</IntentLink>}
             </dd>
-          )}
-        </div>
-      ))}
-    </dl>
+            {item.sub === undefined ? null : (
+              <dd
+                data-slot='ribbon-sub'
+                className='max-w-44 min-[1200px]:max-w-60 truncate text-xs text-muted-foreground phone:max-w-46'
+              >
+                {item.sub}
+              </dd>
+            )}
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

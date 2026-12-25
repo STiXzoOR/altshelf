@@ -1,32 +1,48 @@
-import { getTranslations } from 'next-intl/server'
-import { ArrowRight01Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
-import { createSearchParamsCache } from 'nuqs/server'
-import type { Flag } from '@altshelf/constants/catalog'
-import { Icon } from '@altshelf/ui/components/icon'
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@altshelf/ui/components/item'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { InternetAntenna02Icon, PlusSignCircleIcon } from '@hugeicons/core-free-icons'
+import { createLoader, createSearchParamsCache } from 'nuqs/server'
+import type { SourceView } from '@altshelf/constants/catalog'
+import { ItemGroup } from '@altshelf/ui/components/item'
+import { JsonLd } from '@/components/json-ld'
 import { EmptyState } from '@/components/storefront/empty-state'
-import type { HealthLabels } from '@/components/storefront/health-dot'
+import { GetButton } from '@/components/storefront/get-flow'
+import { LinkCard } from '@/components/storefront/link-card'
 import { Pagination } from '@/components/storefront/pagination'
-import { SourceCard } from '@/components/storefront/source-card'
-import type { TrustLabels } from '@/components/storefront/trust-badge'
+import { SectionHeader } from '@/components/storefront/section-header'
+import { SourceRow } from '@/components/storefront/source-row'
 import { hub } from '@/data/hub'
-import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
-import { currentStore } from '@/data/store'
-import { Link } from '@/i18n/navigation'
+import { DIRECTORY_PAGE_SIZE, type HealthReport } from '@/data/hub-types'
 import { DirectoryFilter } from '@/modules/hub/directory-filter'
-import { directoryParsers, type TrustFilter } from '@/modules/hub/directory-params'
+import { directoryParsers, type DirectoryState } from '@/modules/hub/directory-params'
+import { collection } from '@/modules/seo/structured-data'
+import { labelWordsOf } from '@/modules/shell/labels'
+import type { StoreFilter } from '@/modules/shell/preferences'
+import { healthLabelsOf, trustLabelsOf } from '@/modules/storefront/trust-words'
 
 const params = createSearchParamsCache(directoryParsers)
+/** The same, for the metadata, which is not in the request's cache. */
+const readDirectory = createLoader(directoryParsers)
 
 export interface DirectoryResultsProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
+  /** The reader's store, from the page's path (ADR 0048). */
+  store: StoreFilter
+  /** How many sources there are for that store, whatever has been narrowed since. */
+  total: number
+  health: HealthReport
 }
 
+/** The directory as it opens, with nothing narrowed. */
+const EVERY_SOURCE: DirectoryState = { trust: 'all', q: '', page: 1 }
+
 /** The address of one page of the directory, with nothing at its default in it. */
-function directoryHref(trust: TrustFilter, page: number): string {
+function directoryHref(state: DirectoryState, page: number): string {
   const query = new URLSearchParams()
-  if (trust !== 'all') {
-    query.set('trust', trust)
+  if (state.trust !== 'all') {
+    query.set('trust', state.trust)
+  }
+  if (state.q !== '') {
+    query.set('q', state.q)
   }
   if (page > 1) {
     query.set('page', String(page))
@@ -36,118 +52,171 @@ function directoryHref(trust: TrustFilter, page: number): string {
   return search === '' ? '/sources' : `/sources?${search}`
 }
 
+interface DirectoryPlace {
+  page: number
+  path: string
+}
+
 /**
- * The directory as Top Charts (§19.7): the filter, the count, a ranked grid of chart cards, the pages.
+ * The page of the whole directory an address is, for a search engine: each has other sources. A filtered page has some of
+ * the same again, and one past the end has none, so those are the first.
+ */
+export async function directoryPlace(searchParams: DirectoryResultsProps['searchParams']): Promise<DirectoryPlace> {
+  const state = readDirectory(await searchParams)
+  const isAPage =
+    state.trust === 'all' &&
+    state.q.trim() === '' &&
+    state.page > 1 &&
+    (await hub().directory({ page: state.page }, 'all')).sources.length > 0
+  const page = isAPage ? state.page : 1
+
+  return { page, path: directoryHref(EVERY_SOURCE, page) }
+}
+
+/**
+ * The directory: what narrows it, then every source with its Add, the official ones in a group of their own.
+ *
+ * A filter or a search has no groups: it is one list already. A phone has rows and an iPad and a desktop cards, which are
+ * the same elements.
  *
  * Its own component because the address is what it answers to, awaited by the page rather than streamed behind a
  * boundary: the catalogue is a local file, so there is nothing slow enough to stream around. A blocked source never
- * reaches it, because the seam it reads through filters them — the rule lives in `packages/db` rather than here,
- * so a second page cannot forget it.
+ * reaches it, because the seam it reads through filters them.
  */
 export async function DirectoryResults(props: DirectoryResultsProps) {
   const state = params.parse(await props.searchParams)
   const page = Math.max(1, state.page)
+  const q = state.q.trim()
+  const isNarrowed = state.trust !== 'all' || q !== ''
+
   const directory = await hub().directory(
-    { ...(state.trust === 'all' ? {} : { trust: state.trust }), page },
-    await currentStore()
+    isNarrowed
+      ? { ...(state.trust === 'all' ? {} : { trust: state.trust }), ...(q === '' ? {} : { query: q }), page }
+      : { page, isTiered: true },
+    props.store
   )
 
+  const locale = await getLocale()
   const t = await getTranslations('hub')
   const words = await getTranslations('source')
-  const notices = await getTranslations('notices')
+  const get = await getTranslations('get')
+  const status = await getTranslations('status')
+  const trustLabels = trustLabelsOf(words)
+  const healthLabels = healthLabelsOf(words)
+  const labelWords = labelWordsOf(await getTranslations('labels'))
+  const count = t('sourcesCount', { count: directory.total })
 
-  const trustLabels: TrustLabels = {
-    official: words('trustOfficial'),
-    developer: words('trustDeveloper'),
-    community: words('trustCommunity'),
-    unverified: words('trustUnverified')
-  }
-  const healthLabels: HealthLabels = {
-    healthy: words('healthHealthy'),
-    degraded: words('healthDegraded'),
-    unreachable: words('healthUnreachable')
-  }
-  const flagLabels: Record<Flag, string> = {
-    nsfw: notices('flagNsfw'),
-    tweaked: notices('flagTweaked'),
-    jailbreak: notices('flagJailbreak')
-  }
+  const list = (sources: readonly SourceView[], label: string) => (
+    <ItemGroup
+      data-slot='directory-list'
+      aria-label={label}
+      className='grid gap-5 sm:grid-cols-2 xl:grid-cols-3 phone:grid-cols-1 phone:gap-0'
+    >
+      {sources.map((source, index) => (
+        <div key={source.slug} role='listitem' className='grid min-w-0'>
+          <SourceRow
+            source={source}
+            href={`/sources/${source.slug}`}
+            appCountLabel={words('appCount', { count: source.appCount })}
+            trustLabels={trustLabels}
+            healthLabels={healthLabels}
+            labelWords={labelWords}
+            isCard
+            rule={index < sources.length - 1}
+            action={<GetButton target={{ kind: 'source', slug: source.slug, name: source.name }} label={get('add')} />}
+          />
+        </div>
+      ))}
+    </ItemGroup>
+  )
 
-  const pages = Math.max(1, Math.ceil(directory.total / DIRECTORY_PAGE_SIZE))
-  const first = (page - 1) * DIRECTORY_PAGE_SIZE
+  const groups = [
+    { title: words('trustOfficial'), sources: directory.sources.filter((source) => source.trust === 'official') },
+    { title: t('sourcesMore'), sources: directory.sources.filter((source) => source.trust !== 'official') }
+  ].filter((group) => group.sources.length > 0)
 
   return (
     <>
-      {/* Top Charts's control row (§20.9), one row at every width as the charts dump has it: the segmented control
-          centred over the grid from sm, the count where its category menu's opposite number would sit; on a phone
-          and a tablet the control alone, scrolling, because five trust levels do not fit beside a count in 340 or
-          beside it in 524. */}
-      <div data-slot='directory-toolbar' className='grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]'>
-        <div data-slot='directory-filter' className='sm:col-start-2 sm:justify-self-center'>
-          <DirectoryFilter value={state.trust} className='sm:w-auto' />
-        </div>
-        <p
-          data-slot='directory-count'
-          className='hidden text-sm text-muted-foreground tabular-nums sm:col-start-3 sm:justify-self-end lg:block'
-        >
-          {t('sourcesCount', { count: directory.total })}
-        </p>
-      </div>
+      <DirectoryFilter count={props.total} />
 
-      {directory.sources.length === 0 ? (
-        <EmptyState title={t('sourcesEmptyTitle')} body={t('sourcesEmptyBody')} />
+      {/* Always there, so that a reader is told when what it says changes. */}
+      <p
+        role='status'
+        data-slot='directory-count'
+        className='-mt-2 text-callout text-muted-foreground tabular-nums empty:hidden'
+      >
+        {isNarrowed ? count : null}
+      </p>
+
+      {directory.sources.length > 0 ? (
+        isNarrowed ? (
+          list(directory.sources, count)
+        ) : (
+          groups.map((group) => (
+            <section key={group.title} aria-label={group.title}>
+              <SectionHeader title={group.title} level={2} />
+              {list(group.sources, group.title)}
+            </section>
+          ))
+        )
+      ) : q !== '' && directory.total === 0 ? (
+        <EmptyState
+          title={t('sourcesNotFoundTitle')}
+          body={t('sourcesNotFoundBody')}
+          actionHref='/sources?submit=true'
+          actionLabel={t('submitLink')}
+        />
+      ) : isNarrowed || directory.total > 0 ? (
+        <EmptyState
+          title={t('sourcesNoneTitle')}
+          body={t('sourcesNoneBody')}
+          actionHref='/sources'
+          actionLabel={t('sourcesEvery')}
+        />
       ) : (
-        <div
-          data-slot='directory-grid'
-          // The charts dump: two 160px columns at 20 on the phone, two 252 at 20 on the tablet, five 200.8 at 24 at
-          // 1440; the grid 45 under the control row, which is the page's 24 and this.
-          className='mt-5.25 grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5'
-        >
-          {directory.sources.map((source, index) => (
-            <SourceCard
-              key={source.slug}
-              source={source}
-              href={`/sources/${source.slug}`}
-              rank={first + index + 1}
-              appCountLabel={words('appCount', { count: source.appCount })}
-              trustLabels={trustLabels}
-              healthLabels={healthLabels}
-              flagLabels={flagLabels}
-              actionLabel={t('view')}
-            />
-          ))}
-        </div>
+        <EmptyState title={t('sourcesEmptyTitle')} body={t('sourcesEmptyBody')} />
       )}
 
-      <Pagination
-        label={t('pages')}
-        page={page}
-        total={pages}
-        hrefFor={(target) => directoryHref(state.trust, target)}
-        previousLabel={t('previous')}
-        nextLabel={t('next')}
-        countLabel={t('pageOf', { page, total: pages })}
+      {/* None on a page past the end, which is no page of them: what stands there leads back to them all. */}
+      {directory.sources.length === 0 ? null : (
+        <Pagination
+          label={t('pages')}
+          page={page}
+          total={Math.max(1, Math.ceil(directory.total / DIRECTORY_PAGE_SIZE))}
+          hrefFor={(target) => directoryHref({ ...state, q }, target)}
+          previousLabel={t('previous')}
+          nextLabel={t('next')}
+          countLabel={t('pageOf', { page, total: Math.max(1, Math.ceil(directory.total / DIRECTORY_PAGE_SIZE)) })}
+        />
+      )}
+
+      <div data-slot='directory-more' className='grid gap-3 sm:grid-cols-2'>
+        <LinkCard
+          href='/sources?submit=true'
+          icon={PlusSignCircleIcon}
+          title={t('submitCardTitle')}
+          text={t('submitCardBody')}
+        />
+        <LinkCard
+          href='/status'
+          icon={InternetAntenna02Icon}
+          title={status('title')}
+          text={status('counts', { working: props.health.working, failing: props.health.failing.length })}
+        />
+      </div>
+
+      <p className='text-callout text-muted-foreground'>{words('footerNote')}</p>
+
+      <JsonLd
+        data={[
+          collection(locale, {
+            path: directoryHref(EVERY_SOURCE, isNarrowed ? 1 : page),
+            name: t('sourcesTitle'),
+            description: t('sourcesLede'),
+            items: directory.sources.map((source) => ({ name: source.name, path: `/sources/${source.slug}` }))
+          })
+        ]}
       />
-
-      {/* The way in for a source that is not here yet, where a reader who scrolled the whole directory looking
-          for one ends up. The title's pill is the same destination for the reader who already knows. */}
-      <Item
-        data-slot='submit-source'
-        variant='muted'
-        render={<Link href='/sources?submit=true' />}
-        className='transition-colors hover:bg-muted'
-      >
-        <ItemMedia variant='icon' className='text-primary'>
-          <Icon icon={PlusSignCircleIcon} size={28} strokeWidth={1.5} className='size-7' />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle className='text-base'>{t('submitLink')}</ItemTitle>
-          <ItemDescription>{t('submitCtaBody')}</ItemDescription>
-        </ItemContent>
-        <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2.5} className='text-muted-foreground' />
-      </Item>
-
-      <p className='text-sm text-muted-foreground'>{words('footerNote')}</p>
     </>
   )
 }

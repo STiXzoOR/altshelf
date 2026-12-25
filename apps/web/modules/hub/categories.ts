@@ -10,6 +10,8 @@ import {
 } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { CATEGORIES, type Category } from '@altshelf/core/categories'
+import type { CategoryCount } from '@/data/hub-types'
+import { GAMES_HREF } from '@/modules/shell/tabs'
 
 /**
  * The eight categories, as catalogue keys.
@@ -50,6 +52,9 @@ const ICONS: Record<Category, IconSvgElement> = {
   utilities: Wrench01Icon
 }
 
+/** The glyph for a category the catalogue stored, with Other's for one this build has no glyph for. */
+export const categoryIcon = (category: string): IconSvgElement => ICONS[category as Category] ?? ICONS.other
+
 /**
  * The colour of each category's tile on the home, as canonical oklch through the tint pair (ADR 0040): the App
  * Store paints its category tiles in a colour each, and these are the hues its tiles use for the nearest category
@@ -68,23 +73,35 @@ const TINTS: Record<Category, string | undefined> = {
   utilities: 'oklch(0.7 0.17 55)'
 }
 
-/** The glyph for a category the catalogue stored, with Other's for one this build has no glyph for. */
-export const categoryIcon = (category: string): IconSvgElement => ICONS[category as Category] ?? ICONS.other
+/** The colour of a listed category's tile, for when its apps published none. */
+export const categoryTint = (category: Category): string | undefined => TINTS[category]
 
-/** English names for a story, which has no locale. A page uses the `app` namespace through `categoryKey`. */
-export const CATEGORY_LABELS: Record<Category, string> = {
-  developer: 'Developer Tools',
-  entertainment: 'Entertainment',
-  games: 'Games',
-  lifestyle: 'Lifestyle',
-  other: 'Other',
-  'photo-video': 'Photo & Video',
-  social: 'Social',
-  utilities: 'Utilities'
-}
+/** How many apps a category needs for a row in the sidebar, a chip, a tile or a shelf: a shelf's worth. */
+export const CATEGORY_MINIMUM_APPS = 6
 
-/** Every documented category with its glyph and tile colour, in the order the sidebar lists them: Other last. */
-export const CATEGORY_ITEMS: readonly { id: Category; icon: IconSvgElement; tint: string | undefined }[] = [
-  ...CATEGORIES.filter((category) => category !== 'other'),
-  'other' as const
-].map((id) => ({ id, icon: ICONS[id], tint: TINTS[id] }))
+const LISTED: readonly string[] = CATEGORIES.filter((category) => category !== 'games')
+
+const isListed = (id: string): id is Category => LISTED.includes(id)
+
+/**
+ * The categories worth a way in, the fullest first, for the sidebar and for the chips and tiles of Apps.
+ *
+ * One with a handful of apps is left out until it has a shelf's worth. So are Games, which is a destination of its own.
+ * Other, where the catalogue keeps what it could not place, is the last however many it holds.
+ */
+export const listedCategories = (categories: readonly CategoryCount[]): readonly Category[] =>
+  categories
+    .filter((category) => category.count >= CATEGORY_MINIMUM_APPS)
+    .map((category) => category.id)
+    .filter(isListed)
+    .toSorted((a, b) => Number(a === 'other') - Number(b === 'other'))
+
+/** The same with Games at the front, for a page that has the categories and no tab beside them. */
+export const withGames = (counts: readonly CategoryCount[], listed: readonly Category[]): readonly Category[] =>
+  counts.some((category) => category.id === 'games' && category.count >= CATEGORY_MINIMUM_APPS)
+    ? ['games', ...listed]
+    : listed
+
+/** Where a category's page is. Games' is the tab's. */
+export const categoryHref = (category: string): string =>
+  category === 'games' ? GAMES_HREF : `/categories/${encodeURIComponent(category)}`

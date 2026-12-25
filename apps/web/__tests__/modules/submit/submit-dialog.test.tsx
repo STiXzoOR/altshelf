@@ -25,6 +25,7 @@ const dialog = (options: DialogOptions = {}) =>
   render(<SubmitDialog action={action} />, { pathname: '/sources', ...options })
 
 beforeEach(() => {
+  sessionStorage.clear()
   stubMatchMediaAtWidth(1280)
   action.mockReset()
   action.mockResolvedValue({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' })
@@ -41,7 +42,7 @@ describe('the submit dialog', () => {
     dialog({ searchParams: 'submit=true' })
 
     const box = await screen.findByRole('dialog', { name: 'Submit a source' })
-    expect(within(box).getByText(/Know a source AltShelf does not list/)).toBeInTheDocument()
+    expect(within(box).getByText(/Know a source AltShelf doesn’t list/)).toBeInTheDocument()
     expect(within(box).getByLabelText('Source URL')).toBeInTheDocument()
   })
 

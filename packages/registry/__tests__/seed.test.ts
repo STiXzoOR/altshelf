@@ -63,6 +63,10 @@ describe('originsFor', () => {
     expect(originsFor('altstore.io')).toContain('altstore-io')
   })
 
+  it('knows no origin by a name that every object has', () => {
+    expect(originsFor('constructor, toString, __proto__')).toEqual(originsFor(''))
+  })
+
   it('always records seed, because that is how the entry entered this repository', () => {
     expect(originsFor('ipasearch[-]')).toContain('seed')
   })

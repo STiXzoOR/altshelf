@@ -99,6 +99,18 @@ describe('the source level', () => {
     expect(warnings.map((warning) => warning.detail).toSorted()).toEqual(['crypto', 'fediUsername'])
   })
 
+  it('keeps what the feed says about its own nsfw, and does not call the key unknown', () => {
+    const result = parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], nsfw: true })), { url: URL })
+    expect(result.source.nsfw).toBe(true)
+    expect(result.warnings).toEqual([])
+    expect(parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], nsfw: false })), { url: URL }).source.nsfw).toBe(false)
+  })
+
+  it('ignores an nsfw that is not a yes or a no', () => {
+    const result = parseFeed(bytes(JSON.stringify({ name: 'X', apps: [], nsfw: 'maybe' })), { url: URL })
+    expect(result.source).not.toHaveProperty('nsfw')
+  })
+
   it('reads news, dropping entries that cannot be one', () => {
     const result = parseFeed(
       bytes(
@@ -127,6 +139,55 @@ describe('purity', () => {
   // The result is written to a database and served from a cache; a Date or a function would not survive either.
   it('returns something that survives a JSON round trip unchanged', () => {
     const result = parseFeed(bytes(minimal), { url: URL })
-    expect(JSON.parse(JSON.stringify(result))).toEqual(result)
+    const stored = JSON.stringify(result)
+    expect(JSON.parse(stored)).toEqual(result)
+  })
+})
+
+describe('a bundle identifier that something else names', () => {
+  it('is read without the spaces around it, so that it still finds its app', () => {
+    const parsed = parseFeed(
+      JSON.stringify({
+        name: 'Example',
+        featuredApps: [' com.example.app', 'com.example.app', ' '],
+        apps: [{ bundleIdentifier: 'com.example.app ', name: 'Example' }],
+        news: [{ identifier: 'one', title: 'One', date: '2026-01-01', appID: 'com.example.app ' }]
+      }),
+      { url: 'https://example.com/apps.json' }
+    )
+
+    expect(parsed.source.featuredApps).toEqual(['com.example.app'])
+    expect(parsed.news[0]?.appID).toBe('com.example.app')
+  })
+})
+
+describe('a link that only its app explains', () => {
+  const feed = (marketplaceID?: string) =>
+    parseFeed(
+      JSON.stringify({
+        name: 'Example',
+        apps: [
+          {
+            bundleIdentifier: 'com.example.app',
+            name: 'Example',
+            marketplaceID,
+            versions: ['2_0', '1_0/manifest.json'].map((path) => ({
+              version: path,
+              date: '2026-01-01',
+              downloadURL: `https://example.com/adps/a/${path}`,
+              size: 1
+            }))
+          }
+        ]
+      }),
+      { url: URL }
+    ).apps[0]?.versions.map((version) => version.kind)
+
+  it('is given its kind, so that nothing downstream has to look at the app again', () => {
+    expect(feed('6448391144')).toEqual(['pal', undefined])
+  })
+
+  it('is left alone in an app without a marketplace identifier', () => {
+    expect(feed()).toEqual([undefined, undefined])
   })
 })

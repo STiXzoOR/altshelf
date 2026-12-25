@@ -2,34 +2,33 @@
 
 import * as React from 'react'
 import {
-  AlertDialog,
+  ALERT_CONTENT_CLASSNAME,
+  ALERT_DESCRIPTION_CLASSNAME,
+  ALERT_TITLE_CLASSNAME,
   AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
+  AlertDialogHeader
 } from '@altshelf/ui/components/alert-dialog'
 import { Button } from '@altshelf/ui/components/button'
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger
-} from '@altshelf/ui/components/drawer'
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger
+} from '@altshelf/ui/components/dialog'
 import {
   DialogStateProvider,
+  PhoneSheet,
+  PhoneSheetDescription,
+  PhoneSheetFooter,
+  PhoneSheetHeader,
+  PhoneSheetTitle,
   type ResponsiveContentProps,
-  useAncestorOpen,
   useDialogContext
 } from '@altshelf/ui/components/responsive-dialog'
-import { useIsMobile } from '@altshelf/ui/hooks/use-mobile'
+import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { cn } from '@altshelf/ui/lib/utils'
 
 /**
@@ -39,10 +38,12 @@ import { cn } from '@altshelf/ui/lib/utils'
  * across a mixed nesting — a confirmation raised from inside a settings sheet is still a nested shell, and its
  * backdrop has to know.
  *
- * An alert never dismisses itself. Base UI already refuses Escape and outside presses for `AlertDialog`; the
- * drawer branch is told the same thing explicitly, because a swipe would otherwise dismiss on a phone the question
- * a desktop insists on answering.
+ * A press outside and a swipe are refused, because either can happen by accident. Escape is the keyboard's Cancel, as
+ * in `AlertDialog`. UI SDK's alert dialog has no `presentation`, so this is its dialog, told what to refuse and
+ * announced as the `alertdialog` it is.
  */
+
+type OnOpenChange = NonNullable<React.ComponentProps<typeof Dialog>['onOpenChange']>
 
 interface ResponsiveAlertDialogProps {
   open?: boolean
@@ -51,79 +52,98 @@ interface ResponsiveAlertDialogProps {
 }
 
 export function ResponsiveAlertDialog(props: ResponsiveAlertDialogProps) {
-  const isDrawer = useIsMobile()
+  const isDrawer = useDeviceClass() === 'phone'
 
-  const shell = isDrawer ? (
-    <Drawer open={props.open} onOpenChange={props.onOpenChange} disablePointerDismissal>
-      {props.children}
-    </Drawer>
-  ) : (
-    <AlertDialog open={props.open} onOpenChange={props.onOpenChange}>
-      {props.children}
-    </AlertDialog>
-  )
+  const onOpenChange: OnOpenChange = (open, details) => {
+    if (details.reason === 'swipe') {
+      details.cancel()
+      return
+    }
+
+    props.onOpenChange?.(open)
+  }
 
   return (
     <DialogStateProvider open={props.open} onOpenChange={props.onOpenChange} isDrawer={isDrawer}>
-      {shell}
+      <Dialog
+        // An open dialog keeps the shell it opened in, so becoming a phone, or no longer one, starts it again in the other.
+        key={isDrawer ? 'drawer' : 'dialog'}
+        presentation={isDrawer ? 'sheet' : 'dialog'}
+        closeOnOutsidePress={false}
+        onOpenChange={onOpenChange}
+        {...(props.open === undefined ? {} : { open: props.open })}
+      >
+        {props.children}
+      </Dialog>
     </DialogStateProvider>
   )
 }
 
-export function ResponsiveAlertDialogTrigger(props: React.ComponentProps<'button'>) {
-  const Trigger = useDialogContext().isDrawer ? DrawerTrigger : AlertDialogTrigger
+export function ResponsiveAlertDialogTrigger(props: React.ComponentProps<typeof DialogTrigger>) {
+  const isDrawer = useDialogContext().isDrawer
 
-  return <Trigger {...props} />
+  return <DialogTrigger data-slot={isDrawer ? 'drawer-trigger' : 'alert-dialog-trigger'} {...props} />
 }
 
 export function ResponsiveAlertDialogContent(props: ResponsiveContentProps) {
   const dialog = useDialogContext()
-  const ancestorOpen = useAncestorOpen()
 
   if (dialog.isDrawer) {
-    return (
-      <DrawerContent
-        // The drawer primitive announces itself as a plain dialog. A question that must be answered is an
-        // `alertdialog` in both shells, or a phone reader is told less than a desktop one about the same modal.
-        role='alertdialog'
-        className={cn('duration-400 ease-out', props.className)}
-        overlayProps={{ forceRender: !ancestorOpen }}
-        style={{ '--drawer-content-max-height': '92dvh' } as React.CSSProperties}
-      >
-        {props.children}
-      </DrawerContent>
-    )
+    return <PhoneSheet role='alertdialog' {...props} />
   }
 
   return (
-    <AlertDialogContent className={props.className} overlayProps={{ forceRender: !ancestorOpen }}>
+    <DialogContent
+      data-slot='alert-dialog-content'
+      data-size='default'
+      showCloseButton={false}
+      render={<div role='alertdialog' />}
+      className={cn(ALERT_CONTENT_CLASSNAME, props.className)}
+      overlayProps={{
+        'data-slot': 'alert-dialog-overlay',
+        ...(dialog.ancestorOpen ? {} : { className: 'data-nested:block' })
+      }}
+    >
       {props.children}
-    </AlertDialogContent>
+    </DialogContent>
   )
 }
 
 export function ResponsiveAlertDialogHeader(props: React.ComponentProps<'div'>) {
-  const Header = useDialogContext().isDrawer ? DrawerHeader : AlertDialogHeader
+  const Header = useDialogContext().isDrawer ? PhoneSheetHeader : AlertDialogHeader
 
   return <Header {...props} />
 }
 
-/** The question. It must come from here for the same reason the dialog's title does — each root labels its own. */
-export function ResponsiveAlertDialogTitle(props: React.ComponentProps<'h2'>) {
-  const Title = useDialogContext().isDrawer ? DrawerTitle : AlertDialogTitle
+/** The question. It must come from here for the same reason the dialog's title does: a plain heading names nothing. */
+export function ResponsiveAlertDialogTitle({ className, ...props }: React.ComponentProps<typeof DialogTitle>) {
+  if (useDialogContext().isDrawer) {
+    return <PhoneSheetTitle className={cn(className)} {...props} />
+  }
 
-  return <Title {...props} />
+  return <DialogTitle data-slot='alert-dialog-title' className={cn(ALERT_TITLE_CLASSNAME, className)} {...props} />
 }
 
-export function ResponsiveAlertDialogDescription(props: React.ComponentProps<'p'>) {
-  const Description = useDialogContext().isDrawer ? DrawerDescription : AlertDialogDescription
+export function ResponsiveAlertDialogDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogDescription>) {
+  if (useDialogContext().isDrawer) {
+    return <PhoneSheetDescription className={cn(className)} {...props} />
+  }
 
-  return <Description {...props} />
+  return (
+    <DialogDescription
+      data-slot='alert-dialog-description'
+      className={cn(ALERT_DESCRIPTION_CLASSNAME, className)}
+      {...props}
+    />
+  )
 }
 
 export function ResponsiveAlertDialogFooter(props: React.ComponentProps<'div'>) {
   const isDrawer = useDialogContext().isDrawer
-  const Footer = isDrawer ? DrawerFooter : AlertDialogFooter
+  const Footer = isDrawer ? PhoneSheetFooter : AlertDialogFooter
 
   return <Footer {...props} className={cn(isDrawer && 'flex-col-reverse', props.className)} />
 }
@@ -139,21 +159,24 @@ export function ResponsiveAlertDialogAction(props: React.ComponentProps<typeof B
   return <AlertDialogAction {...props} />
 }
 
+interface ResponsiveAlertDialogCancelProps extends Omit<React.ComponentProps<typeof DialogClose>, 'render'> {
+  variant?: React.ComponentProps<typeof Button>['variant']
+  size?: React.ComponentProps<typeof Button>['size']
+}
+
 /** The answer that does not, which always closes. */
-export function ResponsiveAlertDialogCancel(props: React.ComponentProps<typeof AlertDialogCancel>) {
+export function ResponsiveAlertDialogCancel({
+  variant = 'outline',
+  size = 'default',
+  ...props
+}: ResponsiveAlertDialogCancelProps) {
   const isDrawer = useDialogContext().isDrawer
 
-  if (isDrawer) {
-    return (
-      <DrawerClose
-        data-slot='responsive-alert-dialog-cancel'
-        className={props.className}
-        render={<Button variant={props.variant ?? 'outline'} size={props.size} />}
-      >
-        {props.children}
-      </DrawerClose>
-    )
-  }
-
-  return <AlertDialogCancel {...props} />
+  return (
+    <DialogClose
+      data-slot={isDrawer ? 'responsive-alert-dialog-cancel' : 'alert-dialog-cancel'}
+      render={<Button variant={variant} size={size} />}
+      {...props}
+    />
+  )
 }

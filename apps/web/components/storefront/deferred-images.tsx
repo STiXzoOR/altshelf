@@ -15,7 +15,7 @@ import * as React from 'react'
  * show. Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and a
  * pseudo-element cover — the earlier answer — held in neither reliably (the fifth pass, 2026-09-06). The `error`
  * event does not bubble, so it is caught in the capture phase at the document; an image that failed before this
- * mounted is found on mount. An image the optimiser could not serve — a format it refuses, a file over its limit
+ * mounted is hidden by `broken-picture-script`, and found here on mount. An image the optimiser could not serve — a format it refuses, a file over its limit
  * — is retried once with the file as published, which is what an unoptimised host gets anyway.
  */
 const MARGIN = '160px'
@@ -46,6 +46,8 @@ function fail(image: HTMLImageElement): void {
   const raw = published(image)
   if (raw !== undefined && image.dataset['retried'] === undefined) {
     image.dataset['retried'] = ''
+    // `broken-picture-script` has marked it already, and this try may do.
+    delete image.dataset['broken']
     // The optimiser's candidates would only fail again; the file as published is the one address left to try.
     image.removeAttribute('srcset')
     image.src = raw
@@ -66,6 +68,9 @@ export function DeferredImages() {
         fail(event.target)
       }
     }
+    const stopListening = () => {
+      document.removeEventListener('error', onError, true)
+    }
     document.addEventListener('error', onError, true)
     for (const image of document.images) {
       if (failedAlready(image)) {
@@ -77,9 +82,7 @@ export function DeferredImages() {
       for (const image of document.querySelectorAll<HTMLImageElement>(SELECTOR)) {
         reveal(image)
       }
-      return () => {
-        document.removeEventListener('error', onError, true)
-      }
+      return stopListening
     }
 
     const observer = new IntersectionObserver(
@@ -115,7 +118,7 @@ export function DeferredImages() {
     additions.observe(document.body, { childList: true, subtree: true })
 
     return () => {
-      document.removeEventListener('error', onError, true)
+      stopListening()
       additions.disconnect()
       observer.disconnect()
     }

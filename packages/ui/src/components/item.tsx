@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { mergeProps } from '@base-ui/react/merge-props'
-import { useRender } from '@base-ui/react/use-render'
+import { mergeProps, renderElement } from '@ui-sdk/react/primitive'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Separator } from '@altshelf/ui/components/separator'
+import type { RenderableProps } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
 function ItemGroup({ className, ...props }: React.ComponentProps<'div'>) {
@@ -24,7 +24,7 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Sepa
 }
 
 const itemVariants = cva(
-  'group/item flex w-full flex-wrap items-center rounded-2xl border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
+  'group/item flex w-full flex-wrap items-center rounded-2xl border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring [a]:transition-colors [a]:hover:bg-muted',
   {
     variants: {
       variant: {
@@ -51,22 +51,20 @@ function Item({
   size = 'default',
   render,
   ...props
-}: useRender.ComponentProps<'div'> & VariantProps<typeof itemVariants>) {
-  return useRender({
-    defaultTagName: 'div',
-    props: mergeProps<'div'>(
+}: RenderableProps<'div'> & VariantProps<typeof itemVariants>) {
+  return renderElement(
+    'div',
+    mergeProps(
       {
+        'data-slot': 'item',
+        'data-variant': variant,
+        'data-size': size,
         className: cn(itemVariants({ variant, size, className }))
       },
       props
     ),
-    render,
-    state: {
-      slot: 'item',
-      variant,
-      size
-    }
-  })
+    render
+  )
 }
 
 const itemMediaVariants = cva(

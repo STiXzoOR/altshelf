@@ -1,10 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
-import RootLayout, { metadata } from '@/app/[locale]/layout'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import RootLayout, { metadata, viewport } from '@/app/[locale]/layout'
 import { PREFERENCE_SCRIPT_ID } from '@/modules/shell/preference-script'
 import { stubMatchMediaAtWidth } from '../helpers/match-media'
+
+// Get asks for the page again once it has remembered a store, and only a mounted app has a router.
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
+  useRouter: () => ({ refresh: () => undefined })
+}))
 
 const shell = async () =>
   render(await RootLayout({ children: <main id='main'>content</main>, params: Promise.resolve({ locale: 'en-GB' }) }))
@@ -13,6 +19,9 @@ beforeEach(() => {
   // next-themes reads `(prefers-color-scheme: dark)` on mount and jsdom ships no `matchMedia` at all.
   stubMatchMediaAtWidth(1280)
 })
+
+/** The desktop's device class, as `globals.css` declares it. */
+const DESKTOP = '(width >= 1000px) and (hover: hover) and (pointer: fine)'
 
 describe('the root shell', () => {
   it('puts the skip link first, so a keyboard reader never tabs the whole navigation', async () => {
@@ -48,6 +57,11 @@ describe('the root shell', () => {
     expect(document.head.querySelector(`script#${PREFERENCE_SCRIPT_ID}`)).not.toBeNull()
   })
 
+  it('carries the script that marks a broken picture in the head', async () => {
+    await shell()
+    expect(document.head.querySelector('script#altshelf-broken-pictures')).not.toBeNull()
+  })
+
   it('serves the safe defaults rather than waiting for the script to add them', async () => {
     await shell()
 
@@ -71,6 +85,29 @@ describe('the root shell', () => {
   it('titles the shelf and says what it is', () => {
     expect(metadata.title).toEqual({ default: 'AltShelf', template: '%s · AltShelf' })
     expect(metadata.description).toBeTruthy()
+  })
+
+  it('colours the browser’s bars as the page’s ground in each scheme', () => {
+    expect(viewport.themeColor).toEqual([
+      { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+      { media: `(prefers-color-scheme: dark) and ${DESKTOP}`, color: '#151515' },
+      { media: '(prefers-color-scheme: dark)', color: '#000000' }
+    ])
+  })
+
+  it('asks for a desktop as the stylesheet does, whose dark page is the one that is not black', () => {
+    const stylesheet = readFileSync(join(import.meta.dirname, '../../../../packages/ui/src/styles/globals.css'), 'utf8')
+
+    expect(/@custom-variant desktop \{\s*@media ([^{]+?) \{/.exec(stylesheet)?.[1]).toBe(DESKTOP)
+  })
+
+  it('reaches every edge of the screen', () => {
+    expect(viewport.viewportFit).toBe('cover')
+  })
+
+  it('leaves the status bar to iOS once installed, so the clock reads in both schemes', () => {
+    // `black-translucent` would draw white words over the page, whose light ground is nearly white.
+    expect(metadata.appleWebApp).toEqual({ capable: true, title: 'AltShelf', statusBarStyle: 'default' })
   })
 })
 

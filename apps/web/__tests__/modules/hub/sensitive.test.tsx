@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DELTA } from '@altshelf/constants/test-support/catalog'
-import AppPage from '@/app/[locale]/(hub)/apps/[bundleId]/page'
-import { AppRow } from '@/components/storefront/app-row'
+import { DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
+import AppPage from '@/app/[locale]/[store]/(hub)/apps/[bundleId]/page'
+import { Lockup } from '@/components/storefront/lockup'
 import { CANONICAL, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -36,41 +36,52 @@ describe('flagged artwork across the hub', () => {
     // page does, and blurring only one of them is the same as blurring none.
     // The artwork carries an empty `alt` — it is decoration beside the name, not a second copy of it — so it is
     // found by its slot rather than by a role.
-    const view = render(<AppRow listing={FLAGGED} label='Get' href='/apps/x' />)
+    const view = render(<Lockup listing={FLAGGED} size={56} labelWords={LABEL_WORDS} href='/apps/x' />)
 
     expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).not.toBeNull()
   })
 
   it('leaves unflagged artwork alone', () => {
-    const view = render(<AppRow listing={DELTA} label='Get' href='/apps/x' />)
+    const view = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} href='/apps/x' />)
 
     expect(view.container.querySelector('[data-slot="app-icon"]')?.closest('[data-slot="sensitive"]')).toBeNull()
   })
 
   it('offers a control to reveal one image without storing a preference', () => {
-    render(<AppRow listing={FLAGGED} label='Get' href='/apps/x' revealLabel='Show this artwork' />)
+    render(
+      <Lockup
+        listing={FLAGGED}
+        size={56}
+
+        labelWords={LABEL_WORDS}
+        href='/apps/x'
+        revealLabel='Show this artwork'
+      />
+    )
 
     expect(screen.getByRole('button', { name: 'Show this artwork' })).toBeInTheDocument()
   })
 })
 
 describe('the hub notice gate', () => {
-  it('opens a notice for every flag the carriers between them carry', async () => {
-    stubHub({ canonicalApp: async () => ({ ...CANONICAL, flags: ['tweaked'] }) })
+  it('opens a notice for what the recommended copy is labelled', async () => {
+    const [carrier] = CANONICAL.carriers
+    const listing = { ...CANONICAL.listing, app: { ...CANONICAL.listing.app, labels: ['tweaked'] as const } }
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, listing, carriers: [{ ...carrier!, labels: ['tweaked'] }] }) })
     render(
       await AppPage({
-        params: Promise.resolve({ locale: 'en-GB', bundleId: 'com.rileytestut.Delta' }),
+        params: Promise.resolve({ locale: 'en-GB', store: 'all', bundleId: 'com.rileytestut.Delta' }),
         searchParams: Promise.resolve({})
       })
     )
 
-    expect(await screen.findByText(/labelled the sources carrying this app Tweaked/)).toBeInTheDocument()
+    expect(await screen.findByText(/on the copy AltShelf recommends: Tweaked/)).toBeInTheDocument()
   })
 
   it('opens no notice for an app nobody flagged', async () => {
     render(
       await AppPage({
-        params: Promise.resolve({ locale: 'en-GB', bundleId: 'com.rileytestut.Delta' }),
+        params: Promise.resolve({ locale: 'en-GB', store: 'all', bundleId: 'com.rileytestut.Delta' }),
         searchParams: Promise.resolve({})
       })
     )

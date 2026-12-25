@@ -37,6 +37,36 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER I
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Noto Sans — the Greek letters of the share images
+
+- **Reused in:** `apps/web/assets/share-fonts/NotoSansGreek-Regular.ttf` and `NotoSansGreek-SemiBold.ttf`
+- **Upstream:** [notofonts/latin-greek-cyrillic](https://github.com/notofonts/latin-greek-cyrillic)
+- **Licence:** SIL Open Font Licence 1.1, whole in `apps/web/assets/share-fonts/OFL.txt`
+
+Copyright 2022 The Noto Project Authors. Both files are cut down to modern Greek, the digits and the punctuation; the
+command is in `apps/web/lib/share-font.ts`. The server draws pictures with them, and no page loads them.
+
+## The stores' icons
+
+- **Reused in:** `apps/web/public/icons/stores/` — `altstore.webp`, `sidestore.webp`, `feather.webp`,
+  `livecontainer.webp`
+- **Whose they are:** AltStore's, SideStore's, Feather's and LiveContainer's own app icons
+- **Licence:** none is claimed. Each is its project's mark and not covered by this repository's MIT licence
+
+They are shown only to name the app that will open when a reader installs something. AltShelf is not affiliated with any
+of the four. A project that would rather its icon were not used can ask, through the address in `SECURITY.md`, and a
+plain glyph takes its place.
+
+## M PLUS Rounded 1c — the wordmark's letters
+
+- **Reused in:** `packages/ui/src/brand/fonts/m-plus-rounded-1c-800.subset.ttf`, and the outline drawn from it in
+  `packages/ui/src/brand/wordmark-path.ts`
+- **Upstream:** [google/fonts, `ofl/mplusrounded1c`](https://github.com/google/fonts/tree/main/ofl/mplusrounded1c)
+- **Licence:** SIL Open Font License 1.1, Copyright 2016 The Rounded M+ Project Authors. The full text is beside the
+  font, in `packages/ui/src/brand/fonts/OFL.txt`.
+
+The ExtraBold, cut to basic Latin. A script reads it to draw the word "AltShelf"; it is never served.
+
 ## What is deliberately not reused
 
 **The AltStore client.** AltStore is AGPL. No code from it is in this repository and none was consulted while writing

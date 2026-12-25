@@ -5,6 +5,8 @@
  * placeholder, an icon-health flag — and adding a field to a page's type should not change what the API publishes.
  */
 import type { Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
+import type { SearchResult } from '@/data/hub-types'
+import type { SearchResponse } from '@/lib/api/search-schema'
 import { cardScreenshots } from '@/lib/card-screenshots'
 
 export function toApiSource(source: SourceView) {
@@ -15,6 +17,7 @@ export function toApiSource(source: SourceView) {
     ...(source.website === undefined ? {} : { website: source.website }),
     trust: source.trust,
     flags: [...source.flags],
+    ...(source.sensitive === true ? { sensitive: true } : {}),
     health: source.health,
     appCount: source.appCount
   }
@@ -30,6 +33,7 @@ export function toApiListing(listing: Listing) {
     ...(listing.app.tint === undefined ? {} : { tint: listing.app.tint }),
     ...(listing.app.iconUrl === undefined ? {} : { iconUrl: listing.app.iconUrl }),
     ...(listing.app.category === undefined ? {} : { category: listing.app.category }),
+    labels: [...listing.app.labels],
     ...(listing.app.sensitive === true ? { sensitive: true } : {}),
     kinds: [...listing.kinds],
     screenshots: cardScreenshots(listing.app.screenshots).map(toApiScreenshot)
@@ -42,5 +46,17 @@ function toApiScreenshot(shot: Screenshot) {
     ...(shot.width === undefined ? {} : { width: shot.width }),
     ...(shot.height === undefined ? {} : { height: shot.height }),
     ...(shot.device === undefined ? {} : { device: shot.device })
+  }
+}
+
+/** One page of a search, as the endpoint answers it and as the page puts its first one in the island's cache. */
+export function toSearchResponse(result: SearchResult): SearchResponse {
+  return {
+    results: result.listings.map(toApiListing),
+    total: result.total,
+    nextOffset: result.nextOffset,
+    loose: result.isLoose === true,
+    sources: (result.sources ?? []).map(toApiSource),
+    sourcesTotal: result.sourcesTotal ?? 0
   }
 }

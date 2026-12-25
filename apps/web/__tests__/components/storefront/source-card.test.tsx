@@ -10,7 +10,14 @@ import { render } from '../../helpers/render'
 
 const TRUST = { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' }
 const HEALTH = { healthy: 'Updating normally', degraded: 'Last update failed', unreachable: 'Feed unreachable' }
-const FLAGS = { nsfw: 'Adult', tweaked: 'Tweaked', jailbreak: 'Jailbreak' }
+const LABELS = {
+  mature: 'Mature',
+  tweaked: 'Tweaked build',
+  jailbreak: 'Needs a jailbreak',
+  beta: 'Beta',
+  'pal-only': 'AltStore PAL only',
+  patreon: 'Patreon'
+}
 
 beforeEach(() => stubMatchMediaAtWidth(1280))
 afterEach(() => vi.unstubAllGlobals())
@@ -23,7 +30,8 @@ function renderCard(source = STIX) {
       appCountLabel={`${source.appCount} apps`}
       trustLabels={TRUST}
       healthLabels={HEALTH}
-      flagLabels={FLAGS}
+      labelWords={LABELS}
+      actionLabel='View'
     />
   )
 }
@@ -73,19 +81,25 @@ describe('source-card', () => {
     expect(screen.getByText('Feed unreachable')).toHaveClass('sr-only')
   })
 
-  it('names every flag a reviewer set after the trust, on the same line', () => {
+  const labelsIn = (view: ReturnType<typeof render>) =>
+    [...view.container.querySelectorAll('[data-slot="lockup-label"]')].map((label) => label.textContent)
+
+  it('says what the source is labelled in the badges every other page has, and the trust alone on its line', () => {
     const view = renderCard(FRINGE)
 
-    expect(view.container.querySelector('[data-slot="chart-card-meta"]')).toHaveTextContent(
-      'Unverified · Tweaked · Adult'
-    )
-    expect(view.container.querySelector('[data-slot="badge"]')).toBeNull()
+    expect(labelsIn(view)).toEqual(['Mature', 'Tweaked build'])
+    expect(view.container.querySelector('[data-slot="chart-card-meta"]')?.textContent).toMatch(/Unverified$/)
   })
 
-  it('shows no flags at all for a source that carries none', () => {
+  it('labels one that is mature by its own feed, with no flag of a reviewer’s', () => {
+    expect(labelsIn(renderCard({ ...STIX, sensitive: true }))).toEqual(['Mature'])
+  })
+
+  it('shows no label for a source that carries none', () => {
     const view = renderCard()
 
-    expect(view.container.querySelector('[data-slot="chart-card-meta"]')).toHaveTextContent(/^Developer$/)
+    expect(labelsIn(view)).toEqual([])
+    expect(view.container.querySelector('[data-slot="chart-card-meta"]')?.textContent).toMatch(/^Developer$/)
   })
 
   it('has no axe violations', async () => {
@@ -120,7 +134,8 @@ describe('source-card', () => {
           appCountLabel='42 apps'
           trustLabels={TRUST}
           healthLabels={HEALTH}
-          flagLabels={FLAGS}
+          labelWords={LABELS}
+          actionLabel='View'
           rank={1}
         />
       )
@@ -136,7 +151,7 @@ describe('source-card', () => {
           appCountLabel='42 apps'
           trustLabels={TRUST}
           healthLabels={HEALTH}
-          flagLabels={FLAGS}
+          labelWords={LABELS}
           actionLabel='Voir'
         />
       )

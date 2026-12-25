@@ -2,15 +2,18 @@
 
 Read this before adding or changing anything in `packages/ui`.
 
-## Primitives come from Base UI, never Radix
+## Primitives come from UI SDK, never Radix
 
-Base UI is the only primitive library. Radix, `radix-ui`, `@radix-ui/*` and `vaul` are banned — `vaul` because it
-depends on Radix Dialog, which would reintroduce the library through the back door.
+UI SDK (`@ui-sdk/react`) is the only primitive library (ADR 0049), and only `packages/ui` imports it. Radix, `radix-ui`,
+`@radix-ui/*` and `vaul` are banned — `vaul` because it depends on Radix Dialog, which would reintroduce the library
+through the back door. `pnpm ui:add` still brings a component in on Base UI: move it onto the UI SDK primitive, keeping
+its name, its parts and its `data-slot`s, before committing it. The installed package carries its own documentation in
+`node_modules/@ui-sdk/react/docs`; read the page for the primitive you are wrapping.
 
 ### GOOD
 
 ```tsx
-import { Dialog } from '@base-ui/react/dialog'
+import { Dialog } from '@ui-sdk/react/dialog'
 ```
 
 ### BAD
@@ -18,6 +21,7 @@ import { Dialog } from '@base-ui/react/dialog'
 ```tsx
 import * as Dialog from '@radix-ui/react-dialog'
 import { Drawer } from 'vaul'
+import { Dialog } from '@base-ui/react/dialog'
 ```
 
 The `no-radix` rule in `lint/altshelf-style.mjs` fails on all of these, including re-exports and dynamic imports.
@@ -69,16 +73,16 @@ regressions find parts. It is also how the shadcn components in `packages/ui/src
 ### GOOD
 
 ```tsx
-<div data-slot='app-row' className={cn('flex items-center gap-3', className)}>
-  <img data-slot='app-row-icon' />
+<div data-slot='lockup' className={cn('flex items-center gap-3', className)}>
+  <img data-slot='lockup-icon' />
 </div>
 ```
 
 ### BAD
 
 ```tsx
-<div className='app-row'>
-  <img className='app-row__icon' />
+<div className='lockup'>
+  <img className='lockup__icon' />
 </div>
 ```
 

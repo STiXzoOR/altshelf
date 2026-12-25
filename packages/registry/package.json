@@ -5,9 +5,13 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./category-overrides": "./src/category-overrides.ts",
+    "./category-overrides-schema": "./src/category-overrides-schema.ts",
     "./declined": "./src/declined.ts",
     "./declined-list": "./src/declined-list.ts",
     "./declined-schema": "./src/declined-schema.ts",
+    "./emulator-overrides": "./src/emulator-overrides.ts",
+    "./emulator-overrides-schema": "./src/emulator-overrides-schema.ts",
     "./entry-json": "./src/entry-json.ts",
     "./json-schema": "./src/json-schema.ts",
     "./lint": "./src/lint.ts",
@@ -18,13 +22,13 @@
     "registry:schema": "node scripts/write-json-schema.ts",
     "seed": "node scripts/seed-from-table.ts",
     "test": "vitest run",
-    "typecheck": "tsc --pretty --noEmit"
+    "typecheck": "tsrs --pretty --noEmit"
   },
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@altshelf/vitest-config": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vitest": "catalog:"
   },
   "dependencies": {

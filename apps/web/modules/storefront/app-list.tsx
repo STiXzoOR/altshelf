@@ -3,10 +3,12 @@
 import { useTranslations } from 'next-intl'
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import type { Listing } from '@altshelf/constants/catalog'
-import { ItemGroup } from '@altshelf/ui/components/item'
-import { AppRow } from '@/components/storefront/app-row'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { LeftOutLine, type LeftOutLineProps } from '@/components/storefront/left-out-line'
+import { LockupList } from '@/components/storefront/lockup-list'
 import { Pagination } from '@/components/storefront/pagination'
+import { labelWordsOf } from '@/modules/shell/labels'
+import type { EmptyWords } from '@/modules/storefront/source-shelf'
 
 /**
  * How many rows one page of a source's apps holds.
@@ -23,10 +25,7 @@ const PAGE_SIZE = 60
  * The filter is the same `data-name` a row already carries — the name, the subtitle and the developer, lowercased
  * — matched in the browser over rows the server rendered: with an empty query every row is in the HTML, and with
  * `?q=` the server renders the narrowed list too, so the page works without JavaScript and a copied link filters
- * the same way. The store switch hides rows in CSS as it always has; this never touches it.
- *
- * The list semantics go on a wrapper rather than on the row: `ItemGroup` is `role="list"`, the row *is* the link,
- * and putting `role="listitem"` on it would destroy the link role. The story gate caught that once already.
+ * the same way. The reader's store is not its concern: the page is given the apps of that store (ADR 0048).
  */
 interface AppListProps {
   listings: readonly Listing[]
@@ -34,9 +33,15 @@ interface AppListProps {
   label: string
   /** Where a row goes: the bundle id is encoded and appended, because feeds publish ids a path must escape. */
   hrefBase: string
+  /** The source whose copies these are. */
+  sourceSlug: string
+  /** What the reader's store leaves out, said under the whole list and not under a search of it. */
+  leftOut?: LeftOutLineProps | undefined
+  /** What is said when there are none. */
+  empty: EmptyWords
 }
 
-/** What a row is searched by. Mirrors the `data-name` in `app-row.tsx`, so what the filter reads is what is shown. */
+/** What a row is searched by. Mirrors the `data-name` in `lockup.tsx`, so what the filter reads is what is shown. */
 const nameOf = (listing: Listing): string =>
   [listing.app.name, listing.app.subtitle, listing.app.developer].filter(Boolean).join(' ').toLowerCase()
 
@@ -45,13 +50,14 @@ export function AppList(props: AppListProps) {
   const [page] = useQueryState('page', parseAsInteger.withDefault(1))
   const t = useTranslations('source')
   const hub = useTranslations('hub')
-  const app = useTranslations('app')
+  const labels = useTranslations('labels')
   const notices = useTranslations('notices')
 
   if (props.listings.length === 0) {
-    return <EmptyState title={t('appsEmptyTitle')} body={t('appsEmptyBody')} />
+    return <EmptyState title={props.empty.title} body={props.empty.body} />
   }
 
+  const labelWords = labelWordsOf(labels)
   const needle = query.trim().toLowerCase()
   const matched = needle === '' ? props.listings : props.listings.filter((listing) => nameOf(listing).includes(needle))
 
@@ -84,24 +90,18 @@ export function AppList(props: AppListProps) {
       {matched.length === 0 ? (
         <EmptyState title={hub('searchEmptyTitle')} body={hub('searchEmptyBody')} />
       ) : (
-        <ItemGroup
-          data-slot='app-list'
-          aria-label={props.label}
-          className='grid gap-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-6'
-        >
-          {shown.map((listing) => (
-            <div key={listing.app.bundleId} role='listitem'>
-              <AppRow
-                listing={listing}
-                label={hub('view')}
-                betaLabel={app('beta')}
-                href={`${props.hrefBase}/${encodeURIComponent(listing.app.bundleId)}`}
-                revealLabel={notices('reveal')}
-              />
-            </div>
-          ))}
-        </ItemGroup>
+        <LockupList
+          listings={shown}
+          label={props.label}
+          getLabel={t('get')}
+          sourceSlug={props.sourceSlug}
+          hrefFor={(bundleId) => `${props.hrefBase}/${encodeURIComponent(bundleId)}`}
+          labelWords={labelWords}
+          revealLabel={notices('reveal')}
+        />
       )}
+
+      {needle !== '' || props.leftOut === undefined ? null : <LeftOutLine {...props.leftOut} />}
 
       <Pagination
         label={hub('pages')}

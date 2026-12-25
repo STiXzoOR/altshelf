@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { InfoGrid } from '@/components/storefront/info-grid'
 
-/**
- * The Information section. An inset grouped list on a phone — iOS's own shape — and `apps.apple.com`'s two- and
- * three-column grid from `lg`. Switch the viewport to see it change.
- */
+/** A grouped card on a phone and an iPad, and three columns on a desktop. Switch the viewport to see it change. */
 const meta: Meta<typeof InfoGrid> = {
   title: 'Storefront/Info grid',
   component: InfoGrid,

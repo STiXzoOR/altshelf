@@ -25,6 +25,7 @@ import { entryJson } from '@altshelf/registry/entry-json'
 import { type RegistryEntry, registryEntrySchema } from '@altshelf/registry/schema'
 import type { RegistryIndexEntry } from '@/data/db/registry'
 import type { SubmitResult } from './result.ts'
+import { REFUSALS } from './rules.ts'
 import { submitSchema } from './schema.ts'
 
 export type { RegistryIndexEntry }
@@ -67,7 +68,7 @@ export async function runSubmission(input: unknown, deps: SubmissionDeps): Promi
 
   const url = normaliseFeedUrl(submission.url)
   if (url === null) {
-    return { ok: false, reason: 'invalid', errors: { url: ['must be an HTTPS address'] } }
+    return { ok: false, reason: 'invalid', errors: { url: [REFUSALS.url] } }
   }
   const id = normalizeSourceId(url)
 
@@ -120,7 +121,7 @@ export async function runSubmission(input: unknown, deps: SubmissionDeps): Promi
     warnings: feed.warnings.map((warning) =>
       warning.detail === undefined ? warning.code : `${warning.code}: ${warning.detail}`
     ),
-    feedNsfw: feedDeclaresNsfw(outcome.bytes),
+    feedNsfw: feed.source.nsfw === true,
     relationship: submission.relationship,
     handle: submission.handle,
     notes: submission.notes
@@ -141,20 +142,5 @@ export async function runSubmission(input: unknown, deps: SubmissionDeps): Promi
       return { ok: false, reason: 'failed' }
     }
     throw error
-  }
-}
-
-/**
- * Whether the feed's own top-level `nsfw` is `true`.
- *
- * Read from the raw body rather than the parsed source, because the parser drops keys the format does not define,
- * and this one is exactly such a key: it is a hint for the reviewer (spec §5.1) and never a field of ours.
- */
-function feedDeclaresNsfw(bytes: Uint8Array): boolean {
-  try {
-    const raw: unknown = JSON.parse(new TextDecoder().decode(bytes))
-    return typeof raw === 'object' && raw !== null && 'nsfw' in raw && raw.nsfw === true
-  } catch {
-    return false
   }
 }

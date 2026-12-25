@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import NewsPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/news/page'
+import NewsPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/news/page'
 import { expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -14,7 +14,7 @@ vi.mock('@/data/repository', async () => {
 const LOCALE = 'en-GB'
 
 const params = (slug = SLUG) => ({
-  params: Promise.resolve({ locale: LOCALE, slug }),
+  params: Promise.resolve({ locale: LOCALE, store: 'all', slug }),
   searchParams: Promise.resolve({})
 })
 
@@ -40,7 +40,7 @@ describe("a source's news", () => {
 
   it('keeps every card inside its grid column, so a phone never scrolls sideways', async () => {
     const view = render(await NewsPage(params()))
-    const grid = view.container.querySelector('[data-slot="news-list"]') as HTMLElement
+    const grid = view.container.querySelector('[data-slot="news-grid"]') as HTMLElement
 
     expect(grid.children.length).toBeGreaterThan(0)
     for (const cell of grid.children) {
@@ -84,18 +84,26 @@ describe("a source's news under the App Store layout", () => {
     const view = render(await NewsPage(params()))
     const body = view.container.querySelector<HTMLElement>('[data-slot="news-card-media"]')
 
-    expect(body?.style.getPropertyValue('--tint')).toMatch(/^oklch\([\d.]+ 0\.15 250\)$/)
+    expect(body?.style.getPropertyValue('--tint')).toBe('oklch(0.42 0.1188 250)')
   })
 
-  it('puts the app’s lockup beneath an item that names one, and nothing beneath one that does not', async () => {
+  it('leads each card to the item’s own page, and to the source from the way back', async () => {
     const view = render(await NewsPage(params()))
-    const beneath = view.container.querySelectorAll<HTMLElement>('[data-slot="news-card-app"]')
 
-    expect(beneath).toHaveLength(1)
-    expect(within(beneath[0] as HTMLElement).getByRole('link', { name: /Delta/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Delta 1.7 brings Nintendo DS support' })).toHaveAttribute(
       'href',
-      `/sources/${SLUG}/apps/${encodeURIComponent('com.rileytestut.Delta')}`
+      `/news/${SLUG}/delta-1-7`
     )
+    expect(view.container.querySelector('main [data-slot="back-link"]')).toHaveAttribute('href', `/sources/${SLUG}`)
+  })
+
+  it('covers a mature picture', async () => {
+    stubCatalog({
+      news: () => Promise.resolve([{ id: 'x', title: 'X', imageUrl: 'https://example.com/x.png', sensitive: true }])
+    })
+    const view = render(await NewsPage(params()))
+
+    expect(view.container.querySelector('[data-slot="sensitive"] [data-slot="news-card-image"]')).not.toBeNull()
   })
 
   it('has no axe violations', async () => {
@@ -129,5 +137,15 @@ describe('a card without a picture on a source’s page (2026-09-07)', () => {
 
     expect(screen.getByText('Pinned')).toBeInTheDocument()
     expect(screen.queryByText('2 January 2050')).toBeNull()
+  })
+})
+
+describe('a source’s news page’s clock (ADR 0048)', () => {
+  it('calls an item pinned by when the catalogue was indexed, not by when the page is rendered', async () => {
+    stubCatalog({ news: () => Promise.resolve([{ id: 'x', title: 'X', date: '2026-09-04T00:00:00.000Z' }]) })
+    render(await NewsPage(params()))
+
+    expect(screen.getByText('Pinned')).toBeInTheDocument()
+    expect(screen.queryByText('4 September 2026')).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { buttonVariants } from '@altshelf/ui/components/button'
 import { ButtonGroup } from '@altshelf/ui/components/button-group'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
 
 /**
  * Previous, next and the count, for the directory (§19.6).
@@ -36,7 +36,12 @@ interface StepProps {
 }
 
 function Step(props: StepProps) {
-  const className = cn(buttonVariants({ variant: 'outline', size: 'sm' }), props.href === undefined && 'opacity-50')
+  const className = cn(
+    buttonVariants({ variant: 'outline', size: 'sm' }),
+    // Its height for a finger, which is not the one it is drawn at.
+    'relative after:absolute after:inset-x-0 after:-inset-y-1.5',
+    props.href === undefined && 'opacity-50'
+  )
   const content = (
     <>
       {props.side === 'previous' ? <Icon icon={props.icon} size={16} strokeWidth={2} /> : null}
@@ -54,9 +59,9 @@ function Step(props: StepProps) {
   }
 
   return (
-    <Link data-slot='pagination-step' data-side={props.side} href={props.href} className={className}>
+    <IntentLink data-slot='pagination-step' data-side={props.side} href={props.href} className={className}>
       {content}
-    </Link>
+    </IntentLink>
   )
 }
 

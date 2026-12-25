@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/sqlite-proxy'
 import { DatabaseSync } from 'node:sqlite'
+import { fold } from './fold.ts'
 
 /**
  * A snapshot, opened (ADR 0044).
@@ -39,11 +40,13 @@ export function openSnapshot(path: string, options: OpenOptions = {}): Snapshot 
 
 /** The same database over a handle the caller owns — an in-memory one in a test, a writable one in the indexer. */
 export function fromHandle(file: DatabaseSync): Snapshot {
+  file.function('fold', { deterministic: true }, (text) => (typeof text === 'string' ? fold(text) : null))
+
   return drizzle(async (query, params, method) => {
     const statement = file.prepare(query)
     // `node:sqlite` refuses `undefined` outright — "cannot be bound to SQLite parameter" — where a column the
     // caller left out means SQL NULL. Drizzle sends one for every optional column, so the two are reconciled here.
-    const bound = params.map((value) => (value === undefined ? null : value)) as never[]
+    const bound = params.map((value: unknown) => (value === undefined ? null : value)) as never[]
     if (method === 'run') {
       statement.run(...bound)
       return { rows: [] }

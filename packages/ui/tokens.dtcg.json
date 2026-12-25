@@ -22,7 +22,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "card": {
@@ -44,18 +45,19 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "popover": {
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1,
-          1,
-          1
+          0.98,
+          0.98,
+          0.984
         ],
-        "hex": "#ffffff"
+        "hex": "#fafafb"
       }
     },
     "popover-foreground": {
@@ -66,7 +68,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "primary": {
@@ -74,10 +77,10 @@
         "colorSpace": "srgb",
         "components": [
           0,
-          0.447,
-          0.463
+          0.424,
+          0.439
         ],
-        "hex": "#007276"
+        "hex": "#006c70"
       }
     },
     "primary-foreground": {
@@ -99,7 +102,8 @@
           0,
           0
         ],
-        "hex": "#0000001a"
+        "hex": "#000000",
+        "alpha": 0.1
       }
     },
     "secondary-foreground": {
@@ -110,7 +114,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "muted": {
@@ -121,7 +126,8 @@
           0,
           0
         ],
-        "hex": "#0000000d"
+        "hex": "#000000",
+        "alpha": 0.06
       }
     },
     "muted-foreground": {
@@ -132,7 +138,8 @@
           0,
           0
         ],
-        "hex": "#0000008f"
+        "hex": "#000000",
+        "alpha": 0.6
       }
     },
     "accent": {
@@ -143,7 +150,8 @@
           0,
           0
         ],
-        "hex": "#0000000d"
+        "hex": "#000000",
+        "alpha": 0.09
       }
     },
     "accent-foreground": {
@@ -154,7 +162,8 @@
           0,
           0
         ],
-        "hex": "#000000e0"
+        "hex": "#000000",
+        "alpha": 0.88
       }
     },
     "destructive": {
@@ -168,6 +177,29 @@
         "hex": "#ff3b30"
       }
     },
+    "warning": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.627,
+          0.314,
+          0
+        ],
+        "hex": "#a05000"
+      }
+    },
+    "warning-tint": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.91,
+          0.616,
+          0
+        ],
+        "hex": "#e89d00",
+        "alpha": 0.16
+      }
+    },
     "border": {
       "$value": {
         "colorSpace": "srgb",
@@ -176,7 +208,8 @@
           0,
           0
         ],
-        "hex": "#00000026"
+        "hex": "#000000",
+        "alpha": 0.12
       }
     },
     "input": {
@@ -187,7 +220,8 @@
           0,
           0
         ],
-        "hex": "#00000026"
+        "hex": "#000000",
+        "alpha": 0.15
       }
     },
     "ring": {
@@ -195,10 +229,10 @@
         "colorSpace": "srgb",
         "components": [
           0,
-          0.447,
-          0.463
+          0.424,
+          0.439
         ],
-        "hex": "#007276"
+        "hex": "#006c70"
       }
     },
     "tint": {
@@ -206,10 +240,10 @@
         "colorSpace": "srgb",
         "components": [
           0,
-          0.447,
-          0.463
+          0.424,
+          0.439
         ],
-        "hex": "#007276"
+        "hex": "#006c70"
       }
     },
     "tint-foreground": {
@@ -312,19 +346,23 @@
         "value": 32,
         "unit": "px"
       }
+    },
+    "5xl": {
+      "$value": {
+        "value": 38,
+        "unit": "px"
+      }
     }
   },
   "typography": {
     "sans": {
       "$type": "typography",
       "$value": {
-        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif"
-      }
-    },
-    "wordmark": {
-      "$type": "typography",
-      "$value": {
-        "fontFamily": "'Chakra Petch', system-ui, sans-serif"
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif",
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
       }
     }
   }

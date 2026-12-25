@@ -2,76 +2,104 @@ import { GameController01Icon } from '@hugeicons/core-free-icons'
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
+import type { AppView } from '@altshelf/constants/catalog'
+import { DELTA, DOLPHIN } from '@altshelf/constants/test-support/catalog'
+import { contrast } from '@altshelf/core/colors'
 import { CategoryTile } from '@/components/storefront/category-tile'
 import { render } from '../../helpers/render'
 
-/**
- * The App Store's category tile: a coloured card with the category's glyph in its corner and its name at the foot,
- * laid out five across on a desktop. One link, in the category's own colour through the tint pair.
- */
-function renderTile(tint?: string) {
-  return render(
-    <CategoryTile
-      label='Games'
-      href='/apps?category=games'
-      icon={GameController01Icon}
-      {...(tint === undefined ? {} : { tint })}
-    />
-  )
+/** A category as one coloured link, painted from the apps in it. */
+const TINTED: readonly AppView[] = [
+  { ...DELTA.app, tint: 'oklch(0.4 0.15 260)' },
+  { ...DOLPHIN.app, tint: 'oklch(0.9 0.17 95)' }
+]
+
+function renderTile(apps: readonly AppView[] = [], tint?: string) {
+  const view = render(<CategoryTile label='Games' href='/games' icon={GameController01Icon} apps={apps} tint={tint} />)
+  return { view, tile: screen.getByRole('link', { name: 'Games' }) }
 }
 
+const coloursOf = (style: string | null): string[] => (style ?? '').match(/oklch\([^)]*\)/g) ?? []
+
 describe('category-tile', () => {
-  it('is one link into browse, named for the category', () => {
-    renderTile()
+  it('is one link into the category, named for the category alone', () => {
+    const shown = renderTile(TINTED)
 
-    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/apps?category=games')
+    expect(shown.tile).toHaveAttribute('href', '/games')
+    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 
-  it('paints the category’s colour as the ground through the tint pair', () => {
-    const view = renderTile('oklch(0.62 0.17 255)')
-    const tile = view.container.querySelector('[data-slot="category-tile"]') as HTMLElement
+  it("paints recipe D from its apps' colours", () => {
+    const shown = renderTile(TINTED)
+    const ground = shown.view.container.querySelector<HTMLElement>('[data-slot="category-tile-ground"]')
 
-    expect(tile).toHaveClass('bg-tint', 'text-tint-foreground')
-    // `tintPair` keeps the hue and chroma and moves L only, until white reads on it.
-    expect(tile.style.getPropertyValue('--tint')).toMatch(/^oklch\([\d.]+ 0\.17 255\)$/)
-    expect(tile.style.getPropertyValue('--tint-foreground')).toBe('oklch(1 0 0)')
+    expect(ground?.getAttribute('style')).toContain('radial-gradient(circle at 3% -50%')
+    expect(ground?.getAttribute('style')).toContain('oklch(0.4 0.15 260)')
   })
 
-  it("is the App Store's tile: sixteen by nine, rounded at 12, the name at title-2 bold at the foot, the glyph 48px at the corner", () => {
-    const view = renderTile()
-    const tile = view.container.querySelector('[data-slot="category-tile"]') as HTMLElement
+  it('darkens every colour until its white name reads on it', () => {
+    const shown = renderTile(TINTED)
+    const ground = shown.view.container.querySelector<HTMLElement>('[data-slot="category-tile-ground"]')
+    const colours = coloursOf(ground?.getAttribute('style') ?? null)
 
-    expect(tile).toHaveClass('aspect-video', 'rounded-lg', 'p-4')
-    expect(tile).not.toHaveClass('rounded-2xl', 'hover:shadow-md', 'active:opacity-70', 'shadow-sm')
-    expect(view.container.querySelector('[data-slot="category-tile-label"]')).toHaveClass('text-title-2', 'font-bold')
-    expect(view.container.querySelector('[data-slot="category-tile-icon"] svg')).toHaveAttribute('width', '48')
+    expect(colours.length).toBeGreaterThanOrEqual(4)
+    for (const colour of colours) {
+      expect(contrast('oklch(1 0 0)', colour), colour).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
-  it("lightens the tint towards the top, as the App Store's gradient does, and darkens under the pointer", () => {
-    const view = renderTile()
-    const tile = view.container.querySelector('[data-slot="category-tile"]') as HTMLElement
+  it("falls back to the category's own colour when its apps published none", () => {
+    const shown = renderTile([], 'oklch(0.62 0.17 255)')
 
-    expect(view.container.querySelector('[data-slot="category-tile-wash"]')).toHaveClass(
-      'from-white/10',
-      'to-transparent'
+    expect(shown.view.container.querySelector('[data-slot="category-tile-ground"]')).toBeNull()
+    expect(shown.tile).toHaveClass('bg-tint')
+    expect(shown.tile.style.getPropertyValue('--tint')).toBe('oklch(0.4216 0.1388 255)')
+  })
+
+  it('shows two of its apps in the corner, and its glyph when it has none to show', () => {
+    const shown = renderTile([...TINTED, DELTA.app])
+    expect(shown.view.container.querySelectorAll('[data-slot="app-icon"]')).toHaveLength(2)
+    expect(shown.view.container.querySelector('[data-slot="category-tile-corner"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
     )
-    expect(tile).toHaveClass('after:mix-blend-soft-light', 'hover:after:opacity-100')
-    expect(view.container.querySelector('[data-slot="category-tile-icon"]')).not.toHaveClass(
-      'group-hover/tile:scale-105'
-    )
+    shown.view.unmount()
+
+    const bare = renderTile([])
+    expect(bare.view.container.querySelector('[data-slot="category-tile-corner"] svg')).not.toBeNull()
   })
 
-  it('carries the glyph, hidden from a reader who already has the name', () => {
-    const view = renderTile()
-    const glyph = view.container.querySelector('[data-slot="category-tile-icon"]') as HTMLElement
+  it('never shows a mature app’s icon, whose blur a reader could not lift inside a link', () => {
+    const shown = renderTile([{ ...DELTA.app, sensitive: true }])
 
-    expect(glyph).toHaveAttribute('aria-hidden', 'true')
-    expect(glyph.querySelector('svg')).not.toBeNull()
+    expect(shown.view.container.querySelector('[data-slot="app-icon"]')).toBeNull()
+    expect(shown.view.container.querySelector('[data-slot="sensitive"]')).toBeNull()
+  })
+
+  it('is 104px tall and rounded at 24, with its name at the foot, and gives under a press', () => {
+    const shown = renderTile(TINTED)
+
+    expect(shown.tile).toHaveClass(
+      'h-26',
+      'items-end',
+      'rounded-2xl',
+      'p-3.5',
+      'text-title-3',
+      'font-bold',
+      'text-white'
+    )
+    expect(shown.tile).toHaveClass(
+      'active:scale-97',
+      'motion-reduce:transition-none',
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring'
+    )
+    expect(shown.tile).not.toHaveClass('aspect-video')
   })
 
   it('has no axe violations', async () => {
-    const view = renderTile('oklch(0.62 0.17 255)')
-    const results = await axe(view.container)
+    const shown = renderTile(TINTED)
+    const results = await axe(shown.view.container)
 
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })

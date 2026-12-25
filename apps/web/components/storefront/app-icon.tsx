@@ -22,8 +22,8 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  */
 /**
  * The corner is `rounded-icon` at every size — the iOS mask ratio (ADR 0040) — because a radius from the length
- * scale is the right corner at one size and the wrong one at every other. The sizes are §19.3's: the row's icon,
- * the feature card's lockup, the hero tile at 128 and 192, and the 64 px tile a chart card and a lockup share.
+ * scale is the right corner at one size and the wrong one at every other. The sizes are 64 under a page's title, 56 in
+ * a list, 48 in a card, and the header's at 128, 160 and 194.
  *
  * Chrome paints a broken-image glyph over a decorative image that fails and WebKit a question mark, and the tile
  * under it has to show through both. `deferred-images` marks such an image `data-broken` — after one retry with
@@ -40,11 +40,11 @@ const appIconVariants = cva(
       size: {
         // 64px at every size: the iOS App Store's lockup and apps.apple.com's agree on it.
         row: 'size-16',
+        list: 'size-14',
         card: 'size-12',
         // On the hero's tint a muted tile with a grey letter read as a broken image; the monogram sits on a
         // translucent white over the colour, as a source's mark does there.
-        // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
-        hero: 'size-32 bg-tint-foreground/20 ring-1 ring-white/30 lg:size-48.5',
+        hero: 'size-32 bg-tint-foreground/20 tablet:size-40 desktop:size-48.5',
         tile: 'size-16',
         // The chart card's icon is two fifths of the card's content, so the box is the card's and the tile fills it.
         chart: 'size-full'
@@ -57,6 +57,7 @@ const appIconVariants = cva(
 /** What each size is actually painted at, so a phone never downloads a desktop asset. */
 const SIZES = {
   row: '64px',
+  list: '56px',
   card: '48px',
   hero: '(min-width: 1000px) 194px, 128px',
   tile: '64px',
@@ -66,8 +67,6 @@ const SIZES = {
 
 interface AppIconProps extends VariantProps<typeof appIconVariants> {
   app: AppView
-  /** Name the icon for the cross-page view transition. One row per page may. */
-  morph?: boolean
   /**
    * What the control that lifts the blur is called, for an app from a flagged source.
    *
@@ -76,11 +75,6 @@ interface AppIconProps extends VariantProps<typeof appIconVariants> {
    */
   revealLabel?: string
   className?: string | undefined
-}
-
-/** A view-transition name has to be a CSS identifier, and a bundle identifier is full of dots. */
-function transitionName(bundleId: string): string {
-  return `icon-${bundleId.replaceAll(/[^a-zA-Z0-9-]/g, '-')}`
 }
 
 /** The default the reveal control carries when a caller has not given it words. */
@@ -100,14 +94,13 @@ export function AppIcon(props: AppIconProps) {
     <span
       data-slot='app-icon'
       data-size={size}
-      style={props.morph === true ? { viewTransitionName: transitionName(app.bundleId) } : undefined}
       className={cn('group/icon', appIconVariants({ size }), props.className)}
     >
       {/* The name is beside it, so a reader told "D Delta" has been told the same thing twice. */}
       <span
         aria-hidden='true'
         data-slot='app-icon-fallback'
-        className='text-xl font-semibold text-muted-foreground group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
+        className='text-xl font-semibold text-muted-foreground group-has-[img[data-loaded]:not([data-broken])]/icon:invisible group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
       >
         {initial}
       </span>

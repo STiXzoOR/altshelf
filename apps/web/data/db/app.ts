@@ -7,11 +7,13 @@
  */
 import type { Listing } from '@altshelf/constants/catalog'
 import { apps } from '@altshelf/db/repository/apps'
+import { catalog } from '@altshelf/db/repository/catalog'
 import { sources } from '@altshelf/db/repository/sources'
 import { versions } from '@altshelf/db/repository/versions'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import { type AppDetail, toAppDetail, toListing, toVersionView, type VersionView } from '../types.ts'
+import { isEmulator } from './hub.ts'
 import { scopeOf } from './store-scope.ts'
 
 /** A source's listings — the ones the reader's store can install (ADR 0043) — by name. */
@@ -21,12 +23,7 @@ export async function listingsOf(slug: string, store: StoreFilter): Promise<read
   if (source === undefined) {
     return []
   }
-  // A source a reviewer flagged `nsfw` blurs the artwork of everything it carries. The flag is the source's, so
-  // it is applied here rather than repeated on every row in the database. §9.
-  const listings = (await apps.forSource(db, source.id, scopeOf(store))).map(toListing)
-  return source.flags.includes('nsfw')
-    ? listings.map((listing) => ({ ...listing, app: { ...listing.app, sensitive: true } }))
-    : listings
+  return (await apps.forSource(db, source.id, scopeOf(store))).map((app) => toListing(app, source))
 }
 
 export async function appOf(slug: string, bundleId: string): Promise<AppDetail | null> {
@@ -40,7 +37,12 @@ export async function appOf(slug: string, bundleId: string): Promise<AppDetail |
   if (app === undefined) {
     return null
   }
-  return toAppDetail(app, await versions.forApp(db, source.id, bundleId))
+  const [listed, entry] = await Promise.all([
+    versions.forApp(db, source.id, bundleId),
+    catalog.byBundleId(db, bundleId)
+  ])
+
+  return { ...toAppDetail(app, source, listed), isEmulator: entry !== undefined && isEmulator(entry) }
 }
 
 export async function versionsOf(slug: string, bundleId: string): Promise<readonly VersionView[]> {

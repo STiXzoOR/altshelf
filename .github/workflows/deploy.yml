@@ -1,7 +1,7 @@
 name: Deploy
 # Spec §3.6 and ADR 0044: production is built here and handed to Vercel finished. A push to `main` deploys, and so does
-# the daily index run, which calls this once it has published the snapshot the build carries. Previews are still built
-# by Vercel, from its Git integration.
+# the daily index run, which calls this once it has published the snapshot the build carries, as one by hand does when it
+# is asked to. Previews are still built by Vercel, from its Git integration.
 #
 # There is no token in this repository. Vercel's OIDC policy `altshelf-production` trusts this workflow on `main`, and
 # the job trades its own identity for a credential that can deploy this one project and lasts ten minutes.
@@ -67,9 +67,11 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: 'pnpm dlx vercel@catalog: deploy --prebuilt --prod'
 
-      # The site is the witness: it answers with the date of the catalogue it carries, and answers 503 when a secret it
-      # needs is missing.
+      # The site is the witness: it answers with the name of its deployment and the date of the catalogue it carries, and
+      # answers 503 when a secret it needs is missing. The name is what tells this deployment from the one before it: after
+      # a push both carry the same catalogue.
       - name: Wait for the site to serve it
         env:
           ALTSHELF_SNAPSHOT: ${{ github.workspace }}/apps/web/catalogue.db
+          ALTSHELF_DEPLOYMENT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: pnpm indexer:await-served

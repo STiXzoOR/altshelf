@@ -1,16 +1,10 @@
 import { configure } from '@testing-library/react'
-import { afterEach, vi } from 'vitest'
-import { clearCookies, nextHeaders } from './helpers/cookies.ts'
+import { vi } from 'vitest'
+import { ASYNC_UTIL_TIMEOUT } from '@altshelf/vitest-config/jsdom'
 import { serverIntl } from './helpers/intl.ts'
 import { stubSecrets } from './helpers/secrets.ts'
 
-/**
- * How long a `findBy*` waits. A page that streams its whole front — the feature cards, five shelves of columns, the
- * chart cards with their tooltips, the news, the numbers — takes jsdom two to three seconds to lay out, and
- * Testing Library's one-second default was written for a component, not a page. Four seconds is generous for the
- * slowest page and costs a passing test nothing, since the query resolves the moment the element appears.
- */
-configure({ asyncUtilTimeout: 4000 })
+configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT })
 
 /**
  * The environment `env.ts` validates at import, before any test file can import it.
@@ -29,18 +23,6 @@ stubSecrets()
  * not the translation.
  */
 vi.mock('next-intl/server', () => serverIntl())
-
-/**
- * `next/headers`, whose `cookies()` needs a request scope a rendered page has not got.
- *
- * The store is the one cookie a page reads (ADR 0043). The jar in `__tests__/helpers/cookies.ts` is what a test
- * puts a store in, and it is emptied after every test so one page's store never reaches the next.
- */
-vi.mock('next/headers', () => nextHeaders())
-
-afterEach(() => {
-  clearCookies()
-})
 
 /**
  * What jsdom does not implement and a component legitimately depends on.

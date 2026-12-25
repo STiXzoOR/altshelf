@@ -188,7 +188,7 @@ const handlers = [
 const server = setupServer(...handlers)
 
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: 'error' })
+  server.listen({ onUnhandledFrame: 'error' })
   server.events.on('request:start', ({ request }) => {
     seen.push({
       method: request.method,

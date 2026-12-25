@@ -3,28 +3,53 @@
  *
  * `apps` answers "what does this source say about this app". This answers "what is this app, and who carries it",
  * which is what search, browse and the app page read. The rule for whose text and artwork win is spec §6's, in
- * order: highest trust, then the newest latest-version date, then the source carrying more apps.
+ * order: highest trust, then a copy of a known kind, then a source that has not gone silent, then the newest latest-version
+ * date, then the source carrying more apps.
  *
  * Flags are the union rather than the canonical source's, because an app is as flagged as the most flagged source
  * offering it. Taking only the winner's would let a clean developer listing hide that the same binary is also
  * served by a piracy source, which is exactly what the notice dialog exists to prevent.
+ *
+ * Labels are the opposite: they describe the recommended copy and nothing else, so another source's changed build
+ * does not label the developer's own (ADR 0047).
+ *
+ * The category is decided rather than copied, from the feeds and from what the snapshot holds beside them: the
+ * reviewed overrides and the App Store's genres (`decide-category.ts`).
  */
-import { eq, inArray, sql } from 'drizzle-orm'
+import { count, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
+import { normalizeCategory } from '@altshelf/core/categories'
+import { betterCarrier, type CarrierRows, rankOf } from '../carrier-order.ts'
 import type { Db } from '../database.ts'
-import { type AppRow, appsTable } from '../schema/apps.ts'
+import { datedByNow } from '../repository/latest-date.ts'
+import { isUnread, listingLabels } from '../repository/listing-labels.ts'
+import { lastRunAt, silentSources } from '../repository/reached.ts'
+import { appStoreFactsTable } from '../schema/app-store-facts.ts'
+import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
-import { TRUST_RANK } from '../schema/enums.ts'
-import { type SourceRow, sourcesTable } from '../schema/sources.ts'
-
-interface Carrier {
-  app: AppRow
-  source: SourceRow
-}
-
-const rankOf = (source: SourceRow): number => TRUST_RANK[source.trust] ?? 3
+import { categoryOverridesTable } from '../schema/category-overrides.ts'
+import { emulatorOverridesTable } from '../schema/emulator-overrides.ts'
+import { sourcesTable } from '../schema/sources.ts'
+import { decideCategory } from './decide-category.ts'
+import { decideEmulator } from './decide-emulator.ts'
 
 /** How many rows one upsert carries. */
 const BATCH = 500
+
+/** A subtitle this many apps of one source share says something about the source and nothing about the app. */
+const STAMPED_ON = 10
+
+const listingLine = (sourceId: string, subtitle: string | null): string => `${sourceId}\u0000${subtitle}`
+
+/** The subtitles each source stamps on its apps, as `listingLine` keys. */
+async function stampedSubtitles(db: Db): Promise<Set<string>> {
+  const rows = await db
+    .select({ sourceId: appsTable.sourceId, subtitle: appsTable.subtitle })
+    .from(appsTable)
+    .where(isNotNull(appsTable.subtitle))
+    .groupBy(appsTable.sourceId, appsTable.subtitle)
+    .having(gte(count(), STAMPED_ON))
+  return new Set(rows.map((row) => listingLine(row.sourceId, row.subtitle)))
+}
 
 /** Every column a recompute writes, taken from the row that conflicted, so a batch upsert updates as an insert would. */
 const EXCLUDED = {
@@ -38,25 +63,13 @@ const EXCLUDED = {
   iconUrl: sql`excluded.icon_url`,
   tint: sql`excluded.tint`,
   category: sql`excluded.category`,
+  categoryFrom: sql`excluded.category_from`,
+  emulator: sql`excluded.emulator`,
   kinds: sql`excluded.kinds`,
   latestDate: sql`excluded.latest_date`,
   flags: sql`excluded.flags`,
+  labels: sql`excluded.labels`,
   minTrustRank: sql`excluded.min_trust_rank`
-}
-
-/** Spec §6, in order. Returns negative when `left` should be canonical. */
-function betterCarrier(left: Carrier, right: Carrier): number {
-  const byTrust = rankOf(left.source) - rankOf(right.source)
-  if (byTrust !== 0) {
-    return byTrust
-  }
-
-  const byDate = (right.app.latestDate?.getTime() ?? 0) - (left.app.latestDate?.getTime() ?? 0)
-  if (byDate !== 0) {
-    return byDate
-  }
-
-  return right.source.appCount - left.source.appCount
 }
 
 export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Promise<number> {
@@ -70,7 +83,7 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
     .innerJoin(sourcesTable, eq(appsTable.sourceId, sourcesTable.id))
     .where(inArray(appsTable.bundleId, [...bundleIds]))
 
-  const byBundle = new Map<string, Carrier[]>()
+  const byBundle = new Map<string, CarrierRows[]>()
   for (const carrier of carriers) {
     // A blocked source is not on the site, so it neither wins the listing nor counts towards how many carry the app.
     if (carrier.source.blocked) {
@@ -86,9 +99,23 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
     await db.delete(catalogTable).where(inArray(catalogTable.bundleId, orphaned))
   }
 
+  const facts = await db
+    .select()
+    .from(appStoreFactsTable)
+    .where(inArray(appStoreFactsTable.bundleId, [...bundleIds]))
+  const genreOf = new Map(facts.map((fact) => [fact.bundleId, fact.genre]))
+  const categoryOverrides = await db.select().from(categoryOverridesTable)
+  const categoryOverrideOf = new Map(categoryOverrides.map((override) => [override.bundleId, override.category]))
+  const emulatorOverrides = await db.select().from(emulatorOverridesTable)
+  const emulatorOverrideOf = new Map(emulatorOverrides.map((override) => [override.bundleId, override.emulator]))
+
+  const stamped = await stampedSubtitles(db)
+  const lastRun = await lastRunAt(db)
+  const byRule = betterCarrier(await silentSources(db), lastRun)
+
   const rows: (typeof catalogTable.$inferInsert)[] = []
   for (const [bundleId, group] of byBundle) {
-    const ordered = group.toSorted(betterCarrier)
+    const ordered = group.toSorted(byRule)
     const winner = ordered[0]
     if (winner === undefined) {
       continue
@@ -96,10 +123,25 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
 
     const flags = new Set(group.flatMap((carrier) => carrier.source.flags))
     const kinds = new Set(group.flatMap((carrier) => carrier.app.kinds))
-    const latestDate = group
+    // The newest that counts. One too far ahead is kept when there is no other, and every list knows it for a mistake.
+    const dates = group
       .map((carrier) => carrier.app.latestDate)
       .filter((date) => date !== null)
-      .toSorted((left, right) => right.getTime() - left.getTime())[0]
+      .toSorted((left, right) => right.getTime() - left.getTime())
+    const latestDate = dates.find((date) => datedByNow(date, lastRun) !== null) ?? dates[0]
+
+    // What the listing says about the app itself, which is what the keyword rules may read.
+    const ownSubtitle = stamped.has(listingLine(winner.source.id, winner.app.subtitle))
+      ? undefined
+      : (winner.app.subtitle ?? undefined)
+    const decision = decideCategory({
+      override: categoryOverrideOf.get(bundleId),
+      declared: normalizeCategory(winner.app.category),
+      othersDeclared: ordered.slice(1).map((carrier) => normalizeCategory(carrier.app.category)),
+      appStoreGenre: genreOf.get(bundleId) ?? undefined,
+      name: winner.app.name,
+      subtitle: ownSubtitle
+    })
 
     rows.push({
       bundleId,
@@ -112,10 +154,23 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
       screenshots: winner.app.screenshots,
       iconUrl: winner.app.iconUrl,
       tint: winner.app.tint,
-      category: winner.app.category,
+      category: decision.category,
+      categoryFrom: decision.from,
+      emulator: decideEmulator({
+        override: emulatorOverrideOf.get(bundleId),
+        category: decision.category,
+        name: winner.app.name,
+        subtitle: ownSubtitle,
+        description: winner.app.description ?? undefined
+      }),
       kinds: [...kinds],
       latestDate: latestDate ?? null,
       flags: [...flags],
+      // Until the feed has had its say, a flag on any carrier keeps the app mature, so an offline feed loses no blur.
+      labels: listingLabels(winner.app, {
+        flags: winner.source.flags,
+        feedNsfw: winner.source.feedNsfw || (isUnread(winner.source) && flags.has('nsfw'))
+      }),
       minTrustRank: Math.min(...group.map((carrier) => rankOf(carrier.source)))
     })
   }

@@ -5,15 +5,19 @@
  * because dropping it answers a different question from the one the URL asked and the caller never finds out.
  */
 import { z } from 'zod'
-import { listingSchema } from './schemas.ts'
+import { STORE_IDS } from '@altshelf/constants/stores'
+import { CATEGORIES } from '@altshelf/core/categories'
+import { listingSchema, sourceSchema } from './schemas.ts'
 
 const FLAGS = ['nsfw', 'tweaked', 'jailbreak'] as const
 
 export const searchQuerySchema = z.object({
   /** Empty or absent is the whole catalogue under `sort`, newest first (§19.7): the Apps tab is never empty. */
   q: z.string().default(''),
-  store: z.enum(['pal', 'classic', 'sidestore']).optional(),
+  store: z.enum(STORE_IDS).optional(),
   category: z.string().min(1).optional(),
+  /** A category to leave out. By name: a misspelt one would leave nothing out, and the caller would not know. */
+  except: z.enum(CATEGORIES).optional(),
   source: z.string().min(1).optional(),
   flags: z.array(z.enum(FLAGS)).optional(),
   trust: z.enum(['official', 'developer', 'community', 'unverified']).optional(),
@@ -26,7 +30,12 @@ export const searchResponseSchema = z.object({
   results: z.array(listingSchema),
   total: z.number().int().min(0),
   /** Where the next page starts, or `null` at the end — which is how an infinite list knows to stop asking. */
-  nextOffset: z.number().int().min(0).nullable()
+  nextOffset: z.number().int().min(0).nullable(),
+  /** No name holds what was typed, and the results are only the nearest names, the closest first. */
+  loose: z.boolean(),
+  /** The sources that match, on the first page of a search with no filter but the store. */
+  sources: z.array(sourceSchema),
+  sourcesTotal: z.number().int().min(0)
 })
 
 export type SearchResponse = z.infer<typeof searchResponseSchema>
@@ -45,8 +54,8 @@ export function searchQueryFrom(params: URLSearchParams): z.ZodSafeParseResult<z
     .filter((value) => value !== '')
 
   const entries = Object.fromEntries(
-    ['q', 'store', 'category', 'source', 'trust', 'sort', 'offset', 'limit']
-      .map((key) => [key, params.get(key)])
+    ['q', 'store', 'category', 'except', 'source', 'trust', 'sort', 'offset', 'limit']
+      .map((key): [string, string | null] => [key, params.get(key)])
       .filter((entry) => entry[1] !== null)
   )
 

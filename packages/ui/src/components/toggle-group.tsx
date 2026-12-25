@@ -1,10 +1,10 @@
 'use client'
 
 import * as React from 'react'
-import { Toggle as TogglePrimitive } from '@base-ui/react/toggle'
-import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui/react/toggle-group'
-import { type VariantProps } from 'class-variance-authority'
+import { Toggle as TogglePrimitive, ToggleGroup as ToggleGroupPrimitive } from '@ui-sdk/react/toggle'
+import type { VariantProps } from 'class-variance-authority'
 import { toggleVariants } from '@altshelf/ui/components/toggle'
+import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
 const ToggleGroupContext = React.createContext<
@@ -25,20 +25,24 @@ function ToggleGroup({
   size,
   spacing = 2,
   orientation = 'horizontal',
+  render,
+  'data-slot': slot = 'toggle-group',
   children,
   ...props
-}: ToggleGroupPrimitive.Props &
+}: Omit<React.ComponentProps<typeof ToggleGroupPrimitive>, 'children'> &
+  SlotProps &
   VariantProps<typeof toggleVariants> & {
     spacing?: number
     orientation?: 'horizontal' | 'vertical'
+    children?: React.ReactNode
   }) {
   return (
     <ToggleGroupPrimitive
-      data-slot='toggle-group'
+      render={slotted('div', slot, render)}
       data-variant={variant}
       data-size={size}
       data-spacing={spacing}
-      data-orientation={orientation}
+      orientation={orientation}
       style={{ '--gap': spacing } as React.CSSProperties}
       className={cn(
         'group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-[spacing=0]:data-[variant=outline]:rounded-3xl data-vertical:flex-col data-vertical:items-stretch',
@@ -58,13 +62,15 @@ function ToggleGroupItem({
   children,
   variant = 'default',
   size = 'default',
+  render,
+  'data-slot': slot = 'toggle-group-item',
   ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+}: React.ComponentProps<typeof TogglePrimitive> & SlotProps & VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext)
 
   return (
     <TogglePrimitive
-      data-slot='toggle-group-item'
+      render={slotted('button', slot, render)}
       data-variant={context.variant || variant}
       data-size={context.size || size}
       data-spacing={context.spacing}

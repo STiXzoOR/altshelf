@@ -1,3 +1,5 @@
+import { renderToString } from 'react-dom/server'
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '@/hooks/use-store'
@@ -15,6 +17,10 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
   useRouter: () => ({ refresh })
 }))
 
+const forgetPages = vi.fn()
+
+vi.mock('@/modules/shell/kept-pages', () => ({ forgetPages: () => forgetPages(document.cookie) }))
+
 const clearCookie = () => {
   document.cookie = 'altshelf-store=; path=/; max-age=0'
 }
@@ -22,6 +28,7 @@ const clearCookie = () => {
 afterEach(() => {
   clearCookie()
   refresh.mockClear()
+  forgetPages.mockClear()
 })
 
 describe('useStore', () => {
@@ -34,6 +41,19 @@ describe('useStore', () => {
     expect(renderHook(() => useStore()).result.current[0]).toBe('classic')
   })
 
+  it('is the store of the page’s own path in the server’s markup, where there is no cookie to read', () => {
+    const Store = () => useStore()[0]
+    const at = (params: Record<string, string>) =>
+      renderToString(
+        <PathParamsContext.Provider value={params}>
+          <Store />
+        </PathParamsContext.Provider>
+      )
+
+    expect(at({ locale: 'en-GB', store: 'pal' })).toBe('pal')
+    expect(at({ locale: 'en-GB' })).toBe('all')
+  })
+
   it('writes the cookie and refreshes the page when a store is chosen', () => {
     const hook = renderHook(() => useStore())
 
@@ -44,5 +64,15 @@ describe('useStore', () => {
     expect(document.cookie).toContain('altshelf-store=sidestore')
     expect(hook.result.current[0]).toBe('sidestore')
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('has the pages kept for offline forgotten, after the cookie is written and before the page is asked for', () => {
+    const hook = renderHook(() => useStore())
+    act(() => {
+      hook.result.current[1]('pal')
+    })
+
+    expect(forgetPages).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('altshelf-store=pal'))
+    expect(forgetPages.mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0] ?? 0)
   })
 })

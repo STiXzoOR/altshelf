@@ -5,12 +5,12 @@
  * to inference gets an order that depends on import order — and a component class starts losing to a utility, or
  * winning over one, in ways that look random from the screen rather than traceable to a file. The bare statement
  * fixes it. CSS allows exactly one thing before `@import`, which is this, so the order of the two lines is the
- * whole point of the file.
+ * whole point of the file. UI SDK's layer is named first, because everything here has to win over it.
  *
  * No token is declared here. `packages/ui/src/styles/globals.css` is the only definition of one (§8.3).
  */
 
-@layer theme, base, components, utilities;
+@layer ui-sdk, theme, base, components, utilities;
 
 @import '@altshelf/ui/styles/globals.css';
 
@@ -18,10 +18,10 @@
  * Where Tailwind looks for classes.
  *
  * Tailwind 4 detects content by walking out from the stylesheet and skips anything under `node_modules` — which is
- * how this app reaches `@altshelf/ui`, because a workspace dependency is a symlink into it. Without the last line
- * every class that appears only in a primitive is absent from the build: the button loses `bg-clip-padding`,
- * `select-none`, its press transform and its focus border, and paints as a coloured rectangle with a border that
- * falls back to `currentColor`.
+ * how this app reaches `@altshelf/ui`, because a workspace dependency is a symlink into it. Without the last
+ * three lines every class that appears only in a primitive, the logo or what they share is absent from the build: the button loses
+ * `bg-clip-padding`, `select-none`, its press transform and its focus border, and paints as a coloured rectangle with
+ * a border that falls back to `currentColor`.
  *
  * It fails silently, and only here. Storybook's build is rooted inside the package, so the gallery was correct
  * while the site was not. `app-stylesheet.test.ts` pins these lines for that reason.
@@ -34,3 +34,6 @@
 @source '../modules/**/*.{ts,tsx}';
 @source '../.storybook/**/*.{ts,tsx}';
 @source '../../../packages/ui/src/components/**/*.{ts,tsx}';
+@source '../../../packages/ui/src/brand/**/*.{ts,tsx}';
+@source '../../../packages/ui/src/lib/**/*.{ts,tsx}';
+@source not '../../../packages/ui/src/lib/cn-tables.ts';

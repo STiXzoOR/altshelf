@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { createSnapshot } from './create.ts'
 import { openSnapshot, type Snapshot } from './open.ts'
+import { upgradeSnapshot } from './upgrade.ts'
 
 /**
  * The snapshot a run works on (ADR 0044).
@@ -19,7 +20,12 @@ export function requirePath(name = 'ALTSHELF_SNAPSHOT'): string {
   return path
 }
 
-/** Opens the snapshot for writing, creating it when this is the first run. */
+/** Opens the snapshot for writing, brought up to today's shape, or creates it when this is the first run. */
 export function openForWriting(path: string): Snapshot {
-  return existsSync(path) ? openSnapshot(path, { readOnly: false }) : createSnapshot(path)
+  if (!existsSync(path)) {
+    return createSnapshot(path)
+  }
+
+  upgradeSnapshot(path)
+  return openSnapshot(path, { readOnly: false })
 }

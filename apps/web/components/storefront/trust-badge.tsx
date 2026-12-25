@@ -1,5 +1,8 @@
+import { ShieldCheckIcon } from '@hugeicons/core-free-icons'
 import type { Trust } from '@altshelf/constants/catalog'
 import { Badge } from '@altshelf/ui/components/badge'
+import { Icon } from '@altshelf/ui/components/icon'
+import { cn } from '@altshelf/ui/lib/utils'
 
 /**
  * A reviewer's judgement about who publishes a source, in one word.
@@ -10,12 +13,12 @@ import { Badge } from '@altshelf/ui/components/badge'
  * An unknown level renders nothing rather than an empty badge, because an empty badge is a visual claim that
  * something was checked.
  */
-/** Which of the registry's own badge variants carries each level. */
+/** The two a publisher's own work or the maintainers stand behind are in the key colour; the other two are quiet. */
 const VARIANT = {
-  official: 'default',
-  developer: 'secondary',
-  community: 'outline',
-  unverified: 'ghost'
+  official: 'trust',
+  developer: 'trust',
+  community: 'label',
+  unverified: 'label'
 } as const
 
 export interface TrustLabels {
@@ -42,5 +45,25 @@ export function TrustBadge(props: TrustBadgeProps) {
     <Badge data-slot='trust-badge' data-trust={props.trust} variant={VARIANT[props.trust]} className={props.className}>
       {label}
     </Badge>
+  )
+}
+
+interface OfficialMarkProps {
+  /** "Official", in the caller's words. */
+  label: string
+  className?: string | undefined
+}
+
+/** The mark after an official source's name, where there is no room for the word. */
+export function OfficialMark(props: OfficialMarkProps) {
+  return (
+    <span
+      data-slot='official-mark'
+      role='img'
+      aria-label={props.label}
+      className={cn('inline-flex shrink-0 align-[-0.125em] text-primary', props.className)}
+    >
+      <Icon icon={ShieldCheckIcon} size={15} strokeWidth={2.2} />
+    </span>
   )
 }

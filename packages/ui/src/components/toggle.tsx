@@ -1,11 +1,13 @@
 'use client'
 
-import { Toggle as TogglePrimitive } from '@base-ui/react/toggle'
+import * as React from 'react'
+import { Toggle as TogglePrimitive } from '@ui-sdk/react/toggle'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-3xl text-sm font-medium whitespace-nowrap transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle inline-flex items-center justify-center gap-1 rounded-3xl text-sm font-medium whitespace-nowrap transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:not-focus-visible:ring-destructive/20 aria-pressed:bg-muted dark:aria-invalid:not-focus-visible:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -29,9 +31,17 @@ function Toggle({
   className,
   variant = 'default',
   size = 'default',
+  render,
+  'data-slot': slot = 'toggle',
   ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
-  return <TogglePrimitive data-slot='toggle' className={cn(toggleVariants({ variant, size, className }))} {...props} />
+}: React.ComponentProps<typeof TogglePrimitive> & SlotProps & VariantProps<typeof toggleVariants>) {
+  return (
+    <TogglePrimitive
+      render={slotted('button', slot, render)}
+      className={cn(toggleVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
 }
 
 export { Toggle, toggleVariants }

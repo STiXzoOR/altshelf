@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { versionKind } from '@altshelf/core/kinds'
+import { parseFeed } from '@altshelf/core/parse'
+import { validateSource } from '@altshelf/core/validate'
 import {
   buildOutput,
   ContentError,
@@ -53,6 +56,20 @@ describe('loadTree', () => {
   })
 })
 
+describe('keys that every object has a name for', () => {
+  const read = (): Record<string, unknown> => JSON.parse('{"__proto__":{"a":1},"constructor":"x","name":"y"}')
+
+  it('are kept when the keys are put in order', () => {
+    expect(Object.keys(orderKeys(read(), ['name']))).toEqual(['name', '__proto__', 'constructor'])
+    expect(Object.keys(orderKeys({ name: 'y' }, ['constructor', 'name']))).toEqual(['name'])
+  })
+
+  it('are kept when the addresses are resolved', () => {
+    expect(resolveUrls(read(), 'https://a.example')).toEqual(read())
+    expect(Object.keys(resolveUrls(read(), 'https://a.example') as object)).toEqual(Object.keys(read()))
+  })
+})
+
 describe('orderKeys', () => {
   // A deterministic file means a diff shows the change and nothing else.
   it('puts known keys in order and the rest alphabetically', () => {
@@ -81,6 +98,44 @@ describe('buildOutput', () => {
     expect((palFeed['apps'] as { bundleIdentifier: string }[]).map((a) => a.bundleIdentifier)).toEqual([
       'com.example.two'
     ])
+  })
+
+  describe('a PAL version whose link is the bare folder of its packet', () => {
+    const folder = { ...pal, version: '3.0.0', downloadURL: 'https://e.com/b/3_0' }
+    const built = (over: Record<string, unknown>) =>
+      buildOutput(
+        tree({
+          apps: [...apps, appEntry('three', { bundleIdentifier: 'three', name: 'Three', versions: [folder], ...over })]
+        }),
+        'pal'
+      )['apps'] as { name: string; versions: unknown[] }[]
+
+    it('is kept when its app has a marketplaceID, and gains no kind the file did not say', () => {
+      const [three, ...others] = built({ marketplaceID: '42' })
+      expect(three?.versions).toEqual([folder])
+      expect(others.map((app) => app.name)).toEqual(['Two'])
+    })
+
+    it('is left out when it has none', () => {
+      expect(built({}).map((app) => app.name)).toEqual(['Two'])
+    })
+  })
+
+  // A kind that the file says and the link does not is all that a reader of the feed has to go by.
+  it.each([
+    ['classic', 'ipa'],
+    ['pal', 'pal']
+  ] as const)('is read back from the %s feed with the kinds the tree says', (output, kind) => {
+    const opaque = { ...ipa, version: '3.0.0', downloadURL: 'https://e.com/get.php?id=1', kind }
+    const plain = { ...(kind === 'ipa' ? ipa : pal), kind }
+    const data = { bundleIdentifier: 'three', name: 'Three', marketplaceID: '42', versions: [opaque, plain] }
+    const feed = buildOutput(tree({ apps: [appEntry('three', data)] }), output)
+    const parsed = parseFeed(JSON.stringify(feed), { url: 'https://e.com/source.json' })
+
+    expect(parsed.apps[0]?.versions.map(versionKind)).toEqual([kind, kind])
+    expect(validateSource(parsed.source, parsed.apps).map((found) => found.code)).not.toContain('E14')
+    // The plain one's link says it already.
+    expect((feed['apps'] as { versions: unknown[] }[])[0]?.versions[1]).not.toHaveProperty('kind')
   })
 
   it('sorts apps by name, case-insensitively', () => {
@@ -147,6 +202,13 @@ describe('prependVersion', () => {
 
   it('refuses a duplicate of the same kind, version and build', () => {
     expect(() => prependVersion({ bundleIdentifier: 'a', versions: [ipa] }, { ...ipa })).toThrow(/already exists/)
+  })
+
+  it('knows a duplicate whose link is the bare folder, in an app with a marketplaceID', () => {
+    const app = { bundleIdentifier: 'a', marketplaceID: '42', versions: [{ ...pal, downloadURL: 'https://e.com/a' }] }
+
+    expect(() => prependVersion(app, pal)).toThrow(/already exists/)
+    expect(prependVersion(app, pal, { force: true })['versions']).toEqual([pal])
   })
 
   it('replaces it when forced, rather than adding a second', () => {

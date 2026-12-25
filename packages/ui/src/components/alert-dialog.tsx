@@ -1,27 +1,60 @@
 'use client'
 
 import * as React from 'react'
-import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
+import {
+  AlertDialog as AlertDialogPrimitive,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent as AlertDialogContentPrimitive,
+  AlertDialogDescription as AlertDialogDescriptionPrimitive,
+  AlertDialogTitle as AlertDialogTitlePrimitive,
+  AlertDialogTrigger as AlertDialogTriggerPrimitive
+} from '@ui-sdk/react/alert-dialog'
 import { Button } from '@altshelf/ui/components/button'
-import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
+import { useBody } from '@altshelf/ui/hooks/use-body'
+import {
+  OVERLAY_BODY_CLASSNAME,
+  OVERLAY_CLASSNAME,
+  OVERLAY_UNDER_CLASSNAME,
+  OVERLAY_ZOOM_CLASSNAME
+} from '@altshelf/ui/lib/overlay'
+import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot='alert-dialog' {...props} />
+/** Shared with `ResponsiveAlertDialog`, which asks the same question through a dialog that can present as a sheet. */
+const ALERT_CONTENT_CLASSNAME = cn(
+  'group/alert-dialog-content fixed top-1/2 start-1/2 z-50 flex max-h-[calc(100dvh-var(--spacing)*8)] w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-4xl p-6 text-popover-foreground outline-none material-glass-thick data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md',
+  OVERLAY_ZOOM_CLASSNAME,
+  OVERLAY_UNDER_CLASSNAME
+)
+const ALERT_TITLE_CLASSNAME =
+  'text-lg font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2'
+const ALERT_DESCRIPTION_CLASSNAME =
+  'text-sm text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground'
+
+function AlertDialog(props: React.ComponentProps<typeof AlertDialogPrimitive>) {
+  const body = useBody()
+
+  return <AlertDialogPrimitive container={body ?? null} {...props} />
 }
 
-function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
-  return <AlertDialogPrimitive.Trigger data-slot='alert-dialog-trigger' {...props} />
+function AlertDialogTrigger({
+  render,
+  'data-slot': slot = 'alert-dialog-trigger',
+  ...props
+}: React.ComponentProps<typeof AlertDialogTriggerPrimitive> & SlotProps) {
+  return <AlertDialogTriggerPrimitive render={slotted('button', slot, render)} {...props} />
 }
 
-function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
-  return <AlertDialogPrimitive.Portal data-slot='alert-dialog-portal' {...props} />
-}
-
-function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) {
+function AlertDialogOverlay({
+  className,
+  render,
+  'data-slot': slot = 'alert-dialog-overlay',
+  ...props
+}: React.ComponentProps<typeof AlertDialogBackdrop> & SlotProps) {
   return (
-    <AlertDialogPrimitive.Backdrop
-      data-slot='alert-dialog-overlay'
+    <AlertDialogBackdrop
+      render={slotted('div', slot, render)}
       className={cn(
         OVERLAY_CLASSNAME,
         'isolate duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
@@ -34,27 +67,40 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
 
 function AlertDialogContent({
   className,
+  children,
   size = 'default',
   overlayProps,
+  render,
+  'data-slot': slot = 'alert-dialog-content',
   ...props
-}: AlertDialogPrimitive.Popup.Props & {
-  size?: 'default' | 'sm'
-  /** Passed through to the backdrop, so a nested shell can force its own. See `responsive-alert-dialog`. */
-  overlayProps?: AlertDialogPrimitive.Backdrop.Props
-}) {
+}: Omit<React.ComponentProps<typeof AlertDialogContentPrimitive>, 'children'> &
+  SlotProps & {
+    children?: React.ReactNode
+    size?: 'default' | 'sm'
+    /** Passed through to the backdrop, so a nested question can force its own. */
+    overlayProps?: React.ComponentProps<typeof AlertDialogOverlay> | undefined
+  }) {
+  if (!useBody()) {
+    return null
+  }
+
   return (
-    <AlertDialogPortal>
+    <>
       <AlertDialogOverlay {...overlayProps} />
-      <AlertDialogPrimitive.Popup
-        data-slot='alert-dialog-content'
+      <AlertDialogContentPrimitive
+        render={slotted('div', slot, render)}
         data-size={size}
-        className={cn(
-          'group/alert-dialog-content fixed top-1/2 start-1/2 z-50 grid w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl bg-popover p-6 text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
-          className
-        )}
+        className={cn(ALERT_CONTENT_CLASSNAME, className)}
         {...props}
-      />
-    </AlertDialogPortal>
+      >
+        <div
+          data-slot='alert-dialog-body'
+          className={cn('flex min-h-0 flex-1 flex-col gap-[inherit]', OVERLAY_BODY_CLASSNAME)}
+        >
+          {children}
+        </div>
+      </AlertDialogContentPrimitive>
+    </>
   )
 }
 
@@ -97,14 +143,16 @@ function AlertDialogMedia({ className, ...props }: React.ComponentProps<'div'>) 
   )
 }
 
-function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+function AlertDialogTitle({
+  className,
+  render,
+  'data-slot': slot = 'alert-dialog-title',
+  ...props
+}: React.ComponentProps<typeof AlertDialogTitlePrimitive> & SlotProps) {
   return (
-    <AlertDialogPrimitive.Title
-      data-slot='alert-dialog-title'
-      className={cn(
-        'text-lg font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2',
-        className
-      )}
+    <AlertDialogTitlePrimitive
+      render={slotted('h2', slot, render)}
+      className={cn(ALERT_TITLE_CLASSNAME, className)}
       {...props}
     />
   )
@@ -112,15 +160,14 @@ function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof A
 
 function AlertDialogDescription({
   className,
+  render,
+  'data-slot': slot = 'alert-dialog-description',
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+}: React.ComponentProps<typeof AlertDialogDescriptionPrimitive> & SlotProps) {
   return (
-    <AlertDialogPrimitive.Description
-      data-slot='alert-dialog-description'
-      className={cn(
-        'text-sm text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',
-        className
-      )}
+    <AlertDialogDescriptionPrimitive
+      render={slotted('p', slot, render)}
+      className={cn(ALERT_DESCRIPTION_CLASSNAME, className)}
       {...props}
     />
   )
@@ -134,19 +181,19 @@ function AlertDialogCancel({
   className,
   variant = 'outline',
   size = 'default',
+  render = <Button variant={variant} size={size} />,
+  'data-slot': slot = 'alert-dialog-cancel',
   ...props
-}: AlertDialogPrimitive.Close.Props & Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
-  return (
-    <AlertDialogPrimitive.Close
-      data-slot='alert-dialog-cancel'
-      className={cn(className)}
-      render={<Button variant={variant} size={size} />}
-      {...props}
-    />
-  )
+}: React.ComponentProps<typeof AlertDialogClose> &
+  SlotProps &
+  Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
+  return <AlertDialogClose render={slotted('button', slot, render)} className={cn(className)} {...props} />
 }
 
 export {
+  ALERT_CONTENT_CLASSNAME,
+  ALERT_DESCRIPTION_CLASSNAME,
+  ALERT_TITLE_CLASSNAME,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -156,7 +203,6 @@ export {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogOverlay,
-  AlertDialogPortal,
   AlertDialogTitle,
   AlertDialogTrigger
 }

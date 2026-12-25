@@ -7,7 +7,8 @@
 import { normalizeCategory } from './categories.ts'
 import { parseTint } from './colors.ts'
 import { parseFeedDate } from './dates.ts'
-import type { App, Permissions, Screenshot, Version } from './schema.ts'
+import { type Kind, versionKind } from './kinds.ts'
+import type { App, Patreon, Permissions, Screenshot, Version } from './schema.ts'
 import type { WarningCollector } from './warnings.ts'
 
 export interface NormalizeContext {
@@ -20,14 +21,17 @@ const isObject = (value: unknown): value is Raw => typeof value === 'object' && 
 
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 
+/** A size no number holds exactly is dropped: it is no size, and the database cannot give it back. */
+const exactSize = (value: number): number | undefined => (Number.isSafeInteger(value) ? value : undefined)
+
 /** A size may arrive as a number or as a string of digits; anything else is dropped. */
 function normalizeSize(value: unknown, context: NormalizeContext, path: string): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) {
-    return Math.max(0, Math.trunc(value))
+    return exactSize(Math.max(0, Math.trunc(value)))
   }
   if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
     context.warnings.add('size-string', { path })
-    return Number.parseInt(value.trim(), 10)
+    return exactSize(Number.parseInt(value.trim(), 10))
   }
   return undefined
 }
@@ -67,8 +71,30 @@ const VERSION_KEYS = new Set([
   'buildVersion',
   'sha256',
   'assetURLs',
-  'marketplaceID'
+  'marketplaceID',
+  'kind'
 ])
+
+/**
+ * A marketplace identifier as text. An empty one is none, because it says nothing of the app's kind, and Feather reads it
+ * so too. AltStore and SideStore do not: they ask only whether the key is there, and take an empty one for an identifier.
+ */
+function normalizeMarketplaceID(value: unknown, context: NormalizeContext, path: string): string | undefined {
+  if (typeof value === 'number') {
+    context.warnings.add('marketplace-id-number', { path: `${path}/marketplaceID` })
+    return String(value)
+  }
+  return asString(asString(value)?.trim())
+}
+
+/** What a version says of its own kind. The predecessor spelled PAL "adp". */
+function normalizeKind(value: unknown, context: NormalizeContext): Kind | undefined {
+  const kind = versionKind({ kind: value })
+  if (kind === null && value !== undefined) {
+    context.warnings.add('unknown-key', { detail: 'kind' })
+  }
+  return kind ?? undefined
+}
 
 function normalizeVersion(raw: unknown, context: NormalizeContext, path: string): Version | undefined {
   if (!isObject(raw)) {
@@ -88,11 +114,6 @@ function normalizeVersion(raw: unknown, context: NormalizeContext, path: string)
     if (!VERSION_KEYS.has(key)) {
       context.warnings.add('unknown-key', { detail: key })
     }
-  }
-
-  const marketplaceID = raw['marketplaceID']
-  if (typeof marketplaceID === 'number') {
-    context.warnings.add('marketplace-id-number', { path: `${path}/marketplaceID` })
   }
 
   const result: Version = { version, date, downloadURL, size: size ?? 0 }
@@ -117,13 +138,13 @@ function normalizeVersion(raw: unknown, context: NormalizeContext, path: string)
   if (sha !== undefined) {
     result.sha256 = sha
   }
-  if (typeof marketplaceID === 'number') {
-    result.marketplaceID = String(marketplaceID)
-  } else {
-    const asText = asString(marketplaceID)
-    if (asText !== undefined) {
-      result.marketplaceID = asText
-    }
+  const marketplaceID = normalizeMarketplaceID(raw['marketplaceID'], context, path)
+  if (marketplaceID !== undefined) {
+    result.marketplaceID = marketplaceID
+  }
+  const kind = normalizeKind(raw['kind'], context)
+  if (kind !== undefined) {
+    result.kind = kind
   }
 
   if (isObject(raw['assetURLs'])) {
@@ -295,6 +316,30 @@ function normalizePermissions(raw: Raw, context: NormalizeContext, path: string)
   return { entitlements, privacy }
 }
 
+/** The `patreon` object AltStore documents. An empty one is kept: it says the app is for any paying patron. */
+function normalizePatreon(raw: unknown): Patreon | undefined {
+  if (!isObject(raw)) {
+    return undefined
+  }
+
+  const patreon: Patreon = {}
+  if (typeof raw['pledge'] === 'number' && Number.isFinite(raw['pledge'])) {
+    patreon.pledge = raw['pledge']
+  }
+  const currency = asString(raw['currency'])
+  if (currency !== undefined) {
+    patreon.currency = currency
+  }
+  const benefit = asString(raw['benefit'])
+  if (benefit !== undefined) {
+    patreon.benefit = benefit
+  }
+  if (Array.isArray(raw['tiers'])) {
+    patreon.tiers = raw['tiers'].filter((tier): tier is string => typeof tier === 'string')
+  }
+  return patreon
+}
+
 /** Undocumented localisation keys, inverted from `{key: {locale: text}}` into `{locale: {field: text}}`. */
 const LOCALIZED_KEYS: Record<string, string> = {
   localizedDescriptions: 'description',
@@ -310,7 +355,8 @@ export function normalizeLocalized(
   context: NormalizeContext,
   path: string
 ): Record<string, Record<string, string>> | undefined {
-  const bag: Record<string, Record<string, string>> = {}
+  // A map, because the locales are the feed's own words, and a plain object already answers to some of them.
+  const bag = new Map<string, Record<string, string>>()
   let found = false
 
   for (const [key, field] of Object.entries(LOCALIZED_KEYS)) {
@@ -324,8 +370,7 @@ export function normalizeLocalized(
       if (asText === undefined) {
         continue
       }
-      bag[locale] ??= {}
-      bag[locale][field] = asText
+      bag.set(locale, { ...bag.get(locale), [field]: asText })
     }
   }
 
@@ -333,7 +378,7 @@ export function normalizeLocalized(
     return undefined
   }
   context.warnings.add('localized-keys', { path })
-  return Object.keys(bag).length === 0 ? undefined : bag
+  return bag.size === 0 ? undefined : Object.fromEntries(bag)
 }
 
 const APP_KEYS = new Set([
@@ -360,6 +405,7 @@ const APP_KEYS = new Set([
   'marketplaceID',
   'website',
   'patreonURL',
+  'patreon',
   'minOSVersion',
   'maxOSVersion',
   ...Object.keys(LOCALIZED_KEYS)
@@ -384,6 +430,12 @@ export function normalizeApp(raw: unknown, context: NormalizeContext, path = '')
       context.warnings.add('bundle-id-spelling', { path })
     }
   }
+
+  const trimmed = asString(bundleIdentifier?.trim())
+  if (trimmed !== undefined && trimmed !== bundleIdentifier) {
+    context.warnings.add('bundle-id-spaces', { path })
+  }
+  bundleIdentifier = trimmed
 
   const name = asString(raw['name'])
   if (bundleIdentifier === undefined || name === undefined) {
@@ -422,6 +474,10 @@ export function normalizeApp(raw: unknown, context: NormalizeContext, path = '')
     app.localized = localized
   }
 
+  const marketplaceID = normalizeMarketplaceID(raw['marketplaceID'], context, path)
+  if (marketplaceID !== undefined) {
+    app.marketplaceID = marketplaceID
+  }
   const developerName = asString(raw['developerName'])
   if (developerName !== undefined) {
     app.developerName = developerName
@@ -444,6 +500,14 @@ export function normalizeApp(raw: unknown, context: NormalizeContext, path = '')
   }
   if (typeof raw['beta'] === 'boolean') {
     app.beta = raw['beta']
+  }
+  const patreonURL = asString(raw['patreonURL'])
+  if (patreonURL !== undefined) {
+    app.patreonURL = patreonURL
+  }
+  const patreon = normalizePatreon(raw['patreon'])
+  if (patreon !== undefined) {
+    app.patreon = patreon
   }
 
   return app

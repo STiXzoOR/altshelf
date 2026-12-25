@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
+import { newsTable } from '@altshelf/db/schema/news'
 import { sourceOf } from '@/data/db/source'
 import { seedSource, SLUG, withCatalogDb } from '../../helpers/catalog-db.ts'
 
@@ -24,8 +26,66 @@ describe('sourceOf', () => {
         health: 'healthy',
         appCount: 1,
         featuredApps: ['com.rileytestut.Delta'],
-        feedUrl: `https://stix.example/apps.json`
+        feedUrl: `https://stix.example/apps.json`,
+        hasPalApp: false,
+        hasOtherApp: false,
+        sensitive: false,
+        isSilent: false
       })
+    })
+  })
+
+  it('says when it was last read once it no longer can be, and not when it was last asked', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { status: 'error', lastFetchedAt: new Date('2026-09-03T00:00:00.000Z') })
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'stix.example', at: new Date('2026-09-01T00:00:00.000Z'), status: 'ok' },
+        { sourceId: 'stix.example', at: new Date('2026-09-03T00:00:00.000Z'), status: 'dns' }
+      ])
+
+      expect((await sourceOf(SLUG))?.lastReachedAt).toBe('2026-09-01T00:00:00.000Z')
+    })
+  })
+
+  it('says when it last changed as the newest day it shows one', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, {
+        lastFetchedAt: new Date('2026-12-23T00:00:00.000Z'),
+        lastChangedAt: new Date('2026-09-07T00:00:00.000Z')
+      })
+      const date = new Date('2026-12-21T00:00:00.000Z')
+      await db.insert(newsTable).values({ sourceId: 'stix.example', identifier: 'new', date })
+
+      expect((await sourceOf(SLUG))?.lastChangedAt).toBe(date.toISOString())
+    })
+  })
+
+  it.each([
+    ['failed once after a gap in the runs', 1, '2026-09-07T00:00:00.000Z', false],
+    ['failed twice and answered this week', 2, '2026-12-20T00:00:00.000Z', false],
+    ['failed twice and has not answered for a week', 2, '2026-09-07T00:00:00.000Z', true]
+  ])('says whether it is silent when it %s', async (_case, consecutiveFailures, answered, isSilent) => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, {
+        status: 'error',
+        consecutiveFailures,
+        lastFetchedAt: new Date('2026-12-23T00:00:00.000Z')
+      })
+      await db.insert(fetchLogTable).values({ sourceId: 'stix.example', at: new Date(answered), status: 'ok' })
+
+      expect((await sourceOf(SLUG))?.isSilent).toBe(isSilent)
+    })
+  })
+
+  it('is sensitive when its own feed says so, or a reviewer does', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: [], feedNsfw: true })
+      expect((await sourceOf(SLUG))?.sensitive).toBe(true)
+    })
+
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { flags: ['nsfw'] })
+      expect((await sourceOf(SLUG))?.sensitive).toBe(true)
     })
   })
 

@@ -1,9 +1,12 @@
 import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
+import { appStoreFactsTable } from '@altshelf/db/schema/app-store-facts'
 import { appsTable } from '@altshelf/db/schema/apps'
 import { catalogTable } from '@altshelf/db/schema/catalog'
+import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { type TestDatabase, withTestDb } from '@altshelf/db/test'
+import { saveAppStoreFacts } from '@altshelf/db/write/app-store-facts'
 import { syncRegistry } from '@altshelf/db/write/sync-registry'
 import type { FetchOutcome } from '../src/fetcher.ts'
 import { indexAll, type IndexDeps } from '../src/run.ts'
@@ -71,7 +74,7 @@ const harness = async (
       },
       fetchFeed: async (url, options) => {
         requested.push({ url, etag: options?.etag ?? null })
-        const outcome = outcomes[call] ?? outcomes[outcomes.length - 1]
+        const outcome = outcomes[call] ?? outcomes.at(-1)
         call += 1
         return outcome as FetchOutcome
       }
@@ -91,6 +94,20 @@ describe('indexAll', () => {
       const rows = await db.select().from(sourcesTable)
       expect(rows[0]?.name).toBe('Alpha')
       expect(rows[0]?.appCount).toBe(1)
+    })
+  })
+
+  it('publishes every source when one feed gives a size past what a number holds', async () => {
+    await withTestDb(async (db) => {
+      const odd = feed('Alpha', ['com.a']).replaceAll('"size":1}', '"size":100000000000000000}')
+      expect(odd).toContain('100000000000000000')
+      const test = await harness(db, [entry('alpha'), entry('beta')], [ok(odd), ok(feed('Beta', ['com.b']), 'two')])
+
+      const report = await indexAll(test.deps)
+
+      expect(report.ok).toBe(2)
+      const apps = await db.select().from(catalogTable)
+      expect(apps.map((app) => app.bundleId).toSorted()).toEqual(['com.a', 'com.b'])
     })
   })
 
@@ -184,6 +201,33 @@ describe('indexAll', () => {
       await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])).deps)
       const log = await db.all<[number]>(sql`select count(*) from fetch_log`)
       expect(log[0]?.[0]).toBe(1)
+    })
+  })
+
+  it('keeps ninety days of the log, and each source’s newest answer however old', async () => {
+    await withTestDb(async (db) => {
+      const dead: FetchOutcome = { status: 'error', reason: 'dns', message: 'ENOTFOUND', durationMs: 1 }
+      const test = await harness(db, [entry('silent'), entry('alive')], [dead, ok(feed('Alive', ['com.a']))])
+      const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000)
+      await db.insert(fetchLogTable).values([
+        { sourceId: 'silent.example', at: daysAgo(200), status: 'ok' },
+        { sourceId: 'silent.example', at: daysAgo(150), status: 'unchanged' },
+        { sourceId: 'silent.example', at: daysAgo(120), status: 'dns' },
+        { sourceId: 'silent.example', at: daysAgo(89), status: 'dns' },
+        { sourceId: 'alive.example', at: daysAgo(91), status: 'ok' },
+        { sourceId: 'alive.example', at: daysAgo(90), status: 'ok' }
+      ])
+
+      await indexAll({ ...test.deps, concurrency: 1 })
+
+      const kept = await db.select().from(fetchLogTable).orderBy(fetchLogTable.sourceId, fetchLogTable.at)
+      expect(kept.map((row) => [row.sourceId, row.at, row.status])).toEqual([
+        ['alive.example', daysAgo(90), 'ok'],
+        ['alive.example', NOW, 'ok'],
+        ['silent.example', daysAgo(150), 'unchanged'],
+        ['silent.example', daysAgo(89), 'dns'],
+        ['silent.example', NOW, 'dns']
+      ])
     })
   })
 
@@ -288,6 +332,129 @@ describe('indexAll and the whole catalogue (2026-09-07)', () => {
 
       expect(report.recomputed).toBe(1)
       expect((await db.select().from(catalogTable))[0]?.screenshots).toEqual(SHOT)
+    })
+  })
+})
+
+describe('indexAll and the App Store’s facts', () => {
+  const unchanged: FetchOutcome = { status: 'unchanged', httpStatus: 304, durationMs: 1 }
+
+  it('asks once about every app nobody has checked this week, and recomputes the ones whose genre changed', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a', 'com.b', 'com.c']))])).deps)
+      await saveAppStoreFacts(db, ['com.c'], new Map(), NOW)
+      const asked: (readonly string[])[] = []
+      const lookupAppStore: IndexDeps['lookupAppStore'] = async (bundleIds) => {
+        asked.push(bundleIds)
+        return {
+          answers: new Map([
+            ['com.a', { genre: 'Music', artist: 'Someone' }],
+            ['com.b', null]
+          ]),
+          failures: []
+        }
+      }
+
+      const second = await harness(db, [entry('alpha')], [unchanged])
+      const report = await indexAll({ ...second.deps, lookupAppStore })
+      await indexAll({ ...second.deps, lookupAppStore })
+
+      expect(asked.map((bundleIds) => bundleIds.toSorted())).toEqual([['com.a', 'com.b']])
+      expect(report.recomputed).toBe(1)
+      expect(report.appStore).toEqual({ asked: 2, answered: 2, failures: {} })
+    })
+  })
+
+  it('keeps the last answer and counts each reason when the App Store did not answer', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])).deps)
+      const lastMonth = new Date('2026-08-01T00:00:00Z')
+      const music = { genre: 'Music', artist: 'Someone' }
+      await saveAppStoreFacts(db, ['com.a'], new Map([['com.a', music]]), lastMonth)
+
+      const second = await harness(db, [entry('alpha')], [unchanged])
+      const refused = { reason: 'http-error' as const, message: '403 Forbidden' }
+      const late = { reason: 'timeout' as const, message: 'no response within the deadline' }
+      const report = await indexAll({
+        ...second.deps,
+        lookupAppStore: async () => ({ answers: new Map(), failures: [refused, late, refused] })
+      })
+
+      expect(report.appStore).toEqual({
+        asked: 1,
+        answered: 0,
+        failures: { 'http-error: 403 Forbidden': 2, 'timeout: no response within the deadline': 1 }
+      })
+      expect(await db.select().from(appStoreFactsTable)).toEqual([
+        { bundleId: 'com.a', ...music, checkedAt: lastMonth }
+      ])
+    })
+  })
+
+  it('finishes the run when the lookup throws, and reports the error as our own', async () => {
+    await withTestDb(async (db) => {
+      const test = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']))])
+
+      const report = await indexAll({
+        ...test.deps,
+        lookupAppStore: async () => {
+          throw new TypeError('batch is not iterable')
+        }
+      })
+
+      expect(report.appStore).toEqual({
+        asked: 1,
+        answered: 0,
+        failures: { 'own-error: TypeError: batch is not iterable': 1 }
+      })
+      expect(report.recomputed).toBe(1)
+      expect(await db.select().from(catalogTable)).toHaveLength(1)
+    })
+  })
+})
+
+describe('indexAll and what it recomputes', () => {
+  it('recomputes what the caller names, though no feed changed', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a', 'com.b']))])).deps)
+
+      const unchanged: FetchOutcome = { status: 'unchanged', httpStatus: 304, durationMs: 1 }
+      const second = await harness(db, [entry('alpha')], [unchanged])
+      expect((await indexAll({ ...second.deps, alsoRecompute: ['com.b'] })).recomputed).toBe(1)
+    })
+  })
+
+  // An earlier release kept the spaces, so its snapshot has an app and an address for each spelling.
+  it('makes one app of the spellings an older snapshot holds, and leaves none of their addresses', async () => {
+    await withTestDb(async (db) => {
+      const feeds = [ok(feed('Alpha', [' com.a', 'com.a']), 'hash-two')]
+      const test = await harness(db, [entry('alpha')], feeds)
+      const older = { sourceId: 'alpha.example', name: 'A' }
+      await db.insert(appsTable).values([
+        { ...older, bundleId: ' com.a' },
+        { ...older, bundleId: 'com.a' }
+      ])
+      await db.insert(catalogTable).values([
+        { bundleId: ' com.a', canonicalSourceId: 'alpha.example', name: 'A' },
+        { bundleId: 'com.a', canonicalSourceId: 'alpha.example', name: 'A' }
+      ])
+
+      await indexAll(test.deps)
+
+      expect((await db.select().from(appsTable)).map((row) => row.bundleId)).toEqual(['com.a'])
+      expect((await db.select().from(catalogTable)).map((row) => row.bundleId)).toEqual(['com.a'])
+    })
+  })
+
+  // A dropped app is in no feed any more, so "every bundle id any source carries" does not name it.
+  it('still removes an app its feed dropped when it recomputes the whole catalogue', async () => {
+    await withTestDb(async (db) => {
+      await indexAll((await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a', 'com.b']))])).deps)
+
+      const second = await harness(db, [entry('alpha')], [ok(feed('Alpha', ['com.a']), 'hash-two')])
+      await indexAll({ ...second.deps, recompute: 'all' })
+
+      expect((await db.select().from(catalogTable)).map((row) => row.bundleId)).toEqual(['com.a'])
     })
   })
 })

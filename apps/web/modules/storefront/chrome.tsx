@@ -2,15 +2,22 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Home01Icon, LibraryIcon, News01Icon, Search01Icon, Store01Icon } from '@hugeicons/core-free-icons'
+import { InformationCircleIcon, Layers01Icon, News01Icon, Store01Icon } from '@hugeicons/core-free-icons'
 import { Footer } from '@/components/storefront/footer'
-import { MenuBar } from '@/components/storefront/menu-bar'
-import { StorefrontSidebar } from '@/components/storefront/sidebar'
-import { LOCALE_NAMES } from '@/i18n/names'
+import { OfflineBanner } from '@/components/storefront/offline-banner'
+import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
+import { SidebarPanel } from '@/components/storefront/sidebar-panel'
+import { TabBar } from '@/components/storefront/tab-bar'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
-import { routing } from '@/i18n/routing'
-import { STORE_ICONS } from '@/modules/shell/store-icons'
+import { LANGUAGES } from '@/i18n/routing'
+import { useCategoryGroup } from '@/modules/hub/visible-categories'
+import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
+import { KeepPage } from '@/modules/shell/kept-pages'
+import { Settings } from '@/modules/shell/settings'
+import { useReturnedFocus } from '@/modules/shell/switch-focus'
+import { hubTabs, SEARCH_HREF } from '@/modules/shell/tabs'
+import { useStoreOptions } from '@/modules/shell/use-store-options'
 import { REPOSITORY } from '@/modules/storefront/report'
 
 /**
@@ -18,18 +25,12 @@ import { REPOSITORY } from '@/modules/storefront/report'
  *
  * The hub stays the hub. A developer page on the App Store never replaces the App Store's own sidebar, and a
  * reader who opened a source from the directory could not see where they were once the lockup, the search and
- * every section had become the source's. So the sidebar keeps AltShelf's lockup and its four sections, with
- * Sources current, and lists the source's own pages as a group named for it underneath; the tab bar is the hub's;
- * and the phone's nav bar offers a way back — to the directory from the source's front, and to wherever the page
- * says from its inner pages — as a pushed page has on iOS. The search under the lockup still searches this
- * source's apps, because that is what a reader inside a source is most likely looking for.
+ * every section had become the source's. So the sidebar keeps AltShelf's lockup and its four destinations, with
+ * Sources current, and lists the source's own pages as a group named for it underneath; the tab bars are the hub's.
+ * The search under the lockup still searches this source's apps, because that is what a reader inside a source is most
+ * likely looking for.
  *
- * It is one client component rather than several because the three pieces share one fact: whether the large title
- * has scrolled away. The nav bar takes the title over when it has, and the observer that decides is a hook, so the
- * sentinel and the bar have to sit inside the same boundary. `hero` exists for exactly that — the page hands its
- * large title in, and the sentinel goes directly under it.
- *
- * Everything below the sentinel stays a server component. `children` is rendered on the server and passed through,
+ * The page stays a server component. `hero` and `children` are rendered on the server and passed through,
  * so composing a page inside this costs nothing in the browser bundle.
  */
 type Section = 'home' | 'apps' | 'news'
@@ -40,10 +41,10 @@ interface StorefrontChromeProps {
   sourceName: string
   appCount: number
   section: Section
-  /** The large title block, above the fold and above the sentinel. */
+  /** The large title block, above the fold. */
   hero: React.ReactNode
   /**
-   * The publisher's colour as the `--tint` pair, when the hero carries one, so the nav bar is tinted with it
+   * The publisher's colour as the `--tint` pair, when the hero carries one, for whatever the page draws in it
    * (§19.6). Built on the server by `tintStyle` and handed in as a style: the pair needs the colour library, and
    * a client component that imported it would ship it to every reader.
    */
@@ -54,53 +55,29 @@ interface StorefrontChromeProps {
 export function StorefrontChrome(props: StorefrontChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
+  const guide = useTranslations('guide')
   const t = useTranslations('source')
   const locale = useLocale()
   const pathname = usePathname()
+  const stores = useStoreOptions()
+  useReturnedFocus()
 
   // The App Store's footer rows (§20.5): every locale this deployment serves, as the same page in that language,
   // and the site's own links.
-  const footerLocales = routing.locales.map((code) => ({
-    label: LOCALE_NAMES[code],
+  const footerLocales = LANGUAGES.map((language) => ({
+    label: language.name,
     href: pathname,
-    locale: code,
-    current: code === locale
+    locale: language.locale,
+    current: language.locale === locale
   }))
   const footerLinks = [
     { label: nav('about'), href: '/about' },
     { label: nav('footerGithub'), href: REPOSITORY, external: true }
   ]
 
-  const storeOptions = [
-    { value: 'all', label: preferences('storeAll'), icon: STORE_ICONS.all },
-    { value: 'pal', label: preferences('storePal'), icon: STORE_ICONS.pal },
-    { value: 'classic', label: preferences('storeClassic'), icon: STORE_ICONS.classic },
-    { value: 'sidestore', label: preferences('storeSidestore'), icon: STORE_ICONS.sidestore }
-  ] as const
-
-  // The sidebar's lockup reads "AltShelf for <store>" (§20.5), so the first option needs words that follow "for":
-  // "every store" rather than the sheet's segment "All".
-  const storeMenu = {
-    label: preferences('storeLabel'),
-    connective: preferences('storeConnective'),
-    options: storeOptions.map((option) =>
-      option.value === 'all' ? { ...option, label: preferences('storeAny') } : option
-    )
-  }
-
-  const appearanceOptions = [
-    { value: 'system', label: preferences('appearanceSystem') },
-    { value: 'light', label: preferences('appearanceLight') },
-    { value: 'dark', label: preferences('appearanceDark') }
-  ] as const
-
-  // §7.1 fixes the hub's destinations. Inside a source the reader is in Sources.
-  const items = [
-    { href: '/', label: nav('home'), icon: Home01Icon },
-    { href: '/apps', label: nav('apps'), icon: Search01Icon },
-    { href: '/sources', label: nav('sources'), icon: LibraryIcon, current: true },
-    { href: '/news', label: nav('news'), icon: News01Icon }
-  ]
+  // Inside a source the reader is in Sources, whichever chrome says so.
+  const tabs = hubTabs(nav, 'sources')
+  const search = { href: SEARCH_HREF, label: nav('searchPlaceholder'), current: false }
 
   const home = `/sources/${props.slug}`
   const sections = {
@@ -110,7 +87,7 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
       {
         href: `${home}/apps`,
         label: nav('apps'),
-        icon: Search01Icon,
+        icon: Layers01Icon,
         current: props.section === 'apps',
         badge: t('appCount', { count: props.appCount })
       },
@@ -118,37 +95,50 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
     ]
   }
 
+  const categories = useCategoryGroup()
+
   const sidebar = {
     homeHref: '/',
     name: 'AltShelf',
     navLabel: nav('sections'),
-    items,
+    items: tabs,
     sections,
-    store: storeMenu,
-    appearance: { label: preferences('appearanceLabel'), options: appearanceOptions },
+    store: {
+      label: preferences('storeLabel'),
+      connective: preferences('storeConnective'),
+      options: stores
+    },
+    guide: { href: '/guide', label: guide('title'), icon: InformationCircleIcon },
+    settings: <Settings trigger={<SidebarSettingsRow label={preferences('title')} />} />,
     search: {
       label: nav('searchLabel'),
       placeholder: nav('searchPlaceholder'),
       action: localePath(locale, `${home}/apps`),
       path: `${home}/apps`
-    }
+    },
+    categories
   }
 
   return (
-    <div data-slot='storefront-chrome' style={props.tintStyle}>
+    <div data-slot='storefront-chrome' className='relative isolate bg-background' style={props.tintStyle}>
       <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
-          <MenuBar
-            menuLabel={nav('menu')}
-            homeHref='/'
-            name='AltShelf'
-            drawer={<StorefrontSidebar {...sidebar} variant='drawer' />}
+          <TabBar
+            placement='top'
+            tabs={tabs}
+            search={search}
+            label={nav('tabs')}
+            sidebarToggle={
+              <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')} closeLabel={preferences('close')}>
+                <StorefrontSidebar {...sidebar} variant='panel' />
+              </SidebarPanel>
+            }
+            className='hidden tablet:flex'
           />
 
-          {/* Positioned and isolated, so the ambient background behind a hero carousel measures itself against the
-              column and its negative z-index stays under the column's content. */}
-          <main id='main' className='relative isolate flex-1'>
+          <main id='main' className={CONTENT_CLEARANCE}>
             {props.hero}
+            <OfflineBanner message={nav('offlineBanner')} />
             {props.children}
           </main>
 
@@ -159,8 +149,12 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
             linksLabel={nav('footerLinks')}
             links={footerLinks}
           />
+
+          {/* Last in the document, so a reader reaches the page before the bar under it. */}
+          <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
         </div>
       </StorefrontSidebar>
+      <KeepPage />
     </div>
   )
 }

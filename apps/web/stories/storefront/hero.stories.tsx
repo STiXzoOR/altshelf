@@ -1,16 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { DELTA, DELTA_BETA, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
+import { DELTA, PROVENANCE, STIX } from '@altshelf/constants/test-support/catalog'
 import { Button } from '@altshelf/ui/components/button'
 import { AppIcon } from '@/components/storefront/app-icon'
+import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { Hero } from '@/components/storefront/hero'
-import { Ribbon } from '@/components/storefront/ribbon'
-import { ShareButton } from '@/components/storefront/share-button'
 import { SourceIcon } from '@/components/storefront/source-icon'
 
 /**
- * The product hero at the three sizes. Switch the viewport: a phone stacks the icon row over the actions, a desktop
- * puts the icon beside the words at `min-h-72`. The ground is the publisher's colour through the tint pair, and the
- * artwork is blurred over it.
+ * The product header at the three sizes. A phone stacks the icon over centred words, with Back and the link in its corners;
+ * an iPad and a desktop lay the icon beside them. The field is the icon itself, blurred.
  */
 const meta: Meta<typeof Hero> = {
   title: 'Storefront/Hero',
@@ -20,23 +18,22 @@ const meta: Meta<typeof Hero> = {
     variant: 'app',
     title: DELTA.app.name,
     subtitle: DELTA.app.subtitle,
-    meta: 'Free · AltStore · SideStore · 3 sources',
+    meta: 'AltStore · Riley Testut',
     tint: DELTA.app.tint,
-    art: DELTA.app.screenshots?.[0]?.url,
+    art: DELTA.app.iconUrl,
+    back: { href: '/apps', label: 'Back' },
     icon: <AppIcon app={DELTA.app} size='hero' />,
     actions: (
-      <>
-        <Button variant='tint' size='sm'>
-          Get
-        </Button>
-        <ShareButton
-          tone='tint'
-          url='https://altshelf.app/apps/com.rileytestut.Delta'
-          title='Delta'
-          label='Share'
-          copiedLabel='Link copied'
-        />
-      </>
+      <Button variant='glass' size='pill' className='h-9 min-w-22 text-title-3 desktop:h-9'>
+        Get
+      </Button>
+    ),
+    share: (
+      <CopyLinkButton
+        url='https://altshelf.app/apps/com.rileytestut.Delta'
+        label='Copy link'
+        copiedLabel='Link copied'
+      />
     )
   }
 }
@@ -44,11 +41,11 @@ const meta: Meta<typeof Hero> = {
 export default meta
 type Story = StoryObj<typeof Hero>
 
-/** An app with screenshots: the first one, blurred, is the wash behind the words. */
+/** An app: its icon, blurred, is the field behind the words. */
 export const AnApp: Story = {}
 
-/** An app with only an icon and a pale tint: `tintPair` darkens the ground until white reads on it. */
-export const OnlyAnIcon: Story = {
+/** A pale tint: `tintPair` darkens the ground until white reads on it. */
+export const APaleTint: Story = {
   args: {
     title: PROVENANCE.app.name,
     subtitle: PROVENANCE.app.subtitle,
@@ -58,17 +55,12 @@ export const OnlyAnIcon: Story = {
   }
 }
 
-/** A pre-release build says so beside its name. */
-export const ABeta: Story = {
-  args: { badge: 'Beta', icon: <AppIcon app={DELTA_BETA.app} size='hero' /> }
-}
-
-/** Artwork from a flagged source, blurred until the reader lifts it. Toggle `html[data-nsfw]` to see the control. */
+/** Mature artwork paints nothing on the header; the icon in front keeps its blur and its control. */
 export const Sensitive: Story = {
-  args: { sensitive: true, revealLabel: 'Show this artwork' }
+  args: { sensitive: true, icon: <AppIcon app={{ ...DELTA.app, sensitive: true }} size='hero' /> }
 }
 
-/** A source: the round tile, the trust and health as the meta line, Add and Share, and the ribbon inside the hero. */
+/** A source: its icon's field with its apps' colours over it from the corners, Add and the link. */
 export const ASource: Story = {
   args: {
     variant: 'source',
@@ -77,33 +69,21 @@ export const ASource: Story = {
     meta: 'Developer · Online',
     tint: 'oklch(0.35 0.08 260)',
     art: STIX.iconUrl,
-    icon: <SourceIcon source={STIX} />,
+    icon: <SourceIcon source={STIX} size='hero' className='size-32 tablet:size-40 desktop:size-48.5' />,
     actions: (
-      <>
-        <Button variant='tint' size='sm'>
-          Add to AltStore
-        </Button>
-        <ShareButton
-          tone='tint'
-          url='https://altshelf.app/sources/stix'
-          title='STiX Apps'
-          label='Share'
-          copiedLabel='Link copied'
-        />
-      </>
+      <Button variant='glass' size='pill' className='h-9 min-w-22 text-title-3 desktop:h-9'>
+        Add to AltStore
+      </Button>
     ),
-    ribbon: (
-      <Ribbon
-        onTint
-        items={[
-          { label: 'Apps', value: '42', sub: 'in this source' },
-          { label: 'PAL', value: '12', sub: 'notarised' },
-          { label: 'Sideload', value: '30', sub: 'Classic · SideStore' },
-          { label: 'News', value: '2', sub: 'posts' },
-          { label: 'Updated', value: '2 Sept', sub: '2026' }
-        ]}
+    share: (
+      <CopyLinkButton
+        url='https://altshelf.app/apps/com.rileytestut.Delta'
+        label='Copy link'
+        copiedLabel='Link copied'
       />
-    )
+    ),
+    back: { href: '/sources', label: 'Back' },
+    colours: ['oklch(0.45 0.16 280)', 'oklch(0.6 0.17 25)', 'oklch(0.55 0.12 160)', 'oklch(0.7 0.15 75)']
   }
 }
 

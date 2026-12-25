@@ -6,10 +6,11 @@
   "exports": {
     "./node": "./node.ts",
     "./jsdom": "./jsdom.ts",
+    "./match-media": "./match-media.ts",
     "./setup-jsdom": "./setup-jsdom.ts"
   },
   "scripts": {
-    "typecheck": "tsc --pretty --noEmit"
+    "typecheck": "tsrs --pretty --noEmit"
   },
   "dependencies": {
     "@testing-library/jest-dom": "catalog:",
@@ -19,6 +20,6 @@
   "devDependencies": {
     "@altshelf/typescript-config": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "tsrs": "catalog:"
   }
 }

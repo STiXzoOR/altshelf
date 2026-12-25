@@ -15,10 +15,10 @@
       ]
     },
     {
-      "groupName": "shadcn and base ui",
+      "groupName": "shadcn and ui sdk",
       "matchPackageNames": [
         "shadcn",
-        "@base-ui/react",
+        "@ui-sdk/*",
         "tailwindcss",
         "@tailwindcss/postcss",
         "tw-animate-css",
@@ -47,6 +47,7 @@
         "@lhci/cli"
       ]
     },
+    { "groupName": "type checkers", "matchPackageNames": ["typescript", "tsrs"] },
     { "matchDepTypes": ["devDependencies"], "matchUpdateTypes": ["patch"], "automerge": true }
   ],
   "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] }

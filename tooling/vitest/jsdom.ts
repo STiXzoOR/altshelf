@@ -2,6 +2,15 @@ import type { ViteUserConfig } from 'vitest/config'
 
 type TestConfig = NonNullable<ViteUserConfig['test']>
 
+/**
+ * How long a `findBy*` or a `waitFor` waits, in place of Testing Library's one second.
+ *
+ * A page that streams its whole front takes jsdom two to three seconds to lay out, and a phone sheet's code is loaded
+ * when it is first opened. Four seconds is generous for either and costs a passing test nothing, since the query
+ * resolves the moment the element appears. A setup file passes it to its own workspace's `configure`.
+ */
+export const ASYNC_UTIL_TIMEOUT = 4000
+
 export function jsdomProject(overrides: TestConfig = {}): TestConfig {
   return {
     environment: 'jsdom',

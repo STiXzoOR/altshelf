@@ -1,12 +1,13 @@
 'use client'
 
 import * as React from 'react'
-import { Search01Icon } from '@hugeicons/core-free-icons'
+import { Settings01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs'
 import { useDebounceCallback } from 'usehooks-ts'
+import { LogoMark } from '@altshelf/ui/brand/logo-mark'
+import { Wordmark } from '@altshelf/ui/brand/wordmark'
 import { Icon } from '@altshelf/ui/components/icon'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@altshelf/ui/components/input-group'
 import {
   Sidebar,
   SidebarContent,
@@ -21,22 +22,25 @@ import {
   SidebarProvider
 } from '@altshelf/ui/components/sidebar'
 import { cn } from '@altshelf/ui/lib/utils'
-import type { SegmentedOption } from '@/components/storefront/segmented'
-import { StoreMenu } from '@/components/storefront/store-menu'
-import { ThemeToggle } from '@/components/storefront/theme-toggle'
-import { Wordmark } from '@/components/storefront/wordmark'
-import type { StoreFilter } from '@/hooks/use-store'
+import { IntentLink } from '@/components/storefront/intent-link'
+import { SearchField } from '@/components/storefront/search-field'
+import type { Suggestions } from '@/components/storefront/search-suggestions'
+import { StoreMenu, type StoreMenuOption } from '@/components/storefront/store-menu'
 import { Link, usePathname } from '@/i18n/navigation'
+import type { SegmentedOption } from '@/modules/shell/options'
 
 /**
- * `apps.apple.com`'s navigation, from `sm` (spec §20.5). Below it the phone's bars do this job.
+ * `apps.apple.com`'s navigation in a floating pane of glass, in the macOS Tahoe manner (redesign §7.1).
  *
- * 260px on the sidebar ground with a hairline on its inline end. The header is the lockup — the site's name as a
- * link home, then "for <store> ⌄", which is the App Store's platform switcher with the store filter behind it —
- * and under it the bordered search field. Rows are the App Store's: 32px, rounded at 6, 4px of padding, a 24px box
- * holding a 20px glyph in the key colour, the label at title-3; the selected one sits on the selected ground at
- * medium weight and nothing else changes. Group labels are footnote, semibold, secondary. The foot holds the
- * appearance control.
+ * On a desktop it is the rail beside the page, 12px from the window on every side, and the page's own wash runs under it.
+ * On an iPad the same sidebar fills the panel its top bar opens, which is glass already, so there it draws none. Nothing
+ * inside is glass either: the search field and the rows are plain fills.
+ *
+ * At the head stands the store switcher: the mark and the name as a link home, then "for <store> ⌄", the App Store's
+ * platform switcher with the store filter behind it. Under it the search field, the site's destinations with their glyphs
+ * in the key colour, a source's own pages when the reader is inside one, the categories, and the settings at the foot. A
+ * row is as tall as a pointer needs, and 44px wherever there is a finger, a laptop's touch screen included. The current one is a tenth of the label colour with its
+ * word semibold: every word here reads on the glass over a page of any brightness (the plan's amendment 38).
  *
  * It renders `collapsible="none"`, because a storefront sidebar is always there: there is no trigger to collapse
  * it and no state to remember. The provider is included here rather than left to the app because the primitive
@@ -58,12 +62,9 @@ export interface SidebarNavItem {
   badge?: string
 }
 
-interface SidebarChoice<Value extends string> {
+interface SidebarStore {
   label: string
-  options: readonly SegmentedOption<Value>[]
-}
-
-interface SidebarStore extends SidebarChoice<StoreFilter> {
+  options: readonly StoreMenuOption[]
   /** The word between the site's name and the store's in the lockup: "for". */
   connective?: string | undefined
 }
@@ -76,9 +77,13 @@ interface SidebarSearch {
   action: string
   /** The same route without the prefix, as `usePathname` reports it, so the field knows when it is already there. */
   path: string
+  /** Whether a search sent from here is one of the reader's recent ones. */
+  remembers?: boolean | undefined
+  /** What it suggests as the reader types. Not on the results, which are the suggestions there. */
+  suggestions?: Suggestions | undefined
 }
 
-interface SidebarGroupItems {
+export interface SidebarGroupItems {
   label: string
   items: readonly SidebarNavItem[]
 }
@@ -99,7 +104,6 @@ interface StorefrontSidebarProps {
   items: readonly SidebarNavItem[]
   /** The store filter, as the lockup's menu. */
   store: SidebarStore
-  appearance: SidebarChoice<'system' | 'light' | 'dark'>
   /** The search form under the lockup. */
   search?: SidebarSearch | undefined
   /** One source's own sections, under the primary navigation, when the page is inside that source. */
@@ -107,42 +111,41 @@ interface StorefrontSidebarProps {
   /** The Categories group under the sections. */
   categories?: SidebarGroupItems | undefined
   /**
-   * `rail`, the default: the 260px column beside the page from `sm`, hidden below it. `drawer`: the same column
-   * filling the sheet the phone's menu bar opens, with no page beside it.
+   * `rail`, the default: the pane beside the page, on a desktop alone. `panel`: the same sidebar filling the pane of
+   * glass an iPad's top bar opens, with no page beside it.
    */
-  variant?: 'rail' | 'drawer' | undefined
-  linkHref?: string
-  linkLabel?: string
+  variant?: 'rail' | 'panel' | undefined
+  /** The page that explains the site, at the foot over the settings. */
+  guide?: SidebarNavItem | undefined
+  /** What stands at the foot: the settings, opened by a `SidebarSettingsRow`. */
+  settings: React.ReactNode
   className?: string
 }
 
-/**
- * `.navigation-item`: 32px, `--global-border-radius`'s 6, 4px of padding, 2px between rows. The registry's
- * button is a 36px pill with 12px of padding; every one of those is overridden here rather than by a variant,
- * because the App Store's row is the only row this sidebar draws.
- */
-/** `.navigation-item`: 32px, rounded at 6, 4px of padding, the label at title-3 — and no ground under the pointer,
- * which the App Store's rows do not have; only the selected row is on the accent. */
+/** A destination's row and a smaller one's. The registry sizes every glyph in a row, so the row says its own. */
 const ROW =
-  'h-8 gap-1 rounded-sm p-1 text-title-3 hover:bg-transparent hover:text-sidebar-foreground data-active:hover:bg-sidebar-accent [&_svg]:size-5'
+  'gap-2.5 rounded-xl px-2.5 py-0 text-foreground hover:bg-muted hover:text-foreground active:bg-muted data-active:bg-foreground/10 data-active:font-semibold data-active:text-foreground data-active:hover:bg-foreground/10 any-pointer-coarse:h-11'
+const PRIMARY_ROW = 'h-8.5 text-body [&_svg]:size-4.75'
+const QUIET_ROW = 'h-7.5 text-sm [&_svg]:size-4.25'
 
-/** `.navigation__header` group labels: `--footnote-emphasized` in the secondary label, a hair inside the row. */
-const GROUP_LABEL = 'px-0.5 pt-4.75 pb-1 text-footnote font-semibold text-muted-foreground'
+const GROUP_LABEL = 'truncate px-2.5 pb-1 text-footnote font-semibold text-foreground/75'
 
 /**
  * A list of section links. A `nav` landmark where the group is one of the page's navigations, and a plain group
- * for a source's own sections: the phone's nav bar is already the landmark named for the source, and two
- * landmarks with one name is an axe failure and a reader's confusion.
+ * for a source's own sections, which are part of where the reader is and not a second navigation.
  */
 interface NavGroupProps {
   label: string
   items: readonly SidebarNavItem[]
   /** `false` for a group that must not be a landmark of its own. */
   landmark?: boolean
+  /** The site's own destinations, prefetched on sight. A longer list waits for the reader to reach a row. */
+  primary?: boolean
 }
 
 function NavGroup(props: NavGroupProps) {
   const Group = props.landmark === false ? 'div' : 'nav'
+  const Row = props.primary === true ? Link : IntentLink
 
   return (
     <Group aria-label={props.label}>
@@ -150,29 +153,29 @@ function NavGroup(props: NavGroupProps) {
         {props.items.map((item) => (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
-              render={<Link href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
+              render={<Row href={item.href} aria-current={item.current === true ? 'page' : undefined} />}
               isActive={item.current === true}
-              className={ROW}
+              className={cn(ROW, props.primary === true ? PRIMARY_ROW : QUIET_ROW)}
             >
-              {/* `.navigation-item__icon`: a 24px box, the glyph 20 wide in the key colour. apps.apple.com's
-                  glyphs are filled; the heavier stroke is the nearest an outline set gets. */}
-              <span data-slot='sidebar-glyph' className='flex size-6 shrink-0 items-center justify-center'>
-                <Icon icon={item.icon} size={20} strokeWidth={2} className='text-primary' />
-              </span>
+              {/* apps.apple.com's glyphs are filled; the heavier stroke is the nearest an outline set gets. */}
+              <Icon
+                icon={item.icon}
+                strokeWidth={props.primary === true ? 2 : 1.7}
+                className={props.primary === true ? 'text-primary' : 'text-muted-foreground'}
+              />
               <span>{item.label}</span>
             </SidebarMenuButton>
-            {item.badge === undefined ? null : <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
+            {item.badge === undefined ? null : (
+              <SidebarMenuBadge className='inset-y-0 h-full pe-1.5 text-foreground/75 peer-data-[size=default]/menu-button:top-0'>
+                {item.badge}
+              </SidebarMenuBadge>
+            )}
           </SidebarMenuItem>
         ))}
       </SidebarMenu>
     </Group>
   )
 }
-
-/** `false` on the server and during hydration, `true` once the client has taken over: the store never changes. */
-const subscribe = () => () => {}
-const onClient = () => true
-const onServer = () => false
 
 /** How long the field waits after a keystroke before the address changes: the browse page's own 150ms. */
 const SEARCH_DEBOUNCE_MS = 150
@@ -181,46 +184,25 @@ interface SearchFormProps {
   search: SidebarSearch
 }
 
-interface SearchFieldProps {
+interface SidebarSearchFieldProps extends Pick<
+  React.ComponentProps<typeof SearchField>,
+  'defaultValue' | 'inputRef' | 'suggestions' | 'onChange' | 'onSubmit'
+> {
   search: SidebarSearch
-  /** The query the field opens with, on the results route. */
-  defaultValue?: string | undefined
-  onChange?: ((value: string) => void) | undefined
-  onSubmit?: ((event: React.FormEvent<HTMLFormElement>) => void) | undefined
 }
 
-/** The form and its field: `.search-input`, white, a hairline border, rounded at 4, 32px tall, a 12px glass 10px in. */
-function SearchField(props: SearchFieldProps) {
-  // Written on the form so a test can wait for the field to be listening before it types (`search-field` does the same).
-  const hydrated = React.useSyncExternalStore(subscribe, onClient, onServer)
-
+function SidebarSearchField({ search, ...props }: SidebarSearchFieldProps) {
   return (
-    <form
-      role='search'
-      aria-label={props.search.label}
-      action={props.search.action}
-      method='get'
+    <SearchField
+      {...props}
+      label={search.label}
+      placeholder={search.placeholder}
+      action={search.action}
+      remembers={search.remembers}
+      surface='plain'
       data-slot='sidebar-search'
-      data-hydrated={hydrated ? 'true' : undefined}
-      className='px-6 py-2.75'
-      onSubmit={props.onSubmit}
-    >
-      <InputGroup className='h-8 rounded-xs border-input bg-card'>
-        <InputGroupAddon className='ps-2.5'>
-          <Icon icon={Search01Icon} size={12} strokeWidth={2} className='text-foreground/65' />
-        </InputGroupAddon>
-        <InputGroupInput
-          type='search'
-          name='q'
-          aria-label={props.search.label}
-          placeholder={props.search.placeholder}
-          autoComplete='off'
-          defaultValue={props.defaultValue}
-          onChange={props.onChange === undefined ? undefined : (event) => props.onChange?.(event.currentTarget.value)}
-          className='h-full text-callout placeholder:text-foreground/55'
-        />
-      </InputGroup>
-    </form>
+      className='px-3.5'
+    />
   )
 }
 
@@ -234,20 +216,44 @@ function SearchField(props: SearchFieldProps) {
  * and the sidebar sits on all of them. Only the results route mounts it.
  */
 function LiveSearchForm(props: SearchFormProps) {
-  // The page goes with the query: page three of the old search is not page three of the new one.
+  // The page goes with the query: page three of the old search is not page three of the new one. The kind that was chosen
+  // over the results outlives a changed word, and goes with the last one.
   const [state, setState] = useQueryStates(
-    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1) },
+    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1), show: parseAsString },
     { history: 'push' }
   )
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  /** The last words this field put in the address, or took from it. */
+  const written = React.useRef(state.q)
   // A keystroke is shallow: the island reads the address and fetches. Clearing is not: a reader who arrived at
   // `?q=…` was never handed the shelves, and only the server can render them (2026-09-07).
-  const setQuery = (value: string | null) =>
-    setState({ q: value, page: null }, value === null ? { shallow: false } : {})
+  const setQuery = (value: string | null) => {
+    written.current = value ?? ''
+
+    return value === null
+      ? setState({ q: null, page: null, show: null }, { shallow: false })
+      : setState({ q: value, page: null })
+  }
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
+  const cancel = search.cancel
+
+  // Back and Forward change the address under the field, which has the focus still. The words in it are the reader's own
+  // until then, so nothing else writes there.
+  React.useEffect(() => {
+    if (state.q === written.current) {
+      return
+    }
+    written.current = state.q
+    cancel()
+    if (inputRef.current !== null) {
+      inputRef.current.value = state.q
+    }
+  }, [state.q, cancel])
 
   return (
-    <SearchField
+    <SidebarSearchField
       search={props.search}
+      inputRef={inputRef}
       defaultValue={state.q}
       onChange={search}
       onSubmit={(event) => {
@@ -270,51 +276,82 @@ function SearchForm(props: SearchFormProps) {
   const pathname = usePathname()
 
   if (pathname !== props.search.path) {
-    return <SearchField search={props.search} />
+    return <SidebarSearchField search={props.search} suggestions={props.search.suggestions} />
   }
 
   return (
-    <React.Suspense fallback={<SearchField search={props.search} />}>
+    <React.Suspense fallback={<SidebarSearchField search={props.search} />}>
       <LiveSearchForm search={props.search} />
     </React.Suspense>
   )
 }
 
-export function StorefrontSidebar(props: StorefrontSidebarProps) {
+interface SidebarSettingsRowProps extends Omit<React.ComponentProps<typeof SidebarMenuButton>, 'children'> {
+  label: string
+}
+
+/** The last row. What opens the settings hands it its behaviour, so it passes that on. */
+export function SidebarSettingsRow({ label, className, ...props }: SidebarSettingsRowProps) {
   return (
-    // The registry's provider is the viewport's height; inside a drawer that starts under the 44px bar it is the
-    // drawer's, or the appearance control at its foot sits below the screen's edge (2026-09-07).
-    <SidebarProvider className={props.variant === 'drawer' ? 'h-full min-h-0' : undefined}>
+    <SidebarMenuButton
+      type='button'
+      {...props}
+      // Its own name and not the trigger's, for the focus to find it after a store switch.
+      data-slot='sidebar-settings-row'
+      className={cn(ROW, QUIET_ROW, className)}
+    >
+      <Icon icon={Settings01Icon} strokeWidth={1.7} className='text-muted-foreground' />
+      <span>{label}</span>
+    </SidebarMenuButton>
+  )
+}
+
+const SHELL = {
+  // 236px and its two margins are the 260 of `--dock`. Over the page, whose own controls are positioned as well.
+  rail: 'sticky top-3 z-40 m-3 hidden h-[calc(100dvh-var(--spacing)*6)] w-59 shrink-0 self-start rounded-3xl material-bar desktop:flex',
+  // The pane starts 12px down, under an iPad's clock, and its first row 8 below that.
+  panel: 'flex h-full w-full bg-transparent pt-[max(var(--spacing)*4,calc(env(safe-area-inset-top)-var(--spacing)))]'
+}
+
+export function StorefrontSidebar(props: StorefrontSidebarProps) {
+  const variant = props.variant ?? 'rail'
+
+  return (
+    // The registry's provider is the screen's height, which is more than a panel's.
+    <SidebarProvider className={cn(variant === 'panel' && 'h-full min-h-0')}>
       <Sidebar
         collapsible='none'
         data-slot='storefront-sidebar'
-        className={cn(
-          props.variant === 'drawer'
-            ? 'flex h-full w-full'
-            : 'sticky top-0 hidden h-dvh w-65 shrink-0 self-start border-e border-sidebar-border sm:flex',
-          props.className
-        )}
+        className={cn('gap-4.5 pt-4 pb-3.5 text-foreground', SHELL[variant], props.className)}
       >
-        {/* `.navigation__header`: a 55px lockup row, then the search in an 11px band, in the App Store's 25px inset. */}
-        <SidebarHeader data-slot='sidebar-lockup' className='h-13.75 justify-center gap-0 px-6 py-0'>
-          <div className='flex min-w-0 flex-wrap items-baseline gap-x-1.5'>
-            {/* Named explicitly: the lockup splits the name across two elements, and an accessible-name
-                computation joins those without the space between them. */}
-            <Link href={props.homeHref} aria-label={props.name} className='inline-flex items-baseline'>
-              <Wordmark name={props.name} />
-            </Link>
-            <StoreMenu label={props.store.label} connective={props.store.connective} options={props.store.options} />
-          </div>
+        <SidebarHeader data-slot='sidebar-lockup' className='items-start gap-0.5 px-3.5 py-0'>
+          {/* Named here, once: the mark and the word are both pictures. */}
+          <Link
+            href={props.homeHref}
+            aria-label={props.name}
+            className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring any-pointer-coarse:min-h-11'
+          >
+            <LogoMark size={28} />
+            {/* 20px type, as approved: the outline is 0.76 of its em. */}
+            <Wordmark className='h-3.75' />
+          </Link>
+          {/* Under the name, past the mark. */}
+          <StoreMenu
+            label={props.store.label}
+            connective={props.store.connective}
+            options={props.store.options}
+            className='ms-11 max-w-[calc(100%-var(--spacing)*11)]'
+          />
         </SidebarHeader>
 
         {props.search === undefined ? null : <SearchForm search={props.search} />}
 
-        <SidebarContent className='gap-0 px-6 pt-2.25'>
-          <NavGroup label={props.navLabel} items={props.items} />
+        <SidebarContent className='gap-4.5 px-3.5'>
+          <NavGroup label={props.navLabel} items={props.items} primary />
 
           {props.sections === undefined ? null : (
             <SidebarGroup data-slot='sidebar-sections' className='p-0'>
-              <div data-slot='sidebar-group-label' className={cn(GROUP_LABEL, 'truncate')}>
+              <div data-slot='sidebar-group-label' className={GROUP_LABEL}>
                 {props.sections.label}
               </div>
               <SidebarGroupContent>
@@ -323,7 +360,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
             </SidebarGroup>
           )}
 
-          {props.categories === undefined ? null : (
+          {props.categories === undefined || props.categories.items.length === 0 ? null : (
             <SidebarGroup data-slot='sidebar-categories' className='p-0'>
               <div data-slot='sidebar-group-label' className={GROUP_LABEL}>
                 {props.categories.label}
@@ -335,18 +372,11 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           )}
         </SidebarContent>
 
-        <SidebarFooter className='gap-3 px-6 pb-5'>
-          <ThemeToggle label={props.appearance.label} options={props.appearance.options} />
-          {props.linkHref === undefined || props.linkLabel === undefined ? null : (
-            // The project's own site, which is off this app: an anchor rather than a route.
-            <a
-              href={props.linkHref}
-              rel='noopener noreferrer'
-              className='text-callout text-muted-foreground hover:text-primary'
-            >
-              {props.linkLabel}
-            </a>
+        <SidebarFooter data-slot='sidebar-settings' className='gap-0.5 px-3.5 py-0'>
+          {props.guide === undefined ? null : (
+            <NavGroup label={props.guide.label} items={[props.guide]} landmark={false} />
           )}
+          {props.settings}
         </SidebarFooter>
       </Sidebar>
       {props.children}

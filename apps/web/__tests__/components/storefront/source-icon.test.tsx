@@ -21,20 +21,37 @@ describe('source-icon', () => {
     )
   })
 
-  it('is round, and shows the initial under the artwork', () => {
+  it('is a squircle as an app’s icon is, never a circle, and shows the initial under the artwork', () => {
     const view = render(<SourceIcon source={STIX} />)
 
-    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('rounded-full', 'bg-muted')
+    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('rounded-icon', 'bg-muted')
+    expect(view.container.querySelector('[data-slot="source-icon"]')).not.toHaveClass('rounded-full')
     expect(view.container.querySelector('[data-slot="source-icon-fallback"]')?.textContent).toBe('S')
   })
 
-  it('hides itself once it has failed to load, so the disc and the initial under it show in every browser', () => {
+  it('hides itself once it has failed to load, so the tile and the initial under it show in every browser', () => {
     const view = render(<SourceIcon source={STIX} />)
     const image = view.container.querySelector('[data-slot="source-icon-image"]')
 
     expect(image).toHaveClass('data-broken:invisible')
     expect(image).not.toHaveAttribute('data-initial')
     expect(image).not.toHaveClass('before:bg-muted', 'after:content-[attr(data-initial)]')
+  })
+
+  it('takes the initial away once the picture is there, which may be see-through', () => {
+    const view = render(<SourceIcon source={STIX} />)
+
+    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('group/icon')
+    expect(view.container.querySelector('[data-slot="source-icon-fallback"]')).toHaveClass(
+      'group-has-[img[data-loaded]:not([data-broken])]/icon:invisible'
+    )
+  })
+
+  it('shows the initial of a mature source and asks for no picture, since nothing here lifts a blur', () => {
+    const view = render(<SourceIcon source={{ ...STIX, sensitive: true }} />)
+
+    expect(view.container.querySelector('img')).toBeNull()
+    expect(view.container.querySelector('[data-slot="source-icon-fallback"]')?.textContent).toBe('S')
   })
 
   it('asks the optimiser for the size it is painted at: the chart card box for a tile, 194 for the hero', () => {

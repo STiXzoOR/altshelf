@@ -1,9 +1,11 @@
 import { cn } from '@altshelf/ui/lib/utils'
-import { Link } from '@/i18n/navigation'
+import { IntentLink } from '@/components/storefront/intent-link'
+import { LocaleLink } from '@/components/storefront/locale-link'
 
 /**
- * `apps.apple.com`'s footer (spec §20.5), from `sm`, where the sidebar is: a phone has the settings sheet instead,
- * which is where the App Store puts the same information, and a footer under a tab bar is a footer nobody reaches.
+ * `apps.apple.com`'s footer (spec §20.5), on a desktop, where the sidebar is: an iPhone and an iPad have the settings
+ * sheet instead, which is where the App Store puts the same information, and a footer under a tab bar is one nobody
+ * reaches.
  *
  * Three rows on the footer ground at callout size in the secondary label: the locales first, each entry parted
  * from the next by a hairline; the line of small print; the links. Every word is a prop (§18), and the rows a
@@ -52,7 +54,10 @@ export function Footer(props: FooterProps) {
   return (
     <footer
       data-slot='footer'
-      className={cn('hidden bg-footer px-6 py-8 text-callout text-muted-foreground sm:block lg:px-10', props.className)}
+      className={cn(
+        'hidden bg-footer px-(--gutter) py-8 text-callout text-muted-foreground desktop:block',
+        props.className
+      )}
     >
       {hasLocales ? (
         <ul data-slot='footer-locales' aria-label={props.localesLabel} className={cn(ROW, 'mb-4')}>
@@ -60,14 +65,14 @@ export function Footer(props: FooterProps) {
             <li key={locale.href + (locale.locale ?? '')} className={ENTRY}>
               {/* The current language is marked in data rather than `aria-current`: the page is current in one
                   language only, and a reader's "current page" is the section the sidebar already marks. */}
-              <Link
+              <LocaleLink
                 href={locale.href}
                 data-current={locale.current === true ? 'true' : undefined}
                 className='hover:text-foreground data-[current=true]:text-foreground'
-                {...(locale.locale === undefined ? {} : { locale: locale.locale })}
+                {...(locale.locale === undefined ? {} : { locale: locale.locale, lang: locale.locale })}
               >
                 {locale.label}
-              </Link>
+              </LocaleLink>
             </li>
           ))}
         </ul>
@@ -84,9 +89,9 @@ export function Footer(props: FooterProps) {
                   {link.label}
                 </a>
               ) : (
-                <Link href={link.href} className='hover:text-foreground'>
+                <IntentLink href={link.href} className='hover:text-foreground'>
                   {link.label}
-                </Link>
+                </IntentLink>
               )}
             </li>
           ))}

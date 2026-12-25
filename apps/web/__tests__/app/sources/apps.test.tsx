@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { Listing } from '@altshelf/constants/catalog'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
-import AppsPage, { generateMetadata } from '@/app/[locale]/(hub)/sources/[slug]/apps/page'
+import AppsPage, { generateMetadata } from '@/app/[locale]/[store]/(hub)/sources/[slug]/apps/page'
 import { expectNotFound, NOTHING, resetCatalog, SLUG, stubCatalog } from '../../helpers/catalog'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
@@ -16,10 +16,13 @@ vi.mock('@/data/repository', async () => {
 
 const LOCALE = 'en-GB'
 
-const params = (slug = SLUG) => ({
-  params: Promise.resolve({ locale: LOCALE, slug }),
+const params = (slug = SLUG, store = 'all') => ({
+  params: Promise.resolve({ locale: LOCALE, store, slug }),
   searchParams: Promise.resolve({})
 })
+
+/** What the page's status regions say. The chrome has one of its own, for a lost network. */
+const statuses = () => screen.getAllByRole('status').map((region) => region.textContent)
 
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
@@ -35,11 +38,19 @@ describe("a source's apps", () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
   })
 
-  it("keeps 20px between lockups from lg, as the App Store's room does", async () => {
+  it('says whose apps they are, and leads back to the source', async () => {
+    const view = render(await AppsPage(params()), { device: 'phone' })
+    const title = view.container.querySelector<HTMLElement>('[data-slot="page-title"]')!
+
+    expect(title.querySelector('[data-slot="page-title-eyebrow"]')).toHaveTextContent('STiX Apps')
+    expect(within(title).getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/sources/${SLUG}`)
+  })
+
+  it('keeps 28px between the columns of lockups, and no gap between rows the hairlines already part', async () => {
     const view = render(await AppsPage(params()))
 
-    expect(view.container.querySelector('[data-slot="app-list"]')).toHaveClass('lg:gap-x-5')
-    expect(view.container.querySelector('[data-slot="app-list"]')).not.toHaveClass('lg:gap-x-10')
+    expect(view.container.querySelector('[data-slot="lockup-list"]')).toHaveClass('sm:gap-x-7')
+    expect(view.container.querySelector('[data-slot="lockup-list"]')).not.toHaveClass('gap-2', 'lg:gap-y-6')
   })
 
   it('lists every app the source carries', async () => {
@@ -65,7 +76,7 @@ describe("a source's apps", () => {
 
   it('says what it lists and whose it is', async () => {
     const metadata = await generateMetadata(params())
-    expect(metadata.title).toBe('Apps')
+    expect(metadata.title).toBe('Apps from STiX Apps')
     expect(metadata.alternates?.canonical).toBe(`/sources/${SLUG}/apps`)
   })
 })
@@ -73,7 +84,7 @@ describe("a source's apps", () => {
 /** Milestone 4b (§19.7): the list searches in place, through the address, without a request. */
 describe("a source's apps, searched in place", () => {
   const withQuery = (q: string) => ({
-    params: Promise.resolve({ locale: LOCALE, slug: SLUG }),
+    params: Promise.resolve({ locale: LOCALE, store: 'all', slug: SLUG }),
     searchParams: Promise.resolve({ q })
   })
 
@@ -90,7 +101,7 @@ describe("a source's apps, searched in place", () => {
     const list = within(screen.getByRole('list', { name: 'Apps' }))
     await waitFor(() => expect(list.getAllByRole('listitem')).toHaveLength(1))
     expect(list.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('1 app')
+    expect(statuses()).toContain('1 app')
   })
 
   it('matches the developer and the subtitle, not only the name', async () => {
@@ -121,6 +132,53 @@ describe("a source's apps, searched in place", () => {
     render(await AppsPage(params()))
 
     expect(screen.getByText('No apps yet')).toBeInTheDocument()
+  })
+
+  it('shows apps of no known kind under a store too, and says that nobody knows', async () => {
+    const unknown = { ...DELTA, kinds: [] }
+    stubCatalog({
+      listings: (_slug: string, store: string) =>
+        Promise.resolve(
+          store === 'all' ? [unknown, { ...unknown, app: { ...DELTA.app, bundleId: 'com.two', name: 'Two' } }] : []
+        )
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')))
+
+    expect(screen.getByText('AltShelf can’t tell which store installs these apps')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+  })
+
+  it('says under the list how many it left out because nobody knows which store installs them', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    const unknown = { ...DELTA, kinds: [], app: { ...DELTA.app, bundleId: 'com.one', name: 'One' } }
+    stubCatalog({
+      listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa, unknown] : [ipa])
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')))
+
+    expect(screen.getByText('AltShelf can’t tell which store installs 1 more')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show every store' })).toBeInTheDocument()
+  })
+
+  it('says nothing of them under a search, whose count is not the source’s', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    const unknown = { ...DELTA, kinds: [], app: { ...DELTA.app, bundleId: 'com.one', name: 'One' } }
+    stubCatalog({
+      listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa, unknown] : [ipa])
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')), { searchParams: 'q=delta' })
+
+    expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+    expect(screen.queryByText(/can’t tell which store installs/)).toBeNull()
+  })
+
+  it('says that nothing is for the reader’s store, and not that nothing was published', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa] : []) })
+    render(await AppsPage(params(SLUG, 'pal')))
+
+    expect(screen.getByText('Nothing here for AltStore PAL')).toBeInTheDocument()
+    expect(screen.queryByText('No apps yet')).toBeNull()
   })
 
   it('has no axe violations', async () => {
@@ -172,7 +230,7 @@ describe('a source with more apps than a page', () => {
     const list = within(screen.getByRole('list', { name: 'Apps' }))
 
     // "entry 0" matches 001 to 099: two pages of them, and the count is all of them.
-    expect(screen.getByRole('status')).toHaveTextContent('99 apps')
+    expect(statuses()).toContain('99 apps')
     expect(list.getAllByRole('listitem')).toHaveLength(60)
     expect(
       within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('link', { name: 'Next' })

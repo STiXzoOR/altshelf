@@ -11,6 +11,7 @@
 import type { Listing } from '@altshelf/constants/catalog'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { appOf, listingsOf, versionsOf } from './db/app.ts'
+import { instantOf } from './db/instant.ts'
 import { newsOf } from './db/news.ts'
 import { sourceOf } from './db/source.ts'
 import type { AppDetail, NewsItem, SourceDetail, VersionView } from './types.ts'
@@ -29,6 +30,8 @@ export interface CatalogRepository {
   app(slug: string, bundleId: string): Promise<AppDetail | null>
   versions(slug: string, bundleId: string): Promise<readonly VersionView[]>
   news(slug: string): Promise<readonly NewsItem[]>
+  /** When the catalogue was last indexed, which says what is pinned; `null` before the first run (ADR 0048). */
+  instant(): Promise<Date | null>
 }
 
 /**
@@ -38,5 +41,12 @@ export interface CatalogRepository {
  * which is earlier than the first page and earlier than the first cache miss.
  */
 export function repository(): CatalogRepository {
-  return { source: sourceOf, listings: listingsOf, app: appOf, versions: versionsOf, news: newsOf }
+  return {
+    source: sourceOf,
+    listings: listingsOf,
+    app: appOf,
+    versions: versionsOf,
+    news: newsOf,
+    instant: instantOf
+  }
 }

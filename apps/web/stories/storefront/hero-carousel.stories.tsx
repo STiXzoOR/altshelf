@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { CLIP, DELTA } from '@altshelf/constants/test-support/catalog'
+import { CLIP, DELTA, LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 
 /**
- * The Apps page's lead: the expanded-media cards as a paged shelf, with the ambient background behind the page's
- * top. The background measures itself against a positioned ancestor, which the decorator supplies as the chrome's
- * `main` does.
+ * The Apps page's lead: the featured apps as editorial cards in a paged strip, over the page wash. The wash measures
+ * against the chrome's root, which the decorator stands in for.
  */
 const meta: Meta<typeof HeroCarousel> = {
   title: 'Storefront/HeroCarousel',
@@ -13,7 +12,7 @@ const meta: Meta<typeof HeroCarousel> = {
   parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
-      <main className='relative isolate px-10 pt-16 pb-10'>
+      <main className='relative isolate px-(--gutter) pt-16 pb-10'>
         <Story />
       </main>
     )
@@ -23,7 +22,11 @@ const meta: Meta<typeof HeroCarousel> = {
     label: 'Featured',
     eyebrowFor: () => 'Featured',
     hrefFor: (bundleId) => `/apps/${bundleId}`,
-    actionLabel: 'View',
+    actionLabel: 'Get',
+    labelWords: LABEL_WORDS,
+    shelfWords: { previous: 'Scroll back', next: 'Scroll forward' },
+    pagesLabel: 'Pages',
+    pageLabel: (page: number) => `Page ${page}`,
     revealLabel: 'Show this artwork'
   }
 }

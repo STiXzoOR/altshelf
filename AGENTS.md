@@ -13,8 +13,9 @@ download link points at a third party. It is also not a moderation platform: the
 
 ## Public surface
 
-The deployed site at `altshelf.app`, its public API route handlers, and two published npm packages —
-`@altshelf/core` (the feed format) and `@altshelf/cli`. Every other workspace is private.
+The deployed site at `altshelf.app`, its public API route handlers, and two packages made to be published to npm —
+`@altshelf/core` (the feed format) and `@altshelf/cli`. Neither has been published yet. Every other workspace is
+private.
 
 Two files are part of the public surface on purpose: `DESIGN.md` is served at `altshelf.app/design.md` and
 `brand.css` beside it, so that an agent or a contributor with no access to this repository can still build something
@@ -62,7 +63,7 @@ already be chosen.
 | `pnpm build` | Turborepo build across the graph. |
 | `pnpm lint:check` / `pnpm lint:fix` | oxlint, with type-aware rules. Only safe fixes are applied. |
 | `pnpm format` / `pnpm format:check` | oxfmt. Skips `AGENTS.md` and `CLAUDE.md` by design. |
-| `pnpm typecheck` | `tsc --noEmit` per workspace, through Turborepo. |
+| `pnpm typecheck` | `tsrs --noEmit` per workspace, through Turborepo. The way back to `tsc` is in `docs/patterns/code-style.md` §12. |
 | `pnpm ui:add <name>` | Add a shadcn component into `packages/ui`. |
 | `pnpm ui:diff` | Report divergence from the shadcn registry. Record intentional drift in `docs/ui-drift`. |
 | `pnpm size-limit` | The bundle guard. |
@@ -75,7 +76,7 @@ already be chosen.
 | Workspace | Holds | Its file |
 | --- | --- | --- |
 | `apps/web` | The Next.js application, the Storybook host, the end-to-end tests and the repository-wide conventions tests. | `apps/web/AGENTS.md` |
-| `packages/ui` | Shared components on Base UI and shadcn Luma, the token stylesheet, the stories. | `packages/ui/AGENTS.md` |
+| `packages/ui` | Shared components on UI SDK and shadcn Luma, the token stylesheet, the stories. | `packages/ui/AGENTS.md` |
 | `packages/core` | The feed format: parsing, schemas, kinds, deep links, permissions, validation. Published. | `packages/core/AGENTS.md` |
 | `packages/cli` | The `altshelf` command line: build, sync, validate, release and the rest of the maintainer tooling. Published. | `packages/cli/AGENTS.md` |
 | `packages/db` | The Drizzle schema, migrations and the repository interface the app reads through. | `packages/db/AGENTS.md` |
@@ -90,7 +91,7 @@ already be chosen.
 1. No barrel files and no `index.*` file anywhere. Every package lists its modules in its `exports` map, and consumers
    deep-import. The only exempt tree is `lint/__tests__/fixtures`.
 2. No `lucide-react`. Icons are Hugeicons, through the wrapper in `packages/ui/src/components/icon.tsx`.
-3. No Radix and no `vaul`. Primitives are Base UI, including phone sheets.
+3. No Radix and no `vaul`. Primitives are UI SDK, including phone sheets, and only `packages/ui` imports it (ADR 0049).
 4. Dependency versions live in the catalog in `pnpm-workspace.yaml` and nowhere else. A manifest says `catalog:`.
 5. A workspace declares only what it imports. A declared dependency with no consumer fails knip.
 6. Tests are not colocated: `__tests__/` mirrors the source tree, end-to-end tests live in `apps/web/__e2e-tests__`.
@@ -112,7 +113,7 @@ Imperative rules with good and bad pairs. Read the relevant one before implement
 - `docs/patterns/code-style.md` — the numbered style contract: naming, imports, props typing, destructuring, bodies,
   hooks, errors and the anti-pattern list. §4 and §5 are lint errors and the plugin cites them by number.
 - `docs/patterns/index-files.md` — the barrel ban, why it exists, and how it is enforced.
-- `docs/patterns/components.md` — Base UI, shadcn, `cn`, `data-slot`, React 19, the icon and primitive bans.
+- `docs/patterns/components.md` — UI SDK, shadcn, `cn`, `data-slot`, React 19, the icon and primitive bans.
 - `docs/patterns/design-system.md` — tokens, the generated design document, the shadcn drift ledger.
 - `docs/patterns/localisation.md` — strings as props, explicit locales, and why publisher text is never translated.
 - `docs/patterns/data.md` — server-first rendering, `use cache` and tags, the repository seam, feed-fetching rules.
@@ -126,5 +127,5 @@ Imperative rules with good and bad pairs. Read the relevant one before implement
 
 `docs/plans/PROGRESS.md` says what is done and what is next; the plan it points at says how. Then `CONTEXT.md` for the
 vocabulary, the spec section that owns your area, the pattern file, and `DESIGN.md` if you are touching an interface.
-`docs/adr/` answers "why is it like this" — twenty-six records, one per decision in the spec's section 0.
+`docs/adr/` answers "why is it like this" — one record per decision in the spec's section 0.
 `CONTRIBUTING.md` covers local setup and how to add a source or a component.

@@ -321,7 +321,8 @@ describe('the submission body', () => {
 - [x] **Step 1:** `pnpm check` && `pnpm test`
 - [x] **Step 2:** `pnpm exec knip`
 - [x] **Step 3:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 4: open the pull request** — `feat(web): milestone 6 phase A — the environment and the GitHub App client`
+- [x] **Step 4: open the pull request** — `feat(web): milestone 6 phase A — the environment and the GitHub App client`.
+      Shipped with the whole milestone as #13, merged 2026-09-04.
 
 ---
 
@@ -556,7 +557,8 @@ describe('submitSource', () => {
 - [x] **Step 3: security review the action** against §12: no secret in a client component, the private key read only
       through `env`, visitor text escaped and quoted, no unbounded fetch.
 - [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(web): milestone 6 phase B — submissions`
+- [x] **Step 5: open the pull request** — `feat(web): milestone 6 phase B — submissions`. Shipped with the whole
+      milestone as #13, merged 2026-09-04.
 
 ---
 
@@ -767,8 +769,9 @@ describe('runDiscovery', () => {
       collections 40, explore.alt.store 67, SideStore 19, awesome-altstore 79 — and no list carried a `blocked` array.
       The two GitHub inputs and the dry run itself need the App's installation token, which this checkout does not hold;
       `pnpm discover --dry-run` with the App's secrets is the maintainer's.
-- [ ] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
-- [ ] **Step 5: open the pull request** — `feat(indexer): milestone 6 phase C — the discovery crawler`.
+- [x] **Step 4:** `pnpm plan:status`, commit the tracker if it changed.
+- [x] **Step 5: open the pull request** — `feat(indexer): milestone 6 phase C — the discovery crawler`. Shipped with the
+      whole milestone as #13, merged 2026-09-04.
 
 ---
 
@@ -878,17 +881,23 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
 
 Both of these open something in the repository, and neither can be proven by a test.
 
-- [ ] **Step 1 — the maintainer's: run `discover.yml` from the Actions tab.** It must open exactly one pull request,
+- [x] **Step 1 — the maintainer's: run `discover.yml` from the Actions tab.** It must open exactly one pull request,
       labelled `source` and `discovery`, containing only sources absent from the registry. §16's acceptance.
-- [ ] **Step 2 — the maintainer's: run it a second time.** It must amend that pull request, not open a second.
-- [ ] **Step 3 — the maintainer's: run `health.yml`.** With nothing failing it opens nothing; seed a failing source and
+- [x] **Step 2 — the maintainer's: run it a second time.** It must amend that pull request, not open a second.
+- [x] **Step 3 — the maintainer's: run `health.yml`.** With nothing failing it opens nothing; seed a failing source and
       confirm the issue appears and then closes on recovery.
-- [ ] **Step 4: record the run URLs** in the Phase D pull request body.
+- [x] **Step 4: record the run URLs** in the Phase D pull request body.
 
 > **The maintainer's, all four.** They need `ALTSHELF_APP_ID`, `ALTSHELF_APP_PRIVATE_KEY` and
 > `ALTSHELF_APP_INSTALLATION_ID` as repository secrets (GitHub refuses names that start with `GITHUB_`), plus
 > `DATABASE_URL` for `health.yml`, none of which exist yet. Both workflows are tested for shape and permissions, and the
 > crawler's run is tested end to end against a fake App.
+
+- Evidence, recorded 2026-10-19: `discover.yml` has run weekly since 2026-09-07, every run successful (first:
+  https://github.com/STiXzoOR/altshelf/actions/runs/34122013459; latest, 2026-10-12:
+  https://github.com/STiXzoOR/altshelf/actions/runs/38269239222), and every run amends the one pull request it opened,
+  #19. `health.yml` opened #17, "Sources failing for 7 days", on 2026-09-05 and closed it on recovery on 2026-10-17. The
+  run links are recorded here rather than in a phase pull request, because the milestone merged as one, #13.
 
 ### Task 17: close the milestone
 
@@ -902,8 +911,9 @@ Both of these open something in the repository, and neither can be proven by a t
 - [x] **Step 4: verify no local path leaked** — `git log -p origin/main..HEAD | grep -nE '/Users/|/home/'` returns
       nothing.
 - [x] **Step 5:** `pnpm plan:status` and commit the tracker.
-- [ ] **Step 6: open the pull request** — `ci: milestone 6 phase D — the discovery and health workflows`, carrying the
-      run URLs and the submitted pull request.
+- [x] **Step 6: open the pull request** — `ci: milestone 6 phase D — the discovery and health workflows`, carrying the
+      run URLs and the submitted pull request. Shipped with the whole milestone as #13, merged 2026-09-04; the run
+      evidence is under Task 16.
 
 ---
 

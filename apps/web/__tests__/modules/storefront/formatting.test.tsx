@@ -28,6 +28,16 @@ describe('the storefront formats through one system', () => {
     expect(screen.getByText('1.1 GB')).toBeInTheDocument()
   })
 
+  it.each([
+    [420_000, '420 kB'],
+    [999_400, '999 kB'],
+    [999_600, '1 MB'],
+    [12, '1 kB']
+  ])('never says that %s bytes are none', (size, words) => {
+    render(<VersionList versions={[{ version: '1.0', size }]} />)
+    expect(screen.getByText(words)).toBeInTheDocument()
+  })
+
   it('stays in megabytes right up to the boundary', () => {
     render(<VersionList versions={[{ version: '1.0', size: 999_000_000 }]} />)
     expect(screen.getByText('999 MB')).toBeInTheDocument()

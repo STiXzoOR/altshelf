@@ -1,67 +1,111 @@
 'use client'
 
 import * as React from 'react'
-import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { ArrowRight01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubTrigger,
+  MenuTrigger
+} from '@ui-sdk/react/menu'
+import { useBody } from '@altshelf/ui/hooks/use-body'
+import { OVERLAY_BODY_CLASSNAME, OVERLAY_ZOOM_CLASSNAME } from '@altshelf/ui/lib/overlay'
+import { type SlotProps, slotted } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
 
-function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
-  return <MenuPrimitive.Root data-slot='dropdown-menu' {...props} />
+function DropdownMenu({
+  // The page behind an open menu keeps its place, and a press on it only closes the menu.
+  modal = true,
+  ...props
+}: React.ComponentProps<typeof Menu>) {
+  const body = useBody()
+
+  return <Menu container={body ?? null} modal={modal} {...props} />
 }
 
-function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
-  return <MenuPrimitive.Portal data-slot='dropdown-menu-portal' {...props} />
-}
-
-function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
-  return <MenuPrimitive.Trigger data-slot='dropdown-menu-trigger' {...props} />
+function DropdownMenuTrigger({
+  render,
+  'data-slot': slot = 'dropdown-menu-trigger',
+  ...props
+}: React.ComponentProps<typeof MenuTrigger> & SlotProps) {
+  return <MenuTrigger render={slotted('button', slot, render)} {...props} />
 }
 
 function DropdownMenuContent({
+  className,
+  children,
   align = 'start',
   alignOffset = 0,
   side = 'bottom',
   sideOffset = 4,
-  className,
+  // UI SDK's own margin is 8.
+  collisionPadding = 5,
+  render,
+  'data-slot': slot = 'dropdown-menu-content',
   ...props
-}: MenuPrimitive.Popup.Props & Pick<MenuPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'>) {
+}: Omit<React.ComponentProps<typeof MenuContent>, 'children'> &
+  SlotProps & {
+    children?: React.ReactNode
+  }) {
+  if (!useBody()) {
+    return null
+  }
+
   return (
-    <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner
-        className='isolate z-50 outline-none'
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-      >
-        <MenuPrimitive.Popup
-          data-slot='dropdown-menu-content'
-          className={cn(
-            'z-50 max-h-(--available-height) w-(--anchor-width) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 text-popover-foreground shadow-lg ring-1 ring-foreground/5 duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-start-2 data-[side=inline-start]:slide-in-from-end-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95 animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground!',
-            className
-          )}
-          {...props}
-        />
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
+    <MenuContent
+      align={align}
+      alignOffset={alignOffset}
+      side={side}
+      sideOffset={sideOffset}
+      collisionPadding={collisionPadding}
+      render={slotted('div', slot, render)}
+      className={cn(
+        'z-50 max-h-(--available-height) w-(--anchor-width) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 text-popover-foreground outline-none material-glass-thick data-closed:overflow-hidden',
+        // A plain fill marks a row, never a second pane, and a word on glass is the label colour whatever it warns of.
+        '**:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground!',
+        OVERLAY_ZOOM_CLASSNAME,
+        className
+      )}
+      {...props}
+    >
+      <div data-slot='dropdown-menu-body' className={OVERLAY_BODY_CLASSNAME}>
+        {children}
+      </div>
+    </MenuContent>
   )
 }
 
-function DropdownMenuGroup({ ...props }: MenuPrimitive.Group.Props) {
-  return <MenuPrimitive.Group data-slot='dropdown-menu-group' {...props} />
+function DropdownMenuGroup({
+  render,
+  'data-slot': slot = 'dropdown-menu-group',
+  ...props
+}: React.ComponentProps<typeof MenuGroup> & SlotProps) {
+  return <MenuGroup render={slotted('div', slot, render)} {...props} />
 }
 
 function DropdownMenuLabel({
   className,
   inset,
+  render,
+  'data-slot': slot = 'dropdown-menu-label',
   ...props
-}: MenuPrimitive.GroupLabel.Props & {
-  inset?: boolean
-}) {
+}: React.ComponentProps<typeof MenuGroupLabel> &
+  SlotProps & {
+    inset?: boolean
+  }) {
   return (
-    <MenuPrimitive.GroupLabel
-      data-slot='dropdown-menu-label'
+    <MenuGroupLabel
+      render={slotted('div', slot, render)}
       data-inset={inset}
       className={cn('px-3 py-2.5 text-xs text-muted-foreground data-inset:ps-9.5', className)}
       {...props}
@@ -73,14 +117,17 @@ function DropdownMenuItem({
   className,
   inset,
   variant = 'default',
+  render,
+  'data-slot': slot = 'dropdown-menu-item',
   ...props
-}: MenuPrimitive.Item.Props & {
-  inset?: boolean
-  variant?: 'default' | 'destructive'
-}) {
+}: React.ComponentProps<typeof MenuItem> &
+  SlotProps & {
+    inset?: boolean
+    variant?: 'default' | 'destructive'
+  }) {
   return (
-    <MenuPrimitive.Item
-      data-slot='dropdown-menu-item'
+    <MenuItem
+      render={slotted('div', slot, render)}
       data-inset={inset}
       data-variant={variant}
       className={cn(
@@ -92,31 +139,35 @@ function DropdownMenuItem({
   )
 }
 
-function DropdownMenuSub({ ...props }: MenuPrimitive.SubmenuRoot.Props) {
-  return <MenuPrimitive.SubmenuRoot data-slot='dropdown-menu-sub' {...props} />
+function DropdownMenuSub(props: React.ComponentProps<typeof MenuSub>) {
+  return <MenuSub {...props} />
 }
 
 function DropdownMenuSubTrigger({
   className,
   inset,
   children,
+  render,
+  'data-slot': slot = 'dropdown-menu-sub-trigger',
   ...props
-}: MenuPrimitive.SubmenuTrigger.Props & {
-  inset?: boolean
-}) {
+}: Omit<React.ComponentProps<typeof MenuSubTrigger>, 'children'> &
+  SlotProps & {
+    children?: React.ReactNode
+    inset?: boolean
+  }) {
   return (
-    <MenuPrimitive.SubmenuTrigger
-      data-slot='dropdown-menu-sub-trigger'
+    <MenuSubTrigger
+      render={slotted('div', slot, render)}
       data-inset={inset}
       className={cn(
-        "flex cursor-default items-center gap-2 rounded-2xl px-3 py-2 text-sm font-medium outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:ps-9.5 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex cursor-default items-center gap-2 rounded-2xl px-3 py-2 text-sm font-medium outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:ps-9.5 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
     >
       {children}
       <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className='rtl:rotate-180 ms-auto' />
-    </MenuPrimitive.SubmenuTrigger>
+    </MenuSubTrigger>
   )
 }
 
@@ -131,10 +182,7 @@ function DropdownMenuSubContent({
   return (
     <DropdownMenuContent
       data-slot='dropdown-menu-sub-content'
-      className={cn(
-        'w-auto min-w-36 rounded-3xl p-1.5 text-popover-foreground shadow-lg ring-1 ring-foreground/5 duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground!',
-        className
-      )}
+      className={cn('w-auto min-w-36', className)}
       align={align}
       alignOffset={alignOffset}
       side={side}
@@ -147,51 +195,69 @@ function DropdownMenuSubContent({
 function DropdownMenuCheckboxItem({
   className,
   children,
+  value,
   checked,
   inset,
+  render,
+  'data-slot': slot = 'dropdown-menu-checkbox-item',
   ...props
-}: MenuPrimitive.CheckboxItem.Props & {
-  inset?: boolean
-}) {
+}: Omit<React.ComponentProps<typeof MenuCheckboxItem>, 'children' | 'value'> &
+  SlotProps & {
+    children?: React.ReactNode
+    /** What the menu tells its ticked items apart by. An item that answers to its own `checked` needs none. */
+    value?: string
+    inset?: boolean
+  }) {
+  const id = React.useId()
+
   return (
-    <MenuPrimitive.CheckboxItem
-      data-slot='dropdown-menu-checkbox-item'
+    <MenuCheckboxItem
+      value={value ?? id}
+      render={slotted('div', slot, render)}
       data-inset={inset}
       className={cn(
         "relative flex cursor-default items-center gap-2.5 rounded-2xl py-2 pe-8 ps-3 text-sm font-medium outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:ps-9.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
-      checked={checked}
+      {...(checked === undefined ? {} : { checked })}
       {...props}
     >
       <span
         className='pointer-events-none absolute end-2 flex items-center justify-center'
         data-slot='dropdown-menu-checkbox-item-indicator'
       >
-        <MenuPrimitive.CheckboxItemIndicator>
+        <MenuItemIndicator>
           <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
-        </MenuPrimitive.CheckboxItemIndicator>
+        </MenuItemIndicator>
       </span>
       {children}
-    </MenuPrimitive.CheckboxItem>
+    </MenuCheckboxItem>
   )
 }
 
-function DropdownMenuRadioGroup({ ...props }: MenuPrimitive.RadioGroup.Props) {
-  return <MenuPrimitive.RadioGroup data-slot='dropdown-menu-radio-group' {...props} />
+function DropdownMenuRadioGroup({
+  render,
+  'data-slot': slot = 'dropdown-menu-radio-group',
+  ...props
+}: React.ComponentProps<typeof MenuRadioGroup> & SlotProps) {
+  return <MenuRadioGroup render={slotted('div', slot, render)} {...props} />
 }
 
 function DropdownMenuRadioItem({
   className,
   children,
   inset,
+  render,
+  'data-slot': slot = 'dropdown-menu-radio-item',
   ...props
-}: MenuPrimitive.RadioItem.Props & {
-  inset?: boolean
-}) {
+}: Omit<React.ComponentProps<typeof MenuRadioItem>, 'children'> &
+  SlotProps & {
+    children?: React.ReactNode
+    inset?: boolean
+  }) {
   return (
-    <MenuPrimitive.RadioItem
-      data-slot='dropdown-menu-radio-item'
+    <MenuRadioItem
+      render={slotted('div', slot, render)}
       data-inset={inset}
       className={cn(
         "relative flex cursor-default items-center gap-2.5 rounded-2xl py-2 pe-8 ps-3 text-sm font-medium outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:ps-9.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -203,19 +269,24 @@ function DropdownMenuRadioItem({
         className='pointer-events-none absolute end-2 flex items-center justify-center'
         data-slot='dropdown-menu-radio-item-indicator'
       >
-        <MenuPrimitive.RadioItemIndicator>
+        <MenuItemIndicator>
           <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
-        </MenuPrimitive.RadioItemIndicator>
+        </MenuItemIndicator>
       </span>
       {children}
-    </MenuPrimitive.RadioItem>
+    </MenuRadioItem>
   )
 }
 
-function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
+function DropdownMenuSeparator({
+  className,
+  render,
+  'data-slot': slot = 'dropdown-menu-separator',
+  ...props
+}: React.ComponentProps<typeof MenuSeparator> & SlotProps) {
   return (
-    <MenuPrimitive.Separator
-      data-slot='dropdown-menu-separator'
+    <MenuSeparator
+      render={slotted('div', slot, render)}
       className={cn('-mx-1.5 my-1.5 h-px bg-border/50', className)}
       {...props}
     />
@@ -242,7 +313,6 @@ export {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,

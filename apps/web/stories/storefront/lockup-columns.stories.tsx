@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { MANY } from '@altshelf/constants/test-support/catalog'
+import { LABEL_WORDS, MANY } from '@altshelf/constants/test-support/catalog'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 
 /**
@@ -14,7 +14,8 @@ const meta: Meta<typeof LockupColumns> = {
     listings: MANY,
     label: 'New and updated',
     getLabel: 'Get',
-    betaLabel: 'Beta',
+    labelWords: LABEL_WORDS,
+    shelfWords: { previous: 'Scroll back', next: 'Scroll forward' },
     hrefFor: (bundleId: string) => `/apps/${encodeURIComponent(bundleId)}`
   }
 }

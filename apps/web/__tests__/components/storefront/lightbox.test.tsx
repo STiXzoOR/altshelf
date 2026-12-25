@@ -29,6 +29,21 @@ describe('lightbox', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Delta screenshot 1')
   })
 
+  it('keeps its control white on black under the pointer and in the focus, over a picture of any colour', () => {
+    render(<Lightbox open onOpenChange={vi.fn()} src='/a.png' alt='Delta screenshot 1' closeLabel='Close' />)
+    const close = screen.getByRole('button', { name: 'Close' })
+
+    expect(close).toHaveClass('text-white', 'hover:text-white', 'hover:bg-black/75', 'dark:hover:bg-black/75')
+    expect(close).toHaveClass('focus-visible:ring-white')
+    expect(close.className).not.toMatch(/hover:bg-muted|ring-ring/)
+  })
+
+  it('has a control that answers a finger over 44px', () => {
+    render(<Lightbox open onOpenChange={vi.fn()} src='/a.png' alt='Delta screenshot 1' closeLabel='Close' />)
+
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('size-8', 'after:absolute', 'after:-inset-1.5')
+  })
+
   it('closes from its own control, in the words it was given', async () => {
     const onOpenChange = vi.fn()
 

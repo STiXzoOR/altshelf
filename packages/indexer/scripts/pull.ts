@@ -10,7 +10,9 @@
  */
 import { writeFileSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
+import { upgradeSnapshot } from '@altshelf/db/snapshot/upgrade'
 import { REPOSITORY } from '../src/github-app.ts'
+import { publishedAsset, type ReleaseAsset } from '../src/published-asset.ts'
 import { snapshotCredential } from '../src/snapshot-credential.ts'
 
 const repository = process.env['ALTSHELF_REPOSITORY'] ?? REPOSITORY
@@ -41,10 +43,10 @@ if (!release.ok) {
   process.exit(1)
 }
 
-const body = (await release.json()) as { assets: { name: string; url: string }[] }
-const asset = body.assets.find((entry) => entry.name === ASSET)
+const body = (await release.json()) as { assets: ReleaseAsset[] }
+const asset = publishedAsset(body.assets, ASSET)
 if (asset === undefined) {
-  process.stderr.write(`the release "${TAG}" carries no ${ASSET}\n`)
+  process.stderr.write(`the release "${TAG}" carries no ${ASSET} that was uploaded whole\n`)
   process.exit(1)
 }
 
@@ -57,5 +59,8 @@ if (!download.ok) {
 
 const bytes = Buffer.from(await download.arrayBuffer())
 writeFileSync(path, bytes)
+
+// The run that wrote it may be older than this checkout, whose pages read columns it did not have.
+upgradeSnapshot(path)
 
 process.stdout.write(`pulled ${ASSET} (${Math.round(bytes.length / 1024)} KB) to ${path}\n`)

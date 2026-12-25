@@ -35,6 +35,15 @@ describe('newsOf', () => {
     })
   })
 
+  it('marks the items of a mature source, whose pictures are blurred', async () => {
+    await withCatalogDb(async (db) => {
+      await seedSource(db, { feedNsfw: true })
+      await seedNews(db, { identifier: 'one' })
+
+      expect((await newsOf(SLUG))[0]?.sensitive).toBe(true)
+    })
+  })
+
   it('returns nothing for a blocked source', async () => {
     await withCatalogDb(async (db) => {
       await seedSource(db, { blocked: true })

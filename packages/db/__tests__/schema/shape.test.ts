@@ -1,8 +1,11 @@
 import { sql } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
+import { appStoreFactsTable } from '../../src/schema/app-store-facts.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { catalogTable } from '../../src/schema/catalog.ts'
+import { categoryOverridesTable } from '../../src/schema/category-overrides.ts'
+import { emulatorOverridesTable } from '../../src/schema/emulator-overrides.ts'
 import { fetchLogTable } from '../../src/schema/fetch-log.ts'
 import { imageHealthTable } from '../../src/schema/image-health.ts'
 import { newsTable } from '../../src/schema/news.ts'
@@ -58,6 +61,7 @@ describe('sources', () => {
       'website',
       'patreon_url',
       'featured_apps',
+      'feed_nsfw',
       'kind',
       'app_count',
       'localized',
@@ -134,7 +138,10 @@ describe('the schema and the SQL that creates it', () => {
         newsTable,
         versionsTable,
         fetchLogTable,
-        imageHealthTable
+        imageHealthTable,
+        categoryOverridesTable,
+        appStoreFactsTable,
+        emulatorOverridesTable
       ]) {
         const name = getTableConfig(table).name
         const info = await db.all<[number, string]>(sql`select cid, name from pragma_table_info(${name})`)

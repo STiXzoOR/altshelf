@@ -70,17 +70,9 @@ describe('app-icon', () => {
     expect(view.container.querySelector('img')?.getAttribute('style')).toContain(DELTA.app.iconBlur)
   })
 
-  it('names the icon for the view transition only when asked to', () => {
-    const named = render(<AppIcon app={DELTA.app} morph />)
-    const plain = render(<AppIcon app={DELTA.app} />)
-
-    expect(iconIn(named.container).style.viewTransitionName).toBeTruthy()
-    expect(iconIn(plain.container).style.viewTransitionName).toBe('')
-  })
-
   it('never puts the bundle identifier where a reader could see it', () => {
-    // Constraint 11. The identifier names the transition, which is a style property, and nothing else.
-    const view = render(<AppIcon app={DELTA.app} morph />)
+    // Constraint 11.
+    const view = render(<AppIcon app={DELTA.app} />)
 
     expect(view.container.textContent).not.toContain(DELTA.app.bundleId)
   })
@@ -94,6 +86,14 @@ describe('app-icon', () => {
     expect(image).toHaveClass('data-broken:invisible')
     expect(image).not.toHaveAttribute('data-initial')
     expect(image).not.toHaveClass('before:bg-muted', 'after:content-[attr(data-initial)]')
+  })
+
+  it('takes the initial away once the picture is there, which may be see-through', () => {
+    const view = render(<AppIcon app={DELTA.app} />)
+
+    expect(view.container.querySelector('[data-slot="app-icon-fallback"]')).toHaveClass(
+      'group-has-[img[data-loaded]:not([data-broken])]/icon:invisible'
+    )
   })
 
   it('has no axe violations', async () => {
@@ -115,7 +115,7 @@ describe('app-icon', () => {
   })
 
   it('wears the iOS mask at every size', () => {
-    for (const size of ['row', 'card', 'hero', 'tile', 'chart'] as const) {
+    for (const size of ['row', 'list', 'card', 'hero', 'tile', 'chart'] as const) {
       const view = render(<AppIcon app={DELTA.app} size={size} />)
 
       expect(iconIn(view.container), size).toHaveClass('rounded-icon')
@@ -136,10 +136,15 @@ describe('app-icon', () => {
 
   it('renders the hero and tile sizes §19.3 measures', () => {
     const hero = render(<AppIcon app={DELTA.app} size='hero' />)
-    // apps.apple.com's product header draws the icon at 194px; a phone keeps 128.
-    expect(iconIn(hero.container)).toHaveClass('size-32', 'lg:size-48.5')
+    // 128 on a phone, 160 on a tablet, 194 on a desktop.
+    expect(iconIn(hero.container)).toHaveClass('size-32', 'tablet:size-40', 'desktop:size-48.5')
     expect(iconIn(hero.container)).not.toHaveClass('lg:size-48')
     hero.unmount()
+
+    const list = render(<AppIcon app={DELTA.app} size='list' />)
+    expect(iconIn(list.container)).toHaveClass('size-14')
+    expect(list.container.querySelector('img')).toHaveAttribute('sizes', '56px')
+    list.unmount()
 
     const tile = render(<AppIcon app={DELTA.app} size='tile' />)
     expect(iconIn(tile.container)).toHaveClass('size-16')

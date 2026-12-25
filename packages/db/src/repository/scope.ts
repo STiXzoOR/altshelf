@@ -41,3 +41,7 @@ export const holds = (column: AnyColumn, value: string): SQL =>
 /** The condition a kinds column meets inside the scope, or nothing at all when there is no scope. */
 export const inScope = (kinds: AnyColumn, scope: StoreScope | undefined): SQL | undefined =>
   scope === undefined || scope.kinds.length === 0 ? undefined : overlaps(kinds, scope.kinds)
+
+/** The same, for a row that has been read. */
+export const isInScope = (kinds: readonly string[], scope: StoreScope | undefined): boolean =>
+  scope === undefined || scope.kinds.length === 0 || kinds.some((kind) => scope.kinds.includes(kind))

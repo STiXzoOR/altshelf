@@ -143,6 +143,45 @@ describe('marketplace-id-number', () => {
     expect(app?.versions[0]?.marketplaceID).toBe('42')
     expect(codes(ctx)).toContain('marketplace-id-number')
   })
+
+  it('does the same to the one of the app', () => {
+    const ctx = context()
+    expect(normalizeApp({ ...base, marketplaceID: 6448391144 }, ctx)?.marketplaceID).toBe('6448391144')
+    expect(codes(ctx)).toContain('marketplace-id-number')
+  })
+})
+
+describe('marketplaceID of an app', () => {
+  it('is kept', () => {
+    const ctx = context()
+    expect(normalizeApp({ ...base, marketplaceID: ' 6448391144 ' }, ctx)?.marketplaceID).toBe('6448391144')
+    expect(codes(ctx)).not.toContain('marketplace-id-number')
+  })
+
+  // Two feeds of the corpus write it so, for an app that is an ipa.
+  it.each(['', ' ', null])('is none when it is empty: %o', (marketplaceID) => {
+    expect(normalizeApp({ ...base, marketplaceID }, context())).not.toHaveProperty('marketplaceID')
+  })
+})
+
+describe('kind of a version', () => {
+  const kindOf = (kind: unknown) => {
+    const ctx = context()
+    const versions = [{ version: '1', date: '2026-09-02T00:00:00.000Z', downloadURL: 'https://e.com/get', kind }]
+    return { kind: normalizeApp({ ...base, versions }, ctx)?.versions[0]?.kind, codes: codes(ctx) }
+  }
+
+  it.each([
+    ['pal', 'pal'],
+    ['adp', 'pal'],
+    ['ipa', 'ipa']
+  ])('is kept when the feed says %s', (said, kind) => {
+    expect(kindOf(said)).toEqual({ kind, codes: [] })
+  })
+
+  it('is dropped, and said to be, when it is no kind there is', () => {
+    expect(kindOf('dmg')).toEqual({ kind: undefined, codes: ['unknown-key'] })
+  })
 })
 
 describe('size-string', () => {
@@ -151,6 +190,18 @@ describe('size-string', () => {
     const app = normalizeApp({ ...base, ...legacy, size: '2048' }, ctx)
     expect(app?.versions[0]?.size).toBe(2048)
     expect(codes(ctx)).toContain('size-string')
+  })
+
+  it.each([[100_000_000_000_000_000], ['100000000000000000'], [1e300], [Number.MAX_SAFE_INTEGER + 1]])(
+    'drops the size %s, which no number holds exactly',
+    (size) => {
+      expect(normalizeApp({ ...base, ...legacy, size }, context())?.versions[0]?.size).toBe(0)
+    }
+  )
+
+  it('keeps the largest size a number holds exactly', () => {
+    const size = Number.MAX_SAFE_INTEGER
+    expect(normalizeApp({ ...base, ...legacy, size }, context())?.versions[0]?.size).toBe(size)
   })
 
   it('drops a size that is not a number at all, rather than guessing', () => {
@@ -268,6 +319,42 @@ describe('localized-keys', () => {
   })
 })
 
+// AltStore documents four optional fields of an app's `patreon` object: `pledge`, a number; `currency`, an ISO code;
+// `benefit`, a campaign benefit's identifier; and `tiers`, a list of tier identifiers. An empty object means every
+// paying patron. Fourteen apps in the corpus carry the object: nine with `pledge`, eight of those with `benefit`,
+// three with `tiers` alone, two empty, and none with `currency`. AltStore's own feed adds an undocumented `hidden`.
+describe('patreon', () => {
+  const patreonOf = (raw: Record<string, unknown>) => normalizeApp({ ...base, ...raw }, context())?.patreon
+
+  it('keeps the terms, without calling the key unknown', () => {
+    const ctx = context()
+    const patreon = { pledge: 3, currency: 'EUR', benefit: '1186336', tiers: ['5007319', '5016009'] }
+    const app = normalizeApp({ ...base, patreon }, ctx)
+    expect(app?.patreon).toEqual(patreon)
+    expect(codes(ctx)).not.toContain('unknown-key')
+  })
+
+  it('keeps an empty object, which asks for any paid pledge', () => {
+    expect(patreonOf({ patreon: {} })).toEqual({})
+  })
+
+  it('drops a field of the wrong type and a field nobody documented', () => {
+    expect(patreonOf({ patreon: { pledge: '3', benefit: '1186336', hidden: true, tiers: [7, '8'] } })).toEqual({
+      benefit: '1186336',
+      tiers: ['8']
+    })
+  })
+
+  it('is absent when the feed gives something that is not an object', () => {
+    expect(patreonOf({ patreon: 'yes' })).toBeUndefined()
+  })
+
+  it('still keeps the link to the campaign beside it', () => {
+    const app = normalizeApp({ ...base, patreonURL: 'https://patreon.com/example', patreon: { pledge: 3 } }, context())
+    expect(app).toMatchObject({ patreonURL: 'https://patreon.com/example', patreon: { pledge: 3 } })
+  })
+})
+
 describe('unknown-key', () => {
   it('reports each distinct key once and drops it', () => {
     const ctx = context()
@@ -291,6 +378,45 @@ describe('bundle-id-spelling', () => {
     const ctx = context()
     expect(normalizeApp({ ...base, bundleID: 'com.other.app' }, ctx)?.bundleIdentifier).toBe('com.example.app')
     expect(codes(ctx)).not.toContain('bundle-id-spelling')
+  })
+})
+
+describe('bundle-id-spaces', () => {
+  it.each([' com.example.app', 'com.example.app ', '  com.example.app\n', '\u00A0com.example.app'])(
+    'reads %j without what is around it, and says so',
+    (bundleIdentifier) => {
+      const ctx = context()
+      expect(normalizeApp({ bundleIdentifier, name: 'Example' }, ctx)?.bundleIdentifier).toBe('com.example.app')
+      expect(codes(ctx)).toContain('bundle-id-spaces')
+    }
+  )
+
+  it('leaves a space inside one, which is what the publisher called it', () => {
+    const ctx = context()
+    expect(normalizeApp({ bundleIdentifier: 'com.example.My App', name: 'Example' }, ctx)?.bundleIdentifier).toBe(
+      'com.example.My App'
+    )
+    expect(codes(ctx)).not.toContain('bundle-id-spaces')
+  })
+
+  it('makes one app of two whose ids differ by a space, and keeps the first', () => {
+    const ctx = context()
+    const apps = normalizeApps(
+      [
+        { bundleIdentifier: ' com.example.app', name: 'First' },
+        { bundleIdentifier: 'com.example.app', name: 'Second' },
+        { bundleIdentifier: 'com.example.app ', name: 'Third' }
+      ],
+      ctx
+    )
+    expect(apps.map((app) => [app.bundleIdentifier, app.name])).toEqual([['com.example.app', 'First']])
+    expect(codes(ctx)).toContain('duplicate-bundle')
+  })
+
+  it('drops an entry whose id is nothing but spaces', () => {
+    const ctx = context()
+    expect(normalizeApp({ bundleIdentifier: '  ', name: 'Example' }, ctx)).toBeUndefined()
+    expect(codes(ctx)).toContain('unusable-app')
   })
 })
 

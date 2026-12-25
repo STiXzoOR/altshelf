@@ -13,6 +13,7 @@ import JSON5 from 'json5'
 import { parseTint } from './colors.ts'
 import { parseFeedDate } from './dates.ts'
 import { FeedError } from './feed-error.ts'
+import { settleKinds } from './kinds.ts'
 import { normalizeApps } from './normalize-app.ts'
 import type { News, Source } from './schema.ts'
 import { normalizeSourceId } from './source-id.ts'
@@ -35,6 +36,9 @@ type Raw = Record<string, unknown>
 const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
+
+/** A bundle identifier that names an app, read as `normalizeApp` reads the app's own: without the spaces around it. */
+const asBundleId = (value: unknown): string | undefined => asString(asString(value)?.trim())
 
 /** Strips a UTF-8 byte-order mark, which several feeds carry and `JSON.parse` refuses. */
 function decode(input: Uint8Array | string): string {
@@ -117,7 +121,7 @@ function normalizeNews(raw: unknown, warnings: WarningCollector): News[] {
     if (url !== undefined) {
       item.url = url
     }
-    const appID = asString(entry['appID'])
+    const appID = asBundleId(entry['appID'])
     if (appID !== undefined) {
       item.appID = appID
     }
@@ -151,6 +155,7 @@ const SOURCE_KEYS = new Set([
   'tintColor',
   'sourceURL',
   'featuredApps',
+  'nsfw',
   'apps',
   'news',
   'userInfo',
@@ -223,6 +228,10 @@ export function parseFeed(input: Uint8Array | string, options: ParseOptions): Pa
     source.patreonURL = patreonURL
   }
 
+  if (typeof raw['nsfw'] === 'boolean') {
+    source.nsfw = raw['nsfw']
+  }
+
   const tint = parseTint(raw['tintColor'])
   if (tint !== null) {
     if (typeof raw['tintColor'] === 'string' && !raw['tintColor'].trim().startsWith('#')) {
@@ -232,7 +241,8 @@ export function parseFeed(input: Uint8Array | string, options: ParseOptions): Pa
   }
 
   if (Array.isArray(raw['featuredApps'])) {
-    const featured = raw['featuredApps'].filter((entry): entry is string => typeof entry === 'string')
+    const named = raw['featuredApps'].map(asBundleId).filter((bundleId) => bundleId !== undefined)
+    const featured = [...new Set(named)]
     if (featured.length > 0) {
       source.featuredApps = featured
     }
@@ -240,7 +250,7 @@ export function parseFeed(input: Uint8Array | string, options: ParseOptions): Pa
 
   return {
     source,
-    apps: normalizeApps(raw['apps'], { warnings }),
+    apps: settleKinds(normalizeApps(raw['apps'], { warnings })),
     news: normalizeNews(raw['news'], warnings),
     warnings: warnings.list()
   }

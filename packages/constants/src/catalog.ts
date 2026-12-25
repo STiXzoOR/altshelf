@@ -10,10 +10,11 @@
  * row on a storefront shows. `Kind` is not restated here — it is `@altshelf/core`'s, because the parser decides
  * what a kind is and a second definition of it would drift silently.
  */
+import type { Label } from '@altshelf/constants/labels'
 import type { Kind } from '@altshelf/core/kinds'
 
 /** A client a visitor can install with. The store switch filters listings by these. */
-export type StoreId = 'pal' | 'classic' | 'sidestore'
+export type StoreId = 'pal' | 'classic' | 'sidestore' | 'feather' | 'livecontainer'
 
 /** One piece of a publisher's artwork. `device` decides which tab of the screenshots component it appears under. */
 export interface Screenshot {
@@ -24,7 +25,7 @@ export interface Screenshot {
 }
 
 export interface AppView {
-  /** Never rendered — it addresses the app in a URL and names its view transition. Constraint 11. */
+  /** Never rendered — it addresses the app in a URL. Constraint 11. */
   bundleId: string
   name: string
   subtitle?: string
@@ -38,16 +39,18 @@ export interface AppView {
   screenshots?: readonly Screenshot[]
   /**
    * A pre-release build. AltStore's own feed lists three apps twice with the same name, and only this tells them
-   * apart, so a row says `Beta` when it is one. Absent means no: the catalogue row has no column for it.
+   * apart, so a row says `Beta` when it is one. It agrees with `labels`, where a catalogue row records it. Absent means no.
    */
   beta?: boolean
   /**
    * The publisher's colour for this app, as canonical oklch. Painted only through the `--tint` pair, on a hero and
-   * on a feature card without artwork (ADR 0040); never on a row.
+   * on an editorial card (ADR 0040); never on a row.
    */
   tint?: string
+  /** What to tell a reader about this copy, in the order to say it: the recommended copy's on the hub (ADR 0047). */
+  labels: readonly Label[]
   /**
-   * Whether a source carrying this app is flagged `nsfw`, so its artwork is blurred until the reader lifts it.
+   * Whether `labels` has `mature`, so its artwork is blurred until the reader lifts it. No other label blurs.
    *
    * On the app rather than on the listing, because the artwork is what is blurred and the artwork belongs to the
    * app. §9 blurs it wherever it appears — a shelf, a search result, a source page — so it travels with the view
@@ -77,8 +80,12 @@ export type Health = 'healthy' | 'degraded' | 'unreachable'
 
 /** One publisher, as the hub knows it. */
 export interface SourceView {
+  /** Everything in it is mature, so its icon is blurred, or its initial stands there where no blur can be lifted. */
+  sensitive?: boolean
   slug: string
   name: string
+  /** The publisher's own line. */
+  subtitle?: string
   iconUrl?: string
   iconHealthy?: boolean
   trust: Trust
@@ -88,20 +95,36 @@ export interface SourceView {
   website?: string
 }
 
+/** What else is in a source, which decides the stores that take it (`canAddSource`). */
+export interface SourceContents {
+  /** Whether any app in it is a PAL app: it carries a marketplace identifier, or it installs as PAL. */
+  hasPalApp: boolean
+  /** Whether any app in it is not. */
+  hasOtherApp: boolean
+}
+
 /**
  * One source that carries a given app, as the canonical app page lists them.
  *
  * `CONTEXT.md`'s canonical listing rule decides which one is canonical; this type records only the answer.
  */
-export interface CarrierView {
+export interface CarrierView extends SourceContents {
   source: SourceView
   /** The version this source offers, already formatted. */
   version?: string
   canonical: boolean
+  /** The labels of this source's copy, which are not the other carriers'. */
+  labels: readonly Label[]
+  /** What this source's copy can be installed by, which need not be what the others' can. */
+  kinds: readonly Kind[]
   /** Where a reader goes to install from this source. */
   installHref: string
   /** The carrier's feed, so a Get on the canonical page can build that carrier's install links. */
   feedUrl: string
+  /** The archive of this carrier's newest version, for a client that takes the app itself. Never rendered. */
+  downloadUrl?: string
+  /** Bytes, of that version. */
+  size?: number
 }
 
 /**
@@ -124,4 +147,6 @@ export interface NewsItemView {
   bundleId?: string
   /** The publisher's colour for this item, as canonical oklch; the card's ground through the `--tint` pair. */
   tint?: string
+  /** Its picture is blurred until the reader asks for it. */
+  sensitive?: true
 }

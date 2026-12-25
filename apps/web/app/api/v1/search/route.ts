@@ -1,21 +1,15 @@
 /**
- * The search endpoint, and the only uncached read on the site.
+ * The search endpoint.
  *
- * §7.2's table: a query string is not a cache tag, so there is no `use cache` here and the edge header is the
- * cache instead. A minute is short enough that a newly indexed app appears quickly and long enough that a burst of
- * identical queries costs one database read.
+ * The full address is the edge's key, so each query is read once per deployment (ADR 0048). A newly indexed app cannot
+ * appear sooner than that: it arrives with the deployment, in the snapshot.
  */
 import type { z } from 'zod'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
-import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
-import {
-  searchQueryFrom,
-  type searchQuerySchema,
-  type SearchResponse,
-  searchResponseSchema
-} from '@/lib/api/search-schema'
-import { toApiListing } from '@/lib/api/views'
+import { apiError, apiJson } from '@/lib/api/respond'
+import { searchQueryFrom, type searchQuerySchema, searchResponseSchema } from '@/lib/api/search-schema'
+import { toSearchResponse } from '@/lib/api/views'
 
 /**
  * The parsed query, with the keys the URL did not carry left off rather than set to `undefined`.
@@ -28,6 +22,7 @@ function asSearchQuery(parsed: z.infer<typeof searchQuerySchema>): SearchQuery {
     q: parsed.q,
     ...(parsed.store === undefined ? {} : { store: parsed.store }),
     ...(parsed.category === undefined ? {} : { category: parsed.category }),
+    ...(parsed.except === undefined ? {} : { except: parsed.except }),
     ...(parsed.source === undefined ? {} : { source: parsed.source }),
     ...(parsed.flags === undefined ? {} : { flags: parsed.flags }),
     ...(parsed.trust === undefined ? {} : { trust: parsed.trust }),
@@ -38,10 +33,6 @@ function asSearchQuery(parsed: z.infer<typeof searchQuerySchema>): SearchQuery {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
   const query = searchQueryFrom(new URL(request.url).searchParams)
   if (!query.success) {
     return apiError('invalid_query', query.error.issues[0]?.message ?? 'The query is not valid.', 400)
@@ -49,13 +40,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const result = await hub().search(asSearchQuery(query.data))
 
-  const body: SearchResponse = {
-    results: result.listings.map(toApiListing),
-    total: result.total,
-    nextOffset: result.nextOffset
-  }
-
   // Validated on the way out, not just typed: the schema is what `/about#api` publishes and what the browse
   // island trusts instead of re-parsing, so a field that stopped being returned has to fail here.
-  return apiJson(searchResponseSchema.parse(body), 'public, s-maxage=60, stale-while-revalidate=300')
+  return apiJson(searchResponseSchema.parse(toSearchResponse(result)))
 }

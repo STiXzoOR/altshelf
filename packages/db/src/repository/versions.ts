@@ -1,7 +1,20 @@
 /** The seam an app's version history is read through. */
 import { and, asc, eq } from 'drizzle-orm'
+import { versionKind } from '@altshelf/core/kinds'
 import type { Db } from '../database.ts'
 import { type VersionRow, versionsTable } from '../schema/versions.ts'
+
+/**
+ * The address of a version's archive, or `null` when the version is not one: a PAL version's address is a directory
+ * only AltStore PAL reads, and an address that says nothing is not worth offering as a file.
+ *
+ * Read off the address as well as the `kind` column, which holds what the feed said, or what its app
+ * settled where the address leaves it open (`settleKinds`), and is empty for most.
+ */
+export function archiveUrl(row: Pick<VersionRow, 'assetUrls' | 'downloadUrl' | 'kind'>): string | null {
+  const kind = versionKind({ kind: row.kind, downloadURL: row.downloadUrl, assetURLs: row.assetUrls ?? undefined })
+  return kind === 'ipa' ? row.downloadUrl : null
+}
 
 export const versions = {
   /**

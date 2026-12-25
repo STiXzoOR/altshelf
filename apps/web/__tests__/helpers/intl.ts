@@ -21,6 +21,20 @@ export const locale: Locale = routing.defaultLocale
 /** The same fixed zone `i18n/request.ts` declares, so a test words an instant as the page will. */
 export const timeZone = 'UTC'
 
+/** What a caller asks `next-intl/server` for: a namespace of the request's locale, or of the one it names itself. */
+type Asked = string | { locale: string; namespace?: string }
+
+const catalogues = import.meta.glob<Record<string, object>>('../../messages/*.json', { eager: true, import: 'default' })
+
+/** A catalogue over the default one, as `i18n/request.ts` lays it. */
+function messagesIn(asked: string): Messages {
+  const translated = catalogues[`../../messages/${asked}.json`] ?? {}
+
+  return Object.fromEntries(
+    Object.entries(messages).map(([namespace, words]) => [namespace, { ...Object(words), ...translated[namespace] }])
+  )
+}
+
 export function serverIntl() {
   return {
     setRequestLocale: () => undefined,
@@ -29,8 +43,18 @@ export function serverIntl() {
     getFormats: async () => formats,
     getNow: async () => new Date(),
     getTimeZone: async () => timeZone,
-    getTranslations: async (namespace?: string) =>
-      createTranslator({ locale, messages, formats, timeZone, ...(namespace === undefined ? {} : { namespace }) }),
+    getTranslations: async (asked?: Asked) => {
+      const spoken = typeof asked === 'object' ? asked.locale : locale
+      const namespace = typeof asked === 'object' ? asked.namespace : asked
+
+      return createTranslator({
+        locale: spoken,
+        messages: messagesIn(spoken),
+        formats,
+        timeZone,
+        ...(namespace === undefined ? {} : { namespace })
+      })
+    },
     getFormatter: async () => createFormatter({ locale, formats, timeZone })
   }
 }

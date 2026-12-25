@@ -23,7 +23,7 @@ async function call<T>(io: Io, method: string, path: string, body?: unknown): Pr
   const response = await io.fetch(url, init)
 
   const text = await response.text()
-  let data: unknown = null
+  let data: unknown
   try {
     data = text === '' ? null : JSON.parse(text)
   } catch {

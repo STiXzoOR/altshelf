@@ -79,7 +79,7 @@ from memory, because a wrong measurement that looks authoritative is worse than 
 
 ```tsx
 // The role, from DESIGN.md's Typography table. A reader looks it up; a reviewer compares it to the App Store.
-<h2 className='text-2xl font-bold lg:text-lg lg:leading-6'>{props.title}</h2>
+<h2 className='text-title-2 font-bold'>{props.title}</h2>
 ```
 
 ### BAD
@@ -105,4 +105,65 @@ the key colour as its default, so a page with no publisher colour shows AltShelf
 
 ```tsx
 <header style={{ backgroundColor: source.tint, color: '#fff' }}>
+```
+
+## The page runs under an iPhone's bars
+
+Safari floats the clock and its address bar over the page, and the page's art goes on under both. It paints a flat strip
+there instead when it finds the wrong thing at an edge of the screen, and only real Safari shows it, on a device or in
+the simulator. Measured on 2026-12-24, on iOS 27.0:
+
+- An open popover does it, even an empty one. UI SDK makes the toasts' region one, so `ToastProvider` takes that away
+  while no sheet, dialog or menu is open. A plain `fixed` element does not do it.
+- A `fixed` element whose own animation has a `translate` does it, even once it is at rest. One that holds still while
+  its content slides does it on the way, and once did it at rest. So the product bar fades in where it stands.
+- Above a page at its top there is only the body's colour, and a colour on `html` is ignored. `PageTop` hands the
+  header's or the wash's top colour to the body as `--page-top`, and `page-edge` turns it back to the ground as the
+  header leaves. An iPad's Safari gives the same colour to its toolbar.
+- A view transition that pictures the page does it for as long as it runs, so a page has none (2026-12-24, iOS 27).
+
+### GOOD
+
+```css
+@keyframes product-bar {
+  from {
+    opacity: 0;
+  }
+}
+```
+
+### BAD
+
+```css
+/* On the fixed element or on what is in it: the page stops at the clock. */
+@keyframes product-bar {
+  from {
+    translate: 0 -100%;
+  }
+}
+```
+
+## The on-screen keyboard is UI SDK's to measure
+
+An iPhone's keyboard does not change `dvh`, and Safari knows neither `interactive-widget` nor `env(keyboard-inset-*)`.
+UI SDK follows `visualViewport` and writes `data-keyboard`, `--keyboard-inset` and `--visual-viewport-*` on a dialog,
+and on the viewport around a sheet. A surface that can hold a field takes its height from those. Seen on iOS 27.0,
+2026-12-24:
+
+- Safari floats its address and the keyboard's own bar between the end of the visual viewport and the keys, about 100px.
+- The arrows of that bar skip a field that is scrolled out of its box, in a plain page as well. A reader scrolls to it.
+- A field that takes the focus while its sheet still rises is scrolled to from the wrong place. Give the sheet
+  `initialFocus='content'` and move the focus in `onOpenChangeComplete`.
+
+### GOOD
+
+```tsx
+<div className='in-data-keyboard:max-h-(--visual-viewport-height)' />
+```
+
+### BAD
+
+```tsx
+// As tall with the keyboard up as without it.
+<div className='max-h-dvh' />
 ```

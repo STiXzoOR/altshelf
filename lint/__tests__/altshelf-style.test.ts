@@ -1,10 +1,9 @@
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const here = path.dirname(fileURLToPath(import.meta.url))
+const here = import.meta.dirname
 const fixtures = path.join(here, 'fixtures')
 const require = createRequire(import.meta.url)
 const oxlintBin = path.join(path.dirname(require.resolve('oxlint/package.json')), 'bin', 'oxlint')
@@ -34,6 +33,12 @@ describe('altshelf-style', () => {
   it('rejects @radix-ui/* and vaul', () => {
     expect(lint('uses-radix.tsx')).toContainEqual(expect.stringContaining('no-radix'))
     expect(lint('uses-vaul.tsx')).toContainEqual(expect.stringContaining('no-radix'))
+  })
+
+  it('rejects @base-ui/react, imported, re-exported and imported dynamically', () => {
+    expect(lint('uses-base-ui.tsx')).toContainEqual(expect.stringContaining('no-radix'))
+    expect(lint('reexports-all-base-ui.ts')).toContainEqual(expect.stringContaining('no-radix'))
+    expect(lint('dynamic-import-base-ui.ts')).toContainEqual(expect.stringContaining('no-radix'))
   })
 
   it('rejects a named re-export of a banned module', () => {

@@ -1,28 +1,55 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
+import { SerwistProvider } from '@serwist/turbopack/react'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { BotIdClient } from 'botid/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
+import { BrokenPictureScript } from '@/components/broken-picture-script'
+import { LaunchScreens } from '@/components/launch-screens'
 import { DeferredImages } from '@/components/storefront/deferred-images'
 import { ThemeProvider } from '@/components/theme-provider'
+import { Toaster } from '@/components/toaster'
 import { routing } from '@/i18n/routing'
 import { siteUrl } from '@/lib/site'
+import { TAB_TITLE } from '@/lib/tab-title'
 import { QueryProvider } from '@/modules/hub/query-provider'
+import { AppUpdate } from '@/modules/shell/app-update'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
+import { TellLanguage } from '@/modules/shell/reader-language'
+import { StoreNews } from '@/modules/shell/store-news'
+import { Get } from '@/modules/storefront/get'
 import '../../styles/globals.css'
 
 export const metadata: Metadata = {
   // What completes a page's canonical link, its preview address and its share image. Next guesses this from Vercel's
   // variables when it is missing, and leaves the canonical relative, so a copy elsewhere would vouch for itself.
   metadataBase: new URL(siteUrl('/')),
-  title: { default: 'AltShelf', template: '%s · AltShelf' },
-  description: 'Every AltStore source, on one shelf.'
+  title: { default: 'AltShelf', template: TAB_TITLE },
+  description: 'Every AltStore source, on one shelf.',
+  // `default` keeps the clock readable in both schemes: `black-translucent` draws it white over a light page. Next writes
+  // `capable` without `apple-`, which iOS wants for the launch screens: `LaunchScreens` has that one.
+  appleWebApp: { capable: true, title: 'AltShelf', statusBarStyle: 'default' }
+}
+
+export const viewport: Viewport = {
+  // The page's own ground, so the browser's bars continue it: one in light, and in dark the desktop's and then black for
+  // everything else, because the first that matches wins. Hex, because the bars are drawn by the browser and not from
+  // the stylesheet.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    {
+      media: '(prefers-color-scheme: dark) and (width >= 1000px) and (hover: hover) and (pointer: fine)',
+      color: '#151515'
+    },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' }
+  ],
+  viewportFit: 'cover'
 }
 
 /**
@@ -59,6 +86,8 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
     <html lang={params.locale} suppressHydrationWarning className='antialiased' data-nsfw={SENSITIVE_MODES[0]}>
       <head>
         <PreferenceScript />
+        <BrokenPictureScript />
+        <LaunchScreens />
         {/* Spec §10: the submit action is checked by BotID, and the client half is what makes that check answer.
             The action posts from the directory, where the form is a dialog (2026-09-07). Both spellings of the
             route, because the default locale hides its prefix and every other one shows it.
@@ -75,7 +104,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
           />
         ) : null}
       </head>
-      <body>
+      <body className='phone:page-edge tablet:page-edge'>
         <NextIntlClientProvider locale={params.locale} messages={messages}>
           {/* First in the document, so a keyboard reader reaches it before the navigation rather than through it. */}
           <a
@@ -94,8 +123,22 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
           <NuqsAdapter>
             <QueryProvider>
               <ThemeProvider>
-                {props.children}
+                {/* `KeepPage`, in the chrome, does what `cacheOnNavigation` would, once per page rather than per letter of a search. The
+                    banner says when the network is back, so nothing reloads under a reader. */}
+                <SerwistProvider
+                  swUrl='/serwist/sw.js'
+                  disable={process.env.NODE_ENV !== 'production'}
+                  cacheOnNavigation={false}
+                  reloadOnOnline={false}
+                >
+                  {/* One flow for every Get there is, whichever row it is on (redesign §7.1). */}
+                  <Get loadsWhenIdle>{props.children}</Get>
+                </SerwistProvider>
+                <StoreNews />
+                <TellLanguage />
+                <AppUpdate revision={process.env.ALTSHELF_REVISION ?? ''} />
                 <DeferredImages />
+                <Toaster label={nav('notifications')} closeLabel={nav('close')} />
               </ThemeProvider>
             </QueryProvider>
           </NuqsAdapter>

@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { WhatsNew } from '@/components/storefront/whats-new'
 
-/**
- * What's New, as `apps.apple.com` lays it out: the notes on the left, the version and its date on the right from
- * `lg`, the Version history link as the section's chevron. Below `lg` the version line sits above the notes.
- */
+/** The version and its date, then its notes, with the way to every other version at the end of the title. */
 const meta: Meta<typeof WhatsNew> = {
   title: "Storefront/What's New",
   component: WhatsNew,
@@ -20,8 +17,7 @@ const meta: Meta<typeof WhatsNew> = {
     versionLabel: 'Version 1.7.1',
     dateLabel: '8 April 2025',
     moreLabel: 'More',
-    historyHref: '/apps/delta/versions',
-    historyLabel: 'Version history',
+    history: <a href='/apps/delta/versions'>Version History</a>,
     emptyLabel: 'No release notes for this version.'
   }
 }

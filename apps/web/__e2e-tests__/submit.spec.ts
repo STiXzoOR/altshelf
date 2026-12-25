@@ -49,6 +49,16 @@ for (const size of WIDTHS) {
         await expect(page).toHaveURL(/\/sources$/)
       })
 
+      test('its first field has the focus, by a link to it and opened again from the page', async ({ page }) => {
+        const dialog = page.getByRole('dialog', { name: 'Submit a source' })
+        await expect(dialog.getByLabel('Source URL')).toBeFocused()
+
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+        await page.getByRole('link', { name: /Know a source we don’t list/ }).click()
+        await expect(dialog.getByLabel('Source URL')).toBeFocused()
+      })
+
       test('an invalid URL gets a field error, and focus moves to the field', async ({ page }) => {
         const url = page.getByLabel('Source URL')
         await url.fill('not a url')
@@ -91,11 +101,11 @@ for (const size of WIDTHS) {
   }
 }
 
-test('the directory’s pill opens the dialog through the address, the back button closes it, and /submit lands there too', async ({
+test('the directory’s card opens the dialog through the address, the back button closes it, and /submit lands there too', async ({
   page
 }) => {
   await page.goto('/sources')
-  await page.getByRole('link', { name: 'Submit a source' }).first().click()
+  await page.getByRole('link', { name: /Know a source we don’t list/ }).click()
 
   await expect(page).toHaveURL(/\/sources\?submit=true$/)
   await expect(page.getByRole('dialog', { name: 'Submit a source' })).toBeVisible()

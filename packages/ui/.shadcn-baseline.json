@@ -28,7 +28,8 @@
       "hooks": "@altshelf/ui/hooks"
     },
     "registries": {
-      "@shadcn": "https://ui.shadcn.com/r/styles/{style}/{name}.json"
+      "@shadcn": "https://ui.shadcn.com/r/styles/{style}/{name}.json",
+      "@cubby-ui": "https://www.cubby-ui.dev/r/{name}.json"
     }
   },
   "preset": {
@@ -49,16 +50,14 @@
   },
   "components": [
     "alert-dialog",
-    "avatar",
+    "alert",
     "badge",
     "button-group",
     "button",
-    "checkbox",
-    "collapsible",
-    "command",
+    "card",
     "dialog",
-    "direction",
     "drawer",
+    "dropdown-menu",
     "empty",
     "field",
     "input-group",
@@ -67,13 +66,10 @@
     "label",
     "popover",
     "radio-group",
-    "scroll-area",
-    "select",
     "separator",
     "sheet",
     "sidebar",
     "skeleton",
-    "sonner",
     "spinner",
     "switch",
     "tabs",

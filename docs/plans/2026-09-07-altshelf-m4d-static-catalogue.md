@@ -227,7 +227,9 @@ ms behind seventeen skeletons the day before. Pages serve in 11–143 ms from th
 
 # Phase F — the store as a rewrite
 
-### Task 11: middleware, and a page per store
+### ~~Task 11: middleware, and a page per store~~
+
+Superseded on 2026-10-19 by Task 16, the same work rewritten after this approach was measured and reverted.
 
 **Files.** Modify `apps/web/proxy.ts` (or create `apps/web/middleware.ts` beside it) to read `altshelf-store` and
 rewrite onto an internal segment; modify the route group so the store is a route parameter with `generateStaticParams`
@@ -339,6 +341,8 @@ nowhere. `pnpm check`, `pnpm test` and `pnpm e2e` green.
 
 ### Task 16: the store in the path, so the edge can cache a page
 
+**Superseded on 2026-10-19** by milestone 4e's Tasks 16b and 16c (ADR 0048). Nothing below is to be built from here.
+
 **Why it is not here.** Every catalogue page is rendered per request because it reads the store's cookie, and those
 responses cannot be cached at the edge: measured on 2026-09-08, Next replaces `Vary` on a dynamic response, so neither
 `headers()` nor middleware can add `Vary: Cookie`. Middleware _can_ set `Cache-Control`, and a `public` one without that
@@ -349,8 +353,8 @@ address a reader sees and shares is unchanged; read the store from `params` rath
 twenty-six `PageProps` sites and the pages that pass it down; `generateStaticParams` over the four stores. Tests: the
 store page tests, a middleware test, and the cache header on a built response.
 
-- [ ] Failing tests as above; then the segment; then green, and the header measured on a deployment.
-- [ ] Commit: `feat(web): each store is its own page, so the edge can cache one`.
+- ~~Failing tests as above; then the segment; then green, and the header measured on a deployment.~~
+- ~~Commit: `feat(web): each store is its own page, so the edge can cache one`.~~
 
 ## Deferred out of this milestone
 

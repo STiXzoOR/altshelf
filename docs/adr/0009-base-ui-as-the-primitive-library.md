@@ -1,6 +1,6 @@
 ---
 title: Base UI as the primitive library, with no Radix anywhere
-status: accepted
+status: superseded by ADR 0049
 date: 2026-09-02
 decision: Every unstyled primitive comes from Base UI. Radix, `radix-ui` and `@radix-ui/*` are banned outright.
 spec: docs/specs/2026-09-02-altshelf-design.md#0-decisions-made-in-the-design-conversation

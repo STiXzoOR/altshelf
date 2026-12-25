@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import {
@@ -32,10 +32,38 @@ const OPEN = parseAsBoolean.withDefault(false).withOptions({ history: 'push' })
 function Island(props: SubmitDialogProps) {
   const [open, setOpen] = useQueryState('submit', OPEN)
   const t = useTranslations('submit')
+  const shared = useTranslations('settings')
+
+  // Open as the page comes, by its address, it is simply there: it has no way up, and UI SDK gives its field the focus.
+  const [isRaised, setIsRaised] = useState(!open)
+
+  /**
+   * The first field takes the focus once the sheet stands, and not on its way up: the keyboard would come under a moving
+   * sheet, and UI SDK then scrolls the form for a field that is still below the screen. Only while the sheet itself has
+   * the focus: a reader who has moved it, to a field or to the Close, keeps it there. UI SDK also says that a sheet
+   * closed on its way up stands, so what the address says is asked as well.
+   */
+  function onOpenChangeComplete(isOpen: boolean) {
+    const surface = document.activeElement
+
+    if (!isOpen) {
+      setIsRaised(true)
+    } else if (open && surface?.matches('[role="dialog"]') === true) {
+      surface.querySelector('input')?.focus({ preventScroll: true })
+    }
+  }
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={(next) => void setOpen(next ? true : null)}>
-      <ResponsiveDialogContent className='sm:max-w-xl'>
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={(next) => void setOpen(next ? true : null)}
+      onOpenChangeComplete={onOpenChangeComplete}
+    >
+      <ResponsiveDialogContent
+        closeLabel={shared('close')}
+        {...(isRaised ? { initialFocus: 'content' } : {})}
+        className='sm:max-w-xl'
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{t('lede')}</ResponsiveDialogDescription>

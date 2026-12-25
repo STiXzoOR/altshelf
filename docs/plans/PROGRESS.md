@@ -17,12 +17,13 @@ so the way to move a row is to tick a box in the plan it came from.
 | 1b | Foundation | [2026-09-03-altshelf-m1b-documentation-and-infrastructure.md](2026-09-03-altshelf-m1b-documentation-and-infrastructure.md) | 2 | 14 | 14 | ✅ complete |
 | 2 | Core and CLI | [2026-09-03-altshelf-m2-core-and-cli.md](2026-09-03-altshelf-m2-core-and-cli.md) | 1 | 13 | 13 | ✅ complete |
 | 3 | Registry, database, indexer | [2026-09-03-altshelf-m3-registry-database-indexer.md](2026-09-03-altshelf-m3-registry-database-indexer.md) | 1 | 14 | 14 | ✅ complete |
-| 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 12 | 🔨 in progress |
+| 4 | Storefront | [2026-09-03-altshelf-m4-storefront.md](2026-09-03-altshelf-m4-storefront.md) | 2 | 14 | 14 | ✅ complete |
 | 4b | Storefront | [2026-09-04-altshelf-m4b-app-store-layout.md](2026-09-04-altshelf-m4b-app-store-layout.md) | 5 | 41 | 41 | ✅ complete |
-| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 52 | 🔨 in progress |
-| 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 14 | 🔨 in progress |
+| 4c | Storefront | [2026-09-05-altshelf-m4c-app-store-clone.md](2026-09-05-altshelf-m4c-app-store-clone.md) | 5 | 54 | 54 | ✅ complete |
+| 4d | Storefront | [2026-09-07-altshelf-m4d-static-catalogue.md](2026-09-07-altshelf-m4d-static-catalogue.md) | 8 | 16 | 15 | 🔨 in progress |
+| 4e | Storefront | [2026-10-19-altshelf-m4e-redesign.md](2026-10-19-altshelf-m4e-redesign.md) | 11 | 80 | 57 | 🔨 in progress |
 | 5 | Hub | [2026-09-04-altshelf-m5-hub.md](2026-09-04-altshelf-m5-hub.md) | 6 | 36 | 35 | 🔨 in progress |
-| 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 12 | 🔨 in progress |
+| 6 | Submissions and discovery | [2026-09-04-altshelf-m6-submissions-and-discovery.md](2026-09-04-altshelf-m6-submissions-and-discovery.md) | 4 | 17 | 16 | 🔨 in progress |
 | 7 | STiX and brand | [2026-09-04-altshelf-m7-stix-and-brand.md](2026-09-04-altshelf-m7-stix-and-brand.md) | 4 | 19 | 0 | ⬜ not started |
 | 8 | Launch | [2026-09-04-altshelf-m8-launch.md](2026-09-04-altshelf-m8-launch.md) | 4 | 18 | 0 | ⬜ not started |
 
@@ -36,7 +37,7 @@ so the way to move a row is to tick a box in the plan it came from.
 | 2 | Before the phases were named | 13 | 13 | ✅ |
 | 3 | Before the phases were named | 14 | 14 | ✅ |
 | 4 | C — the storefront routes and the data seam | 9 | 9 | ✅ |
-| 4 | D — the review pass, DESIGN.md and the milestone gate | 5 | 3 | 🔨 |
+| 4 | D — the review pass, DESIGN.md and the milestone gate | 5 | 5 | ✅ |
 | 4b | A — the record, the tokens, the types | 4 | 4 | ✅ |
 | 4b | B — the reads | 5 | 5 | ✅ |
 | 4b | C — the components | 16 | 16 | ✅ |
@@ -46,25 +47,36 @@ so the way to move a row is to tick a box in the plan it came from.
 | 4c | B — the chrome | 4 | 4 | ✅ |
 | 4c | C — the furniture | 11 | 11 | ✅ |
 | 4c | D — the pages | 7 | 7 | ✅ |
-| 4c | E — the review loop | 27 | 25 | 🔨 |
+| 4c | E — the review loop | 27 | 27 | ✅ |
 | 4d | A — the record | 1 | 1 | ✅ |
 | 4d | B — the snapshot | 2 | 2 | ✅ |
 | 4d | C — the repository on SQLite | 3 | 3 | ✅ |
 | 4d | D — the indexer writes the snapshot | 2 | 2 | ✅ |
 | 4d | E — the web application reads the snapshot | 2 | 2 | ✅ |
-| 4d | F — the store as a rewrite | 1 | 0 | ⬜ |
+| 4d | F — the store as a rewrite | 1 | 1 | ✅ |
 | 4d | G — delivery | 2 | 2 | ✅ |
 | 4d | H — the gate | 3 | 2 | 🔨 |
+| 4e | A — the record | 5 | 4 | 🔨 |
+| 4e | B — the design system: device classes, materials, grounds, type | 6 | 4 | 🔨 |
+| 4e | C — the brand: the cabinet in code | 5 | 4 | 🔨 |
+| 4e | D — five stores, and every page from the edge | 11 | 4 | 🔨 |
+| 4e | E — a category and labels for every app | 7 | 6 | 🔨 |
+| 4e | F — the chrome | 6 | 5 | 🔨 |
+| 4e | G — the furniture | 10 | 8 | 🔨 |
+| 4e | H — Get, from anywhere | 5 | 5 | ✅ |
+| 4e | I — the pages | 13 | 11 | 🔨 |
+| 4e | J — the PWA | 6 | 5 | 🔨 |
+| 4e | K — the review loop and the gate | 6 | 1 | 🔨 |
 | 5 | A — the locale segment, the catalogue and the formatter | 7 | 7 | ✅ |
 | 5 | B — the hub data seam | 5 | 5 | ✅ |
 | 5 | C — home, the sources directory, news and about | 6 | 6 | ✅ |
 | 5 | D — browse and search | 6 | 6 | ✅ |
 | 5 | E — canonical app pages | 4 | 4 | ✅ |
 | 5 | F — the public API, Open Graph, the sitemap and the gate | 8 | 7 | 🔨 |
-| 6 | A — the environment and the GitHub App | 4 | 3 | 🔨 |
-| 6 | B — the submit form and the action | 5 | 4 | 🔨 |
-| 6 | C — the discovery crawler | 4 | 3 | 🔨 |
-| 6 | D — the health issue and the workflows | 4 | 2 | 🔨 |
+| 6 | A — the environment and the GitHub App | 4 | 4 | ✅ |
+| 6 | B — the submit form and the action | 5 | 5 | ✅ |
+| 6 | C — the discovery crawler | 4 | 4 | ✅ |
+| 6 | D — the health issue and the workflows | 4 | 3 | 🔨 |
 | 7 | A — the content move and the feed build | 6 | 0 | ⬜ |
 | 7 | B — the workflows, the mirror and the old repository | 5 | 0 | ⬜ |
 | 7 | C — the AltShelf identity | 4 | 0 | ⬜ |
@@ -80,18 +92,32 @@ Every task not yet settled, in the order it is meant to be done.
 
 | Milestone | Phase | Task | Steps ticked |
 | --- | --- | --- | --- |
-| 4 | D | 40. account for the design in the pull request | 1/2 |
-| 4 | D | 43. close the milestone | 4/5 |
-| 4c | E | 34. the ambient background, as `apps.apple.com` paints it | 0/3 |
-| 4c | E | 48. every category has a hero on the whole wash, from a complete catalogue | 2/3 |
-| 4d | F | 11. middleware, and a page per store | 0/2 |
-| 4d | H | 16. the store in the path, so the edge can cache a page | 0/2 |
-| 5 | F | 36. close the milestone | 4/6 |
-| 6 | A | 4. Phase A gate | 3/4 |
-| 6 | B | 9. Phase B gate | 4/5 |
-| 6 | C | 13. Phase C gate | 3/5 |
-| 6 | D | 16. prove them on a real run | 0/4 |
-| 6 | D | 17. close the milestone | 4/6 |
+| 4d | H | 16. the store in the path, so the edge can cache a page | 0/0 |
+| 4e | A | 1c. the overlays on UI SDK, and Base UI leaves | 1/4 |
+| 4e | B | 6. the type roles follow the chrome | 6/7 |
+| 4e | B | 7. Phase B gate and `DESIGN.md` | 2/6 |
+| 4e | C | 12. Phase C gate | 0/4 |
+| 4e | D | 16a. spike — where the proxy runs, and what the edge will cache | 5/7 |
+| 4e | D | 16b. the store in the path (milestone 4d's Task 16) | 3/4 |
+| 4e | D | 16c. every page cached at the edge until the next deployment | 5/8 |
+| 4e | D | 16d. the API and the Open Graph images, cached the same way | 4/5 |
+| 4e | D | 16e. links prefetch on intent, not on sight | 4/6 |
+| 4e | D | 16f. production is built in GitHub Actions and deployed prebuilt | 5/6 |
+| 4e | D | 17. Phase D gate | 0/4 |
+| 4e | E | 24. Phase E gate | 2/5 |
+| 4e | F | 30. Phase F gate | 0/3 |
+| 4e | G | 31. `lockup` is the one app row, with labels | 6/7 |
+| 4e | G | 39. Phase G gate | 0/4 |
+| 4e | I | 54b. what a search engine reads | 4/5 |
+| 4e | I | 55. Phase I gate | 0/4 |
+| 4e | J | 59. Phase J gate, checked on a real iPhone | 0/5 |
+| 4e | K | 60. screenshot baselines for every page, device class and scheme | 0/8 |
+| 4e | K | 61. real devices | 0/3 |
+| 4e | K | 62. budgets | 0/7 |
+| 4e | K | 62a. the repository's front page | 4/5 |
+| 4e | K | 63. the milestone gate | 0/24 |
+| 5 | F | 36. close the milestone | 5/6 |
+| 6 | D | 17. close the milestone | 5/6 |
 | 7 | A | 1. the `sources/stix` workspace | 0/4 |
 | 7 | A | 2. the content | 0/6 |
 | 7 | A | 3. the base URL and the publish path | 0/5 |
@@ -125,9 +151,9 @@ Every task not yet settled, in the order it is meant to be done.
 | 8 | C | 12. the launch post | 0/4 |
 | 8 | C | 13. Phase C gate | 0/3 |
 | 8 | D | 14. make "no open P1 issues" evaluable | 0/3 |
-| 8 | D | 15. the seven-day watch | 0/3 |
+| 8 | D | 15. the seven-day watch | 0/4 |
 | 8 | D | 16. the Speed Insights week | 0/3 |
 | 8 | D | 17. the archive | 0/3 |
 | 8 | D | 18. close the milestone, and the project's build-out | 0/7 |
 
-**222 of 271 tasks settled** across 12 plan documents.
+**288 of 351 tasks settled** across 13 plan documents.

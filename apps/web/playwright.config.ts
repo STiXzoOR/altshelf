@@ -24,7 +24,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { outputFolder: '../../test-artifacts/web', open: 'never' }]],
   outputDir: '../../test-results/web',
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  // No service worker, so a page is always the server's answer. `pwa.spec.ts` turns it on for itself.
+  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', serviceWorkers: 'block' },
   // The suite renders real storefronts, so the server it starts needs a catalogue: `ALTSHELF_SNAPSHOT` names the
   // snapshot file and `pnpm --filter @altshelf/db db:seed-e2e` writes it (ADR 0044). `e2e.yml` does both.
   webServer: {
@@ -45,7 +46,6 @@ export default defineConfig({
       // Not Vercel: BotID's client would otherwise hold every submission for a challenge script that is a 404 here.
       // The build that produced `.next` must have run without `VERCEL` too — it is what renders the shell.
       VERCEL: '',
-      CRON_SECRET: 'e2e-cron-secret-that-is-long-enough-000',
       GITHUB_APP_ID: '1',
       GITHUB_APP_INSTALLATION_ID: '1',
       GITHUB_APP_PRIVATE_KEY: appKey

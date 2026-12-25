@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { DELTA } from '@altshelf/constants/test-support/catalog'
+import type { Listing } from '@altshelf/constants/catalog'
+import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
 import { searchQueryFrom, searchResponseSchema } from '@/lib/api/search-schema'
 import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 
@@ -21,13 +22,15 @@ afterEach(() => {
 
 describe('GET /api/v1/search', () => {
   it('reads every filter §7.4 names from the query string', () => {
-    const url = '/api/v1/search?q=delta&store=pal&category=games&source=stix&flags=tweaked&trust=community&sort=recent'
+    const url =
+      '/api/v1/search?q=delta&store=pal&category=games&except=social&source=stix&flags=tweaked&trust=community&sort=recent'
     const parsed = searchQueryFrom(new URL(`https://altshelf.app${url}`).searchParams)
 
     expect(parsed.success && parsed.data).toEqual({
       q: 'delta',
       store: 'pal',
       category: 'games',
+      except: 'social',
       source: 'stix',
       flags: ['tweaked'],
       trust: 'community',
@@ -50,6 +53,36 @@ describe('GET /api/v1/search', () => {
     expect(response.status).toBe(400)
   })
 
+  it('asks the catalogue for everything but one category', async () => {
+    const asked: unknown[] = []
+    stubHub({
+      search: (query) => {
+        asked.push(query)
+        return Promise.resolve({ listings: [], total: 0, nextOffset: null })
+      }
+    })
+    await route.GET(request('/api/v1/search?sort=recent&except=games'))
+
+    expect(asked).toEqual([{ q: '', sort: 'recent', except: 'games' }])
+  })
+
+  it.each(['game', 'Games', 'chartreuse', ''])(
+    'answers 400 for a category to leave out that is not one: “%s”',
+    async (except) => {
+      // Ignored, it would answer with every game, and the caller would believe they were left out.
+      expect((await route.GET(request(`/api/v1/search?sort=recent&except=${except}`))).status).toBe(400)
+    }
+  )
+
+  it('takes Feather and LiveContainer as stores', () => {
+    expect(searchQueryFrom(new URLSearchParams('store=feather')).success).toBe(true)
+    expect(searchQueryFrom(new URLSearchParams('store=livecontainer')).success).toBe(true)
+  })
+
+  it('answers 400 for a store that does not exist', async () => {
+    expect((await route.GET(request('/api/v1/search?store=altstore'))).status).toBe(400)
+  })
+
   it('answers the catalogue for no query, so the Apps tab is never empty', async () => {
     // §19.7 and decision 5 of the milestone 4b plan: an absent or empty `q` is the whole catalogue under `sort`,
     // through this same handler, rather than a refusal or a second endpoint.
@@ -70,11 +103,11 @@ describe('GET /api/v1/search', () => {
     expect((await route.GET(request('/api/v1/search?limit=lots'))).status).toBe(400)
   })
 
-  it('caches at the edge for a minute and serves stale for five', async () => {
-    // §7.2: the one uncached read on the site. A query string is not a tag, so the header is the cache.
+  it('is kept by the edge until the next deployment, by its full address', async () => {
+    // §7.2: the snapshot it reads changes only with a deployment (ADR 0048).
     const response = await route.GET(request('/api/v1/search?q=delta'))
 
-    expect(response.headers.get('cache-control')).toBe('public, s-maxage=60, stale-while-revalidate=300')
+    expect(response.headers.get('cache-control')).toBe('public, s-maxage=31536000, stale-while-revalidate=86400')
   })
 
   it('allows any origin, because the API is public', async () => {
@@ -128,6 +161,17 @@ describe('the line under the name', () => {
   })
 })
 
+describe("a listing's labels", () => {
+  it('publishes them, because a search result is a lockup and a lockup shows its labels', async () => {
+    const listing: Listing = { ...DELTA, app: { ...DELTA.app, labels: ['tweaked', 'beta'] } }
+    stubHub({ search: () => Promise.resolve({ listings: [listing], total: 1, nextOffset: null }) })
+
+    const body = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delta'))))
+
+    expect(body.results[0]?.labels).toEqual(['tweaked', 'beta'])
+  })
+})
+
 describe("a listing's screenshots", () => {
   interface Body {
     results: { bundleId: string; screenshots: { url: string; device?: string }[] }[]
@@ -177,5 +221,35 @@ describe("a listing's screenshots", () => {
     const body = (await json(await route.GET(request('/api/v1/search?q=delta')))) as Body
 
     expect(body.results[0]?.screenshots).toEqual([{ url: 'https://example.invalid/pad.png', device: 'ipad' }])
+  })
+})
+
+describe('what a search answers beside its apps', () => {
+  it('says whether the match was loose, and answers with the apps either way', async () => {
+    const search = (isLoose: boolean) => () =>
+      Promise.resolve({ listings: [DELTA], total: 1, nextOffset: null, ...(isLoose ? { isLoose: true as const } : {}) })
+    const answers = []
+    for (const isLoose of [false, true]) {
+      stubHub({ search: search(isLoose) })
+      answers.push(searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delda')))))
+    }
+
+    expect(answers.map((answer) => [answer.loose, answer.results.length])).toEqual([
+      [false, 1],
+      [true, 1]
+    ])
+  })
+
+  it('answers with the sources that matched, and none where none was asked for', async () => {
+    stubHub({
+      search: () => Promise.resolve({ listings: [], total: 0, nextOffset: null, sources: [STIX], sourcesTotal: 3 })
+    })
+    const found = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=stix'))))
+    expect(found.sources.map((source) => source.slug)).toEqual(['stix'])
+    expect(found.sourcesTotal).toBe(3)
+
+    resetHub()
+    const without = searchResponseSchema.parse(await json(await route.GET(request('/api/v1/search?q=delta'))))
+    expect(without).toMatchObject({ sources: [], sourcesTotal: 0 })
   })
 })

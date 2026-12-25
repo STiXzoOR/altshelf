@@ -1,9 +1,9 @@
 /**
  * The reader's store as a cookie (ADR 0043).
  *
- * Free of `'use client'` on purpose: the server reads the cookie inside a page's boundary and the browser writes it
- * from the sidebar's menu, and both have to agree on its name, its values and its shape. Everything here is a pure
- * function of strings, so either side can call it.
+ * Free of `'use client'` on purpose: the browser writes the cookie from the sidebar's menu, the rewrites in
+ * `lib/store-routes.ts` turn it into a segment of the path, and a page reads that segment (ADR 0048). All three have to
+ * agree on its name, its values and its shape. Everything here is a pure function of strings, so any side can call it.
  */
 import { STORE_FILTERS, type StoreFilter } from './preferences.ts'
 
@@ -19,15 +19,20 @@ export function storeOf(value: string | null | undefined): StoreFilter {
   return STORE_FILTERS.find((store) => store === value) ?? DEFAULT
 }
 
-/** The store out of a `Cookie` header or `document.cookie`, or every store when it is not there. */
-export function storeFromCookies(header: string): StoreFilter {
+/** The store a `Cookie` header or `document.cookie` names, if it names one. */
+export function storeNamedIn(header: string): StoreFilter | undefined {
   const prefix = `${STORE_COOKIE}=`
   const pair = header
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(prefix))
 
-  return storeOf(pair?.slice(prefix.length))
+  return STORE_FILTERS.find((store) => store === pair?.slice(prefix.length))
+}
+
+/** The same, or every store when it names none. */
+export function storeFromCookies(header: string): StoreFilter {
+  return storeNamedIn(header) ?? DEFAULT
 }
 
 interface StoreCookieOptions {

@@ -14,10 +14,12 @@ You need Node 24 (see `.node-version`) and pnpm 12.
 git clone git@github.com:STiXzoOR/altshelf.git
 cd altshelf
 pnpm install
-pnpm dev
+ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db" pnpm snapshot:build --limit 20
+SKIP_ENV_VALIDATION=1 pnpm dev
 ```
 
-That serves the site at `http://localhost:3000`. Two other things you will want:
+The second line reads twenty feeds into a catalogue of your own, and the third starts the site without the secrets that
+only the submit form needs. It is then at `http://localhost:3000`. Two other things you will want:
 
 ```bash
 pnpm storybook   # the component gallery, at http://localhost:6006
@@ -26,14 +28,15 @@ pnpm check       # the gate: lint, format and typecheck across every workspace
 
 ## Environment
 
-The site checks four variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
+The site checks three variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
 breaking the one page that needed it. They go in `apps/web/.env.local`, which is never committed.
 
-- The catalogue is a file, not a connection (ADR 0044). `GH_TOKEN=$(gh auth token) pnpm snapshot:pull` downloads the one
-  the indexer published and writes it to `ALTSHELF_SNAPSHOT`, which defaults to `apps/web/catalogue.db`;
-  `pnpm snapshot:build` makes your own from the feeds, and `--limit 20` keeps that to a minute. Nothing else is needed
-  to see the site with real data.
-- `ALTSHELF_SNAPSHOT` — where that file is, if you want it somewhere other than beside the app.
+- The catalogue is a file, not a connection (ADR 0044). Both commands below write it to `ALTSHELF_SNAPSHOT` and stop
+  without one, so first run `export ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db"` at the repository's root. Then
+  `GH_TOKEN=$(gh auth token) pnpm snapshot:pull` downloads the one the indexer published, or `pnpm snapshot:build` makes
+  your own from the feeds, and `--limit 20` keeps that to a minute. Nothing else is needed to see the site with real
+  data.
+- `ALTSHELF_SNAPSHOT` in `apps/web/.env.local` — where the site reads that file, if it is not `apps/web/catalogue.db`.
 - `GITHUB_APP_ID` — the submit form opens its pull request as a GitHub App. The App's settings page gives the id.
 - `GITHUB_APP_INSTALLATION_ID` — from that App's installation on the repository, the last part of the installation's
   settings address.
@@ -61,16 +64,21 @@ pnpm exec lefthook install --force
 `pnpm check` is what CI runs first, and it is what your pull request will be judged against before anything else. Run it
 before you push. The full set:
 
-| Command           | Checks                                             |
-| ----------------- | -------------------------------------------------- |
-| `pnpm check`      | oxlint, oxfmt and typecheck across every workspace |
-| `pnpm test`       | unit tests                                         |
-| `pnpm e2e`        | Playwright, Chromium and WebKit                    |
-| `pnpm exec knip`  | unused files, exports and dependencies             |
-| `pnpm size-limit` | the bundle guard                                   |
+| Command            | Checks                                             |
+| ------------------ | -------------------------------------------------- |
+| `pnpm check`       | oxlint, oxfmt and typecheck across every workspace |
+| `pnpm test`        | unit tests                                         |
+| `pnpm e2e`         | Playwright, Chromium and WebKit                    |
+| `pnpm exec knip`   | unused files, exports and dependencies             |
+| `pnpm size-limit`  | the bundle guard                                   |
+| `pnpm size:copies` | which modules are copied from chunk to chunk       |
 
 Commits are Conventional Commits, enforced by commitlint: `type(scope): subject`, subject at most 100 characters, and
-the scope must be one of `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `stix`, `docs`, `ci`, `lint`.
+the scope must be one of `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `constants`, `stix`, `docs`, `ci`,
+`lint`, `deps`, `release`, `repo`.
+
+Types are checked by `tsrs`, a port of TypeScript 7. If you doubt one of its answers, `docs/patterns/code-style.md` §12
+says how to ask `tsc`.
 
 A pull request that changes `@altshelf/core` or `@altshelf/cli` needs a changeset — run `pnpm changeset` and commit what
 it writes. CI fails without one.
