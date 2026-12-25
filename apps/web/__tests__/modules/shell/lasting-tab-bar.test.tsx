@@ -88,6 +88,15 @@ describe('the tab bar that outlives the page', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
+  it('changes hands as soon as the page was found free of a finger, and not in React’s next turn', () => {
+    render(siteAt('/'), { device: 'phone' })
+    const own = screen.getByRole('navigation')
+    // Not in `act`, which would hide the wait.
+    vi.advanceTimersByTime(1000)
+
+    expect(screen.getByRole('navigation')).not.toBe(own)
+  })
+
   it('does not change hands under a finger', () => {
     render(siteAt('/'), { device: 'phone' })
     const own = screen.getByRole('navigation')

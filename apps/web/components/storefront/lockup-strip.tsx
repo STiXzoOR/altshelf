@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { useBody } from '@altshelf/ui/hooks/use-body'
@@ -77,8 +78,8 @@ export function LockupStrip(props: LockupStripProps) {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          // In one go and not as a transition, which a finger could land in the middle of.
-          forget = whenLifted(() => setIsWhole(true))
+          // In the page before anything else can happen: a finger could land before React's next turn.
+          forget = whenLifted(() => flushSync(() => setIsWhole(true)))
         }
       },
       { rootMargin: NEAR }

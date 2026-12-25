@@ -68,12 +68,14 @@ describe('a pressed tab', () => {
     act(() => forgetComing())
   })
 
-  it('takes back the app that was asked for before', () => {
+  it('takes back the app that was asked for before, where the tab is the page the reader is on', () => {
+    window.history.replaceState(null, '', '/apps')
     render(barAt('/apps'))
     act(() => announce({ kind: 'app', href: '/apps/one', listing: DELTA }))
     fireEvent.click(link('Apps'))
 
     expect(comingNow()).toBeUndefined()
+    window.history.replaceState(null, '', '/')
   })
 
   it('is not yet the page the reader is on, for who is told in words', () => {

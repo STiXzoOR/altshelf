@@ -37,7 +37,7 @@ describe('work that waits for the finger', () => {
     expect(draw).toHaveBeenCalledOnce()
   })
 
-  it.each(['touchend', 'touchcancel'])('is done a tenth of a second after a %s that no click follows', (type) => {
+  it.each(['touchend', 'touchcancel'])('is done three tenths of a second after a %s that no click follows', (type) => {
     const draw = vi.fn()
     touch('touchstart')
     whenLifted(draw)
@@ -45,7 +45,9 @@ describe('work that waits for the finger', () => {
     expect(draw).not.toHaveBeenCalled()
 
     touch(type)
-    vi.advanceTimersByTime(100)
+    vi.advanceTimersByTime(150)
+    expect(draw).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(150)
     expect(draw).toHaveBeenCalledOnce()
   })
 
@@ -59,7 +61,7 @@ describe('work that waits for the finger', () => {
     expect(draw).toHaveBeenCalledOnce()
   })
 
-  it('waits for the next finger as well, where that comes within the tenth', () => {
+  it('waits for the next finger as well, where that comes within that', () => {
     const draw = vi.fn()
     touch('touchstart')
     whenLifted(draw)

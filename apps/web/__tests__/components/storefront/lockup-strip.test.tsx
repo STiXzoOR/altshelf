@@ -83,6 +83,15 @@ describe('a shelf’s columns', () => {
     await waitFor(() => expect(names()).toHaveLength(15))
   })
 
+  it('are in the page as soon as it was found free of a finger, because one can land before React’s next turn', () => {
+    stubScreen({ width: 390, hasTouch: true })
+    render(shelf())
+    // Not in `act`, which would hide the wait.
+    tell(true)
+
+    expect(names()).toHaveLength(15)
+  })
+
   it('come to the browser as what a row draws, and nothing else of the app', () => {
     const strip = LockupColumns({ ...shelf().props })
 

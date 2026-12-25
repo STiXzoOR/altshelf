@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { TabBar, type TabBarProps } from '@/components/storefront/tab-bar'
 import { usePathname } from '@/i18n/navigation'
 import { whenIdle } from '@/lib/when-idle'
@@ -49,7 +50,8 @@ export function LastingTabBar(props: LastingTabBarProps) {
     if (!isPageHere) {
       return undefined
     }
-    return whenIdle(() => setIsDrawing(true))
+    // In the page before anything else can happen: a finger could land before React's next turn.
+    return whenIdle(() => flushSync(() => setIsDrawing(true)))
   }, [isPageHere])
 
   return (
