@@ -8,8 +8,9 @@ import { announce, comingNow, forgetComing } from '@/modules/shell/coming-page'
 import { render } from '../../helpers/render'
 
 /** A tab shows the touch, whatever the network does: the next page can be seconds away, and says nothing until then. */
-const barAt = (current: '/apps' | '/games' | '/search') => (
+const barAt = (current: '/apps' | '/games' | '/search', at?: string) => (
   <TabBar
+    at={at}
     placement='bottom'
     tabs={[
       { href: '/apps', label: 'Apps', icon: Layers01Icon, current: current === '/apps' },
@@ -150,10 +151,21 @@ describe('a pressed tab', () => {
     expect(selected()).toBeUndefined()
   })
 
-  it('is forgotten when another page of the same tab comes instead', () => {
-    const view = render(<PathnameContext.Provider value='/apps/one'>{barAt('/apps')}</PathnameContext.Provider>)
+  it('stays while the address is the next page’s and the bar still the last one’s, or the fill would go back and forth', () => {
+    const at = (pathname: string) => (
+      <PathnameContext.Provider value={pathname}>{barAt('/apps', '/apps')}</PathnameContext.Provider>
+    )
+    const view = render(at('/apps'))
     fireEvent.click(link('Games'))
-    view.rerender(<PathnameContext.Provider value='/apps/two'>{barAt('/apps')}</PathnameContext.Provider>)
+    view.rerender(at('/games'))
+
+    expect(filled()).toBe('Games')
+  })
+
+  it('is forgotten when another page of the same tab comes instead', () => {
+    const view = render(barAt('/apps', '/apps/one'))
+    fireEvent.click(link('Games'))
+    view.rerender(barAt('/apps', '/apps/two'))
 
     expect(filled()).toBe('Apps')
     expect(selected()).toBe('Apps')

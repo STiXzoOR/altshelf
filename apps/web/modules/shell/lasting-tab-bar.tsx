@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { TabBar, type TabBarProps } from '@/components/storefront/tab-bar'
+import { usePathname } from '@/i18n/navigation'
 import { whenIdle } from '@/lib/when-idle'
 import { comingNow } from '@/modules/shell/coming-page'
 import { useTabsAhead } from '@/modules/shell/tabs-ahead'
@@ -43,7 +44,14 @@ export function LastingTabBar(props: LastingTabBarProps) {
     }
   }, [])
 
+  // The page is under an `Activity`, which React hydrates after the layout. An update that reaches it before that has
+  // React throw the server's markup away and draw the page anew.
+  const isPageHere = bars.top !== undefined || bars.bottom !== undefined
+
   React.useEffect(() => {
+    if (!isPageHere) {
+      return undefined
+    }
     let stop = () => {}
     const take = () => {
       if (isPressed()) {
@@ -55,7 +63,7 @@ export function LastingTabBar(props: LastingTabBarProps) {
     stop = whenIdle(take)
 
     return () => stop()
-  }, [])
+  }, [isPageHere])
 
   return (
     <HostContext.Provider value={{ isDrawing, tell }}>
@@ -72,12 +80,13 @@ export const useIsBarKept = (): boolean => React.useContext(HostContext)?.isDraw
 
 /** A page's tab bar: its own until the layout has one, and after that what the layout's says. */
 export function PageTabBar(props: TabBarProps) {
+  const at = usePathname()
   const host = React.useContext(HostContext)
   const tell = host?.tell
   const placement = props.placement
 
-  React.useLayoutEffect(() => tell?.(placement, props), [tell, placement, props])
+  React.useLayoutEffect(() => tell?.(placement, { ...props, at }), [tell, placement, props, at])
   React.useLayoutEffect(() => () => tell?.(placement, undefined), [tell, placement])
 
-  return host?.isDrawing === true ? null : <TabBar {...props} />
+  return host?.isDrawing === true ? null : <TabBar {...props} at={at} />
 }

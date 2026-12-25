@@ -70,6 +70,16 @@ describe('the tab bar that outlives the page', () => {
     expect(current()).toBe('Apps')
   })
 
+  it('is not the layout’s before the page has said what is in it, which it does once it is hydrated', () => {
+    const view = render(<LastingTabBar>{null}</LastingTabBar>)
+    idle()
+    view.rerender(siteAt('/'))
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('navigation'))
+
+    idle()
+    expect(screen.getByRole('main')).not.toContainElement(screen.getByRole('navigation'))
+  })
+
   it('goes with the last page that had one', () => {
     const view = render(siteAt('/'), { device: 'phone' })
     idle()

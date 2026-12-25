@@ -6,7 +6,7 @@ import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
 import type { TabBarProps } from '@/components/storefront/tab-bar'
 import { TabSelection } from '@/components/storefront/tab-selection'
-import { Link, usePathname } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation'
 import { announce, isAskedFor } from '@/modules/shell/coming-page'
 
 /**
@@ -48,11 +48,12 @@ interface Pressed {
   handlersFor: (href: string, title: string) => PressHandlers
 }
 
-function usePressed(current: string | undefined): Pressed {
+function usePressed(current: string | undefined, at: string | undefined): Pressed {
   const [touched, setTouched] = React.useState<string>()
   const [clicked, setClicked] = React.useState<string>()
-  // The section too: a search is at the address of Apps.
-  const here = `${usePathname()} ${current}`
+  // What the page says and not the router: the address changes first, and the fill would go back to the tab before. The
+  // section too, because a search is at the address of Apps.
+  const here = `${at} ${current}`
   const [seen, setSeen] = React.useState(here)
   const lifting = React.useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -116,9 +117,9 @@ function usePressed(current: string | undefined): Pressed {
   }
 }
 
-export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'search'>) {
+export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'search' | 'at'>) {
   const isBottom = props.placement === 'bottom'
-  const pressed = usePressed([...props.tabs, props.search].find((link) => link.current)?.href)
+  const pressed = usePressed([...props.tabs, props.search].find((link) => link.current)?.href, props.at)
 
   return (
     <>
