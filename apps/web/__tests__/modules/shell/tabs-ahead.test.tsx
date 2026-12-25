@@ -1,4 +1,5 @@
 import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type StubScreen, stubScreen } from '@altshelf/vitest-config/match-media'
@@ -15,12 +16,15 @@ function Ahead() {
   return null
 }
 
-const open = () =>
-  render(
-    <AppRouterContext.Provider value={router}>
+const siteAt = (pathname: string) => (
+  <AppRouterContext.Provider value={router}>
+    <PathnameContext.Provider value={pathname}>
       <Ahead />
-    </AppRouterContext.Provider>
-  )
+    </PathnameContext.Provider>
+  </AppRouterContext.Provider>
+)
+
+const open = () => render(siteAt('/'))
 
 /** One moment in which the page has nothing to do. */
 const idle = () => {
@@ -56,6 +60,20 @@ describe('the tabs a reader has not opened yet', () => {
 
     expect(asked()).toEqual(['/apps', '/games', '/sources', '/'])
     expect(prefetch.mock.calls.every((call) => call[1]?.kind === 'full')).toBe(true)
+  })
+
+  it('are asked for again once the reader has moved, because the router fetches nothing of the page it is at', () => {
+    const view = open()
+    for (let moment = 0; moment < 5; moment += 1) {
+      idle()
+    }
+    prefetch.mockClear()
+    view.rerender(siteAt('/apps'))
+    for (let moment = 0; moment < 5; moment += 1) {
+      idle()
+    }
+
+    expect(asked()).toContain('/')
   })
 
   it('are not asked for by a reader who saves data', () => {

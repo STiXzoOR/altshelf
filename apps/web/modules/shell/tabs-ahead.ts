@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
-import { useRouter } from '@/i18n/navigation'
+import { usePathname, useRouter } from '@/i18n/navigation'
 import { whenIdle } from '@/lib/when-idle'
 import { TAB_HREFS } from '@/modules/shell/tabs'
 
@@ -22,6 +22,7 @@ const IN_TURN = [...TAB_HREFS.slice(1), ...TAB_HREFS.slice(0, 1)]
  */
 export function useTabsAhead(): void {
   const router = useRouter()
+  const pathname = usePathname()
   // A desktop has a sidebar in place of the bar, whose links are the router's own to fetch.
   const hasBar = useDeviceClass() !== 'desktop'
 
@@ -29,6 +30,7 @@ export function useTabsAhead(): void {
     if (!hasBar || savesData()) {
       return undefined
     }
+    // Anew at every page: the router fetches nothing of the one it is at, and answers from what it has for the others.
     let stop = () => {}
     const fetchFrom = (index: number) => {
       const href = IN_TURN[index]
@@ -42,5 +44,5 @@ export function useTabsAhead(): void {
     fetchFrom(0)
 
     return () => stop()
-  }, [router, hasBar])
+  }, [router, hasBar, pathname])
 }
