@@ -63,7 +63,7 @@ describe('a header’s edge', () => {
 })
 
 describe('washTop', () => {
-  /** What Chromium painted on 2026-12-24 with these rules, over a picture that is one middle grey. */
+  /** What Chromium painted on 2026-12-24, when the light was a picture's own, of one middle grey. */
   it.each([
     { name: 'lit by its picture', tint: '#00575a', light: '#97bec0', dark: '#00383a' },
     { name: 'the key colour under its picture', tint: undefined, light: '#9fc1c4', dark: '#0b3d3f' }
@@ -109,10 +109,9 @@ describe('the layers', () => {
 
   it('of a wash are the ones the stylesheet has', () => {
     expect(PAINTED.wash).toEqual({
-      art: rule('ambient-art', /opacity: ([\d.]+)/),
-      glow: rule('ambient-glow', /opacity: ([\d.]+)/),
-      contrast: rule('ambient-glow', /contrast\(([\d.]+)\)/),
-      brightness: rule('ambient-glow', /brightness\(([\d.]+)\)/)
+      // The last stop of each: the light at the wash's edge.
+      art: rule('ambient-art', /.*oklch\(0\.598 0 0 \/ ([\d.]+)\)/s),
+      glow: rule('ambient-glow', /.*calc\(r \* ([\d.]+)\)/s)
     })
     expect(
       [PAINTED.veil.light, PAINTED.veil.dark].map((veil) => veil.colour.replace(')', ` / ${veil.alpha})`))

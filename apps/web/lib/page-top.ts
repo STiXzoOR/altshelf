@@ -8,8 +8,8 @@ import { tintPair } from '@/lib/tint'
  *
  * A page cannot read its own pixels, so this lays the layers a header or a wash is painted from over each other, the
  * way the browser does. An icon's colours are the one thing it does not know: it takes the publisher's colour for them,
- * and a middle grey where there is none. A wash is nearly right for any icon. A header is brought to this colour at its
- * edge.
+ * and a middle grey where there is none. A wash has no picture in it, so there it is right. A header is brought to this
+ * colour at its edge.
  *
  * It runs on the server, once for each header or card.
  */
@@ -21,7 +21,7 @@ export const PAINTED = {
   /** `hero-frame.tsx`, over the icon. The shade is what it is at the top. */
   header: { corners: 0.6, veil: 0.25, shade: 0.4, saturation: { tinted: 3.25, plain: 2 } },
   /** `ambient-art` and `ambient-glow`. */
-  wash: { art: 0.2, glow: 0.9, contrast: 0.6, brightness: 0.38 },
+  wash: { art: 0.2, glow: 1.21 },
   /** `ambient-veil`. */
   veil: { light: { colour: 'oklch(0.97 0.002 286)', alpha: 0.62 }, dark: { colour: 'oklch(0 0 0)', alpha: 0.45 } }
 } as const
@@ -96,7 +96,7 @@ export function headerTop(paint: HeaderPaint): string {
 interface WashPaint {
   /** The publisher's colour, as the card is given it. */
   tint?: string | undefined
-  /** The card's picture is painted over it. */
+  /** The card has a picture, so the wash is lit. */
   hasArt: boolean
 }
 
@@ -114,14 +114,7 @@ function litGround(paint: WashPaint): Channels {
   if (!paint.hasArt) {
     return ground
   }
-  if (pair === undefined) {
-    return over(ground, GREY, layers.art)
-  }
-
-  // A middle grey, through the picture's own filter, is the light the colour is dodged with.
-  const light = (0.5 * layers.contrast + (1 - layers.contrast) / 2) * layers.brightness
-  const dodged = each(ground, (channel) => clip(channel / (1 - light)))
-  return over(ground, dodged, layers.glow)
+  return pair === undefined ? over(ground, GREY, layers.art) : each(ground, (channel) => clip(channel * layers.glow))
 }
 
 export function washTop(paint: WashPaint): WashTop {
