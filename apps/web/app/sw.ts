@@ -46,11 +46,11 @@ import {
   type SerwistPlugin,
   StaleWhileRevalidate
 } from 'serwist'
-import { OFFLINE_PATHS, offlinePathFor } from '../lib/offline-paths.ts'
+import { offlinePathFor } from '../lib/offline-paths.ts'
 import { KEPT_PICTURES } from '../lib/shell-pictures.ts'
 import { joined } from '../lib/worker/joined.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
-import { addressInTheirLanguage, keepLanguage, keptLanguage } from '../lib/worker/language.ts'
+import { addressInTheirLanguage, keepLanguage, languageAt } from '../lib/worker/language.ts'
 import { isAnsweredLate } from '../lib/worker/patience.ts'
 import { addressOf, assetKey, deploymentOf, isAsset, isPage, mayKeep } from '../lib/worker/rules.ts'
 import { keepShared } from '../lib/worker/share.ts'
@@ -100,9 +100,25 @@ const leadsToKept: SerwistPlugin = {
     if (param.request.destination !== 'document') {
       return page
     }
-    const theirs = addressInTheirLanguage(addressOf(param.request.url), await keptLanguage())
+    const address = addressOf(param.request.url)
+    const theirs = addressInTheirLanguage(address, await languageAt(address))
 
     return theirs !== undefined && (await keptPages.has(theirs)) ? Response.redirect(theirs) : page
+  }
+}
+
+/**
+ * The offline page, for a document that cannot be had. Serwist's own `fallbacks` choose by the request alone, and an
+ * address without a language says nothing of the reader's.
+ */
+const standsIn: SerwistPlugin = {
+  handlerDidError: async (param) => {
+    if (param.request.destination !== 'document') {
+      return undefined
+    }
+    const url = param.request.url
+
+    return await serwist.matchPrecache(offlinePathFor(new URL(url).pathname, await languageAt(url)))
   }
 }
 
@@ -111,7 +127,7 @@ const pages = new NetworkFirst({
   networkTimeoutSeconds: PATIENCE_SECONDS,
   // Documents only, so nothing they vary by can tell two of them apart.
   matchOptions: { ignoreVary: true },
-  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH }), leadsToKept]
+  plugins: [keptPages, new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: MONTH }), leadsToKept, standsIn]
 })
 
 /** For a page that is on the screen already, which has no use for the copy it has: without the network it fails. */
@@ -215,7 +231,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(dropOldPictures())
 })
 
-const network = new NetworkOnly()
+const network = new NetworkOnly({ plugins: [standsIn] })
 
 /** A navigation inside the site. A prefetch is left alone: nobody is waiting for it. */
 const isFlight: RouteMatchCallback = (options) =>
@@ -271,7 +287,7 @@ const serwist = new Serwist({
       handler: (options) => keepShared(options.request)
     },
     { matcher: isFlight, handler: flight },
-    // A route of its own: Serwist gives the offline page only to a strategy that it is handed itself, as `pages` is below.
+    // A route of its own: the page that has just come is shown before the network is asked.
     {
       matcher: (options) => Boolean(isKeptPage(options)) && renewed.has(addressOf(options.request.url)),
       handler: showRenewed
@@ -282,14 +298,7 @@ const serwist = new Serwist({
     { matcher: (options) => options.sameOrigin && isAsset(options.url), handler: assets },
     { matcher: (options) => options.sameOrigin && options.url.pathname === '/_next/image', handler: artwork },
     { matcher: (options) => options.sameOrigin && KEPT_PICTURES.includes(options.url.pathname), handler: shell }
-  ],
-  fallbacks: {
-    entries: OFFLINE_PATHS.map((url) => ({
-      url,
-      matcher: (param) =>
-        param.request.destination === 'document' && offlinePathFor(new URL(param.request.url).pathname) === url
-    }))
-  }
+  ]
 })
 
 serwist.addEventListeners()

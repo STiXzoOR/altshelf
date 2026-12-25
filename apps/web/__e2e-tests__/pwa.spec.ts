@@ -269,6 +269,39 @@ test('a reader who chose German after English opens the installed app in German 
   await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible()
 })
 
+test.describe('a German reader who had read in English', () => {
+  test.use({ locale: 'de-DE' })
+  const choose = async (page: Page, settings: string, language: string) => {
+    await page.getByRole('button', { name: settings, exact: true }).click()
+    await page.getByRole('dialog', { name: settings }).getByRole('link', { name: language }).click()
+  }
+
+  test('has their page and the offline page in the language they choose, without a network', async ({
+    page,
+    context
+  }) => {
+    await install(page)
+    await choose(page, 'Einstellungen', 'English (UK)')
+    await expect(page).toHaveURL(/[^e]\/about$/)
+    await open(page, '/apps')
+    await choose(page, 'Settings', 'Deutsch')
+    await expect(page).toHaveURL(/\/de\/apps$/)
+    await kept(page, '/de/apps')
+    await context.setOffline(true)
+
+    await page.goto('/sources/stix/news')
+    await expect(page.getByRole('heading', { level: 1, name: 'Du bist offline' })).toBeVisible()
+    await page.goto('/de/apps')
+    await choose(page, 'Einstellungen', 'English (UK)')
+    await expect(page).toHaveURL(/[^eB]\/apps$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-GB')
+
+    await page.goto('/sources/stix/news')
+    await expect(offline(page)).toBeVisible()
+  })
+})
+
 test('a language chosen without a network leads to the page that is kept in it', async ({ page, context }) => {
   await install(page)
   await open(page, '/apps')

@@ -4,13 +4,23 @@ import { routing } from '../../i18n/routing.ts'
 const CACHE = 'language'
 const KEY = '/language'
 
+const localeIn = (address: string) =>
+  routing.locales.find((locale) => locale === new URL(address).pathname.split('/')[1])
+
 /** Keeps the language that a page says the site has for this reader. A worker is stopped between two questions. */
 export async function keepLanguage(language: string): Promise<void> {
   await (await caches.open(CACHE)).put(KEY, new Response(language))
 }
 
-/** The language that was told last, or nothing. */
-export async function keptLanguage(): Promise<string | undefined> {
+/**
+ * The language of the reader who asks for an address: the one that was told last, or nothing. The default language's own
+ * prefix is where the link to it leads, so whoever is there without a network has just chosen it, and no page can say so.
+ */
+export async function languageAt(address: string): Promise<string | undefined> {
+  if (localeIn(address) === routing.defaultLocale) {
+    await keepLanguage(routing.defaultLocale)
+    return routing.defaultLocale
+  }
   return await (await caches.match(KEY, { cacheName: CACHE }))?.text()
 }
 
@@ -21,7 +31,7 @@ export async function keptLanguage(): Promise<string | undefined> {
  */
 export function addressInTheirLanguage(address: string, language: string | undefined): string | undefined {
   const url = new URL(address)
-  const named = routing.locales.find((locale) => locale === url.pathname.split('/')[1])
+  const named = localeIn(address)
   const theirs = routing.locales.find((locale) => locale === language)
   if (named === routing.defaultLocale && theirs === named) {
     url.pathname = withoutLocale(url.pathname)
