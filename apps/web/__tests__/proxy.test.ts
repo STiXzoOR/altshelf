@@ -222,3 +222,13 @@ it('leaves the offline page in the language of its address: the worker keeps one
   expect(ask('/offline').headers.has('location')).toBe(false)
   expect(ask('/apps').headers.get('location')).toBe('https://altshelf.app/de/apps')
 })
+
+it.each([
+  ['fr-CH, fr;q=0.9, en;q=0.8, de;q=0.7, *;q=0.5', '/fr/apps'],
+  ['de,*;q=0.5', '/de/apps'],
+  ['*;q=0.1, el', '/el/apps']
+])('leads a reader whose browser takes any language after its own to their own: %s', (languages, address) => {
+  const answer = proxy(new NextRequest('https://altshelf.app/apps', { headers: { 'accept-language': languages } }))
+
+  expect(answer.headers.get('location')).toBe(`https://altshelf.app${address}`)
+})
