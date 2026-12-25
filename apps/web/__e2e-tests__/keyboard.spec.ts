@@ -49,9 +49,11 @@ async function restingBox(element: Locator) {
   let box = await look()
   await expect(async () => {
     const before = box
+    // Apart at the first try too: what has just been told to move has not begun to.
+    await element.page().waitForTimeout(100)
     box = await look()
     expect(box).toEqual(before)
-  }).toPass({ intervals: [100] })
+  }).toPass({ intervals: [0] })
   return box
 }
 
@@ -107,7 +109,7 @@ test.describe('on a phone', () => {
     expect(box.bottom).toBeGreaterThan(line + 100)
 
     await hideKeyboard(page)
-    expect(await restingBox(sheet)).toEqual(before)
+    await expect.poll(() => restingBox(sheet)).toEqual(before)
   })
 
   test('a sheet opened by a tap keeps its body still as the keyboard comes, and its first field has the focus', async ({

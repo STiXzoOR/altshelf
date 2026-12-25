@@ -107,6 +107,9 @@ test('a toast is a plain part of the page, and goes over a sheet for as long as 
   await copyLink(page)
   await expect.poll(() => isUppermost(page)).toBe(true)
   expect(await isInTopLayer(page)).toBe(false)
+  const words = await page.locator('[data-slot="toast-title"]').innerText()
+  // It is read out once, a moment after it shows. What is watched for from here on is a second time.
+  await expect(page.locator('[aria-live="polite"][data-ui-sdk-announcer]')).toHaveText(words)
   await page.evaluate(() => {
     const seen = window as unknown as { read: string[] }
     seen.read = []
@@ -118,7 +121,6 @@ test('a toast is a plain part of the page, and goes over a sheet for as long as 
     })
     document.querySelector('[data-slot="toast"]')?.setAttribute('data-first', '')
   })
-  const words = await page.locator('[data-slot="toast-title"]').innerText()
 
   await page.getByRole('main').getByRole('button', { name: /^Get/ }).first().tap()
   await expect(page.getByRole('dialog')).toBeVisible()

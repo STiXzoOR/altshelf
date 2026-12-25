@@ -71,6 +71,9 @@ const VIEWS: readonly GlassView[] = [
     path: '/apps/com.rileytestut.Delta',
     on: ['phone'],
     open: async (page) => {
+      // The seed's screenshots are at addresses that do not answer. The shelf goes once they have failed, and the page is
+      // then shorter, with the reader further up.
+      await expect(page.locator('[data-slot="screenshots"]')).toBeHidden()
       await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }))
       await expect(page.locator('[data-slot="product-bar"]')).toBeVisible()
     },
