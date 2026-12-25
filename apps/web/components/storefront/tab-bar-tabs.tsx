@@ -126,6 +126,8 @@ export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'sear
             <li key={tab.href} className={cn(isBottom && 'min-w-fit flex-1')}>
               <Link
                 href={tab.href}
+                // Whole, also where the page is made per request: of those the router has only the frame otherwise.
+                prefetch
                 aria-current={tab.current ? 'page' : undefined}
                 data-slot='tab-bar-tab'
                 className={cn(

@@ -14,6 +14,7 @@ import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
 import { PageTabBar } from '@/modules/shell/lasting-tab-bar'
+import { Main } from '@/modules/shell/main'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
 import { hubTabs, SEARCH_HREF } from '@/modules/shell/tabs'
@@ -136,11 +137,11 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
             className='hidden tablet:flex'
           />
 
-          <main id='main' className={CONTENT_CLEARANCE}>
+          <Main className={CONTENT_CLEARANCE}>
             {props.hero}
             <OfflineBanner message={nav('offlineBanner')} />
             {props.children}
-          </main>
+          </Main>
 
           <Footer
             note={t('footerNote')}

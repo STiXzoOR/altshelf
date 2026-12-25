@@ -28,6 +28,9 @@ const TABS = [
   { id: 'sources', href: '/sources', icon: InternetAntenna02Icon }
 ] as const
 
+/** Where the tabs lead. */
+export const TAB_HREFS: readonly string[] = TABS.map((tab) => tab.href)
+
 /** The tab an app's pages are in: Games for what `/games` lists, by the category the index run decided. */
 export function appTab(app: Pick<CanonicalApp, 'category'>): HubTab {
   return app.category === 'games' ? 'games' : 'apps'
