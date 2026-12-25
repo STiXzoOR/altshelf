@@ -19,7 +19,7 @@ import { Textarea } from '@altshelf/ui/components/textarea'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { useTyping } from '@/modules/shell/typing'
 import { submitResolver } from './check.ts'
-import { forgetTyped, keepTyped, prefilled, takeOffer } from './prefill.ts'
+import { forgetSent, keepTyped, prefilled, takeOffer, whileSending } from './prefill.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
 import { REFUSALS, RELATIONSHIPS } from './rules.ts'
 import type { SubmitFormValues, SubmitInput } from './schema.ts'
@@ -127,9 +127,11 @@ export function SubmitForm(props: SubmitFormProps) {
   )
 
   const submit = form.handleSubmit(async (values) => {
+    // As the tab keeps it, which is not always how it is sent.
+    const address = form.getValues('url')
     let result: SubmitResult
     try {
-      result = await props.action(values)
+      result = await whileSending(address, () => props.action(values))
     } catch {
       // The action itself failed — the server threw, or the network dropped. There is nothing more specific to
       // say than that, and the form stays so the visitor can try again.
@@ -138,12 +140,12 @@ export function SubmitForm(props: SubmitFormProps) {
     }
 
     if (result.ok) {
-      forgetTyped()
+      forgetSent(address)
       setOutcome({ kind: 'success', url: result.url })
       return
     }
     if (result.reason === 'duplicate') {
-      forgetTyped()
+      forgetSent(address)
       setOutcome({ kind: 'duplicate', slug: result.slug })
       return
     }
@@ -162,6 +164,10 @@ export function SubmitForm(props: SubmitFormProps) {
       }
       setOutcome({ kind: 'form' })
       return
+    }
+    if (result.reason === 'pending') {
+      // It is waiting for a maintainer already, so there is nothing left to send.
+      forgetSent(address)
     }
     setOutcome({ kind: 'form', refusal: result.reason })
   })

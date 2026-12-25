@@ -78,6 +78,11 @@ describe('forced colours', () => {
     expect(before.split('{').length).toBe(before.split('}').length)
   })
 
+  it('leave nothing inside what is chosen a colour or a ground of its own, however deep it stands', () => {
+    // A suggestion's second line and its icon are inside a child of the row, and a faint word on `Highlight` is lost.
+    expect(blockIn(forced, '& *')).toMatch(/background: none;\s*color: inherit;/)
+  })
+
   it('tell what is on and what is chosen, which a ground says everywhere else', () => {
     for (const chosen of [
       "[data-slot='switch'][data-checked]",
