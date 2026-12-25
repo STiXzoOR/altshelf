@@ -47,7 +47,6 @@ const readsRequest = (text: string): boolean =>
 /** The files that may read a request, and why none of them can be part of what the edge keeps. */
 const MAY_READ: Record<string, string> = {
   'actions/submit-source.ts': 'a server action: it answers one POST from one reader, and the edge keeps no POST',
-  'app/sw.ts': 'the service worker: it runs in the browser, and asks whether a request is the router’s',
   'proxy.ts': 'chooses the language before the cache is asked, and only ever answers with a redirect'
 }
 

@@ -517,7 +517,7 @@ describe('a spotlight on the lightest colours', () => {
  * from the component, so a thinner shade fails here.
  */
 describe('a header over white art', () => {
-  const header = readFileSync(join(root, 'apps/web/components/storefront/hero.tsx'), 'utf8')
+  const header = readFileSync(join(root, 'apps/web/components/storefront/hero-frame.tsx'), 'utf8')
   const shadeOf = (pattern: RegExp): number => Number(pattern.exec(header)?.[1]) / 100
   const veil = shadeOf(/bg-black\/(\d+)/)
   const top = shadeOf(/from-black\/(\d+)/)
