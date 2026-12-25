@@ -63,8 +63,10 @@ describe('source-row', () => {
   it('says the whole count on a card, whose words are longer in German', () => {
     render(<SourceRow {...props} isCard />)
 
-    expect(screen.getByText('Developer · 42 apps')).toHaveClass('phone:truncate')
-    expect(screen.getByText('Developer · 42 apps')).not.toHaveClass('truncate')
+    const line = screen.getByText('Developer · 42 apps')
+    expect(line).not.toHaveClass('phone:truncate')
+    // The count moves to the next line whole.
+    expect(line.textContent).toBe('Developer · 42\u00a0apps')
   })
 
   it('has a hairline as a row, and none as a card', () => {

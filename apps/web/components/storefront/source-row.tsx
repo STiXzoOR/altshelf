@@ -83,8 +83,9 @@ export function SourceRow(props: SourceRowProps) {
             </span>
           ) : null}
         </span>
-        <p className={cn('text-callout text-muted-foreground tabular-nums', isCard ? 'phone:truncate' : 'truncate')}>
-          {props.trustLabels[source.trust]} · {props.appCountLabel}
+        {/* The count takes a line of its own, whole, where the words leave it no room, as they do in Greek. */}
+        <p className='text-callout text-muted-foreground tabular-nums'>
+          {props.trustLabels[source.trust]} · {props.appCountLabel.replaceAll(' ', '\u00a0')}
         </p>
         {props.healthLabels === undefined || source.health === 'healthy' ? null : (
           <HealthDot health={source.health} labels={props.healthLabels} labelled className='justify-start' />

@@ -153,7 +153,9 @@ test.describe('in the other languages, on a 320px phone', () => {
           range.selectNodeContents(element)
           return {
             word: element.textContent,
-            isInside: range.getBoundingClientRect().width <= (element.closest('a')?.clientWidth ?? element.clientWidth),
+            // Not `clientWidth`, which is whole pixels, and a title is as wide as its words.
+            isInside:
+              range.getBoundingClientRect().width <= (element.closest('a') ?? element).getBoundingClientRect().width,
             lines: Math.round(element.clientHeight / Number.parseFloat(getComputedStyle(element).lineHeight))
           }
         })
