@@ -1,11 +1,11 @@
 import * as React from 'react'
 import { LayoutRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
-import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
+import { PathnameContext, SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DELTA } from '@altshelf/constants/test-support/catalog'
+import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
-import { announceApp, forgetComing } from '@/modules/shell/coming-app'
+import { announce, forgetComing, markPending } from '@/modules/shell/coming-page'
 import { LastingTabBar } from '@/modules/shell/lasting-tab-bar'
 import { OpenTabs } from '@/modules/shell/open-tabs'
 import { render } from '../../helpers/render'
@@ -37,7 +37,7 @@ const idle = () => {
   })
 }
 const press = () => {
-  act(() => announceApp({ href: HREF, listing: DELTA }))
+  act(() => announce({ kind: 'app', href: HREF, listing: DELTA }))
 }
 const head = () => screen.queryByRole('heading', { level: 1, name: 'Delta' })
 
@@ -122,5 +122,83 @@ describe('an app that is on its way', () => {
     press()
 
     expect(head()).toBeNull()
+  })
+
+  it('may be a source, whose head has its name', () => {
+    render(siteAt('/sources'))
+    window.history.replaceState(null, '', '/sources')
+    idle()
+    act(() => announce({ kind: 'source', href: '/sources/stix', source: STIX }))
+
+    expect(screen.getByRole('heading', { level: 1, name: STIX.name })).toBeVisible()
+  })
+})
+
+describe('a tab that is on its way', () => {
+  const title = () => screen.queryByRole('heading', { level: 1, name: 'Games' })
+  const pressGames = () => {
+    act(() => announce({ kind: 'tab', href: '/games', title: 'Games' }))
+  }
+
+  it('has its title once it is late, and not where it comes at once', () => {
+    const view = render(siteAt('/apps'))
+    idle()
+    pressGames()
+    expect(title()).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(title()).toBeVisible()
+
+    view.rerender(siteAt('/games'))
+    expect(title()).toBeNull()
+  })
+
+  it('has none after it has come', () => {
+    const view = render(siteAt('/apps'))
+    idle()
+    pressGames()
+    view.rerender(siteAt('/games'))
+    idle()
+
+    expect(title()).toBeNull()
+  })
+
+  it('is not on its way where the reader is on it already', () => {
+    render(siteAt('/games'))
+    window.history.replaceState(null, '', '/games')
+    idle()
+    pressGames()
+    idle()
+
+    expect(document.querySelector('[data-page="/games"]')).toBeVisible()
+    expect(document.querySelector('[data-slot="coming-head"]')).toBeNull()
+  })
+})
+
+describe('a link that looks pressed', () => {
+  const linkTo = (href: string) => Object.assign(document.createElement('a'), { href })
+
+  it('does so until its page is there, though only the query of the address changes', () => {
+    const link = linkTo('/apps?page=2')
+    const view = render(
+      <SearchParamsContext.Provider value={new URLSearchParams()}>{siteAt('/apps')}</SearchParamsContext.Provider>
+    )
+    act(() => markPending(link))
+    expect(link).toHaveAttribute('data-pending')
+    view.rerender(
+      <SearchParamsContext.Provider value={new URLSearchParams('page=2')}>
+        {siteAt('/apps')}
+      </SearchParamsContext.Provider>
+    )
+
+    expect(link).not.toHaveAttribute('data-pending')
+  })
+
+  it('does not where it leads to the very page the reader is on', () => {
+    const link = linkTo('/apps')
+    act(() => markPending(link))
+
+    expect(link).not.toHaveAttribute('data-pending')
   })
 })

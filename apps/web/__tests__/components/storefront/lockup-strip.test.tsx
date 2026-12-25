@@ -4,7 +4,7 @@ import type { Listing } from '@altshelf/constants/catalog'
 import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
-import { comingNow, forgetComing } from '@/modules/shell/coming-app'
+import { comingNow, forgetComing } from '@/modules/shell/coming-page'
 import { render, renderOnServer } from '../../helpers/render'
 
 const LISTINGS: Listing[] = Array.from({ length: 15 }, (_, index) => ({
@@ -85,8 +85,11 @@ describe('a shelf’s columns', () => {
     expect(comingNow()).toBeUndefined()
 
     fireEvent.click(row)
-    expect(comingNow()).toMatchObject({ href: '/apps/org.example.app2', listing: { app: { name: 'App 2' } } })
-    expect(comingNow()?.ground).toMatch(/^oklch/)
+    expect(comingNow()).toMatchObject({
+      href: '/apps/org.example.app2',
+      listing: { app: { name: 'App 2' } },
+      ground: expect.stringMatching(/^oklch/)
+    })
     act(() => forgetComing())
   })
 })

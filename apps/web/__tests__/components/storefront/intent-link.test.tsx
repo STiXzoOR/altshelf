@@ -1,9 +1,10 @@
 import * as React from 'react'
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Navigation from '@/i18n/navigation'
+import { forgetComing } from '@/modules/shell/coming-page'
 import { render } from '../../helpers/render.tsx'
 
 /**
@@ -118,5 +119,16 @@ describe('a link that prefetches on intent', () => {
     )
 
     expect(ref.current).toBe(screen.getByRole('link', { name: 'Apps' }))
+  })
+
+  it('looks pressed until its page comes, where nothing is known of that page', () => {
+    show(<IntentLink href='/news'>News</IntentLink>)
+    const link = screen.getByRole('link', { name: 'News' })
+    link.addEventListener('click', (event) => event.preventDefault())
+    fireEvent.click(link)
+    expect(link).toHaveAttribute('data-pending')
+
+    act(() => forgetComing())
+    expect(link).not.toHaveAttribute('data-pending')
   })
 })

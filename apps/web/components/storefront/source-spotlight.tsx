@@ -119,6 +119,7 @@ export function SourceSpotlight(props: SourceSpotlightProps) {
               <IntentLink
                 data-slot='source-spotlight-link'
                 href={props.href}
+                opens={{ kind: 'source', source: props.source }}
                 className='outline-none after:absolute after:inset-0'
               >
                 {props.source.name}

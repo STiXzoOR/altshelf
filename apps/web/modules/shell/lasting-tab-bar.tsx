@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { TabBar, type TabBarProps } from '@/components/storefront/tab-bar'
 import { whenIdle } from '@/lib/when-idle'
-import { comingNow } from '@/modules/shell/coming-app'
+import { comingNow } from '@/modules/shell/coming-page'
 import { useTabsAhead } from '@/modules/shell/tabs-ahead'
 
 /**
@@ -37,7 +37,7 @@ export function LastingTabBar(props: LastingTabBarProps) {
   const [bars, setBars] = React.useState<Bars>({})
   const [isDrawing, setIsDrawing] = React.useState(false)
   const tell = React.useCallback((placement: Placement, bar: TabBarProps | undefined) => {
-    // The page under an app's head on its way is hidden, and the bar stays as it is.
+    // The page under the head of one on its way is hidden, and the bar stays as it is.
     if (bar !== undefined || comingNow() === undefined) {
       setBars((before) => ({ ...before, [placement]: bar }))
     }

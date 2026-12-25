@@ -9,8 +9,8 @@ import {
 } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { withoutLocale } from '@/i18n/paths'
-import { type ComingApp, comingNow, forgetComing, useComingApp } from '@/modules/shell/coming-app'
 import { ComingHead } from '@/modules/shell/coming-head'
+import { comingNow, type ComingPage, forgetComing, useComingPage } from '@/modules/shell/coming-page'
 import { useIsBarKept } from '@/modules/shell/lasting-tab-bar'
 import { SEARCH_HREF, TAB_HREFS } from '@/modules/shell/tabs'
 
@@ -77,17 +77,17 @@ function AtPlace(props: AtPlaceProps) {
 }
 
 /**
- * The app on its way from the page that is shown, and the reader's place on that page meanwhile.
+ * The page on its way from the page that is shown, and the reader's place on that page meanwhile.
  *
  * The page is hidden under the head, so the document is short and the browser takes it to be at its top. It would come
  * back there, both when the reader changes their mind and with a step back.
  */
-function useComing(pathname: string | null): ComingApp | undefined {
-  const app = useComingApp()
+function useComing(pathname: string | null, search: Place['search']): ComingPage | undefined {
+  const page = useComingPage()
   // A desktop's sidebar is part of the page and would go with it, and before the layout has the bar, so would the bar.
   const isPossible = useDeviceClass() !== 'desktop'
   const isBarKept = useIsBarKept()
-  const coming = isPossible && isBarKept && app?.from === pathname ? app : undefined
+  const coming = isPossible && isBarKept && page?.from === pathname ? page : undefined
   const left = React.useRef(new Map<string, number>())
   const isStepBack = React.useRef(false)
 
@@ -130,8 +130,10 @@ function useComing(pathname: string | null): ComingApp | undefined {
       }
     }
     isStepBack.current = false
-    forgetComing()
   }, [pathname])
+
+  // It has come: another page, or the same one with another query.
+  React.useLayoutEffect(() => forgetComing, [pathname, search])
 
   return coming
 }
@@ -169,7 +171,7 @@ export function OpenTabs(props: OpenTabsProps) {
     ])
   }
 
-  const coming = useComing(here.pathname)
+  const coming = useComing(here.pathname, here.search)
 
   return (
     <>
@@ -181,7 +183,7 @@ export function OpenTabs(props: OpenTabsProps) {
           <AtPlace place={page.place}>{props.children}</AtPlace>
         </React.Activity>
       ))}
-      {coming === undefined ? null : <ComingHead app={coming} />}
+      {coming === undefined ? null : <ComingHead page={coming} />}
     </>
   )
 }

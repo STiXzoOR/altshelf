@@ -4,7 +4,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { TabBar } from '@/components/storefront/tab-bar'
-import { announceApp, comingNow } from '@/modules/shell/coming-app'
+import { announce, comingNow } from '@/modules/shell/coming-page'
 import { render } from '../../helpers/render'
 
 /** A tab shows the touch, whatever the network does: the next page can be seconds away, and says nothing until then. */
@@ -54,7 +54,7 @@ describe('a pressed tab', () => {
 
   it('takes back the app that was asked for before', () => {
     render(barAt('/apps'))
-    act(() => announceApp({ href: '/apps/one', listing: DELTA }))
+    act(() => announce({ kind: 'app', href: '/apps/one', listing: DELTA }))
     fireEvent.click(link('Apps'))
 
     expect(comingNow()).toBeUndefined()

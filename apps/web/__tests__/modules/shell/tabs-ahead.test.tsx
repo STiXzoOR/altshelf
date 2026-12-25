@@ -57,8 +57,9 @@ describe('the tabs a reader has not opened yet', () => {
     idle()
     idle()
     idle()
+    idle()
 
-    expect(asked()).toEqual(['/apps', '/games', '/sources', '/'])
+    expect(asked()).toEqual(['/apps', '/games', '/sources', '/search', '/'])
     expect(prefetch.mock.calls.every((call) => call[1]?.kind === 'full')).toBe(true)
   })
 

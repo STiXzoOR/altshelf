@@ -7,7 +7,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import type { TabBarProps } from '@/components/storefront/tab-bar'
 import { TabSelection } from '@/components/storefront/tab-selection'
 import { Link, usePathname } from '@/i18n/navigation'
-import { forgetComing } from '@/modules/shell/coming-app'
+import { announce } from '@/modules/shell/coming-page'
 
 /**
  * The bar's destinations, which answer the touch.
@@ -45,7 +45,7 @@ interface Pressed {
   lit: string | undefined
   /** Where the fill is, which waits for the click. */
   filled: string | undefined
-  handlersFor: (href: string) => PressHandlers
+  handlersFor: (href: string, title: string) => PressHandlers
 }
 
 function usePressed(current: string | undefined): Pressed {
@@ -87,7 +87,7 @@ function usePressed(current: string | undefined): Pressed {
   return {
     lit: touched ?? clicked ?? current,
     filled: clicked ?? current,
-    handlersFor: (href) => ({
+    handlersFor: (href, title) => ({
       onPointerDown: (event) => {
         clearTimeout(lifting.current)
         if (staysInThisTab(event)) {
@@ -103,7 +103,7 @@ function usePressed(current: string | undefined): Pressed {
         clearTimeout(lifting.current)
         setTouched(undefined)
         if (staysInThisTab(event)) {
-          forgetComing()
+          announce({ kind: 'tab', href, title })
           setClicked(href)
         }
       }
@@ -138,7 +138,7 @@ export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'sear
                   isLit ? 'font-semibold' : 'font-medium',
                   FOCUS
                 )}
-                {...pressed.handlersFor(tab.href)}
+                {...pressed.handlersFor(tab.href, tab.label)}
               >
                 {tab.href === pressed.filled ? <TabSelection /> : null}
                 {isBottom ? (
@@ -168,7 +168,7 @@ export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'sear
           props.search.href === pressed.lit ? 'text-primary' : 'text-foreground',
           FOCUS
         )}
-        {...pressed.handlersFor(props.search.href)}
+        {...pressed.handlersFor(props.search.href, props.search.label)}
       >
         <Icon icon={Search01Icon} size={isBottom ? 24 : 20} strokeWidth={2} />
       </Link>

@@ -1,8 +1,9 @@
 'use client'
 
 import * as React from 'react'
+import { cn } from '@altshelf/ui/lib/utils'
 import { Link, useRouter } from '@/i18n/navigation'
-import { announceApp, forgetComing, type PressedApp } from '@/modules/shell/coming-app'
+import { announce, markPending, type PressedPage } from '@/modules/shell/coming-page'
 
 /**
  * Where the last link that keeps the focus led. The page it leads to draws the link anew, so this outlives the link that
@@ -28,8 +29,8 @@ type IntentLinkProps = Omit<React.ComponentProps<typeof Link>, 'href' | 'locale'
   keepsFocus?: boolean
   /** What a pointer, the focus or a finger asks for, instead of the page. For a press that may not lead there. */
   onIntent?: (() => void) | undefined
-  /** The app whose page it leads to, so that the press shows its head at once. */
-  opens?: Omit<PressedApp, 'href'> | undefined
+  /** What the page it leads to is about, so that the press shows its head at once. */
+  opens?: PressedPage | undefined
 }
 
 export function IntentLink({ keepsFocus = false, onIntent, opens, ...props }: IntentLinkProps) {
@@ -65,6 +66,7 @@ export function IntentLink({ keepsFocus = false, onIntent, opens, ...props }: In
       {...props}
       {...(keepsFocus ? { ref: linkRef } : {})}
       prefetch={false}
+      className={cn('data-pending:opacity-60', props.className)}
       onClick={(event) => {
         props.onClick?.(event)
         const isForAnotherTab = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
@@ -74,9 +76,9 @@ export function IntentLink({ keepsFocus = false, onIntent, opens, ...props }: In
           return
         }
         if (opens === undefined) {
-          forgetComing()
+          markPending(event.currentTarget)
         } else {
-          announceApp({ ...opens, href: props.href })
+          announce({ ...opens, href: props.href })
         }
       }}
       onPointerEnter={(event) => {

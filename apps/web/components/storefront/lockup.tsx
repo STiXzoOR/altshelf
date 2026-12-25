@@ -182,7 +182,7 @@ export function Lockup(props: LockupProps) {
         // A version's row leads to its history, which has no such head.
         opens={
           props.href.endsWith(`/apps/${encodeURIComponent(app.bundleId)}`)
-            ? { listing: props.listing, source: props.sourceSlug, ground: props.ground }
+            ? { kind: 'app', listing: props.listing, source: props.sourceSlug, ground: props.ground }
             : undefined
         }
       />

@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { usePathname, useRouter } from '@/i18n/navigation'
 import { whenIdle } from '@/lib/when-idle'
-import { TAB_HREFS } from '@/modules/shell/tabs'
+import { SEARCH_HREF, TAB_HREFS } from '@/modules/shell/tabs'
 
 /** Chromium's own, and in no list of types. Safari has none, and a reader who saves data there is not known. */
 interface Connection {
@@ -14,7 +14,7 @@ interface Connection {
 const savesData = (): boolean => (navigator as Navigator & { connection?: Connection }).connection?.saveData === true
 
 /** The start page last: a visit mostly begins there. */
-const IN_TURN = [...TAB_HREFS.slice(1), ...TAB_HREFS.slice(0, 1)]
+const IN_TURN = [...TAB_HREFS.slice(1), SEARCH_HREF, ...TAB_HREFS.slice(0, 1)]
 
 /**
  * Has the tabs fetched before the reader taps one (ADR 0051): whole, because of a page that is made per request the
