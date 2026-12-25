@@ -140,3 +140,10 @@ describe('the languages the proxy announces', () => {
     }
   })
 })
+
+it('leaves the offline page in the language of its address: the worker keeps one of each, and chooses', () => {
+  const ask = (path: string) => proxy(new NextRequest(`https://altshelf.app${path}`, { headers: GERMAN }))
+
+  expect(ask('/offline').headers.has('location')).toBe(false)
+  expect(ask('/apps').headers.get('location')).toBe('https://altshelf.app/de/apps')
+})
