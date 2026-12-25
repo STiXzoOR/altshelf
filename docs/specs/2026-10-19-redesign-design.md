@@ -496,7 +496,8 @@ with three screenshots, then sources.
   itself is the builder's call, provided it is never on a first visit and "Not now" is remembered.
 - **Offline**: a service worker keeps the pages and images the reader has seen and serves them when the network is gone,
   with the offline banner and Get disabled. It keeps no search (amended 2026-12-24): what a reader looked for is only in
-  their recent searches, where they can clear it. The library is the builder's choice; a hand-rolled worker is not.
+  their recent searches, where they can clear it. The library is the builder's choice; a hand-rolled worker is not. A
+  tap is never slower for the worker (amended 2026-12-25): the router's requests pass it by.
 - **A new version** (2026-12-24): a new service worker waits, and a toast says "AltShelf has been updated" with
   "Reload", which reloads every open tab. A kept page that is behind is renewed once the network answers: it is replaced
   by itself where the reader has touched nothing, and otherwise a toast says "This page has been updated" with "Reload".
