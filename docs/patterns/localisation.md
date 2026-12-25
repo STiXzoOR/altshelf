@@ -166,12 +166,13 @@ already inverts from `{key: {locale: text}}` into `{locale: {field: text}}` — 
 
 Where that bag holds an entry matching the request locale, prefer it; otherwise fall back to `base` or `en`, which is
 what the clients themselves do. An element rendering publisher text whose language is known carries its own `lang`, so a
-screen reader switches voice instead of reading German aloud in an English one.
+screen reader switches voice instead of reading German aloud in an English one. One whose language nobody named carries
+`lang=""`, beside its `dir="auto"`: without it an English description on a Greek page is read out by a Greek voice.
 
 ### GOOD
 
 ```tsx
-<p lang={description.locale}>{description.text}</p>
+<p lang={description.locale ?? ''}>{description.text}</p>
 ```
 
 ### BAD

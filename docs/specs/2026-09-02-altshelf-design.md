@@ -1327,16 +1327,17 @@ the storefront prefers it; otherwise it shows `base` or `en`, which is what the 
 
 `lang` on `<html>` is the request locale; an element rendering publisher text whose language is known from the
 `localized` bag carries its own `lang`, so a screen reader switches voice rather than reading German with an English
-one.
+one. Where the language is not known it carries `lang=""`, which claims none.
 
 ### 18.5 What this changes elsewhere
 
 - **Routing (§7.1):** every page path gains an optional locale segment. A page of our own words is canonical in each
-  language, and the sitemap has an entry for each with `hreflang`. An app, its versions, a source and a story are a
-  publisher's words: their canonical is the unprefixed address in every language, and the sitemap has that one alone
-  (ADR 0050).
+  language, names them all with `hreflang`, and the sitemap has an entry for each. An app, its versions, a source and a
+  story are a publisher's words: their canonical is the unprefixed address in every language, the sitemap has that one
+  alone, and the links to their other languages are `nofollow` (ADR 0050).
 - **Open Graph (§7.7):** images are generated per locale, because a share card with untranslated chrome is worse than an
-  untranslated page. One whose letters no font of the renderer has is the English one.
+  untranslated page, and `og:url` is the page's own address in its language. One whose letters no font of the renderer
+  has is the English one.
 - **Testing (§15):** the unit tests hold every language to the list and the catalogues. The Playwright matrix has one
   non-default locale throughout, and the others where they differ: who is sent where, letters, and the longest words.
 - **Milestone 5** delivers it, alongside the hub pages that first need it. Milestone 4's storefront components take
