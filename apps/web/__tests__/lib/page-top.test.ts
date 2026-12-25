@@ -8,7 +8,7 @@ import { blockIn, flatten, stripComments, tokenOf, tokensOf } from '../conventio
 /** The colour at a page's very top, worked out from the layers that paint it, because a page cannot read its own pixels. */
 const root = join(import.meta.dirname, '../../../..')
 const css = stripComments(readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8'))
-const hero = readFileSync(join(root, 'apps/web/components/storefront/hero.tsx'), 'utf8')
+const hero = readFileSync(join(root, 'apps/web/components/storefront/hero-frame.tsx'), 'utf8')
 
 const veils = [...blockIn(css, '@utility ambient-veil').matchAll(/--ambient-veil:\s*([^;]+);/g)].map(
   (match) => match[1] ?? ''

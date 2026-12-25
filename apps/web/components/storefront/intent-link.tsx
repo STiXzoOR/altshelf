@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { Link, useRouter } from '@/i18n/navigation'
+import { announceApp, forgetComing, type PressedApp } from '@/modules/shell/coming-app'
 
 /**
  * Where the last link that keeps the focus led. The page it leads to draws the link anew, so this outlives the link that
@@ -27,9 +28,11 @@ type IntentLinkProps = Omit<React.ComponentProps<typeof Link>, 'href' | 'locale'
   keepsFocus?: boolean
   /** What a pointer, the focus or a finger asks for, instead of the page. For a press that may not lead there. */
   onIntent?: (() => void) | undefined
+  /** The app whose page it leads to, so that the press shows its head at once. */
+  opens?: Omit<PressedApp, 'href'> | undefined
 }
 
-export function IntentLink({ keepsFocus = false, onIntent, ...props }: IntentLinkProps) {
+export function IntentLink({ keepsFocus = false, onIntent, opens, ...props }: IntentLinkProps) {
   const linkRef = React.useRef<HTMLAnchorElement>(null)
   const isHere = keepsFocus && props['aria-current'] === 'page'
   const router = useRouter()
@@ -64,9 +67,17 @@ export function IntentLink({ keepsFocus = false, onIntent, ...props }: IntentLin
       prefetch={false}
       onClick={(event) => {
         props.onClick?.(event)
-        const isForAnotherTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        const isForAnotherTab = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
         // The page the reader is on does not change, so nothing would come to forget the press.
         pressed = keepsFocus && !isHere && !isForAnotherTab ? props.href : undefined
+        if (isForAnotherTab) {
+          return
+        }
+        if (opens === undefined) {
+          forgetComing()
+        } else {
+          announceApp({ ...opens, href: props.href })
+        }
       }}
       onPointerEnter={(event) => {
         props.onPointerEnter?.(event)

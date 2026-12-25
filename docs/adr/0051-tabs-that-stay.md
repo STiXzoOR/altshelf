@@ -40,6 +40,10 @@ times slower:
   a page that has grown too large. It reads the router's own contexts from `next/dist`, which are no public interface.
 - **A shelf's rows are data** (`components/storefront/lockup-strip.tsx`). The server draws four columns, a page reached
   by a tap as many as its device shows, and the rest comes when the shelf is near the screen.
+- **An app's page has its head at the press** (`modules/shell/coming-app.ts`), of what the row knows: the icon, the name
+  and Get. It stands in the page's own place, with the page it was pressed on hidden, until the router has the page. Not
+  on a desktop, whose sidebar is part of the page. The hidden page's scroll position is kept by the layout, because the
+  browser takes a document that has become short to be at its top.
 
 ## Consequences
 

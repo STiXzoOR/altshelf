@@ -21,6 +21,8 @@ import { appTarget } from '@/modules/storefront/get-links'
 export interface StripRow {
   listing: Listing
   href: string
+  /** The publisher's colour as a header paints it, for the head a press shows. */
+  ground?: string | undefined
 }
 
 interface LockupStripProps {
@@ -103,6 +105,8 @@ export function LockupStrip(props: LockupStripProps) {
                 size={56}
                 action={<GetButton target={appTarget(row.listing, props.sourceSlug)} label={props.getLabel} />}
                 href={row.href}
+                sourceSlug={props.sourceSlug}
+                ground={row.ground}
                 rank={props.ranked === true ? columnIndex * ROWS_PER_COLUMN + rowIndex + 1 : undefined}
                 rule={rowIndex < column.length - 1}
                 labelWords={props.labelWords}

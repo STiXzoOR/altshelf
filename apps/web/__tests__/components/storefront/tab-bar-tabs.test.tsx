@@ -2,7 +2,9 @@ import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.share
 import { GameController03Icon, Layers01Icon } from '@hugeicons/core-free-icons'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { TabBar } from '@/components/storefront/tab-bar'
+import { announceApp, comingNow } from '@/modules/shell/coming-app'
 import { render } from '../../helpers/render'
 
 /** A tab shows the touch, whatever the network does: the next page can be seconds away, and says nothing until then. */
@@ -48,6 +50,14 @@ describe('a pressed tab', () => {
 
     fireEvent.click(link('Games'))
     expect(filled()).toBe('Games')
+  })
+
+  it('takes back the app that was asked for before', () => {
+    render(barAt('/apps'))
+    act(() => announceApp({ href: '/apps/one', listing: DELTA }))
+    fireEvent.click(link('Apps'))
+
+    expect(comingNow()).toBeUndefined()
   })
 
   it('is not yet the page the reader is on, for who is told in words', () => {

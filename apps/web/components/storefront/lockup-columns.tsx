@@ -2,6 +2,7 @@ import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { LockupStrip, type StripRow } from '@/components/storefront/lockup-strip'
 import type { ShelfWords } from '@/components/storefront/shelf'
+import { tintPair } from '@/lib/tint'
 
 /**
  * The App Store's "Top Free" shelf (§19.6): columns of three small lockups, snapping per column.
@@ -42,7 +43,7 @@ const GAP = 'shelf-gap-5 desktop:shelf-gap-7'
 function rowOf(listing: Listing, href: string): StripRow {
   const { screenshots, tint, beta, ...app } = listing.app
 
-  return { listing: { app, kinds: listing.kinds }, href }
+  return { listing: { app, kinds: listing.kinds }, href, ground: tintPair(tint)?.tint }
 }
 
 export function LockupColumns(props: LockupColumnsProps) {

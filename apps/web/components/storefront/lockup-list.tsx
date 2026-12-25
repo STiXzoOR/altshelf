@@ -44,6 +44,7 @@ export function LockupList(props: LockupListProps) {
             action={<GetButton target={appTarget(listing, props.sourceSlug)} label={props.getLabel} />}
             labelWords={props.labelWords}
             href={props.hrefFor(listing.app.bundleId)}
+            sourceSlug={props.sourceSlug}
             revealLabel={props.revealLabel}
           />
         </div>

@@ -18,7 +18,7 @@ import { tintPair } from '@/lib/tint'
 export const PAINTED = {
   /** The stylesheet's `--tint` where no publisher sets one. */
   key: 'oklch(0.48 0.0855 198.88)',
-  /** `hero.tsx`, over the icon. The shade is what it is at the top. */
+  /** `hero-frame.tsx`, over the icon. The shade is what it is at the top. */
   header: { corners: 0.6, veil: 0.25, shade: 0.4, saturation: { tinted: 3.25, plain: 2 } },
   /** `ambient-art` and `ambient-glow`. */
   wash: { art: 0.2, glow: 0.9, contrast: 0.6, brightness: 0.38 },

@@ -7,6 +7,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import type { TabBarProps } from '@/components/storefront/tab-bar'
 import { TabSelection } from '@/components/storefront/tab-selection'
 import { Link, usePathname } from '@/i18n/navigation'
+import { forgetComing } from '@/modules/shell/coming-app'
 
 /**
  * The bar's destinations, which answer the touch.
@@ -102,6 +103,7 @@ function usePressed(current: string | undefined): Pressed {
         clearTimeout(lifting.current)
         setTouched(undefined)
         if (staysInThisTab(event)) {
+          forgetComing()
           setClicked(href)
         }
       }

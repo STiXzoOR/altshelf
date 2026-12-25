@@ -1,9 +1,10 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Listing } from '@altshelf/constants/catalog'
 import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
+import { comingNow, forgetComing } from '@/modules/shell/coming-app'
 import { render, renderOnServer } from '../../helpers/render'
 
 const LISTINGS: Listing[] = Array.from({ length: 15 }, (_, index) => ({
@@ -73,6 +74,19 @@ describe('a shelf’s columns', () => {
   it('come to the browser as what a row draws, and nothing else of the app', () => {
     const strip = LockupColumns({ ...shelf().props })
 
-    expect(JSON.stringify(strip.props)).not.toMatch(/screenshots|tint/)
+    expect(JSON.stringify(strip.props)).not.toMatch(/screenshots|"tint"/)
+  })
+
+  it('say which app a press asks for, with its colour as a header paints it, and a press for another tab does not', () => {
+    render(shelf())
+    const row = screen.getByRole('link', { name: /App 2/ })
+    row.addEventListener('click', (event) => event.preventDefault())
+    fireEvent.click(row, { metaKey: true })
+    expect(comingNow()).toBeUndefined()
+
+    fireEvent.click(row)
+    expect(comingNow()).toMatchObject({ href: '/apps/org.example.app2', listing: { app: { name: 'App 2' } } })
+    expect(comingNow()?.ground).toMatch(/^oklch/)
+    act(() => forgetComing())
   })
 })

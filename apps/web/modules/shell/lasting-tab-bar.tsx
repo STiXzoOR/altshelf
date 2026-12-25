@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { TabBar, type TabBarProps } from '@/components/storefront/tab-bar'
 import { whenIdle } from '@/lib/when-idle'
+import { comingNow } from '@/modules/shell/coming-app'
 import { useTabsAhead } from '@/modules/shell/tabs-ahead'
 
 /**
@@ -36,7 +37,10 @@ export function LastingTabBar(props: LastingTabBarProps) {
   const [bars, setBars] = React.useState<Bars>({})
   const [isDrawing, setIsDrawing] = React.useState(false)
   const tell = React.useCallback((placement: Placement, bar: TabBarProps | undefined) => {
-    setBars((before) => ({ ...before, [placement]: bar }))
+    // The page under an app's head on its way is hidden, and the bar stays as it is.
+    if (bar !== undefined || comingNow() === undefined) {
+      setBars((before) => ({ ...before, [placement]: bar }))
+    }
   }, [])
 
   React.useEffect(() => {
@@ -62,6 +66,9 @@ export function LastingTabBar(props: LastingTabBarProps) {
     </HostContext.Provider>
   )
 }
+
+/** Whether the bar stays when the page goes. */
+export const useIsBarKept = (): boolean => React.useContext(HostContext)?.isDrawing === true
 
 /** A page's tab bar: its own until the layout has one, and after that what the layout's says. */
 export function PageTabBar(props: TabBarProps) {

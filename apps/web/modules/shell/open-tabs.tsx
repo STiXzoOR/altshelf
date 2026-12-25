@@ -7,7 +7,11 @@ import {
   PathParamsContext,
   SearchParamsContext
 } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
+import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { withoutLocale } from '@/i18n/paths'
+import { type ComingApp, comingNow, forgetComing, useComingApp } from '@/modules/shell/coming-app'
+import { ComingHead } from '@/modules/shell/coming-head'
+import { useIsBarKept } from '@/modules/shell/lasting-tab-bar'
 import { SEARCH_HREF, TAB_HREFS } from '@/modules/shell/tabs'
 
 /**
@@ -72,6 +76,66 @@ function AtPlace(props: AtPlaceProps) {
   )
 }
 
+/**
+ * The app on its way from the page that is shown, and the reader's place on that page meanwhile.
+ *
+ * The page is hidden under the head, so the document is short and the browser takes it to be at its top. It would come
+ * back there, both when the reader changes their mind and with a step back.
+ */
+function useComing(pathname: string | null): ComingApp | undefined {
+  const app = useComingApp()
+  // A desktop's sidebar is part of the page and would go with it, and before the layout has the bar, so would the bar.
+  const isPossible = useDeviceClass() !== 'desktop'
+  const isBarKept = useIsBarKept()
+  const coming = isPossible && isBarKept && app?.from === pathname ? app : undefined
+  const left = React.useRef(new Map<string, number>())
+  const isStepBack = React.useRef(false)
+
+  React.useEffect(() => {
+    const onStep = () => {
+      isStepBack.current = true
+      forgetComing()
+    }
+    window.addEventListener('popstate', onStep)
+    window.addEventListener('pageshow', forgetComing)
+
+    return () => {
+      window.removeEventListener('popstate', onStep)
+      window.removeEventListener('pageshow', forgetComing)
+    }
+  }, [])
+
+  React.useLayoutEffect(() => {
+    if (coming === undefined) {
+      return undefined
+    }
+    const places = left.current
+    window.scrollTo(0, 0)
+
+    return () => {
+      if (comingNow() === undefined) {
+        window.scrollTo(0, coming.scrolled)
+      } else {
+        places.set(coming.from, coming.scrolled)
+      }
+    }
+  }, [coming])
+
+  React.useLayoutEffect(() => {
+    const scrolled = left.current.get(pathname ?? '')
+    if (scrolled !== undefined) {
+      left.current.delete(pathname ?? '')
+      if (isStepBack.current) {
+        window.scrollTo(0, scrolled)
+      }
+    }
+    isStepBack.current = false
+    forgetComing()
+  }, [pathname])
+
+  return coming
+}
+
 interface OpenTabsProps {
   /** What a layout is given: the router's outlet, which draws the page its context names. */
   children: React.ReactNode
@@ -105,9 +169,19 @@ export function OpenTabs(props: OpenTabsProps) {
     ])
   }
 
-  return pages.map(({ place }) => (
-    <React.Activity key={place.pathname} mode={place.pathname === here.pathname ? 'visible' : 'hidden'}>
-      <AtPlace place={place}>{props.children}</AtPlace>
-    </React.Activity>
-  ))
+  const coming = useComing(here.pathname)
+
+  return (
+    <>
+      {pages.map((page) => (
+        <React.Activity
+          key={page.place.pathname}
+          mode={coming === undefined && page.place.pathname === here.pathname ? 'visible' : 'hidden'}
+        >
+          <AtPlace place={page.place}>{props.children}</AtPlace>
+        </React.Activity>
+      ))}
+      {coming === undefined ? null : <ComingHead app={coming} />}
+    </>
+  )
 }
