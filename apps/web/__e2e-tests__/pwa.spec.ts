@@ -252,6 +252,34 @@ test.describe('a reader whose browser asks for German first', () => {
   })
 })
 
+test('a reader who chose German after English opens the installed app in German without a network', async ({
+  page,
+  context
+}) => {
+  await install(page)
+  await open(page, '/')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('link', { name: 'Deutsch' }).click()
+  await expect(page).toHaveURL(/\/de$/)
+  await kept(page, '/de')
+
+  await context.setOffline(true)
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/de$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible()
+})
+
+test('a language chosen without a network leads to the page that is kept in it', async ({ page, context }) => {
+  await install(page)
+  await open(page, '/apps')
+  await context.setOffline(true)
+
+  // Where a link to the default language leads, and only the network knows the way on from there.
+  await page.goto('/en-GB/apps')
+  await expect(page).toHaveURL(/[^B]\/apps$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Apps' })).toBeVisible()
+})
+
 test('the offline page gives way to the page that was asked for once the network is back', async ({
   page,
   context
@@ -787,6 +815,50 @@ test.describe('a new deployment', () => {
     await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
   })
 
+  for (const [what, how] of [
+    ['broke off in the middle', 'breakOff'],
+    ['was that the site is failing', 'refuse']
+  ] as const) {
+    test(`takes the place of a kept page though the first answer ${what}`, async ({ page, context }) => {
+      server.deploy('next')
+      await context.setOffline(true)
+      await page.reload()
+      await expect(page.getByText('Showing what you saw last')).toBeVisible()
+
+      server[how](DELTA)
+      const before = server.asked.length
+      await context.setOffline(false)
+      await expect.poll(() => server.asked.slice(before)).toContain(DELTA)
+      server.resume()
+
+      await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+    })
+  }
+
+  test('leaves the kept page there while a script of its own cannot be had, and comes with it', async ({
+    page,
+    context
+  }) => {
+    const script = '/_next/static/chunks/of-the-next.js'
+    server.deploy('next', { script })
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByText('Showing what you saw last')).toBeVisible()
+
+    server.hangUp(script)
+    await context.setOffline(false)
+    // Twice: the page has heard that the first was no answer.
+    await expect.poll(() => server.asked.filter((address) => address.startsWith(script)).length).toBeGreaterThan(1)
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
+    expect(await deploymentOf(page)).not.toBe('next')
+
+    server.resume()
+    await context.setOffline(false)
+    await expect.poll(() => deploymentOf(page).catch(() => 'on its way')).toBe('next')
+  })
+
   test('takes the place of a kept page though the browser stopped the worker while it asked', async ({
     page,
     context
@@ -803,7 +875,15 @@ test.describe('a new deployment', () => {
     await expect.poll(() => server.asked.slice(before)).toContain(DELTA)
     const debug = await context.newCDPSession(page)
     await debug.send('ServiceWorker.enable')
+    const isStopped = new Promise<void>((resolve) => {
+      debug.on('ServiceWorker.workerVersionUpdated', (update) => {
+        if (update.versions.some((one) => one.status === 'activated' && one.runningStatus === 'stopped')) {
+          resolve()
+        }
+      })
+    })
     await debug.send('ServiceWorker.stopAllWorkers')
+    await isStopped
     server.resume()
 
     // As long as the page waits for a worker that says nothing.

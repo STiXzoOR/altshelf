@@ -1,35 +1,36 @@
-import { localePath } from '../../i18n/paths.ts'
+import { localePath, withoutLocale } from '../../i18n/paths.ts'
 import { routing } from '../../i18n/routing.ts'
 
-const localeIn = (address: string): string | undefined => {
-  const first = new URL(address).pathname.split('/')[1]
+const CACHE = 'language'
+const KEY = '/language'
 
-  return routing.locales.find((locale) => locale === first)
+/** Keeps the language that a page says the site has for this reader. A worker is stopped between two questions. */
+export async function keepLanguage(language: string): Promise<void> {
+  await (await caches.open(CACHE)).put(KEY, new Response(language))
+}
+
+/** The language that was told last, or nothing. */
+export async function keptLanguage(): Promise<string | undefined> {
+  return await (await caches.match(KEY, { cacheName: CACHE }))?.text()
 }
 
 /**
- * Where the site sends this reader from an address without a language, as `proxy.ts` does. Nothing where it sends them
+ * Where the site sends a reader of this language from an address, as `proxy.ts` does: from one without a language to the
+ * one in theirs, and from the default language's own prefix to the address without it. Nothing where it sends them
  * nowhere.
- *
- * The worker cannot ask the site, and need not guess: the offline page was asked for at such an address when the worker
- * was installed, and came in the language the site has for this reader. A page that is kept without a language says that
- * they have read it in the default one since.
  */
-export function addressInTheirLanguage(
-  address: string,
-  offlinePage: string,
-  kept: readonly string[]
-): string | undefined {
-  const lang = /<html\b[^>]*\slang="([^"]*)"/.exec(offlinePage)?.[1]
-  const locale = routing.locales.find((one) => one === lang)
-  if (locale === undefined || locale === routing.defaultLocale) {
-    return undefined
-  }
-  if (localeIn(address) !== undefined || kept.some((page) => localeIn(page) === undefined)) {
-    return undefined
-  }
+export function addressInTheirLanguage(address: string, language: string | undefined): string | undefined {
   const url = new URL(address)
-  url.pathname = localePath(locale, url.pathname === '/' ? '' : url.pathname)
+  const named = routing.locales.find((locale) => locale === url.pathname.split('/')[1])
+  const theirs = routing.locales.find((locale) => locale === language)
+  if (named === routing.defaultLocale && theirs === named) {
+    url.pathname = withoutLocale(url.pathname)
+    return url.href
+  }
+  if (named !== undefined || theirs === undefined || theirs === routing.defaultLocale) {
+    return undefined
+  }
+  url.pathname = localePath(theirs, url.pathname === '/' ? '' : url.pathname)
 
   return url.href
 }

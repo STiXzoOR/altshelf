@@ -2,31 +2,27 @@ import { describe, expect, it } from 'vitest'
 import { addressInTheirLanguage } from '@/lib/worker/language'
 
 const at = (path: string) => `https://altshelf.app${path}`
-const offline = (lang: string) => `<!DOCTYPE html><html data-dpl-id="run-1" lang="${lang}" class="x"><body lang="fr">`
 
-/** `proxy.ts` sends a German reader from `/` to `/de`. The worker has to find the same without it. */
-describe('an address without a language, for a reader the site answers in German', () => {
-  it('is the German one', () => {
-    expect(addressInTheirLanguage(at('/'), offline('de'), [at('/de')])).toBe(at('/de'))
-    expect(addressInTheirLanguage(at('/sources?page=2'), offline('de'), [])).toBe(at('/de/sources?page=2'))
-  })
-
-  it('is left alone where it names a language already', () => {
-    expect(addressInTheirLanguage(at('/de/apps'), offline('de'), [])).toBeUndefined()
-    expect(addressInTheirLanguage(at('/en-GB/apps'), offline('de'), [])).toBeUndefined()
-  })
-
-  it('is left alone once the site has answered one like it with a page: they read it in English since', () => {
-    expect(addressInTheirLanguage(at('/'), offline('de'), [at('/de'), at('/apps')])).toBeUndefined()
+/** `proxy.ts` sends a reader to the address in their language. The worker has to find the same without it. */
+describe('an address, for a reader', () => {
+  it.each([
+    ['of German, without a language', '/', 'de', '/de'],
+    ['of German, with a query', '/sources?page=2', 'de', '/de/sources?page=2'],
     // An app may be called something that begins like a language.
-    expect(addressInTheirLanguage(at('/'), offline('de'), [at('/demo')])).toBeUndefined()
+    ['of German, that only begins like one', '/demo', 'de', '/de/demo'],
+    ['of English, who has just chosen it', '/en-GB/apps?page=2', 'en-GB', '/apps?page=2'],
+    ['of English, who has just chosen it on Today', '/en-GB', 'en-GB', '/']
+  ])('%s, is the one the site leads them to', (_, asked, language, led) => {
+    expect(addressInTheirLanguage(at(asked), language)).toBe(at(led))
   })
-})
 
-it.each([
-  ['English', offline('en-GB')],
-  ['a language we do not have', offline('fr')],
-  ['none', '<html><body>']
-])('an address without a language is left alone for a reader the site answers in %s', (_, page) => {
-  expect(addressInTheirLanguage(at('/'), page, [at('/de')])).toBeUndefined()
+  it.each([
+    ['that names a language', '/de/apps', 'de'],
+    ['that names another than theirs', '/de/apps', 'en-GB'],
+    ['of the default language', '/apps', 'en-GB'],
+    ['whose language nobody has told', '/', undefined],
+    ['of a language that is gone from the site', '/', 'fr-CA']
+  ])('%s, is left alone', (_, asked, language) => {
+    expect(addressInTheirLanguage(at(asked), language)).toBeUndefined()
+  })
 })

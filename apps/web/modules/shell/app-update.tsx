@@ -34,13 +34,20 @@ interface Notice {
 
 type Ask = (worker: ServiceWorker, message: object) => Promise<unknown>
 
+/** A browser can stop a worker in the middle of its work, and then nobody answers. */
+const SILENT_MS = 30 * 1000
+
+/** What a worker answers, or nothing where it is silent. */
 const ask: Ask = (worker, message) =>
   new Promise((resolve) => {
     const channel = new MessageChannel()
-    channel.port1.onmessage = (event) => {
+    const end = (answer: unknown) => {
+      clearTimeout(timer)
       channel.port1.close()
-      resolve(event.data)
+      resolve(answer)
     }
+    const timer = setTimeout(() => end(undefined), SILENT_MS)
+    channel.port1.onmessage = (event) => end(event.data)
     worker.postMessage(message, [channel.port2])
   })
 
@@ -230,7 +237,11 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
     if (waiting === null) {
       return
     }
-    const theirs = String(await ask(waiting, { type: 'REVISION' }))
+    const answer = await ask(waiting, { type: 'REVISION' })
+    if (answer === undefined) {
+      return
+    }
+    const theirs = String(answer)
     if (theirs === revision) {
       quiet()
       waiting.postMessage({ type: 'SKIP_WAITING' })
@@ -274,15 +285,7 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
 
 /** A network that is back can take a moment to carry anything, or be one that leads nowhere for an hour. */
 const ASK_AGAIN_MS = 1000
-const ASK_AGAIN_AT_MOST_MS = 60 * 1000
-
-/** A browser can stop a worker in the middle of its work, and then nobody answers. */
-const SILENT_MS = 30 * 1000
-
-const silence = (): Promise<string> =>
-  new Promise((resolve) => {
-    setTimeout(() => resolve('unanswered'), SILENT_MS)
-  })
+const ASK_AGAIN_AT_MOST_MS = 5 * 60 * 1000
 
 /** `focusin` for a screen reader, which moves the focus without a key the page hears. */
 const TOUCHES = ['scroll', 'pointerdown', 'keydown', 'focusin'] as const
@@ -304,22 +307,28 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
   }
 
   let isSaid = false
+  let isAsking = false
+  /** Neither yes nor no so far. */
+  let isOpen = true
+  let wait = ASK_AGAIN_MS
   let timer: ReturnType<typeof setTimeout> | undefined
   signal.addEventListener('abort', () => clearTimeout(timer))
 
-  async function renew(wait: number): Promise<void> {
+  async function renew(): Promise<void> {
     clearTimeout(timer)
-    if (!navigator.onLine || container.controller === null || isSaid) {
+    if (!navigator.onLine || container.controller === null || isSaid || isAsking) {
       return
     }
-    const answer = await Promise.race([ask(container.controller, { type: 'RENEW', page, deployment }), silence()])
-    if (isSaid || signal.aborted) {
+    isAsking = true
+    const answer = await ask(container.controller, { type: 'RENEW', page, deployment })
+    isAsking = false
+    if (signal.aborted) {
       return
     }
-    if (answer === 'unanswered') {
-      clearTimeout(timer)
-      timer = setTimeout(() => void renew(Math.min(wait * 2, ASK_AGAIN_AT_MOST_MS)), wait)
-      return
+    isOpen = typeof answer !== 'boolean'
+    if (isOpen && document.visibilityState === 'visible') {
+      timer = setTimeout(() => void renew(), wait)
+      wait = Math.min(wait * 2, ASK_AGAIN_AT_MOST_MS)
     }
     if (answer !== true) {
       return
@@ -334,8 +343,21 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
     await say(notice, { onAction: reload, signal }).catch(() => reloadWhenFree())
   }
 
-  window.addEventListener('online', () => void renew(ASK_AGAIN_MS), { signal })
-  await renew(ASK_AGAIN_MS)
+  function begin(): void {
+    wait = ASK_AGAIN_MS
+    void renew()
+  }
+  /** A page that was put away hears nothing meanwhile, and one that nobody sees asks nothing. */
+  function lookAgain(): void {
+    clearTimeout(timer)
+    if (isOpen && document.visibilityState === 'visible') {
+      begin()
+    }
+  }
+  window.addEventListener('online', begin, { signal })
+  window.addEventListener('pageshow', lookAgain, { signal })
+  document.addEventListener('visibilitychange', lookAgain, { signal })
+  await renew()
 }
 
 interface AppUpdateProps {

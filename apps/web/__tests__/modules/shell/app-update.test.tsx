@@ -547,59 +547,124 @@ describe('a kept page that was shown', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
-  it('is asked for until the network answers, which can be a while after it is back', async () => {
-    vi.useFakeTimers()
-    try {
-      worker().isKept = true
-      worker().hasNewer = () => (worker().was('RENEW') < 4 ? 'unanswered' : true)
-      render(at('/'))
-      await act(async () => await vi.advanceTimersByTimeAsync(0))
-      expect(worker().was('RENEW')).toBe(1)
-      await act(async () => await vi.advanceTimersByTimeAsync(60_000))
-
-      expect(worker().was('RENEW')).toBe(4)
-      expect(reload).toHaveBeenCalledOnce()
-    } finally {
-      vi.useRealTimers()
+  describe('that the network has not answered for', () => {
+    const see = (state: DocumentVisibilityState) => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
     }
-  })
-
-  it('is asked for again where the worker never answers, because the browser has stopped it', async () => {
-    vi.useFakeTimers()
-    try {
-      worker().isKept = true
-      worker().hasNewer = () => (worker().was('RENEW') === 1 ? new Promise<boolean>(() => {}) : true)
-      render(at('/'))
-      await act(async () => await vi.advanceTimersByTimeAsync(20_000))
-      // A slow network is not a silent worker.
-      expect(worker().was('RENEW')).toBe(1)
-      await act(async () => await vi.advanceTimersByTimeAsync(20_000))
-
-      expect(worker().was('RENEW')).toBe(2)
-      expect(reload).toHaveBeenCalledOnce()
-    } finally {
-      vi.useRealTimers()
+    const pass = async (milliseconds: number) => {
+      await act(async () => await vi.advanceTimersByTimeAsync(milliseconds))
     }
-  })
+    /** Real ports carry the words, whatever the clock says. */
+    const asked = async (times: number) => {
+      await vi.waitFor(() => expect(worker().was('RENEW')).toBe(times))
+      await act(async () => await new Promise((resolve) => setImmediate(resolve)))
+    }
+    const HOUR = 60 * 60 * 1000
 
-  it.each([
-    ['the network has gone again', () => void vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)],
-    ['the reader has gone to another page', (view: ReturnType<typeof render>) => view.rerender(at('/apps'))]
-  ])('is not asked for any more once %s', async (_, leave) => {
-    vi.useFakeTimers()
-    try {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
       worker().isKept = true
       worker().hasNewer = () => 'unanswered'
-      const view = render(at('/'))
-      await act(async () => await vi.advanceTimersByTimeAsync(0))
-      expect(worker().was('RENEW')).toBe(1)
-      leave(view)
-      await act(async () => await vi.advanceTimersByTimeAsync(60_000))
-
-      expect(worker().was('RENEW')).toBe(1)
-    } finally {
+    })
+    afterEach(() => {
       vi.useRealTimers()
-    }
+    })
+
+    it('is asked for again after longer and longer, and taken once it answers', async () => {
+      render(at('/'))
+      await asked(1)
+      await pass(1000)
+      await asked(2)
+      await pass(1000)
+      await asked(2)
+      worker().hasNewer = () => true
+      await pass(1000)
+      await asked(3)
+
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('is asked for no more than every five minutes in the end', async () => {
+      render(at('/'))
+      await asked(1)
+      await pass(HOUR)
+      const before = worker().was('RENEW')
+      for (const more of [1, 2, 3]) {
+        await pass(5 * 60 * 1000)
+        await asked(before + more)
+      }
+    })
+
+    it('is asked for again where the worker never answers, because the browser has stopped it', async () => {
+      worker().hasNewer = () => (worker().was('RENEW') === 1 ? new Promise<boolean>(() => {}) : true)
+      render(at('/'))
+      await asked(1)
+      await pass(29_000)
+      // A slow network is not a silent worker.
+      await asked(1)
+      await pass(1000)
+      await pass(1000)
+      await asked(2)
+
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('is left alone while nobody sees it, and asked for as soon as somebody does', async () => {
+      render(at('/'))
+      await asked(1)
+      see('hidden')
+      await pass(HOUR)
+      await asked(1)
+
+      see('visible')
+      await asked(2)
+    })
+
+    it('is asked for when a page comes back that was put away, though no network was told of', async () => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      render(at('/'))
+      await pass(1000)
+      await asked(0)
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+      act(() => void window.dispatchEvent(new Event('pageshow')))
+
+      await asked(1)
+    })
+
+    it('is asked for once at a time, however often the network comes and goes', async () => {
+      worker().hasNewer = () => new Promise<boolean>(() => {})
+      render(at('/'))
+      await asked(1)
+      online(true)
+      online(true)
+
+      await asked(1)
+    })
+
+    it('is not asked for any more once there was an answer, whoever comes back', async () => {
+      worker().hasNewer = () => false
+      render(at('/'))
+      await asked(1)
+      see('hidden')
+      see('visible')
+      act(() => void window.dispatchEvent(new Event('pageshow')))
+      await pass(HOUR)
+
+      await asked(1)
+    })
+
+    it.each([
+      ['the network has gone again', () => void vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)],
+      ['the reader has gone to another page', (view: ReturnType<typeof render>) => view.rerender(at('/apps'))]
+    ])('is not asked for any more once %s', async (_, leave) => {
+      const view = render(at('/'))
+      await asked(1)
+      leave(view)
+      await pass(HOUR)
+
+      await asked(1)
+    })
   })
 
   it('is forgotten once the reader has gone to another page', async () => {

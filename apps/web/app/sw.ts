@@ -20,7 +20,9 @@
  * error in it (ADR 0048). Without an answer the router asks for the document instead, and that is what is kept.
  *
  * An address without a language is a redirect for a reader of another than the default one, and a redirect is not kept.
- * The installed app starts at one. Where the page it leads to is kept, the worker gives the redirect itself.
+ * The installed app starts at one. Where the page it leads to is kept, the worker gives the redirect itself, in the
+ * language a page has told it (`modules/shell/reader-language.tsx`). On a slow network that is the wait for the network
+ * twice, once for each address.
  *
  * A kept page can be of an older deployment, and the network can be there after all: it was slow, or it has come back. The
  * page then asks to have itself renewed (`modules/shell/app-update.tsx`), and the copy that comes is shown at once by the
@@ -46,10 +48,11 @@ import {
 } from 'serwist'
 import { OFFLINE_PATHS, offlinePathFor } from '../lib/offline-paths.ts'
 import { KEPT_PICTURES } from '../lib/shell-pictures.ts'
+import { joined } from '../lib/worker/joined.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
-import { addressInTheirLanguage } from '../lib/worker/language.ts'
+import { addressInTheirLanguage, keepLanguage, keptLanguage } from '../lib/worker/language.ts'
 import { isAnsweredLate } from '../lib/worker/patience.ts'
-import { addressOf, assetKey, isAsset, isPage } from '../lib/worker/rules.ts'
+import { addressOf, assetKey, deploymentOf, isAsset, isPage, mayKeep } from '../lib/worker/rules.ts'
 import { keepShared } from '../lib/worker/share.ts'
 
 declare global {
@@ -87,20 +90,19 @@ const keptPages = new KeptPages({
   }
 })
 
-/** The way to the reader's own page, where the address that was asked for only leads there. */
+/**
+ * The way to the reader's own page, where the address that was asked for only leads there. Before a page that is kept at
+ * that address: it is from before they chose their language.
+ */
 const leadsToKept: SerwistPlugin = {
   cachedResponseWillBeUsed: async (param) => {
-    if (param.cachedResponse !== undefined && param.cachedResponse !== null) {
-      return param.cachedResponse
+    const page = param.cachedResponse ?? null
+    if (param.request.destination !== 'document') {
+      return page
     }
-    const offlinePage = await serwist.matchPrecache(offlinePathFor('/'))
-    if (param.request.destination !== 'document' || offlinePage === undefined) {
-      return null
-    }
-    const kept = (await (await caches.open(PAGES_CACHE)).keys()).map((request) => request.url)
-    const theirs = addressInTheirLanguage(addressOf(param.request.url), await offlinePage.text(), kept)
+    const theirs = addressInTheirLanguage(addressOf(param.request.url), await keptLanguage())
 
-    return theirs !== undefined && (await keptPages.has(theirs)) ? Response.redirect(theirs) : null
+    return theirs !== undefined && (await keptPages.has(theirs)) ? Response.redirect(theirs) : page
   }
 }
 
@@ -126,24 +128,45 @@ const renewal = new NetworkFirst({
 /** The pages renewed under a reader, until the reload that shows them. */
 const renewed = new Set<string>()
 
+/** Whether there is a newer page, or no word of it: the page then asks again. */
+type Renewal = boolean | 'unanswered'
+
 /**
- * Has a page asked for again, and answers whether there is now one of another deployment than the reader's. A network
- * that did not answer has not said that there is none, and the page asks once more.
+ * Has a page asked for again, and answers whether there is now one of another deployment than the reader's.
+ *
+ * Only a whole answer says that there is none. A network that broke off, a page whose files did not come and a site that
+ * is failing have not said so.
  */
-async function renew(address: string, deployment: string, event: ExtendableEvent): Promise<boolean | 'unanswered'> {
-  let isAnswered = true
+async function renew(address: string, deployment: string, event: ExtendableEvent): Promise<Renewal> {
+  const isNewerHere = async () => (await keptPages.newerThan(address, deployment)) !== undefined
   // The answer that was too slow can have come by now.
-  if ((await keptPages.newerThan(address, deployment)) === undefined) {
-    const request = new Request(address, { cache: 'no-cache' })
-    // Both: the answer, and the moment it is in the cache.
-    const [answer] = await Promise.allSettled(renewal.handleAll({ request, event }))
-    isAnswered = answer.status === 'fulfilled'
+  if (await isNewerHere()) {
+    return true
   }
-  if ((await keptPages.newerThan(address, deployment)) === undefined) {
-    return isAnswered ? false : 'unanswered'
+  const request = new Request(address, { cache: 'no-cache' })
+  // Both: the answer, and the moment it is in the cache.
+  const [answer, done] = await Promise.allSettled(renewal.handleAll({ request, event }))
+  if (await isNewerHere()) {
+    return true
   }
-  renewed.add(address)
-  return true
+  if (answer.status === 'rejected' || done.status === 'rejected' || answer.value.status >= 500) {
+    return 'unanswered'
+  }
+  // It has come, and is not kept: a file of its own is missing.
+  const isMissing = mayKeep(answer.value) && deploymentOf(await answer.value.text()) !== deployment
+
+  return isMissing ? 'unanswered' : false
+}
+
+/** Longer than a page waits for an answer. A network that stalls has one request of a page at a time, not one a question. */
+const renewOnce = joined<Renewal>({ milliseconds: 60 * 1000, late: 'unanswered' })
+
+async function answerRenewal(address: string, deployment: string, event: ExtendableEvent): Promise<Renewal> {
+  const answer = await renewOnce(`${deployment} ${address}`, () => renew(address, deployment, event))
+  if (answer === true) {
+    renewed.add(address)
+  }
+  return answer
 }
 
 /** The reload that shows a renewed page. It has the copy that has just come, and no wait for the network. */
@@ -235,7 +258,7 @@ const serwist = new Serwist({
   precacheOptions: {
     cleanupOutdatedCaches: true,
     // The offline page has to be whole, too.
-    plugins: [{ cacheDidUpdate: keptPages.cacheDidUpdate }]
+    plugins: [{ cacheDidUpdate: async (param) => await keptPages.keepAssetsOf(param.newResponse, param.event) }]
   },
   // Serwist then waits for a page to say `SKIP_WAITING`.
   skipWaiting: false,
@@ -271,9 +294,10 @@ const serwist = new Serwist({
 
 serwist.addEventListeners()
 
-/** What a page says to the worker (`modules/shell/kept-pages.tsx` and `app-update.tsx`). Serwist answers the rest. */
+/** What a page says to the worker (`kept-pages.tsx`, `reader-language.tsx` and `app-update.tsx` in `modules/shell`). Serwist answers the rest. */
 type PageMessage =
   | { type: 'FORGET_PAGES'; page?: string }
+  | { type: 'LANGUAGE'; language: string }
   | { type: 'REVISION' }
   | { type: 'KEPT_FROM' }
   | { type: 'RENEW'; page: string; deployment: string }
@@ -284,6 +308,9 @@ self.addEventListener('message', (event) => {
   if (message?.type === 'FORGET_PAGES') {
     event.waitUntil(keptPages.forget(message.page))
   }
+  if (message?.type === 'LANGUAGE') {
+    event.waitUntil(keepLanguage(message.language))
+  }
   if (message?.type === 'REVISION') {
     answer(revision)
   }
@@ -292,6 +319,6 @@ self.addEventListener('message', (event) => {
   }
   if (message?.type === 'RENEW') {
     const address = addressOf(new URL(message.page, location.origin).href)
-    event.waitUntil(renew(address, message.deployment, event).then(answer))
+    event.waitUntil(answerRenewal(address, message.deployment, event).then(answer))
   }
 })
