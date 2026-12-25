@@ -92,8 +92,13 @@ describe('app-icon', () => {
     const view = render(<AppIcon app={DELTA.app} />)
 
     expect(view.container.querySelector('[data-slot="app-icon-fallback"]')).toHaveClass(
-      'group-has-[img[data-loaded]:not([data-broken])]/icon:invisible'
+      'peer-[[data-loaded]:not([data-broken])]/art:invisible'
     )
+    // The rule reads the sibling before it.
+    expect(
+      view.container.querySelector('[data-slot="app-icon-image"] ~ [data-slot="app-icon-fallback"]')
+    ).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="app-icon-image"]')).toHaveClass('peer/art')
   })
 
   it('has no axe violations', async () => {

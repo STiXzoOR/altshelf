@@ -9,7 +9,7 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * the nearest thing the App Store draws is a monogram on a translucent white over the colour.
  */
 const sourceIconVariants = cva(
-  'group/icon relative grid size-full place-items-center overflow-hidden rounded-icon artwork-stroke',
+  'relative grid size-full place-items-center overflow-hidden rounded-icon artwork-stroke',
   {
     variants: {
       size: {
@@ -21,7 +21,7 @@ const sourceIconVariants = cva(
   }
 )
 
-const fallbackVariants = cva('font-semibold group-has-[img[data-loaded]:not([data-broken])]/icon:invisible', {
+const fallbackVariants = cva('font-semibold peer-[[data-loaded]:not([data-broken])]/art:invisible', {
   variants: {
     size: {
       tile: 'text-base text-muted-foreground',
@@ -60,9 +60,6 @@ export function SourceIcon(props: SourceIconProps) {
 
   return (
     <span data-slot='source-icon' data-size={size} className={cn(sourceIconVariants({ size }), props.className)}>
-      <span aria-hidden='true' data-slot='source-icon-fallback' className={fallbackVariants({ size })}>
-        {initial}
-      </span>
       {artwork === undefined ? null : (
         <Image
           data-slot='source-icon-image'
@@ -73,9 +70,13 @@ export function SourceIcon(props: SourceIconProps) {
           unoptimized={!isOptimisableImage(artwork)}
           // As on `app-icon`: a retry before hydration is an address React did not render.
           suppressHydrationWarning
-          className={cn('object-cover', BROKEN_IMAGE)}
+          className={cn('peer/art object-cover', BROKEN_IMAGE)}
         />
       )}
+      {/* After the picture, which lies over it all the same, as `app-icon` explains. */}
+      <span aria-hidden='true' data-slot='source-icon-fallback' className={fallbackVariants({ size })}>
+        {initial}
+      </span>
     </span>
   )
 }

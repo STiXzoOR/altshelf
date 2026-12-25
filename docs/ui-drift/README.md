@@ -26,7 +26,7 @@ directory in a committed file is a leak.
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `alert-dialog`  | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal; thick glass, whose words fade and not the surface                                     |
 | `badge`         | on UI SDK (ADR 0049); the focus ring                                                                                                                                                          |
-| `button-group`  | on UI SDK (ADR 0049)                                                                                                                                                                          |
+| `button-group`  | on UI SDK (ADR 0049); without the rules for a select or a field in it                                                                                                                         |
 | `button`        | the App Store's pill: five variants, two sizes, no press translate; on UI SDK (ADR 0049); the focus ring                                                                                      |
 | `dialog`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; on UI SDK (ADR 0049), with no portal; thick glass, whose words fade and not the surface; out of sight under another dialog  |
 | `drawer`        | the backdrop, shared through `OVERLAY_CLASSNAME`; `overlayProps`; thick glass floating 8px in at `rounded-5xl`, as an iPhone's sheet; on UI SDK (ADR 0049), which moves it; `side`; no portal |
