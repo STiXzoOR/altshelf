@@ -5,6 +5,7 @@ import { catalogTable } from '@altshelf/db/schema/catalog'
 import { fetchLogTable } from '@altshelf/db/schema/fetch-log'
 import { newsTable } from '@altshelf/db/schema/news'
 import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
+import { versionsTable } from '@altshelf/db/schema/versions'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
 import {
   appChangesOf,
@@ -30,6 +31,7 @@ import { instantOf } from '@/data/db/instant'
 import type { CategoryScope } from '@/data/hub-types'
 import { toApiListing } from '@/lib/api/views'
 import { pickDaily } from '@/lib/daily'
+import type { StoreFilter } from '@/modules/shell/preferences'
 import {
   BUNDLE_ID,
   seedApp,
@@ -1276,6 +1278,144 @@ describe('today (redesign spec §7.6)', () => {
       expect(feature?.item.id).toBe('news-charlie')
       expect(feature?.listing.kinds).toEqual(['ipa'])
       expect(feature).not.toHaveProperty('getFrom')
+    })
+  })
+
+  describe('and a story about an app that another source has too', () => {
+    const STORY_APP = 'com.charlie.one'
+
+    /** Charlie has the story, and alpha the recommended copy of the app it is about. Each copy has an archive. */
+    const givenRecommendedElsewhere = async (db: Db, hrefs: Partial<Record<'alpha' | 'charlie', string>> = {}) => {
+      await givenThree(db, INDEXED)
+      await db.insert(appsTable).values({ sourceId: 'alpha', bundleId: STORY_APP, name: 'One', kinds: ['ipa'] })
+      const recommended = { canonicalSourceId: 'alpha', sourceIds: ['alpha', 'charlie'], sourceCount: 2 }
+      await db
+        .insert(catalogTable)
+        .values({ bundleId: STORY_APP, name: 'One', ...recommended })
+        .onConflictDoUpdate({ target: catalogTable.bundleId, set: recommended })
+      await db.insert(versionsTable).values(
+        (['alpha', 'charlie'] as const).map((sourceId) => ({
+          sourceId,
+          bundleId: STORY_APP,
+          version: '1.0',
+          build: '',
+          position: 0,
+          kind: 'ipa',
+          downloadUrl: hrefs[sourceId] ?? `https://${sourceId}.example/one.ipa`
+        }))
+      )
+    }
+
+    /** One PAL app in a source, for which AltStore Classic, SideStore and Feather's Add refuse all of it. */
+    const givenPalAppIn = async (db: Db, sourceId: string) => {
+      await db.insert(appsTable).values({
+        sourceId,
+        bundleId: `com.${sourceId}.market`,
+        name: 'Market',
+        kinds: ['pal'],
+        marketplaceId: '1234567890'
+      })
+    }
+
+    /** Whose copy the card and the story's own page get: a source's by its slug, or the recommended one. */
+    const copiesFor = async (store: StoreFilter) => {
+      const feature = (await todayOf(store)).feature
+      const story = await storyOf('charlie', 'news-charlie', store)
+
+      expect(feature?.item.id).toBe('news-charlie')
+      expect(feature?.listing.app.bundleId).toBe(STORY_APP)
+      expect(story?.listing?.app.bundleId).toBe(STORY_APP)
+      return [feature?.getFrom ?? 'recommended', story?.getFrom ?? 'recommended']
+    }
+
+    it('gets the story’s own copy where every store that takes the recommended one takes it too', async () => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db)
+
+        expect(await copiesFor('all')).toEqual(['charlie', 'charlie'])
+        expect(await copiesFor('classic')).toEqual(['charlie', 'charlie'])
+      })
+    })
+
+    it('gets the recommended one for every store where the story’s source is refused by some', async () => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db)
+        await givenPalAppIn(db, 'charlie')
+
+        expect(await copiesFor('all')).toEqual(['recommended', 'recommended'])
+      })
+    })
+
+    it.each(['classic', 'sidestore'] as const)('gets the recommended one for %s, which refuses it', async (store) => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db)
+        await givenPalAppIn(db, 'charlie')
+
+        expect(await copiesFor(store)).toEqual(['recommended', 'recommended'])
+      })
+    })
+
+    it.each(['feather', 'livecontainer'] as const)('keeps the story’s own for %s, which takes it', async (store) => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db)
+        await givenPalAppIn(db, 'charlie')
+
+        expect(await copiesFor(store)).toEqual(['charlie', 'charlie'])
+      })
+    })
+
+    it('asks for the archive too, which Feather takes over https alone', async () => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db, { charlie: 'http://charlie.example/one.ipa' })
+
+        expect(await copiesFor('feather')).toEqual(['recommended', 'recommended'])
+        expect(await copiesFor('classic')).toEqual(['charlie', 'charlie'])
+      })
+    })
+
+    it('leaves it to Get where the story’s own is the recommended one, and only the other source is taken', async () => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db)
+        await givenPalAppIn(db, 'charlie')
+        await db.update(catalogTable).set({ canonicalSourceId: 'charlie' })
+
+        expect(await copiesFor('all')).toEqual(['recommended', 'recommended'])
+        expect(await copiesFor('classic')).toEqual(['recommended', 'recommended'])
+        expect(await copiesFor('feather')).toEqual(['charlie', 'charlie'])
+      })
+    })
+
+    it('has a Get for PAL where a third source’s copy is the one it takes', async () => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db)
+        // Charlie's copy is PAL's in a source PAL refuses, and bravo's is in one it takes.
+        const listed = await db.select().from(appsTable)
+        await db.delete(appsTable)
+        await db
+          .insert(appsTable)
+          .values([
+            ...listed
+              .filter((entry) => entry.sourceId !== 'bravo')
+              .map((entry) => (entry.sourceId === 'charlie' ? { ...entry, kinds: ['pal', 'ipa'] } : entry)),
+            { sourceId: 'bravo', bundleId: STORY_APP, name: 'One', kinds: ['pal'], marketplaceId: '1234567890' },
+            { sourceId: 'charlie', bundleId: 'com.charlie.plain', name: 'Plain', kinds: ['ipa'] }
+          ])
+        await db.update(catalogTable).set({ sourceIds: [...SOURCES] })
+
+        expect(await copiesFor('pal')).toEqual(['recommended', 'recommended'])
+        expect((await todayOf('pal')).feature?.listing.kinds).toContain('pal')
+        expect((await storyOf('charlie', 'news-charlie', 'pal'))?.listing?.kinds).toContain('pal')
+      })
+    })
+
+    it('keeps the story’s own where the store takes no copy', async () => {
+      await withCatalogDb(async (db) => {
+        await givenRecommendedElsewhere(db)
+        await givenPalAppIn(db, 'charlie')
+        await givenPalAppIn(db, 'alpha')
+
+        expect(await copiesFor('classic')).toEqual(['charlie', 'charlie'])
+      })
     })
   })
 

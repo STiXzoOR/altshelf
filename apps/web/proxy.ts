@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from './i18n/routing.ts'
+import { offlinePathFor } from './lib/offline-paths.ts'
 
 const negotiate = createMiddleware(routing)
 
@@ -15,6 +16,10 @@ const negotiate = createMiddleware(routing)
  * Milestone 8 adds the single-source mode decision here (ADR 0038) — a branch above this call, on the same request.
  */
 export default function proxy(request: NextRequest): NextResponse {
+  // The service worker keeps one of each language, and chooses. This one has to be the default language's.
+  if (request.nextUrl.pathname === offlinePathFor('/')) {
+    return NextResponse.next()
+  }
   const answer = negotiate(request)
 
   return answer.headers.has('location') ? answer : NextResponse.next()

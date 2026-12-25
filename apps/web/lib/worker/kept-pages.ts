@@ -23,16 +23,16 @@ interface Answered extends Started {
   response: Response
 }
 
+interface Fetched extends Answered {
+  request: Request
+  event: Event
+}
+
 interface Found extends Started {
   cachedResponse?: Response | undefined
 }
 
 interface Responded extends Answered {
-  event: Event
-}
-
-interface Updated {
-  newResponse: Response
   event: Event
 }
 
@@ -44,7 +44,8 @@ interface Updated {
  * kept however late it comes.
  *
  * A page is kept with the scripts and styles it names, and is not shown without them. A page from an older deployment
- * is therefore either whole or not there, and the offline page is shown instead.
+ * is therefore either whole or not there, and the offline page is shown instead. The files come first and the page after
+ * them, so a new copy that never becomes whole does not cost the reader the one they have.
  */
 export class KeptPages {
   readonly #keepAsset: KeptPagesOptions['keepAsset']
@@ -97,15 +98,26 @@ export class KeptPages {
     }
   }
 
-  readonly cacheWillUpdate = async (answered: Answered): Promise<Response | null> => {
+  /** Fails where the answer breaks off in the middle. */
+  readonly cacheWillUpdate = async (fetched: Fetched): Promise<Response | null> => {
+    await this.#dropped
+    if (!this.#isCurrent(fetched) || !mayKeep(fetched.response)) {
+      return null
+    }
+    await this.keepAssetsOf(fetched.response, fetched.event)
+    if (!(await this.#isWhole(fetched.response)) && (await this.has(fetched.request.url))) {
+      return null
+    }
+    // The store can have changed while the files came.
     await this.#dropped
 
-    return this.#isCurrent(answered) && mayKeep(answered.response) ? answered.response : null
+    return this.#isCurrent(fetched) ? fetched.response : null
   }
 
-  readonly cacheDidUpdate = async (updated: Updated): Promise<void> => {
-    const html = await updated.newResponse.clone().text()
-    await Promise.allSettled(assetsOf(html).map((url) => this.#keepAsset(url, updated.event as ExtendableEvent)))
+  /** Has the files kept that a page names. One that cannot be had stops no other. */
+  async keepAssetsOf(page: Response, event: Event): Promise<void> {
+    const html = await page.clone().text()
+    await Promise.allSettled(assetsOf(html).map((url) => this.#keepAsset(url, event as ExtendableEvent)))
   }
 
   readonly cachedResponseWillBeUsed = async (found: Found): Promise<Response | null> => {

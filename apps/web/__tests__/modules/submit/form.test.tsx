@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -198,7 +198,7 @@ describe('the submit form', () => {
 })
 
 describe('the submit form after a link was shared to the app', () => {
-  it('has the address in it, once', () => {
+  it('has the address in it, and has it still when it was closed before a key was pressed', () => {
     sessionStorage.setItem('altshelf-submit-url', 'https://example.com/apps.json')
     const first = render(<SubmitForm action={actionSpy} />)
     expect(screen.getByLabelText('Source URL')).toHaveValue('https://example.com/apps.json')
@@ -206,7 +206,18 @@ describe('the submit form after a link was shared to the app', () => {
     first.unmount()
 
     render(<SubmitForm action={actionSpy} />)
-    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+    expect(screen.getByLabelText('Source URL')).toHaveValue('https://example.com/apps.json')
+  })
+
+  it('takes it once: what the reader writes over it stays', async () => {
+    sessionStorage.setItem('altshelf-submit-url', 'https://example.com/apps.json')
+    const first = render(<SubmitForm action={actionSpy} />)
+    await user.clear(screen.getByLabelText('Source URL'))
+    await user.type(screen.getByLabelText('Source URL'), 'https://example.com/mine.json')
+    first.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('https://example.com/mine.json')
   })
 })
 
@@ -263,6 +274,19 @@ describe('what the reader typed, when the form is opened again in the same tab',
     expect(screen.getByLabelText('Source URL')).toHaveValue('')
   })
 
+  it('is forgotten where the source is waiting for review already', async () => {
+    givenAction({ ok: false, reason: 'pending' })
+    const first = render(<SubmitForm action={actionSpy} />)
+    await fill()
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    await screen.findByRole('alert')
+    first.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+  })
+
   it('gives way to an address from elsewhere, whose notes are still to be written', async () => {
     const first = render(<SubmitForm action={actionSpy} />)
     await fill()
@@ -278,6 +302,20 @@ describe('what the reader typed, when the form is opened again in the same tab',
     offered.unmount()
 
     render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+  })
+
+  it('gives way for good: the address from elsewhere is there when the form was closed at once', async () => {
+    const first = render(<SubmitForm action={actionSpy} />)
+    await fill()
+    first.unmount()
+
+    sessionStorage.setItem('altshelf-submit-url', 'https://example.com/other.json')
+    render(<SubmitForm action={actionSpy} />).unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('https://example.com/other.json')
+    expect(screen.getByLabelText('GitHub username')).toHaveValue('octocat')
     expect(screen.getByLabelText('Notes')).toHaveValue('')
   })
 
@@ -302,5 +340,118 @@ describe('what the reader typed, when the form is opened again in the same tab',
     await submitValid()
 
     expect(await screen.findByText('Thanks. A reviewer will check it.')).toBeInTheDocument()
+  })
+})
+
+describe('the form opened again while a source is still on its way', () => {
+  /** The next submission is answered when the test says so, and each test says so before it ends. */
+  const holdAnswer = () => {
+    let settle: (result: SubmitResult) => void = () => {}
+    const answered = new Promise<SubmitResult>((resolve) => {
+      settle = resolve
+    })
+    actionSpy.mockReturnValueOnce(answered)
+
+    return (result: SubmitResult) =>
+      act(async () => {
+        settle(result)
+        await answered
+      })
+  }
+
+  const send = async (url: string) => {
+    await user.type(screen.getByLabelText('Source URL'), url)
+    await user.type(screen.getByLabelText('Notes'), 'Kept current.')
+    await user.click(screen.getByRole('radio', { name: 'I found it' }))
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+  }
+
+  const FIRST = 'https://example.com/first.json'
+  const SECOND = 'https://example.com/second.json'
+
+  it('has none of its words to send a second time, and has them again where it was not taken', async () => {
+    const answer = holdAnswer()
+    const sent = render(<SubmitForm action={actionSpy} />)
+    await user.type(screen.getByLabelText('GitHub username'), 'octocat')
+    await send(FIRST)
+    sent.unmount()
+
+    const meanwhile = render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+    expect(screen.getByRole('radio', { name: 'I found it' })).not.toBeChecked()
+    expect(screen.getByLabelText('GitHub username')).toHaveValue('octocat')
+    meanwhile.unmount()
+
+    await answer({ ok: false, reason: 'unreachable' })
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue(FIRST)
+    expect(screen.getByLabelText('Notes')).toHaveValue('Kept current.')
+  })
+
+  it('has them again where the sending itself failed', async () => {
+    let fail: (error: Error) => void = () => {}
+    const dropped = new Promise<SubmitResult>((_resolve, reject) => {
+      fail = reject
+    })
+    actionSpy.mockReturnValueOnce(dropped)
+    const sent = render(<SubmitForm action={actionSpy} />)
+    await send(FIRST)
+    sent.unmount()
+    await act(async () => {
+      fail(new Error('the network dropped'))
+      await expect(dropped).rejects.toThrow('the network dropped')
+    })
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue(FIRST)
+  })
+
+  it('has nothing of it once it was taken, though the form had closed by then', async () => {
+    const answer = holdAnswer()
+    const sent = render(<SubmitForm action={actionSpy} />)
+    await send(FIRST)
+    sent.unmount()
+    await answer({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' })
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+  })
+
+  it.each<[string, SubmitResult]>([
+    ['taken', { ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' }],
+    ['listed already', { ok: false, reason: 'duplicate', slug: 'delta' }],
+    ['waiting for review already', { ok: false, reason: 'pending' }]
+  ])('keeps the other source typed since, when the first is answered: %s', async (_said, result) => {
+    const answer = holdAnswer()
+    const sent = render(<SubmitForm action={actionSpy} />)
+    await send(FIRST)
+    sent.unmount()
+
+    const meanwhile = render(<SubmitForm action={actionSpy} />)
+    await user.type(screen.getByLabelText('Source URL'), SECOND)
+    await answer(result)
+    meanwhile.unmount()
+
+    render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue(SECOND)
+  })
+
+  it('holds back the second of two on their way, when the first has been answered', async () => {
+    const answerFirst = holdAnswer()
+    const answerSecond = holdAnswer()
+    const one = render(<SubmitForm action={actionSpy} />)
+    await send(FIRST)
+    one.unmount()
+    const two = render(<SubmitForm action={actionSpy} />)
+    await send(SECOND)
+    two.unmount()
+    await answerFirst({ ok: false, reason: 'unreachable' })
+
+    const three = render(<SubmitForm action={actionSpy} />)
+    expect(screen.getByLabelText('Source URL')).toHaveValue('')
+    three.unmount()
+    await answerSecond({ ok: false, reason: 'unreachable' })
   })
 })

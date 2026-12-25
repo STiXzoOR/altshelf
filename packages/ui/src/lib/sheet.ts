@@ -32,8 +32,9 @@ export const SHEET_CLASSNAME = [
   'in-data-keyboard:data-[side=bottom]:max-h-[calc(min(var(--drawer-content-max-height),var(--drawer-room)-var(--drawer-inset))+var(--drawer-under))] in-data-keyboard:data-[side=bottom]:pb-(--drawer-under) in-data-keyboard:data-[side=bottom]:[--drawer-lift:0px] [--drawer-under:0px] in-data-keyboard:data-[side=bottom]:[--drawer-under:--spacing(30)]',
   // A sheet with another open above it steps back: a twentieth smaller for each, and four steps higher. A layer over it
   // dims it, because a filter would put its glass out. The layer follows UI SDK's own count of what stands above, which
-  // is not inherited unless it is told to, and which counts a popover too: `data-nested-open` is for a dialog alone.
-  'origin-top transform-[translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)-var(--drawer-stack,0)*var(--spacing)*4+var(--drawer-under)))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-black/15 after:[--drawer-stack:inherit] after:opacity-[min(1,var(--drawer-stack,0))]'
+  // counts a popover too: `data-nested-open` is for a dialog alone. The count is not inherited, and Safari leaves the
+  // opacity at 0 where a layer is told to inherit it, so it is handed on in a variable that is.
+  'origin-top transform-[translateY(calc(var(--drawer-progress,1)*var(--drawer-lift)-var(--drawer-stack,0)*var(--spacing)*4+var(--drawer-under)))_scale(calc(1-var(--drawer-stack,0)*0.05))] data-nested-open:overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-black/15 [--sheet-dim:min(1,var(--drawer-stack,0))] after:opacity-(--sheet-dim)'
 ].join(' ')
 
 /**

@@ -923,8 +923,8 @@ stories; §19.6 adds eight and reworks nine for the App Store layout. Milestone 
 `app-row`, `available-from`, `category-chip`, `empty-state`, `feature-card`, `filter-bar`, `footer`, `health-dot`,
 `lightbox`, `nav-bar`, `news-card`, `notice-gate`, `permissions`, `report-link`, `ribbon`, `screenshots`,
 `search-field`, `section-header`, `segmented`, `sensitive`, `settings-sheet`, `shelf`, `sidebar`, `source-card`,
-`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`, `wordmark`. The last
-has gone since: the name is drawn, by `packages/ui/src/brand/wordmark.tsx`.
+`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`. The last has gone
+since: the name is drawn, by `packages/ui/src/brand/wordmark.tsx`.
 
 **Three components the first draft named do not exist**, and the reason is the same each time: the registry already had
 them. `pill` was `Button` — Luma's base is `rounded-4xl`, 26px on a 32px control, so the default variant already is the

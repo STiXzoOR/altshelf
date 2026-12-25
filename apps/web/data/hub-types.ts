@@ -140,7 +140,7 @@ export interface StoryChange extends StoryAddress {
 
 /** One news item for its own page. */
 export interface HubStory extends HubNewsItem {
-  /** The slug of the item's own source, unless the app comes from the one the catalogue recommends. */
+  /** The slug of the item's own source, where its copy does; without it the app is got as the catalogue recommends. */
   getFrom?: string
   /** Where the story is first: at the source News credits, of all that carry it. Its own source and id for most. */
   original: StoryAddress
@@ -157,7 +157,7 @@ export interface TodayFront {
   feature?: {
     item: HubNewsItem
     listing: Listing
-    /** The slug of the item's own source, unless the app comes from the one the catalogue recommends. */
+    /** The slug of the item's own source, where its copy does; without it the app is got as the catalogue recommends. */
     getFrom?: string
     tint?: string
   }

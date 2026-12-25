@@ -468,7 +468,8 @@
     background: Highlight;
     color: HighlightText;
 
-    & > * {
+    /* Every one of them, however deep: a faint word or a ground of its own is lost on `Highlight`. */
+    & * {
       background: none;
       color: inherit;
     }

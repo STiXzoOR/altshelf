@@ -97,10 +97,14 @@ test.describe('on a phone with touch', () => {
     expect(await under.locator('[data-slot="drawer-content"]').evaluate((body) => getComputedStyle(body).opacity)).toBe(
       '1'
     )
+    // The layer that dims it. Safari takes no opacity from UI SDK's own count, which only a browser can tell.
+    const dimming = (sheet: Locator) => sheet.evaluate((popup) => Number(getComputedStyle(popup, '::after').opacity))
+    await expect.poll(() => dimming(under)).toBeGreaterThan(0.9)
 
     await settings.getByRole('button', { name: 'Close' }).tap()
     await expect(settings).toBeHidden()
     await expect(picker).toBeVisible()
+    await expect.poll(() => dimming(page.locator('[data-slot="drawer-popup"]'))).toBe(0)
     await picker.getByRole('button', { name: 'Close' }).tap()
     await expect(picker).toBeHidden()
   })

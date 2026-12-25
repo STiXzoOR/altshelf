@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { rememberStore, settleStore } from '@/modules/shell/store-memory'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  onStoreChosenElsewhere,
+  readStore,
+  rememberStore,
+  settleStore,
+  subscribeToStore
+} from '@/modules/shell/store-memory'
 
 const KEY = 'altshelf-store'
 
@@ -101,4 +107,96 @@ it('a store that is chosen is in the cookie and in the record', () => {
 
   expect(document.cookie).toContain(`${KEY}=feather`)
   expect(localStorage.getItem(KEY)).toBe('feather')
+})
+
+/** WebKit tells a tab of the record some milliseconds before that tab can read the cookie, and tells it nothing after. */
+describe('a store that is chosen in another tab', () => {
+  /** The record is written before the event comes, which can be late. */
+  const hear = (newValue: string | null, record = newValue) => {
+    if (record === null) {
+      localStorage.removeItem(KEY)
+    } else {
+      localStorage.setItem(KEY, record)
+    }
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue }))
+  }
+  let stop: () => void
+  beforeEach(() => {
+    stop = onStoreChosenElsewhere(() => {})
+  })
+  afterEach(() => {
+    rememberStore('all')
+    stop()
+  })
+
+  it('is the store at once, though the cookie still names the one before', () => {
+    cookie('pal')
+    const seen: string[] = []
+    const leave = subscribeToStore(() => seen.push(readStore()))
+    hear('sidestore')
+    leave()
+
+    expect(seen).toEqual(['sidestore'])
+  })
+
+  it('gives way to the cookie once that has come', () => {
+    cookie('pal')
+    hear('sidestore')
+    cookie('sidestore')
+    expect(readStore()).toBe('sidestore')
+
+    cookie('classic')
+    expect(readStore()).toBe('classic')
+  })
+
+  it('is the last that was chosen, though the event tells of one before it', () => {
+    rememberStore('sidestore')
+    hear('pal', 'sidestore')
+
+    expect(readStore()).toBe('sidestore')
+  })
+
+  it('is not believed for good where no cookie ever says it, and who shows the store is told', () => {
+    vi.useFakeTimers()
+    try {
+      cookie('pal')
+      hear('sidestore')
+      const seen: string[] = []
+      const leave = subscribeToStore(() => seen.push(readStore()))
+      vi.advanceTimersByTime(10_000)
+      leave()
+
+      expect(seen).toEqual(['pal'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('says nothing more once the cookie has come', () => {
+    vi.useFakeTimers()
+    try {
+      cookie('pal')
+      hear('sidestore')
+      cookie('sidestore')
+      const told = vi.fn()
+      const leave = subscribeToStore(told)
+      vi.advanceTimersByTime(10_000)
+      leave()
+
+      expect(told).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('gives way to one that is chosen here, and to a record that is taken away', () => {
+    cookie('pal')
+    hear('sidestore')
+    rememberStore('feather')
+    expect(readStore()).toBe('feather')
+
+    hear('sidestore')
+    hear(null)
+    expect(readStore()).toBe('feather')
+  })
 })

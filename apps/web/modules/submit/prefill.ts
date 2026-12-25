@@ -13,6 +13,9 @@ const TYPED = 'altshelf-submit-form'
 
 type Prefill = Partial<SubmitFormValues>
 
+/** The addresses on their way, in the page's own memory: after a reload nothing here is waiting for an answer. */
+const sending = new Set<string>()
+
 function read(key: string): string {
   try {
     return sessionStorage.getItem(key) ?? ''
@@ -45,8 +48,21 @@ export function keepTyped(values: Prefill): void {
   write(TYPED, JSON.stringify(values))
 }
 
-export function forgetTyped(): void {
-  forget(TYPED)
+/** Sends, and holds the address back from a form that is opened before the answer. */
+export async function whileSending<T>(address: string, send: () => Promise<T>): Promise<T> {
+  sending.add(address)
+  try {
+    return await send()
+  } finally {
+    sending.delete(address)
+  }
+}
+
+/** Once a source has nothing left to be sent. Another one, typed since it was sent, stays. */
+export function forgetSent(address: string): void {
+  if (typed().url === address) {
+    forget(TYPED)
+  }
 }
 
 /** Every field is checked: the tab may hold what another version of the form wrote. */
@@ -73,18 +89,24 @@ function typed(): Prefill {
   }
 }
 
-/** An offered address wins, and what was said of another source goes with that one. Who the reader is stays. */
+/**
+ * An offered address wins, and what was said of another source goes with that one. Who the reader is stays. A source
+ * that is still on its way is not offered for a second sending: its words wait in the tab for the answer.
+ */
 export function prefilled(): Prefill {
   const offered = read(OFFER)
   const kept = typed()
+  const nothingSaid = { handle: kept.handle ?? '', notes: '' }
+  const next = offered === '' ? kept : { ...nothingSaid, url: offered }
 
-  return offered === '' ? kept : { url: offered, handle: kept.handle ?? '', notes: '' }
+  return sending.has(next.url ?? '') ? { ...nothingSaid, url: '' } : next
 }
 
-/** An offered address is good for one opening, and takes the place of what was kept. */
+/** An offer is taken once, and takes the place of what was kept: from here its address is kept as typed words are. */
 export function takeOffer(): void {
-  if (read(OFFER) !== '') {
+  const offered = read(OFFER)
+  if (offered !== '') {
     forget(OFFER)
-    keepTyped({ handle: typed().handle ?? '' })
+    keepTyped({ url: offered, handle: typed().handle ?? '', notes: '' })
   }
 }

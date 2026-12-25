@@ -14,7 +14,7 @@ import { whenNotTyping } from '@/modules/shell/typing'
  * The worker sees a document when the browser opens one. It does not see the first page of a first visit, which came
  * before it, nor a page the router brought, which came in parts. So the page asks for those itself.
  */
-function tell(message: object): void {
+export function tell(message: object): void {
   if (!('serviceWorker' in navigator)) {
     return
   }

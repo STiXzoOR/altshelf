@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { withoutLocale } from '@/i18n/paths'
 import { reload } from '@/lib/reload'
 import { loadToast } from '@/lib/toaster'
-import { isBusy } from '@/modules/shell/quiet'
+import { isBusy, isOccupied } from '@/modules/shell/quiet'
 import { whenNotTyping } from '@/modules/shell/typing'
 
 /**
@@ -20,8 +20,9 @@ import { whenNotTyping } from '@/modules/shell/typing'
  * it. None reloads without a network, which could leave it with less than it has.
  *
  * **The page.** The worker shows a kept page where the network is slow or gone, and that one can be a month old. It is
- * renewed as soon as the network answers. The page then takes the new one by itself where the reader has touched
- * nothing, because there is nothing to lose, and otherwise says "This page has been updated" with "Reload".
+ * renewed as soon as the network answers, which can be a while after the browser says that there is one. The page then
+ * takes the new one by itself where the reader has touched nothing, because there is nothing to lose, and otherwise says
+ * "This page has been updated" with "Reload".
  *
  * Either is said once nothing else is open, on no timer. The functions are outside the hooks because the React Compiler
  * has no part in them, and in the first load because a kept page cannot fetch a late file without a network.
@@ -33,13 +34,20 @@ interface Notice {
 
 type Ask = (worker: ServiceWorker, message: object) => Promise<unknown>
 
+/** A browser can stop a worker in the middle of its work, and then nobody answers. */
+const SILENT_MS = 30 * 1000
+
+/** What a worker answers, or nothing where it is silent. */
 const ask: Ask = (worker, message) =>
   new Promise((resolve) => {
     const channel = new MessageChannel()
-    channel.port1.onmessage = (event) => {
+    const end = (answer: unknown) => {
+      clearTimeout(timer)
       channel.port1.close()
-      resolve(event.data)
+      resolve(answer)
     }
+    const timer = setTimeout(() => end(undefined), SILENT_MS)
+    channel.port1.onmessage = (event) => end(event.data)
     worker.postMessage(message, [channel.port2])
   })
 
@@ -229,7 +237,11 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
     if (waiting === null) {
       return
     }
-    const theirs = String(await ask(waiting, { type: 'REVISION' }))
+    const answer = await ask(waiting, { type: 'REVISION' })
+    if (answer === undefined) {
+      return
+    }
+    const theirs = String(answer)
     if (theirs === revision) {
       quiet()
       waiting.postMessage({ type: 'SKIP_WAITING' })
@@ -271,6 +283,10 @@ async function watchSite(revision: string, notice: SiteNotice, signal: AbortSign
   await consider()
 }
 
+/** A network that is back can take a moment to carry anything, or be one that leads nowhere for an hour. */
+const ASK_AGAIN_MS = 1000
+const ASK_AGAIN_AT_MOST_MS = 5 * 60 * 1000
+
 /** `focusin` for a screen reader, which moves the focus without a key the page hears. */
 const TOUCHES = ['scroll', 'pointerdown', 'keydown', 'focusin'] as const
 
@@ -291,16 +307,35 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
   }
 
   let isSaid = false
+  let isAsking = false
+  /** Neither yes nor no so far. */
+  let isOpen = true
+  let wait = ASK_AGAIN_MS
+  let timer: ReturnType<typeof setTimeout> | undefined
+  signal.addEventListener('abort', () => clearTimeout(timer))
+
   async function renew(): Promise<void> {
-    if (!navigator.onLine || container.controller === null || isSaid) {
+    clearTimeout(timer)
+    if (!navigator.onLine || container.controller === null || isSaid || isAsking) {
       return
     }
-    const isNewer = await ask(container.controller, { type: 'RENEW', page, deployment })
-    if (isNewer !== true || isSaid || signal.aborted) {
+    isAsking = true
+    const answer = await ask(container.controller, { type: 'RENEW', page, deployment })
+    isAsking = false
+    if (signal.aborted) {
+      return
+    }
+    isOpen = typeof answer !== 'boolean'
+    if (isOpen && document.visibilityState === 'visible') {
+      timer = setTimeout(() => void renew(), wait)
+      wait = Math.min(wait * 2, ASK_AGAIN_AT_MOST_MS)
+    }
+    if (answer !== true) {
       return
     }
     isSaid = true
-    if (!isTouched && !isBusy()) {
+    // A toast on a page that nobody has touched is the site's own notice, and what it offers comes with this.
+    if (!isTouched && !isOccupied()) {
       reload()
       return
     }
@@ -308,7 +343,24 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
     await say(notice, { onAction: reload, signal }).catch(() => reloadWhenFree())
   }
 
-  window.addEventListener('online', () => void renew(), { signal })
+  function begin(): void {
+    wait = ASK_AGAIN_MS
+    void renew()
+  }
+  /** A page that was put away hears nothing meanwhile, and one that nobody sees asks nothing. */
+  function lookAgain(): void {
+    clearTimeout(timer)
+    if (isOpen && document.visibilityState === 'visible') {
+      begin()
+    }
+  }
+  function hearOfNetwork(): void {
+    isOpen = true
+    lookAgain()
+  }
+  window.addEventListener('online', hearOfNetwork, { signal })
+  window.addEventListener('pageshow', lookAgain, { signal })
+  document.addEventListener('visibilitychange', lookAgain, { signal })
   await renew()
 }
 
