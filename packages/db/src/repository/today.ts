@@ -62,6 +62,8 @@ export interface TodayOptions {
 export interface CardOptions extends TodayOptions {
   /** The apps that already stand on another card, by bundle id. */
   except?: readonly string[]
+  /** The sources that may not stand on the card, by id: those the reader's store refuses. */
+  exceptSources?: readonly string[]
 }
 
 export interface PicksOptions extends CardOptions {
@@ -222,6 +224,10 @@ async function appsForCards(
  */
 const isAnswering = ne(sourcesTable.status, 'error')
 
+/** Asked before one source of each name is taken, so that a refused one does not keep its namesake out. */
+const mayStand = (source: SourceRow, options: CardOptions): boolean =>
+  !mayBeMature(source) && options.exceptSources?.includes(source.id) !== true
+
 export const today = {
   /**
    * The news items the feature card may show, newest first: each with a picture and an app the same source lists, which
@@ -316,7 +322,7 @@ export const today = {
         )
       )
       .orderBy(asc(sourcesTable.slug))
-    const eligible = rows.filter((source) => !mayBeMature(source))
+    const eligible = rows.filter((source) => mayStand(source, options))
     const apps = await appsForCards(db, eligible, featuredOrFirst, options)
 
     return onePerName(
@@ -337,7 +343,7 @@ export const today = {
       .from(sourcesTable)
       .where(and(eq(sourcesTable.blocked, false), isAnswering))
       .orderBy(asc(sourcesTable.slug))
-    const eligible = rows.filter((source) => !mayBeMature(source))
+    const eligible = rows.filter((source) => mayStand(source, options))
     const apps = await appsForCards(db, eligible, featuredOrNewest(options.now), options)
 
     return onePerName(

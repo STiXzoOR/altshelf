@@ -25,7 +25,7 @@ import { pickDaily, pickDailyApart } from '@/lib/daily'
 import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
 import { reasonOf } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
-import { isCopyEnough, resolvedApp } from '@/modules/storefront/get-links'
+import { isCopyEnough, isForStore, resolvedApp, resolvedSource } from '@/modules/storefront/get-links'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
@@ -198,6 +198,25 @@ export async function categoryFrontOf(category: string, store: StoreFilter): Pro
   }
 }
 
+/**
+ * The sources a reader's store refuses, by id. A card or a shelf that asks a reader to add a source leaves them out, and
+ * so do the picks, which are one source's by name (redesign spec §7.6). None without a store chosen.
+ */
+async function refusedBy(store: StoreFilter): Promise<readonly string[]> {
+  if (store === 'all') {
+    return []
+  }
+  const every = await sources.withContents(handle())
+
+  return every
+    .filter((row) => {
+      const facts = { ...toSourceView(row), feedUrl: row.url, hasPalApp: row.hasPalApp, hasOtherApp: row.hasOtherApp }
+      return !isForStore(resolvedSource(facts), store)
+    })
+    .map((row) => row.id)
+}
+
+/** The sources Apps shows, which offers no Add: one the store refuses is among them. */
 export async function topSourcesOf(limit: number, store: StoreFilter): Promise<readonly SourceView[]> {
   return (await sources.top(handle(), limit, undefined, scopeOf(store))).map(toSourceView)
 }
@@ -478,7 +497,12 @@ export async function storyOf(slug: string, id: string, store: StoreFilter): Pro
 const idsOf = (apps: readonly AppRow[] = []): string[] => apps.map((app) => app.bundleId)
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
-async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
+async function cardsOf(
+  now: Date,
+  day: string,
+  store: StoreFilter,
+  exceptSources: readonly string[]
+): Promise<TodayCards> {
   const db = handle()
   const scope = scopeOf(store) ?? INSTALLABLE
   const [recent, leading] = await Promise.all([
@@ -493,14 +517,22 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
     feature !== undefined && isSameToReader(candidate.source, feature.source)
 
   const turnsWithout = async (except: readonly string[]) =>
-    byTurn((await today.picksCandidates(db, { scope, now, except })).filter((candidate) => !isFeatured(candidate)))
+    byTurn(
+      (await today.picksCandidates(db, { scope, now, except, exceptSources })).filter(
+        (candidate) => !isFeatured(candidate)
+      )
+    )
   // A store's own source takes turns with the others that are vouched for: alone it would have the card for good.
   const turn = firstOf(await turnsWithout(onFeature), (group) => pickDaily(group, day))
 
   const isPicked = (candidate: OfSource): boolean => turn !== undefined && isSameToReader(candidate.source, turn.source)
-  const every = await today.spotlightCandidates(db, { scope, except: onFeature })
+  const every = await today.spotlightCandidates(db, { scope, except: onFeature, exceptSources })
   // Without what the picks show, so the five that are left are chosen after.
-  const free = await today.spotlightCandidates(db, { scope, except: [...onFeature, ...idsOf(turn?.apps)] })
+  const free = await today.spotlightCandidates(db, {
+    scope,
+    except: [...onFeature, ...idsOf(turn?.apps)],
+    exceptSources
+  })
   const freeOf = (candidate: OfSource) =>
     isPicked(candidate) ? undefined : free.find((other) => other.source.id === candidate.source.id)
   // The turn goes round every candidate, and not only the free ones, which change with the picks.
@@ -591,11 +623,12 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
   const scope = scopeOf(store)
   const now = await instantOf()
   const day = now === null ? null : now.toISOString().slice(0, 10)
+  const refused = await refusedBy(store)
   const [cards, newest, popular, topSources, items] = await Promise.all([
-    now === null || day === null ? {} : cardsOf(now, day, store),
+    now === null || day === null ? {} : cardsOf(now, day, store, refused),
     today.newAndUpdated(db, { now, limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
     catalog.shelf(db, 'popular', SHELF_SIZE, scope),
-    topSourcesOf(TOP_SOURCES_SIZE, store),
+    sources.top(db, TOP_SOURCES_SIZE, undefined, scope, refused),
     newsOf(NEWS_SIZE, store, { isOnePerSource: true })
   ])
 
@@ -604,7 +637,7 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
     ...cards,
     newAndUpdated: newest.map(toCatalogListing),
     popular: popular.map(toCatalogListing),
-    topSources,
+    topSources: topSources.map(toSourceView),
     news: items
   }
 }

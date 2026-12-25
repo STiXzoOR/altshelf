@@ -6,7 +6,7 @@
  * removed, and a page that queried the table directly would still render it. And a blocked source is never due —
  * fetching it would mean asking a publisher who requested removal for their feed on every tick.
  */
-import { and, asc, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lte, notInArray, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../database.ts'
 import { appsTable } from '../schema/apps.ts'
 import { catalogTable } from '../schema/catalog.ts'
@@ -131,11 +131,7 @@ const tieredBy = (count: SQL | typeof sourcesTable.appCount) => [
 const scopedColumns = (scope: StoreScope) => ({ ...sourceColumns, appCount: scopedCount(scope) })
 
 /** One source by its slug, with what only its own page asks. */
-export interface SourceDetailRow extends SourceRow {
-  /** Whether any app in it carries a marketplace identifier. */
-  hasPalApp: boolean
-  /** Whether any app in it carries none. With the other, it decides which stores refuse the whole source. */
-  hasOtherApp: boolean
+export interface SourceDetailRow extends SourceWithContents {
   /** The newest day it shows a sign of life. */
   changedAt: Date | null
   /** Whether it has stopped answering, by the rule the recommended copy goes by. */
@@ -160,6 +156,14 @@ const isPalApp = sql`(${appsTable.marketplaceId} is not null or ${overlaps(appsT
 export const sourceContents = {
   hasPalApp: holdsApp(isPalApp),
   hasOtherApp: holdsApp(sql`not ${isPalApp}`)
+}
+
+/** A source, and what else is in it, which decides the stores that refuse it. */
+export interface SourceWithContents extends SourceRow {
+  /** Whether any app in it carries a marketplace identifier. */
+  hasPalApp: boolean
+  /** Whether any app in it carries none. With the other, it decides which stores refuse the whole source. */
+  hasOtherApp: boolean
 }
 
 /** What a search engine is told of a source. */
@@ -239,6 +243,14 @@ export const sources = {
     return db.select(sourceColumns).from(sourcesTable).where(visible).orderBy(asc(sourcesTable.slug))
   },
 
+  async withContents(db: Db): Promise<SourceWithContents[]> {
+    return db
+      .select({ ...sourceColumns, ...sourceContents })
+      .from(sourcesTable)
+      .where(visible)
+      .orderBy(asc(sourcesTable.slug))
+  },
+
   /**
    * One page of the sources directory, in one of the two orders above.
    *
@@ -313,15 +325,22 @@ export const sources = {
    * The sources to start with, over those that have something to show: `offered` from the directory's order; or, for a
    * category page, by how many apps each carries in that category — counted from the listings, since the row's count is the whole feed's
    * — and only those that carry any there. Under a reader's store both count only what it can install, and the
-   * row's count is that number.
+   * row's count is that number. `except` leaves sources out by id, before they are counted to the limit.
    */
-  async top(db: Db, limit: number, category?: string, scope?: StoreScope): Promise<SourceRow[]> {
+  async top(
+    db: Db,
+    limit: number,
+    category?: string,
+    scope?: StoreScope,
+    except: readonly string[] = []
+  ): Promise<SourceRow[]> {
+    const listable = and(visible, notInArray(sourcesTable.id, [...except]))
     if (scope === undefined) {
       if (category === undefined) {
         const listed = await db
           .select(sourceColumns)
           .from(sourcesTable)
-          .where(and(visible, sql`${sourcesTable.appCount} > 0`))
+          .where(and(listable, sql`${sourcesTable.appCount} > 0`))
           .orderBy(...ranked)
 
         return offered(listed, limit)
@@ -332,7 +351,7 @@ export const sources = {
         .from(sourcesTable)
         .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
         .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
-        .where(and(visible, eq(decidedCategory, category)))
+        .where(and(listable, eq(decidedCategory, category)))
         .groupBy(sourcesTable.id)
         .orderBy(sql`count(*) desc`, ...ranked)
         .limit(limit)
@@ -345,7 +364,7 @@ export const sources = {
       const listed = await db
         .select(scopedColumns(scope))
         .from(sourcesTable)
-        .where(and(visible, sql`${count} > 0`))
+        .where(and(listable, sql`${count} > 0`))
         .orderBy(...rankedBy(count))
 
       return offered(listed, limit)
@@ -357,7 +376,7 @@ export const sources = {
       .from(sourcesTable)
       .innerJoin(appsTable, eq(appsTable.sourceId, sourcesTable.id))
       .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
-      .where(and(visible, eq(decidedCategory, category), inScope(appsTable.kinds, scope)))
+      .where(and(listable, eq(decidedCategory, category), inScope(appsTable.kinds, scope)))
       .groupBy(sourcesTable.id)
       .orderBy(sql`count(*) desc`, ...rankedBy(count))
       .limit(limit)
