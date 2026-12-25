@@ -21,7 +21,7 @@ describe('an address, for a reader', () => {
     ['that names another than theirs', '/de/apps', 'en-GB'],
     ['of the default language', '/apps', 'en-GB'],
     ['whose language nobody has told', '/', undefined],
-    ['of a language that is gone from the site', '/', 'fr-CA']
+    ['of a language that is gone from the site', '/', 'it']
   ])('%s, is left alone', (_, asked, language) => {
     expect(addressInTheirLanguage(at(asked), language)).toBeUndefined()
   })

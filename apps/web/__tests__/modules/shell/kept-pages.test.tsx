@@ -10,10 +10,11 @@ import { render } from '../../helpers/render'
 
 const KEY = 'altshelf-store'
 const refresh = vi.fn()
+const replace = vi.fn()
 
 vi.mock('@/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/i18n/navigation')>()),
-  useRouter: () => ({ refresh })
+  useRouter: () => ({ refresh, replace })
 }))
 
 const controller = { postMessage: vi.fn() }
@@ -81,10 +82,12 @@ afterEach(() => {
   controller.postMessage.mockClear()
   active.postMessage.mockClear()
   refresh.mockClear()
+  replace.mockClear()
   window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
   Reflect.deleteProperty(navigator, 'serviceWorker')
   document.cookie = `${KEY}=; path=/; max-age=0`
+  document.cookie = 'NEXT_LOCALE=; path=/; max-age=0'
   localStorage.clear()
   sessionStorage.clear()
 })
@@ -362,5 +365,40 @@ describe('the offline page', () => {
     await openAt('/apps/a', 'all', true)
 
     expect(told(controller)).toEqual([FORGET])
+  })
+})
+
+describe('a reader whose choice of a language outlived its cookie', () => {
+  beforeEach(() => localStorage.setItem('altshelf-language', 'el'))
+
+  it('has the page in it, with what they asked of it, where the site had gone by their browser', async () => {
+    await openAt('/sources?trust=official#list')
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/sources?trust=official#list', { locale: 'el' })
+    expect(document.cookie).toContain('NEXT_LOCALE=el')
+  })
+
+  it('stays on a page whose address says another language: somebody sent them that link', async () => {
+    await openAt('/de/sources')
+
+    expect(replace).not.toHaveBeenCalled()
+    expect(document.cookie).toContain('NEXT_LOCALE=el')
+  })
+
+  it('stays where the cookie is still there, for the site has gone by it', async () => {
+    document.cookie = 'NEXT_LOCALE=el; path=/'
+    await openAt('/sources')
+
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('is not led anywhere without a network, or from the page that stands in for one', async () => {
+    await openAt('/offline', 'all', true)
+    expect(replace).not.toHaveBeenCalled()
+
+    document.cookie = 'NEXT_LOCALE=; path=/; max-age=0'
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    await openAt('/sources')
+    expect(replace).not.toHaveBeenCalled()
   })
 })

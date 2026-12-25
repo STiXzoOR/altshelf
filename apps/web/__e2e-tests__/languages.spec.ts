@@ -58,6 +58,49 @@ test.describe('the choice of a language', () => {
   })
 })
 
+test.describe('a choice whose cookie Safari has ended', () => {
+  test.use({ locale: 'de-DE' })
+
+  for (const [chosen, opened, seen, lang] of [
+    ['en-GB', '/sources?trust=official', '/sources?trust=official', 'en-GB'],
+    ['el', '/about', '/el/about', 'el'],
+    // A link somebody sent says which language it is in.
+    ['en-GB', '/fr/about', '/fr/about', 'fr']
+  ] as const) {
+    test(`of ${chosen} still has ${opened} at ${seen}`, async ({ page, context }) => {
+      await page.goto('/guide')
+      await page.evaluate((language) => localStorage.setItem('altshelf-language', language), chosen)
+      await context.clearCookies()
+
+      await page.goto(opened)
+
+      await expect
+        .poll(async () => (await context.cookies()).find((it) => it.name === 'NEXT_LOCALE')?.value)
+        .toBe(chosen)
+      await expect(page.locator('html')).toHaveAttribute('lang', lang)
+      await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe(seen)
+    })
+  }
+})
+
+test('a page of ours names its languages, and a publisher’s asks a crawler to leave them alone', async ({
+  request
+}) => {
+  const htmlOf = async (path: string) => await (await request.get(path)).text()
+  const others = (html: string) => html.match(/<link rel="alternate" hrefLang="[^"]*"/gi) ?? []
+  const footer = (html: string) => /data-slot="footer-locales".*?<\/ul>/s.exec(html)?.[0].match(/<a [^>]*>/g) ?? []
+
+  const ours = await htmlOf('/de/categories/utilities')
+  expect(others(ours)).toHaveLength(7)
+  expect(footer(ours)).toHaveLength(6)
+  expect(footer(ours).filter((link) => link.includes('nofollow'))).toEqual([])
+
+  const theirs = await htmlOf('/el/apps/com.rileytestut.Delta')
+  expect(others(theirs)).toEqual([])
+  expect(footer(theirs).filter((link) => link.includes('rel="nofollow"'))).toHaveLength(6)
+  expect(theirs).toMatch(/property="og:url" content="[^"]*\/el\/apps\/com\.rileytestut\.Delta"/)
+})
+
 test('a Greek share image is a picture of its own', async ({ request }) => {
   const picture = await request.get('/el/guide/opengraph-image')
 
