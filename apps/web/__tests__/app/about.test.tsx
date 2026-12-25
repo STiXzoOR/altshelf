@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -108,6 +108,16 @@ describe('/about#api', () => {
     expect(list).toHaveTextContent(`first ${String(DIRECTORY_PAGE_SIZE)} sources`)
     expect(list).toHaveTextContent('/api/v1/search')
     expect(list?.textContent).not.toMatch(/every source/i)
+  })
+
+  it('says so in every language', () => {
+    const folder = join(import.meta.dirname, '../../messages')
+    const silent = readdirSync(folder).filter((file) => {
+      const messages = JSON.parse(readFileSync(join(folder, file), 'utf8')) as typeof english
+      return !/\{count\}.*\/api\/v1\/search/.test(messages.about.apiSources)
+    })
+
+    expect(silent).toEqual([])
   })
 
   it('documents every endpoint §7.8 publishes', async () => {

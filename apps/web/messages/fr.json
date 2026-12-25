@@ -337,7 +337,7 @@
     "contactBody": "Les problèmes de sécurité et les demandes de retrait sont à envoyer à la même adresse.",
     "apiHeading": "L’API",
     "apiLede": "Tout ce que lit le site est disponible en JSON. Les points d’accès sont publics, acceptent toutes les origines et ne demandent aucune clé.",
-    "apiSources": "Toutes les sources répertoriées par AltShelf.",
+    "apiSources": "Les {count} premières sources, dans l’ordre de la page « Sources ». La liste n’a pas d’autre page : /api/v1/search trouve toute autre source par son nom.",
     "apiSource": "Une source, avec l’adresse de son flux et les apps qu’elle contient.",
     "apiApp": "Une app, et toutes les sources qui la proposent.",
     "apiSearch": "Recherche dans le catalogue. Accepte q, store, category, except, source, flags, trust, sort, offset et limit. loose vaut true quand rien ne contient les mots et que les résultats sont seulement les noms les plus proches. sources contient les sources qui correspondent, sur la première page d’une recherche sans autre filtre que store ; limit s’applique aussi à elles, et sourcesTotal vaut 0 quand elles n’ont pas été demandées.",
