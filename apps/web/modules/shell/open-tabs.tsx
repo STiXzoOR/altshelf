@@ -30,6 +30,15 @@ interface Place {
   params: React.ContextType<typeof PathParamsContext>
 }
 
+/** An iPhone ends a page that has grown too large, and a tab with its pictures is a lot of one. */
+const AT_MOST = 4
+
+/** An open page, and when it was last shown, counted in pages. */
+interface OpenPage {
+  place: Place
+  shown: number
+}
+
 const KEPT: ReadonlySet<string> = new Set([...TAB_HREFS, SEARCH_HREF])
 
 const isKept = (place: Place): boolean => place.pathname !== null && KEPT.has(withoutLocale(place.pathname))
@@ -77,18 +86,26 @@ export function OpenTabs(props: OpenTabsProps) {
     params: React.useContext(PathParamsContext)
   }
   // In the order they were opened, so that none is moved in the document when another is shown.
-  const [places, setPlaces] = React.useState<readonly Place[]>([here])
-  const known = places.find((place) => place.pathname === here.pathname)
+  const [pages, setPages] = React.useState<readonly OpenPage[]>([{ place: here, shown: 0 }])
+  const known = pages.find((page) => page.place.pathname === here.pathname)
 
-  if (known === undefined) {
-    setPlaces([...places.filter(isKept), here])
-  } else if (!isSame(known, here)) {
-    setPlaces(
-      places.filter((place) => place === known || isKept(place)).map((place) => (place === known ? here : place))
+  const latest = Math.max(...pages.map((page) => page.shown))
+
+  if (known === undefined || known.shown !== latest || !isSame(known.place, here)) {
+    const shown = { place: here, shown: latest + 1 }
+    const others = new Set(
+      pages
+        .filter((page) => page !== known && isKept(page.place))
+        .toSorted((one, other) => other.shown - one.shown)
+        .slice(0, isKept(here) ? AT_MOST - 1 : AT_MOST)
     )
+    setPages([
+      ...pages.flatMap((page) => (page === known ? [shown] : others.has(page) ? [page] : [])),
+      ...(known === undefined ? [shown] : [])
+    ])
   }
 
-  return places.map((place) => (
+  return pages.map(({ place }) => (
     <React.Activity key={place.pathname} mode={place.pathname === here.pathname ? 'visible' : 'hidden'}>
       <AtPlace place={place}>{props.children}</AtPlace>
     </React.Activity>

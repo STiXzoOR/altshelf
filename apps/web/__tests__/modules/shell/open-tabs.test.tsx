@@ -100,10 +100,31 @@ describe('the tabs a reader has opened', () => {
     expect(pages()).toEqual(['/apps', '/apps/two'])
   })
 
+  it('are alone again after a step back from a page inside one, where nothing about the tab has changed', async () => {
+    const apps = placeAt('/apps')
+    const view = render(<Router pathname='/apps' place={apps} />)
+    await act(async () => view.rerender(<Router pathname='/apps/one' place={placeAt('/apps/one')} />))
+    await act(async () => view.rerender(<Router pathname='/apps' place={apps} />))
+
+    expect(pages()).toEqual(['/apps'])
+  })
+
   it('are the same ones in another language, whose address begins with it', async () => {
     const view = render(<Router pathname='/de/apps' place={placeAt('/de/apps')} />)
     await act(async () => view.rerender(<Router pathname='/de/games' place={placeAt('/de/games')} />))
 
     expect(pages()).toEqual(['/de/apps', '/de/games'])
+  })
+
+  it('are four at most, and the one left longest ago goes first', async () => {
+    const view = render(<Router pathname='/' place={placeAt('/')} />)
+    for (const path of ['/apps', '/games', '/sources', '/', '/search']) {
+      await act(async () => view.rerender(<Router pathname={path} place={placeAt(path)} />))
+    }
+    expect(pages()).toEqual(['/', '/games', '/sources', '/search'])
+
+    await act(async () => view.rerender(<Router pathname='/games' place={placeAt('/games')} />))
+    await act(async () => view.rerender(<Router pathname='/apps' place={placeAt('/apps')} />))
+    expect(pages()).toEqual(['/', '/games', '/search', '/apps'])
   })
 })

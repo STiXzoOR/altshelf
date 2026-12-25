@@ -36,8 +36,8 @@ times slower:
   does.
 - **What is fetched counts as fresh for an hour** (`staleTimes.static`), in place of five minutes.
 - **A tab that is left stays in the page, hidden** (`modules/shell/open-tabs.tsx`). Next does this with Cache Components
-  on, which ADR 0044 rules out, so the layout does it for the four tabs and Search. It reads the router's own contexts
-  from `next/dist`, which are no public interface.
+  on, which ADR 0044 rules out, so the layout does it for the four tabs and Search, four of them at most: an iPhone ends
+  a page that has grown too large. It reads the router's own contexts from `next/dist`, which are no public interface.
 - **A shelf's rows are data** (`components/storefront/lockup-strip.tsx`). The server draws four columns, a page reached
   by a tap as many as its device shows, and the rest comes when the shelf is near the screen.
 
