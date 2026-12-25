@@ -242,6 +242,9 @@ describe('lockup', () => {
     expect(slotIn(view.container, 'lockup-subtitle')).not.toHaveClass('text-muted-foreground')
     expect(slotIn(view.container, 'lockup-label')).toHaveClass('bg-white/12', 'text-white')
     expect(slotIn(view.container, 'lockup-label')).not.toHaveClass('bg-muted')
+    // The tile of an app without artwork, which is black on black there in the page's own colours.
+    expect(slotIn(view.container, 'app-icon')).toHaveClass('bg-white/20', '**:data-[slot=app-icon-fallback]:text-white')
+    expect(slotIn(view.container, 'app-icon')).not.toHaveClass('bg-muted')
     // On a publisher's colour a warning is as white as the rest: amber would be a third colour nobody chose.
     const warned = render(
       <Lockup

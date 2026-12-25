@@ -96,7 +96,9 @@ export function Lockup(props: LockupProps) {
     <AppIcon
       app={app}
       size={ICON[props.size]}
-      className={isOnColour ? 'ring-1 ring-white/14' : undefined}
+      className={
+        isOnColour ? 'bg-white/20 ring-1 ring-white/14 **:data-[slot=app-icon-fallback]:text-white' : undefined
+      }
       {...(props.revealLabel === undefined ? {} : { revealLabel: props.revealLabel })}
     />
   )
