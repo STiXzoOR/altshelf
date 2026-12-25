@@ -5,6 +5,7 @@ import { Badge } from '@altshelf/ui/components/badge'
 import { Card } from '@altshelf/ui/components/card'
 import { JsonLd } from '@/components/json-ld'
 import { TrustBadge } from '@/components/storefront/trust-badge'
+import { DIRECTORY_PAGE_SIZE } from '@/data/hub-types'
 import { ApiReference } from '@/modules/hub/api-reference'
 import { HubChrome } from '@/modules/hub/chrome'
 import { CONTACT_ADDRESS } from '@/modules/hub/contact'
@@ -115,7 +116,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
             <div className='p-5'>
               <ApiReference
                 descriptions={{
-                  sources: t('apiSources'),
+                  sources: t('apiSources', { count: DIRECTORY_PAGE_SIZE }),
                   source: t('apiSource'),
                   app: t('apiApp'),
                   search: t('apiSearch')

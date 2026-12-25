@@ -337,7 +337,7 @@
     "contactBody": "Problemas de segurança e pedidos de remoção vão para o mesmo endereço.",
     "apiHeading": "A API",
     "apiLede": "Tudo o que o site lê está disponível em JSON. Os endpoints são públicos, aceitam qualquer origem e não exigem chave.",
-    "apiSources": "Todas as fontes que o AltShelf reúne.",
+    "apiSources": "As primeiras {count} fontes, na ordem da página “Fontes”. A lista não tem outras páginas: /api/v1/search encontra qualquer outra fonte pelo nome.",
     "apiSource": "Uma fonte, com o endereço do feed e os apps que ela traz.",
     "apiApp": "Um app e todas as fontes que o trazem.",
     "apiSearch": "Busca no catálogo. Aceita q, store, category, except, source, flags, trust, sort, offset e limit. loose é true quando nada contém as palavras e os resultados são só os nomes mais próximos. sources são as fontes que correspondem à busca, na primeira página de uma busca sem outro filtro além de store; limit também vale para elas, e sourcesTotal é 0 quando elas não foram pedidas.",

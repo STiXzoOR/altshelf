@@ -337,7 +337,7 @@
     "contactBody": "Sicherheitsprobleme und Anträge auf Entfernung gehen an dieselbe Adresse.",
     "apiHeading": "Die API",
     "apiLede": "Alles, was die Website liest, gibt es als JSON. Die Endpunkte sind öffentlich, erlauben jeden Ursprung und brauchen keinen Schlüssel.",
-    "apiSources": "Alle Quellen, die AltShelf indexiert.",
+    "apiSources": "Die ersten {count} Quellen, in der Reihenfolge der Seite „Quellen“. Weitere Seiten hat die Liste nicht: /api/v1/search findet jede andere Quelle über ihren Namen.",
     "apiSource": "Eine Quelle, mit ihrer Feed-Adresse und den Apps, die sie enthält.",
     "apiApp": "Eine App und alle Quellen, die sie führen.",
     "apiSearch": "Durchsucht den Katalog. Mögliche Parameter: q, store, category, except, source, flags, trust, sort, offset und limit. loose ist wahr, wenn nichts die Wörter enthält und nur die ähnlichsten Namen kommen. sources sind die passenden Quellen, auf der ersten Seite einer Suche ohne anderen Filter als store; limit gilt auch für sie, und sourcesTotal ist 0, wo nicht nach ihnen gesucht wurde.",

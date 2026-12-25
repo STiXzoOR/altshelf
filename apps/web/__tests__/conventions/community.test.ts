@@ -70,6 +70,17 @@ describe('community health', () => {
     expect(ids(form('report.yml'))).toEqual(expect.arrayContaining(['url', 'entity-id']))
   })
 
+  it('sends nobody to Discussions, which the repository has switched off', () => {
+    expect(read('.github/ISSUE_TEMPLATE/config.yml')).not.toMatch(/discussions/i)
+  })
+
+  it('gives both snapshot commands the path they stop without', () => {
+    const body = read('CONTRIBUTING.md')
+
+    expect(body).toMatch(/ALTSHELF_SNAPSHOT="\$PWD\/[^"]+\.db"/)
+    expect(body).not.toMatch(/`ALTSHELF_SNAPSHOT`, which defaults to/)
+  })
+
   it('turns blank issues off so every report arrives through a form', () => {
     expect(parse(read('.github/ISSUE_TEMPLATE/config.yml')).blank_issues_enabled).toBe(false)
   })

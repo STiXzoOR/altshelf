@@ -5,15 +5,26 @@
  *
  *   node --experimental-strip-types scripts/capture-pages.ts <out-dir> [base-url]
  *
- * The output is never committed. The screens are the review's, and the layout spec's: a phone, a phone on its side and a
- * tablet with touch, and a desktop with a mouse, because the pointer is part of what chooses the chrome.
+ * The output is never committed, except the README's pictures, which `--readme [base-url]` takes into `docs/readme/`. Take
+ * those from the finished site with the real catalogue behind it, and look at each: the artwork is third parties'. Start
+ * that site with `ALTSHELF_NOW=2026-12-17T09:00:00Z`, a day on which no card of Today shows a game maker's artwork.
+ *
+ * The screens are the review's, and the layout spec's: a phone, a phone on its side and a tablet with touch, and a
+ * desktop with a mouse, because the pointer is part of what chooses the chrome.
  */
-import { chromium } from '@playwright/test'
-import { mkdir } from 'node:fs/promises'
+import { type Browser, chromium } from '@playwright/test'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { DEVICE_CLASSES } from '../__e2e-tests__/support/device-classes.ts'
+import sharp from 'sharp'
+import { DEVICE_CLASSES, type DeviceScreen } from '../__e2e-tests__/support/device-classes.ts'
+import { captureRequestFrom } from './capture-request.ts'
+import { README_FILES, SCHEMES, weigh } from './readme-pictures.ts'
+import { settle } from './settle.ts'
 
-const SCHEMES = ['light', 'dark'] as const
+const README_FOLDER = join(import.meta.dirname, '../../../docs/readme')
+const SCALE = 2
+/** Of the README's pictures, in CSS pixels, on every device. */
+const CORNER = 20
 
 /** Every page in §19.7, named for the file it becomes. */
 const PAGES = [
@@ -42,33 +53,84 @@ const PAGES = [
   { slug: 'source-news', path: '/sources/stix/news' }
 ] as const
 
-const outDir = process.argv[2]
-if (outDir === undefined) {
-  throw new Error('usage: capture-pages.ts <out-dir> [base-url]')
-}
-const baseUrl = process.argv[3] ?? 'http://localhost:3100'
+const screenOf = (device: DeviceScreen) => ({
+  viewport: device.viewport,
+  hasTouch: device.hasTouch,
+  isMobile: device.isMobile,
+  deviceScaleFactor: SCALE
+})
 
-await mkdir(outDir, { recursive: true })
-const browser = await chromium.launch()
-
-for (const scheme of SCHEMES) {
-  for (const device of DEVICE_CLASSES) {
-    const context = await browser.newContext({
-      viewport: device.viewport,
-      hasTouch: device.hasTouch,
-      isMobile: device.isMobile,
-      colorScheme: scheme,
-      deviceScaleFactor: 2
-    })
-    const page = await context.newPage()
-    for (const target of PAGES) {
-      await page.goto(`${baseUrl}${target.path}`, { waitUntil: 'networkidle' })
-      const file = join(outDir, `${target.slug}-${device.name}-${scheme}.png`)
-      await page.screenshot({ path: file, fullPage: true })
-      process.stdout.write(`${file}\n`)
+async function captureReview(browser: Browser, baseUrl: string, outDir: string): Promise<void> {
+  await mkdir(outDir, { recursive: true })
+  for (const scheme of SCHEMES) {
+    for (const device of DEVICE_CLASSES) {
+      const context = await browser.newContext({ ...screenOf(device), colorScheme: scheme })
+      const page = await context.newPage()
+      for (const target of PAGES) {
+        await page.goto(`${baseUrl}${target.path}`, { waitUntil: 'networkidle' })
+        const file = join(outDir, `${target.slug}-${device.name}-${scheme}.png`)
+        await page.screenshot({ path: file, fullPage: true })
+        process.stdout.write(`${file}\n`)
+      }
+      await context.close()
     }
-    await context.close()
   }
 }
 
-await browser.close()
+/** Rounded by the picture itself, because GitHub takes a README's styles away. */
+function rounded(png: Buffer, device: DeviceScreen): Promise<Buffer> {
+  const width = device.viewport.width * SCALE
+  const height = device.viewport.height * SCALE
+  const mask = `<svg width="${width}" height="${height}"><rect width="100%" height="100%" rx="${CORNER * SCALE}"/></svg>`
+
+  return sharp(png)
+    .composite([{ input: Buffer.from(mask), blend: 'dest-in' }])
+    .webp({ quality: 80, effort: 6 })
+    .toBuffer()
+}
+
+/** Writes nothing until all of them are taken and weighed, so a run that failed leaves the old ones whole. */
+async function captureReadme(browser: Browser, baseUrl: string): Promise<void> {
+  const taken: { name: string; bytes: number; picture: Buffer }[] = []
+  for (const file of README_FILES) {
+    const device = DEVICE_CLASSES.find((each) => each.name === file.device)
+    if (device === undefined) {
+      throw new Error(`There is no screen called ${file.device}`)
+    }
+    const context = await browser.newContext({
+      ...screenOf(device),
+      colorScheme: file.scheme,
+      locale: 'en-GB',
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block'
+    })
+    const page = await context.newPage()
+    const answer = await page.goto(`${baseUrl}${file.path}`, { waitUntil: 'domcontentloaded' })
+    if (answer?.status() !== 200) {
+      throw new Error(`${file.path} answered ${answer?.status() ?? 'nothing'}`)
+    }
+    await page.evaluate(() => document.fonts.ready.then(() => true))
+    await settle(page, file.name)
+    const picture = await rounded(await page.screenshot(), device)
+    taken.push({ name: file.name, bytes: picture.byteLength, picture })
+    process.stdout.write(`${file.name}  ${picture.byteLength}\n`)
+    await context.close()
+  }
+  const total = weigh(taken)
+
+  await mkdir(README_FOLDER, { recursive: true })
+  for (const file of taken) {
+    await writeFile(join(README_FOLDER, file.name), file.picture)
+  }
+  process.stdout.write(`${taken.length} pictures, ${total} bytes together\n`)
+}
+
+const request = captureRequestFrom(process.argv.slice(2))
+const browser = await chromium.launch()
+try {
+  await (request.kind === 'readme'
+    ? captureReadme(browser, request.baseUrl)
+    : captureReview(browser, request.baseUrl, request.outDir))
+} finally {
+  await browser.close()
+}

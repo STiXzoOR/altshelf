@@ -337,7 +337,7 @@
     "contactBody": "Security problems and takedown requests go to the same address.",
     "apiHeading": "The API",
     "apiLede": "Everything the site reads is available as JSON. The endpoints are public, allow any origin and need no key.",
-    "apiSources": "Every source AltShelf indexes.",
+    "apiSources": "The first {count} sources, in the order of the Sources page. The list has no further pages: /api/v1/search finds any other source by its name.",
     "apiSource": "One source, with its feed address and the apps it carries.",
     "apiApp": "One app, and every source that carries it.",
     "apiSearch": "Search the catalogue. Takes q, store, category, except, source, flags, trust, sort, offset and limit. loose is true when nothing holds the words, and the results are only the nearest names. sources are those that match, on the first page of a search with no filter but store; limit counts for them too, and sourcesTotal is 0 where they were not asked for.",
