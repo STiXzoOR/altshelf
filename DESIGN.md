@@ -277,14 +277,18 @@ so it already sits above it.
 **Glass is the floating control layer**, in six materials. Each is one utility in `globals.css` with its light and dark
 values inside it, and none is ever written by hand in a component.
 
-| Material               | What it is                                                                              | Where                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `material-glass`       | a translucent fill over a 22 px blur, a hairline edge, a light rim                      | round buttons on the page, chips, search fields, segmented tracks                          |
-| `material-glass-thick` | the same, thick enough that what is behind it is a tint and not a shape                 | a surface with words to read: sheets, dialogs, popovers, menus, toasts and the product bar |
-| `material-bar`         | the same, with the thinnest fill its words and glyphs read on over black and over white | the tab bar, its Search and the sidebar, which every page scrolls behind                   |
-| `material-clear`       | a thin white fill on 35 % black, over a 14 px blur, under white words                   | a control on artwork: Get, Add and the round buttons on a header or a card                 |
-| `material-tinted`      | the key colour as a gradient, with a rim and a glow, and no blur                        | the primary action, and nothing beside it                                                  |
-| `material-thumb`       | a solid fill a step above the track                                                     | the chosen segment                                                                         |
+| Material               | What it is                                                                         | Where                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `material-glass`       | a translucent fill, a hairline edge, a light rim, and no blur                      | round buttons on the page, chips, search fields, segmented tracks                          |
+| `material-glass-thick` | the bar's glass, thick enough that what is behind it is a tint and not a shape     | a surface with words to read: sheets, dialogs, popovers, menus, toasts and the product bar |
+| `material-bar`         | the same over a 22 px blur, with the thinnest fill its words read on over any page | the tab bar, its Search, the sidebar and a shelf's paddles, which things scroll behind     |
+| `material-clear`       | a thin white fill on 35 % black, under white words, and no blur                    | a control on artwork: Get, Add and the round buttons on a header or a card                 |
+| `material-tinted`      | the key colour as a gradient, with a rim and a glow, and no blur                   | the primary action, and nothing beside it                                                  |
+| `material-thumb`       | a solid fill a step above the track                                                | the chosen segment                                                                         |
+
+**Only what floats over something that moves blurs it** (2026-12-25): the bars, the overlays, the product bar, the
+offline banner and a shelf's paddles. A phone makes every blur again for each frame of a scroll, and Apps had 37 of
+them. Glass that stands still on its ground is the same fill, edge, rim and shadow with no filter.
 
 Glass frosts only what is painted inside its backdrop root: the nearest ancestor with an opacity, a filter, a mask, a
 clip, a blend or a backdrop filter of its own. Past that ancestor it shows the page sharp, through its tint. Four rules

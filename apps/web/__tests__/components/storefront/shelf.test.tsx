@@ -474,7 +474,8 @@ describe('shelf', () => {
           'h-16',
           'w-7',
           'rounded-sm',
-          'material-glass',
+          // The cards scroll behind it.
+          'material-bar',
           'top-1/2',
           '-translate-y-1/2'
         )

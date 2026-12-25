@@ -541,8 +541,8 @@ describe("the token vocabulary is shadcn's", () => {
       'text-caption',
       'artwork-stroke',
       'material-glass',
-      'material-glass-thick',
       'material-bar',
+      'material-glass-thick',
       'material-clear',
       'material-tinted',
       'material-thumb',
@@ -578,7 +578,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
   const UNSUPPORTED = '@supports not (backdrop-filter: blur(1px))'
   const CONTRAST = '@media (prefers-contrast: more)'
 
-  it('glass is a translucent white under a rim, an edge and a soft shadow, over a 22px blur', () => {
+  it('glass is a translucent white under a rim, an edge and a soft shadow', () => {
     const light = lightOf('material-glass')
 
     for (const declaration of [
@@ -588,7 +588,6 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       '--material-edge: oklch(0 0 0 / 0.07);',
       '--material-shadow: 0 var(--material-drop, 10px 30px) oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);',
       'background: var(--material-fill);',
-      'backdrop-filter: blur(22px) saturate(180%);',
       'border: 0.5px solid var(--material-edge);',
       '--tw-shadow: var(--material-rim), var(--material-shadow);',
       `box-shadow: ${COMPOSED};`
@@ -597,7 +596,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
     }
   })
 
-  it('glass is a translucent grey in dark, with the same blur', () => {
+  it('glass is a translucent grey in dark', () => {
     expect(darkOf('material-glass')).toBe(
       [
         '--material-fill: linear-gradient(180deg, oklch(0.34 0 0 / 0.72), oklch(0.22 0 0 / 0.66));',
@@ -611,7 +610,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
 
   it("a bar's glass is the same glass with a fill its words read on, whatever scrolls behind it", () => {
     expect(lightOf('material-bar')).toBe(
-      '@apply material-glass; --material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.78));'
+      '@apply material-glass; --material-fill: linear-gradient(180deg, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.78)); backdrop-filter: blur(22px) saturate(180%);'
     )
     expect(darkOf('material-bar')).toBe(
       '--material-fill: linear-gradient(180deg, oklch(0.304 0 0 / 0.86), oklch(0.193 0 0 / 0.86));'
@@ -620,7 +619,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
 
   it('thick glass is the same glass with a fill what is behind it can only tint', () => {
     expect(lightOf('material-glass-thick')).toBe(
-      '@apply material-glass; --material-fill: linear-gradient(180deg, oklch(0.985 0.002 286 / 0.9), oklch(0.965 0.003 286 / 0.86));'
+      '@apply material-bar; --material-fill: linear-gradient(180deg, oklch(0.985 0.002 286 / 0.9), oklch(0.965 0.003 286 / 0.86));'
     )
     expect(darkOf('material-glass-thick')).toBe(
       '--material-fill: linear-gradient(180deg, oklch(0.27 0 0 / 0.86), oklch(0.21 0 0 / 0.86));'
@@ -638,7 +637,6 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       '--material-edge: oklch(1 0 0 / 0.25);',
       '--material-shadow: 0 6px 18px oklch(0 0 0 / 0.18);',
       'background: var(--material-fill), var(--material-shade);',
-      'backdrop-filter: blur(14px) saturate(170%);',
       'border: 0.5px solid var(--material-edge);',
       '--tw-shadow: var(--material-rim), var(--material-shadow);',
       `box-shadow: ${COMPOSED};`,
@@ -687,18 +685,40 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
     expect(darkOf('material-thumb')).toBe('--material-fill: linear-gradient(180deg, oklch(0.52 0 0), oklch(0.42 0 0));')
   })
 
+  /**
+   * On 2026-12-25 Apps had 37 panes that blurred what was behind them, 17 of them on an iPhone's screen at once. A phone
+   * makes each again for every frame of a scroll, and under all but two of them nothing had moved.
+   */
+  it('blurs only behind what floats over a page that moves: the bars and the overlays', () => {
+    const blurring = [...declarations.matchAll(/@utility (material-[\w-]+) \{([\s\S]*?)\n\}/g)]
+      .filter((match) => /backdrop-filter: blur/.test(match[2] ?? ''))
+      .map((match) => match[1])
+
+    expect(blurring).toEqual(['material-bar'])
+    expect(utilityBlock('material-glass-thick')).toContain('@apply material-bar;')
+    for (const name of ['material-glass', 'material-clear', 'material-tinted', 'material-thumb']) {
+      expect(utilityBlock(name), name).not.toContain('backdrop-filter')
+      expect(utilityBlock(name), name).not.toMatch(/@apply material-(bar|glass-thick)/)
+    }
+  })
+
+  it('what blurs is solid, with no blur, for a reader or a browser that will not have one', () => {
+    const block = utilityBlock('material-bar')
+
+    expect(flat(blockIn(block, UNSUPPORTED))).toBe('background: var(--material-solid);')
+    for (const condition of [REDUCED, CONTRAST]) {
+      expect(flat(blockIn(block, condition)), condition).toBe('backdrop-filter: none;')
+    }
+  })
+
   for (const name of ['material-glass', 'material-clear']) {
-    it(`${name} is solid with Reduce Transparency on, and where the browser has no backdrop filter`, () => {
-      for (const condition of [REDUCED, UNSUPPORTED]) {
-        expect(flat(blockIn(utilityBlock(name), condition)), condition).toBe(
-          'background: var(--material-solid); backdrop-filter: none;'
-        )
-      }
+    it(`${name} is solid with Reduce Transparency on`, () => {
+      expect(flat(blockIn(utilityBlock(name), REDUCED))).toBe('background: var(--material-solid);')
     })
 
     it(`${name} is solid with a full line in the words' own colour under Increased Contrast`, () => {
       expect(flat(blockIn(utilityBlock(name), CONTRAST))).toBe(
-        'background: var(--material-solid); backdrop-filter: none; border: 1px solid currentColor;'
+        'background: var(--material-solid); border: 1px solid currentColor;'
       )
     })
   }
@@ -720,7 +740,7 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
       expect(block).toMatch(/--tw-shadow: (var\(--material-rim\), )?var\(--material-shadow\);/)
       expect(block.match(/box-shadow: [^;]+;/g)).toEqual([`box-shadow: ${COMPOSED};`])
       for (const refilled of REFILLED) {
-        expect(flat(utilityBlock(refilled)), refilled).toMatch(/^@apply material-glass;(?!.*box-shadow)/)
+        expect(flat(utilityBlock(refilled)), refilled).toMatch(/^@apply material-(glass|bar);(?!.*box-shadow)/)
       }
     })
   }

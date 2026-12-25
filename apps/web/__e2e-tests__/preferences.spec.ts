@@ -379,10 +379,10 @@ test('a button carries the styles the preset gives it', async ({ page }) => {
   // Luma's base: a 26px round on a control 36px tall, which is why the registry's own button is the Get pill.
   expect(Number.parseFloat(style.radius)).toBeGreaterThan(20)
   expect(style.select).toBe('none')
-  // A header's Get is clear glass, and its ground is the material's: a fill in a gradient, the frost behind it, and
-  // white words. The material paints to its own edge, so the preset's `background-clip` says nothing about it.
+  // A header's Get is clear glass, and its ground is the material's: a fill in a gradient, and white words. It blurs
+  // nothing, because the art behind it is a blur already and never moves under it. The material paints to its own edge, so the preset's `background-clip` says nothing about it.
   expect(style.ground).toContain('gradient')
-  expect(style.frost).toContain('blur')
+  expect(style.frost).toBe('none')
   expect(style.colour).toMatch(/^(rgb\(255, 255, 255\)|oklch\(1 0 0\))$/)
 })
 
