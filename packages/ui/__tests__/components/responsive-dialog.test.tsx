@@ -328,12 +328,12 @@ describe('the nested-shell backdrop', () => {
     // UI SDK counts what stands over it in `--drawer-stack`, a popover too, for which it writes no `data-nested-open`.
     expect(sheet).toHaveClass(
       'after:bg-black/15',
-      'after:[--drawer-stack:inherit]',
-      'after:opacity-[min(1,var(--drawer-stack,0))]'
+      '[--sheet-dim:min(1,var(--drawer-stack,0))]',
+      'after:opacity-(--sheet-dim)'
     )
     // An opacity belongs on that layer alone.
     expect([...(sheet?.classList ?? [])].filter((name) => /brightness|opacity/.test(name))).toEqual([
-      'after:opacity-[min(1,var(--drawer-stack,0))]'
+      'after:opacity-(--sheet-dim)'
     ])
   })
 
