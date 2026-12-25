@@ -66,6 +66,14 @@ export function forgetComing(): void {
   set(undefined)
 }
 
+/** Notes what a press asks for. Not where the reader is there already: nothing would come to end the wait. */
+export function askFor(href: string, address: string): void {
+  forgetComing()
+  if (address !== window.location.href) {
+    asked = { href, at: Date.now() }
+  }
+}
+
 export function announce(page: PressedPage & Address): void {
   forgetComing()
   if (withoutLocale(window.location.pathname) === page.href) {
@@ -89,12 +97,10 @@ export const isAskedFor = (href: string): boolean => asked?.href === href && Dat
 
 /** Has a link look pressed until its page comes. */
 export function markPending(link: HTMLAnchorElement, href: string): void {
-  forgetComing()
-  // Nothing would come to take the mark away.
-  if (link.href === window.location.href) {
+  askFor(href, link.href)
+  if (asked === undefined) {
     return
   }
-  asked = { href, at: Date.now() }
   pending = link
   link.setAttribute('data-pending', '')
 }

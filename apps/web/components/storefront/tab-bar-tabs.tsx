@@ -103,12 +103,7 @@ function usePressed(current: string | undefined, at: string | undefined): Presse
       onClick: (event) => {
         clearTimeout(lifting.current)
         setTouched(undefined)
-        if (!staysInThisTab(event)) {
-          return
-        }
-        if (isAskedFor(href)) {
-          event.preventDefault()
-        } else {
+        if (staysInThisTab(event) && !isAskedFor(href)) {
           announce({ kind: 'tab', href, title })
           setClicked(href)
         }

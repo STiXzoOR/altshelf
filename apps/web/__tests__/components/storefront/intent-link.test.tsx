@@ -4,7 +4,7 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Navigation from '@/i18n/navigation'
-import { forgetComing } from '@/modules/shell/coming-page'
+import { forgetComing, isAskedFor } from '@/modules/shell/coming-page'
 import { render } from '../../helpers/render.tsx'
 
 /**
@@ -29,6 +29,8 @@ vi.mock('@/i18n/navigation', async (importOriginal) => {
 })
 
 const IntentLink = (await import('@/components/storefront/intent-link')).IntentLink
+const Link = (await import('@/i18n/navigation')).Link
+const useRouter = (await import('@/i18n/navigation')).useRouter
 
 const prefetch = vi.fn<AppRouterInstance['prefetch']>()
 const router: AppRouterInstance = {
@@ -164,5 +166,37 @@ describe('a link that prefetches on intent', () => {
     expect(isFollowed()).toBe(true)
     act(() => forgetComing())
     vi.useRealTimers()
+  })
+
+  it('counts again after a press on any other link, and after any other way to a page', () => {
+    function Push() {
+      const navigate = useRouter()
+      return (
+        <button type='button' onClick={() => navigate.push('/about')}>
+          Push
+        </button>
+      )
+    }
+    show(
+      <>
+        <IntentLink href='/news'>News</IntentLink>
+        <Link href='/games'>Games</Link>
+        <Push />
+      </>
+    )
+    const stay = (event: Event) => event.preventDefault()
+    window.addEventListener('click', stay)
+    const pressNews = () => fireEvent.click(screen.getByRole('link', { name: 'News' }))
+
+    pressNews()
+    fireEvent.click(screen.getByRole('link', { name: 'Games' }))
+    expect(isAskedFor('/news')).toBe(false)
+    expect(isAskedFor('/games')).toBe(true)
+
+    pressNews()
+    expect(isAskedFor('/news')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Push' }))
+    expect(isAskedFor('/news')).toBe(false)
+    window.removeEventListener('click', stay)
   })
 })
